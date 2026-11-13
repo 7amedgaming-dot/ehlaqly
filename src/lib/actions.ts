@@ -13,14 +13,94 @@ export const hasActiveTicket = (s: State) => {
 
 /* ---------------- customer ---------------- */
 
+/** Customer sign-up / sign-in: name and phone only. */
 export function login(s: State, a: { name: string; phone: string }) {
   s.me.loggedIn = true;
+  s.me.role = 'customer';
   s.me.name = a.name.trim();
   s.me.phone = a.phone.trim();
+  s.me.shopId = null;
+  s.me.staffRole = null;
+  s.me.chairIndex = null;
   return null;
 }
 export function logout(s: State) {
-  s.me.loggedIn = false;
+  Object.assign(s.me, { loggedIn: false, role: null, shopId: null, staffRole: null, chairIndex: null });
+  return null;
+}
+
+/** One-tap WhatsApp confirmation of the phone number (simulated in the demo). */
+export function confirmPhone(s: State) {
+  s.me.phoneVerified = true;
+  return null;
+}
+
+export interface NewShopInput {
+  shopName: string;
+  area: string;
+  lat: number;
+  lng: number;
+  hours: string;
+  barbers: string[];
+  ownerChair: number | null;
+  prices: Partial<Record<ServiceKey, number>>;
+}
+
+/** Shop owner sign-up: creates an unverified shop (hidden from customers until the admin verifies it). */
+export function registerOwner(s: State, real: number, a: { name: string; phone: string; shop: NewShopInput }) {
+  const names = a.shop.barbers.map((b) => b.trim()).filter(Boolean);
+  if (!a.shop.shopName.trim()) return 'اكتب اسم المحل.';
+  if (!names.length) return 'لازم يبقى فيه كرسي واحد على الأقل.';
+  s.seq++;
+  const id = `u${s.seq}`;
+  const code = `${String.fromCharCode(65 + (s.seq % 26))}${String.fromCharCode(65 + ((s.seq * 7) % 26))}${1000 + ((s.seq * 7919) % 9000)}`;
+  const shop: Shop = {
+    id,
+    slug: `shop-${s.seq}`,
+    name: a.shop.shopName.trim(),
+    area: a.shop.area.trim() || 'العنوان لسه متكتبش',
+    lat: a.shop.lat,
+    lng: a.shop.lng,
+    rating: 0,
+    reviewsCount: 0,
+    priceMultiplier: 1,
+    prices: a.shop.prices,
+    hours: a.shop.hours,
+    verified: false,
+    inviteCode: code,
+    isOpen: true,
+    autoAdvance: true,
+    depositAmount: 10,
+    graceMin: 5,
+    nextNo: 1,
+    nextArrivalAt: Number.MAX_SAFE_INTEGER,
+    chairs: names.map((b) => ({ barber: b, commissionPct: 40, status: 'free', ticketId: null, endsAt: null, graceUntil: null })),
+    queue: [],
+    reviews: [],
+  };
+  s.shops.push(shop);
+  Object.assign(s.me, {
+    loggedIn: true, role: 'barber', name: a.name.trim(), phone: a.phone.trim(),
+    shopId: id, staffRole: 'owner', chairIndex: a.shop.ownerChair,
+  });
+  pushEvent(s, { to: 'shop', shopId: id, title: 'محلك اتسجل', body: 'هيظهر للزباين بعد ما فريق احلقلي يراجعه.', kind: 'ok', at: simNow(s, real) });
+  return null;
+}
+
+/** Barber who works in a shop joins it with the owner's invite code. */
+export function joinAsWorker(s: State, real: number, a: { name: string; phone: string; code: string }) {
+  const shop = s.shops.find((x) => x.inviteCode.toUpperCase() === a.code.trim().toUpperCase());
+  if (!shop) return 'الكود ده مش مظبوط. اطلبه تاني من صاحب المحل.';
+  const name = a.name.trim();
+  let ci = shop.chairs.findIndex((c) => c.barber === name);
+  if (ci < 0) {
+    shop.chairs.push({ barber: name, commissionPct: 40, status: 'off', ticketId: null, endsAt: null, graceUntil: null });
+    ci = shop.chairs.length - 1;
+  }
+  Object.assign(s.me, {
+    loggedIn: true, role: 'barber', name, phone: a.phone.trim(), shopId: shop.id, staffRole: 'worker', chairIndex: ci,
+  });
+  pushEvent(s, { to: 'shop', shopId: shop.id, title: 'صنايعي جديد انضم', body: `${name} انضم للمحل.`, kind: 'ok', at: simNow(s, real) });
   return null;
 }
 
@@ -42,6 +122,8 @@ export function book(s: State, real: number, a: { shopId: string; service: Servi
   t.initialWaitMin = Math.max(1, estimate(s, shop, now).starts[t.id] ?? 1);
   pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتحجز دورك', body: `رقمك #${t.no} في ${shop.name}. اتخصم عربون ${t.deposit} ج.م.`, kind: 'ok', at: now });
   pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${SERVICES[t.service].name} · العربون مدفوع`, kind: 'info', at: now });
+  if (!s.me.phoneVerified)
+    pushEvent(s, { to: 'customer', shopId: shop.id, title: 'أكّد رقمك على واتساب', body: `بعتنالك رسالة على ${s.me.phone}. دوس «تأكيد» فيها مرة واحدة بس.`, kind: 'info', at: now });
   fill(s, shop, now);
   checkLeave(s, now);
   return null;

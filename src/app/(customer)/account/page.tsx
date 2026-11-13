@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { logout } from '@/lib/actions';
 import { dayLabel, egp } from '@/lib/format';
 
 export default function AccountPage() {
   const { s, now, dispatch, reset } = useApp();
+  const router = useRouter();
   const me = s.me;
   const v = me.visits % 10;
   const reliability = me.visits + me.missed ? Math.round((me.visits / (me.visits + me.missed)) * 100) : 100;
@@ -14,10 +16,15 @@ export default function AccountPage() {
       <div className="between">
         <h1 className="title">حسابي</h1>
         {me.loggedIn
-          ? <button className="btn sm ghost" onClick={() => dispatch((st) => logout(st))}>تسجيل خروج</button>
-          : <Link href="/login?next=/account" className="btn sm">تسجيل الدخول</Link>}
+          ? <button className="btn sm ghost" onClick={() => { dispatch((st) => logout(st)); router.push('/'); }}>تسجيل خروج</button>
+          : <Link href="/login?as=customer&next=/account" className="btn sm">دخول</Link>}
       </div>
-      {me.loggedIn && <div className="card"><b>{me.name}</b><div className="muted num" dir="ltr" style={{ textAlign: 'end' }}>{me.phone}</div></div>}
+      {me.loggedIn && (
+        <div className="card between">
+          <div><b>{me.name}</b><div className="muted num" dir="ltr" style={{ textAlign: 'end' }}>{me.phone}</div></div>
+          <span className={`pill ${me.phoneVerified ? 'ok' : 'warn'}`}>{me.phoneVerified ? 'الرقم متأكد ✓' : 'الرقم لسه متأكدش'}</span>
+        </div>
+      )}
 
       <div className="acc-card">
         <span>نقاطك</span>

@@ -45,7 +45,7 @@ export default function AdminPage() {
                 const rev = day.filter((x) => x.shopId === sh.id).reduce((a, x) => a + (x.method ? x.price + x.tip : 0), 0);
                 return (
                   <tr key={sh.id}>
-                    <td><b>{sh.name}</b></td>
+                    <td><b>{sh.name}</b>{!sh.verified && <> <span className="pill warn">تحت المراجعة</span></>}</td>
                     <td>{sh.area}</td>
                     <td className="num">{sh.chairs.length}</td>
                     <td><span className={`pill ${st.cls}`}>{st.txt}</span></td>

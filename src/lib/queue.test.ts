@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from './seed';
 import { MIN, advance, estimate, shopById, simNow, travelMin, waitForNew } from './queue';
-import { book, cancel, checkIn, late, login, pay, shopAddWalkIn, shopFinish, shopNoShow } from './actions';
+import { book, cancel, checkIn, joinAsWorker, late, login, logout, pay, registerOwner, shopAddWalkIn, shopFinish, shopNoShow } from './actions';
 import type { State } from './types';
 
 const T0 = Date.UTC(2026, 10, 13, 16, 40);
@@ -121,6 +121,41 @@ describe('booking flow', () => {
     expect(q().indexOf(id)).toBe(i0 + 1);
     expect(late(s, T0)).toBeNull();
     expect(late(s, T0)).toMatch(/مرتين/);
+  });
+});
+
+describe('sign-up', () => {
+  it('customer signs up with name and phone only', () => {
+    const s = createInitialState(T0);
+    login(s, { name: ' أحمد ', phone: '01012345678' });
+    expect(s.me).toMatchObject({ loggedIn: true, role: 'customer', name: 'أحمد', shopId: null });
+  });
+
+  it('shop owner registers an unverified shop with chairs and own prices', () => {
+    const s = createInitialState(T0);
+    const before = s.shops.length;
+    const err = registerOwner(s, T0, {
+      name: 'سامي', phone: '01111111111',
+      shop: { shopName: 'صالون سامي', area: 'المعادي', lat: 29.96, lng: 31.25, hours: '12 ظ – 12 بالليل', barbers: ['سامي', 'وائل', ' '], ownerChair: 0, prices: { hair: 70 } },
+    });
+    expect(err).toBeNull();
+    const shop = s.shops[before];
+    expect(shop.verified).toBe(false);
+    expect(shop.chairs.map((c) => c.barber)).toEqual(['سامي', 'وائل']);
+    expect(shop.prices?.hair).toBe(70);
+    expect(s.me).toMatchObject({ role: 'barber', staffRole: 'owner', shopId: shop.id });
+    expect(shop.inviteCode).toMatch(/^[A-Z]{2}\d{4}$/);
+  });
+
+  it('worker joins with the invite code and gets a chair', () => {
+    const s = createInitialState(T0);
+    const shop = s1(s);
+    expect(joinAsWorker(s, T0, { name: 'رامي', phone: '01222222222', code: 'nope' })).toMatch(/الكود/);
+    expect(joinAsWorker(s, T0, { name: 'رامي', phone: '01222222222', code: shop.inviteCode.toLowerCase() })).toBeNull();
+    expect(s.me).toMatchObject({ role: 'barber', staffRole: 'worker', shopId: 's1', chairIndex: 3 });
+    expect(shop.chairs[3]).toMatchObject({ barber: 'رامي', status: 'off' });
+    logout(s);
+    expect(s.me).toMatchObject({ loggedIn: false, role: null, shopId: null });
   });
 });
 

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { distKm, estimate, shopBySlug, travelMin } from '@/lib/queue';
 import { book, hasActiveTicket } from '@/lib/actions';
-import { SERVICES, SERVICE_KEYS, priceOf } from '@/lib/catalog';
+import { SERVICES, offered, priceOf } from '@/lib/catalog';
 import { clock, fmtMin, shopStatus, waitText } from '@/lib/format';
 import type { ServiceKey, TravelMode } from '@/lib/types';
 import { IconBell } from '@/components/icons';
@@ -20,6 +20,7 @@ export default function ShopPage() {
   const [error, setError] = useState<string | null>(null);
 
   const shop = shopBySlug(s, slug);
+  if (shop && !offered(shop).includes(svc)) setSvc(offered(shop)[0] ?? 'hair');
   if (!shop) return <div className="c-pad"><div className="empty">المحل ده مش موجود.<Link className="btn sm" href="/">رجوع للرئيسية</Link></div></div>;
 
   const { avail } = estimate(s, shop, now);
@@ -73,7 +74,7 @@ export default function ShopPage() {
 
       <h2 className="h4">عايز تعمل إيه؟</h2>
       <div className="svc-grid">
-        {SERVICE_KEYS.map((k) => (
+        {offered(shop).map((k) => (
           <button key={k} className={`svc${svc === k ? ' on' : ''}`} onClick={() => setSvc(k)} aria-pressed={svc === k}>
             <b>{SERVICES[k].name}</b>
             <span className="num">{SERVICES[k].durationMin} د · {priceOf(shop, k)} ج.م</span>

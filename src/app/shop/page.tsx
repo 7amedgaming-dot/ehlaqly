@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import { useApp } from '@/lib/store';
 import { estimate } from '@/lib/queue';
 import {
-  shopAddWalkIn, shopArrived, shopFinish, shopNoShow, shopRemove, shopStart, shopToggleBreak, shopUpdate,
+  logout, shopAddWalkIn, shopArrived, shopFinish, shopNoShow, shopRemove, shopStart, shopToggleBreak, shopUpdate,
 } from '@/lib/actions';
-import { PAY_KEYS, PAY_METHODS, SERVICES, SERVICE_KEYS } from '@/lib/catalog';
+import { PAY_KEYS, PAY_METHODS, SERVICES, offered } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { ServiceKey, Shop, State } from '@/lib/types';
 import Toasts from '@/components/Toasts';
@@ -26,7 +27,14 @@ export default function ShopDashboard() {
   }, []);
   const pickShop = (id: string) => { setShopId(id); try { localStorage.setItem(SHOP_KEY, id); } catch { /* ignore */ } };
 
-  const shop = s.shops.find((x) => x.id === shopId) ?? s.shops[0];
+  const router = useRouter();
+  const me = s.me;
+  const staff = me.loggedIn && me.role === 'barber' && me.shopId ? me : null;
+  const isWorker = staff?.staffRole === 'worker';
+  const shop = (staff && s.shops.find((x) => x.id === staff.shopId)) || s.shops.find((x) => x.id === shopId) || s.shops[0];
+  const tabs = ([['chairs', 'الكراسي'], ['queue', `الدور (${shop.queue.length})`], ['sales', 'المبيعات'], ['settings', 'الإعدادات']] as [Tab, string][])
+    .filter(([k]) => !isWorker || k === 'chairs' || k === 'queue');
+  const signOut = () => { dispatch((st) => logout(st)); router.push('/'); };
   const sales = s.sales.filter((x) => x.shopId === shop.id && now - x.at < 86400000);
   const revenue = sales.reduce((a, x) => a + (x.method ? x.price + x.tip : 0), 0);
   const active = shop.chairs.filter((c) => c.status !== 'off').length;
@@ -43,14 +51,25 @@ export default function ShopDashboard() {
               <span className="pole" aria-hidden="true" style={{ height: 32 }} />
               <div><div className="logo" style={{ color: 'var(--accent)' }}>احلقلي</div><span className="muted small">سيستم المحل</span></div>
             </div>
-            <div className="row">
-              <label htmlFor="shopSel" className="small muted">المحل</label>
-              <select id="shopSel" className="input" style={{ minHeight: 38, padding: '6px 10px', width: 'auto' }} value={shop.id} onChange={(e) => pickShop(e.target.value)}>
-                {s.shops.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-              <button className="switch" role="switch" aria-checked={shop.isOpen} onClick={() => run((st, r) => shopUpdate(st, r, shop.id, { isOpen: !shop.isOpen }))}>
-                <i />{shop.isOpen ? 'مفتوح' : 'مقفول'}
-              </button>
+            <div className="row flex-wrap">
+              {staff ? (
+                <span className="small"><b>{shop.name}</b> · {staff.name} ({isWorker ? 'حلاق' : 'صاحب المحل'})</span>
+              ) : (
+                <>
+                  <label htmlFor="shopSel" className="small muted">المحل</label>
+                  <select id="shopSel" className="input" style={{ minHeight: 38, padding: '6px 10px', width: 'auto' }} value={shop.id} onChange={(e) => pickShop(e.target.value)}>
+                    {s.shops.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </>
+              )}
+              {!isWorker && (
+                <button className="switch" role="switch" aria-checked={shop.isOpen} onClick={() => run((st, r) => shopUpdate(st, r, shop.id, { isOpen: !shop.isOpen }))}>
+                  <i />{shop.isOpen ? 'مفتوح' : 'مقفول'}
+                </button>
+              )}
+              {staff
+                ? <button className="btn sm ghost" onClick={signOut}>خروج</button>
+                : <Link className="btn sm" href="/login?as=barber">سجّل محلك</Link>}
             </div>
           </div>
           <div className="kpis">
@@ -60,7 +79,7 @@ export default function ShopDashboard() {
             <div><span>كراسي فاضية</span><b className="num">{free} / {active}</b></div>
           </div>
           <nav className="tabs" aria-label="أقسام لوحة المحل">
-            {([['chairs', 'الكراسي'], ['queue', `الدور (${shop.queue.length})`], ['sales', 'المبيعات'], ['settings', 'الإعدادات']] as [Tab, string][]).map(([k, label]) => (
+            {tabs.map(([k, label]) => (
               <button key={k} className={`tab${tab === k ? ' on' : ''}`} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>{label}</button>
             ))}
             <button className="switch" style={{ marginInlineStart: 'auto' }} role="switch" aria-checked={shop.autoAdvance}
@@ -72,11 +91,13 @@ export default function ShopDashboard() {
       </header>
 
       <main className="dash-inner dash-body">
+        {!staff && <p className="note"><span>إنت بتجرب سيستم المحل كزائر على محلات تجريبية. عندك محل؟ <Link href="/login?as=barber" className="underline font-semibold">سجّله هنا</Link>.</span></p>}
+        {!shop.verified && <p className="note warn"><span><b>محلك تحت المراجعة.</b> هيظهر للزباين أول ما فريق احلقلي يراجعه. تقدر من دلوقتي تضيف زباين المحل وتجرب السيستم.</span></p>}
         {msg && <p className="note warn" role="alert">{msg}</p>}
-        {tab === 'chairs' && <ChairsTab shop={shop} run={run} />}
+        {tab === 'chairs' && <ChairsTab shop={shop} run={run} onlyChair={isWorker ? staff!.chairIndex : null} />}
         {tab === 'queue' && <QueueTab shop={shop} run={run} />}
-        {tab === 'sales' && <SalesTab shop={shop} />}
-        {tab === 'settings' && <SettingsTab shop={shop} run={run} />}
+        {tab === 'sales' && !isWorker && <SalesTab shop={shop} />}
+        {tab === 'settings' && !isWorker && <SettingsTab shop={shop} run={run} />}
       </main>
     </div>
   );
@@ -84,8 +105,9 @@ export default function ShopDashboard() {
 
 type Run = (fn: (st: State, r: number) => string | null) => void;
 
-function ChairsTab({ shop, run }: { shop: Shop; run: Run }) {
+function ChairsTab({ shop, run, onlyChair }: { shop: Shop; run: Run; onlyChair: number | null }) {
     const { s, now } = useApp();
+    const locked = (i: number) => onlyChair != null && i !== onlyChair;
     return (
       <>
         <div className="bchairs">
@@ -121,6 +143,7 @@ function ChairsTab({ shop, run }: { shop: Shop; run: Run }) {
                   {c.status === 'off' && <span className="muted">مش بيستقبل زباين دلوقتي</span>}
                 </div>
                 <div className="bc-actions">
+                  {locked(i) ? <span className="muted small">كرسي زميلك</span> : <>
                   {c.status === 'busy' && <button className="btn sm" onClick={() => run((st, r) => shopFinish(st, r, shop.id, i))}>خلص ✓</button>}
                   {c.status === 'free' && <>
                     <button className="btn sm" disabled={!hasNext} onClick={() => run((st, r) => shopStart(st, r, shop.id, i))}>ابدأ اللي عليه الدور</button>
@@ -131,6 +154,7 @@ function ChairsTab({ shop, run }: { shop: Shop; run: Run }) {
                     <button className="btn sm danger" onClick={() => run((st, r) => shopNoShow(st, r, shop.id, i))}>مجاش</button>
                   </>}
                   {c.status === 'off' && <button className="btn sm ghost" onClick={() => run((st, r) => shopToggleBreak(st, r, shop.id, i))}>رجع للشغل</button>}
+                  </>}
                 </div>
               </div>
             );
@@ -152,7 +176,7 @@ function QueueTab({ shop, run }: { shop: Shop; run: Run }) {
         <form className="card grid gap-2.5" onSubmit={(ev) => { ev.preventDefault(); run((st, r) => shopAddWalkIn(st, r, shop.id, svc, pref, name)); setName(''); }}>
           <h2 className="h4">زبون داخل من الشارع</h2>
           <input className="input" placeholder="اسمه (اختياري)" value={name} onChange={(ev) => setName(ev.target.value)} aria-label="اسم الزبون" />
-          <div className="chips">{SERVICE_KEYS.map((k) => <button type="button" key={k} className={`chip${svc === k ? ' on' : ''}`} onClick={() => setSvc(k)}>{SERVICES[k].name}</button>)}</div>
+          <div className="chips">{offered(shop).map((k) => <button type="button" key={k} className={`chip${svc === k ? ' on' : ''}`} onClick={() => setSvc(k)}>{SERVICES[k].name}</button>)}</div>
           <div className="chips">
             <button type="button" className={`chip${pref == null ? ' on' : ''}`} onClick={() => setPref(null)}>أي حد</button>
             {shop.chairs.map((c, i) => <button type="button" key={i} className={`chip${pref === i ? ' on' : ''}`} onClick={() => setPref(i)}>{c.barber}</button>)}
@@ -241,6 +265,10 @@ function SettingsTab({ shop, run }: { shop: Shop; run: Run }) {
   return (
     <div className="grid2">
       <div className="card grid gap-3">
+        <div className="note ok" style={{ display: 'grid', gap: 4 }}>
+          <b>كود الصنايعية: <span className="num" dir="ltr">{shop.inviteCode}</span></b>
+          <span className="small">ابعته للحلاقين اللي شغالين معاك. كل واحد يسجّل كـ «حلاق شغال في محل» ويكتب الكود ده.</span>
+        </div>
         <h2 className="h4">قواعد الحجز</h2>
         <div className="field">
           <label htmlFor="dep">العربون (ج.م)</label>

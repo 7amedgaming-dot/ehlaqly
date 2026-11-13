@@ -28,6 +28,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const leader = useRef(false);
 
   const commit = useCallback((next: State) => {
+    if (next.schema !== SCHEMA) return;
     ref.current = next;
     setState(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
@@ -48,7 +49,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if ('BroadcastChannel' in window) {
       bc.current = new BroadcastChannel('ehlaqly');
       bc.current.onmessage = (e: MessageEvent<State>) => {
-        if (ref.current && e.data && e.data.version > ref.current.version) {
+        // ignore tabs still running an older version of the app
+        if (ref.current && e.data && e.data.schema === SCHEMA && e.data.version > ref.current.version) {
           ref.current = e.data;
           setState(e.data);
         }

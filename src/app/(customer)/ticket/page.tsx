@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { estimate, myTicket, shopById, travelMin } from '@/lib/queue';
-import { cancel, checkIn, dismissTicket, late, pay } from '@/lib/actions';
+import { cancel, checkIn, confirmPhone, dismissTicket, late, pay } from '@/lib/actions';
 import { PAY_KEYS, PAY_METHODS, REVIEW_TAGS, SERVICES } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { PayMethod, Shop, Ticket } from '@/lib/types';
@@ -118,6 +118,12 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
     <div className="c-pad">
       <h1 className="title">دوري</h1>
       {msg && <p className="note warn" role="alert">{msg}</p>}
+      {s.me.loggedIn && !s.me.phoneVerified && t.source === 'app' && (
+        <div className="note" style={{ display: 'grid', gap: 8 }}>
+          <span>بعتنالك رسالة واتساب على <b dir="ltr" className="num">{s.me.phone}</b>. دوس «تأكيد» فيها عشان نتأكد إن الرقم بتاعك. ده بيحصل مرة واحدة بس.</span>
+          <button className="btn sm" style={{ justifySelf: 'start' }} onClick={() => dispatch((st) => confirmPhone(st))}>أكّدت من واتساب (تجربة)</button>
+        </div>
+      )}
       {body}
     </div>
   );

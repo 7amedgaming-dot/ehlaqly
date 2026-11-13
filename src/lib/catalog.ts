@@ -9,8 +9,12 @@ export const SERVICES: Record<ServiceKey, { name: string; durationMin: number; b
 };
 export const SERVICE_KEYS = Object.keys(SERVICES) as ServiceKey[];
 
-export const priceOf = (shop: Pick<Shop, 'priceMultiplier'>, k: ServiceKey) =>
-  Math.round((SERVICES[k].basePrice * shop.priceMultiplier) / 5) * 5;
+export const priceOf = (shop: Pick<Shop, 'priceMultiplier' | 'prices'>, k: ServiceKey) =>
+  shop.prices?.[k] ?? Math.round((SERVICES[k].basePrice * shop.priceMultiplier) / 5) * 5;
+
+/** Services a shop offers: all of them, unless the owner set prices (then only the priced ones). */
+export const offered = (shop: Pick<Shop, 'prices'>): ServiceKey[] =>
+  shop.prices ? SERVICE_KEYS.filter((k) => shop.prices![k] != null) : SERVICE_KEYS;
 
 export const PAY_METHODS: Record<PayMethod, { name: string; sub: string }> = {
   app_wallet: { name: 'محفظة احلقلي', sub: 'من رصيدك في الأبليكيشن' },

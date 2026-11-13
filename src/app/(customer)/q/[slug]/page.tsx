@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { shopBySlug } from '@/lib/queue';
 import { hasActiveTicket, joinQr } from '@/lib/actions';
-import { SERVICES, SERVICE_KEYS, priceOf } from '@/lib/catalog';
+import { SERVICES, offered, priceOf } from '@/lib/catalog';
 import { PHONE_RE, shopStatus } from '@/lib/format';
 import type { ServiceKey } from '@/lib/types';
 
@@ -44,7 +44,7 @@ export default function QrJoinPage() {
           <div className="field"><label htmlFor="qname">اسمك</label><input id="qname" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
           <div className="field"><label htmlFor="qphone">موبايلك (اختياري)</label><input id="qphone" className="input num" dir="ltr" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="01xxxxxxxxx" /></div>
           <div className="svc-grid">
-            {SERVICE_KEYS.map((k) => (
+            {offered(shop).map((k) => (
               <button type="button" key={k} className={`svc${svc === k ? ' on' : ''}`} onClick={() => setSvc(k)} aria-pressed={svc === k}>
                 <b>{SERVICES[k].name}</b><span className="num">{SERVICES[k].durationMin} د · {priceOf(shop, k)} ج.م</span>
               </button>

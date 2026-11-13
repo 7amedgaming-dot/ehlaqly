@@ -66,6 +66,10 @@ export interface Shop {
   offer?: string;
   hours: string;
   verified: boolean;
+  /** Code the owner shares so barbers can join the shop. */
+  inviteCode: string;
+  /** Owner-set prices; falls back to base price × priceMultiplier. */
+  prices?: Partial<Record<ServiceKey, number>>;
   isOpen: boolean;
   autoAdvance: boolean;
   depositAmount: number;
@@ -109,10 +113,19 @@ export interface HistoryItem {
   stars: number;
 }
 
+export type UserRole = 'customer' | 'barber';
+export type StaffRole = 'owner' | 'worker';
+
 export interface Me {
   loggedIn: boolean;
+  role: UserRole | null;
   name: string;
   phone: string;
+  phoneVerified: boolean;
+  /** For barbers: the shop they own or work in, and their chair (workers). */
+  shopId: string | null;
+  staffRole: StaffRole | null;
+  chairIndex: number | null;
   wallet: number;
   points: number;
   visits: number;
