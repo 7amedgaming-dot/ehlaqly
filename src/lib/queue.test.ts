@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { createInitialState } from './seed';
+import { MIN, advance, estimate, shopById, simNow, travelMin, waitForNew } from './queue';
+import { book, cancel, checkIn, late, login, pay, shopAddWalkIn, shopFinish, shopNoShow } from './actions';
+import type { State } from './types';
+
+const T0 = Date.UTC(2026, 10, 13, 16, 40);
+
+function fresh(): State {
+  const s = createInitialState(T0);
+  login(s, { name: 'تجربة', phone: '01000000000' });
+  return s;
+}
+const s1 = (s: State) => shopById(s, 's1')!;
+const at = (min: number) => T0 + min * MIN;
+
+describe('wait estimation', () => {
+  it('assigns queued tickets to the earliest free chair, per service duration', () => {
+    const s = fresh();
+    const shop = s1(s);
+    // chairs free in 9, 18, 26 min; queue: عمر (hair 30) then حسن (beard 15)
+    const e = estimate(s, shop, T0);
+    const [omar, hassan] = shop.queue;
+    expect(Math.round(e.starts[omar])).toBe(9);
+    expect(Math.round(e.starts[hassan])).toBe(18);
+    expect(Math.round(waitForNew(s, shop, null, T0))).toBe(26);
+  });
+
+  it('respects a preferred barber', () => {
+    const s = fresh();
+    const shop = s1(s);
+    expect(Math.round(waitForNew(s, shop, 0, T0))).toBe(9 + 30); // chair 0 then عمر's 30 min
+  });
+
+  it('treats a closed shop as unavailable', () => {
+    const s = fresh();
+    s1(s).isOpen = false;
+    expect(waitForNew(s, s1(s), null, T0)).toBe(Infinity);
+  });
+});
+
+describe('booking flow', () => {
+  it('books, takes the deposit, and notifies to leave at travel + 5 minutes', () => {
+    const s = fresh();
+    expect(book(s, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'walk' })).toBeNull();
+    expect(s.me.wallet).toBe(140);
+    const t = s.tickets[s.myTicketId!];
+    expect(t.status).toBe('queued');
+    const tr = travelMin(s, s1(s), 'walk');
+    // run time forward minute by minute until the notification fires
+    let fired = -1;
+    for (let m = 1; m <= 40 && fired < 0; m++) {
+      advance(s, at(m));
+      if (t.notifiedLeaveAt != null) fired = m;
+    }
+    expect(fired).toBeGreaterThan(0);
+    const st = estimate(s, s1(s), at(fired)).starts[t.id] ?? 0;
+    expect(st).toBeLessThanOrEqual(tr + 5);
+  });
+
+  it('refuses a second booking while one is active', () => {
+    const s = fresh();
+    book(s, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'walk' });
+    expect(book(s, T0, { shopId: 's2', service: 'hair', pref: null, mode: 'walk' })).toMatch(/حجز شغال/);
+  });
+
+  it('calls the customer with a grace period, then serves them after check-in, then takes payment', () => {
+    const s = fresh();
+    s1(s).queue = []; // empty queue so I am next
+    book(s, T0, { shopId: 's1', service: 'beard', pref: null, mode: 'walk' });
+    const t = s.tickets[s.myTicketId!];
+    advance(s, at(10)); // chair 0 frees at 9 min
+    expect(t.status).toBe('called');
+    checkIn(s, at(11));
+    expect(t.status).toBe('serving');
+    advance(s, at(40));
+    expect(t.status).toBe('done');
+    expect(pay(s, at(41), { method: 'cash', tip: 10, stars: 5, tags: [], comment: 'تمام' })).toBeNull();
+    expect(t.status).toBe('paid');
+    expect(t.payment!.total).toBe(t.price + 10 - t.deposit);
+    expect(s.me.visits).toBe(7);
+  });
+
+  it('moves a no-arrival to the back once, then marks no-show on the second miss', () => {
+    const s = fresh();
+    s1(s).queue = [];
+    book(s, T0, { shopId: 's1', service: 'beard', pref: null, mode: 'walk' });
+    const t = s.tickets[s.myTicketId!];
+    advance(s, at(10));
+    expect(t.status).toBe('called');
+    advance(s, at(60)); // grace expires → back to queue → called again → expires again
+    expect(t.graceUsed).toBe(true);
+    advance(s, at(200));
+    expect(t.status).toBe('no_show');
+    expect(s.me.missed).toBe(1);
+  });
+
+  it('refunds the deposit only when cancelling 15+ minutes before the turn', () => {
+    const a = fresh();
+    book(a, T0, { shopId: 's1', service: 'hair', pref: 0, mode: 'car' }); // chair 0 → starts after 39 min
+    cancel(a, T0);
+    expect(a.me.wallet).toBe(150);
+
+    const b = fresh();
+    b.shops[0].queue = [];
+    book(b, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'car' }); // starts in 9 min
+    cancel(b, T0);
+    expect(b.me.wallet).toBe(140);
+  });
+
+  it('lets the customer move back one place, at most twice', () => {
+    const s = fresh();
+    book(s, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'walk' });
+    shopAddWalkIn(s, T0, 's1', 'beard', null, 'زبون 1');
+    shopAddWalkIn(s, T0, 's1', 'beard', null, 'زبون 2');
+    shopAddWalkIn(s, T0, 's1', 'beard', null, 'زبون 3');
+    const q = () => s1(s).queue;
+    const id = s.myTicketId!;
+    const i0 = q().indexOf(id);
+    expect(late(s, T0)).toBeNull();
+    expect(q().indexOf(id)).toBe(i0 + 1);
+    expect(late(s, T0)).toBeNull();
+    expect(late(s, T0)).toMatch(/مرتين/);
+  });
+});
+
+describe('shop actions', () => {
+  it('finishing a chair records a sale and seats the next customer', () => {
+    const s = fresh();
+    const before = s.sales.filter((x) => x.shopId === 's1').length;
+    shopFinish(s, T0, 's1', 0);
+    expect(s.sales.filter((x) => x.shopId === 's1').length).toBe(before + 1);
+    expect(s1(s).chairs[0].status).toBe('busy'); // عمر seated automatically
+  });
+
+  it('no-show from the dashboard frees the chair', () => {
+    const s = fresh();
+    s1(s).queue = [];
+    book(s, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'walk' });
+    advance(s, at(10));
+    const ci = s1(s).chairs.findIndex((c) => c.status === 'waiting');
+    expect(ci).toBeGreaterThanOrEqual(0);
+    shopNoShow(s, at(11), 's1', ci);
+    expect(s.tickets[s.myTicketId!].status).toBe('no_show');
+  });
+
+  it('demo speed keeps simulated time continuous', () => {
+    const s = fresh();
+    const before = simNow(s, at(1));
+    s.clock = { baseSim: before, baseReal: at(1), speed: 60 };
+    expect(simNow(s, at(1) + 1000)).toBe(before + 60_000);
+  });
+});

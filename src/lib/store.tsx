@@ -1,0 +1,125 @@
+'use client';
+/**
+ * Local data store (demo mode). Keeps the whole app state in localStorage and syncs it
+ * between open tabs with BroadcastChannel, so the customer app and the shop dashboard
+ * see each other live in the same browser. One tab (the "leader") runs the clock.
+ * Next step: replace this with Supabase (Postgres + Realtime) — see supabase/schema.sql.
+ */
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { State } from './types';
+import { advance, simNow } from './queue';
+import { SCHEMA, createInitialState } from './seed';
+
+const KEY = 'ehlaqly:state';
+
+interface Ctx {
+  s: State;
+  now: number;
+  dispatch: <R>(fn: (s: State, real: number) => R) => R;
+  reset: () => void;
+}
+const StoreCtx = createContext<Ctx | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<State | null>(null);
+  const [real, setReal] = useState(0);
+  const ref = useRef<State | null>(null);
+  const bc = useRef<BroadcastChannel | null>(null);
+  const leader = useRef(false);
+
+  const commit = useCallback((next: State) => {
+    ref.current = next;
+    setState(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    try { bc.current?.postMessage(next); } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    let init: State | null = null;
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) init = JSON.parse(raw) as State;
+    } catch { /* ignore */ }
+    if (!init || init.schema !== SCHEMA) init = createInitialState(Date.now());
+    ref.current = init;
+    setState(init);
+    setReal(Date.now());
+
+    if ('BroadcastChannel' in window) {
+      bc.current = new BroadcastChannel('ehlaqly');
+      bc.current.onmessage = (e: MessageEvent<State>) => {
+        if (ref.current && e.data && e.data.version > ref.current.version) {
+          ref.current = e.data;
+          setState(e.data);
+        }
+      };
+    }
+
+    let release: (() => void) | undefined;
+    if (navigator.locks?.request) {
+      navigator.locks
+        .request('ehlaqly-clock', () => new Promise<void>((res) => { leader.current = true; release = res; }))
+        .catch(() => { leader.current = true; });
+    } else {
+      leader.current = true;
+    }
+
+    const iv = window.setInterval(() => {
+      const r = Date.now();
+      setReal(r);
+      if (leader.current && ref.current) {
+        const next = structuredClone(ref.current);
+        if (advance(next, r)) {
+          next.version = ref.current.version + 1;
+          commit(next);
+        }
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(iv);
+      bc.current?.close();
+      bc.current = null;
+      leader.current = false;
+      release?.();
+    };
+  }, [commit]);
+
+  const dispatch = useCallback(<R,>(fn: (s: State, real: number) => R): R => {
+    const cur = ref.current!;
+    const next = structuredClone(cur);
+    const r = Date.now();
+    advance(next, r);
+    const out = fn(next, r);
+    next.version = cur.version + 1;
+    commit(next);
+    setReal(r);
+    return out;
+  }, [commit]);
+
+  const reset = useCallback(() => {
+    const next = createInitialState(Date.now());
+    next.version = (ref.current?.version ?? 0) + 1;
+    commit(next);
+  }, [commit]);
+
+  if (!state) {
+    return (
+      <div className="boot" aria-busy="true">
+        <span className="pole" aria-hidden="true" />
+        <span>احلقلي</span>
+      </div>
+    );
+  }
+  return (
+    <StoreCtx.Provider value={{ s: state, now: simNow(state, real || Date.now()), dispatch, reset }}>
+      {children}
+    </StoreCtx.Provider>
+  );
+}
+
+export function useApp() {
+  const c = useContext(StoreCtx);
+  if (!c) throw new Error('useApp must be used inside StoreProvider');
+  return c;
+}

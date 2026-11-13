@@ -1,0 +1,217 @@
+'use client';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useApp } from '@/lib/store';
+import { estimate, myTicket, shopById, travelMin } from '@/lib/queue';
+import { cancel, checkIn, dismissTicket, late, pay } from '@/lib/actions';
+import { PAY_KEYS, PAY_METHODS, REVIEW_TAGS, SERVICES } from '@/lib/catalog';
+import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
+import type { PayMethod, Shop, Ticket } from '@/lib/types';
+import { IconBell, IconCheck } from '@/components/icons';
+
+export default function TicketPage() {
+  const { s } = useApp();
+  const t = myTicket(s);
+  if (!t) {
+    return (
+      <div className="c-pad">
+        <h1 className="title">دوري</h1>
+        <div className="empty">
+          <b style={{ color: 'var(--ink)', fontSize: 16 }}>مفيش حجز دلوقتي</b>
+          اختار حلاق قريب واحجز دورك وإنت في البيت.
+          <Link className="btn sm" href="/">شوف الحلاقين حواليك</Link>
+        </div>
+      </div>
+    );
+  }
+  const shop = shopById(s, t.shopId)!;
+  if (t.status === 'done') return <PayView t={t} shop={shop} />;
+  if (t.status === 'paid') return <DoneView t={t} shop={shop} />;
+  if (t.status === 'no_show' || t.status === 'cancelled') return <ClosedView t={t} />;
+  return <LiveView t={t} shop={shop} />;
+}
+
+function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
+  const { s, now, dispatch } = useApp();
+  const [askCancel, setAskCancel] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const tr = travelMin(s, shop, t.travelMode);
+  const run = (fn: Parameters<typeof dispatch>[0]) => setMsg((dispatch(fn) as string | null) ?? null);
+
+  const cancelBox = askCancel ? (
+    <div className="note busy grid gap-2" style={{ display: 'grid' }}>
+      <span>متأكد إنك عايز تلغي الحجز؟ العربون بيرجع لو فاضل على دورك 15 دقيقة أو أكتر.</span>
+      <div className="actions two">
+        <button className="btn danger" onClick={() => run((st, r) => cancel(st, r))}>أيوه الغي</button>
+        <button className="btn ghost" onClick={() => setAskCancel(false)}>لا، خليه</button>
+      </div>
+    </div>
+  ) : <button className="btn ghost" onClick={() => setAskCancel(true)}>الغي الحجز</button>;
+
+  let body: React.ReactNode = null;
+  if (t.status === 'queued') {
+    const e = estimate(s, shop, now);
+    const st = e.starts[t.id] ?? 0;
+    const ahead = shop.queue.indexOf(t.id);
+    const pct = Math.max(4, Math.min(100, (1 - st / Math.max(1, t.initialWaitMin)) * 100));
+    const likely = shop.chairs[e.assign[t.id]]?.barber;
+    let note: React.ReactNode;
+    if (t.checkedIn) note = <div className="note ok"><span>إنت في المحل. استنى والحلاق هيناديك برقمك.</span></div>;
+    else if (t.graceUsed) note = <div className="note warn"><IconBell /><span>فاتك دورك مرة. لو المهلة عدّت تاني الحجز هيتلغي. دوس «وصلت المحل» أول ما توصل.</span></div>;
+    else if (t.notifiedLeaveAt != null) note = <div className="note busy"><IconBell /><span><b>اتحرك دلوقتي!</b> المشوار {tr} دقيقة {t.travelMode === 'walk' ? 'مشي' : 'بالعربية'}.</span></div>;
+    else note = <div className="note"><IconBell /><span>خليك مكانك. هنبعتلك إشعار تتحرك لما يفضل {tr + 5} دقيقة.</span></div>;
+    body = (
+      <>
+        <div className="tk">
+          <div><span className="eyebrow">دورك في</span><b style={{ fontSize: 16 }}>{shop.name}</b></div>
+          <div className="tk-num num">#{t.no}</div>
+          <div className="tk-grid">
+            <div><span>قدامك</span><b className="num">{ahead}</b></div>
+            <div><span>فاضل</span><b className="num">{waitText(st)}</b></div>
+            <div><span>الكرسي الساعة</span><b className="num">{clock(now + st * 60000)}</b></div>
+          </div>
+          <div className="bar"><i style={{ width: `${pct.toFixed(0)}%` }} /></div>
+          <div className="muted small">
+            {SERVICES[t.service].name} · {t.preferredChair != null ? `مع ${shop.chairs[t.preferredChair].barber}` : `أي حد فاضي${likely ? ` (غالبًا ${likely})` : ''}`}
+            {t.deposit ? ` · عربون ${t.deposit} ج.م مدفوع` : ''}
+          </div>
+          {note}
+        </div>
+        <div className="actions">
+          {!t.checkedIn && <button className="btn" onClick={() => run((st2, r) => checkIn(st2, r))}>وصلت المحل</button>}
+          {!t.checkedIn && <button className="btn ghost" onClick={() => run((st2, r) => late(st2, r))}>هتأخر شوية، أخّرني دور</button>}
+          {cancelBox}
+        </div>
+      </>
+    );
+  } else if (t.status === 'called') {
+    const c = t.chairIndex != null ? shop.chairs[t.chairIndex] : null;
+    body = (
+      <>
+        <div className="tk text-center" style={{ justifyItems: 'center' }}>
+          <div className="big-alert">دورك جه!</div>
+          <div>الكرسي مستنيك عند <b>{c?.barber}</b> في {shop.name}</div>
+          <div className="muted">لازم توصل خلال</div>
+          <div className="count num">{mmss((c?.graceUntil ?? now) - now)}</div>
+          <div className="muted small">لو المهلة خلصت هترجع آخر الدور، والمرة التانية الحجز بيتلغي والعربون بيروح للمحل.</div>
+        </div>
+        <div className="actions">
+          <button className="btn" onClick={() => run((st2, r) => checkIn(st2, r))}>وصلت المحل</button>
+          {cancelBox}
+        </div>
+      </>
+    );
+  } else if (t.status === 'serving') {
+    const c = t.chairIndex != null ? shop.chairs[t.chairIndex] : null;
+    const total = c?.endsAt && t.startedAt ? c.endsAt - t.startedAt : 1;
+    const left = c?.endsAt ? c.endsAt - now : 0;
+    body = (
+      <div className="tk">
+        <span className="eyebrow">بتحلق دلوقتي</span>
+        <b style={{ fontSize: 20 }}>مع {t.barber} · {SERVICES[t.service].name}</b>
+        <div className="bar"><i style={{ width: `${Math.min(100, (1 - left / total) * 100).toFixed(0)}%` }} /></div>
+        <div className="muted">باقي تقريبًا {fmtMin(left / 60000)}. لما الحلاق يدوس «خلص» هتقدر تدفع وتقيّم من هنا.</div>
+      </div>
+    );
+  }
+  return (
+    <div className="c-pad">
+      <h1 className="title">دوري</h1>
+      {msg && <p className="note warn" role="alert">{msg}</p>}
+      {body}
+    </div>
+  );
+}
+
+function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
+  const { s, dispatch } = useApp();
+  const [method, setMethod] = useState<PayMethod>('app_wallet');
+  const [tip, setTip] = useState(0);
+  const [stars, setStars] = useState(0);
+  const [tags, setTags] = useState<string[]>([]);
+  const [comment, setComment] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const total = Math.max(0, t.price + tip - t.deposit);
+  const submit = () => setErr(dispatch((st, r) => pay(st, r, { method, tip, stars, tags, comment })));
+  return (
+    <div className="c-pad">
+      <div><span className="eyebrow">نعيمًا!</span><h1 className="title">خلصت مع {t.barber}</h1><span className="muted">{shop.name}</span></div>
+      <div className="bill">
+        <div><span>{SERVICES[t.service].name}</span><b className="num">{egp(t.price)}</b></div>
+        <div><span>بقشيش</span><b className="num">{egp(tip)}</b></div>
+        {t.deposit > 0 && <div><span>العربون المدفوع</span><b className="num">- {egp(t.deposit)}</b></div>}
+        <div className="tot"><span>المطلوب</span><b className="num">{egp(total)}</b></div>
+      </div>
+      <h2 className="h4">طريقة الدفع</h2>
+      <div className="grid gap-1.5" role="radiogroup" aria-label="طريقة الدفع">
+        {PAY_KEYS.map((k) => (
+          <button key={k} role="radio" aria-checked={method === k} className={`method${method === k ? ' on' : ''}`} onClick={() => setMethod(k)}>
+            <div><b>{PAY_METHODS[k].name}</b><br /><span>{k === 'app_wallet' ? `رصيدك ${s.me.wallet} ج.م` : PAY_METHODS[k].sub}</span></div>
+            <i />
+          </button>
+        ))}
+      </div>
+      <h2 className="h4">بقشيش للحلاق</h2>
+      <div className="chips">
+        {[0, 10, 20, 30].map((v) => <button key={v} className={`chip${tip === v ? ' on' : ''}`} onClick={() => setTip(v)}>{v ? egp(v) : 'من غير'}</button>)}
+      </div>
+      <div className="between">
+        <h2 className="h4">قيّم {t.barber}</h2>
+        <div className="stars">
+          {[1, 2, 3, 4, 5].map((v) => <button key={v} className={stars >= v ? 'on' : ''} onClick={() => setStars(v)} aria-label={`${v} نجوم`}>★</button>)}
+        </div>
+      </div>
+      <div className="chips">
+        {REVIEW_TAGS.map((tg) => (
+          <button key={tg} className={`chip${tags.includes(tg) ? ' on' : ''}`} onClick={() => setTags((c) => (c.includes(tg) ? c.filter((x) => x !== tg) : [...c, tg]))}>{tg}</button>
+        ))}
+      </div>
+      <textarea id="feedback" className="input" placeholder="اكتب رأيك (اختياري)" value={comment} onChange={(e) => setComment(e.target.value)} />
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn" onClick={submit}>
+        {method === 'cash' ? `أكّد إنك دفعت ${egp(total)} كاش` : `ادفع ${egp(total)}`}{stars ? ' وابعت التقييم' : ''}
+      </button>
+      <p className="muted small text-center">الدفع هنا تجريبي ومفيش فلوس بتتحول.</p>
+    </div>
+  );
+}
+
+function DoneView({ t, shop }: { t: Ticket; shop: Shop }) {
+  const { s, dispatch } = useApp();
+  const [reminded, setReminded] = useState(false);
+  const v = s.me.visits % 10;
+  const pts = Math.round((t.price + (t.payment?.tip ?? 0)) / 10);
+  return (
+    <div className="c-pad text-center">
+      <div className="done-mark"><IconCheck /></div>
+      <h1 className="title">اتدفع {egp(t.payment?.total ?? 0)}</h1>
+      <span className="muted">{t.payment ? PAY_METHODS[t.payment.method].name : ''} · {shop.name}</span>
+      <div className="acc-card" style={{ textAlign: 'start' }}>
+        <span>كسبت <b>+{pts} نقطة</b></span>
+        <span>{v} من 10 حلاقات · الحلاقة العاشرة ببلاش</span>
+        <div className="bar"><i style={{ width: `${v * 10}%` }} /></div>
+      </div>
+      <div className="actions">
+        {reminded
+          ? <div className="note ok"><span>تمام، هنفكرك تحلق تاني بعد 3 أسابيع.</span></div>
+          : <button className="btn ghost" onClick={() => setReminded(true)}>فكّرني أحلق تاني بعد 3 أسابيع</button>}
+        <Link href={`/s/${shop.slug}`} className="btn ghost" onClick={() => dispatch((st) => dismissTicket(st))}>احجز تاني في {shop.name}</Link>
+        <Link href="/" className="btn" onClick={() => dispatch((st) => dismissTicket(st))}>رجوع للرئيسية</Link>
+      </div>
+    </div>
+  );
+}
+
+function ClosedView({ t }: { t: Ticket }) {
+  const { dispatch } = useApp();
+  return (
+    <div className="c-pad">
+      <h1 className="title">دوري</h1>
+      <div className="empty">
+        <b style={{ color: 'var(--ink)', fontSize: 16 }}>{t.status === 'no_show' ? 'اتسجل غياب على الحجز ده' : 'الحجز ده اتلغى'}</b>
+        {t.status === 'no_show' ? 'مجتش في المهلة، والعربون راح للمحل.' : 'تقدر تحجز دور جديد في أي وقت.'}
+        <Link className="btn sm" href="/" onClick={() => dispatch((st) => dismissTicket(st))}>احجز دور جديد</Link>
+      </div>
+    </div>
+  );
+}

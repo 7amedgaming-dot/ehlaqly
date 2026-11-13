@@ -1,0 +1,35 @@
+import type { Metadata, Viewport } from 'next';
+import { IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
+import { StoreProvider } from '@/lib/store';
+import DemoBar from '@/components/DemoBar';
+import './globals.css';
+
+const plex = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--font-plex', display: 'swap' });
+const lalezar = Lalezar({ subsets: ['arabic'], weight: '400', variable: '--font-lalezar', display: 'swap' });
+
+export const metadata: Metadata = {
+  title: 'احلقلي',
+  description: 'احجز دورك عند الحلاق من غير ما تستنى: شوف الكراسي الفاضية حواليك، احجز، واتحرك لما دورك يقرّب.',
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#1E3FA0',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="ar" dir="rtl" className={`${plex.variable} ${lalezar.variable}`}>
+      <body>
+        <StoreProvider>
+          {children}
+          {process.env.NEXT_PUBLIC_DEMO !== '0' && <DemoBar />}
+        </StoreProvider>
+      </body>
+    </html>
+  );
+}
