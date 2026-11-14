@@ -3,7 +3,7 @@ import type { Review, Shop, State } from './types';
 import { HOME, SERVICE_KEYS, SERVICES } from './catalog';
 import { MIN, newTicket, pick, rnd } from './queue';
 
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 
 interface ShopDef {
   id: string; slug: string; name: string; area: string; dist: number; ang: number; rating: number; reviewsCount: number;
@@ -71,7 +71,7 @@ export function createInitialState(real: number, seed = 20261113): State {
       lat: HOME.lat + (d.dist * Math.sin(rad)) / 111,
       lng: HOME.lng + (d.dist * Math.cos(rad)) / (111 * Math.cos((HOME.lat * Math.PI) / 180)),
       rating: d.rating, reviewsCount: d.reviewsCount, priceMultiplier: d.pm, offer: d.offer, hours: d.hours,
-      verified: true, inviteCode: `${d.slug.replace(/[^a-z]/g, '').slice(0, 4).toUpperCase()}26`, isOpen: true, autoAdvance: true, depositAmount: 10, graceMin: 5,
+      verified: true, inviteCode: `${d.slug.replace(/[^a-z]/g, '').slice(0, 4).toUpperCase()}26`, isOpen: true, autoAdvance: true, depositAmount: 0, graceMin: 5,
       nextNo: 20 + Math.floor(rnd(s) * 40),
       nextArrivalAt: now + (3 + rnd(s) * 15) * MIN,
       chairs: d.barbers.map((b, i) => ({

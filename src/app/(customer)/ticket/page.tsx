@@ -41,7 +41,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
 
   const cancelBox = askCancel ? (
     <div className="note busy grid gap-2" style={{ display: 'grid' }}>
-      <span>متأكد إنك عايز تلغي الحجز؟ العربون بيرجع لو فاضل على دورك 15 دقيقة أو أكتر.</span>
+      <span>متأكد إنك عايز تلغي الحجز؟</span>
       <div className="actions two">
         <button className="btn danger" onClick={() => run((st, r) => cancel(st, r))}>أيوه الغي</button>
         <button className="btn ghost" onClick={() => setAskCancel(false)}>لا، خليه</button>
@@ -78,9 +78,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
           </div>
           <div className="bar"><i style={{ width: `${pct.toFixed(0)}%` }} /></div>
           <div className="muted small">
-            {SERVICES[t.service].name} · {t.preferredChair != null ? `مع ${shop.chairs[t.preferredChair].barber}` : `أي حد فاضي${likely ? ` (غالبًا ${likely})` : ''}`}
-            {t.deposit ? ` · عربون ${t.deposit} ج.م مدفوع` : ''}
-          </div>
+            {SERVICES[t.service].name} · {t.preferredChair != null ? `مع ${shop.chairs[t.preferredChair].barber}` : `أي حد فاضي${likely ? ` (غالبًا ${likely})` : ''}`}          </div>
           {note}
         </div>
         <div className="actions">
@@ -100,7 +98,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
           <div>الكرسي مستنيك عند <b>{c?.barber}</b> في {shop.name}</div>
           <div className="muted">لازم توصل خلال</div>
           <div className="count num">{mmss((c?.graceUntil ?? now) - now)}</div>
-          <div className="muted small">لو المهلة خلصت هترجع آخر الدور، والمرة التانية الحجز بيتلغي والعربون بيروح للمحل.</div>
+          <div className="muted small">لو المهلة خلصت هترجع آخر الدور، والمرة التانية الحجز بيتلغي.</div>
         </div>
         <div className="actions">
           <button className="btn xl ok" onClick={() => run((st2, r) => checkIn(st2, r))}>📍 وصلت المحل</button>
@@ -152,7 +150,6 @@ function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
       <div className="bill">
         <div><span>{SERVICES[t.service].name}</span><b className="num">{egp(t.price)}</b></div>
         <div><span>بقشيش</span><b className="num">{egp(tip)}</b></div>
-        {t.deposit > 0 && <div><span>العربون المدفوع</span><b className="num">- {egp(t.deposit)}</b></div>}
         <div className="tot"><span>المطلوب</span><b className="num">{egp(total)}</b></div>
       </div>
       <h2 className="h4">طريقة الدفع</h2>
@@ -223,7 +220,7 @@ function ClosedView({ t }: { t: Ticket }) {
       <h1 className="title">دوري</h1>
       <div className="empty">
         <b style={{ color: 'var(--ink)', fontSize: 16 }}>{t.status === 'no_show' ? 'اتسجل غياب على الحجز ده' : 'الحجز ده اتلغى'}</b>
-        {t.status === 'no_show' ? 'مجتش في المهلة، والعربون راح للمحل.' : 'تقدر تحجز دور جديد في أي وقت.'}
+        {t.status === 'no_show' ? 'مجتش في المهلة، فالحجز اتلغى.' : 'تقدر تحجز دور جديد في أي وقت.'}
         <Link className="btn sm" href="/" onClick={() => dispatch((st) => dismissTicket(st))}>احجز دور جديد</Link>
       </div>
     </div>

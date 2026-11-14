@@ -34,7 +34,6 @@ export default function ShopPage() {
   const est = prefOk != null ? avail[prefOk] : anyWait;
   const tr = travelMin(s, shop, mode);
   const busyTicket = hasActiveTicket(s);
-  const lowWallet = s.me.wallet < shop.depositAmount;
   const price = priceOf(shop, svc);
   const d = distKm(s.me.location, shop);
   const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${shop.area}`)}`;
@@ -110,10 +109,8 @@ export default function ShopPage() {
         {error && <p className="err" role="alert">{error}</p>}
         {busyTicket
           ? <Link href="/ticket" className="btn xl ghost">عندك حجز شغال، شوفه</Link>
-          : <button className="btn xl" onClick={onBook} disabled={!isFinite(est) || (s.me.loggedIn && lowWallet)}>
-              {s.me.loggedIn && lowWallet ? 'رصيد المحفظة مش كفاية' : '✅ احجز دوري'}
-            </button>}
-        <p className="muted small text-center">بيتخصم عربون {shop.depositAmount} جنيه من الحساب، وبيرجعلك لو لغيت بدري.</p>
+          : <button className="btn xl" onClick={onBook} disabled={!isFinite(est)}>✅ احجز دوري</button>}
+        <p className="muted small text-center">الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.</p>
 
         <button className="btn ghost" onClick={() => setMore((v) => !v)} aria-expanded={more}>{more ? 'خلاص' : '⚙️ عايز حلاق معيّن؟'}</button>
         {more && (

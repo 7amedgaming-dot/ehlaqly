@@ -211,7 +211,7 @@ export function pullNext(s: State, shop: Shop, ci: number, at: number): boolean 
   return true;
 }
 
-/** Grace period ran out: first time → back of the queue; second time → no-show (deposit kept by the shop). */
+/** Grace period ran out: first time → back of the queue; second time → no-show (booking cancelled). */
 export function expireGrace(s: State, shop: Shop, ci: number, at: number) {
   const c = shop.chairs[ci];
   const t = c.ticketId ? s.tickets[c.ticketId] : undefined;
@@ -233,9 +233,9 @@ export function expireGrace(s: State, shop: Shop, ci: number, at: number) {
     t.status = 'no_show';
     if (t.isMine) {
       s.me.missed++;
-      pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتلغى دورك', body: 'مجتش مرتين في المهلة، فاتلغى الحجز والعربون راح للمحل.', kind: 'warn', at });
+      pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتلغى دورك', body: 'مجتش مرتين في المهلة، فاتلغى الحجز.', kind: 'warn', at });
     }
-    pushEvent(s, { to: 'shop', shopId: shop.id, title: 'زبون مجاش', body: `#${t.no} ${t.name} اتسجل غياب، والعربون ليك.`, kind: 'warn', at });
+    pushEvent(s, { to: 'shop', shopId: shop.id, title: 'زبون مجاش', body: `#${t.no} ${t.name} اتسجل غياب.`, kind: 'warn', at });
   }
 }
 

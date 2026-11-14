@@ -40,10 +40,11 @@ describe('wait estimation', () => {
 });
 
 describe('booking flow', () => {
-  it('books, takes the deposit, and notifies to leave at travel + 5 minutes', () => {
+  it('books for free (no deposit) and notifies to leave at travel + 5 minutes', () => {
     const s = fresh();
     expect(book(s, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'walk' })).toBeNull();
-    expect(s.me.wallet).toBe(140);
+    expect(s.me.wallet).toBe(150);
+    expect(s.tickets[s.myTicketId!].deposit).toBe(0);
     const t = s.tickets[s.myTicketId!];
     expect(t.status).toBe('queued');
     const tr = travelMin(s, s1(s), 'walk');
@@ -77,7 +78,7 @@ describe('booking flow', () => {
     expect(t.status).toBe('done');
     expect(pay(s, at(41), { method: 'cash', tip: 10, stars: 5, tags: [], comment: 'تمام' })).toBeNull();
     expect(t.status).toBe('paid');
-    expect(t.payment!.total).toBe(t.price + 10 - t.deposit);
+    expect(t.payment!.total).toBe(t.price + 10);
     expect(s.me.visits).toBe(7);
   });
 
@@ -95,17 +96,16 @@ describe('booking flow', () => {
     expect(s.me.missed).toBe(1);
   });
 
-  it('refunds the deposit only when cancelling 15+ minutes before the turn', () => {
+  it('cancelling costs nothing and frees the place in the queue', () => {
     const a = fresh();
-    book(a, T0, { shopId: 's1', service: 'hair', pref: 0, mode: 'car' }); // chair 0 → starts after 39 min
+    a.shops[0].queue = [];
+    book(a, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'car' });
+    const id = a.myTicketId!;
     cancel(a, T0);
     expect(a.me.wallet).toBe(150);
-
-    const b = fresh();
-    b.shops[0].queue = [];
-    book(b, T0, { shopId: 's1', service: 'hair', pref: null, mode: 'car' }); // starts in 9 min
-    cancel(b, T0);
-    expect(b.me.wallet).toBe(140);
+    expect(a.tickets[id].status).toBe('cancelled');
+    expect(a.shops[0].queue).not.toContain(id);
+    expect(a.myTicketId).toBeNull();
   });
 
   it('lets the customer move back one place, at most twice', () => {

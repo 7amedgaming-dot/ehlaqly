@@ -35,12 +35,12 @@ export default function AccountPage() {
 
       <div className="card grid gap-1">
         <div className="sum-row"><span>رصيد محفظة احلقلي</span><b className="num">{egp(me.wallet)}</b></div>
-        <span className="muted small">العربون بيتخصم من هنا، والمبالغ اللي بترجع بتنزل هنا.</span>
+        <span className="muted small">تقدر تدفع الحلاقة من رصيدك، أو كاش للحلاق.</span>
       </div>
 
       <div className="card grid gap-1">
         <div className="sum-row"><span>التزامك بالمواعيد</span><b className="num">{reliability}%</b></div>
-        <span className="muted small">لو نزل عن 80% هيبقى العربون إجباري في كل حجز.</span>
+        <span className="muted small">كل ما تيجي في معادك، الحلاقين بيثقوا في حجزك أكتر.</span>
       </div>
 
       <div className="card">

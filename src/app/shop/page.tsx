@@ -273,16 +273,11 @@ function SettingsTab({ shop, run }: { shop: Shop; run: Run }) {
         </div>
         <h2 className="h4">قواعد الحجز</h2>
         <div className="field">
-          <label htmlFor="dep">العربون (ج.م)</label>
-          <input id="dep" type="number" min={0} max={100} className="input num" value={shop.depositAmount}
-            onChange={(e) => run((st, r) => shopUpdate(st, r, shop.id, { depositAmount: Math.max(0, Math.min(100, Number(e.target.value) || 0)) }))} />
-        </div>
-        <div className="field">
           <label htmlFor="grace">مهلة الوصول بعد ما دوره ييجي (دقايق)</label>
           <input id="grace" type="number" min={2} max={20} className="input num" value={shop.graceMin}
             onChange={(e) => run((st, r) => shopUpdate(st, r, shop.id, { graceMin: Math.max(2, Math.min(20, Number(e.target.value) || 5)) }))} />
         </div>
-        <span className="muted small">الزبون اللي مجاش في المهلة بيرجع آخر الدور، والمرة التانية الحجز بيتلغي والعربون بيبقى ليك.</span>
+        <span className="muted small">الزبون اللي مجاش في المهلة بيرجع آخر الدور، والمرة التانية الحجز بيتلغي.</span>
       </div>
       <div className="card qr-box print-area">
         <h2 className="h4">QR باب المحل</h2>

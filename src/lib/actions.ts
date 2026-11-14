@@ -70,7 +70,7 @@ export function registerOwner(s: State, real: number, a: { name: string; phone: 
     inviteCode: code,
     isOpen: true,
     autoAdvance: true,
-    depositAmount: 10,
+    depositAmount: 0,
     graceMin: 5,
     nextNo: 1,
     nextArrivalAt: Number.MAX_SAFE_INTEGER,
@@ -110,18 +110,16 @@ export function book(s: State, real: number, a: { shopId: string; service: Servi
   const shop = shopById(s, a.shopId);
   if (!shop) return 'المحل مش موجود.';
   if (!shop.isOpen) return 'المحل مقفول دلوقتي.';
-  if (s.me.wallet < shop.depositAmount) return 'رصيد المحفظة مش كفاية للعربون.';
   const now = simNow(s, real);
   const t = newTicket(s, shop, a.service, 'app', {
     at: now, pref: a.pref, isMine: true, checkedIn: false, mode: a.mode, name: s.me.name, phone: s.me.phone,
   });
-  t.deposit = shop.depositAmount;
-  s.me.wallet -= t.deposit;
+  // No deposit: booking is free; the customer pays the barber after the haircut.
   shop.queue.push(t.id);
   s.myTicketId = t.id;
   t.initialWaitMin = Math.max(1, estimate(s, shop, now).starts[t.id] ?? 1);
-  pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتحجز دورك', body: `رقمك #${t.no} في ${shop.name}. اتخصم عربون ${t.deposit} ج.م.`, kind: 'ok', at: now });
-  pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${SERVICES[t.service].name} · العربون مدفوع`, kind: 'info', at: now });
+  pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتحجز دورك', body: `رقمك #${t.no} في ${shop.name}. هنقولك تتحرك امتى.`, kind: 'ok', at: now });
+  pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${SERVICES[t.service].name}`, kind: 'info', at: now });
   if (!s.me.phoneVerified)
     pushEvent(s, { to: 'customer', shopId: shop.id, title: 'أكّد رقمك على واتساب', body: `بعتنالك رسالة على ${s.me.phone}. دوس «تأكيد» فيها مرة واحدة بس.`, kind: 'info', at: now });
   fill(s, shop, now);
@@ -282,7 +280,7 @@ export const shopNoShow = (s: State, real: number, shopId: string, ci: number) =
     t.status = 'no_show';
     if (t.isMine) {
       s.me.missed++;
-      pushEvent(s, { to: 'customer', shopId: shop.id, title: 'الحلاق سجلك غياب', body: 'مجتش في المهلة، والعربون اتحول للمحل.', kind: 'warn', at: now });
+      pushEvent(s, { to: 'customer', shopId: shop.id, title: 'الحلاق سجلك غياب', body: 'مجتش في المهلة، فالحجز اتلغى.', kind: 'warn', at: now });
     }
     fill(s, shop, now);
     return null;
@@ -297,7 +295,7 @@ export const shopRemove = (s: State, real: number, shopId: string, ticketId: str
     if (t.isMine) {
       if (t.deposit > 0) { s.me.wallet += t.deposit; t.depositRefunded = true; }
       s.myTicketId = null;
-      pushEvent(s, { to: 'customer', shopId: shop.id, title: 'المحل شالك من الدور', body: 'رجعنالك العربون. كلم المحل لو فيه حاجة غلط.', kind: 'warn', at: now });
+      pushEvent(s, { to: 'customer', shopId: shop.id, title: 'المحل شالك من الدور', body: 'كلم المحل لو فيه حاجة غلط، أو احجز تاني.', kind: 'warn', at: now });
     }
     return null;
   }, real);
