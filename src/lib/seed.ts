@@ -3,7 +3,7 @@ import type { Review, Shop, State } from './types';
 import { HOME, MAIN_KEYS, SERVICE_KEYS, SERVICES } from './catalog';
 import { MIN, newTicket, pick, rnd } from './queue';
 
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 
 interface ShopDef {
   id: string; slug: string; name: string; area: string; dist: number; ang: number; rating: number; reviewsCount: number;
@@ -62,6 +62,7 @@ export function createInitialState(real: number, seed = 20261113): State {
       location: { ...HOME },
     },
     myTicketId: null,
+    myTicketIds: [],
   };
 
   for (const d of DEF) {

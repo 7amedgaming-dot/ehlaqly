@@ -458,6 +458,16 @@ body { font-size: 16px; }
 .best-image { height: 132px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--pole)); }
 .best-image img { width: 100%; height: 100%; object-fit: cover; }
 .best-image span { font-size: 52px; }
+.person-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 8px; }
+.person-tab { min-height: 46px; flex: 1 0 auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); font-weight: 700; }
+.person-tab.on { border: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent); }
+.group-tickets { padding-top: 12px; padding-bottom: 0; }
+.group-tickets .h4 { margin: 0 0 8px; }
+.group-ticket-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+.group-ticket { min-width: 0; display: grid; gap: 4px; text-align: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); color: var(--ink); }
+.group-ticket.on { border: 2px solid var(--accent); background: var(--accent-soft); }
+.group-ticket span { color: var(--muted); font-size: 12px; }
+.group-ticket small { font-weight: 700; }
 @media (min-width: 481px) {
   .booking-dock { bottom: 68px; border: 1px solid var(--line); border-radius: 16px 16px 0 0; }
 }

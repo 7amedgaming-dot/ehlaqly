@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
-import { estimate, myTicket, shopById } from '@/lib/queue';
+import { estimate, myTicket, myTickets, shopById } from '@/lib/queue';
 import { waitText } from '@/lib/format';
 
 export default function ActiveBanner() {
   const { s, now } = useApp();
-  const t = myTicket(s);
+  const selected = myTicket(s);
+  const t = myTickets(s).find((ticket) => ['queued', 'called', 'serving', 'done'].includes(ticket.status)) ?? selected;
   if (!t || !['queued', 'called', 'serving', 'done'].includes(t.status)) return null;
   const shop = shopById(s, t.shopId)!;
   const text =

@@ -2,14 +2,23 @@
 import type { PayMethod, ServiceKey, Shop, State, TravelMode } from './types';
 import { SERVICES, ticketLabel } from './catalog';
 import {
-  checkLeave, estimate, fill, finishChair, myTicket, newTicket, pullNext, pushEvent, shopById, simNow, startService,
+  checkLeave, estimate, fill, finishChair, myTicket, myTickets, newTicket, pullNext, pushEvent, shopById, simNow, startService,
 } from './queue';
 
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
 export const hasActiveTicket = (s: State) => {
-  const t = myTicket(s);
-  return !!t && ACTIVE.includes(t.status);
+  return myTickets(s).some((t) => ACTIVE.includes(t.status));
 };
+
+function selectNextTicket(s: State, currentId?: string) {
+  const ids = s.myTicketIds !== undefined ? s.myTicketIds : currentId ? [currentId] : [];
+  const next = ids.find((id) => {
+    const t = s.tickets[id];
+    return t && ACTIVE.includes(t.status);
+  });
+  // Only keep showing a ticket that still needs attention; otherwise the "دوري" tab goes back to empty.
+  s.myTicketId = next ?? null;
+}
 
 /* ---------------- customer ---------------- */
 
@@ -106,25 +115,34 @@ export function joinAsWorker(s: State, real: number, a: { name: string; phone: s
 
 export function book(
   s: State, real: number,
-  a: { shopId: string; service: ServiceKey; services?: ServiceKey[]; people?: number; pref: number | null; mode: TravelMode },
+  a: { shopId: string; service: ServiceKey; services?: ServiceKey[]; people?: number; members?: ServiceKey[][]; pref: number | null; mode: TravelMode },
 ) {
   if (!s.me.loggedIn) return 'لازم تسجل دخول الأول.';
   if (hasActiveTicket(s)) return 'عندك حجز شغال بالفعل.';
   const shop = shopById(s, a.shopId);
   if (!shop) return 'المحل مش موجود.';
   if (!shop.isOpen) return 'المحل مقفول دلوقتي.';
-  if (a.services && !a.services.length) return 'اختار خدمة واحدة على الأقل.';
+  if (a.members?.some((services) => !services.length)) return 'اختار خدمة لكل فرد.';
+  if (!a.members && a.services && !a.services.length) return 'اختار خدمة واحدة على الأقل.';
   const now = simNow(s, real);
-  const t = newTicket(s, shop, a.services?.[0] ?? a.service, 'app', {
-    at: now, pref: a.pref, isMine: true, checkedIn: false, mode: a.mode, name: s.me.name, phone: s.me.phone,
-    services: a.services, people: a.people,
+  const orders = a.members?.length ? a.members : Array.from({ length: Math.max(1, a.people ?? 1) }, () => a.services?.length ? a.services : [a.service]);
+  const groupId = `g${s.seq + 1}`;
+  const tickets = orders.map((services, i) => {
+    const t = newTicket(s, shop, services[0] ?? a.service, 'app', {
+      at: now, pref: a.pref, isMine: true, checkedIn: false, mode: a.mode,
+      name: orders.length > 1 ? `${s.me.name} · فرد ${i + 1}` : s.me.name, phone: s.me.phone,
+      services, people: 1,
+    });
+    if (orders.length > 1) { t.groupId = groupId; t.groupIndex = i + 1; t.groupSize = orders.length; }
+    shop.queue.push(t.id);
+    t.initialWaitMin = Math.max(1, estimate(s, shop, now).starts[t.id] ?? 1);
+    pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${ticketLabel(t)}`, kind: 'info', at: now });
+    return t;
   });
-  // No deposit: booking is free; the customer pays the barber after the haircut.
-  shop.queue.push(t.id);
-  s.myTicketId = t.id;
-  t.initialWaitMin = Math.max(1, estimate(s, shop, now).starts[t.id] ?? 1);
-  pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتحجز دورك', body: `رقمك #${t.no} في ${shop.name}. هنقولك تتحرك امتى.`, kind: 'ok', at: now });
-  pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${ticketLabel(t)}`, kind: 'info', at: now });
+  // Free, separate queue number for every member of the group.
+  s.myTicketIds = tickets.map((t) => t.id);
+  s.myTicketId = tickets[0]?.id ?? null;
+  pushEvent(s, { to: 'customer', shopId: shop.id, title: orders.length > 1 ? 'اتحجزت أدوار المجموعة' : 'اتحجز دورك', body: orders.length > 1 ? `حجزنا ${orders.length} أدوار في ${shop.name}. لكل فرد رقم وخدماته.` : `رقمك #${tickets[0]?.no} في ${shop.name}. هنقولك تتحرك امتى.`, kind: 'ok', at: now });
   if (!s.me.phoneVerified)
     pushEvent(s, { to: 'customer', shopId: shop.id, title: 'أكّد رقمك على واتساب', body: `بعتنالك رسالة على ${s.me.phone}. دوس «تأكيد» فيها مرة واحدة بس.`, kind: 'info', at: now });
   fill(s, shop, now);
@@ -141,6 +159,7 @@ export function joinQr(s: State, real: number, a: { shopId: string; name: string
   const t = newTicket(s, shop, a.service, 'qr', { at: now, isMine: true, checkedIn: true, name: a.name.trim(), phone: a.phone.trim() });
   shop.queue.push(t.id);
   s.myTicketId = t.id;
+  s.myTicketIds = [t.id];
   t.initialWaitMin = Math.max(1, estimate(s, shop, now).starts[t.id] ?? 1);
   pushEvent(s, { to: 'customer', shopId: shop.id, title: 'دخلت الدور', body: `رقمك #${t.no}. استنى في المحل والحلاق هيناديك.`, kind: 'ok', at: now });
   pushEvent(s, { to: 'shop', shopId: shop.id, title: 'زبون دخل الدور بالـ QR', body: `#${t.no} ${t.name} · ${SERVICES[t.service].name}`, kind: 'info', at: now });
@@ -190,7 +209,7 @@ export function cancel(s: State, real: number) {
   });
   t.status = 'cancelled';
   t.deposit = 0;
-  s.myTicketId = null;
+  selectNextTicket(s, t.id);
   pushEvent(s, {
     to: 'customer', shopId: shop.id, title: 'اتلغى الحجز',
     body: 'خرجت من الدور. تقدر تحجز تاني في أي وقت.',
@@ -232,7 +251,9 @@ export function pay(s: State, real: number, a: { method: PayMethod; tip: number;
 }
 
 export function dismissTicket(s: State) {
-  s.myTicketId = null;
+  const currentId = s.myTicketId;
+  s.myTicketIds = (s.myTicketIds ?? (currentId ? [currentId] : [])).filter((id) => id !== currentId);
+  selectNextTicket(s, currentId ?? undefined);
   return null;
 }
 
@@ -297,7 +318,7 @@ export const shopRemove = (s: State, real: number, shopId: string, ticketId: str
     t.status = 'cancelled';
     if (t.isMine) {
       t.deposit = 0;
-      s.myTicketId = null;
+      selectNextTicket(s, t.id);
       pushEvent(s, { to: 'customer', shopId: shop.id, title: 'المحل شالك من الدور', body: 'كلم المحل لو فيه حاجة غلط، أو احجز تاني.', kind: 'warn', at: now });
     }
     return null;

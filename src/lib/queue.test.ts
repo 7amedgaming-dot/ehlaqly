@@ -60,16 +60,32 @@ describe('booking flow', () => {
     expect(st).toBeLessThanOrEqual(tr + 5);
   });
 
-  it('books several services for several people: time and price add up', () => {
+  it('books several services: time and price add up', () => {
     const s = fresh();
     const shop = s1(s);
-    expect(book(s, T0, { shopId: 's1', service: 'hair', services: ['hair', 'wash'], people: 2, pref: null, mode: 'walk' })).toBeNull();
+    expect(book(s, T0, { shopId: 's1', service: 'hair', services: ['hair', 'wash'], pref: null, mode: 'walk' })).toBeNull();
     const t = s.tickets[s.myTicketId!];
     expect(t.services).toEqual(['hair', 'wash']);
-    expect(t.people).toBe(2);
-    expect(t.durationMin).toBe((30 + 10) * 2);
-    expect(t.price).toBe((priceOf(shop, 'hair') + priceOf(shop, 'wash')) * 2);
+    expect(t.durationMin).toBe(30 + 10);
+    expect(t.price).toBe(priceOf(shop, 'hair') + priceOf(shop, 'wash'));
     expect(book(fresh(), T0, { shopId: 's1', service: 'hair', services: [], pref: null, mode: 'walk' })).toMatch(/خدمة/);
+  });
+
+  it('a group booking gives every person their own turn and their own services', () => {
+    const s = fresh();
+    const shop = s1(s);
+    const before = shop.queue.length;
+    expect(book(s, T0, { shopId: 's1', service: 'hair', members: [['hair', 'beard'], ['kids']], pref: null, mode: 'walk' })).toBeNull();
+    expect(s.myTicketIds).toHaveLength(2);
+    const [a, b] = s.myTicketIds!.map((id) => s.tickets[id]);
+    expect(a.services ?? [a.service]).toEqual(['hair', 'beard']);
+    expect(b.services ?? [b.service]).toEqual(['kids']);
+    expect(a.price).toBe(priceOf(shop, 'hair') + priceOf(shop, 'beard'));
+    expect(b.price).toBe(priceOf(shop, 'kids'));
+    expect(a.no).not.toBe(b.no);
+    expect(a.groupId).toBe(b.groupId);
+    expect(shop.queue.length).toBe(before + 2);
+    expect(book(fresh(), T0, { shopId: 's1', service: 'hair', members: [['hair'], []], pref: null, mode: 'walk' })).toMatch(/لكل فرد/);
   });
 
   it('refuses a second booking while one is active', () => {

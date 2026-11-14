@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
-import { estimate, myTicket, shopById, travelMin } from '@/lib/queue';
+import { estimate, myTicket, myTickets, shopById, travelMin } from '@/lib/queue';
 import { cancel, checkIn, confirmPhone, dismissTicket, late, pay } from '@/lib/actions';
 import { PAY_ICON, PAY_KEYS, PAY_METHODS, REVIEW_TAGS, ticketLabel } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
@@ -13,6 +13,7 @@ import SpeakButton from '@/components/SpeakButton';
 export default function TicketPage() {
   const { s } = useApp();
   const t = myTicket(s);
+  const group = myTickets(s);
   if (!t) {
     return (
       <div className="c-pad">
@@ -26,10 +27,34 @@ export default function TicketPage() {
     );
   }
   const shop = shopById(s, t.shopId)!;
-  if (t.status === 'done') return <PayView t={t} shop={shop} />;
-  if (t.status === 'paid') return <DoneView t={t} shop={shop} />;
-  if (t.status === 'no_show' || t.status === 'cancelled') return <ClosedView t={t} />;
-  return <LiveView t={t} shop={shop} />;
+  return (
+    <>
+      {group.length > 1 && <GroupTicketPicker tickets={group} selectedId={t.id} />}
+      {t.status === 'done' ? <PayView t={t} shop={shop} />
+        : t.status === 'paid' ? <DoneView t={t} shop={shop} />
+        : t.status === 'no_show' || t.status === 'cancelled' ? <ClosedView t={t} />
+        : <LiveView t={t} shop={shop} />}
+    </>
+  );
+}
+
+function GroupTicketPicker({ tickets, selectedId }: { tickets: Ticket[]; selectedId: string }) {
+  const { dispatch } = useApp();
+  const status = (t: Ticket) => t.status === 'paid' ? 'خلص' : t.status === 'done' ? 'مستني الدفع' : t.status === 'no_show' || t.status === 'cancelled' ? 'اتقفل' : t.status === 'called' ? 'دورك جه' : t.status === 'serving' ? 'بيحلق' : 'في الدور';
+  return (
+    <section className="group-tickets c-pad" aria-label="أدوار المجموعة">
+      <h2 className="h4">أدوار المجموعة</h2>
+      <div className="group-ticket-list">
+        {tickets.map((ticket) => (
+          <button key={ticket.id} className={`group-ticket${selectedId === ticket.id ? ' on' : ''}`} aria-pressed={selectedId === ticket.id} onClick={() => dispatch((st) => { st.myTicketId = ticket.id; })}>
+            <b>{ticket.groupSize ? `الفرد ${ticket.groupIndex} · رقم ${ticket.no}` : `رقم ${ticket.no}`}</b>
+            <span>{ticketLabel(ticket)}</span>
+            <small>{status(ticket)}</small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {

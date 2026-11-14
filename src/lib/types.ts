@@ -18,6 +18,10 @@ export interface Ticket {
   services?: ServiceKey[];
   /** How many people the booking is for (each gets the same services). Default 1. */
   people?: number;
+  /** Person-specific queue metadata for group bookings. */
+  groupId?: string;
+  groupIndex?: number;
+  groupSize?: number;
   durationMin: number;
   price: number;
   source: TicketSource;
@@ -158,4 +162,6 @@ export interface State {
   events: AppEvent[];
   me: Me;
   myTicketId: string | null;
+  /** All queue tickets created together for a group. Older states only have myTicketId. */
+  myTicketIds?: string[];
 }

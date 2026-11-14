@@ -37,7 +37,16 @@ export function travelMin(s: State, shop: Shop, mode: TravelMode) {
 
 export const shopById = (s: State, id: string) => s.shops.find((x) => x.id === id);
 export const shopBySlug = (s: State, slug: string) => s.shops.find((x) => x.slug === slug);
-export const myTicket = (s: State): Ticket | null => (s.myTicketId ? s.tickets[s.myTicketId] ?? null : null);
+export const myTickets = (s: State): Ticket[] => {
+  const ids = s.myTicketIds !== undefined ? s.myTicketIds : s.myTicketId ? [s.myTicketId] : [];
+  return ids.map((id) => s.tickets[id]).filter((t): t is Ticket => !!t);
+};
+export const myTicket = (s: State): Ticket | null => {
+  const selected = s.myTicketId ? s.tickets[s.myTicketId] : null;
+  if (selected) return selected;
+  const all = myTickets(s);
+  return all.find((t) => ['queued', 'called', 'serving', 'done'].includes(t.status)) ?? all[0] ?? null;
+};
 
 export function pushEvent(s: State, e: Omit<AppEvent, 'id'>) {
   s.seq++;
@@ -269,24 +278,28 @@ export function fill(s: State, shop: Shop, at: number) {
 
 /** Send the "leave now" notification once, when the expected start ≤ travel time + 5 minutes. */
 export function checkLeave(s: State, now: number): boolean {
-  const t = myTicket(s);
-  if (!t || t.status !== 'queued' || t.checkedIn || t.notifiedLeaveAt != null) return false;
-  const shop = shopById(s, t.shopId);
-  if (!shop) return false;
-  const st = estimate(s, shop, now).starts[t.id];
-  if (st == null) return false;
-  const tr = travelMin(s, shop, t.travelMode);
-  if (st > tr + 5) return false;
-  t.notifiedLeaveAt = now;
-  pushEvent(s, {
-    to: 'customer',
-    shopId: shop.id,
-    title: 'اتحرك دلوقتي',
-    body: `دورك في ${shop.name} بعد حوالي ${Math.max(0, Math.ceil(st))} دقيقة، والمشوار ${tr} دقيقة ${t.travelMode === 'walk' ? 'مشي' : 'بالعربية'}.`,
-    kind: 'bell',
-    at: now,
-  });
-  return true;
+  let changed = false;
+  for (const t of myTickets(s)) {
+    if (t.status !== 'queued' || t.checkedIn || t.notifiedLeaveAt != null) continue;
+    const shop = shopById(s, t.shopId);
+    if (!shop) continue;
+    const st = estimate(s, shop, now).starts[t.id];
+    if (st == null) continue;
+    const tr = travelMin(s, shop, t.travelMode);
+    if (st > tr + 5) continue;
+    t.notifiedLeaveAt = now;
+    const member = t.groupSize ? `الفرد ${t.groupIndex}` : 'دورك';
+    pushEvent(s, {
+      to: 'customer',
+      shopId: shop.id,
+      title: t.groupSize ? `اتحرك للفرد ${t.groupIndex}` : 'اتحرك دلوقتي',
+      body: `${member === 'دورك' ? 'دورك' : `دور ${member}`} في ${shop.name} بعد حوالي ${Math.max(0, Math.ceil(st))} دقيقة، والمشوار ${tr} دقيقة ${t.travelMode === 'walk' ? 'مشي' : 'بالعربية'}.`,
+      kind: 'bell',
+      at: now,
+    });
+    changed = true;
+  }
+  return changed;
 }
 
 /** Move the world forward to `real` time, processing timed events in order. Returns true if anything changed. */

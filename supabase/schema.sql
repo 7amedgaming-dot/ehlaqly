@@ -41,7 +41,7 @@ create table shops (
   is_verified boolean not null default false,
   is_open boolean not null default false,
   auto_advance boolean not null default true,
-  deposit_amount numeric(10,2) not null default 10,
+  deposit_amount numeric(10,2) not null default 0, -- legacy field; new bookings do not collect deposits
   grace_minutes int not null default 5 check (grace_minutes between 2 and 20),
   next_ticket_no int not null default 1,
   rating_avg numeric(3,2) not null default 0,
@@ -200,9 +200,9 @@ create policy "public reviews" on reviews for select using (true);
 
 -- ---------- RPCs to implement (port the logic from src/lib/queue.ts and src/lib/actions.ts) ----------
 -- get_shop_queue_state(p_shop uuid)        → chairs, ordered queue with estimated_start + assigned chair, wait for a new customer
--- book_ticket(p_shop, p_service, p_barber, p_travel_mode)   → checks wallet ≥ deposit, one active ticket, shop open
+-- book_ticket(p_shop, p_service, p_barber, p_travel_mode)   → free booking; checks one active ticket and shop open
 -- join_by_qr(p_shop_slug, p_name, p_phone, p_service)
--- check_in(p_ticket)  /  bump_ticket(p_ticket)  /  cancel_ticket(p_ticket)  (refund if est. start ≥ 15 min)
+-- check_in(p_ticket)  /  bump_ticket(p_ticket)  /  cancel_ticket(p_ticket)  (no deposit or refund)
 -- shop_finish_chair(p_chair) / shop_start_next(p_chair) / shop_toggle_break(p_chair)
 -- shop_mark_arrived(p_chair) / shop_mark_no_show(p_chair) / shop_remove_ticket(p_ticket) / shop_add_walk_in(...)
 -- pay_ticket(p_ticket, p_method, p_tip, p_stars, p_tags, p_comment)

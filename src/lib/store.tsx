@@ -12,8 +12,8 @@ import { SCHEMA, createInitialState } from './seed';
 
 const KEY = 'ehlaqly:state';
 
-/** Schema 4 allowed a booking deposit. Refund any active legacy deposit once, then retire it. */
-function migrateNoDeposit(state: State): State {
+/** Migrate old one-ticket states and refund any active legacy deposit once. */
+function migrateCurrent(state: State): State {
   let refund = 0;
   for (const shop of state.shops) shop.depositAmount = 0;
   for (const ticket of Object.values(state.tickets)) {
@@ -24,6 +24,7 @@ function migrateNoDeposit(state: State): State {
     }
   }
   state.me.wallet += refund;
+  state.myTicketIds = state.myTicketIds?.length ? state.myTicketIds : state.myTicketId ? [state.myTicketId] : [];
   state.schema = SCHEMA;
   state.version++;
   return state;
@@ -58,8 +59,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(KEY);
       if (raw) init = JSON.parse(raw) as State;
     } catch { /* ignore */ }
-    if (init?.schema === 4) {
-      init = migrateNoDeposit(init);
+    if (init && init.schema >= 4 && init.schema < SCHEMA) {
+      init = migrateCurrent(init);
       try { localStorage.setItem(KEY, JSON.stringify(init)); } catch { /* storage unavailable */ }
     } else if (!init || init.schema !== SCHEMA) {
       init = createInitialState(Date.now());
