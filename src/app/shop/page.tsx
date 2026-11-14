@@ -12,6 +12,7 @@ import { PAY_KEYS, PAY_METHODS, SERVICES, offered } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { ServiceKey, Shop, State } from '@/lib/types';
 import Toasts from '@/components/Toasts';
+import PhotosCard from '@/components/PhotosCard';
 
 type Tab = 'chairs' | 'queue' | 'sales' | 'settings';
 const SHOP_KEY = 'ehlaqly:shop';
@@ -264,6 +265,7 @@ function SettingsTab({ shop, run }: { shop: Shop; run: Run }) {
   };
   return (
     <div className="grid2">
+      <PhotosCard shop={shop} run={run} />
       <div className="card grid gap-3">
         <div className="note ok" style={{ display: 'grid', gap: 4 }}>
           <b>كود الصنايعية: <span className="num" dir="ltr">{shop.inviteCode}</span></b>

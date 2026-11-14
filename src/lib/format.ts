@@ -41,4 +41,14 @@ export function shopStatus(s: State, shop: Shop, now: number) {
   return { cls: (wait <= 20 ? 'warn' : 'busy') as StatusCls, txt: `انتظار ${waitText(wait)}`, short: `${Math.ceil(wait)} د`, wait, free, active };
 }
 
+/** "600 متر" / "1.4 كيلو" — easier to picture than "0.6 كم". */
+export const fmtDist = (km: number) => (km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} متر` : `${km} كيلو`);
+
+/** Short, spoken-style status for simple screens. */
+export function simpleStatus(st: { cls: StatusCls; wait: number }) {
+  if (st.cls === 'off') return 'مقفول دلوقتي';
+  if (st.cls === 'ok') return 'فاضي دلوقتي';
+  return `استنى ${fmtMin(st.wait).replace(' د', ' دقيقة')}`;
+}
+
 export const PHONE_RE = /^01[0125]\d{8}$/;

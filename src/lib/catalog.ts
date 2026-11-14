@@ -9,6 +9,10 @@ export const SERVICES: Record<ServiceKey, { name: string; durationMin: number; b
 };
 export const SERVICE_KEYS = Object.keys(SERVICES) as ServiceKey[];
 
+/** Picture for each service, so people who don't read can still choose. */
+export const SERVICE_ICON: Record<ServiceKey, string> = { hair: '✂️', beard: '🧔', both: '💈', kids: '👦', skin: '🧴' };
+export const PAY_ICON: Record<PayMethod, string> = { app_wallet: '👛', vodafone_cash: '📱', instapay: '🏦', card: '💳', cash: '💵' };
+
 export const priceOf = (shop: Pick<Shop, 'priceMultiplier' | 'prices'>, k: ServiceKey) =>
   shop.prices?.[k] ?? Math.round((SERVICES[k].basePrice * shop.priceMultiplier) / 5) * 5;
 

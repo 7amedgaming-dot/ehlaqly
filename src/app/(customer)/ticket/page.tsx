@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { estimate, myTicket, shopById, travelMin } from '@/lib/queue';
 import { cancel, checkIn, confirmPhone, dismissTicket, late, pay } from '@/lib/actions';
-import { PAY_KEYS, PAY_METHODS, REVIEW_TAGS, SERVICES } from '@/lib/catalog';
+import { PAY_ICON, PAY_KEYS, PAY_METHODS, REVIEW_TAGS, SERVICES } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { PayMethod, Shop, Ticket } from '@/lib/types';
 import { IconBell, IconCheck } from '@/components/icons';
+import SpeakButton from '@/components/SpeakButton';
 
 export default function TicketPage() {
   const { s } = useApp();
@@ -46,7 +47,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
         <button className="btn ghost" onClick={() => setAskCancel(false)}>لا، خليه</button>
       </div>
     </div>
-  ) : <button className="btn ghost" onClick={() => setAskCancel(true)}>الغي الحجز</button>;
+  ) : <button className="btn ghost" onClick={() => setAskCancel(true)}>✖ الغي الحجز</button>;
 
   let body: React.ReactNode = null;
   if (t.status === 'queued') {
@@ -60,15 +61,20 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
     else if (t.graceUsed) note = <div className="note warn"><IconBell /><span>فاتك دورك مرة. لو المهلة عدّت تاني الحجز هيتلغي. دوس «وصلت المحل» أول ما توصل.</span></div>;
     else if (t.notifiedLeaveAt != null) note = <div className="note busy"><IconBell /><span><b>اتحرك دلوقتي!</b> المشوار {tr} دقيقة {t.travelMode === 'walk' ? 'مشي' : 'بالعربية'}.</span></div>;
     else note = <div className="note"><IconBell /><span>خليك مكانك. هنبعتلك إشعار تتحرك لما يفضل {tr + 5} دقيقة.</span></div>;
+    const say = `رقمك ${t.no} في ${shop.name}. ${ahead ? `قدامك ${ahead}` : 'إنت اللي عليك الدور'}. هتقعد على الكرسي الساعة ${clock(now + st * 60000)}. ${t.notifiedLeaveAt != null && !t.checkedIn ? 'اتحرك دلوقتي.' : t.checkedIn ? '' : 'خليك مكانك وهنقولك تتحرك امتى.'}`;
     body = (
       <>
         <div className="tk">
-          <div><span className="eyebrow">دورك في</span><b style={{ fontSize: 16 }}>{shop.name}</b></div>
-          <div className="tk-num num">#{t.no}</div>
-          <div className="tk-grid">
-            <div><span>قدامك</span><b className="num">{ahead}</b></div>
-            <div><span>فاضل</span><b className="num">{waitText(st)}</b></div>
-            <div><span>الكرسي الساعة</span><b className="num">{clock(now + st * 60000)}</b></div>
+          <div className="between"><div><span className="eyebrow">دورك في</span><b style={{ fontSize: 17 }}>{shop.name}</b></div><SpeakButton text={say} /></div>
+          <div className="tk-num num" aria-label={`رقمك ${t.no}`}>#{t.no}</div>
+          <div className="people" aria-label={`قدامك ${ahead}`}>
+            {Array.from({ length: Math.min(ahead, 6) }, (_, i) => <span key={i} aria-hidden="true">👤</span>)}
+            <span aria-hidden="true" className="me">🙋</span>
+            <b>{ahead ? `قدامك ${ahead}` : 'إنت اللي عليك الدور'}</b>
+          </div>
+          <div className="tk-grid two">
+            <div><span>⏱ فاضل</span><b className="num">{waitText(st)}</b></div>
+            <div><span>🪑 الكرسي الساعة</span><b className="num">{clock(now + st * 60000)}</b></div>
           </div>
           <div className="bar"><i style={{ width: `${pct.toFixed(0)}%` }} /></div>
           <div className="muted small">
@@ -78,8 +84,8 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
           {note}
         </div>
         <div className="actions">
-          {!t.checkedIn && <button className="btn" onClick={() => run((st2, r) => checkIn(st2, r))}>وصلت المحل</button>}
-          {!t.checkedIn && <button className="btn ghost" onClick={() => run((st2, r) => late(st2, r))}>هتأخر شوية، أخّرني دور</button>}
+          {!t.checkedIn && <button className="btn xl ok" onClick={() => run((st2, r) => checkIn(st2, r))}>📍 وصلت المحل</button>}
+          {!t.checkedIn && <button className="btn ghost" onClick={() => run((st2, r) => late(st2, r))}>⏰ هتأخر شوية، أخّرني دور</button>}
           {cancelBox}
         </div>
       </>
@@ -89,14 +95,15 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
     body = (
       <>
         <div className="tk text-center" style={{ justifyItems: 'center' }}>
-          <div className="big-alert">دورك جه!</div>
+          <div className="big-alert">🔔 دورك جه!</div>
+          <SpeakButton text={`دورك جه. الكرسي مستنيك عند ${c?.barber ?? 'الحلاق'} في ${shop.name}. تعالى بسرعة.`} />
           <div>الكرسي مستنيك عند <b>{c?.barber}</b> في {shop.name}</div>
           <div className="muted">لازم توصل خلال</div>
           <div className="count num">{mmss((c?.graceUntil ?? now) - now)}</div>
           <div className="muted small">لو المهلة خلصت هترجع آخر الدور، والمرة التانية الحجز بيتلغي والعربون بيروح للمحل.</div>
         </div>
         <div className="actions">
-          <button className="btn" onClick={() => run((st2, r) => checkIn(st2, r))}>وصلت المحل</button>
+          <button className="btn xl ok" onClick={() => run((st2, r) => checkIn(st2, r))}>📍 وصلت المحل</button>
           {cancelBox}
         </div>
       </>
@@ -149,11 +156,12 @@ function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
         <div className="tot"><span>المطلوب</span><b className="num">{egp(total)}</b></div>
       </div>
       <h2 className="h4">طريقة الدفع</h2>
-      <div className="grid gap-1.5" role="radiogroup" aria-label="طريقة الدفع">
+      <div className="pay-grid" role="radiogroup" aria-label="طريقة الدفع">
         {PAY_KEYS.map((k) => (
-          <button key={k} role="radio" aria-checked={method === k} className={`method${method === k ? ' on' : ''}`} onClick={() => setMethod(k)}>
-            <div><b>{PAY_METHODS[k].name}</b><br /><span>{k === 'app_wallet' ? `رصيدك ${s.me.wallet} ج.م` : PAY_METHODS[k].sub}</span></div>
-            <i />
+          <button key={k} role="radio" aria-checked={method === k} className={`pay-tile${method === k ? ' on' : ''}`} onClick={() => setMethod(k)}>
+            <span className="pay-ico" aria-hidden="true">{PAY_ICON[k]}</span>
+            <b>{PAY_METHODS[k].name}</b>
+            <span>{k === 'app_wallet' ? `رصيدك ${s.me.wallet} ج.م` : PAY_METHODS[k].sub}</span>
           </button>
         ))}
       </div>
@@ -174,7 +182,7 @@ function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
       </div>
       <textarea id="feedback" className="input" placeholder="اكتب رأيك (اختياري)" value={comment} onChange={(e) => setComment(e.target.value)} />
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn" onClick={submit}>
+      <button className="btn xl" onClick={submit}>
         {method === 'cash' ? `أكّد إنك دفعت ${egp(total)} كاش` : `ادفع ${egp(total)}`}{stars ? ' وابعت التقييم' : ''}
       </button>
       <p className="muted small text-center">الدفع هنا تجريبي ومفيش فلوس بتتحول.</p>

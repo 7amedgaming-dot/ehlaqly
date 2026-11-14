@@ -16,7 +16,8 @@ export default function ActiveBanner() {
     : 'خلصت، ادفع وقيّم';
   return (
     <Link href="/ticket" className="banner">
-      <div><b>{text}</b><span>{shop.name} · رقم #{t.no}</span></div>
+      <span className="banner-ico" aria-hidden="true">{t.status === 'called' ? '🔔' : t.status === 'serving' ? '✂️' : t.status === 'done' ? '💵' : '🎫'}</span>
+      <div style={{ flex: 1 }}><b>{text}</b><span>{shop.name} · رقم #{t.no}</span></div>
       <span aria-hidden="true">←</span>
     </Link>
   );

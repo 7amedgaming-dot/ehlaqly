@@ -132,16 +132,16 @@ export default function StartPage() {
           <form className="grid gap-3" noValidate onSubmit={step === 'customer' ? submitCustomer : step === 'worker' ? submitWorker : (e) => { e.preventDefault(); if (checkPerson()) go('shop'); }}>
             <h1 className="onb-title">{step === 'customer' ? 'اكتب اسمك ورقمك وخلاص' : step === 'owner' ? 'بياناتك إنت الأول' : 'انضم لمحلك'}</h1>
             <div className="field">
-              <label htmlFor="name">اسمك</label>
+              <label htmlFor="name">👤 اسمك</label>
               <input id="name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="مثلًا: أحمد" />
             </div>
             <div className="field">
-              <label htmlFor="phone">رقم موبايلك</label>
+              <label htmlFor="phone">📱 رقم موبايلك</label>
               <input id="phone" className="input big num" dir="ltr" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" placeholder="01xxxxxxxxx" />
             </div>
             {step === 'worker' && (
               <div className="field">
-                <label htmlFor="code">كود المحل</label>
+                <label htmlFor="code">🔑 كود المحل</label>
                 <input id="code" className="input big num" dir="ltr" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 8))} placeholder="مثلًا ELOS26" />
                 <span className="muted small">صاحب المحل بيلاقيه في «الإعدادات» عنده. للتجربة: صالون الأسطى كوده ELOS26</span>
               </div>

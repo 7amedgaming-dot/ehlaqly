@@ -5,11 +5,14 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { distKm, estimate, shopBySlug, travelMin } from '@/lib/queue';
 import { book, hasActiveTicket } from '@/lib/actions';
-import { SERVICES, offered, priceOf } from '@/lib/catalog';
-import { clock, fmtMin, shopStatus, waitText } from '@/lib/format';
+import { SERVICES, SERVICE_ICON, offered, priceOf } from '@/lib/catalog';
+import { clock, fmtDist, shopStatus, simpleStatus, waitText } from '@/lib/format';
 import type { ServiceKey, TravelMode } from '@/lib/types';
-import { IconBell } from '@/components/icons';
+import SpeakButton from '@/components/SpeakButton';
+import ShopGallery from '@/components/ShopGallery';
+import ShopReviews from '@/components/ShopReviews';
 
+/** Shop page: see photos and reviews, pick a service by its picture, one big button to book. */
 export default function ShopPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
@@ -17,6 +20,7 @@ export default function ShopPage() {
   const [svc, setSvc] = useState<ServiceKey>('hair');
   const [pref, setPref] = useState<number | null>(null);
   const [mode, setMode] = useState<TravelMode>('walk');
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const shop = shopBySlug(s, slug);
@@ -31,6 +35,9 @@ export default function ShopPage() {
   const tr = travelMin(s, shop, mode);
   const busyTicket = hasActiveTicket(s);
   const lowWallet = s.me.wallet < shop.depositAmount;
+  const price = priceOf(shop, svc);
+  const d = distKm(s.me.location, shop);
+  const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${shop.area}`)}`;
 
   const onBook = async () => {
     setError(null);
@@ -43,86 +50,95 @@ export default function ShopPage() {
     router.push('/ticket');
   };
 
+  const say = `${shop.name}. ${simpleStatus(st)}. ${SERVICES[svc].name} بـ ${price} جنيه. لو حجزت دلوقتي هتقعد على الكرسي ${isFinite(est) ? (est <= 0 ? 'على طول' : `بعد حوالي ${Math.ceil(est)} دقيقة`) : 'لما المحل يفتح'}.`;
+
+  const google = (compact?: boolean) => (
+    <a className={`google-review-link${compact ? ' compact' : ''}`} href={googleUrl} target="_blank" rel="noreferrer">
+      <span className="google-mark" aria-hidden="true">G</span>
+      <span><b>{compact ? 'افتح تقييمات جوجل للمكان' : 'شوف المكان على جوجل ماب'}</b>{!compact && <small>العنوان والصور وتقييمات جوجل</small>}</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+  );
+
   return (
     <div className="c-pad">
-      <Link href="/" className="small font-semibold" style={{ color: 'var(--accent)' }}>→ رجوع</Link>
+      <Link href="/" className="back">→ رجوع</Link>
+
+      <ShopGallery shop={shop} />
+
       <div className="grid gap-1">
-        <h1 className="title">{shop.name}</h1>
-        <span className="muted">{shop.area} · {distKm(s.me.location, shop)} كم · ★ {shop.rating.toFixed(1)} ({shop.reviewsCount} تقييم)</span>
-        <span className="muted small">مفتوح {shop.hours}</span>
-        {shop.offer && <span className="offer">عرض: {shop.offer}</span>}
+        <div className="between">
+          <h1 className="title big">{shop.name}</h1>
+          <SpeakButton text={say} />
+        </div>
+        <a href="#reviews" className="row small" style={{ color: 'inherit' }}>
+          <span className="rate"><i>★</i> {shop.rating ? shop.rating.toFixed(1) : 'جديد'}</span>
+          <span className="muted">({shop.reviewsCount} تقييم) · 📍 {fmtDist(d)} · {shop.area}</span>
+        </a>
+        <span className="muted small">🕒 {shop.hours}</span>
+        {shop.offer && <span className="offer">🎁 {shop.offer}</span>}
       </div>
 
-      <div className="card grid gap-2">
-        <div className="between"><h2 className="h4">الكراسي دلوقتي</h2><span className={`pill ${st.cls}`}>{st.txt}</span></div>
-        {shop.chairs.map((c, i) => {
-          const [cls, t] =
-            c.status === 'busy' ? ['busy', `بيحلق · باقي ${fmtMin(((c.endsAt ?? now) - now) / 60000)}`]
-            : c.status === 'free' ? ['ok', 'فاضي دلوقتي']
-            : c.status === 'waiting' ? ['warn', 'مستني زبون جاي']
-            : ['off', 'استراحة'];
-          return (
-            <div key={i} className="row small">
-              <span className={`seat ${c.status}`} />
-              <b className="min-w-16">{c.barber}</b>
-              <span className={`pill ${cls}`}>{t}</span>
-            </div>
-          );
-        })}
-        <span className="muted small">{shop.queue.length} مستنيين في الدور</span>
+      {google()}
+
+      <div className={`status-card ${st.cls}`}>
+        <div className={`status-big ${st.cls}`}><i aria-hidden="true" />{simpleStatus(st)}</div>
+        <div className="seats lg" aria-label={`${st.free} كرسي فاضي من ${shop.chairs.length}`}>
+          {shop.chairs.map((c, i) => <span key={i} className={`seat ${c.status}`} title={c.barber} />)}
+        </div>
+        <span className="muted small">👥 {shop.queue.length} مستنيين في الدور</span>
       </div>
 
-      <h2 className="h4">عايز تعمل إيه؟</h2>
+      <h2 className="h3">١. اختار الخدمة</h2>
       <div className="svc-grid">
         {offered(shop).map((k) => (
-          <button key={k} className={`svc${svc === k ? ' on' : ''}`} onClick={() => setSvc(k)} aria-pressed={svc === k}>
+          <button key={k} className={`svc big${svc === k ? ' on' : ''}`} onClick={() => setSvc(k)} aria-pressed={svc === k}>
+            <span className="svc-ico" aria-hidden="true">{SERVICE_ICON[k]}</span>
             <b>{SERVICES[k].name}</b>
-            <span className="num">{SERVICES[k].durationMin} د · {priceOf(shop, k)} ج.م</span>
+            <span className="num">{priceOf(shop, k)} جنيه</span>
           </button>
         ))}
       </div>
 
-      <h2 className="h4">مع مين؟</h2>
-      <div className="chips">
-        <button className={`chip${prefOk == null ? ' on' : ''}`} onClick={() => setPref(null)}>أي حد فاضي · {waitText(anyWait)}</button>
-        {shop.chairs.map((c, i) => (
-          <button key={i} className={`chip${prefOk === i ? ' on' : ''}`} onClick={() => setPref(i)} disabled={!isFinite(avail[i])}>
-            {c.barber} · {isFinite(avail[i]) ? waitText(avail[i]) : 'استراحة'}
-          </button>
-        ))}
-      </div>
-
-      <h2 className="h4">هتيجي إزاي؟</h2>
-      <div className="chips">
-        <button className={`chip${mode === 'walk' ? ' on' : ''}`} onClick={() => setMode('walk')}>مشي · {travelMin(s, shop, 'walk')} د</button>
-        <button className={`chip${mode === 'car' ? ' on' : ''}`} onClick={() => setMode('car')}>عربية · {travelMin(s, shop, 'car')} د</button>
-      </div>
-
-      <div className="summary">
-        <div className="sum-row"><span>رقم دورك</span><b className="num">#{shop.nextNo}</b></div>
-        <div className="sum-row"><span>قدامك في الدور</span><b className="num">{shop.queue.length}</b></div>
-        <div className="sum-row"><span>هتقعد على الكرسي</span><b className="num">{isFinite(est) ? `${waitText(est)} (الساعة ${clock(now + est * 60000)})` : '—'}</b></div>
-        <div className="sum-row"><span>الحساب</span><b className="num">{priceOf(shop, svc)} ج.م</b></div>
-        <div className="note"><IconBell /><span>هنبعتلك إشعار تتحرك لما يفضل {tr + 5} دقيقة على دورك (المشوار {tr} د + 5 احتياطي).</span></div>
-        <div className="note warn"><span>عربون {shop.depositAmount} ج.م من محفظتك (رصيدك {s.me.wallet} ج.م)، بيتخصم من الحساب، وبيرجعلك لو لغيت قبل دورك بـ 15 دقيقة.</span></div>
+      <h2 className="h3">٢. احجز</h2>
+      <div className="summary big">
+        <div className="sum-big">
+          <div><span aria-hidden="true">⏱</span><small>هتقعد على الكرسي</small><b className="num">{isFinite(est) ? (est <= 0 ? 'دلوقتي' : clock(now + est * 60000)) : '—'}</b></div>
+          <div><span aria-hidden="true">💵</span><small>الحساب</small><b className="num">{price} جنيه</b></div>
+        </div>
+        <p className="note"><span>🔔 هنبعتلك تتحرك قبل دورك بـ {tr + 5} دقيقة. مش محتاج تستنى في المحل.</span></p>
         {error && <p className="err" role="alert">{error}</p>}
         {busyTicket
-          ? <Link href="/ticket" className="btn ghost">عندك حجز شغال، شوفه</Link>
-          : <button className="btn" onClick={onBook} disabled={!isFinite(est) || (s.me.loggedIn && lowWallet)}>
-              {!s.me.loggedIn ? 'سجّل دخول واحجز دورك' : lowWallet ? 'رصيد المحفظة مش كفاية' : 'احجز دوري وادفع العربون'}
+          ? <Link href="/ticket" className="btn xl ghost">عندك حجز شغال، شوفه</Link>
+          : <button className="btn xl" onClick={onBook} disabled={!isFinite(est) || (s.me.loggedIn && lowWallet)}>
+              {s.me.loggedIn && lowWallet ? 'رصيد المحفظة مش كفاية' : '✅ احجز دوري'}
             </button>}
+        <p className="muted small text-center">بيتخصم عربون {shop.depositAmount} جنيه من الحساب، وبيرجعلك لو لغيت بدري.</p>
+
+        <button className="btn ghost" onClick={() => setMore((v) => !v)} aria-expanded={more}>{more ? 'خلاص' : '⚙️ عايز حلاق معيّن؟'}</button>
+        {more && (
+          <div className="grid gap-2">
+            <b className="small">مع مين؟</b>
+            <div className="chips">
+              <button className={`chip big${prefOk == null ? ' on' : ''}`} onClick={() => setPref(null)}>أي حد فاضي · {waitText(anyWait)}</button>
+              {shop.chairs.map((c, i) => (
+                <button key={i} className={`chip big${prefOk === i ? ' on' : ''}`} onClick={() => setPref(i)} disabled={!isFinite(avail[i])}>
+                  {c.barber} · {isFinite(avail[i]) ? waitText(avail[i]) : 'استراحة'}
+                </button>
+              ))}
+            </div>
+            <b className="small">هتيجي إزاي؟</b>
+            <div className="chips">
+              <button className={`chip big${mode === 'walk' ? ' on' : ''}`} onClick={() => setMode('walk')}>🚶 مشي · {travelMin(s, shop, 'walk')} د</button>
+              <button className={`chip big${mode === 'car' ? ' on' : ''}`} onClick={() => setMode('car')}>🚗 عربية · {travelMin(s, shop, 'car')} د</button>
+            </div>
+          </div>
+        )}
       </div>
 
-      <h2 className="h4">آراء الزباين</h2>
-      <div className="card grid gap-2">
-        {shop.reviews.slice(0, 5).map((r, i) => (
-          <div key={i} className="small" style={i ? { borderTop: '1px solid var(--line)', paddingTop: 8 } : undefined}>
-            <b>{r.name}</b> <span style={{ color: '#E3A008' }}>{'★'.repeat(r.stars)}</span>
-            {r.text && <div className="muted">{r.text}</div>}
-            {r.tags?.length ? <div className="chips mt-1">{r.tags.map((t) => <span key={t} className="pill app">{t}</span>)}</div> : null}
-          </div>
-        ))}
-      </div>
+      <h2 id="reviews" className="h3">⭐ التقييمات والتعليقات</h2>
+      <ShopReviews shop={shop} now={now} />
+      {google(true)}
     </div>
   );
 }

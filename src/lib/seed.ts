@@ -3,7 +3,7 @@ import type { Review, Shop, State } from './types';
 import { HOME, SERVICE_KEYS, SERVICES } from './catalog';
 import { MIN, newTicket, pick, rnd } from './queue';
 
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 interface ShopDef {
   id: string; slug: string; name: string; area: string; dist: number; ang: number; rating: number; reviewsCount: number;
@@ -29,6 +29,14 @@ const DEF: ShopDef[] = [
   { id: 's6', slug: 'the-gentleman', name: 'ذا جنتلمان', area: 'كورنيش المعادي', dist: 4.3, ang: 120, rating: 4.7, reviewsCount: 410,
     barbers: ['آدم', 'نادر', 'سامح', 'رامي', 'هشام'], pm: 1.6, off: [4], hours: '12 ظ – 1 بعد نص الليل',
     reviews: [{ name: 'شريف ل.', stars: 5, text: 'تجربة كاملة، قهوة وتنظيف بشرة.' }, { name: 'خالد ط.', stars: 4, text: 'الحجز بالأبليكيشن وفر عليا ساعة.' }] },
+];
+
+const EXTRA_REVIEWS: Review[] = [
+  { name: 'كريم ه.', stars: 5, text: 'حجزت من البيت ونزلت على الإشعار، قعدت على الكرسي على طول.', tags: ['التزام بالمعاد'] },
+  { name: 'مصطفى ج.', stars: 4, text: 'الحلاقة حلوة والسعر مناسب.', tags: ['السعر مناسب'] },
+  { name: 'إسلام ع.', stars: 5, text: 'المكان نضيف والحلاق محترم.', tags: ['نضافة المكان', 'أسلوب الحلاق'] },
+  { name: 'حسام ف.', stars: 3, text: 'اتأخروا عليا شوية بس الشغل كويس.' },
+  { name: 'زياد م.', stars: 5, text: '', tags: ['حلاقة مظبوطة'] },
 ];
 
 export function createInitialState(real: number, seed = 20261113): State {
@@ -70,7 +78,8 @@ export function createInitialState(real: number, seed = 20261113): State {
         barber: b, commissionPct: 40, status: (d.off ?? []).includes(i) ? 'off' : 'free', ticketId: null, endsAt: null, graceUntil: null,
       })),
       queue: [],
-      reviews: d.reviews,
+      reviews: [...d.reviews, ...EXTRA_REVIEWS.slice(d.id.charCodeAt(1) % 3, (d.id.charCodeAt(1) % 3) + 3)]
+        .map((r, i) => ({ ...r, at: now - (i * 4 + 1) * 86400000 })),
     };
     s.shops.push(shop);
 

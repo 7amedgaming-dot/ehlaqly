@@ -218,7 +218,7 @@ export function pay(s: State, real: number, a: { method: PayMethod; tip: number;
     shop.rating = Math.round(((shop.rating * shop.reviewsCount + a.stars) / (shop.reviewsCount + 1)) * 100) / 100;
     shop.reviewsCount++;
     if (a.comment.trim() || a.tags.length)
-      shop.reviews.unshift({ name: s.me.name || t.name, stars: a.stars, text: a.comment.trim(), tags: a.tags });
+      shop.reviews.unshift({ name: s.me.name || t.name, stars: a.stars, text: a.comment.trim(), tags: a.tags, at: now });
   }
   s.me.points += Math.round((t.price + a.tip) / 10);
   s.me.visits++;
@@ -320,6 +320,23 @@ export const shopUpdate = (
     fill(s, shop, now);
     return null;
   }, real);
+
+export const MAX_PHOTOS = 6;
+
+export const shopAddPhoto = (s: State, shopId: string, dataUrl: string) => {
+  const shop = shopById(s, shopId);
+  if (!shop) return 'المحل مش موجود.';
+  shop.photos = shop.photos ?? [];
+  if (shop.photos.length >= MAX_PHOTOS) return `أقصى عدد ${MAX_PHOTOS} صور. امسح صورة الأول.`;
+  shop.photos.push(dataUrl);
+  return null;
+};
+
+export const shopRemovePhoto = (s: State, shopId: string, index: number) => {
+  const shop = shopById(s, shopId);
+  if (shop?.photos) shop.photos.splice(index, 1);
+  return null;
+};
 
 /* ---------------- admin / demo ---------------- */
 

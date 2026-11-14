@@ -51,6 +51,7 @@ export interface Review {
   stars: number;
   text: string;
   tags?: string[];
+  at?: number;
 }
 
 export interface Shop {
@@ -70,6 +71,8 @@ export interface Shop {
   inviteCode: string;
   /** Owner-set prices; falls back to base price × priceMultiplier. */
   prices?: Partial<Record<ServiceKey, number>>;
+  /** Photos the owner uploaded (small JPEG data URLs in the demo; storage URLs later). */
+  photos?: string[];
   isOpen: boolean;
   autoAdvance: boolean;
   depositAmount: number;
