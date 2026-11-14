@@ -1,9 +1,9 @@
 /** Demo data: 6 barbershops around Maadi, Cairo, with live chairs, queues and today's sales. */
 import type { Review, Shop, State } from './types';
-import { HOME, SERVICE_KEYS, SERVICES } from './catalog';
+import { HOME, MAIN_KEYS, SERVICE_KEYS, SERVICES } from './catalog';
 import { MIN, newTicket, pick, rnd } from './queue';
 
-export const SCHEMA = 5;
+export const SCHEMA = 6;
 
 interface ShopDef {
   id: string; slug: string; name: string; area: string; dist: number; ang: number; rating: number; reviewsCount: number;
@@ -104,18 +104,18 @@ export function createInitialState(real: number, seed = 20261113): State {
     } else {
       shop.chairs.forEach((c, i) => {
         if (c.status === 'free' && rnd(s) < 0.8) {
-          const k = pick(s, SERVICE_KEYS);
+          const k = pick(s, MAIN_KEYS);
           seat(i, k, Math.max(2, Math.round(rnd(s) * SERVICES[k].durationMin)));
         }
       });
       const qn = Math.floor(rnd(s) * (shop.chairs.length + 2));
-      for (let i = 0; i < qn; i++) shop.queue.push(newTicket(s, shop, pick(s, SERVICE_KEYS), rnd(s) < 0.45 ? 'app' : 'walk_in', { at: now - i * MIN }).id);
+      for (let i = 0; i < qn; i++) shop.queue.push(newTicket(s, shop, pick(s, MAIN_KEYS), rnd(s) < 0.45 ? 'app' : 'walk_in', { at: now - i * MIN }).id);
     }
 
     // earlier sales today
     const n = d.id === 's1' ? 11 : 4 + Math.floor(rnd(s) * 8);
     for (let i = 0; i < n; i++) {
-      const k = pick(s, SERVICE_KEYS);
+      const k = pick(s, MAIN_KEYS);
       const t = newTicket(s, shop, k, rnd(s) < 0.45 ? 'app' : 'walk_in', { at: now - (n - i) * 42 * MIN });
       const barber = pick(s, d.barbers);
       t.status = 'paid';

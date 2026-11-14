@@ -1,4 +1,4 @@
-export type ServiceKey = 'hair' | 'beard' | 'both' | 'kids' | 'skin';
+export type ServiceKey = 'hair' | 'beard' | 'both' | 'kids' | 'wash' | 'style' | 'skin' | 'mask' | 'color' | 'thread';
 export type ChairStatus = 'free' | 'busy' | 'waiting' | 'off';
 export type TicketStatus = 'queued' | 'called' | 'serving' | 'done' | 'paid' | 'cancelled' | 'no_show';
 export type TicketSource = 'app' | 'walk_in' | 'qr';
@@ -14,6 +14,10 @@ export interface Ticket {
   name: string;
   phone?: string;
   service: ServiceKey;
+  /** All services in this booking (first one is `service`). Missing on older tickets = just `service`. */
+  services?: ServiceKey[];
+  /** How many people the booking is for (each gets the same services). Default 1. */
+  people?: number;
   durationMin: number;
   price: number;
   source: TicketSource;
@@ -93,6 +97,8 @@ export interface Sale {
   at: number;
   name: string;
   service: ServiceKey;
+  /** Readable services text for bookings with several services or people. */
+  label?: string;
   barber: string;
   price: number;
   tip: number;

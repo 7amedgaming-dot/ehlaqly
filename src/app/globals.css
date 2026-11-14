@@ -321,6 +321,21 @@ body { font-size: 16px; }
 .sum-big > div { display: grid; justify-items: center; text-align: center; background: var(--surface-2); border-radius: 14px; padding: 10px 6px; }
 .sum-big span { font-size: 24px; } .sum-big small { color: var(--muted); font-size: 12.5px; } .sum-big b { font-size: 20px; }
 
+/* several services + number of people */
+.svc-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.svc-grid.three .svc.big { min-height: 108px; padding: 12px 4px; }
+.svc-grid.three .svc.big b { font-size: 14px; }
+.svc.big { position: relative; }
+.svc-check { position: absolute; top: 6px; inset-inline-start: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.people-pick { display: grid; grid-template-columns: 64px 1fr 64px; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px; }
+.people-pick .step { height: 56px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); font-size: 30px; font-weight: 700; line-height: 1; }
+.people-mid { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.people-icons { font-size: 24px; letter-spacing: 2px; }
+.people-mid b { font-size: 18px; }
+.picked-line { display: flex; flex-wrap: wrap; gap: 6px; }
+.picked-line span { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-weight: 600; font-size: 13px; }
+@media (max-width: 360px) { .svc-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* gallery + lightbox */
 .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -16px; padding-inline: 16px; position: relative; }
 .ph { scroll-snap-align: start; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; border: 0; padding: 0; background: var(--surface); }

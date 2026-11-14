@@ -1,6 +1,6 @@
 /** User actions (customer, shop, admin). Each mutates the state and returns an error message or null. */
 import type { PayMethod, ServiceKey, Shop, State, TravelMode } from './types';
-import { SERVICES } from './catalog';
+import { SERVICES, ticketLabel } from './catalog';
 import {
   checkLeave, estimate, fill, finishChair, myTicket, newTicket, pullNext, pushEvent, shopById, simNow, startService,
 } from './queue';
@@ -104,22 +104,27 @@ export function joinAsWorker(s: State, real: number, a: { name: string; phone: s
   return null;
 }
 
-export function book(s: State, real: number, a: { shopId: string; service: ServiceKey; pref: number | null; mode: TravelMode }) {
+export function book(
+  s: State, real: number,
+  a: { shopId: string; service: ServiceKey; services?: ServiceKey[]; people?: number; pref: number | null; mode: TravelMode },
+) {
   if (!s.me.loggedIn) return 'لازم تسجل دخول الأول.';
   if (hasActiveTicket(s)) return 'عندك حجز شغال بالفعل.';
   const shop = shopById(s, a.shopId);
   if (!shop) return 'المحل مش موجود.';
   if (!shop.isOpen) return 'المحل مقفول دلوقتي.';
+  if (a.services && !a.services.length) return 'اختار خدمة واحدة على الأقل.';
   const now = simNow(s, real);
-  const t = newTicket(s, shop, a.service, 'app', {
+  const t = newTicket(s, shop, a.services?.[0] ?? a.service, 'app', {
     at: now, pref: a.pref, isMine: true, checkedIn: false, mode: a.mode, name: s.me.name, phone: s.me.phone,
+    services: a.services, people: a.people,
   });
   // No deposit: booking is free; the customer pays the barber after the haircut.
   shop.queue.push(t.id);
   s.myTicketId = t.id;
   t.initialWaitMin = Math.max(1, estimate(s, shop, now).starts[t.id] ?? 1);
   pushEvent(s, { to: 'customer', shopId: shop.id, title: 'اتحجز دورك', body: `رقمك #${t.no} في ${shop.name}. هنقولك تتحرك امتى.`, kind: 'ok', at: now });
-  pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${SERVICES[t.service].name}`, kind: 'info', at: now });
+  pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز جديد من الأبليكيشن', body: `#${t.no} ${t.name} · ${ticketLabel(t)}`, kind: 'info', at: now });
   if (!s.me.phoneVerified)
     pushEvent(s, { to: 'customer', shopId: shop.id, title: 'أكّد رقمك على واتساب', body: `بعتنالك رسالة على ${s.me.phone}. دوس «تأكيد» فيها مرة واحدة بس.`, kind: 'info', at: now });
   fill(s, shop, now);
@@ -218,7 +223,7 @@ export function pay(s: State, real: number, a: { method: PayMethod; tip: number;
   }
   s.me.points += Math.round((t.price + a.tip) / 10);
   s.me.visits++;
-  s.me.history.unshift({ shop: shop.name, service: SERVICES[t.service].name, at: now, price: t.price + a.tip, stars: a.stars });
+  s.me.history.unshift({ shop: shop.name, service: ticketLabel(t), at: now, price: t.price + a.tip, stars: a.stars });
   pushEvent(s, {
     to: 'shop', shopId: shop.id, title: `اتدفع ${t.price + a.tip} ج.م`,
     body: `#${t.no} ${t.name}${a.stars ? ` · تقييم ${a.stars} نجوم لـ ${t.barber}` : ''}`, kind: 'ok', at: now,

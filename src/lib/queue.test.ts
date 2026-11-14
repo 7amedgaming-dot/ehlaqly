@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialState } from './seed';
 import { MIN, advance, estimate, shopById, simNow, travelMin, waitForNew } from './queue';
 import { book, cancel, checkIn, joinAsWorker, late, login, logout, pay, registerOwner, shopAddWalkIn, shopFinish, shopNoShow } from './actions';
+import { priceOf } from './catalog';
 import type { State } from './types';
 
 const T0 = Date.UTC(2026, 10, 13, 16, 40);
@@ -57,6 +58,18 @@ describe('booking flow', () => {
     expect(fired).toBeGreaterThan(0);
     const st = estimate(s, s1(s), at(fired)).starts[t.id] ?? 0;
     expect(st).toBeLessThanOrEqual(tr + 5);
+  });
+
+  it('books several services for several people: time and price add up', () => {
+    const s = fresh();
+    const shop = s1(s);
+    expect(book(s, T0, { shopId: 's1', service: 'hair', services: ['hair', 'wash'], people: 2, pref: null, mode: 'walk' })).toBeNull();
+    const t = s.tickets[s.myTicketId!];
+    expect(t.services).toEqual(['hair', 'wash']);
+    expect(t.people).toBe(2);
+    expect(t.durationMin).toBe((30 + 10) * 2);
+    expect(t.price).toBe((priceOf(shop, 'hair') + priceOf(shop, 'wash')) * 2);
+    expect(book(fresh(), T0, { shopId: 's1', service: 'hair', services: [], pref: null, mode: 'walk' })).toMatch(/خدمة/);
   });
 
   it('refuses a second booking while one is active', () => {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { estimate, myTicket, shopById, travelMin } from '@/lib/queue';
 import { cancel, checkIn, confirmPhone, dismissTicket, late, pay } from '@/lib/actions';
-import { PAY_ICON, PAY_KEYS, PAY_METHODS, REVIEW_TAGS, SERVICES } from '@/lib/catalog';
+import { PAY_ICON, PAY_KEYS, PAY_METHODS, REVIEW_TAGS, ticketLabel } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { PayMethod, Shop, Ticket } from '@/lib/types';
 import { IconBell, IconCheck } from '@/components/icons';
@@ -78,7 +78,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
           </div>
           <div className="bar"><i style={{ width: `${pct.toFixed(0)}%` }} /></div>
           <div className="muted small">
-            {SERVICES[t.service].name} · {t.preferredChair != null ? `مع ${shop.chairs[t.preferredChair].barber}` : `أي حد فاضي${likely ? ` (غالبًا ${likely})` : ''}`}          </div>
+            {ticketLabel(t)} · {t.preferredChair != null ? `مع ${shop.chairs[t.preferredChair].barber}` : `أي حد فاضي${likely ? ` (غالبًا ${likely})` : ''}`}          </div>
           {note}
         </div>
         <div className="actions">
@@ -113,7 +113,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
     body = (
       <div className="tk">
         <span className="eyebrow">بتحلق دلوقتي</span>
-        <b style={{ fontSize: 20 }}>مع {t.barber} · {SERVICES[t.service].name}</b>
+        <b style={{ fontSize: 20 }}>مع {t.barber} · {ticketLabel(t)}</b>
         <div className="bar"><i style={{ width: `${Math.min(100, (1 - left / total) * 100).toFixed(0)}%` }} /></div>
         <div className="muted">باقي تقريبًا {fmtMin(left / 60000)}. لما الحلاق يدوس «خلص» هتقدر تدفع وتقيّم من هنا.</div>
       </div>
@@ -148,7 +148,7 @@ function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
     <div className="c-pad">
       <div><span className="eyebrow">نعيمًا!</span><h1 className="title">خلصت مع {t.barber}</h1><span className="muted">{shop.name}</span></div>
       <div className="bill">
-        <div><span>{SERVICES[t.service].name}</span><b className="num">{egp(t.price)}</b></div>
+        <div><span>{ticketLabel(t)}</span><b className="num">{egp(t.price)}</b></div>
         <div><span>بقشيش</span><b className="num">{egp(tip)}</b></div>
         <div className="tot"><span>المطلوب</span><b className="num">{egp(total)}</b></div>
       </div>

@@ -8,7 +8,7 @@ import { estimate } from '@/lib/queue';
 import {
   logout, shopAddWalkIn, shopArrived, shopFinish, shopNoShow, shopRemove, shopStart, shopToggleBreak, shopUpdate,
 } from '@/lib/actions';
-import { PAY_KEYS, PAY_METHODS, SERVICES, offered } from '@/lib/catalog';
+import { PAY_KEYS, PAY_METHODS, SERVICES, offered, ticketLabel } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { ServiceKey, Shop, State } from '@/lib/types';
 import Toasts from '@/components/Toasts';
@@ -128,7 +128,7 @@ function ChairsTab({ shop, run, onlyChair }: { shop: Shop; run: Run; onlyChair: 
                   {c.status === 'busy' && t && (
                     <>
                       <b>{t.name}</b>
-                      <span className="muted">{SERVICES[t.service].name} · {egp(t.price)}</span>
+                      <span className="muted">{ticketLabel(t)} · {egp(t.price)}</span>
                       <div className="bar"><i style={{ width: `${Math.min(100, (1 - ((c.endsAt ?? now) - now) / Math.max(1, (c.endsAt ?? now) - (t.startedAt ?? now))) * 100).toFixed(0)}%` }} /></div>
                       <span className="muted num">باقي {fmtMin(((c.endsAt ?? now) - now) / 60000)}</span>
                     </>
@@ -192,7 +192,7 @@ function QueueTab({ shop, run }: { shop: Shop; run: Run }) {
           return (
             <div key={id} className="qitem">
               <span className="qno num">#{q.no}</span>
-              <div className="qmain"><b>{q.name}</b>{SERVICES[q.service].name} · {q.preferredChair != null ? `طالب ${shop.chairs[q.preferredChair].barber}` : 'أي حد'} · يبدأ {waitText(e.starts[id] ?? 0)}{ch ? ` مع ${ch.barber}` : ''}</div>
+              <div className="qmain"><b>{q.name}</b>{ticketLabel(q)} · {q.preferredChair != null ? `طالب ${shop.chairs[q.preferredChair].barber}` : 'أي حد'} · يبدأ {waitText(e.starts[id] ?? 0)}{ch ? ` مع ${ch.barber}` : ''}</div>
               {q.source === 'app' ? <span className="pill app">أبليكيشن</span> : q.source === 'qr' ? <span className="pill app">QR</span> : <span className="pill off">من المحل</span>}
               {!q.checkedIn && <span className="pill warn">لسه موصلش</span>}
               {q.graceUsed && <span className="pill busy">فاته الدور مرة</span>}
@@ -242,7 +242,7 @@ function SalesTab({ shop }: { shop: Shop }) {
           <div className="tbl-wrap"><table>
             <thead><tr><th>الساعة</th><th>الزبون</th><th>الخدمة</th><th>الحلاق</th><th>المبلغ</th><th>الدفع</th></tr></thead>
             <tbody>{sales.slice(-10).reverse().map((x) => (
-              <tr key={x.id}><td className="num">{clock(x.at)}</td><td>{x.name}</td><td>{SERVICES[x.service].name}</td><td>{x.barber}</td><td className="num">{egp(x.price + x.tip)}</td>
+              <tr key={x.id}><td className="num">{clock(x.at)}</td><td>{x.name}</td><td>{x.label ?? SERVICES[x.service].name}</td><td>{x.barber}</td><td className="num">{egp(x.price + x.tip)}</td>
                 <td>{x.method ? PAY_METHODS[x.method].name : <span className="pill warn">مستني الدفع</span>}</td></tr>
             ))}</tbody>
           </table></div>

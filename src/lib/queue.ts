@@ -5,7 +5,7 @@
  * so it is unit-testable and safe to run in several browser tabs.
  */
 import type { AppEvent, Shop, State, Ticket, TicketSource, TravelMode, ServiceKey, PayMethod } from './types';
-import { NAMES, SERVICE_KEYS, SERVICES, priceOf } from './catalog';
+import { MAIN_KEYS, NAMES, bundle, ticketLabel } from './catalog';
 
 export const MIN = 60_000;
 
@@ -50,18 +50,23 @@ export function newTicket(
   shop: Shop,
   service: ServiceKey,
   source: TicketSource,
-  o: { at: number; pref?: number | null; name?: string; phone?: string; isMine?: boolean; checkedIn?: boolean; mode?: TravelMode },
+  o: {
+    at: number; pref?: number | null; name?: string; phone?: string; isMine?: boolean; checkedIn?: boolean; mode?: TravelMode;
+    services?: ServiceKey[]; people?: number;
+  },
 ): Ticket {
   s.seq++;
+  const b = bundle(shop, o.services?.length ? o.services : [service], o.people ?? 1);
   const t: Ticket = {
     id: `t${s.seq}`,
     shopId: shop.id,
     no: shop.nextNo++,
     name: o.name || pick(s, NAMES),
     phone: o.phone,
-    service,
-    durationMin: SERVICES[service].durationMin,
-    price: priceOf(shop, service),
+    service: b.keys[0],
+    ...(b.keys.length > 1 || b.people > 1 ? { services: b.keys, people: b.people } : {}),
+    durationMin: b.durationMin,
+    price: b.price,
     source,
     preferredChair: o.pref ?? null,
     checkedIn: o.checkedIn ?? true,
@@ -139,7 +144,7 @@ export function startService(s: State, shop: Shop, ci: number, t: Ticket, at: nu
   t.startedAt = at;
   t.chairIndex = ci;
   t.barber = c.barber;
-  if (t.isMine) pushEvent(s, { to: 'customer', shopId: shop.id, title: 'بدأت الحلاقة', body: `مع ${c.barber} · ${SERVICES[t.service].name}`, kind: 'info', at });
+  if (t.isMine) pushEvent(s, { to: 'customer', shopId: shop.id, title: 'بدأت الحلاقة', body: `مع ${c.barber} · ${ticketLabel(t)}`, kind: 'info', at });
 }
 
 const randomMethod = (s: State): PayMethod =>
@@ -163,6 +168,7 @@ export function finishChair(s: State, shop: Shop, ci: number, at: number) {
     at,
     name: t.name,
     service: t.service,
+    ...(t.services || t.people ? { label: ticketLabel(t) } : {}),
     barber: c.barber,
     price: t.price,
     tip: 0,
@@ -242,13 +248,13 @@ export function expireGrace(s: State, shop: Shop, ci: number, at: number) {
 function newArrival(s: State, shop: Shop, at: number) {
   const active = shop.chairs.filter((c) => c.status !== 'off').length;
   if (shop.isOpen && active > 0 && shop.queue.length < active + 1) {
-    const t = newTicket(s, shop, pick(s, SERVICE_KEYS), rnd(s) < 0.5 ? 'app' : 'walk_in', { at });
+    const t = newTicket(s, shop, pick(s, MAIN_KEYS), rnd(s) < 0.5 ? 'app' : 'walk_in', { at });
     shop.queue.push(t.id);
     pushEvent(s, {
       to: 'shop',
       shopId: shop.id,
       title: t.source === 'app' ? 'حجز جديد من الأبليكيشن' : 'زبون جديد اتضاف للدور',
-      body: `#${t.no} ${t.name} · ${SERVICES[t.service].name}`,
+      body: `#${t.no} ${t.name} · ${ticketLabel(t)}`,
       kind: 'info',
       at,
     });
