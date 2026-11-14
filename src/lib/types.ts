@@ -32,6 +32,7 @@ export interface Ticket {
   finishedAt: number | null;
   chairIndex: number | null;
   barber: string | null;
+  /** Legacy storage field; new bookings always use zero and never charge a deposit. */
   deposit: number;
   depositRefunded?: boolean;
   payment?: { method: PayMethod; tip: number; total: number; stars: number };
@@ -75,6 +76,7 @@ export interface Shop {
   photos?: string[];
   isOpen: boolean;
   autoAdvance: boolean;
+  /** Legacy shop setting; retained for stored-state compatibility and always set to zero. */
   depositAmount: number;
   graceMin: number;
   nextNo: number;

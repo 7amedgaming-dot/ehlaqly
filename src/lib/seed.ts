@@ -3,7 +3,7 @@ import type { Review, Shop, State } from './types';
 import { HOME, SERVICE_KEYS, SERVICES } from './catalog';
 import { MIN, newTicket, pick, rnd } from './queue';
 
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 
 interface ShopDef {
   id: string; slug: string; name: string; area: string; dist: number; ang: number; rating: number; reviewsCount: number;

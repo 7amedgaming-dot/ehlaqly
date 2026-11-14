@@ -142,7 +142,7 @@ function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const total = Math.max(0, t.price + tip - t.deposit);
+  const total = t.price + tip;
   const submit = () => setErr(dispatch((st, r) => pay(st, r, { method, tip, stars, tags, comment })));
   return (
     <div className="c-pad">

@@ -173,24 +173,22 @@ export function late(s: State, real: number) {
   return null;
 }
 
-/** Cancel my ticket. Deposit refunded only when cancelling ≥ 15 minutes before the expected start. */
+/** Cancel my ticket. Booking is free; no money is charged for leaving the queue. */
 export function cancel(s: State, real: number) {
   const t = myTicket(s);
   if (!t || (t.status !== 'queued' && t.status !== 'called')) return null;
   const shop = shopById(s, t.shopId)!;
   const now = simNow(s, real);
-  const st = t.status === 'queued' ? estimate(s, shop, now).starts[t.id] ?? 0 : 0;
-  const refund = st >= 15 && t.deposit > 0;
   shop.queue = shop.queue.filter((id) => id !== t.id);
   shop.chairs.forEach((c) => {
     if (c.ticketId === t.id) { c.status = 'free'; c.ticketId = null; c.graceUntil = null; }
   });
   t.status = 'cancelled';
-  if (refund) { s.me.wallet += t.deposit; t.depositRefunded = true; }
+  t.deposit = 0;
   s.myTicketId = null;
   pushEvent(s, {
     to: 'customer', shopId: shop.id, title: 'اتلغى الحجز',
-    body: t.deposit === 0 ? 'خرجت من الدور.' : refund ? `رجعنا الـ ${t.deposit} ج.م لمحفظتك.` : 'لغيت قبل دورك بأقل من 15 دقيقة، فالعربون راح للمحل.',
+    body: 'خرجت من الدور. تقدر تحجز تاني في أي وقت.',
     kind: 'info', at: now,
   });
   pushEvent(s, { to: 'shop', shopId: shop.id, title: 'حجز اتلغى', body: `#${t.no} ${t.name} لغى، والدور اتحدث.`, kind: 'info', at: now });
@@ -202,7 +200,7 @@ export function pay(s: State, real: number, a: { method: PayMethod; tip: number;
   const t = myTicket(s);
   if (!t || t.status !== 'done') return null;
   const shop = shopById(s, t.shopId)!;
-  const total = Math.max(0, t.price + a.tip - t.deposit);
+  const total = t.price + a.tip;
   if (a.method === 'app_wallet') {
     if (s.me.wallet < total) return 'رصيد المحفظة مش كفاية. اختار طريقة دفع تانية.';
     s.me.wallet -= total;
@@ -293,7 +291,7 @@ export const shopRemove = (s: State, real: number, shopId: string, ticketId: str
     shop.queue = shop.queue.filter((id) => id !== ticketId);
     t.status = 'cancelled';
     if (t.isMine) {
-      if (t.deposit > 0) { s.me.wallet += t.deposit; t.depositRefunded = true; }
+      t.deposit = 0;
       s.myTicketId = null;
       pushEvent(s, { to: 'customer', shopId: shop.id, title: 'المحل شالك من الدور', body: 'كلم المحل لو فيه حاجة غلط، أو احجز تاني.', kind: 'warn', at: now });
     }
@@ -311,7 +309,7 @@ export const shopAddWalkIn = (s: State, real: number, shopId: string, service: S
 
 export const shopUpdate = (
   s: State, real: number, shopId: string,
-  patch: Partial<Pick<Shop, 'isOpen' | 'autoAdvance' | 'depositAmount' | 'graceMin'>>,
+  patch: Partial<Pick<Shop, 'isOpen' | 'autoAdvance' | 'graceMin'>>,
 ) =>
   withShop(s, shopId, (shop, now) => {
     Object.assign(shop, patch);
