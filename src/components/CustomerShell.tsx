@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { hasActiveTicket } from '@/lib/actions';
 import Toasts from '@/components/Toasts';
-import { IconHome, IconTicket, IconUser } from '@/components/icons';
+import Icon from '@/components/Icon';
 
 /** Mobile app frame for customers: content + bottom tab bar + notifications. */
 export default function CustomerShell({ children }: { children: React.ReactNode }) {
@@ -13,9 +13,9 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   const active = hasActiveTicket(s);
   const homeHref = s.me.loggedIn ? '/' : '/explore';
   const tabs = [
-    { href: homeHref, label: 'الرئيسية', icon: <IconHome />, on: path === '/' || path === '/explore' || path.startsWith('/s/') },
-    { href: '/ticket', label: 'دوري', icon: <IconTicket />, on: path.startsWith('/ticket') },
-    { href: '/account', label: 'حسابي', icon: <IconUser />, on: path.startsWith('/account') },
+    { href: homeHref, label: 'الرئيسية', icon: <Icon name="home" />, on: path === '/' || path === '/explore' || path.startsWith('/s/') },
+    { href: '/ticket', label: 'دوري', icon: <Icon name="ticket" />, on: path.startsWith('/ticket') },
+    { href: '/account', label: 'حسابي', icon: <Icon name="user" />, on: path.startsWith('/account') },
   ];
   return (
     <div className="c-app">

@@ -13,6 +13,7 @@ import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { ServiceKey, Shop, State } from '@/lib/types';
 import Toasts from '@/components/Toasts';
 import PhotosCard from '@/components/PhotosCard';
+import Icon from '@/components/Icon';
 
 type Tab = 'chairs' | 'queue' | 'sales' | 'settings';
 const SHOP_KEY = 'ehlaqly:shop';
@@ -145,7 +146,7 @@ function ChairsTab({ shop, run, onlyChair }: { shop: Shop; run: Run; onlyChair: 
                 </div>
                 <div className="bc-actions">
                   {locked(i) ? <span className="muted small">كرسي زميلك</span> : <>
-                  {c.status === 'busy' && <button className="btn sm" onClick={() => run((st, r) => shopFinish(st, r, shop.id, i))}>خلص ✓</button>}
+                  {c.status === 'busy' && <button className="btn sm" onClick={() => run((st, r) => shopFinish(st, r, shop.id, i))}><Icon name="check" size={20} />خلص</button>}
                   {c.status === 'free' && <>
                     <button className="btn sm" disabled={!hasNext} onClick={() => run((st, r) => shopStart(st, r, shop.id, i))}>ابدأ اللي عليه الدور</button>
                     <button className="btn sm ghost" onClick={() => run((st, r) => shopToggleBreak(st, r, shop.id, i))}>استراحة</button>

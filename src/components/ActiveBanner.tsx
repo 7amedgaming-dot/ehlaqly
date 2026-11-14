@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useApp } from '@/lib/store';
 import { estimate, myTicket, myTickets, shopById } from '@/lib/queue';
 import { waitText } from '@/lib/format';
+import Icon from '@/components/Icon';
 
 export default function ActiveBanner() {
   const { s, now } = useApp();
@@ -17,9 +18,9 @@ export default function ActiveBanner() {
     : 'خلصت، ادفع وقيّم';
   return (
     <Link href="/ticket" className="banner">
-      <span className="banner-ico" aria-hidden="true">{t.status === 'called' ? '🔔' : t.status === 'serving' ? '✂️' : t.status === 'done' ? '💵' : '🎫'}</span>
+      <span className="banner-ico" aria-hidden="true"><Icon name={t.status === 'called' ? 'bell' : t.status === 'serving' ? 'scissors' : t.status === 'done' ? 'cash' : 'ticket'} size={22} /></span>
       <div style={{ flex: 1 }}><b>{text}</b><span>{shop.name} · رقم #{t.no}</span></div>
-      <span aria-hidden="true">←</span>
+      <Icon name="chevron" size={22} />
     </Link>
   );
 }

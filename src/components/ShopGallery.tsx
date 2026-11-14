@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { Shop } from '@/lib/types';
+import Icon from '@/components/Icon';
 
 const SAMPLE = [
   { cap: 'واجهة محل تجريبية', bg: 'linear-gradient(135deg,#1E3FA0,#D62839)', src: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=900&q=80' },
@@ -34,7 +35,7 @@ export default function ShopGallery({ shop }: { shop: Shop }) {
             <small>{p.cap}</small>
           </div>
         ))}
-        <p className="muted small gallery-note">📷 المحل لسه منزّلش صوره. دي صور توضيحية.</p>
+        <p className="muted small gallery-note">صور توضيحية · المحل لسه منزّلش صوره</p>
       </div>
     );
   }
@@ -54,10 +55,10 @@ export default function ShopGallery({ shop }: { shop: Shop }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photos[open]} alt={`صورة ${open + 1} من ${shop.name}`} onClick={(e) => e.stopPropagation()} />
           <div className="lb-bar" onClick={(e) => e.stopPropagation()}>
-            {photos.length > 1 && <button className="btn sm ghost" onClick={() => setOpen((open - 1 + photos.length) % photos.length)} aria-label="الصورة اللي قبلها">→</button>}
+            {photos.length > 1 && <button className="btn sm ghost" onClick={() => setOpen((open - 1 + photos.length) % photos.length)} aria-label="الصورة اللي قبلها"><Icon name="chevron" size={20} className="flip" /></button>}
             <span className="num">{open + 1} / {photos.length}</span>
-            {photos.length > 1 && <button className="btn sm ghost" onClick={() => setOpen((open + 1) % photos.length)} aria-label="الصورة اللي بعدها">←</button>}
-            <button className="btn sm" onClick={() => setOpen(null)}>✕ اقفل</button>
+            {photos.length > 1 && <button className="btn sm ghost" onClick={() => setOpen((open + 1) % photos.length)} aria-label="الصورة اللي بعدها"><Icon name="chevron" size={20} /></button>}
+            <button className="btn sm" onClick={() => setOpen(null)}><Icon name="x" size={18} />اقفل</button>
           </div>
         </div>
       )}

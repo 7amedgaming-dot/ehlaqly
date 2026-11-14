@@ -19,9 +19,9 @@ export const MAX_PEOPLE = 5;
 
 /** Picture for each service, so people who don't read can still choose. */
 export const SERVICE_ICON: Record<ServiceKey, string> = {
-  hair: '✂️', beard: '🪒', both: '💈', kids: '🧒', wash: '🚿', style: '💨', skin: '🧴', mask: '🧖', color: '🎨', thread: '🧵',
+  hair: 'scissors', beard: 'razor', both: 'pole', kids: 'child', wash: 'drop', style: 'wind', skin: 'face', mask: 'leaf', color: 'brush', thread: 'spool',
 };
-export const PAY_ICON: Record<PayMethod, string> = { app_wallet: '👛', vodafone_cash: '📱', instapay: '🏦', card: '💳', cash: '💵' };
+export const PAY_ICON: Record<PayMethod, string> = { app_wallet: 'wallet', vodafone_cash: 'phone', instapay: 'bank', card: 'card', cash: 'cash' };
 
 export const priceOf = (shop: Pick<Shop, 'priceMultiplier' | 'prices'>, k: ServiceKey) =>
   shop.prices?.[k] ?? Math.round((SERVICES[k].basePrice * shop.priceMultiplier) / 5) * 5;

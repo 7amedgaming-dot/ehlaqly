@@ -13,7 +13,7 @@ const Stars = ({ n, size = 16 }: { n: number; size?: number }) => (
 export default function ShopReviews({ shop, now }: { shop: Shop; now: number }) {
   const [all, setAll] = useState(false);
   if (!shop.reviewsCount) {
-    return <div className="card empty" style={{ padding: 18 }}>⭐ لسه مفيش تقييمات. كن أول واحد يقيّم بعد ما تحلق.</div>;
+    return <div className="card empty" style={{ padding: 18 }}>لسه مفيش تقييمات. كن أول واحد يقيّم بعد ما تحلق.</div>;
   }
   const shown = all ? shop.reviews : shop.reviews.slice(0, 3);
   return (

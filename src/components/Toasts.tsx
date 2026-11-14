@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/store';
 import type { AppEvent, Audience } from '@/lib/types';
 import { soundOn, speak } from '@/lib/speak';
+import Icon from '@/components/Icon';
 
 /** Shows new events as toasts (and as a system notification for important customer alerts when the tab is hidden). */
 export default function Toasts({ audience, shopId }: { audience: Audience; shopId?: string }) {
@@ -34,7 +35,7 @@ export default function Toasts({ audience, shopId }: { audience: Audience; shopI
     <div className="toasts" aria-live="polite">
       {items.map((e) => (
         <div key={e.id} className={`toast ${e.kind}`}>
-          <div className="ti" aria-hidden="true">{e.kind === 'bell' ? '🔔' : e.kind === 'ok' ? '✓' : e.kind === 'warn' ? '!' : 'i'}</div>
+          <div className="ti" aria-hidden="true"><Icon name={e.kind === 'bell' ? 'bell' : e.kind === 'ok' ? 'check' : e.kind === 'warn' ? 'alert' : 'bell'} size={18} /></div>
           <div><b>{e.title}</b><span>{e.body}</span></div>
         </div>
       ))}

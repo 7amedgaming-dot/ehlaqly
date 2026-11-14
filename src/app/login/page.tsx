@@ -7,6 +7,7 @@ import { joinAsWorker, login, registerOwner } from '@/lib/actions';
 import { HOME, SERVICES, SERVICE_KEYS } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
 import type { ServiceKey } from '@/lib/types';
+import Icon from '@/components/Icon';
 
 type Step = 'role' | 'customer' | 'barberType' | 'owner' | 'shop' | 'chairs' | 'prices' | 'worker';
 
@@ -118,11 +119,11 @@ export default function StartPage() {
           <section className="grid gap-3">
             <h1 className="onb-title">أهلًا بيك! إنت مين؟</h1>
             <button className="role-card" onClick={() => go('customer')}>
-              <span className="role-ico" aria-hidden="true">👤</span>
+              <span className="role-ico" aria-hidden="true"><Icon name="user" size={28} /></span>
               <span><b>أنا زبون</b><span>عايز أحجز دوري عند الحلاق</span></span>
             </button>
             <button className="role-card" onClick={() => go('barberType')}>
-              <span className="role-ico" aria-hidden="true">✂️</span>
+              <span className="role-ico" aria-hidden="true"><Icon name="scissors" size={28} /></span>
               <span><b>أنا حلاق</b><span>عندي محل، أو شغال في محل</span></span>
             </button>
           </section>
@@ -132,16 +133,16 @@ export default function StartPage() {
           <form className="grid gap-3" noValidate onSubmit={step === 'customer' ? submitCustomer : step === 'worker' ? submitWorker : (e) => { e.preventDefault(); if (checkPerson()) go('shop'); }}>
             <h1 className="onb-title">{step === 'customer' ? 'اكتب اسمك ورقمك وخلاص' : step === 'owner' ? 'بياناتك إنت الأول' : 'انضم لمحلك'}</h1>
             <div className="field">
-              <label htmlFor="name">👤 اسمك</label>
+              <label htmlFor="name"><Icon name="user" size={18} />اسمك</label>
               <input id="name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="مثلًا: أحمد" />
             </div>
             <div className="field">
-              <label htmlFor="phone">📱 رقم موبايلك</label>
+              <label htmlFor="phone"><Icon name="phone" size={18} />رقم موبايلك</label>
               <input id="phone" className="input big num" dir="ltr" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" placeholder="01xxxxxxxxx" />
             </div>
             {step === 'worker' && (
               <div className="field">
-                <label htmlFor="code">🔑 كود المحل</label>
+                <label htmlFor="code"><Icon name="key" size={18} />كود المحل</label>
                 <input id="code" className="input big num" dir="ltr" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 8))} placeholder="مثلًا ELOS26" />
                 <span className="muted small">صاحب المحل بيلاقيه في «الإعدادات» عنده. للتجربة: صالون الأسطى كوده ELOS26</span>
               </div>
@@ -157,11 +158,11 @@ export default function StartPage() {
           <section className="grid gap-3">
             <h1 className="onb-title">إنت صاحب المحل ولا شغال فيه؟</h1>
             <button className="role-card" onClick={() => go('owner')}>
-              <span className="role-ico" aria-hidden="true">🏪</span>
+              <span className="role-ico" aria-hidden="true"><Icon name="store" size={28} /></span>
               <span><b>صاحب المحل</b><span>هسجّل المحل والكراسي والأسعار</span></span>
             </button>
             <button className="role-card" onClick={() => go('worker')}>
-              <span className="role-ico" aria-hidden="true">💈</span>
+              <span className="role-ico" aria-hidden="true"><Icon name="pole" size={28} /></span>
               <span><b>حلاق شغال في محل</b><span>معايا كود من صاحب المحل</span></span>
             </button>
             <button className="btn ghost" onClick={() => go('role')}>رجوع</button>
@@ -201,7 +202,7 @@ export default function StartPage() {
             {barbers.map((b, i) => (
               <div key={i} className="row">
                 <input className="input big" aria-label={`اسم الحلاق ${i + 1}`} value={b} placeholder="اسم الحلاق" onChange={(e) => setBarbers((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))} />
-                {barbers.length > 1 && <button type="button" className="btn sm danger" onClick={() => setBarbers((cur) => cur.filter((_, j) => j !== i))} aria-label="امسح">✕</button>}
+                {barbers.length > 1 && <button type="button" className="btn sm danger" onClick={() => setBarbers((cur) => cur.filter((_, j) => j !== i))} aria-label="امسح"><Icon name="x" size={18} /></button>}
               </div>
             ))}
             <button type="button" className="btn ghost" onClick={() => setBarbers((cur) => [...cur, ''])}>+ ضيف حلاق</button>

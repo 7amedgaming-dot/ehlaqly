@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import type { Shop, State } from '@/lib/types';
 import { MAX_PHOTOS, shopAddPhoto, shopRemovePhoto } from '@/lib/actions';
+import Icon from '@/components/Icon';
 
 /** Shrink a photo before saving it (phones take 4–10 MB pictures). */
 function resize(file: File, max = 900): Promise<string> {
@@ -49,19 +50,19 @@ export default function PhotosCard({ shop, run }: { shop: Shop; run: (fn: (st: S
 
   return (
     <div className="card grid gap-3">
-      <h2 className="h4">📷 صور المحل</h2>
+      <h2 className="h4 ico-inline"><Icon name="camera" size={20} />صور المحل</h2>
       <span className="muted small">الزباين بيحبوا يشوفوا المحل قبل ما ييجوا. صوّر الواجهة، والكراسي، والمحل من جوه (لحد {MAX_PHOTOS} صور).</span>
       <div className="photo-grid">
         {photos.map((p, i) => (
           <div key={i} className="photo-tile">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p} alt={`صورة ${i + 1}`} />
-            <button className="btn sm danger" onClick={() => run((st) => shopRemovePhoto(st, shop.id, i))} aria-label={`امسح الصورة ${i + 1}`}>✕</button>
+            <button className="btn sm danger" onClick={() => run((st) => shopRemovePhoto(st, shop.id, i))} aria-label={`امسح الصورة ${i + 1}`}><Icon name="x" size={16} /></button>
           </div>
         ))}
         {photos.length < MAX_PHOTOS && (
           <button className="photo-add" onClick={() => input.current?.click()} disabled={busy}>
-            <span aria-hidden="true">＋</span>{busy ? 'بنرفع...' : 'ضيف صورة'}
+            <Icon name="plus" size={28} />{busy ? 'بنرفع...' : 'ضيف صورة'}
           </button>
         )}
       </div>

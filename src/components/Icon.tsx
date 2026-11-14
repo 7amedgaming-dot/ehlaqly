@@ -1,0 +1,67 @@
+/**
+ * One small, consistent line-icon set (24px grid, 1.8 stroke) used everywhere instead of emoji,
+ * so the app looks the same on every phone and reads as one designed product.
+ */
+const P: Record<string, React.ReactNode> = {
+  // services
+  scissors: <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.6 7.6 20 18M8.6 16.4 20 6" /></>,
+  razor: <><path d="M4 9h11l3 3-3 3H4z" /><path d="M7 9v6M18 12h3" /></>,
+  pole: <><rect x="8" y="3" width="8" height="18" rx="2" /><path d="m8 7 8 4M8 12l8 4M8 17l4 2" /></>,
+  child: <><circle cx="12" cy="7" r="3" /><path d="M7 21v-3a5 5 0 0 1 10 0v3M9 12.5 12 14l3-1.5" /></>,
+  drop: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
+  wind: <path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7" />,
+  face: <><circle cx="12" cy="12" r="9" /><path d="M9 10h.01M15 10h.01M9 15c1.7 1.3 4.3 1.3 6 0" /></>,
+  leaf: <><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z" /><path d="M5 19 13 11" /></>,
+  brush: <><path d="M14 4l6 6-8 8H6v-6z" /><path d="M6 18l-2 2" /></>,
+  spool: <><path d="M6 4h12M6 20h12" /><path d="M8 7.5h8M8 10.5h8M8 13.5h8M8 16.5h8" /><path d="M8 4v16M16 4v16" /></>,
+  // payment
+  wallet: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M16 12.5h2M3 9h15V6" /></>,
+  phone: <><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></>,
+  bank: <><path d="M3 9 12 4l9 5M4 20h16M6 10v7M10 10v7M14 10v7M18 10v7" /></>,
+  card: <><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 15h3" /></>,
+  cash: <><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9v.01M18 15v.01" /></>,
+  // interface
+  home: <><path d="M4 11 12 4l8 7" /><path d="M6 10v10h12V10" /></>,
+  ticket: <><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z" /><path d="M14 7v10" strokeDasharray="2 2" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.7.7 3 2.4 3.6 5.2" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  pin: <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
+  walk: <><circle cx="13" cy="4.5" r="2" /><path d="m9 21 2.5-6.5L14 17v4M8 11l3-3.5 3 1 2.5 3.5M11.5 14.5 10 9" /></>,
+  car: <><path d="M4 16v-4l2-5h12l2 5v4" /><path d="M3 16h18v2H3zM7 18v2M17 18v2M5 12h14" /></>,
+  star: <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" />,
+  bell: <><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  speaker: <><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  map: <><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z" /><path d="M9 4v14M15 6v14" /></>,
+  sliders: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
+  // In RTL "back" points right.
+  arrowBack: <path d="M14 6l6 6-6 6M20 12H5" />,
+  chevron: <path d="m14 6-6 6 6 6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  x: <path d="M6 6l12 12M18 6 6 18" />,
+  gift: <><rect x="4" y="9" width="16" height="11" rx="1" /><path d="M3 9h18M12 9v11M12 9S10 4 7.5 5.5 9 9 12 9zM12 9s2-5 4.5-3.5S15 9 12 9z" /></>,
+  chair: <><path d="M7 11V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6" /><path d="M5 11h14v4H5zM7 15v6M17 15v6" /></>,
+  alert: <><path d="M12 4 2.5 20h19z" /><path d="M12 10v4M12 17h.01" /></>,
+  external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v6H4V6h6" /></>,
+  logout: <><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></>,
+  store: <><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4z" /><path d="M9 20v-6h6v6" /></>,
+  key: <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9M16 7l3 3" /></>,
+};
+
+export type IconName = keyof typeof P;
+
+export default function Icon({ name, size = 22, className, label }: { name: IconName | string; size?: number; className?: string; label?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8}
+      strokeLinecap="round" strokeLinejoin="round" className={className}
+      role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}
+    >
+      {P[name] ?? P.alert}
+    </svg>
+  );
+}
