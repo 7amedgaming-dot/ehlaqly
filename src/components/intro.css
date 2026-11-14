@@ -1,0 +1,21 @@
+/* ---------- opening screen ---------- */
+.intro { position: fixed; inset: 0; z-index: 100; background: var(--bg); overflow: hidden; transition: opacity .3s ease; }
+.intro.out { opacity: 0; pointer-events: none; }
+.intro-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 18px; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+.intro.up .intro-logo, .intro.out .intro-logo { transform: translate(-50%, calc(-50% - min(20dvh, 170px))) scale(.82); }
+.intro-pole { display: grid; justify-items: center; animation: intro-pop .6s cubic-bezier(.2, .9, .3, 1.25) both; }
+.intro-pole i { width: 58px; height: 14px; border-radius: 7px; background: var(--ink); }
+.intro-pole b { position: relative; width: 44px; height: 170px; margin-block: -2px; border: 4px solid var(--ink); border-radius: 22px; overflow: hidden; background: #fff; }
+.intro-pole b::before { content: ""; position: absolute; inset: -102px 0 0; background: repeating-linear-gradient(135deg, var(--pole) 0 18px, #fff 18px 27px, #2F4A86 27px 45px, #fff 45px 54px); animation: intro-spin 1.1s linear infinite; }
+.intro-name { font-family: var(--f-display); font-size: 64px; line-height: 1; color: var(--ink); animation: intro-fade .5s ease-out .45s both; }
+.intro-cta { position: absolute; left: 50%; top: calc(50% + min(4dvh, 34px)); transform: translate(-50%, 18px); width: min(360px, calc(100% - 32px)); display: grid; gap: 14px; justify-items: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity .45s ease .25s, transform .45s ease .25s; }
+.intro.up .intro-cta { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.intro-cta p { margin: 0 0 6px; font-size: 19px; font-weight: 600; color: var(--muted); text-wrap: balance; }
+.intro-cta .btn { min-height: 64px; font-size: 21px; border-radius: 16px; }
+.intro-link { font-weight: 700; color: var(--accent); padding: 10px 14px; font-size: 16px; }
+@keyframes intro-spin { to { transform: translateY(76.37px); } }
+@keyframes intro-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes intro-fade { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .intro-logo, .intro-cta { transition: none; }
+}

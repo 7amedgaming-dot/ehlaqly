@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
 import { StoreProvider } from '@/lib/store';
 import DemoBar from '@/components/DemoBar';
+import Intro from '@/components/Intro';
 import './globals.css';
 
 const plex = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--font-plex', display: 'swap' });
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <StoreProvider>
           {children}
+          <Intro />
           {process.env.NEXT_PUBLIC_DEMO !== '0' && <DemoBar />}
         </StoreProvider>
       </body>
