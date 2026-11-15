@@ -12,14 +12,16 @@ type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
 };
-type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; price: number; duration_min: number; members: { services: string[]; price: number }[] };
-type Accepted = { id: string; no: number; name: string; phone: string; services: string[]; price: number; status: string };
+type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number }[] };
+type Accepted = { id: string; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => k.map((x) => SERVICES[x as keyof typeof SERVICES]?.name ?? x).join(' + ');
+const dayTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
@@ -237,8 +239,9 @@ function RequestCard({ r, act, big }: { r: Req; act: ReturnType<typeof useDesk>[
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{r.name}{r.people > 1 ? ` · ${r.people} أفراد` : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} جنيه</span></div>
+      {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />جاي دلوقتي</span>}
       {r.members.map((m, i) => <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}</span>)}
-      <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال 10 دقايق بيتلغي</span>
+      <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال {r.scheduled_at ? 'ساعة' : '10 دقايق'} بيتلغي</span>
       {rejecting ? (
         <div className="grid gap-2">
           <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, 'اترفض الطلب.')}>{x}</button>)}</div>
@@ -277,13 +280,18 @@ function SimpleDesk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       <h2 className="step-title"><Icon name="users" size={22} />اتقبلوا ({accepted.length})</h2>
       {accepted.map((a) => (
         <div key={a.id} className="card grid gap-2">
-          <div className="between"><b>#{a.no} · {a.name}</b><span className="num">{a.price} جنيه</span></div>
+          <div className="between"><b>{a.no != null ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
+          {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
           <span className="small">{svcName(a.services)}</span>
           <a className="btn" href={`tel:${a.phone}`}><Icon name="phone" size={20} />كلّم الزبون <span className="num" dir="ltr">{a.phone}</span></a>
+          {a.status === 'booked' ? (
+            <button className="btn ghost danger" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}>الغي الميعاد</button>
+          ) : (
           <div className="actions two">
             <button className="btn ghost" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, 'خلص. اتسجل إنه دفع في المحل.')}>خلص ودفع</button>
             <button className="btn ghost danger" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, 'اتسجل غياب.')}>مجاش</button>
           </div>
+          )}
         </div>
       ))}
       <h2 className="step-title"><Icon name="home" size={22} />طلبات البيت</h2>
@@ -317,8 +325,16 @@ function SystemDesk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             <span>{auto ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول ويوصلك إشعار.' : 'كل حجز لازم تأكده الأول. تقدر تشغّل القبول التلقائي من «الإعدادات».'}</span></p>
           {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} />)
             : <div className="empty">مفيش طلبات مستنية دلوقتي.</div>}
-          {accepted.length > 0 && <h2 className="step-title">آخر اللي اتقبلوا</h2>}
-          {accepted.slice(0, 6).map((a) => (
+          {accepted.some((a) => a.status === 'booked') && <h2 className="step-title"><Icon name="clock" size={20} />مواعيد جاية</h2>}
+          {accepted.filter((a) => a.status === 'booked').map((a) => (
+            <div key={a.id} className="qitem"><span className="qno small">{a.scheduled_at ? hmOnly(a.scheduled_at) : ''}</span>
+              <div className="qmain"><b>{a.name}</b>{a.scheduled_at ? dayTime(a.scheduled_at) : ''} · {svcName(a.services)}</div>
+              <a className="btn sm ghost" href={`tel:${a.phone}`} aria-label="اتصل"><Icon name="phone" size={16} /></a>
+              <button className="btn sm ghost danger" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}>الغي</button>
+            </div>
+          ))}
+          {accepted.some((a) => a.status !== 'booked') && <h2 className="step-title">آخر اللي اتقبلوا</h2>}
+          {accepted.filter((a) => a.status !== 'booked').slice(0, 6).map((a) => (
             <div key={a.id} className="qitem"><span className="qno num">#{a.no}</span>
               <div className="qmain"><b>{a.name}</b>{svcName(a.services)}</div>
               <a className="btn sm ghost" href={`tel:${a.phone}`} aria-label="اتصل"><Icon name="phone" size={16} /></a>

@@ -315,7 +315,49 @@ describe('database: shop tiers', () => {
     await as(H);
     expect((await one<{ m: unknown[] }>(`select home_messages_list($1) as m`, [near]))!.m).toHaveLength(2);
   });
+  it('appointment: pick a day and time, barber confirms, it joins the queue 15 minutes before', async () => {
+    const A = '00000000-0000-0000-0000-0000000000f2';
+    await db.query('insert into auth.users values ($1)', [A]);
+    await as(A); await one(`select ensure_profile('سامي', '01055555552')`);
+    await as(T_OWNER); await db.query(`select shop_set_auto_accept($1, false)`, [small]);
+    const tomorrow = `date_trunc('hour', now()) + interval '1 day'`;
+    // the shop has 1 chair: one person fills a slot
+    const slots = (await one<{ s: { at: string; free: number }[] }>(`select shop_slots($1, (now() + interval '1 day')::date) as s`, [small]))!.s;
+    expect(slots.length).toBeGreaterThan(0);
+    await as(A);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, now() + interval '5 minutes')`, [small])).toMatch(/نص ساعة/);
+    const r = (await one<{ r: { request_id: string; ticket_ids: string[]; status: string } }>(
+      `select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${tomorrow}) as r`, [small]))!.r;
+    expect(r.status).toBe('requested');
+    await as(T_C1);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${tomorrow})`, [small])).toMatch(/اتملى/);
+    await as(T_OWNER);
+    const rq = (await one<{ q: { request_id: string; scheduled_at: string | null }[] }>(`select shop_requests($1) as q`, [small]))!.q;
+    expect(rq.find((x) => x.request_id === r.request_id)!.scheduled_at).not.toBeNull();
+    await db.query(`select shop_respond($1, true)`, [r.request_id]);
+    let t = await one<{ status: string; no: number | null }>(`select status, no from tickets where id = $1`, [r.ticket_ids[0]]);
+    expect(t).toEqual({ status: 'booked', no: null });
+    const acc = (await one<{ a: { id: string; status: string }[] }>(`select shop_accepted($1) as a`, [small]))!.a;
+    expect(acc.some((x) => x.id === r.ticket_ids[0] && x.status === 'booked')).toBe(true);
+    // time passes: 10 minutes before the appointment
+    await db.query(`update tickets set scheduled_at = now() + interval '10 minutes' where id = $1`, [r.ticket_ids[0]]);
+    await db.query(`select requests_tick()`);
+    t = await one<{ status: string; no: number | null }>(`select status, no from tickets where id = $1`, [r.ticket_ids[0]]);
+    expect(t!.status).toBe('queued');
+    expect(t!.no).not.toBeNull();
+    await as(A); await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
+  });
+
+  it('an appointment request the barber does not answer closes after an hour', async () => {
+    await as(T_C1);
+    const r = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(
+      `select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, date_trunc('hour', now()) + interval '2 days') as r`, [small]))!.r;
+    await db.query(`update tickets set requested_at = now() - interval '61 minutes' where group_id = $1`, [r.request_id]);
+    await db.query(`select requests_tick()`);
+    expect(await one(`select status from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ status: 'expired' });
+  });
 });
+
 
 
 describe('database: who customers can find', () => {

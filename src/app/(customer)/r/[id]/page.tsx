@@ -6,7 +6,7 @@ import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
 import Icon from '@/components/Icon';
 
-type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string };
+type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null };
 type QueueRow = { id: string; no: number; start_min: number; mine: boolean };
 
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
@@ -29,7 +29,7 @@ export default function RequestPage() {
     try {
       if (!(await hasSession())) { setTickets([]); return; }
       const { data, error } = await sb().from('tickets')
-        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name').eq('group_id', id).order('group_index');
+        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at').eq('group_id', id).order('group_index');
       if (error) throw error;
       const rows = (data ?? []) as T[];
       setTickets(rows);
@@ -77,10 +77,21 @@ export default function RequestPage() {
       <div className="tk">
         <div><span className="eyebrow">في</span><b style={{ fontSize: 17 }}>{shop?.name ?? '...'}</b></div>
 
+        {tickets[0].scheduled_at && ['requested', 'booked'].includes(status) && (
+          <div className="sum-row"><span>الميعاد</span><b>{new Date(tickets[0].scheduled_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</b></div>
+        )}
+
+        {status === 'booked' && (
+          <>
+            <div className="big-ok"><Icon name="check" size={26} />المحل أكد ميعادك</div>
+            <p className="muted">رقم دورك بيظهر هنا قبل ميعادك بربع ساعة، وهنبلغك تتحرك.</p>
+          </>
+        )}
+
         {status === 'requested' && (
           <>
             <div className="pending-mark"><Icon name="clock" size={30} /><b>قيد التأكيد</b></div>
-            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع. لو ما ردش خلال 10 دقايق هنبلغك.</p>
+            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع. {tickets[0].scheduled_at ? 'لو ما ردش خلال ساعة هنبلغك.' : 'لو ما ردش خلال 10 دقايق هنبلغك.'}</p>
           </>
         )}
 
@@ -116,15 +127,15 @@ export default function RequestPage() {
         <div className="sum-row"><span>{tickets.length > 1 ? `${tickets.length} أفراد` : 'الحساب'}</span><b className="num">{total} جنيه</b></div>
       </div>
 
-      {(status === 'requested' || status === 'queued') && (askCancel ? (
+      {(status === 'requested' || status === 'booked' || status === 'queued') && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>
-          <span>متأكد إنك عايز تلغي {status === 'requested' ? 'الطلب' : 'الحجز'}؟</span>
+          <span>متأكد إنك عايز تلغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}؟</span>
           <div className="actions two">
             <button className="btn danger" onClick={cancel}>أيوه الغي</button>
             <button className="btn ghost" onClick={() => setAskCancel(false)}>لا</button>
           </div>
         </div>
-      ) : <button className="btn ghost" onClick={() => setAskCancel(true)}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : 'الحجز'}</button>)}
+      ) : <button className="btn ghost" onClick={() => setAskCancel(true)}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}</button>)}
       {['rejected', 'expired', 'cancelled', 'paid'].includes(status) && (
         <div className="actions">
           <Link className="btn" href="/explore">شوف حلاقين تانيين قريبين</Link>

@@ -576,3 +576,39 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .bubble.mine { align-self: flex-start; background: var(--accent); color: var(--accent-ink); }
 .bubble time { font-size: 11px; } .bubble.mine time { color: inherit; opacity: .75; }
 .chat-send { display: flex; gap: 8px; } .chat-send .input { flex: 1; } .chat-send .btn { width: auto; }
+
+/* Barber card: the whole card opens the shop page */
+.shop-card-link { display: grid; gap: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
+.shop-card-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.shop-card-more { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--accent); font-weight: 700; }
+
+/* Barber card: the whole card opens the shop page */
+.shop-card-link { display: grid; gap: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
+.shop-card-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.shop-card-more { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--accent); font-weight: 700; }
+
+/* Shop details page */
+.shop-gallery { position: relative; border-radius: 18px; overflow: hidden; background: var(--surface-2); aspect-ratio: 16 / 9; }
+.shop-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 6px; color: var(--muted); }
+.gallery-dots { position: absolute; inset-inline: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; }
+.gallery-dots button { width: 10px; height: 10px; border-radius: 50%; border: 0; background: rgba(255,255,255,.55); padding: 0; }
+.gallery-dots button.on { background: #fff; width: 22px; border-radius: 6px; }
+.gallery-credit { position: absolute; top: 8px; inset-inline-start: 8px; background: rgba(0,0,0,.55); color: #fff; padding: 2px 8px; border-radius: 8px; font-size: 11px; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.info-item { display: flex; gap: 10px; align-items: flex-start; } .info-item > span { display: grid; gap: 2px; }
+.info-item svg { color: var(--accent); flex: none; margin-top: 2px; }
+.week-hours { margin: 8px 0 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 14px; }
+.price-line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.price-line:last-child { border-bottom: 0; }
+.shop-map { display: grid; gap: 4px; } .shop-map iframe { width: 100%; height: 220px; border: 0; border-radius: 16px; background: var(--surface-2); }
+.seg.two { grid-template-columns: 1fr 1fr; } .seg-btn:disabled { opacity: .5; }
+.day-pick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.day-btn { flex: none; display: grid; justify-items: center; gap: 2px; min-width: 78px; padding: 10px 8px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+.day-btn.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.slot { display: grid; justify-items: center; padding: 10px 4px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; }
+.slot.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.slot:disabled { opacity: .45; text-decoration: line-through; } .slot small { font-size: 11px; font-weight: 400; }
+.appt { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); font-size: 15px; }
+.appt.now { color: var(--warn); }

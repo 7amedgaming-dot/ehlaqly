@@ -12,21 +12,36 @@ type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean;
   services: Svc[]; chairs: { id: string; barber: string; status: string }[]; queue_len: number; free_chairs: number;
-  google_place_id: string | null; mode?: 'simple' | 'system';
+  google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean;
+  pay?: { vodafone: boolean; instapay: boolean; card: boolean } | null;
 };
+type Google = {
+  google: string; address?: string | null; rating?: number | null; ratingCount?: number; mapsUrl?: string | null;
+  openNow?: boolean | null; week?: string[]; photos?: { name: string; author: string; authorUri: string | null }[];
+};
+type Slot = { at: string; free: number };
 const KEEP = (slug: string) => `ehlaqly:pick:${slug}`;
+const CHAIR_LABEL: Record<string, string> = { free: 'فاضي', busy: 'بيحلق', waiting: 'مستني زبون', off: 'استراحة' };
+const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const dayName = (d: Date, i: number) => (i === 0 ? 'النهارده' : i === 1 ? 'بكرة' : d.toLocaleDateString('ar-EG', { weekday: 'long', timeZone: 'Africa/Cairo' }));
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
- * A real shop's page and booking request, on the live database. Same steps as the app's booking:
- * people → each person's services (this shop's prices) → name and phone → send the request.
- * The barber accepts or rejects it; until then there is no ticket number or wait time.
+ * A real shop's page: everything about the shop first (photos, place, hours, chairs, prices, payment),
+ * then booking — now, or on a chosen day and time. The barber confirms the request.
  */
 export default function LiveShop({ slug }: { slug: string }) {
   const router = useRouter();
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
+  const [g, setG] = useState<Google | null>(null);
+  const [photo, setPhoto] = useState(0);
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
   const [active, setActive] = useState(0);
+  const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [day, setDay] = useState(0);
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [at, setAt] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [signedIn, setSignedIn] = useState(false);
@@ -34,12 +49,17 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000)), []);
+
   useEffect(() => {
-    call<PublicShop | null>('shop_public', { p_slug: slug }).then(setShop).catch(() => setShop(null));
-    // Choices made before signing in are kept for this shop.
+    call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
+      setShop(s);
+      if (s && !s.is_open) setWhen('later');
+      if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
+    }).catch(() => setShop(null));
     try {
-      const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as { people: number; members: string[][] } | null;
-      if (kept) { setPeople(kept.people); setMembers(kept.members); }
+      const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as { people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null } | null;
+      if (kept) { setPeople(kept.people); setMembers(kept.members); if (kept.when) setWhen(kept.when); if (kept.at) setAt(kept.at); }
     } catch { /* nothing kept */ }
     hasSession().then(async (yes) => {
       setSignedIn(yes);
@@ -50,8 +70,14 @@ export default function LiveShop({ slug }: { slug: string }) {
   }, [slug]);
 
   useEffect(() => {
-    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members })); } catch { /* ignore */ }
-  }, [slug, people, members]);
+    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at })); } catch { /* ignore */ }
+  }, [slug, people, members, when, at]);
+
+  useEffect(() => {
+    if (!shop || when !== 'later') return;
+    setSlots(null);
+    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]) }).then(setSlots).catch(() => setSlots([]));
+  }, [shop, when, day, days]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
   const orders = members.slice(0, people);
@@ -81,6 +107,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const send = async () => {
     setErr(null);
     if (missing) return setErr('اختار خدمة لكل فرد.');
+    if (when === 'later' && !at) return setErr('اختار الساعة.');
     if (!signedIn) { router.push(`/login?as=customer&next=${encodeURIComponent(`/s/${slug}#book`)}`); return; }
     if (needPhone) {
       if (name.trim().length < 2) return setErr('اكتب اسمك.');
@@ -92,6 +119,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       const requestId = `r-${shop.id.slice(0, 8)}-${Date.now().toString(36)}`;
       const r = await call<{ request_id: string }>('book', {
         p_shop: shop.id, p_members: orders, p_pref_chair: null, p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
+        p_at: when === 'later' ? at : null,
       });
       try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
       router.push(`/r/${r.request_id}`);
@@ -101,40 +129,129 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (msg.includes('حجز شغال')) {
         try { const last = localStorage.getItem('ehlaqly:request'); if (last) router.push(`/r/${last}`); } catch { /* ignore */ }
       }
+      if (msg.includes('اتملى')) call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]) }).then(setSlots).catch(() => {});
     } finally {
       setBusy(false);
     }
   };
 
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${shop.lat},${shop.lng}${shop.google_place_id ? `&query_place_id=${shop.google_place_id}` : ''}`;
+  const mapsUrl = g?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${shop.lat},${shop.lng}${shop.google_place_id ? `&query_place_id=${shop.google_place_id}` : ''}`;
+  const gallery = [...shop.photos.map((src) => ({ src, credit: null as null | { author: string; authorUri: string | null } })),
+    ...(g?.photos ?? []).map((p) => ({ src: `/api/places/photo?name=${encodeURIComponent(p.name)}`, credit: { author: p.author, authorUri: p.authorUri } }))];
   const freeNow = shop.chairs.filter((c) => c.status === 'free').length;
+  const open = g?.openNow ?? shop.is_open;
+  const d = 0.004;
+  const osm = `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - d},${shop.lat - d},${shop.lng + d},${shop.lat + d}&layer=mapnik&marker=${shop.lat},${shop.lng}`;
+  const shown = gallery[Math.min(photo, gallery.length - 1)];
 
   return (
     <div className="c-pad">
       <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />رجوع</Link>
+
+      <div className="shop-gallery">
+        {shown ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shown.src} alt={`صورة ${shop.name}`} />
+            {gallery.length > 1 && (
+              <div className="gallery-dots" role="tablist" aria-label="صور المحل">
+                {gallery.map((_, i) => <button key={i} className={i === photo ? 'on' : ''} onClick={() => setPhoto(i)} aria-label={`صورة ${i + 1}`} />)}
+              </div>
+            )}
+            {shown.credit && <small className="gallery-credit">Google Maps{shown.credit.author ? ` · ${shown.credit.author}` : ''}</small>}
+          </>
+        ) : (
+          <div className="gallery-empty"><Icon name="store" size={44} /><span className="muted small">لسه المحل ما رفعش صور</span></div>
+        )}
+      </div>
+
       <div className="grid gap-1.5">
         <h1 className="title big">{shop.name}</h1>
         <span className="row small">
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : 'جديد'}</span>
-          <span className="muted">({shop.rating_count} تقييم على احلقلي) · {shop.area}</span>
+          <span className="muted">({shop.rating_count} تقييم على احلقلي){g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
         </span>
-        {shop.hours && <span className="muted small ico-inline"><Icon name="clock" size={16} />{shop.hours}</span>}
+        <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}</span>
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
-        <a className="small underline" href={mapsUrl} target="_blank" rel="noreferrer">شاهد المكان على Google Maps</a>
+      </div>
+      <div className="actions two">
+        <a href="#book" className="btn"><Icon name="ticket" size={18} />احجز</a>
+        <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />شاهد المكان</a>
       </div>
 
-      <div className="status-card">
-        <div className={`status-big ${shop.is_open ? (freeNow ? 'ok' : 'warn') : 'off'}`}><i aria-hidden="true" />
-          {!shop.is_open ? 'مقفول دلوقتي' : freeNow ? `${freeNow} كرسي فاضي دلوقتي` : `${shop.queue_len} في الدور`}
-        </div>
-        <div className="seats lg">{shop.chairs.map((c) => <span key={c.id} className={`seat ${c.status}`} title={c.barber} />)}</div>
-      </div>
+      <section className="card info-grid">
+        <div className="info-item"><Icon name="pin" size={20} /><span><b>المكان</b><span className="muted small">{g?.address || shop.area || 'على الخريطة'}</span></span></div>
+        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b><span className="muted small">{shop.hours || 'كلّم المحل'}</span></span></div>
+        <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
+        <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
+        {shop.home_service && <div className="info-item"><Icon name="home" size={20} /><span><b>بيروح البيوت</b><Link className="small underline" href="/visit">اطلب حلاق للبيت</Link></span></div>}
+        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>الحلاقة العاشرة ببلاش</b><span className="muted small">مع احلقلي</span></span></div>}
+      </section>
 
-      {!shop.bookable || !shop.is_open ? (
-        <p className="note warn"><span>{!shop.is_open ? 'المحل مقفول دلوقتي. جرّب وقت تاني.' : 'المحل ده مش بياخد حجوزات من احلقلي دلوقتي.'}</span></p>
+      {g?.week && g.week.length > 0 && (
+        <details className="card"><summary><b>مواعيد الأسبوع</b> <span className="muted small">(من Google)</span></summary>
+          <ul className="week-hours">{g.week.map((w) => <li key={w}>{w}</li>)}</ul>
+        </details>
+      )}
+
+      <section className="card grid gap-2">
+        <b>الحلاقين والكراسي</b>
+        {shop.chairs.map((c) => (
+          <div key={c.id} className="between small"><span><Icon name="user" size={16} /> {c.barber}</span>
+            <span className={`pill ${c.status === 'free' ? 'ok' : c.status === 'busy' ? 'busy' : c.status === 'waiting' ? 'warn' : 'off'}`}>{shop.is_open ? CHAIR_LABEL[c.status] : '—'}</span></div>
+        ))}
+      </section>
+
+      <section className="card grid gap-1.5">
+        <b>الأسعار</b>
+        {shop.services.map((sv) => (
+          <div key={sv.key} className="price-line">
+            <span><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={18} /> {sv.name}</span>
+            <span className="muted small">{sv.duration_min} دقيقة</span>
+            <b className="num">{sv.price} جنيه</b>
+          </div>
+        ))}
+      </section>
+
+      <section className="shop-map">
+        <iframe title={`مكان ${shop.name} على الخريطة`} src={osm} loading="lazy" />
+        <small className="muted">الخريطة © مساهمو OpenStreetMap</small>
+      </section>
+
+      {!shop.bookable ? (
+        <p className="note warn"><span>المحل ده مش بياخد حجوزات من احلقلي دلوقتي.</span></p>
       ) : (
         <>
-          <h2 id="book" className="step-title"><span className="step-no num">1</span>كام فرد؟</h2>
+          <h2 id="book" className="step-title"><span className="step-no num">1</span>عايز تروح امتى؟</h2>
+          <div className="seg two">
+            <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!shop.is_open} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
+              <Icon name="walk" size={24} />دلوقتي<span className="muted small">{shop.is_open ? 'أول دور' : 'المحل مقفول'}</span></button>
+            <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
+              <Icon name="clock" size={24} />اختار يوم وساعة<span className="muted small">ميعاد</span></button>
+          </div>
+          {when === 'later' && (
+            <div className="grid gap-2">
+              <div className="day-pick">{days.map((dd, i) => (
+                <button type="button" key={i} className={`day-btn${day === i ? ' on' : ''}`} onClick={() => { setDay(i); setAt(null); }}>
+                  <b>{dayName(dd, i)}</b><span className="num small">{dd.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', timeZone: 'Africa/Cairo' })}</span>
+                </button>
+              ))}</div>
+              {slots === null ? <div className="muted small">بنشوف المواعيد الفاضية...</div>
+                : slots.length ? (
+                  <div className="slot-grid">{slots.map((s) => {
+                    const full = s.free < people;
+                    return (
+                      <button type="button" key={s.at} className={`slot${at === s.at ? ' on' : ''}`} disabled={full} onClick={() => setAt(s.at)} aria-pressed={at === s.at}>
+                        <span className="num">{hm(s.at)}</span>{full && <small>مليان</small>}
+                      </button>
+                    );
+                  })}</div>
+                ) : <div className="muted small">مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.</div>}
+              <span className="muted small">مواعيد المحل: {shop.hours || 'كلّم المحل'}.</span>
+            </div>
+          )}
+
+          <h2 className="step-title"><span className="step-no num">2</span>كام فرد؟</h2>
           <div className="people-pick" role="group" aria-label="عدد الأفراد">
             <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label="أقل"><Icon name="minus" size={26} /></button>
             <div className="people-mid">
@@ -153,7 +270,7 @@ export default function LiveShop({ slug }: { slug: string }) {
             </div>
           )}
 
-          <h2 className="step-title"><span className="step-no num">2</span>{people > 1 ? `خدمات الفرد ${active + 1}` : 'الخدمات'}</h2>
+          <h2 className="step-title"><span className="step-no num">3</span>{people > 1 ? `خدمات الفرد ${active + 1}` : 'الخدمات'}</h2>
           <div className="svc-grid three">
             {shop.services.map((sv) => {
               const on = orders[active]?.includes(sv.key);
@@ -168,8 +285,9 @@ export default function LiveShop({ slug }: { slug: string }) {
             })}
           </div>
 
-          <h2 className="step-title"><span className="step-no num">3</span>ابعت طلب الحجز</h2>
+          <h2 className="step-title"><span className="step-no num">4</span>ابعت طلب الحجز</h2>
           <div className="summary">
+            <div className="sum-row"><span>الميعاد</span><b>{when === 'now' ? 'دلوقتي · أول دور' : at ? `${dayName(days[day], day)} الساعة ${hm(at)}` : 'لسه ما اخترتش'}</b></div>
             {orders.map((m, i) => (
               <div key={i} className="picked-line">
                 {people > 1 && <b>الفرد {i + 1}</b>}
@@ -185,12 +303,16 @@ export default function LiveShop({ slug }: { slug: string }) {
                 <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" /></div>
               </div>
             )}
-            <p className="note"><Icon name="bell" size={18} /><span>{shop.mode === 'simple'
-              ? 'الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.'
-              : 'الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.'}</span></p>
+            <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'
+              ? 'الطلب بيروح للحلاق يأكد الميعاد. رقم دورك بيظهر قبل ميعادك بربع ساعة.'
+              : shop.mode === 'simple'
+                ? 'الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.'
+                : 'الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.'}</span></p>
             {!signedIn && <p className="note warn"><Icon name="user" size={18} /><span>عشان تحجز لازم تعمل حساب الأول (ثواني). اختياراتك هتفضل محفوظة.</span></p>}
             {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn xl" onClick={send} disabled={busy || missing}>{busy ? 'بنبعت الطلب...' : missing ? 'اختار خدمة لكل فرد' : !signedIn ? 'اعمل حساب وكمّل الحجز' : people > 1 ? `ابعت طلب لـ ${people} أفراد` : 'ابعت طلب الحجز'}</button>
+            <button className="btn xl" onClick={send} disabled={busy || missing || (when === 'later' && !at)}>
+              {busy ? 'بنبعت الطلب...' : missing ? 'اختار خدمة لكل فرد' : when === 'later' && !at ? 'اختار الساعة' : !signedIn ? 'اعمل حساب وكمّل الحجز' : when === 'later' ? 'ابعت طلب الميعاد' : people > 1 ? `ابعت طلب لـ ${people} أفراد` : 'ابعت طلب الحجز'}
+            </button>
             <p className="muted small text-center">الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.</p>
           </div>
         </>

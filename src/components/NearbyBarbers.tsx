@@ -136,6 +136,7 @@ export default function NearbyBarbers() {
         const open = g?.openNow ?? sh.isOpen;
         return (
           <article key={sh.id} className="shop-card">
+            <Link href={`/s/${sh.slug}`} className="shop-card-link" aria-label={`تفاصيل ${sh.name}`}>
             <div className="shop-card-top">
               <span className={`shop-thumb${photo ? '' : ' empty'}`} aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -158,10 +159,10 @@ export default function NearbyBarbers() {
               {sh.hours && <span><Icon name="clock" size={16} />{sh.hours}</span>}
             </div>
             {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
+            <span className="shop-card-more">التفاصيل والصور والأسعار<Icon name="chevron" size={16} /></span>
+            </Link>
             <div className="shop-card-actions two">
-              {sh.isOpen
-                ? <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />احجز الآن</Link>
-                : <span className="btn ghost" aria-disabled="true">مقفول دلوقتي</span>}
+              <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />{sh.isOpen ? 'احجز الآن' : 'احجز ميعاد'}</Link>
               <a href={mapsLink(sh)} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="external" size={18} />شاهد المكان</a>
             </div>
             {g && (
