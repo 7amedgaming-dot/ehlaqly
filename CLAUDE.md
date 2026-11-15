@@ -1,0 +1,59 @@
+# احلقلي (Ehlaqly)
+
+Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time, or ask a barber to come home. Barbers pay a monthly plan; customers never pay احلقلي.
+Live: https://ehlaqly.vercel.app · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
+
+## Stack
+- Next.js 15 (App Router) + React 19 + Tailwind 4 + TypeScript. One CSS file: `src/app/globals.css` (colour tokens on `:root`, dark mode).
+- Supabase (Postgres 17, Frankfurt) via the Vercel integration. All rules live in the database: SECURITY DEFINER functions + RLS on every table.
+- Hosted on Vercel. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
+
+## Commands (Windows, Git Bash)
+Node is not on PATH by default — prefix commands:
+```bash
+export PATH="/c/Program Files/nodejs:$PATH"
+npx tsc --noEmit -p .          # type-check (ignore errors under .next/)
+npx vitest run                 # all tests (PGlite in-memory Postgres for DB tests)
+NEXT_TELEMETRY_DISABLED=1 npx next build
+npx next start -p 3100         # local server — use 3100, 3000 is often taken
+node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real DB (tracked in _migrations)
+npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner says so
+```
+- In PowerShell terminals `npx.ps1` is blocked: use `npx.cmd`.
+- Before rebuilding, stop the old `next start -p 3100` process (stale servers serve mismatched chunks → ChunkLoadError).
+- Git author must be the owner's Vercel email (already set in this repo's git config), or Vercel refuses the deploy.
+
+## Layout
+- `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one.
+- `src/lib/sb.ts` — browser Supabase client, `call(rpc)`, phone sign-in/sign-up/reset helpers.
+- `src/lib/server/otp.ts` — WhatsApp OTP (server only). `src/lib/phone.ts` — country picker + E.164.
+- `src/app/api/*` — server routes: `account`, `otp/send`, `password/reset`, `nearby`, `place`, `places/photo`.
+- Customer: `src/app/(customer)/` (`s/[slug]` shop page via `components/LiveShop.tsx`, `r/[id]` request status, `visit` home visits).
+- Barber: `src/app/barber/page.tsx` (tier 3 «محل بسيط» phone desk / tiers 2–1 system desk). Admin: `src/app/admin`.
+- Legacy demo store (`src/lib/store.tsx`, `actions.ts`, `queue.ts`, `/shop`) — localStorage demo; the real flows use Supabase. Demo sample shops are hidden in production.
+
+## Domain rules (keep in sync between SQL and TS)
+- Booking = request until the barber accepts (or auto-accept on system tiers). Accepted → ticket numbers; counted on the plan at acceptance. Groups all-or-nothing.
+- Appointments: half-hour slots, capped by chair count; join the queue 15 min before.
+- Plans: start $10/500 (tier 3, simple), pro $20/2000 (tier 2), chain $100/unlimited (tier 1). Yearly = 10 months. 7-day trial starts at admin activation.
+- Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app`.
+- Home visits: address and phone are shared only with the chosen barber; chat only after choosing.
+
+## Testing changes
+- Add DB tests to `src/lib/db.billing.test.ts` (it loads all migrations except cron_and_lock). Run all tests + type-check + build before saying done.
+- Live checks against the real DB go through throwaway scripts that delete everything they create.
+- Test barber «محمد حامد»: `node scripts/seed-test-barber.cjs` (add) / `--remove`. Login in `.env.local` (`TEST_BARBER_*`).
+- Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Vercel).
+
+## Security (hard rules)
+- Secrets live only in `.env.local` (git-ignored) and Vercel env. Never print, log, commit or send keys, tokens, DB URLs or passwords.
+- Never put the service role key or `GOOGLE_MAPS_API_KEY` / `WHATSAPP_*` in client code or `NEXT_PUBLIC_*`.
+- Don't enter the owner's passwords, payment details or ID documents anywhere; don't accept terms or add billing without asking.
+- No fake shops or scraped Google data shown as real; Google data is fetched per view, never stored.
+
+## Machine
+- C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools). Keep `node_modules` lean.
+
+## Open items
+- WhatsApp OTP: Meta app «Ehlaqly» exists (portfolio Mohamed marketing). Needs a dedicated number not on WhatsApp → add in step 2, create the `ehlaqly_code` AUTHENTICATION template (Arabic, copy code), owner puts `WHATSAPP_*` + `OTP_SECRET` in Vercel. Steps: `docs/whatsapp-otp.md`.
+- Google Places key invalid (needs Places API (New)). Social sign-in (Google/Apple/Facebook) off in Supabase. Paymob not connected. Support WhatsApp/email not set.

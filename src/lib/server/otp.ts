@@ -30,7 +30,7 @@ const hash = (phone: string, purpose: string, code: string) =>
   createHmac('sha256', process.env.OTP_SECRET || 'dev-only-secret').update(`${phone}|${purpose}|${code}`).digest('hex');
 
 async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
-  const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
+  const version = process.env.WHATSAPP_API_VERSION || 'v25.0';
   const res = await fetch(`https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
