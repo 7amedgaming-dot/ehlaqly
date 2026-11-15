@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
 import { StoreProvider } from '@/lib/store';
-import DemoBar from '@/components/DemoBar';
 import Intro from '@/components/Intro';
+import ChunkReload from '@/components/ChunkReload';
+import { PwaSetup } from '@/components/InstallApp';
 import './globals.css';
 
 const plex = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--font-plex', display: 'swap' });
@@ -12,7 +13,14 @@ export const metadata: Metadata = {
   title: 'احلقلي',
   description: 'احجز دورك عند الحلاق من غير ما تستنى: شوف الكراسي الفاضية حواليك، احجز، واتحرك لما دورك يقرّب.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  applicationName: 'احلقلي',
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' }],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+  },
+  // Opens full-screen like an app when added to the iPhone home screen.
+  appleWebApp: { capable: true, title: 'احلقلي', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -26,10 +34,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ar" dir="rtl" className={`${plex.variable} ${lalezar.variable}`}>
       <body>
+        <ChunkReload />
+        <PwaSetup />
         <StoreProvider>
           {children}
           <Intro />
-          {process.env.NEXT_PUBLIC_DEMO !== '0' && <DemoBar />}
         </StoreProvider>
       </body>
     </html>

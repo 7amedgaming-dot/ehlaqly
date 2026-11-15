@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '@/lib/store';
 import type { AppEvent, Audience } from '@/lib/types';
-import { soundOn, speak } from '@/lib/speak';
 import Icon from '@/components/Icon';
 
 /** Shows new events as toasts (and as a system notification for important customer alerts when the tab is hidden). */
@@ -27,7 +26,6 @@ export default function Toasts({ audience, shopId }: { audience: Audience; shopI
         try { new Notification(e.title, { body: e.body, icon: '/icon.svg', tag: e.id }); } catch { /* unsupported */ }
       }
       if (audience === 'customer' && e.kind === 'bell' && 'vibrate' in navigator) navigator.vibrate?.([200, 100, 200]);
-      if (audience === 'customer' && (e.kind === 'bell' || e.kind === 'ok') && soundOn()) speak(`${e.title}. ${e.body}`);
     });
   }, [s.events, audience, shopId]);
 

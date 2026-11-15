@@ -1,8 +1,12 @@
 'use client';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import { useApp } from '@/lib/store';
+import { setMyLocation } from '@/lib/actions';
 import { shopStatus } from '@/lib/format';
 import Icon from '@/components/Icon';
+import { SiteFooter } from '@/components/DocPage';
+import InstallApp from '@/components/InstallApp';
 
 const STEPS = [
   { t: 'شوف مين فاضي', d: 'الحلاقين اللي جنبك، وكل محل فيه كام كرسي فاضي، وهتستنى قد إيه.' },
@@ -13,22 +17,35 @@ const WHY = [
   { icon: 'clock', t: 'وقتك مش هيضيع', d: 'مفيش قعدة ساعة على الكنبة مستني دورك.' },
   { icon: 'cash', t: 'السعر قدامك', d: 'كل خدمة مكتوب سعرها قبل ما تحجز.' },
   { icon: 'star', t: 'آراء ناس حلقت فعلًا', d: 'التقييم بييجي بس من زبون خلص حلاقته.' },
-  { icon: 'wallet', t: 'ادفع زي ما تحب', d: 'كاش، فودافون كاش، إنستاباي، أو كارت.' },
+  { icon: 'wallet', t: 'ادفع للحلاق زي ما تحب', d: 'كاش، أو حوّل على فودافون كاش أو إنستاباي بتوع المحل.' },
 ];
 const FAQ = [
   { q: 'التسجيل محتاج إيه؟', a: 'اسمك ورقم موبايلك بس.' },
   { q: 'الحجز بفلوس؟', a: 'لا، الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.' },
+  { q: 'الوقت اللي بيظهر مظبوط؟', a: 'هو تقريبي، وبيتحدث كل ما المحل يتحرك. وهنقولك امتى تتحرك.' },
   { q: 'لو اتأخرت؟', a: 'بتاخد مهلة لما دورك ييجي. ولو عارف إنك هتتأخر، تقدر تأخّر نفسك دور من الأبليكيشن.' },
   { q: 'ينفع أحجز لأكتر من فرد؟', a: 'أيوه، لحد 5 أفراد، وكل واحد بياخد رقم دوره وخدماته.' },
-  { q: 'أنا حلاق، بكام الاشتراك؟', a: 'التسجيل ببلاش في الأول، وبتاخد سيستم الكراسي والدور والحسابات كله.' },
+  { q: 'أنا حلاق، بكام الاشتراك؟', a: 'من 10 دولار في الشهر لحد 1000 حجز، وبتزيد على حسب عدد الحجوزات. والسنة بتمن 10 شهور بس. الأبليكيشن للزباين ببلاش دايمًا.' },
+  { q: 'الفلوس بتروح فين؟', a: 'للحلاق على طول: كاش، أو تحويل على فودافون كاش أو إنستاباي بتوع المحل. احلقلي مش بيلمس فلوسك.' },
 ];
 
 export default function Landing() {
-  const { s, now } = useApp();
+  const { s, now, dispatch } = useApp();
+  const locationAsked = useRef(false);
   const live = s.shops.filter((x) => x.verified).map((x) => shopStatus(s, x, now));
   const freeChairs = live.reduce((a, x) => a + (x.cls === 'off' ? 0 : x.free), 0);
   const waits = live.filter((x) => isFinite(x.wait)).map((x) => Math.max(0, x.wait));
   const avg = waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : 0;
+
+  useEffect(() => {
+    if (locationAsked.current || !('geolocation' in navigator)) return;
+    locationAsked.current = true;
+    navigator.geolocation.getCurrentPosition(
+      (p) => dispatch((st) => setMyLocation(st, p.coords.latitude, p.coords.longitude)),
+      () => { /* the guest can still browse; the nearby page offers another location button */ },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+    );
+  }, [dispatch, s.me.location.label]);
 
   return (
     <div className="lp">
@@ -49,13 +66,14 @@ export default function Landing() {
             <p>بدل ما تستنى في المحل، شوف مين فاضي جنبك واحجز من موبايلك. هنقولك امتى تتحرك.</p>
             <div className="lp-cta">
               <Link href="/login?as=customer" className="btn lg">احجز دورك</Link>
-              <Link href="/explore" className="btn lg ghost">شوف الحلاقين القريبين</Link>
+              <Link href="/explore" className="btn lg ghost">تصفح كضيف</Link>
             </div>
-            <ul className="lp-live" aria-label="دلوقتي في المعادي">
+            <InstallApp />
+            {live.length > 0 && <ul className="lp-live" aria-label="دلوقتي في المعادي">
               <li><b className="num">{live.length}</b><span>محل حواليك</span></li>
               <li><b className="num">{freeChairs}</b><span>كرسي فاضي دلوقتي</span></li>
               <li><b className="num">{avg} دقيقة</b><span>متوسط الانتظار</span></li>
-            </ul>
+            </ul>}
           </div>
           <div className="lp-phone" aria-hidden="true">
             <div className="lp-ticket">
@@ -98,7 +116,7 @@ export default function Landing() {
               <li><Icon name="check" size={20} />بوستر QR على الباب، والزبون يدخل الدور بنفسه.</li>
             </ul>
           </div>
-          <Link href="/login?as=barber" className="btn lg light">سجّل محلك ببلاش</Link>
+          <Link href="/login?as=barber" className="btn lg light">سجّل محلك</Link>
         </div>
       </section>
 
@@ -114,12 +132,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="lp-foot">
-        <div className="lp-wrap between flex-wrap">
-          <span className="lp-logo small-logo"><span className="pole" aria-hidden="true" style={{ height: 22, width: 8 }} />احلقلي</span>
-          <span className="muted small">نسخة تجريبية · المحلات والبيانات للتجربة</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

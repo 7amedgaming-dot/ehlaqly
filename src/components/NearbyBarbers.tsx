@@ -1,0 +1,179 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useApp } from '@/lib/store';
+import { setMyArea, setMyLocation } from '@/lib/actions';
+import { CAIRO_AREAS } from '@/lib/areas';
+import { fmtDist } from '@/lib/format';
+import Icon from '@/components/Icon';
+
+type GoogleInfo = {
+  address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
+  photoName: string | null; photoAuthor: { name: string; uri: string | null } | null;
+};
+type NearbyShop = {
+  id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean;
+  isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
+  minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
+};
+type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shops: NearbyShop[] };
+
+const RADII = [5, 15, 30];
+const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+
+/**
+ * Nearby barbers: only shops on احلقلي (verified, trial or valid plan), nearest first.
+ * Google adds photos, ratings and the address for shops linked to their place, with Google's credit.
+ * Location: explain first, ask only when the customer taps; if refused, pick a Cairo area.
+ */
+export default function NearbyBarbers() {
+  const { s, dispatch } = useApp();
+  const loc = s.me.location;
+  const located = !!s.me.locationSet;
+  const [picking, setPicking] = useState(false);
+  const [locMsg, setLocMsg] = useState<string | null>(null);
+  const [radius, setRadius] = useState(RADII[0]);
+  const [data, setData] = useState<Result | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+
+  useEffect(() => {
+    if (!located) return;
+    const ctrl = new AbortController();
+    setData(null); setFailed(false);
+    fetch(`/api/nearby?lat=${loc.lat}&lng=${loc.lng}&radius=${radius}`, { signal: ctrl.signal, cache: 'no-store' })
+      .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as Result; })
+      .then(setData)
+      .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+    return () => ctrl.abort();
+  }, [located, loc.lat, loc.lng, radius, tries]);
+
+  const askLocation = () => {
+    if (!('geolocation' in navigator)) { setLocMsg('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.'); setPicking(true); return; }
+    setLocMsg('بنحدد مكانك...');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { dispatch((st) => setMyLocation(st, p.coords.latitude, p.coords.longitude)); setLocMsg(null); setPicking(false); setRadius(RADII[0]); },
+      () => { setLocMsg('مقدرناش نعرف مكانك. اختار منطقتك من تحت.'); setPicking(true); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+    );
+  };
+  const pickArea = (a: (typeof CAIRO_AREAS)[number]) => { dispatch((st) => setMyArea(st, a.name, a.lat, a.lng)); setPicking(false); setLocMsg(null); setRadius(RADII[0]); };
+
+  const areaPicker = (
+    <div className="area-picker" role="group" aria-label="اختار منطقتك">
+      {CAIRO_AREAS.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{a.name}</button>)}
+    </div>
+  );
+
+  // 1. Before any location: say why, then ask on tap.
+  if (!located) {
+    return (
+      <section className="card grid gap-2.5 loc-ask" aria-labelledby="loc-title">
+        <Icon name="pin" size={30} />
+        <h2 id="loc-title" className="h3">عايز نوريك أقرب حلاقين ليك؟</h2>
+        <p className="muted">محتاجين نعرف مكانك تقريبًا عشان نرتب الحلاقين بالأقرب ونحسبلك المسافة. مش بنتابع مكانك ولا بنحفظه على السيرفر.</p>
+        <button className="btn lg" onClick={askLocation}><Icon name="pin" size={20} />استخدم مكاني</button>
+        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>أو اختار منطقتك في القاهرة</button>
+        {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
+        {picking && areaPicker}
+      </section>
+    );
+  }
+
+  const shops = data?.shops ?? [];
+  const nextRadius = RADII.find((r) => r > radius);
+
+  return (
+    <section className="grid gap-2.5" aria-labelledby="nearby-title">
+      <div className="between">
+        <div>
+          <h2 id="nearby-title" className="h3">حلاقين قريبين منك</h2>
+          <span className="muted small">حوالين {loc.label} · لحد {radius} كيلو</span>
+        </div>
+        <button className="btn sm ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}><Icon name="pin" size={16} />غيّر</button>
+      </div>
+      {picking && (
+        <div className="card grid gap-2">
+          <button className="btn ghost" onClick={askLocation}><Icon name="pin" size={18} />استخدم مكاني دلوقتي</button>
+          {areaPicker}
+        </div>
+      )}
+      {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
+
+      {!data && !failed && <div className="empty" aria-live="polite">بندوّر على الحلاقين القريبين منك...</div>}
+
+      {failed && (
+        <div className="empty" role="alert">
+          <b>مقدرناش نجيب الحلاقين دلوقتي.</b>
+          اتأكد من النت وجرّب تاني.
+          <button className="btn sm" onClick={() => setTries((n) => n + 1)}>جرّب تاني</button>
+        </div>
+      )}
+
+      {data && data.google === 'denied' && (
+        <p className="note warn" role="status"><span>صور وتقييمات Google مش ظاهرة دلوقتي: إعداد Places API أو صلاحيات مفتاح Google محتاجة مراجعة. بيانات احلقلي والحجز شغالين عادي.</span></p>
+      )}
+      {data && data.google === 'failed' && (
+        <p className="note" role="status"><span>صور وتقييمات Google مش متاحة دلوقتي. بيانات احلقلي والحجز شغالين عادي.</span></p>
+      )}
+
+      {data && !shops.length && (
+        <div className="empty">
+          <b>مفيش حلاقين على احلقلي في المسافة دي لسه.</b>
+          {nextRadius
+            ? <button className="btn sm" onClick={() => setRadius(nextRadius)}>دوّر لحد {nextRadius} كيلو</button>
+            : <span className="muted small">احلقلي لسه بيبدأ في المنطقة دي.</span>}
+          <button className="btn sm ghost" onClick={() => setPicking(true)}>اختار منطقة تانية</button>
+          <Link href="/barbers" className="small underline">عندك محل؟ سجّله على احلقلي</Link>
+        </div>
+      )}
+
+      {shops.map((sh) => {
+        const g = sh.google;
+        const photo = g?.photoName ? `/api/places/photo?name=${encodeURIComponent(g.photoName)}` : sh.photo;
+        const rating = g?.rating ?? sh.rating;
+        const ratingCount = g ? g.ratingCount : sh.ratingCount;
+        const open = g?.openNow ?? sh.isOpen;
+        return (
+          <article key={sh.id} className="shop-card">
+            <div className="shop-card-top">
+              <span className={`shop-thumb${photo ? '' : ' empty'}`} aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {photo ? <img src={photo} alt="" loading="lazy" /> : <b>{sh.name.replace(/^(صالون|محل|حلاق)\s+/, '').replace(/^ال/, '').charAt(0)}</b>}
+              </span>
+              <span className="shop-card-main">
+                <b className="shop-card-name">{sh.name}</b>
+                <span className="market-meta">
+                  {rating != null
+                    ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString('ar-EG')} تقييم{g?.rating != null ? ' على Google' : ''})</span></>
+                    : <span>لسه مفيش تقييمات</span>}
+                </span>
+                <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}</span>
+              </span>
+            </div>
+            <div className="shop-card-facts">
+              <span><Icon name="pin" size={16} />{g?.address || sh.area || 'العنوان على الخريطة'} · {sh.everywhere ? 'متاح في كل مصر · للتجربة' : fmtDist(sh.distanceKm)}</span>
+              {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? `${sh.freeChairs} كرسي فاضي` : `${sh.queueLen} في الدور`}</span>}
+              {sh.minPrice != null && <span><Icon name="cash" size={16} />من {sh.minPrice} جنيه</span>}
+              {sh.hours && <span><Icon name="clock" size={16} />{sh.hours}</span>}
+            </div>
+            {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
+            <div className="shop-card-actions two">
+              {sh.isOpen
+                ? <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />احجز الآن</Link>
+                : <span className="btn ghost" aria-disabled="true">مقفول دلوقتي</span>}
+              <a href={mapsLink(sh)} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="external" size={18} />شاهد المكان</a>
+            </div>
+            {g && (
+              <small className="muted google-credit">
+                <span className="google-mark" aria-hidden="true">G</span> العنوان والتقييم{g.photoName ? ' والصورة' : ''} من Google Maps
+                {g.photoAuthor?.name && <> · الصورة: {g.photoAuthor.uri ? <a href={g.photoAuthor.uri} target="_blank" rel="noreferrer">{g.photoAuthor.name}</a> : g.photoAuthor.name}</>}
+              </small>
+            )}
+          </article>
+        );
+      })}
+      {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>وريني حلاقين أبعد (لحد {nextRadius} كيلو)</button>}
+    </section>
+  );
+}

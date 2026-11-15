@@ -3,12 +3,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { estimate, myTicket, myTickets, shopById, travelMin } from '@/lib/queue';
-import { cancel, checkIn, confirmPhone, dismissTicket, late, pay } from '@/lib/actions';
-import { PAY_ICON, PAY_KEYS, PAY_METHODS, REVIEW_TAGS, ticketLabel } from '@/lib/catalog';
+import { cancel, checkIn, confirmPhone, dismissTicket, isFreeVisitAt, late, pay, setReminder } from '@/lib/actions';
+import { PAY_ICON, PAY_METHODS, REVIEW_TAGS, priceOf, shopPayKeys, ticketLabel } from '@/lib/catalog';
 import { clock, egp, fmtMin, mmss, waitText } from '@/lib/format';
 import type { PayMethod, Shop, Ticket } from '@/lib/types';
 import Icon from '@/components/Icon';
-import SpeakButton from '@/components/SpeakButton';
 
 export default function TicketPage() {
   const { s } = useApp();
@@ -86,11 +85,10 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
     else if (t.graceUsed) note = <div className="note warn"><Icon name="bell" size={18} /><span>فاتك دورك مرة. لو المهلة عدّت تاني الحجز هيتلغي. دوس «وصلت المحل» أول ما توصل.</span></div>;
     else if (t.notifiedLeaveAt != null) note = <div className="note busy"><Icon name="bell" size={18} /><span><b>اتحرك دلوقتي!</b> المشوار {tr} دقيقة {t.travelMode === 'walk' ? 'مشي' : 'بالعربية'}.</span></div>;
     else note = <div className="note"><Icon name="bell" size={18} /><span>خليك مكانك. هنبعتلك إشعار تتحرك لما يفضل {tr + 5} دقيقة.</span></div>;
-    const say = `رقمك ${t.no} في ${shop.name}. ${ahead ? `قدامك ${ahead}` : 'إنت اللي عليك الدور'}. هتقعد على الكرسي الساعة ${clock(now + st * 60000)}. ${t.notifiedLeaveAt != null && !t.checkedIn ? 'اتحرك دلوقتي.' : t.checkedIn ? '' : 'خليك مكانك وهنقولك تتحرك امتى.'}`;
     body = (
       <>
         <div className="tk">
-          <div className="between"><div><span className="eyebrow">دورك في</span><b style={{ fontSize: 17 }}>{shop.name}</b></div><SpeakButton text={say} /></div>
+          <div><span className="eyebrow">دورك في</span><b style={{ fontSize: 17 }}>{shop.name}</b></div>
           <div className="tk-num num" aria-label={`رقمك ${t.no}`}>#{t.no}</div>
           <div className="people" aria-label={`قدامك ${ahead}`}>
             {Array.from({ length: Math.min(ahead, 6) }, (_, i) => <Icon key={i} name="user" size={26} />)}
@@ -99,9 +97,10 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
           </div>
           <div className="tk-grid two">
             <div><span><Icon name="clock" size={15} />فاضل</span><b className="num">{waitText(st)}</b></div>
-            <div><span><Icon name="chair" size={15} />الكرسي الساعة</span><b className="num">{clock(now + st * 60000)}</b></div>
+            <div><span><Icon name="chair" size={15} />الكرسي حوالي</span><b className="num">{clock(now + st * 60000)}</b></div>
           </div>
           <div className="bar"><i style={{ width: `${pct.toFixed(0)}%` }} /></div>
+          <div className="muted small">الوقت تقريبي وبيتغير مع حركة المحل.</div>
           <div className="muted small">
             {ticketLabel(t)} · {t.preferredChair != null ? `مع ${shop.chairs[t.preferredChair].barber}` : `أي حد فاضي${likely ? ` (غالبًا ${likely})` : ''}`}          </div>
           {note}
@@ -109,6 +108,7 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
         <div className="actions">
           {!t.checkedIn && <button className="btn xl ok" onClick={() => run((st2, r) => checkIn(st2, r))}><Icon name="pin" size={22} />وصلت المحل</button>}
           {!t.checkedIn && <button className="btn ghost" onClick={() => run((st2, r) => late(st2, r))}><Icon name="clock" size={20} />هتأخر شوية، أخّرني دور</button>}
+          <ShareTurn t={t} shop={shop} at={clock(now + st * 60000)} />
           {cancelBox}
         </div>
       </>
@@ -119,7 +119,6 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
       <>
         <div className="tk text-center" style={{ justifyItems: 'center' }}>
           <div className="big-alert"><Icon name="bell" size={34} />دورك جه!</div>
-          <SpeakButton text={`دورك جه. الكرسي مستنيك عند ${c?.barber ?? 'الحلاق'} في ${shop.name}. تعالى بسرعة.`} />
           <div>الكرسي مستنيك عند <b>{c?.barber}</b> في {shop.name}</div>
           <div className="muted">لازم توصل خلال</div>
           <div className="count num">{mmss((c?.graceUntil ?? now) - now)}</div>
@@ -159,34 +158,61 @@ function LiveView({ t, shop }: { t: Ticket; shop: Shop }) {
   );
 }
 
+/** Send your turn to a friend or family member (phone share sheet, or WhatsApp). */
+function ShareTurn({ t, shop, at }: { t: Ticket; shop: Shop; at: string }) {
+  const share = async () => {
+    const url = `${window.location.origin}/s/${shop.slug}`;
+    const text = `أنا حاجز دوري في ${shop.name} على احلقلي. رقمي #${t.no} وهقعد على الكرسي حوالي الساعة ${at}.`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'دوري في احلقلي', text, url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener');
+  };
+  return <button className="btn ghost" onClick={share}><Icon name="share" size={20} />ابعت دورك لحد</button>;
+}
+
 function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
   const { s, dispatch } = useApp();
-  const [method, setMethod] = useState<PayMethod>('app_wallet');
+  const [method, setMethod] = useState<PayMethod>('cash');
+  const [copied, setCopied] = useState(false);
+  const keys = shopPayKeys(shop);
+  const to = method === 'vodafone_cash' ? shop.payTo?.vodafone : method === 'instapay' ? shop.payTo?.instapay : undefined;
+  const copy = async (v: string) => { try { await navigator.clipboard.writeText(v); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } };
   const [tip, setTip] = useState(0);
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const total = t.price + tip;
+  const discount = isFreeVisitAt(s, shop) ? Math.min(t.price, priceOf(shop, t.service)) : 0;
+  const total = t.price - discount + tip;
   const submit = () => setErr(dispatch((st, r) => pay(st, r, { method, tip, stars, tags, comment })));
   return (
     <div className="c-pad">
       <div><span className="eyebrow">نعيمًا!</span><h1 className="title">خلصت مع {t.barber}</h1><span className="muted">{shop.name}</span></div>
       <div className="bill">
         <div><span>{ticketLabel(t)}</span><b className="num">{egp(t.price)}</b></div>
+        {discount > 0 && <div className="free-line"><span><Icon name="gift" size={16} />الحلاقة العاشرة ببلاش من المحل</span><b className="num">− {egp(discount)}</b></div>}
         <div><span>بقشيش</span><b className="num">{egp(tip)}</b></div>
         <div className="tot"><span>المطلوب</span><b className="num">{egp(total)}</b></div>
       </div>
-      <h2 className="h4">طريقة الدفع</h2>
+      <h2 className="h4">هتدفع للمحل إزاي؟</h2>
       <div className="pay-grid" role="radiogroup" aria-label="طريقة الدفع">
-        {PAY_KEYS.map((k) => (
+        {keys.map((k) => (
           <button key={k} role="radio" aria-checked={method === k} className={`pay-tile${method === k ? ' on' : ''}`} onClick={() => setMethod(k)}>
             <span className="pay-ico" aria-hidden="true"><Icon name={PAY_ICON[k]} size={24} /></span>
             <b>{PAY_METHODS[k].name}</b>
-            <span>{k === 'app_wallet' ? `رصيدك ${s.me.wallet} ج.م` : PAY_METHODS[k].sub}</span>
+            <span>{PAY_METHODS[k].sub}</span>
           </button>
         ))}
       </div>
+      {to && (
+        <div className="pay-to">
+          <span>حوّل <b className="num">{egp(total)}</b> على {method === 'vodafone_cash' ? 'رقم فودافون كاش بتاع المحل' : 'حساب إنستاباي بتاع المحل'}:</span>
+          <div className="row"><b className="num pay-to-num" dir="ltr">{to}</b><button className="btn sm ghost" onClick={() => copy(to)}>{copied ? 'اتنسخ' : 'انسخ'}</button></div>
+          <span className="muted small">الفلوس بتروح للمحل على طول، واحلقلي مش بيلمسها. بعد ما تحوّل دوس الزرار تحت.</span>
+        </div>
+      )}
+      {method === 'card' && <p className="note"><Icon name="card" size={18} /><span>ادفع بالكارت على ماكينة المحل، وبعدها دوس الزرار تحت.</span></p>}
       <h2 className="h4">بقشيش للحلاق</h2>
       <div className="chips">
         {[0, 10, 20, 30].map((v) => <button key={v} className={`chip${tip === v ? ' on' : ''}`} onClick={() => setTip(v)}>{v ? egp(v) : 'من غير'}</button>)}
@@ -205,23 +231,24 @@ function PayView({ t, shop }: { t: Ticket; shop: Shop }) {
       <textarea id="feedback" className="input" placeholder="اكتب رأيك (اختياري)" value={comment} onChange={(e) => setComment(e.target.value)} />
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn xl" onClick={submit}>
-        {method === 'cash' ? `أكّد إنك دفعت ${egp(total)} كاش` : `ادفع ${egp(total)}`}{stars ? ' وابعت التقييم' : ''}
+        {method === 'cash' ? `دفعت ${egp(total)} كاش` : method === 'card' ? `دفعت ${egp(total)} بالكارت` : `حوّلت ${egp(total)}`}{stars ? ' وابعت التقييم' : ''}
       </button>
-      <p className="muted small text-center">الدفع هنا تجريبي ومفيش فلوس بتتحول.</p>
+      <p className="muted small text-center">ده تجريبي: مفيش فلوس بتتحول من هنا.</p>
     </div>
   );
 }
 
 function DoneView({ t, shop }: { t: Ticket; shop: Shop }) {
   const { s, dispatch } = useApp();
-  const [reminded, setReminded] = useState(false);
+  const reminded = s.me.reminderAt != null;
   const v = s.me.visits % 10;
   const pts = Math.round((t.price + (t.payment?.tip ?? 0)) / 10);
   return (
     <div className="c-pad text-center">
       <div className="done-mark"><Icon name="check" size={38} /></div>
-      <h1 className="title">اتدفع {egp(t.payment?.total ?? 0)}</h1>
+      <h1 className="title">اتسجل إنك دفعت {egp(t.payment?.total ?? 0)}</h1>
       <span className="muted">{t.payment ? PAY_METHODS[t.payment.method].name : ''} · {shop.name}</span>
+      {t.payment?.method !== 'cash' && <p className="note"><span>المحل هيأكد إنه استلم التحويل.</span></p>}
       <div className="acc-card" style={{ textAlign: 'start' }}>
         <span>كسبت <b>+{pts} نقطة</b></span>
         <span>{v} من 10 حلاقات · الحلاقة العاشرة ببلاش</span>
@@ -229,8 +256,8 @@ function DoneView({ t, shop }: { t: Ticket; shop: Shop }) {
       </div>
       <div className="actions">
         {reminded
-          ? <div className="note ok"><span>تمام، هنفكرك تحلق تاني بعد 3 أسابيع.</span></div>
-          : <button className="btn ghost" onClick={() => setReminded(true)}>فكّرني أحلق تاني بعد 3 أسابيع</button>}
+          ? <div className="note ok"><Icon name="bell" size={18} /><span>تمام، هنفكرك تحلق تاني بعد 3 أسابيع.</span></div>
+          : <button className="btn ghost" onClick={() => dispatch((st, r) => setReminder(st, r, 21))}>فكّرني أحلق تاني بعد 3 أسابيع</button>}
         <Link href={`/s/${shop.slug}`} className="btn ghost" onClick={() => dispatch((st) => dismissTicket(st))}>احجز تاني في {shop.name}</Link>
         <Link href="/" className="btn" onClick={() => dispatch((st) => dismissTicket(st))}>رجوع للرئيسية</Link>
       </div>

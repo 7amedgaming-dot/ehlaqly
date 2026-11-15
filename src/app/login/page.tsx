@@ -3,243 +3,154 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
-import { joinAsWorker, login, registerOwner } from '@/lib/actions';
-import { HOME, SERVICES, SERVICE_KEYS } from '@/lib/catalog';
+import { demoAdminLogin, login } from '@/lib/actions';
 import { PHONE_RE } from '@/lib/format';
-import type { ServiceKey } from '@/lib/types';
 import Icon from '@/components/Icon';
+import { myProfile, sbAvailable, signInPhone, signInSocial, signUpPhone, socialProviders, whoami, type Role, type Social } from '@/lib/sb';
 
-type Step = 'role' | 'customer' | 'barberType' | 'owner' | 'shop' | 'chairs' | 'prices' | 'worker';
+const SOCIAL: { key: Social; label: string }[] = [
+  { key: 'google', label: 'Google' },
+  { key: 'apple', label: 'Apple' },
+  { key: 'facebook', label: 'Facebook' },
+];
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const hourLabel = (h: number) => (h === 0 ? '12 بالليل' : h < 12 ? `${h} ص` : h === 12 ? '12 ظ' : `${h - 12} م`);
-
-export default function StartPage() {
+/**
+ * The one sign-in screen: «إنت مين؟» customer or barber (two big icons), the admin as a small link.
+ * Then a new account (name + phone + password) or sign in, or Google / Apple / Facebook.
+ * Customers may also go in as a guest to look around; booking asks for an account.
+ */
+export default function LoginPage() {
   const router = useRouter();
-  const { s, dispatch } = useApp();
-  const [step, setStep] = useState<Step>('role');
+  const { dispatch } = useApp();
+  const [role, setRole] = useState<Role | null>(null);
+  const [mode, setMode] = useState<'new' | 'have'>('new');
   const [next, setNext] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  // owner wizard
-  const [shopName, setShopName] = useState('');
-  const [area, setArea] = useState('');
-  const [loc, setLoc] = useState<{ lat: number; lng: number } | null>(null);
-  const [locMsg, setLocMsg] = useState('');
-  const [iCut, setICut] = useState(true);
-  const [barbers, setBarbers] = useState<string[]>(['']);
-  const [open, setOpen] = useState(12);
-  const [close, setClose] = useState(0);
-  const [prices, setPrices] = useState<Record<ServiceKey, string>>(
-    Object.fromEntries(SERVICE_KEYS.map((k) => [k, String(SERVICES[k].basePrice)])) as Record<ServiceKey, string>,
-  );
-  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [social, setSocial] = useState<Record<Social, boolean> | null>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const n = p.get('next');
+    if (n && n.startsWith('/') && !n.startsWith('//')) setNext(n);
     const as = p.get('as');
-    if (n && n.startsWith('/')) setNext(n);
-    if (as === 'customer' || (n && /^\/(s|ticket|q)\//.test(n + '/'))) setStep('customer');
-    else if (as === 'barber') setStep('barberType');
+    if (as === 'barber' || as === 'customer') setRole(as);
+    if (p.get('mode') === 'signin') setMode('have');
+    void socialProviders().then(setSocial);
   }, []);
 
-  // already signed in → go where they belong
-  useEffect(() => {
-    if (!s.me.loggedIn) return;
-    router.replace(s.me.role === 'barber' ? '/shop' : next ?? '/');
-  }, [s.me.loggedIn, s.me.role, next, router]);
+  /** After any sign-in: each role goes to its own system. */
+  const enter = async (chosen: Role) => {
+    const me = await whoami();
+    if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
+    const prof = await myProfile();
+    if (chosen === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
+    dispatch((st) => login(st, { name: prof?.full_name ?? name, phone: prof?.phone ?? phone }));
+    router.replace(next ?? '/explore');
+  };
 
-  const checkPerson = () => {
-    if (!name.trim()) { setErr('اكتب اسمك.'); return false; }
-    if (!PHONE_RE.test(phone)) { setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'); return false; }
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(null);
+    if (!role) return;
+    if (mode === 'new' && name.trim().length < 2) return setErr('اكتب اسمك.');
+    if (!PHONE_RE.test(phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
+    if (password.length < 6) return setErr('كلمة السر 6 حروف أو أرقام على الأقل.');
+    setBusy(true);
+    try {
+      if (mode === 'new') {
+        try { await signUpPhone({ name: name.trim(), phone, password, role }); }
+        catch (e2) {
+          if ((e2 as { exists?: boolean }).exists) { setMode('have'); throw e2; }
+          throw e2;
+        }
+      } else {
+        await signInPhone(phone, password);
+      }
+      await enter(role);
+    } catch (e2) { setErr((e2 as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  const viaSocial = async (p: Social) => {
     setErr(null);
-    return true;
+    try { await signInSocial(p, role ?? 'customer', next ?? (role === 'barber' ? '/barber' : '/explore')); }
+    catch (e) { setErr((e as Error).message); }
   };
 
-  const go = (st: Step) => { setErr(null); setStep(st); window.scrollTo(0, 0); };
-
-  const submitCustomer = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!checkPerson()) return;
-    dispatch((st) => login(st, { name, phone }));
-  };
-
-  const submitWorker = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!checkPerson()) return;
-    if (!code.trim()) return setErr('اكتب كود المحل اللي صاحب المحل بعتهولك.');
-    const e2 = dispatch((st, r) => joinAsWorker(st, r, { name, phone, code }));
-    if (e2) setErr(e2);
-  };
-
-  const useGps = () => {
-    if (!('geolocation' in navigator)) { setLocMsg('الموبايل ده مش بيدعم تحديد الموقع. هنحدده بعدين.'); return; }
-    setLocMsg('بنحدد مكانك...');
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocMsg('تمام، حددنا مكان المحل.'); },
-      () => { setLocMsg('مقدرناش نحدد المكان. تقدر تكمل وتحدده بعدين من الإعدادات.'); },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  };
-
-  const chairNames = () => (iCut ? [name, ...barbers] : barbers).map((b) => b.trim()).filter(Boolean);
-
-  const finishOwner = () => {
-    const list = chairNames();
-    if (!list.length) return setErr('لازم يبقى فيه حلاق واحد على الأقل.');
-    const p: Partial<Record<ServiceKey, number>> = {};
-    for (const k of SERVICE_KEYS) { const v = Number(prices[k]); if (v > 0) p[k] = Math.round(v); }
-    // demo: customers' location is fixed in Maadi, so a shop without GPS is placed nearby
-    const where = loc ?? { lat: HOME.lat + 0.004, lng: HOME.lng - 0.006 };
-    const e2 = dispatch((st, r) => registerOwner(st, r, {
-      name, phone,
-      shop: { shopName, area, lat: where.lat, lng: where.lng, hours: `${hourLabel(open)} – ${hourLabel(close)}`, barbers: list, ownerChair: iCut ? 0 : null, prices: p },
-    }));
-    if (e2) setErr(e2);
-  };
-
-  const ownerSteps: Step[] = ['owner', 'shop', 'chairs', 'prices'];
-  const stepNo = ownerSteps.indexOf(step);
+  if (!sbAvailable) {
+    return <div className="onb"><div className="onb-in"><p className="note warn"><span>تسجيل الدخول مش متاح دلوقتي.</span></p></div></div>;
+  }
 
   return (
     <div className="onb">
       <div className="onb-in">
         <Link href="/" className="lp-logo" style={{ justifySelf: 'center' }}><span className="pole" aria-hidden="true" style={{ height: 30, width: 10 }} />احلقلي</Link>
 
-        {stepNo >= 0 && (
-          <div className="onb-progress" aria-label={`خطوة ${stepNo + 1} من 4`}>
-            {ownerSteps.map((x, i) => <i key={x} className={i <= stepNo ? 'on' : ''} />)}
-            <span className="small muted">خطوة {stepNo + 1} من 4</span>
-          </div>
-        )}
-
-        {step === 'role' && (
-          <section className="grid gap-3">
-            <h1 className="onb-title">أهلًا بيك! إنت مين؟</h1>
-            <button className="role-card" onClick={() => go('customer')}>
-              <span className="role-ico" aria-hidden="true"><Icon name="user" size={28} /></span>
-              <span><b>أنا زبون</b><span>عايز أحجز دوري عند الحلاق</span></span>
-            </button>
-            <button className="role-card" onClick={() => go('barberType')}>
-              <span className="role-ico" aria-hidden="true"><Icon name="scissors" size={28} /></span>
-              <span><b>أنا حلاق</b><span>عندي محل، أو شغال في محل</span></span>
-            </button>
-          </section>
-        )}
-
-        {(step === 'customer' || step === 'owner' || step === 'worker') && (
-          <form className="grid gap-3" noValidate onSubmit={step === 'customer' ? submitCustomer : step === 'worker' ? submitWorker : (e) => { e.preventDefault(); if (checkPerson()) go('shop'); }}>
-            <h1 className="onb-title">{step === 'customer' ? 'اكتب اسمك ورقمك وخلاص' : step === 'owner' ? 'بياناتك إنت الأول' : 'انضم لمحلك'}</h1>
-            <div className="field">
-              <label htmlFor="name"><Icon name="user" size={18} />اسمك</label>
-              <input id="name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="مثلًا: أحمد" />
+        {!role ? (
+          <>
+            <h1 className="onb-title text-center">أهلًا بيك! إنت مين؟</h1>
+            <div className="who-pick">
+              <button className="who-card" onClick={() => setRole('customer')}>
+                <span className="who-ico"><Icon name="user" size={44} /></span>
+                <b>زبون</b><span className="muted small">عايز أحجز دوري</span>
+              </button>
+              <button className="who-card" onClick={() => setRole('barber')}>
+                <span className="who-ico"><Icon name="scissors" size={44} /></span>
+                <b>حلاق</b><span className="muted small">عندي محل</span>
+              </button>
             </div>
-            <div className="field">
-              <label htmlFor="phone"><Icon name="phone" size={18} />رقم موبايلك</label>
-              <input id="phone" className="input big num" dir="ltr" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" placeholder="01xxxxxxxxx" />
+            <Link href="/explore" className="btn ghost">ادخل كضيف واتفرج على الحلاقين</Link>
+            <Link href="/admin/login" className="admin-link">دخول الإدارة</Link>
+          </>
+        ) : (
+          <>
+            <button className="back" onClick={() => { setRole(null); setErr(null); }}><Icon name="arrowBack" size={20} />رجوع</button>
+            <div className="who-head">
+              <span className="who-ico sm"><Icon name={role === 'barber' ? 'scissors' : 'user'} size={28} /></span>
+              <h1 className="onb-title">{role === 'barber' ? 'حساب الحلاق' : 'حساب الزبون'}</h1>
             </div>
-            {step === 'worker' && (
-              <div className="field">
-                <label htmlFor="code"><Icon name="key" size={18} />كود المحل</label>
-                <input id="code" className="input big num" dir="ltr" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 8))} placeholder="مثلًا ELOS26" />
-                <span className="muted small">صاحب المحل بيلاقيه في «الإعدادات» عنده. للتجربة: صالون الأسطى كوده ELOS26</span>
+            <nav className="tabs" role="tablist">
+              <button role="tab" aria-selected={mode === 'new'} className={`tab${mode === 'new' ? ' on' : ''}`} onClick={() => { setMode('new'); setErr(null); }}>حساب جديد</button>
+              <button role="tab" aria-selected={mode === 'have'} className={`tab${mode === 'have' ? ' on' : ''}`} onClick={() => { setMode('have'); setErr(null); }}>عندي حساب</button>
+            </nav>
+
+            <div className="grid gap-2">
+              {SOCIAL.map((p) => {
+                const on = social?.[p.key] ?? false;
+                return (
+                  <button key={p.key} className={`btn ghost social ${p.key}`} disabled={!on} onClick={() => viaSocial(p.key)}>
+                    <span className="social-mark" aria-hidden="true">{p.label[0]}</span>
+                    {mode === 'new' ? 'سجّل' : 'ادخل'} بـ {p.label}{!on && social ? ' · قريبًا' : ''}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="or-line"><span>أو برقم الموبايل</span></div>
+
+            <form className="grid gap-2.5" onSubmit={submit} noValidate>
+              {mode === 'new' && (
+                <div className="field"><label htmlFor="lg-name">الاسم</label>
+                  <input id="lg-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
+              )}
+              <div className="field"><label htmlFor="lg-phone">رقم الموبايل</label>
+                <input id="lg-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" /></div>
+              <div className="field"><label htmlFor="lg-pass">كلمة السر</label>
+                <div className="pass-row">
+                  <input id="lg-pass" className="input big" dir="ltr" type={show ? 'text' : 'password'} value={password}
+                    onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} />
+                  <button type="button" className="btn sm ghost" onClick={() => setShow((x) => !x)}>{show ? 'خبّي' : 'اظهر'}</button>
+                </div>
               </div>
-            )}
-            {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn lg" type="submit">{step === 'customer' ? 'يلا نبدأ' : step === 'worker' ? 'انضم للمحل' : 'التالي'}</button>
-            {step === 'customer' && <p className="muted small text-center">هنبعتلك رسالة واتساب تأكد بيها رقمك بضغطة واحدة بعد أول حجز.</p>}
-            <button type="button" className="btn ghost" onClick={() => go(step === 'customer' ? 'role' : 'barberType')}>رجوع</button>
-          </form>
-        )}
-
-        {step === 'barberType' && (
-          <section className="grid gap-3">
-            <h1 className="onb-title">إنت صاحب المحل ولا شغال فيه؟</h1>
-            <button className="role-card" onClick={() => go('owner')}>
-              <span className="role-ico" aria-hidden="true"><Icon name="store" size={28} /></span>
-              <span><b>صاحب المحل</b><span>هسجّل المحل والكراسي والأسعار</span></span>
-            </button>
-            <button className="role-card" onClick={() => go('worker')}>
-              <span className="role-ico" aria-hidden="true"><Icon name="pole" size={28} /></span>
-              <span><b>حلاق شغال في محل</b><span>معايا كود من صاحب المحل</span></span>
-            </button>
-            <button className="btn ghost" onClick={() => go('role')}>رجوع</button>
-          </section>
-        )}
-
-        {step === 'shop' && (
-          <form className="grid gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (!shopName.trim()) return setErr('اكتب اسم المحل.'); go('chairs'); }}>
-            <h1 className="onb-title">بيانات المحل</h1>
-            <div className="field">
-              <label htmlFor="sname">اسم المحل</label>
-              <input id="sname" className="input big" value={shopName} onChange={(e) => setShopName(e.target.value)} placeholder="مثلًا: صالون النور" />
-            </div>
-            <div className="field">
-              <label htmlFor="area">العنوان</label>
-              <input id="area" className="input big" value={area} onChange={(e) => setArea(e.target.value)} placeholder="الشارع والمنطقة" />
-            </div>
-            <div className="card grid gap-2">
-              <b>مكان المحل على الخريطة</b>
-              <span className="muted small">لو إنت في المحل دلوقتي، دوس الزرار وهنحدده بالـ GPS.</span>
-              <button type="button" className="btn ghost" onClick={useGps}>أنا في المحل دلوقتي، حدد المكان</button>
-              {locMsg && <span className="small" role="status">{locMsg}</span>}
-            </div>
-            {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn lg" type="submit">التالي</button>
-            <button type="button" className="btn ghost" onClick={() => go('owner')}>رجوع</button>
-          </form>
-        )}
-
-        {step === 'chairs' && (
-          <form className="grid gap-3" noValidate onSubmit={(e) => { e.preventDefault(); if (!chairNames().length) return setErr('لازم يبقى فيه حلاق واحد على الأقل.'); go('prices'); }}>
-            <h1 className="onb-title">مين بيحلق في المحل؟</h1>
-            <label className="check">
-              <input type="checkbox" checked={iCut} onChange={(e) => setICut(e.target.checked)} />
-              <span>أنا بحلق كمان ({name || 'إنت'})</span>
-            </label>
-            {barbers.map((b, i) => (
-              <div key={i} className="row">
-                <input className="input big" aria-label={`اسم الحلاق ${i + 1}`} value={b} placeholder="اسم الحلاق" onChange={(e) => setBarbers((cur) => cur.map((x, j) => (j === i ? e.target.value : x)))} />
-                {barbers.length > 1 && <button type="button" className="btn sm danger" onClick={() => setBarbers((cur) => cur.filter((_, j) => j !== i))} aria-label="امسح"><Icon name="x" size={18} /></button>}
-              </div>
-            ))}
-            <button type="button" className="btn ghost" onClick={() => setBarbers((cur) => [...cur, ''])}>+ ضيف حلاق</button>
-            <p className="muted small">كل حلاق ليه كرسي. الصنايعية يقدروا بعدين يدخلوا بكود المحل ويشوفوا شغلهم.</p>
-            {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn lg" type="submit">التالي</button>
-            <button type="button" className="btn ghost" onClick={() => go('shop')}>رجوع</button>
-          </form>
-        )}
-
-        {step === 'prices' && (
-          <form className="grid gap-3" noValidate onSubmit={(e) => { e.preventDefault(); finishOwner(); }}>
-            <h1 className="onb-title">المواعيد والأسعار</h1>
-            <div className="row">
-              <div className="field flex-1">
-                <label htmlFor="open">بتفتح الساعة</label>
-                <select id="open" className="input big" value={open} onChange={(e) => setOpen(Number(e.target.value))}>{HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select>
-              </div>
-              <div className="field flex-1">
-                <label htmlFor="close">بتقفل الساعة</label>
-                <select id="close" className="input big" value={close} onChange={(e) => setClose(Number(e.target.value))}>{HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select>
-              </div>
-            </div>
-            <div className="card grid gap-2">
-              <b>أسعارك (بالجنيه)</b>
-              {SERVICE_KEYS.map((k) => (
-                <label key={k} className="price-row">
-                  <span>{SERVICES[k].name}</span>
-                  <input className="input num" dir="ltr" inputMode="numeric" value={prices[k]} onChange={(e) => setPrices((p) => ({ ...p, [k]: e.target.value.replace(/\D/g, '').slice(0, 4) }))} aria-label={`سعر ${SERVICES[k].name}`} />
-                </label>
-              ))}
-              <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>
-            </div>
-            {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn lg" type="submit">خلّصت، افتح المحل</button>
-            <button type="button" className="btn ghost" onClick={() => go('chairs')}>رجوع</button>
-          </form>
+              {err && <p className="err" role="alert">{err}</p>}
+              <button className="btn xl" disabled={busy}>{busy ? 'لحظة...' : mode === 'new' ? 'اعمل الحساب' : 'ادخل'}</button>
+            </form>
+            {role === 'customer' && <Link href={next ?? '/explore'} className="muted small underline text-center">كمّل كضيف دلوقتي (الحجز محتاج حساب)</Link>}
+          </>
         )}
       </div>
     </div>

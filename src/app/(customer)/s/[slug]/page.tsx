@@ -4,14 +4,15 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/store';
 import { distKm, estimate, shopBySlug, travelMin } from '@/lib/queue';
-import { book, hasActiveTicket } from '@/lib/actions';
-import { MAX_PEOPLE, SERVICES, SERVICE_ICON, bundle, offered, priceOf } from '@/lib/catalog';
+import { book, hasActiveTicket, toggleFavorite, visitsAt } from '@/lib/actions';
+import { MAX_PEOPLE, PACKAGES, SERVICES, SERVICE_ICON, bundle, offered, priceOf } from '@/lib/catalog';
 import { clock, fmtDist, shopStatus, simpleStatus, waitText } from '@/lib/format';
 import type { ServiceKey, TravelMode } from '@/lib/types';
-import SpeakButton from '@/components/SpeakButton';
 import ShopGallery from '@/components/ShopGallery';
 import ShopReviews from '@/components/ShopReviews';
 import Icon from '@/components/Icon';
+import LiveShop from '@/components/LiveShop';
+import { sbAvailable } from '@/lib/sb';
 
 /** Shop page: see photos and reviews, pick a service by its picture, one big button to book. */
 export default function ShopPage() {
@@ -42,7 +43,29 @@ export default function ShopPage() {
       return changed ? next : current;
     });
   }, [shop]);
-  if (!shop) return <div className="c-pad"><div className="empty">المحل ده مش موجود.<Link className="btn sm" href="/">رجوع للرئيسية</Link></div></div>;
+  // If a guest chooses services before being asked to sign in, restore that draft after login.
+  useEffect(() => {
+    try {
+      const key = `ehlaqly:booking:${slug}`;
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { servicesByPerson?: ServiceKey[][]; people?: number; pref?: number | null; mode?: TravelMode };
+      if (Array.isArray(draft.servicesByPerson) && draft.servicesByPerson.length) {
+        setServicesByPerson(draft.servicesByPerson);
+        setPeople(Math.max(1, Math.min(MAX_PEOPLE, draft.people ?? draft.servicesByPerson.length)));
+        setPref(draft.pref ?? null);
+        setMode(draft.mode === 'car' ? 'car' : 'walk');
+      }
+      sessionStorage.removeItem(key);
+    } catch { /* ignore an invalid saved draft */ }
+  }, [slug]);
+  // From «احجز دلوقتي» on the home page: jump straight to the booking steps.
+  const hasShop = !!shop;
+  useEffect(() => {
+    if (hasShop && window.location.hash === '#book') document.getElementById('book')?.scrollIntoView({ block: 'start' });
+  }, [hasShop]);
+  // Real shops live in the database; only local demo shops are in the browser store.
+  if (!shop) return sbAvailable ? <LiveShop slug={decodeURIComponent(slug)} /> : <div className="c-pad"><div className="empty">المحل ده مش موجود.<Link className="btn sm" href="/">رجوع للرئيسية</Link></div></div>;
 
   const { avail } = estimate(s, shop, now);
   const st = shopStatus(s, shop, now);
@@ -72,11 +95,28 @@ export default function ShopPage() {
     setActivePerson((current) => Math.min(current, next - 1));
   };
   const d = distKm(s.me.location, shop);
+  const isFav = (s.me.favorites ?? []).includes(shop.id);
+  const can = offered(shop);
+  const packs = PACKAGES.filter((p) => p.members.length <= MAX_PEOPLE && p.members.every((m) => m.every((k) => can.includes(k))));
+  const usePack = (members: ServiceKey[][]) => {
+    if (members.length > 1) {
+      setPeople(members.length);
+      setServicesByPerson(members.map((m) => [...m]));
+      setActivePerson(0);
+    } else {
+      setServicesByPerson((cur) => cur.map((list, i) => (i === activePerson ? [...members[0]] : list)));
+    }
+  };
   const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${shop.name} ${shop.area}`)}`;
 
   const onBook = async () => {
     setError(null);
-    if (!s.me.loggedIn) { router.push(`/login?next=/s/${shop.slug}`); return; }
+    if (!s.me.loggedIn) {
+      try { sessionStorage.setItem(`ehlaqly:booking:${shop.slug}`, JSON.stringify({ servicesByPerson, people, pref, mode })); } catch { /* continue to sign-in */ }
+      const next = encodeURIComponent(`/s/${shop.slug}#book`);
+      router.push(`/login?as=customer&next=${next}`);
+      return;
+    }
     if (none) { setError('اختار خدمة لكل فرد.'); return; }
     const err = dispatch((st2, r) => book(st2, r, { shopId: shop.id, service: memberOrders[0][0], members: memberOrders, pref: prefOk, mode }));
     if (err) { setError(err); return; }
@@ -85,8 +125,6 @@ export default function ShopPage() {
     }
     router.push('/ticket');
   };
-
-  const say = `${shop.name}. ${simpleStatus(st)}. ${none ? 'اختار خدمات كل فرد' : `${people} أفراد، الإجمالي ${price} جنيه`}. لو حجزت دلوقتي هتقعد على الكرسي ${isFinite(est) ? (est <= 0 ? 'على طول' : `بعد حوالي ${Math.ceil(est)} دقيقة`) : 'لما المحل يفتح'}.`;
 
   const google = (compact?: boolean) => (
     <a className={`google-review-link${compact ? ' compact' : ''}`} href={googleUrl} target="_blank" rel="noreferrer">
@@ -105,7 +143,9 @@ export default function ShopPage() {
       <div className="grid gap-1.5">
         <div className="between">
           <h1 className="title big">{shop.name}</h1>
-          <SpeakButton text={say} />
+          <button className={`fav-btn${isFav ? ' on' : ''}`} aria-pressed={isFav} onClick={() => dispatch((st) => toggleFavorite(st, shop.id))}>
+            <Icon name="heart" size={20} />{isFav ? 'من حلاقيني' : 'احفظه'}
+          </button>
         </div>
         <a href="#reviews" className="row small">
           <span className="rate"><Icon name="star" size={16} />{shop.rating ? shop.rating.toFixed(1) : 'جديد'}</span>
@@ -113,6 +153,7 @@ export default function ShopPage() {
         </a>
         <span className="muted small ico-inline"><Icon name="clock" size={16} />{shop.hours}</span>
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
+        {shop.loyalty10 && <span className="offer loyal"><Icon name="star" size={17} />الحلاقة العاشرة هنا ببلاش{s.me.loggedIn ? ` · ${visitsAt(s, shop) % 10 === 9 ? 'الجاية ليك ببلاش!' : `حلقت هنا ${visitsAt(s, shop) % 10} من 10`}` : ''}</span>}
       </div>
 
       <div className="status-card">
@@ -125,7 +166,7 @@ export default function ShopPage() {
 
       {google()}
 
-      <h2 className="step-title"><span className="step-no num">1</span>كام فرد؟</h2>
+      <h2 id="book" className="step-title"><span className="step-no num">1</span>كام فرد؟</h2>
       <div className="people-pick" role="group" aria-label="عدد الأفراد">
         <button className="step" onClick={() => resizeGroup(people - 1)} disabled={people <= 1} aria-label="أقل"><Icon name="minus" size={26} /></button>
         <div className="people-mid">
@@ -148,6 +189,15 @@ export default function ShopPage() {
         <h2 className="step-title"><span className="step-no num">2</span>{people > 1 ? `خدمات الفرد ${activePerson + 1}` : 'الخدمات'}</h2>
         <span className="muted small">تقدر تختار أكتر من خدمة</span>
       </div>
+      {packs.length > 0 && (
+        <div className="chips packs" role="group" aria-label="باقات جاهزة">
+          {packs.map((p) => (
+            <button key={p.key} className="chip big" onClick={() => usePack(p.members)}>
+              <Icon name={p.icon} size={17} />{p.name} · {p.members.reduce((a, m) => a + bundle(shop, m, 1).price, 0)} ج
+            </button>
+          ))}
+        </div>
+      )}
       <div className="svc-grid three">
         {offered(shop).map((k) => {
           const on = picked.includes(k);
@@ -172,10 +222,10 @@ export default function ShopPage() {
           </div>
         ))}
         <div className="sum-big">
-          <div><Icon name="chair" size={22} /><small>هتقعد على الكرسي</small><b className="num">{isFinite(est) ? (est <= 0 ? 'دلوقتي' : clock(now + est * 60000)) : '—'}</b></div>
+          <div><Icon name="chair" size={22} /><small>هتقعد على الكرسي تقريبًا</small><b className="num">{isFinite(est) ? (est <= 0 ? 'دلوقتي' : clock(now + est * 60000)) : '—'}</b></div>
           <div><Icon name="cash" size={22} /><small>الحساب كله</small><b className="num">{price} جنيه</b></div>
         </div>
-        <p className="note"><Icon name="bell" size={18} /><span>هنبعتلك تتحرك قبل دورك بـ {tr + 5} دقيقة، فمش هتستنى في المحل.</span></p>
+        <p className="note"><Icon name="bell" size={18} /><span>هنبعتلك تتحرك قبل دورك بـ {tr + 5} دقيقة، فمش هتستنى في المحل. الوقت تقريبي وبيتغير مع حركة المحل.</span></p>
         {error && <p className="err" role="alert">{error}</p>}
         {busyTicket
           ? <Link href="/ticket" className="btn xl ghost">عندك حجز شغال، شوفه</Link>

@@ -25,6 +25,8 @@ export function mmss(ms: number) {
 export const egp = (n: number) => `${n} ج.م`;
 
 export function dayLabel(ms: number, now: number) {
+  const fmt = () => new Date(ms).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
+  if (ms > now) return `يوم ${fmt()}`;
   const d = Math.floor((now - ms) / 86400000);
   if (d < 1) return 'النهاردة';
   if (d < 2) return 'امبارح';

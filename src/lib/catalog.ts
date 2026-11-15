@@ -1,4 +1,4 @@
-import type { PayMethod, ServiceKey, Shop, Ticket } from './types';
+import type { PayMethod, PlanCycle, PlanKey, ServiceKey, Shop, Ticket } from './types';
 
 export const SERVICES: Record<ServiceKey, { name: string; durationMin: number; basePrice: number }> = {
   hair: { name: 'قص شعر', durationMin: 30, basePrice: 80 },
@@ -48,16 +48,51 @@ export const ticketLabel = (t: Pick<Ticket, 'service' | 'services' | 'people'>) 
   servicesLabel(t.services?.length ? t.services : [t.service], t.people ?? 1);
 
 export const PAY_METHODS: Record<PayMethod, { name: string; sub: string }> = {
-  app_wallet: { name: 'محفظة احلقلي', sub: 'من رصيدك في الأبليكيشن' },
-  vodafone_cash: { name: 'فودافون كاش', sub: 'أو أي محفظة موبايل' },
-  instapay: { name: 'إنستاباي', sub: 'تحويل على رقم المحل، والمحل يأكد' },
-  card: { name: 'فيزا / ميزة', sub: 'دفع بالكارت' },
-  cash: { name: 'كاش', sub: 'تدفع للحلاق في إيده' },
+  cash: { name: 'كاش', sub: 'في إيد الحلاق' },
+  vodafone_cash: { name: 'فودافون كاش', sub: 'تحويل على رقم المحل' },
+  instapay: { name: 'إنستاباي', sub: 'تحويل على حساب المحل' },
+  card: { name: 'فيزا / ميزة', sub: 'على ماكينة المحل' },
+  app_wallet: { name: 'محفظة احلقلي', sub: 'مبقتش متاحة' },
 };
-export const PAY_KEYS = Object.keys(PAY_METHODS) as PayMethod[];
+/** Ways to pay. The money always goes straight to the shop; احلقلي never holds it. */
+export const PAY_KEYS: PayMethod[] = ['cash', 'vodafone_cash', 'instapay', 'card'];
+/** Money the shop has confirmed it received (old demo sales with a method count as confirmed). */
+export const isConfirmed = (x: { method: PayMethod | null; confirmed?: boolean }) => !!x.method && x.confirmed !== false;
+/** What the shop keeps: price minus its own free-10th discount, plus the tip. */
+export const saleTotal = (x: { price: number; tip: number; discount?: number; received?: number }) => x.received ?? x.price - (x.discount ?? 0) + x.tip;
+/** The ways this shop accepts, based on the numbers the owner added. Cash is always there. */
+export const shopPayKeys = (shop: Pick<Shop, 'payTo'>): PayMethod[] =>
+  PAY_KEYS.filter((k) => k === 'cash' || (k === 'vodafone_cash' && !!shop.payTo?.vodafone) || (k === 'instapay' && !!shop.payTo?.instapay) || (k === 'card' && !!shop.payTo?.card));
 
 export const REVIEW_TAGS = ['حلاقة مظبوطة', 'نضافة المكان', 'التزام بالمعاد', 'أسلوب الحلاق', 'السعر مناسب'];
 
 export const NAMES = ['أحمد', 'محمود', 'يوسف', 'عمر', 'مصطفى', 'زياد', 'إسلام', 'خالد', 'حسن', 'مينا', 'علي', 'كريم', 'شريف', 'عبدالله', 'بيتر', 'أنس', 'سيف', 'مازن'];
 
 export const HOME = { lat: 29.9602, lng: 31.2569, label: 'المعادي، القاهرة' };
+
+/** Ready-made picks for common occasions. `members` books one service list per person. */
+export const PACKAGES: { key: string; name: string; icon: string; members: ServiceKey[][] }[] = [
+  { key: 'groom', name: 'باقة العريس', icon: 'gift', members: [['both', 'skin', 'mask', 'style']] },
+  { key: 'eid', name: 'باقة العيد', icon: 'star', members: [['both', 'wash', 'style']] },
+  { key: 'fresh', name: 'نضافة كاملة', icon: 'drop', members: [['hair', 'wash', 'skin']] },
+  { key: 'dad', name: 'أب وابنه', icon: 'users', members: [['both'], ['kids']] },
+];
+
+/**
+ * احلقلي subscriptions, paid by the barber shop. Customers always use the app for free.
+ * Plans differ by how many tickets the shop gets in a month (app, QR and walk-in; one per person). Yearly = 10 months' price.
+ */
+export const PLANS: { key: PlanKey; tier: 1 | 2 | 3; name: string; usd: number; bookings: number | null; blurb: string; extras: string[] }[] = [
+  { key: 'start', tier: 3, name: 'محل بسيط', usd: 10, bookings: 500, blurb: 'محل صغير من غير كمبيوتر. الطلب يجيلك على الموبايل، تقبله وتكلّم الزبون.',
+    extras: ['الطلبات على الموبايل زي أوبر', 'زرار اتصال بالزبون', 'تقفل الحجز بلمسة: خلص أو مجاش'] },
+  { key: 'pro', tier: 2, name: 'محل بسيستم', usd: 20, bookings: 2000, blurb: 'سيستم كامل على الكمبيوتر أو الموبايل، بالدور والكراسي.',
+    extras: ['قبول تلقائي أو تأكيد الأول', 'إشعار بكل حجز جديد', 'الكراسي والدور والوقت المتوقع'] },
+  { key: 'chain', tier: 1, name: 'محل كبير', usd: 100, bookings: null, blurb: 'لصالون كبير أو أكتر من فرع. عملاء من غير حد.',
+    extras: ['كل مميزات «محل بسيستم»', 'عملاء من غير حد', 'شاشة المحل للدور'] },
+];
+/** Features every plan has. */
+export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'الكراسي والدور', 'الحسابات ونسبة الصنايعية', 'تقرير آخر اليوم على واتساب', 'شاشة المحل وبوستر الـ QR', 'العروض والتقييمات'];
+export const planPrice = (usd: number, cycle: PlanCycle) => (cycle === 'year' ? usd * 10 : usd);
+export const planOf = (key: PlanKey) => PLANS.find((p) => p.key === key) ?? PLANS[1];
+/** «الفئة التالتة» / «التانية» / «الأولى». */
+export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' };

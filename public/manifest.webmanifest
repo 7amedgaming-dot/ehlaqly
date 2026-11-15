@@ -1,14 +1,26 @@
 {
+  "id": "/",
   "name": "احلقلي",
   "short_name": "احلقلي",
   "description": "احجز دورك عند الحلاق من غير ما تستنى",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#F5F1EA",
   "theme_color": "#F5F1EA",
+  "categories": ["lifestyle", "business"],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "دوري", "short_name": "دوري", "url": "/ticket", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "حلاقين حواليا", "short_name": "حلاقين", "url": "/explore", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

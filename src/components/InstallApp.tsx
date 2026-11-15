@@ -1,0 +1,72 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
+
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+let deferred: InstallEvent | null = null;
+const listeners = new Set<() => void>();
+
+/** Registers the service worker once and keeps Android's "install" prompt for our own button. */
+export function PwaSetup() {
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => { /* the site still works without it */ });
+    }
+    const onPrompt = (e: Event) => { e.preventDefault(); deferred = e as InstallEvent; listeners.forEach((l) => l()); };
+    const onInstalled = () => { deferred = null; listeners.forEach((l) => l()); };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
+  }, []);
+  return null;
+}
+
+const isStandalone = () =>
+  typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+/**
+ * "Install the app" card. Android/Chrome: one tap opens the system install prompt.
+ * iPhone: Apple has no prompt, so it shows the two steps (Share → Add to Home Screen).
+ * Hidden when the app is already installed, or when the browser cannot install it.
+ */
+export default function InstallApp({ compact }: { compact?: boolean }) {
+  const [, setTick] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [showIos, setShowIos] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    const l = () => setTick((n) => n + 1);
+    listeners.add(l);
+    return () => { listeners.delete(l); };
+  }, []);
+  if (!ready || isStandalone()) return null;
+  const ios = isIos();
+  if (!deferred && !ios) return null;
+
+  const install = async () => {
+    if (ios) { setShowIos((v) => !v); return; }
+    if (!deferred) return;
+    await deferred.prompt();
+    await deferred.userChoice.catch(() => null);
+    deferred = null;
+    setTick((n) => n + 1);
+  };
+
+  return (
+    <div className={`install-card${compact ? ' compact' : ''}`}>
+      <img src="/icons/icon-192.png" alt="" width={44} height={44} />
+      <div className="install-text">
+        <b>نزّل أبليكيشن احلقلي</b>
+        <span>يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.</span>
+      </div>
+      <button className="btn sm" onClick={install} aria-expanded={ios ? showIos : undefined}>نزّله</button>
+      {ios && showIos && (
+        <ol className="ios-steps">
+          <li>دوس على زرار المشاركة <Icon name="share" size={16} /> تحت في سفاري.</li>
+          <li>اختار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).</li>
+        </ol>
+      )}
+    </div>
+  );
+}

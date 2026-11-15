@@ -8,7 +8,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { State } from './types';
 import { advance, simNow } from './queue';
-import { SCHEMA, createInitialState } from './seed';
+import { DEF_IDS, SCHEMA, SHOW_DEMO_SHOPS, createInitialState, demoShopExtras, stripDemoShops } from './seed';
+import { startTrial } from './billing';
+import { setSpeed } from './actions';
 
 const KEY = 'ehlaqly:state';
 
@@ -24,6 +26,16 @@ function migrateCurrent(state: State): State {
     }
   }
   state.me.wallet += refund;
+  // schema 8: payments go straight to the shop. Demo shops get their numbers; the old wallet is gone.
+  const now = Date.now();
+  for (const shop of state.shops) {
+    const old = shop as typeof shop & { plan?: unknown };
+    if (DEF_IDS.includes(shop.id) && (!shop.payTo || !shop.sub)) Object.assign(shop, demoShopExtras(shop.id, shop.slug, shop.chairs.length, shop.priceMultiplier, now));
+    // schema 9: shops registered in the demo start a 7-day trial
+    if (!shop.sub && !DEF_IDS.includes(shop.id)) startTrial(shop, now);
+    delete old.plan;
+  }
+  state.me.wallet = 0;
   state.myTicketIds = state.myTicketIds?.length ? state.myTicketIds : state.myTicketId ? [state.myTicketId] : [];
   state.schema = SCHEMA;
   state.version++;
@@ -65,6 +77,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } else if (!init || init.schema !== SCHEMA) {
       init = createInitialState(Date.now());
     }
+    // Live site: only real shops. Sample shops (and anything linked to them) are removed.
+    if (!SHOW_DEMO_SHOPS && stripDemoShops(init)) {
+      try { localStorage.setItem(KEY, JSON.stringify(init)); } catch { /* storage unavailable */ }
+    }
+    // The demo speed control is gone: anyone left on a sped-up clock goes back to real time.
+    if (init.clock.speed !== 1) setSpeed(init, Date.now(), 1);
     ref.current = init;
     setState(init);
     setReal(Date.now());

@@ -1,0 +1,22 @@
+/** Cairo and Giza areas for customers who don't share their location (approximate centres). */
+export const CAIRO_AREAS: { name: string; lat: number; lng: number }[] = [
+  { name: 'المعادي', lat: 29.9602, lng: 31.2569 },
+  { name: 'مدينة نصر', lat: 30.0561, lng: 31.3301 },
+  { name: 'مصر الجديدة', lat: 30.0910, lng: 31.3227 },
+  { name: 'التجمع الخامس', lat: 30.0074, lng: 31.4913 },
+  { name: 'وسط البلد', lat: 30.0444, lng: 31.2357 },
+  { name: 'الزمالك', lat: 30.0626, lng: 31.2194 },
+  { name: 'المهندسين', lat: 30.0571, lng: 31.2003 },
+  { name: 'الدقي', lat: 30.0385, lng: 31.2118 },
+  { name: 'الهرم', lat: 29.9870, lng: 31.1513 },
+  { name: 'فيصل', lat: 30.0012, lng: 31.1650 },
+  { name: 'شبرا', lat: 30.0939, lng: 31.2486 },
+  { name: 'العباسية', lat: 30.0722, lng: 31.2833 },
+  { name: 'عين شمس', lat: 30.1310, lng: 31.3283 },
+  { name: 'المقطم', lat: 30.0157, lng: 31.2993 },
+  { name: 'السيدة زينب', lat: 30.0291, lng: 31.2353 },
+  { name: 'حلوان', lat: 29.8414, lng: 31.3008 },
+  { name: 'الشروق', lat: 30.1206, lng: 31.6047 },
+  { name: '6 أكتوبر', lat: 29.9285, lng: 30.9188 },
+  { name: 'الشيخ زايد', lat: 30.0444, lng: 30.9750 },
+];

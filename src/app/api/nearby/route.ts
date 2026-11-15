@@ -1,0 +1,99 @@
+import { NextRequest } from 'next/server';
+
+/**
+ * Nearby barbers for the customer's home page.
+ * - Which shops: احلقلي shops only (verified, on a trial or a valid plan), nearest first. Membership,
+ *   services, prices, queue and booking come from احلقلي.
+ * - Google Places adds the photo, rating, address and open-now for shops linked to their own place.
+ *   Google data is fetched for each request and not stored. The key stays on the server.
+ * - If Google fails, shops still show with احلقلي's own data, and `google` says why. No made-up shops.
+ */
+
+type DbShop = {
+  id: string; slug: string; name: string; area: string; lat: number; lng: number; distance_km: number;
+  rating_avg: number; rating_count: number; is_open: boolean; queue_len: number; free_chairs: number; chairs: number;
+  photo: string | null; offer: string | null; hours: string; min_price: number | null; google_place_id: string | null; everywhere: boolean;
+};
+type GooglePlace = {
+  formattedAddress?: string; rating?: number; userRatingCount?: number; googleMapsUri?: string;
+  regularOpeningHours?: { openNow?: boolean };
+  photos?: { name?: string; authorAttributions?: { displayName?: string; uri?: string }[] }[];
+};
+export type GoogleState = 'ok' | 'off' | 'denied' | 'failed';
+
+const DETAILS_FIELDS = 'id,formattedAddress,rating,userRatingCount,googleMapsUri,regularOpeningHours.openNow,photos';
+
+async function googleDetails(placeId: string, key: string): Promise<{ place?: GooglePlace; status: number }> {
+  const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=ar&regionCode=EG`, {
+    headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': DETAILS_FIELDS },
+    cache: 'no-store',
+  });
+  if (!res.ok) return { status: res.status };
+  return { place: (await res.json()) as GooglePlace, status: 200 };
+}
+
+export async function GET(req: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) return Response.json({ error: 'SEARCH_UNAVAILABLE' }, { status: 503 });
+
+  const lat = Number(req.nextUrl.searchParams.get('lat'));
+  const lng = Number(req.nextUrl.searchParams.get('lng'));
+  const radius = Math.max(1, Math.min(30, Number(req.nextUrl.searchParams.get('radius') ?? 5) || 5));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return Response.json({ error: 'INVALID_LOCATION' }, { status: 400 });
+  }
+
+  // 1. احلقلي shops (the database decides who is listed and bookable).
+  const db = await fetch(`${url}/rest/v1/rpc/nearby_shops`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_lat: lat, p_lng: lng, p_radius_km: radius }),
+    cache: 'no-store',
+  }).catch(() => null);
+  if (!db || !db.ok) {
+    console.error('nearby_shops failed:', db?.status ?? 'network');
+    return Response.json({ error: 'SEARCH_FAILED' }, { status: 502 });
+  }
+  const shops = ((await db.json()) as DbShop[]).slice(0, 40);
+
+  // 2. Google details for linked shops.
+  const key = process.env.GOOGLE_MAPS_API_KEY;
+  let google: GoogleState = key ? 'ok' : 'off';
+  const details = new Map<string, GooglePlace>();
+  const linked = shops.filter((s) => s.google_place_id).slice(0, 20);
+  if (key && linked.length) {
+    const results = await Promise.all(linked.map((s) => googleDetails(s.google_place_id!, key).catch(() => ({ status: 0 }) as { place?: GooglePlace; status: number })));
+    results.forEach((r, i) => { if (r.place) details.set(linked[i].id, r.place); });
+    const bad = results.find((r) => !r.place);
+    if (bad) {
+      google = bad.status === 403 || bad.status === 401 ? 'denied' : 'failed';
+      // Status only: never the key or the request URL.
+      console.error('Google Place Details failed:', bad.status);
+    }
+  }
+
+  return Response.json({
+    google,
+    radius,
+    shops: shops.map((s) => {
+      const g = details.get(s.id);
+      const photo = g?.photos?.[0];
+      return {
+        id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km,
+        isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
+        offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere,
+        rating: s.rating_count ? Number(s.rating_avg) : null, ratingCount: s.rating_count,
+        google: g ? {
+          address: g.formattedAddress ?? null,
+          rating: g.rating ?? null,
+          ratingCount: g.userRatingCount ?? 0,
+          mapsUrl: g.googleMapsUri ?? null,
+          openNow: g.regularOpeningHours?.openNow ?? null,
+          photoName: photo?.name ?? null,
+          photoAuthor: photo?.authorAttributions?.[0] ? { name: photo.authorAttributions[0].displayName ?? '', uri: photo.authorAttributions[0].uri ?? null } : null,
+        } : null,
+      };
+    }),
+  }, { headers: { 'Cache-Control': 'no-store' } });
+}

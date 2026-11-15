@@ -2,14 +2,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
-import { logout } from '@/lib/actions';
+import { logout, setReminder, toggleFavorite, visitsAt } from '@/lib/actions';
 import { dayLabel, egp } from '@/lib/format';
+import Icon from '@/components/Icon';
 
 export default function AccountPage() {
   const { s, now, dispatch, reset } = useApp();
   const router = useRouter();
   const me = s.me;
-  const v = me.visits % 10;
+  const loyal = s.shops.filter((sh) => sh.loyalty10 && visitsAt(s, sh) > 0);
   const reliability = me.visits + me.missed ? Math.round((me.visits / (me.visits + me.missed)) * 100) : 100;
   return (
     <div className="c-pad">
@@ -27,20 +28,54 @@ export default function AccountPage() {
       )}
 
       <div className="acc-card">
-        <span>نقاطك</span>
-        <span className="count num">{me.points}</span>
-        <span>{v} من 10 حلاقات · الحلاقة العاشرة ببلاش</span>
-        <div className="bar"><i style={{ width: `${v * 10}%` }} /></div>
+        <span>حلاقاتك مع احلقلي</span>
+        <span className="count num">{me.visits}</span>
+        <span>الأبليكيشن ببلاش، وبتدفع للحلاق على طول.</span>
       </div>
 
-      <div className="card grid gap-1">
-        <div className="sum-row"><span>رصيد محفظة احلقلي</span><b className="num">{egp(me.wallet)}</b></div>
-        <span className="muted small">تقدر تدفع الحلاقة من رصيدك، أو كاش للحلاق.</span>
-      </div>
+      {loyal.length > 0 && (
+        <div className="card grid gap-2">
+          <h2 className="h4">الحلاقة العاشرة ببلاش</h2>
+          {loyal.map((sh) => {
+            const n = visitsAt(s, sh) % 10;
+            return (
+              <div key={sh.id} className="grid gap-1">
+                <div className="sum-row"><b>{sh.name}</b><span className="num">{n === 9 ? 'الجاية ببلاش!' : `${n} من 10`}</span></div>
+                <div className="bar"><i style={{ width: `${n * 10}%` }} /></div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="card grid gap-1">
         <div className="sum-row"><span>التزامك بالمواعيد</span><b className="num">{reliability}%</b></div>
         <span className="muted small">كل ما تيجي في معادك، الحلاقين بيثقوا في حجزك أكتر.</span>
+      </div>
+
+      <div className="card grid gap-2">
+        <h2 className="h4">حلاقيني</h2>
+        {(me.favorites ?? []).length ? (me.favorites ?? []).map((id) => {
+          const sh = s.shops.find((x) => x.id === id);
+          if (!sh) return null;
+          return (
+            <div key={id} className="between">
+              <Link href={`/s/${sh.slug}`} className="row"><Icon name="heart" size={18} className="fav-mark" /><b>{sh.name}</b></Link>
+              <button className="btn sm ghost" onClick={() => dispatch((st) => toggleFavorite(st, id))}>شيله</button>
+            </div>
+          );
+        }) : <span className="muted small">دوس على القلب في صفحة أي محل عشان يظهر هنا.</span>}
+      </div>
+
+      <div className="card grid gap-2">
+        <div className="between">
+          <h2 className="h4">فكّرني أحلق</h2>
+          {me.reminderAt != null && <span className="pill ok">{dayLabel(me.reminderAt, now)}</span>}
+        </div>
+        <div className="chips">
+          {[14, 21, 30].map((d) => <button key={d} className="chip" onClick={() => dispatch((st, r) => setReminder(st, r, d))}>بعد {d === 30 ? 'شهر' : d === 21 ? '3 أسابيع' : 'أسبوعين'}</button>)}
+          {me.reminderAt != null && <button className="chip" onClick={() => dispatch((st, r) => setReminder(st, r, null))}>من غير تذكير</button>}
+        </div>
       </div>
 
       <div className="card">
@@ -58,6 +93,14 @@ export default function AccountPage() {
         <span className="muted small">كل البيانات هنا تجريبية ومحفوظة على الجهاز ده بس.</span>
         <button className="btn sm ghost" onClick={reset}>ابدأ التجربة من الأول</button>
       </div>
+
+      <nav className="row flex-wrap small muted" aria-label="روابط">
+        <Link href="/terms" className="underline">الشروط</Link>
+        <span>·</span>
+        <Link href="/privacy" className="underline">سياسة الخصوصية</Link>
+        <span>·</span>
+        <Link href="/delete-account" className="underline">مسح الحساب</Link>
+      </nav>
     </div>
   );
 }

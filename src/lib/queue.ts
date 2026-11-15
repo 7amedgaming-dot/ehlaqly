@@ -6,6 +6,7 @@
  */
 import type { AppEvent, Shop, State, Ticket, TicketSource, TravelMode, ServiceKey, PayMethod } from './types';
 import { MAIN_KEYS, NAMES, bundle, ticketLabel } from './catalog';
+import { takeTickets } from './billing';
 
 export const MIN = 60_000;
 
@@ -157,7 +158,7 @@ export function startService(s: State, shop: Shop, ci: number, t: Ticket, at: nu
 }
 
 const randomMethod = (s: State): PayMethod =>
-  rnd(s) < 0.55 ? 'cash' : pick<PayMethod>(s, ['vodafone_cash', 'card', 'instapay', 'app_wallet']);
+  rnd(s) < 0.55 ? 'cash' : pick<PayMethod>(s, ['vodafone_cash', 'card', 'instapay']);
 
 export function finishChair(s: State, shop: Shop, ci: number, at: number) {
   const c = shop.chairs[ci];
@@ -256,7 +257,7 @@ export function expireGrace(s: State, shop: Shop, ci: number, at: number) {
 
 function newArrival(s: State, shop: Shop, at: number) {
   const active = shop.chairs.filter((c) => c.status !== 'off').length;
-  if (shop.isOpen && active > 0 && shop.queue.length < active + 1) {
+  if (shop.isOpen && active > 0 && shop.queue.length < active + 1 && !takeTickets(s, shop, 1, at, () => {})) {
     const t = newTicket(s, shop, pick(s, MAIN_KEYS), rnd(s) < 0.5 ? 'app' : 'walk_in', { at });
     shop.queue.push(t.id);
     pushEvent(s, {

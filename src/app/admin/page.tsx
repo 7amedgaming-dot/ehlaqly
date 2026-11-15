@@ -2,14 +2,29 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
-import { adminSetVerified } from '@/lib/actions';
+import { useRouter } from 'next/navigation';
+import { adminSetFx, adminSetVerified, logout } from '@/lib/actions';
+import RoleGate from '@/components/RoleGate';
+import AdminListings from '@/components/AdminListings';
+import AdminPendingShops from '@/components/AdminPendingShops';
+import { sb, sbAvailable } from '@/lib/sb';
+import { isConfirmed, saleTotal } from '@/lib/catalog';
+import { fxOf } from '@/lib/billing';
 import { egp, shopStatus } from '@/lib/format';
 
-export default function AdminPage() {
+export default function AdminPageGate() {
+  return <RoleGate role="admin"><AdminPage /></RoleGate>;
+}
+
+function AdminPage() {
   const { s, now, dispatch, reset } = useApp();
+  const router = useRouter();
   const [confirmReset, setConfirmReset] = useState(false);
   const day = s.sales.filter((x) => now - x.at < 86400000);
-  const gmv = day.reduce((a, x) => a + (x.method ? x.price + x.tip : 0), 0);
+  const gmv = day.reduce((a, x) => a + (isConfirmed(x) ? saleTotal(x) : 0), 0);
+  const fx = fxOf(s);
+  const [rate, setRate] = useState(String(fx.egpPerUsd));
+  const [fxMsg, setFxMsg] = useState<string | null>(null);
   const tickets = Object.values(s.tickets).filter((t) => now - t.createdAt < 86400000);
   const appBookings = tickets.filter((t) => t.source !== 'walk_in').length;
   const noShows = tickets.filter((t) => t.status === 'no_show').length;
@@ -24,7 +39,7 @@ export default function AdminPage() {
               <span className="pole" aria-hidden="true" style={{ height: 32 }} />
               <div><div className="logo" style={{ color: 'var(--accent)' }}>احلقلي</div><span className="muted small">لوحة الإدارة</span></div>
             </div>
-            <div className="row"><Link className="btn sm ghost" href="/">تطبيق الزبون</Link><Link className="btn sm ghost" href="/shop">سيستم المحل</Link></div>
+            <button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); dispatch((x) => logout(x)); router.replace('/admin/login'); }}>خروج</button>
           </div>
           <div className="kpis">
             <div><span>مبيعات النهاردة (كل المحلات)</span><b className="num">{egp(gmv)}</b></div>
@@ -35,6 +50,8 @@ export default function AdminPage() {
         </div>
       </header>
       <main className="dash-inner dash-body">
+        <AdminPendingShops />
+        <AdminListings />
         <div className="card">
           <h2 className="h4 mb-2">المحلات</h2>
           <div className="tbl-wrap"><table>
@@ -42,7 +59,7 @@ export default function AdminPage() {
             <tbody>
               {s.shops.map((sh) => {
                 const st = shopStatus(s, sh, now);
-                const rev = day.filter((x) => x.shopId === sh.id).reduce((a, x) => a + (x.method ? x.price + x.tip : 0), 0);
+                const rev = day.filter((x) => x.shopId === sh.id).reduce((a, x) => a + (isConfirmed(x) ? saleTotal(x) : 0), 0);
                 return (
                   <tr key={sh.id}>
                     <td><b>{sh.name}</b>{!sh.verified && <> <span className="pill warn">تحت المراجعة</span></>}</td>
@@ -63,6 +80,16 @@ export default function AdminPage() {
             </tbody>
           </table></div>
           <p className="muted small mt-2">المحل اللي مش موثّق مش بيظهر في تطبيق الزبون. التوثيق الحقيقي (بطاقة، سجل تجاري، صور المحل) بييجي مع قاعدة البيانات.</p>
+        </div>
+
+        <div className="card grid gap-2">
+          <h2 className="h4">سعر الدولار للاشتراكات</h2>
+          <span className="muted small">بيتحسب بيه المقابل بالجنيه في الفواتير الجديدة، وكل فاتورة بتحفظ السعر وتاريخه. الحالي: {fx.egpPerUsd} ج.م {fx.demo ? '(سعر تجريبي)' : `بتاريخ ${new Date(fx.date).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo' })}`}</span>
+          <div className="row">
+            <input className="input num" dir="ltr" inputMode="decimal" style={{ width: 120 }} value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, '').slice(0, 7))} aria-label="سعر الدولار بالجنيه" />
+            <button className="btn sm" onClick={() => setFxMsg(dispatch((x, r) => adminSetFx(x, r, Number(rate))) ?? 'اتحفظ.')}>احفظ السعر</button>
+            {fxMsg && <span className="small" role="status">{fxMsg}</span>}
+          </div>
         </div>
 
         <div className="card grid gap-2">

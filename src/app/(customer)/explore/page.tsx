@@ -1,5 +1,6 @@
 import CustomerHome from '@/components/CustomerHome';
+import CustomerShell from '@/components/CustomerShell';
 
 export default function ExplorePage() {
-  return <CustomerHome />;
+  return <CustomerShell><CustomerHome /></CustomerShell>;
 }

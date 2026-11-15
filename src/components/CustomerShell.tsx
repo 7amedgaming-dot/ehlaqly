@@ -5,6 +5,7 @@ import { useApp } from '@/lib/store';
 import { hasActiveTicket } from '@/lib/actions';
 import Toasts from '@/components/Toasts';
 import Icon from '@/components/Icon';
+import { CustomerOnly } from '@/components/RoleGate';
 
 /** Mobile app frame for customers: content + bottom tab bar + notifications. */
 export default function CustomerShell({ children }: { children: React.ReactNode }) {
@@ -18,6 +19,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     { href: '/account', label: 'حسابي', icon: <Icon name="user" />, on: path.startsWith('/account') },
   ];
   return (
+    <CustomerOnly>
     <div className="c-app">
       <Toasts audience="customer" />
       <main className="c-main">{children}</main>
@@ -31,5 +33,6 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
         ))}
       </nav>
     </div>
+    </CustomerOnly>
   );
 }
