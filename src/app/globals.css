@@ -612,3 +612,10 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .slot:disabled { opacity: .45; text-decoration: line-through; } .slot small { font-size: 11px; font-weight: 400; }
 .appt { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); font-size: 15px; }
 .appt.now { color: var(--warn); }
+
+/* Phone with country, WhatsApp code */
+.phone-row { display: flex; gap: 8px; }
+.phone-row .country { flex: 0 0 auto; width: 128px; padding-inline: 8px; font-size: 15px; }
+.phone-row .input.big { flex: 1; min-width: 0; }
+.code-input { text-align: center; letter-spacing: .5em; font-size: 28px; }
+.link-btn { background: none; border: 0; color: var(--accent); text-decoration: underline; font-size: 15px; justify-self: center; padding: 6px; }

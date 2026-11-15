@@ -360,6 +360,21 @@ describe('database: shop tiers', () => {
 
 
 
+describe('database: phone numbers', () => {
+  it('international numbers are accepted; changing the number makes it unverified again', async () => {
+    const X = '00000000-0000-0000-0000-0000000000f9';
+    await db.query('insert into auth.users values ($1)', [X]);
+    await as(X);
+    await one(`select ensure_profile('خالد', '+966501234567')`);
+    expect(await fails(`select ensure_profile('خالد', '12345')`)).toMatch(/مش مظبوط/);
+    await db.query(`update profiles set phone_verified = true where id = $1`, [X]);
+    await one(`select ensure_profile('خالد', '+966501234567')`);
+    expect(await one(`select phone_verified from profiles where id = $1`, [X])).toEqual({ phone_verified: true });
+    await one(`select ensure_profile('خالد', '+971501234567')`);
+    expect(await one(`select phone, phone_verified from profiles where id = $1`, [X])).toEqual({ phone: '+971501234567', phone_verified: false });
+  });
+});
+
 describe('database: who customers can find', () => {
   it('only verified shops on a trial or a valid plan show up and can be booked', async () => {
     await as(null);

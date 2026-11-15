@@ -3,6 +3,7 @@
  * barber's requests screen and the admin panel. Only the public key is ever used in the browser.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { phoneLogin } from './phone';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -36,26 +37,43 @@ export async function hasSession() {
   return !!data.session;
 }
 
-/** The phone number is the login name (stored as this address; no email is ever sent to it). */
-export const phoneEmail = (phone: string) => `${phone}@phone.ehlaqly.app`;
 export type Role = 'customer' | 'barber';
+type ApiErr = Error & { exists?: boolean; code?: boolean };
 
-/** New account: name + phone + password, made on our server, then this device is signed in. */
-export async function signUpPhone(a: { name: string; phone: string; password: string; role: Role }) {
-  const res = await fetch('/api/account', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
-  const body = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; error?: string; exists?: boolean };
-  if (!res.ok || !body.access_token || !body.refresh_token) {
-    const e = new Error(body.error || 'مقدرناش نكمل دلوقتي. جرّب تاني.') as Error & { exists?: boolean };
-    e.exists = body.exists;
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = (await res.json().catch(() => ({}))) as T & { error?: string; exists?: boolean; code?: boolean };
+  if (!res.ok || j.error) {
+    const e = new Error(j.error || 'مقدرناش نكمل دلوقتي. جرّب تاني.') as ApiErr;
+    e.exists = j.exists; e.code = j.code;
     throw e;
   }
-  const { error } = await sb().auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
+  return j;
+}
+async function applySession(s: { access_token?: string; refresh_token?: string }) {
+  if (!s.access_token || !s.refresh_token) throw new Error('مقدرناش نكمل دلوقتي. جرّب تاني.');
+  const { error } = await sb().auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
   if (error) throw new Error('مقدرناش نكمل دلوقتي. جرّب تاني.');
 }
 
-/** Sign in with phone + password. */
+/** Sends a 6-digit code on WhatsApp. `otp: false` = codes aren't connected yet (sign-up goes on without one). */
+export const sendCode = (phone: string, purpose: 'signup' | 'reset') =>
+  post<{ otp: boolean; sent?: boolean; devCode?: string }>('/api/otp/send', { phone, purpose });
+
+/** New account: name + phone (international) + password (+ the WhatsApp code), then this device is signed in. */
+export async function signUpPhone(a: { name: string; phone: string; password: string; role: Role; code?: string }) {
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/account', a));
+}
+
+/** «نسيت كلمة السر»: code + new password, then signed in. */
+export async function resetPassword(phone: string, code: string, password: string) {
+  const s = await post<{ access_token?: string; refresh_token?: string }>('/api/password/reset', { phone, code, password });
+  if (s.access_token) await applySession(s);
+}
+
+/** Sign in with phone (international) + password. */
 export async function signInPhone(phone: string, password: string) {
-  const { error } = await sb().auth.signInWithPassword({ email: phoneEmail(phone), password });
+  const { error } = await sb().auth.signInWithPassword({ email: phoneLogin(phone), password });
   if (error) throw new Error(error.status === 400 ? 'الرقم أو كلمة السر مش مظبوطين.' : 'مقدرناش ندخلك دلوقتي. جرّب تاني.');
 }
 

@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
 import { MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
+import { isPhone } from '@/lib/phone';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -108,7 +109,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null);
-    if (!/^01[0125]\d{8}$/.test(f.phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
+    if (!isPhone(f.phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
     if (f.shop.trim().length < 2) return setErr('اكتب اسم المحل.');
     if (!loc) return setErr('حدد مكان المحل.');
     const name = me?.full_name || 'صاحب المحل';

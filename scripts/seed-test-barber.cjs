@@ -14,7 +14,7 @@ const env = {};
 for (const l of fs.readFileSync(ENV, 'utf8').split(/\r?\n/)) { const m = l.match(/^([A-Z0-9_]+)=(.*)$/); if (m) env[m[1]] = m[2].replace(/^"(.*)"$/, '$1'); }
 const URL_ = env.NEXT_PUBLIC_SUPABASE_URL, SERVICE = env.SUPABASE_SERVICE_ROLE_KEY;
 const PHONE = env.TEST_BARBER_PHONE || '01000000001';
-const EMAIL = `${PHONE}@phone.ehlaqly.app`;   // same scheme as phone sign-in in src/lib/sb.ts
+const EMAIL = `20${PHONE.slice(1)}@phone.ehlaqly.app`;   // international number, same as phoneLogin() in src/lib/phone.ts
 const SHOP = 'محمد حامد';
 
 (async () => {

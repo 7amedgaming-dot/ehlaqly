@@ -1,0 +1,111 @@
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+
+/**
+ * One-time codes on WhatsApp (Meta WhatsApp Cloud API, an approved AUTHENTICATION template with a
+ * copy-code button). Server only. Settings (Vercel → Environment Variables, never in the app):
+ *   WHATSAPP_TOKEN            permanent System User access token
+ *   WHATSAPP_PHONE_NUMBER_ID  the sending number's ID (WhatsApp Manager → API setup)
+ *   WHATSAPP_TEMPLATE         template name, e.g. ehlaqly_code
+ *   WHATSAPP_TEMPLATE_LANG    template language code, default "ar"
+ *   OTP_SECRET                any long random text, used to hash the codes
+ * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it (ignored on Vercel).
+ */
+export type Purpose = 'signup' | 'reset';
+const TTL_MIN = 10;
+const MAX_TRIES = 5;
+
+export const whatsappReady = () =>
+  Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE && process.env.OTP_SECRET);
+export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !process.env.VERCEL;
+export const otpOn = () => whatsappReady() || devEcho();
+
+export function admin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('db');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+const hash = (phone: string, purpose: string, code: string) =>
+  createHmac('sha256', process.env.OTP_SECRET || 'dev-only-secret').update(`${phone}|${purpose}|${code}`).digest('hex');
+
+async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
+  const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
+  const res = await fetch(`https://graph.facebook.com/${version}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: phone.replace(/\D/g, ''),
+      type: 'template',
+      template: {
+        name: process.env.WHATSAPP_TEMPLATE,
+        language: { code: process.env.WHATSAPP_TEMPLATE_LANG || 'ar' },
+        components: [
+          { type: 'body', parameters: [{ type: 'text', text: code }] },
+          { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: code }] },
+        ],
+      },
+    }),
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    // status and Meta's error code only — never the token or the number
+    const body = res ? await res.json().catch(() => ({})) as { error?: { code?: number } } : {};
+    console.error('WhatsApp send failed:', res?.status ?? 'network', body.error?.code ?? '');
+    return false;
+  }
+  return true;
+}
+
+/** Creates and sends a code. Returns an Arabic error, or null (and the code itself in local dev echo). */
+export async function issueCode(phone: string, purpose: Purpose, ip: string): Promise<{ error: string | null; status: number; devCode?: string }> {
+  const db = admin();
+  const since = new Date(Date.now() - 15 * 60_000).toISOString();
+  const day = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { data: recent } = await db.from('otp_codes').select('created_at').eq('phone', phone).gte('created_at', day).order('created_at', { ascending: false });
+  const list = recent ?? [];
+  if (list[0] && Date.now() - new Date(list[0].created_at).getTime() < 60_000) return { error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 };
+  if (list.filter((r) => r.created_at >= since).length >= 3) return { error: 'طلبت كود كتير. جرّب بعد ربع ساعة.', status: 429 };
+  if (list.length >= 10) return { error: 'طلبت كود كتير النهارده. جرّب بكرة أو كلّم الدعم.', status: 429 };
+  const { count: ipCount } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
+  if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
+
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const { error } = await db.from('otp_codes').insert({
+    phone, purpose, ip, code_hash: hash(phone, purpose, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
+  });
+  if (error) { console.error('otp insert failed'); return { error: 'حصلت مشكلة. جرّب تاني.', status: 500 }; }
+  if (devEcho() && !whatsappReady()) return { error: null, status: 200, devCode: code };
+  const sent = await sendWhatsApp(phone, code);
+  if (!sent) return { error: 'مقدرناش نبعت الكود على واتساب. اتأكد إن الرقم عليه واتساب وجرّب تاني.', status: 502 };
+  return { error: null, status: 200 };
+}
+
+/** Checks a code; on success it's used up and can't be used again. */
+export async function checkCode(phone: string, purpose: Purpose, code: string): Promise<string | null> {
+  if (!/^\d{6}$/.test(code)) return 'الكود 6 أرقام.';
+  const db = admin();
+  const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at')
+    .eq('phone', phone).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (!row) return 'اطلب كود جديد.';
+  if (new Date(row.expires_at).getTime() < Date.now()) return 'الكود خلص. اطلب كود جديد.';
+  if (row.attempts >= MAX_TRIES) return 'جربت كتير. اطلب كود جديد.';
+  const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone, purpose, code), 'hex');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    await db.from('otp_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
+    return row.attempts + 1 >= MAX_TRIES ? 'جربت كتير. اطلب كود جديد.' : 'الكود مش مظبوط.';
+  }
+  const { data: used } = await db.from('otp_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
+  return used?.length ? null : 'اطلب كود جديد.';
+}
+
+/** The user id for a phone account, if any. */
+export async function userIdForLogin(login: string): Promise<string | null> {
+  const db = admin();
+  const { data } = await db.rpc('auth_user_id_by_email', { p_email: login });
+  return (data as string | null) ?? null;
+}
+
+export function clientIp(h: Headers) {
+  return h.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+}
