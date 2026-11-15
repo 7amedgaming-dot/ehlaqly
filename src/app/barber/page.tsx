@@ -8,12 +8,17 @@ import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVis
 import { MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
+import { flushPush } from '@/lib/push';
+import NotifyPrompt from '@/components/NotifyPrompt';
+import ReceiptDesk, { useDeskInfo } from '@/components/barber/ReceiptDesk';
+import ShopReport from '@/components/barber/ShopReport';
+import ShopEditor from '@/components/barber/ShopEditor';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
 };
-type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number }[] };
+type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number }[]; no_shows: number; visits: number };
 type Accepted = { id: string; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
@@ -58,7 +63,7 @@ export default function BarberPage() {
   }
   if (!shops!.length) return <Frame signedIn><RegisterShop onDone={load} /></Frame>;
   const shop = shops![0];
-  return <Frame signedIn>{shop.mode === 'simple' ? <SimpleDesk shop={shop} reload={load} /> : <SystemDesk shop={shop} reload={load} />}</Frame>;
+  return <Frame signedIn><Desk shop={shop} reload={load} /></Frame>;
 }
 
 function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: boolean }) {
@@ -183,31 +188,6 @@ function useNewRequestAlert(ids: string[]) {
   }, [ids]);
 }
 
-function NotifyButton() {
-  const [perm, setPerm] = useState<string>('default');
-  useEffect(() => { if ('Notification' in window) setPerm(Notification.permission); else setPerm('none'); }, []);
-  if (perm === 'granted' || perm === 'none') return null;
-  return (
-    <button className="btn ghost" onClick={() => Notification.requestPermission().then(setPerm)}>
-      <Icon name="bell" size={18} />{perm === 'denied' ? 'الإشعارات مقفولة من المتصفح' : 'شغّل إشعارات الطلبات'}
-    </button>
-  );
-}
-
-function ShopHead({ shop, children }: { shop: MyShop; children?: React.ReactNode }) {
-  return (
-    <div className="card grid gap-2">
-      <div className="between"><h1 className="h3">{shop.name}</h1>
-        <span className={`pill ${shop.is_verified ? 'ok' : 'warn'}`}>{shop.is_verified ? 'مفعّل' : 'تحت المراجعة'}</span></div>
-      <span className="small"><b>{TIER_LABEL[shop.tier]} · {shop.plan_name}</b> · {shop.limit ? `${shop.used.toLocaleString('ar-EG')} من ${shop.limit.toLocaleString('ar-EG')} عميل الشهر ده` : `${shop.used.toLocaleString('ar-EG')} عميل الشهر ده (من غير حد)`}</span>
-      {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات.</span>}
-      {shop.state === 'trial' && <span className="muted small">إنت في فترة التجربة ببلاش.</span>}
-      {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
-      {children}
-    </div>
-  );
-}
-
 function useDesk(shop: MyShop, withState: boolean) {
   const [reqs, setReqs] = useState<Req[]>([]);
   const [accepted, setAccepted] = useState<Accepted[]>([]);
@@ -229,166 +209,247 @@ function useDesk(shop: MyShop, withState: boolean) {
     try {
       const r = await call<{ numbers?: number[] } | null>(fn, args);
       setMsg(ok ? ok + (r?.numbers ? ` · الأرقام: ${r.numbers.map((n) => `#${n}`).join(' و')}` : '') : null);
+      flushPush();
       await load(); return true;
     } catch (e) { setMsg((e as Error).message); return false; }
   };
-  return { reqs, accepted, st, msg, act };
+  return { reqs, accepted, st, msg, setMsg, act };
+}
+type Act = ReturnType<typeof useDesk>['act'];
+
+/** Who is this customer: new, a regular, or someone who booked before and didn't come. */
+function History({ r }: { r: Req }) {
+  if (r.no_shows > 0) return <span className="pill warn"><Icon name="alert" size={14} />مجاش {r.no_shows.toLocaleString('ar-EG')} مرة قبل كده</span>;
+  if (r.visits > 0) return <span className="pill ok"><Icon name="heart" size={14} />جالك {r.visits.toLocaleString('ar-EG')} مرة</span>;
+  return <span className="pill app">زبون جديد</span>;
 }
 
-function RequestCard({ r, act, big }: { r: Req; act: ReturnType<typeof useDesk>['act']; big?: boolean }) {
+function RequestCard({ r, act, big }: { r: Req; act: Act; big?: boolean }) {
   const [rejecting, setRejecting] = useState(false);
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{r.name}{r.people > 1 ? ` · ${r.people} أفراد` : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} جنيه</span></div>
-      {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />جاي دلوقتي</span>}
+      <div className="row flex-wrap"><History r={r} />
+        {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />جاي دلوقتي</span>}</div>
       {r.members.map((m, i) => <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}</span>)}
       <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال {r.scheduled_at ? 'ساعة' : '10 دقايق'} بيتلغي</span>
       {rejecting ? (
         <div className="grid gap-2">
           <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, 'اترفض الطلب.')}>{x}</button>)}</div>
           <button className="btn sm ghost" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: '' }, 'اترفض الطلب.')}>ارفض من غير سبب</button>
+          <button className="btn sm ghost" onClick={() => setRejecting(false)}>رجوع</button>
         </div>
       ) : (
         <div className="actions two">
-          <button className={`btn${big ? ' xl' : ''}`} onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: true }, 'اتقبل الطلب')}><Icon name="check" size={20} />اقبل</button>
-          <button className={`btn danger${big ? ' xl' : ''}`} onClick={() => setRejecting(true)}>ارفض</button>
+          <button className={`btn big-ok${big ? ' xl' : ''}`} onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: true }, 'اتقبل الطلب')}><Icon name="check" size={24} />اقبل</button>
+          <button className={`btn big-no${big ? ' xl' : ''}`} onClick={() => setRejecting(true)}><Icon name="x" size={24} />ارفض</button>
         </div>
       )}
     </div>
   );
 }
 
-function OpenToggle({ shop, act }: { shop: MyShop; act: ReturnType<typeof useDesk>['act'] }) {
+/** Big on/off switch: is the shop taking requests now. */
+function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   const [open, setOpen] = useState(shop.is_open);
   if (!shop.owner || !shop.is_verified) return null;
   return (
-    <button className={`btn ${open ? 'ghost' : ''}`} onClick={async () => { if (await act('shop_update', { p_shop: shop.id, p_is_open: !open })) setOpen(!open); }}>
-      {open ? 'اقفل المحل (وقف الطلبات)' : 'افتح المحل للطلبات'}
+    <button className={`open-switch${open ? ' on' : ''}`} role="switch" aria-checked={open}
+      onClick={async () => { if (await act('shop_update', { p_shop: shop.id, p_is_open: !open }, open ? 'المحل اتقفل للطلبات.' : 'المحل مفتوح للطلبات.')) setOpen(!open); }}>
+      <span className="knob" /><span>{open ? 'مفتوح' : 'مقفول'}</span>
     </button>
   );
 }
 
-/** الفئة التالتة: like a ride app. Incoming request → accept → call the customer → done / didn't come. */
-function SimpleDesk({ shop, reload }: { shop: MyShop; reload: () => void }) {
-  const { reqs, accepted, msg, act } = useDesk(shop, false);
+function ShopHead({ shop, act }: { shop: MyShop; act: Act }) {
+  const pct = shop.limit ? Math.min(100, Math.round((shop.used / shop.limit) * 100)) : 0;
   return (
-    <>
-      <ShopHead shop={shop}><OpenToggle shop={shop} act={act} /><NotifyButton /></ShopHead>
-      {msg && <p className="note" role="status"><span>{msg}</span></p>}
-      <h2 className="step-title"><Icon name="bell" size={22} />طلبات جديدة ({reqs.length})</h2>
-      {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big />)
-        : <div className="empty">مستني طلبات... أول ما زبون يطلب هيرن هنا.</div>}
-      <h2 className="step-title"><Icon name="users" size={22} />اتقبلوا ({accepted.length})</h2>
-      {accepted.map((a) => (
-        <div key={a.id} className="card grid gap-2">
-          <div className="between"><b>{a.no != null ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
-          {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
-          <span className="small">{svcName(a.services)}</span>
-          <a className="btn" href={`tel:${a.phone}`}><Icon name="phone" size={20} />كلّم الزبون <span className="num" dir="ltr">{a.phone}</span></a>
-          {a.status === 'booked' ? (
-            <button className="btn ghost danger" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}>الغي الميعاد</button>
-          ) : (
-          <div className="actions two">
-            <button className="btn ghost" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, 'خلص. اتسجل إنه دفع في المحل.')}>خلص ودفع</button>
-            <button className="btn ghost danger" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, 'اتسجل غياب.')}>مجاش</button>
-          </div>
-          )}
+    <div className="desk-head">
+      <div className="between">
+        <div className="grid">
+          <h1 className="h3">{shop.name}</h1>
+          <span className="small muted">{TIER_LABEL[shop.tier]} · {shop.plan_name}{shop.state === 'trial' ? ' · فترة تجربة' : ''}</span>
         </div>
-      ))}
-      <h2 className="step-title"><Icon name="home" size={22} />طلبات البيت</h2>
-      <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
-      <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />
-      {shop.state === 'trial' && shop.owner && <TierChange shop={shop} reload={reload} />}
-      <Link href="/" className="muted small underline">الصفحة الرئيسية</Link>
-    </>
+        {shop.is_verified ? <OpenSwitch shop={shop} act={act} /> : <span className="pill warn">تحت المراجعة</span>}
+      </div>
+      <div className="usage" title="عملاء احلقلي الشهر ده">
+        <span className="small">{shop.limit ? `${shop.used.toLocaleString('ar-EG')} من ${shop.limit.toLocaleString('ar-EG')} عميل احلقلي الشهر ده` : `${shop.used.toLocaleString('ar-EG')} عميل احلقلي الشهر ده`}</span>
+        {shop.limit ? <span className="bar"><i style={{ width: `${pct}%` }} /></span> : null}
+      </div>
+      {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات. تقدر تستخدم الفاتورة والتقرير من دلوقتي.</span>}
+      {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
+    </div>
   );
 }
 
-/** الفئة التانية والأولى: requests (or auto-accept), chairs and queue. */
-function SystemDesk({ shop, reload }: { shop: MyShop; reload: () => void }) {
-  const { reqs, accepted, st, msg, act } = useDesk(shop, true);
-  const [tab, setTab] = useState<'requests' | 'queue' | 'home' | 'settings'>('requests');
-  const [auto, setAuto] = useState(shop.auto_accept);
+type Tab = 'requests' | 'queue' | 'home' | 'receipt' | 'report' | 'shop';
+type Prefill = { name?: string; phone?: string; services?: string[]; source?: 'app'; ticketId?: string } | null;
+
+/** Bottom tab bar with big icons, like a phone app. */
+function DeskNav({ tab, setTab, simple, badge }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number }) {
+  const items: { k: Tab; label: string; icon: string }[] = [
+    { k: 'requests', label: 'الطلبات', icon: 'bell' },
+    simple ? { k: 'home', label: 'البيت', icon: 'home' } : { k: 'queue', label: 'الدور', icon: 'chair' },
+    { k: 'receipt', label: 'فاتورة', icon: 'receipt' },
+    { k: 'report', label: 'التقرير', icon: 'chart' },
+    { k: 'shop', label: 'المحل', icon: 'gear' },
+  ];
   return (
-    <>
-      <ShopHead shop={shop}><OpenToggle shop={shop} act={act} /><NotifyButton /></ShopHead>
-      {msg && <p className="note" role="status"><span>{msg}</span></p>}
-      <nav className="tabs">
-        <button className={`tab${tab === 'requests' ? ' on' : ''}`} onClick={() => setTab('requests')}>الطلبات{reqs.length ? ` (${reqs.length})` : ''}</button>
-        <button className={`tab${tab === 'queue' ? ' on' : ''}`} onClick={() => setTab('queue')}>الدور ({st?.queue.length ?? 0})</button>
-        <button className={`tab${tab === 'home' ? ' on' : ''}`} onClick={() => setTab('home')}>طلبات البيت</button>
-        <button className={`tab${tab === 'settings' ? ' on' : ''}`} onClick={() => setTab('settings')}>الإعدادات</button>
-      </nav>
+    <nav className="desk-nav" aria-label="أقسام المحل">
+      {items.map((i) => (
+        <button key={i.k} className={`${tab === i.k ? 'on' : ''}${i.k === 'receipt' ? ' main' : ''}`} onClick={() => { setTab(i.k); window.scrollTo({ top: 0 }); }} aria-current={tab === i.k ? 'page' : undefined}>
+          <span className="ico"><Icon name={i.icon} size={i.k === 'receipt' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
+          <span>{i.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * The shop's desk. Same tabs for every tier:
+ *  الطلبات (accept / reject, call, close) · الدور (chairs and queue, system tiers) or البيت (simple)
+ *  فاتورة (write down any customer) · التقرير (numbers) · المحل (settings, photos, prices).
+ */
+function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
+  const simple = shop.mode === 'simple';
+  const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
+  const { info, reload: reloadInfo } = useDeskInfo(shop.id);
+  const [tab, setTab] = useState<Tab>('requests');
+  const [prefill, setPrefill] = useState<Prefill>(null);
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
+
+  const finish = async (a: Accepted) => {
+    if (await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, 'خلص. اعمل الفاتورة.')) {
+      setPrefill({ name: a.name, phone: a.phone, services: a.services, source: 'app', ticketId: a.id });
+      setTab('receipt');
+    }
+  };
+
+  return (
+    <div className="desk">
+      <ShopHead shop={shop} act={act} />
+      <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />
+      {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
       {tab === 'requests' && (
         <>
-          <p className={`note ${auto ? 'ok' : ''}`}><Icon name={auto ? 'check' : 'bell'} size={18} />
-            <span>{auto ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول ويوصلك إشعار.' : 'كل حجز لازم تأكده الأول. تقدر تشغّل القبول التلقائي من «الإعدادات».'}</span></p>
-          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} />)
-            : <div className="empty">مفيش طلبات مستنية دلوقتي.</div>}
-          {accepted.some((a) => a.status === 'booked') && <h2 className="step-title"><Icon name="clock" size={20} />مواعيد جاية</h2>}
-          {accepted.filter((a) => a.status === 'booked').map((a) => (
-            <div key={a.id} className="qitem"><span className="qno small">{a.scheduled_at ? hmOnly(a.scheduled_at) : ''}</span>
-              <div className="qmain"><b>{a.name}</b>{a.scheduled_at ? dayTime(a.scheduled_at) : ''} · {svcName(a.services)}</div>
-              <a className="btn sm ghost" href={`tel:${a.phone}`} aria-label="اتصل"><Icon name="phone" size={16} /></a>
-              <button className="btn sm ghost danger" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}>الغي</button>
-            </div>
-          ))}
-          {accepted.some((a) => a.status !== 'booked') && <h2 className="step-title">آخر اللي اتقبلوا</h2>}
-          {accepted.filter((a) => a.status !== 'booked').slice(0, 6).map((a) => (
-            <div key={a.id} className="qitem"><span className="qno num">#{a.no}</span>
-              <div className="qmain"><b>{a.name}</b>{svcName(a.services)}</div>
-              <a className="btn sm ghost" href={`tel:${a.phone}`} aria-label="اتصل"><Icon name="phone" size={16} /></a>
-            </div>
-          ))}
-        </>
-      )}
+          {!simple && (
+            <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
+              <span>{shop.auto_accept ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول.' : 'كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».'}</span></p>
+          )}
+          <h2 className="desk-h"><Icon name="bell" size={22} />طلبات جديدة ({reqs.length.toLocaleString('ar-EG')})</h2>
+          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} />)
+            : <div className="empty-ico"><Icon name="bell" size={40} /><span>مستني طلبات... أول ما زبون يطلب هيرن هنا.</span></div>}
 
-      {tab === 'queue' && st && (
-        <>
-          <div className="bchairs">
-            {st.chairs.map((c) => (
-              <div key={c.id} className={`bchair ${c.status}`}>
-                <div className="row"><b className="flex-1">{c.barber}</b>
-                  <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
-                    {c.status === 'busy' ? 'بيحلق' : c.status === 'free' ? 'فاضي' : c.status === 'waiting' ? 'مستني زبون' : 'استراحة'}</span></div>
-                <div className="bc-actions">
-                  {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}>خلص</button>}
-                  {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}>ابدأ اللي عليه الدور</button>}
-                  {c.status === 'waiting' && <>
-                    <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>وصل، ابدأ</button>
-                    <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>مجاش</button>
-                  </>}
-                  {(c.status === 'free' || c.status === 'off') && <button className="btn sm ghost" onClick={() => act('shop_toggle_break', { p_chair: c.id })}>{c.status === 'off' ? 'رجع للشغل' : 'استراحة'}</button>}
-                </div>
+          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />اتقبلوا ({accepted.length.toLocaleString('ar-EG')})</h2>}
+          {accepted.map((a) => (
+            <div key={a.id} className="card grid gap-2 acc-card">
+              <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
+              {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
+              <span className="small">{svcName(a.services)}</span>
+              <div className="icon-actions">
+                <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>اتصل</span></a>
+                {a.status === 'booked' ? (
+                  <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}><Icon name="x" size={24} /><span>الغي</span></button>
+                ) : (
+                  <>
+                    <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>خلص</span></button>
+                    <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, 'اتسجل إنه مجاش.')}><Icon name="alert" size={24} /><span>مجاش</span></button>
+                  </>
+                )}
               </div>
-            ))}
-          </div>
-          {st.queue.length ? st.queue.map((q) => (
-            <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
-              <div className="qmain"><b>{q.name}</b>{q.services ? svcName(q.services) : ''} · يبدأ بعد حوالي {Math.ceil(q.start_min)} دقيقة</div>
-              {q.checked_in === false && <span className="pill warn">لسه موصلش</span>}
             </div>
-          )) : <div className="empty">الدور فاضي.</div>}
+          ))}
+          {!simple && (
+            <>
+              <h2 className="desk-h"><Icon name="home" size={22} />طلبات البيت</h2>
+              <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />
+            </>
+          )}
         </>
       )}
 
-      {tab === 'home' && <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />}
-
-      {tab === 'settings' && (
-        <div className="card grid gap-3">
-          <b>إزاي الحجوزات تدخل؟</b>
-          <label className="opt-row"><input type="radio" name="accept" checked={!auto} onChange={async () => { if (await act('shop_set_auto_accept', { p_shop: shop.id, p_on: false }, 'كل حجز هيستنى تأكيدك.')) setAuto(false); }} disabled={!shop.owner} />
-            <span><b>أأكد الأول</b><span className="muted small">كل طلب بيرن عندك وإنت تقبل أو ترفض.</span></span></label>
-          <label className="opt-row"><input type="radio" name="accept" checked={auto} onChange={async () => { if (await act('shop_set_auto_accept', { p_shop: shop.id, p_on: true }, 'القبول التلقائي اشتغل.')) setAuto(true); }} disabled={!shop.owner} />
-            <span><b>اقبل تلقائي</b><span className="muted small">الحجز يدخل الدور على طول ويوصلك إشعار. لو الباقة اتملت بيستنى تأكيدك.</span></span></label>
-          {!shop.owner && <span className="muted small">صاحب المحل بس اللي يغيّر الإعدادات.</span>}
-          <b>حلاقة في البيت</b>
+      {tab === 'home' && (
+        <>
+          <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
           <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
-          {shop.state === 'trial' && shop.owner && <TierChange shop={shop} reload={reload} />}
+          <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />
+        </>
+      )}
+
+      {tab === 'queue' && st && <QueueTab st={st} act={act} />}
+
+      {tab === 'receipt' && <ReceiptDesk shopId={shop.id} info={info} prefill={prefill} onSaved={() => setPrefill(null)} />}
+
+      {tab === 'report' && <ShopReport shopId={shop.id} />}
+
+      {tab === 'shop' && (
+        <div className="grid gap-3">
+          {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+          {!simple && (
+            <section className="card grid gap-2">
+              <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
+              <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
+            </section>
+          )}
+          <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
+          {shop.state === 'trial' && shop.owner && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
+          {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}
+          <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}
-      <Link href="/" className="muted small underline">الصفحة الرئيسية</Link>
+      <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} />
+    </div>
+  );
+}
+
+function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: () => void }) {
+  const [auto, setAuto] = useState(shop.auto_accept);
+  const pick = async (on: boolean) => {
+    if (await act('shop_set_auto_accept', { p_shop: shop.id, p_on: on }, on ? 'القبول التلقائي اشتغل.' : 'كل حجز هيستنى تأكيدك.')) { setAuto(on); reload(); }
+  };
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="check" size={22} />إزاي الحجوزات تدخل؟</h2>
+      <label className="opt-row"><input type="radio" name="accept" checked={!auto} onChange={() => pick(false)} disabled={!shop.owner} />
+        <span><b>أأكد الأول</b><span className="muted small">كل طلب بيرن عندك وإنت تقبل أو ترفض.</span></span></label>
+      <label className="opt-row"><input type="radio" name="accept" checked={auto} onChange={() => pick(true)} disabled={!shop.owner} />
+        <span><b>اقبل تلقائي</b><span className="muted small">الحجز يدخل الدور على طول ويوصلك إشعار. لو الباقة اتملت بيستنى تأكيدك.</span></span></label>
+      {!shop.owner && <span className="muted small">صاحب المحل بس اللي يغيّر الإعدادات.</span>}
+    </section>
+  );
+}
+
+function QueueTab({ st, act }: { st: State; act: Act }) {
+  return (
+    <>
+      <h2 className="desk-h"><Icon name="chair" size={22} />الكراسي</h2>
+      <div className="bchairs">
+        {st.chairs.map((c) => (
+          <div key={c.id} className={`bchair ${c.status}`}>
+            <div className="row"><Icon name="chair" size={22} /><b className="flex-1">{c.barber}</b>
+              <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
+                {c.status === 'busy' ? 'بيحلق' : c.status === 'free' ? 'فاضي' : c.status === 'waiting' ? 'مستني زبون' : 'استراحة'}</span></div>
+            <div className="bc-actions">
+              {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />خلص</button>}
+              {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />ابدأ اللي عليه الدور</button>}
+              {c.status === 'waiting' && <>
+                <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>وصل، ابدأ</button>
+                <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>مجاش</button>
+              </>}
+              {(c.status === 'free' || c.status === 'off') && <button className="btn sm ghost" onClick={() => act('shop_toggle_break', { p_chair: c.id })}>{c.status === 'off' ? 'رجع للشغل' : 'استراحة'}</button>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <h2 className="desk-h"><Icon name="users" size={22} />الدور ({st.queue.length.toLocaleString('ar-EG')})</h2>
+      {st.queue.length ? st.queue.map((q) => (
+        <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
+          <div className="qmain"><b>{q.name}</b>{q.services ? svcName(q.services) : ''} · يبدأ بعد حوالي {Math.ceil(q.start_min)} دقيقة</div>
+          {q.checked_in === false && <span className="pill warn">لسه موصلش</span>}
+        </div>
+      )) : <div className="empty-ico"><Icon name="users" size={40} /><span>الدور فاضي.</span></div>}
     </>
   );
 }

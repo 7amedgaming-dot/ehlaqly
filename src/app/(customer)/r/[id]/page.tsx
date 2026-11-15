@@ -1,10 +1,21 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
 import Icon from '@/components/Icon';
+import NotifyPrompt from '@/components/NotifyPrompt';
+import { RateForm } from '@/components/RateVisit';
+
+/** A calendar file for the appointment (opens in the phone calendar). */
+function icsLink(at: string, shop: string) {
+  const d = new Date(at); const e = new Date(d.getTime() + 30 * 60000);
+  const f = (x: Date) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ehlaqly//ar', 'BEGIN:VEVENT', `UID:${f(d)}@ehlaqly.app`, `DTSTAMP:${f(new Date())}`,
+    `DTSTART:${f(d)}`, `DTEND:${f(e)}`, `SUMMARY:حلاقة في ${shop}`, 'BEGIN:VALARM', 'TRIGGER:-PT60M', 'ACTION:DISPLAY', 'DESCRIPTION:ميعاد الحلاقة', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
+}
 
 type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null };
 type QueueRow = { id: string; no: number; start_min: number; mine: boolean };
@@ -24,6 +35,8 @@ export default function RequestPage() {
   const [askCancel, setAskCancel] = useState(false);
   const [simple, setSimple] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [rated, setRated] = useState<boolean | null>(null);
+  const alerted = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -56,6 +69,22 @@ export default function RequestPage() {
     return () => clearInterval(t);
   }, [load]);
 
+  // «دورك قرّب»: ring once when the turn is close (called, or about 10 minutes left).
+  const near = !!tickets?.some((t) => t.status === 'called' || (t.status === 'queued' && starts[t.id] != null && starts[t.id] <= 10));
+  useEffect(() => {
+    if (!near || alerted.current) return;
+    alerted.current = true;
+    navigator.vibrate?.([300, 120, 300]);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('دورك قرّب', { body: 'اتحرك على المحل دلوقتي.', icon: '/icons/icon-192.png', tag: 'ehlaqly-turn' }); } catch { /* ignore */ }
+    }
+  }, [near]);
+  const doneId = tickets?.find((t) => t.status === 'done' || t.status === 'paid')?.id;
+  useEffect(() => {
+    if (!doneId) return;
+    void sb().from('reviews').select('ticket_id').eq('ticket_id', doneId).maybeSingle().then(({ data }) => setRated(!!data));
+  }, [doneId]);
+
   const cancel = async () => {
     try { await call('cancel', { p_ticket: tickets![0].id }); setAskCancel(false); await load(); }
     catch (e) { setErr((e as Error).message); }
@@ -74,6 +103,8 @@ export default function RequestPage() {
     <div className="c-pad">
       <h1 className="title">طلب الحجز</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
+      {near && <div className="turn-alert" role="alert"><Icon name="bell" size={26} />دورك قرّب! اتحرك على المحل دلوقتي.</div>}
+      {['requested', 'booked', 'queued'].includes(tickets[0].status) && <NotifyPrompt text="شغّل الإشعارات عشان نبلغك لما المحل يرد ولما دورك يقرّب." />}
       <div className="tk">
         <div><span className="eyebrow">في</span><b style={{ fontSize: 17 }}>{shop?.name ?? '...'}</b></div>
 
@@ -84,7 +115,8 @@ export default function RequestPage() {
         {status === 'booked' && (
           <>
             <div className="big-ok"><Icon name="check" size={26} />المحل أكد ميعادك</div>
-            <p className="muted">رقم دورك بيظهر هنا قبل ميعادك بربع ساعة، وهنبلغك تتحرك.</p>
+            <p className="muted">رقم دورك بيظهر هنا قبل ميعادك بربع ساعة، وهنفكرك قبل الميعاد بساعة.</p>
+            {tickets[0].scheduled_at && <a className="btn ghost" href={icsLink(tickets[0].scheduled_at, shop?.name ?? 'المحل')} download="ehlaqly.ics"><Icon name="clock" size={18} />ضيفه لتقويم الموبايل</a>}
           </>
         )}
 
@@ -136,6 +168,7 @@ export default function RequestPage() {
           </div>
         </div>
       ) : <button className="btn ghost" onClick={() => setAskCancel(true)}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}</button>)}
+      {doneId && rated === false && <RateForm ticketId={doneId} shop={shop?.name} onDone={() => setRated(true)} />}
       {['rejected', 'expired', 'cancelled', 'paid'].includes(status) && (
         <div className="actions">
           <Link className="btn" href="/explore">شوف حلاقين تانيين قريبين</Link>

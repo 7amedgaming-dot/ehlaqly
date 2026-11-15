@@ -38,6 +38,9 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - Plans: start $10/500 (tier 3, simple), pro $20/2000 (tier 2), chain $100/unlimited (tier 1). Yearly = 10 months. 7-day trial starts at admin activation.
 - Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app`.
 - Home visits: address and phone are shared only with the chosen barber; chat only after choosing.
+- Receipts (فواتير): the barber logs any customer (name/phone optional, source street/regular/app/phone/home). Shop book-keeping only, never counted on the plan. Report = receipts + finished bookings without a receipt.
+- Push: `notify_user` writes `notifications`; `/api/push/flush` sends them to `push_subs` (pg_cron + pg_net call it every minute). Env: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- Shop photos: bucket `shop-photos`, uploaded only through `/api/shop-photo` (owner check on the server).
 
 ## Testing changes
 - Add DB tests to `src/lib/db.billing.test.ts` (it loads all migrations except cron_and_lock). Run all tests + type-check + build before saying done.

@@ -36,10 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ChunkReload />
         <PwaSetup />
-        <StoreProvider>
-          {children}
-          <Intro />
-        </StoreProvider>
+        <StoreProvider extra={<Intro />}>{children}</StoreProvider>
       </body>
     </html>
   );

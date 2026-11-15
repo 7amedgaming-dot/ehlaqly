@@ -6,6 +6,7 @@
  * Next step: replace this with Supabase (Postgres + Realtime) — see supabase/schema.sql.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import type { State } from './types';
 import { advance, simNow } from './queue';
 import { DEF_IDS, SCHEMA, SHOW_DEMO_SHOPS, createInitialState, demoShopExtras, stripDemoShops } from './seed';
@@ -50,7 +51,8 @@ interface Ctx {
 }
 const StoreCtx = createContext<Ctx | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
+  const pathname = usePathname();
   const [state, setState] = useState<State | null>(null);
   const [real, setReal] = useState(0);
   const ref = useRef<State | null>(null);
@@ -146,6 +148,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     commit(next);
   }, [commit]);
 
+  // Public pages for Google (area pages) render on the server without the app state.
+  if (!state && pathname?.startsWith('/area/')) return <>{children}</>;
   if (!state) {
     return (
       <div className="boot" aria-busy="true">
@@ -157,6 +161,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return (
     <StoreCtx.Provider value={{ s: state, now: simNow(state, real || Date.now()), dispatch, reset }}>
       {children}
+      {extra}
     </StoreCtx.Provider>
   );
 }

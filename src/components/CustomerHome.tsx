@@ -9,6 +9,8 @@ import ActiveBanner from '@/components/ActiveBanner';
 import Icon from '@/components/Icon';
 import InstallApp from '@/components/InstallApp';
 import NearbyBarbers from '@/components/NearbyBarbers';
+import NotifyPrompt from '@/components/NotifyPrompt';
+import RateLastVisit from '@/components/RateVisit';
 
 /**
  * Customer home: the customer's own booking first, then the real barbers near them
@@ -41,6 +43,8 @@ export default function CustomerHome() {
 
       <ActiveBanner />
       <InstallApp compact />
+      <NotifyPrompt />
+      <RateLastVisit />
 
       {showAgain && (
         <section className={`again${due ? ' due' : ''}`} aria-label="احجز زي آخر مرة">

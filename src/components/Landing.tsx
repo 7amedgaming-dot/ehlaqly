@@ -7,6 +7,7 @@ import { shopStatus } from '@/lib/format';
 import Icon from '@/components/Icon';
 import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
+import { AREA_PAGES } from '@/lib/area-pages';
 
 const STEPS = [
   { t: 'شوف مين فاضي', d: 'الحلاقين اللي جنبك، وكل محل فيه كام كرسي فاضي، وهتستنى قد إيه.' },
@@ -129,6 +130,13 @@ export default function Landing() {
               <p>{x.a}</p>
             </details>
           ))}
+        </div>
+      </section>
+
+      <section className="lp-sec">
+        <div className="lp-wrap grid gap-3">
+          <h2 className="lp-h2">حلاقين حسب المنطقة</h2>
+          <div className="area-links">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">حلاق في {a.name}</Link>)}</div>
         </div>
       </section>
 

@@ -6,6 +6,8 @@ import { call, hasSession, myProfile } from '@/lib/sb';
 import { MAX_PEOPLE, SERVICE_ICON } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
 import Icon from '@/components/Icon';
+import LiveReviews from '@/components/LiveReviews';
+import { flushPush } from '@/lib/push';
 
 type Svc = { key: string; name: string; duration_min: number; price: number };
 type PublicShop = {
@@ -122,6 +124,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         p_at: when === 'later' ? at : null,
       });
       try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
+      flushPush();
       router.push(`/r/${r.request_id}`);
     } catch (e) {
       const msg = (e as Error).message;
@@ -212,6 +215,8 @@ export default function LiveShop({ slug }: { slug: string }) {
           </div>
         ))}
       </section>
+
+      <LiveReviews shopId={shop.id} avg={Number(shop.rating_avg)} count={shop.rating_count} />
 
       <section className="shop-map">
         <iframe title={`مكان ${shop.name} على الخريطة`} src={osm} loading="lazy" />

@@ -19,6 +19,19 @@ type NearbyShop = {
 type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shops: NearbyShop[] };
 
 const RADII = [5, 15, 30];
+type Filter = 'all' | 'open' | 'free' | 'top' | 'cheap';
+const FILTERS: { k: Filter; label: string; icon: string }[] = [
+  { k: 'all', label: 'الأقرب', icon: 'pin' }, { k: 'open', label: 'مفتوح دلوقتي', icon: 'clock' },
+  { k: 'free', label: 'فيه كرسي فاضي', icon: 'chair' }, { k: 'top', label: 'الأعلى تقييم', icon: 'star' }, { k: 'cheap', label: 'الأرخص', icon: 'cash' },
+];
+function applyFilter(list: NearbyShop[], f: Filter) {
+  const rate = (x: NearbyShop) => x.google?.rating ?? x.rating ?? 0;
+  if (f === 'open') return list.filter((x) => x.google?.openNow ?? x.isOpen);
+  if (f === 'free') return list.filter((x) => x.isOpen && x.freeChairs > 0);
+  if (f === 'top') return [...list].sort((a, b) => Number(!!b.everywhere) - Number(!!a.everywhere) || rate(b) - rate(a));
+  if (f === 'cheap') return [...list].sort((a, b) => Number(!!b.everywhere) - Number(!!a.everywhere) || (a.minPrice ?? 1e9) - (b.minPrice ?? 1e9));
+  return list;
+}
 const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
 
 /**
@@ -36,6 +49,7 @@ export default function NearbyBarbers() {
   const [data, setData] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
+  const [filter, setFilter] = useState<Filter>('all');
 
   useEffect(() => {
     if (!located) return;
@@ -80,7 +94,8 @@ export default function NearbyBarbers() {
     );
   }
 
-  const shops = data?.shops ?? [];
+  const all = data?.shops ?? [];
+  const shops = applyFilter(all, filter);
   const nextRadius = RADII.find((r) => r > radius);
 
   return (
@@ -99,6 +114,12 @@ export default function NearbyBarbers() {
         </div>
       )}
       {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
+      {all.length > 1 && (
+        <div className="filter-bar" role="group" aria-label="رتّب وفلتر">
+          {FILTERS.map((f) => <button key={f.k} className={`chip${filter === f.k ? ' on' : ''}`} aria-pressed={filter === f.k} onClick={() => setFilter(f.k)}><Icon name={f.icon} size={16} />{f.label}</button>)}
+        </div>
+      )}
+      {data && all.length > 0 && !shops.length && <div className="empty">مفيش محلات بالفلتر ده دلوقتي.<button className="btn sm ghost" onClick={() => setFilter('all')}>وريني الكل</button></div>}
 
       {!data && !failed && <div className="empty" aria-live="polite">بندوّر على الحلاقين القريبين منك...</div>}
 
@@ -117,7 +138,7 @@ export default function NearbyBarbers() {
         <p className="note" role="status"><span>صور وتقييمات Google مش متاحة دلوقتي. بيانات احلقلي والحجز شغالين عادي.</span></p>
       )}
 
-      {data && !shops.length && (
+      {data && !all.length && (
         <div className="empty">
           <b>مفيش حلاقين على احلقلي في المسافة دي لسه.</b>
           {nextRadius

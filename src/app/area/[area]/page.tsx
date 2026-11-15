@@ -1,0 +1,80 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { createClient } from '@supabase/supabase-js';
+import { AREA_PAGES, SITE, areaBySlug } from '@/lib/area-pages';
+import Icon from '@/components/Icon';
+
+/**
+ * «حلاق في <المنطقة>»: a page per area so people find احلقلي on Google.
+ * Lists real احلقلي shops near the area (no Google data stored, no test shops), rebuilt every 10 minutes.
+ */
+export const revalidate = 600;
+export const dynamicParams = false;
+export function generateStaticParams() { return AREA_PAGES.map((a) => ({ area: a.slug })); }
+
+type Shop = { id: string; slug: string; name: string; area: string; distance_km: number; rating_avg: number; rating_count: number;
+  is_open: boolean; photo: string | null; min_price: number | null; hours: string; everywhere: boolean };
+
+async function shopsNear(lat: number, lng: number): Promise<Shop[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return [];
+  try {
+    const { data } = await createClient(url, key, { auth: { persistSession: false } }).rpc('nearby_shops', { p_lat: lat, p_lng: lng, p_radius_km: 6 });
+    return ((data ?? []) as Shop[]).filter((s) => !s.everywhere).slice(0, 30);
+  } catch { return []; }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ area: string }> }): Promise<Metadata> {
+  const a = areaBySlug((await params).area);
+  if (!a) return {};
+  const title = `حلاق في ${a.name} · احجز دورك أونلاين | احلقلي`;
+  const description = `أقرب حلاقين في ${a.name}: الأسعار والمواعيد والتقييمات، واحجز دورك أو ميعاد من غير ما تستنى. كمان حلاق يجيلك البيت.`;
+  return { title, description, alternates: { canonical: `${SITE}/area/${a.slug}` }, openGraph: { title, description, url: `${SITE}/area/${a.slug}`, locale: 'ar_EG', type: 'website' } };
+}
+
+export default async function AreaPage({ params }: { params: Promise<{ area: string }> }) {
+  const a = areaBySlug((await params).area);
+  if (!a) notFound();
+  const shops = await shopsNear(a.lat, a.lng);
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'ItemList', name: `حلاقين في ${a.name}`,
+    itemListElement: shops.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/s/${s.slug}`, name: s.name })),
+  };
+  return (
+    <main className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <nav className="between"><Link href="/" className="logo" style={{ color: 'var(--accent)' }}>احلقلي</Link><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>
+      <header className="area-hero">
+        <h1 className="title big">حلاق في {a.name}</h1>
+        <p className="muted">احجز دورك عند أقرب حلاق في {a.name} من غير ما تستنى في المحل. شوف الأسعار والمواعيد والتقييمات، واحجز دلوقتي أو اختار ميعاد. ولو مش فاضي تنزل، اطلب حلاق يجيلك البيت.</p>
+      </header>
+      {shops.length ? (
+        <section className="area-list" aria-label={`حلاقين في ${a.name}`}>
+          {shops.map((s) => (
+            <Link key={s.id} href={`/s/${s.slug}`} className="area-shop">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {s.photo ? <img src={s.photo} alt={s.name} loading="lazy" /> : <span className="ph"><Icon name="scissors" size={26} /></span>}
+              <span className="grid">
+                <b>{s.name}</b>
+                <span className="small muted">{s.area} · {s.distance_km.toLocaleString('ar-EG', { maximumFractionDigits: 1 })} كم</span>
+                <span className="small">{s.rating_count ? <>★ {Number(s.rating_avg).toFixed(1)} ({s.rating_count})</> : 'جديد على احلقلي'}{s.min_price != null ? ` · من ${s.min_price} جنيه` : ''}</span>
+              </span>
+              <span className={`pill ${s.is_open ? 'ok' : 'off'}`}>{s.is_open ? 'مفتوح' : 'مقفول'}</span>
+            </Link>
+          ))}
+        </section>
+      ) : (
+        <div className="empty-ico"><Icon name="store" size={40} /><span>احلقلي لسه بيبدأ في {a.name}. عندك محل هنا؟ سجّله ببلاش أول أسبوع.</span><Link className="btn sm" href="/barbers">سجّل محلك</Link></div>
+      )}
+      <section className="grid gap-2" style={{ marginTop: 24 }}>
+        <h2 className="h3">مناطق تانية</h2>
+        <div className="area-links">{AREA_PAGES.filter((x) => x.slug !== a.slug).map((x) => <Link key={x.slug} href={`/area/${x.slug}`} className="chip">حلاق في {x.name}</Link>)}</div>
+      </section>
+      <section className="card grid gap-2" style={{ marginTop: 24 }}>
+        <h2 className="h3">إزاي احلقلي بيشتغل؟</h2>
+        <p className="small" style={{ margin: 0 }}>1. اختار الحلاق الأقرب ليك وشوف أسعاره وصوره. 2. احجز دلوقتي أو اختار يوم وساعة. 3. المحل يأكد، وإحنا نبلغك لما دورك يقرّب.</p>
+      </section>
+    </main>
+  );
+}

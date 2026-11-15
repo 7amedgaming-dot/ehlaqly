@@ -1,0 +1,36 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { admin } from '@/lib/server/otp';
+
+/**
+ * The shop owner uploads a photo of the shop (already shrunk on the phone to a JPEG).
+ * The server checks the person signed in owns the shop, then stores it in the public «shop-photos»
+ * bucket and returns its link. The service key never leaves the server.
+ */
+export const dynamic = 'force-dynamic';
+const MAX = 2 * 1024 * 1024;
+
+export async function POST(req: Request) {
+  const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!token || !url || !anon) return NextResponse.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
+  const user = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(token);
+  const uid = user.data.user?.id;
+  if (!uid) return NextResponse.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
+
+  const form = await req.formData().catch(() => null);
+  const shop = String(form?.get('shop') ?? '');
+  const file = form?.get('file');
+  if (!/^[0-9a-f-]{36}$/.test(shop) || !(file instanceof Blob)) return NextResponse.json({ error: 'الصورة مش مظبوطة.' }, { status: 400 });
+  if (file.size > MAX) return NextResponse.json({ error: 'الصورة كبيرة أوي.' }, { status: 413 });
+  if (!['image/jpeg', 'image/webp', 'image/png'].includes(file.type)) return NextResponse.json({ error: 'ارفع صورة JPG أو PNG.' }, { status: 415 });
+
+  const db = admin();
+  const { data: s } = await db.from('shops').select('id, owner_id').eq('id', shop).maybeSingle();
+  if (!s || s.owner_id !== uid) return NextResponse.json({ error: 'صاحب المحل بس اللي يرفع صور.' }, { status: 403 });
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${shop}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
+  const up = await db.storage.from('shop-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
+  if (up.error) return NextResponse.json({ error: 'مقدرناش نرفع الصورة. جرّب تاني.' }, { status: 500 });
+  return NextResponse.json({ url: db.storage.from('shop-photos').getPublicUrl(path).data.publicUrl });
+}
