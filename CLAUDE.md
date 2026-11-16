@@ -50,6 +50,7 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Vercel).
 
 ## Security (hard rules)
+- Browser roles read only granted columns of `shops` (not `invite_code`), `chairs` (not `profile_id`, `commission_pct`) and `reviews` (not `customer_id`). A new column on these tables is invisible to the browser until a migration grants it. Never `select *` on them from the client.
 - Secrets live only in `.env.local` (git-ignored) and Vercel env. Never print, log, commit or send keys, tokens, DB URLs or passwords.
 - Never put the service role key or `GOOGLE_MAPS_API_KEY` / `WHATSAPP_*` in client code or `NEXT_PUBLIC_*`.
 - Don't enter the owner's passwords, payment details or ID documents anywhere; don't accept terms or add billing without asking.

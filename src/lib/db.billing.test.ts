@@ -636,3 +636,24 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect((await one<{ plan: string }>(`select plan from subscriptions where shop_id = $1`, [shop]))!.plan).toBe('chain');
   });
 });
+
+describe('security: staff invite codes stay private', () => {
+  it('codes are 10 strong characters and only the owner can read them', async () => {
+    const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [shop]))!.c;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    await as(OWNER);
+    expect((await one<{ c: string }>(`select shop_invite_code($1) as c`, [shop]))!.c).toBe(code);
+    await as(C1);
+    expect(await fails(`select shop_invite_code($1)`, [shop])).toMatch(/صاحب المحل/);
+    expect(await fails(`select join_as_worker('حد', '01077777777', 'ABC123')`)).toMatch(/الكود/);
+  });
+
+  it('a new shop gets its own strong code', async () => {
+    await as(C3);
+    const id = (await one<{ id: string }>(
+      `select register_owner('مينا', '01033333333', 'صالون مينا', 'شبرا', 30.09, 31.24, '', array['مينا'], '{"hair":70}'::jsonb) as id`))!.id;
+    const codes = (await db.query<{ c: string }>(`select invite_code as c from shops where id in ($1, $2)`, [id, shop])).rows.map((r) => r.c);
+    expect(codes[0]).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    expect(codes[0]).not.toBe(codes[1]);
+  });
+});
