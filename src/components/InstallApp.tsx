@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import { sb, sbAvailable } from '@/lib/sb';
+import { enablePush, savePushDevice } from '@/lib/push';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: InstallEvent | null = null;
@@ -16,7 +18,24 @@ export function PwaSetup() {
     const onInstalled = () => { deferred = null; listeners.forEach((l) => l()); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
-    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
+
+    // Inside the installed app (Android APK / home-screen app): ask for notifications on the first tap, once.
+    // Android shows its own «Allow notifications?» question. The device is saved for the account after sign-in.
+    const inApp = isStandalone() || document.referrer.startsWith('android-app://') || location.search.includes('source=app');
+    let askOnce: (() => void) | null = null;
+    try {
+      if (inApp && 'Notification' in window && Notification.permission === 'default' && localStorage.getItem('ehlaqly:app-asked') !== '1') {
+        askOnce = () => { try { localStorage.setItem('ehlaqly:app-asked', '1'); } catch { /* ignore */ } void enablePush(); };
+        window.addEventListener('pointerup', askOnce, { once: true });
+      }
+    } catch { /* storage blocked */ }
+    const sub = sbAvailable ? sb().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') void savePushDevice(); }) : null;
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled);
+      if (askOnce) window.removeEventListener('pointerup', askOnce);
+      sub?.data.subscription.unsubscribe();
+    };
   }, []);
   return null;
 }
