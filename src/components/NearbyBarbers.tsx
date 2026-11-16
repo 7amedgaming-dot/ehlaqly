@@ -6,6 +6,7 @@ import { setMyArea, setMyLocation } from '@/lib/actions';
 import { CAIRO_AREAS } from '@/lib/areas';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
+import ListingsSection from '@/components/ListingsSection';
 
 type GoogleInfo = {
   address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
@@ -196,6 +197,8 @@ export default function NearbyBarbers() {
         );
       })}
       {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>وريني حلاقين أبعد (لحد {nextRadius} كيلو)</button>}
+      {/* Real barbers from the open map who aren't on احلقلي yet: shown with booking closed (call / map / claim). */}
+      {data && <ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />}
     </section>
   );
 }
