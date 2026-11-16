@@ -6,6 +6,7 @@ import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
 import Icon from '@/components/Icon';
 import NotifyPrompt from '@/components/NotifyPrompt';
+import { usePoll } from '@/lib/poll';
 import { RateForm } from '@/components/RateVisit';
 
 /** A calendar file for the appointment (opens in the phone calendar). */
@@ -63,11 +64,7 @@ export default function RequestPage() {
     }
   }, [id, shop, simple]);
 
-  useEffect(() => {
-    void load();
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
-  }, [load]);
+  usePoll(load, 5000);
 
   // «دورك قرّب»: ring once when the turn is close (called, or about 10 minutes left).
   const near = !!tickets?.some((t) => t.status === 'called' || (t.status === 'queued' && starts[t.id] != null && starts[t.id] <= 10));

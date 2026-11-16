@@ -657,3 +657,13 @@ describe('security: staff invite codes stay private', () => {
     expect(codes[0]).not.toBe(codes[1]);
   });
 });
+
+describe('shared rate limits', () => {
+  it('allows up to the max per window, per key', async () => {
+    const take = async (k: string) => (await one<{ ok: boolean }>(`select rate_take($1, 60, 3) as ok`, [k]))!.ok;
+    expect([await take('t:a'), await take('t:a'), await take('t:a'), await take('t:a')]).toEqual([true, true, true, false]);
+    expect(await take('t:b')).toBe(true);
+    await db.query(`update rate_hits set at = now() - interval '2 minutes' where key = 't:a'`);
+    expect(await take('t:a')).toBe(true);
+  });
+});

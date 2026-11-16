@@ -6,6 +6,7 @@ import { CAIRO_AREAS } from '@/lib/areas';
 import { SERVICES, SERVICE_ICON, SERVICE_KEYS } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
 import Icon from '@/components/Icon';
+import { usePoll } from '@/lib/poll';
 import HomeChat from '@/components/HomeChat';
 
 type Offer = { id: string; shop: string; slug: string; price: number; note: string; status: string; rating_avg: number; rating_count: number; km: number; phone: string | null };
@@ -26,7 +27,7 @@ export default function VisitPage() {
     const yes = await hasSession(); setSigned(yes);
     if (yes) setReqs(await call<HomeReq[]>('home_my_requests').catch(() => []));
   }, []);
-  useEffect(() => { void load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
+  usePoll(load, 5000);
 
   const active = (reqs ?? []).filter((r) => r.status === 'open' || r.status === 'booked');
   const showForm = writing || (signed !== null && (!signed || (reqs !== null && !active.length)));

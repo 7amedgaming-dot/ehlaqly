@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { admin } from '@/lib/server/otp';
+import { admin, allow } from '@/lib/server/otp';
 
 /**
  * The shop owner uploads a photo of the shop (already shrunk on the phone to a JPEG).
@@ -17,6 +17,8 @@ export async function POST(req: Request) {
   const user = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(token);
   const uid = user.data.user?.id;
   if (!uid) return NextResponse.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
+
+  if (!(await allow('photo:' + uid, 3600, 40))) return NextResponse.json({ error: 'رفعت صور كتير. استنى شوية.' }, { status: 429 });
 
   const form = await req.formData().catch(() => null);
   const shop = String(form?.get('shop') ?? '');

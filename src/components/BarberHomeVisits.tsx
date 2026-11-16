@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '@/lib/sb';
 import { SERVICES } from '@/lib/catalog';
 import Icon from '@/components/Icon';
+import { usePoll } from '@/lib/poll';
 import HomeChat from '@/components/HomeChat';
 
 type HomeReq = {
@@ -42,7 +43,7 @@ export default function BarberHomeVisits({ shopId, enabled }: { shopId: string; 
     try { setList(await call<HomeReq[]>('home_shop_requests', { p_shop: shopId })); }
     catch (e) { setMsg((e as Error).message); }
   }, [shopId]);
-  useEffect(() => { if (!enabled) return; void load(); const t = setInterval(load, 6000); return () => clearInterval(t); }, [load, enabled]);
+  usePoll(load, 6000, enabled, 30000);
   useEffect(() => {
     const ids = list.filter((x) => x.status === 'open' && !x.my_offer).map((x) => x.id);
     const fresh = seen.current ? ids.filter((x) => !seen.current!.has(x)) : [];

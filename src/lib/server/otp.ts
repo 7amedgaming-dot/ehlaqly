@@ -109,3 +109,14 @@ export async function userIdForLogin(login: string): Promise<string | null> {
 export function clientIp(h: Headers) {
   return h.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
 }
+
+/**
+ * Shared rate limit (database, same for every server instance). true = allowed.
+ * If the database can't be reached the request is allowed, so a DB hiccup doesn't lock people out.
+ */
+export async function allow(key: string, windowSec: number, max: number): Promise<boolean> {
+  try {
+    const { data, error } = await admin().rpc('rate_take', { p_key: key, p_window_sec: windowSec, p_max: max });
+    return error ? true : data !== false;
+  } catch { return true; }
+}

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
-import { admin, checkCode, clientIp, otpOn } from '@/lib/server/otp';
+import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 
 /**
  * New account: name + phone (any country) + password, customer or barber.
@@ -8,20 +8,13 @@ import { admin, checkCode, clientIp, otpOn } from '@/lib/server/otp';
  * saved as verified. Until then the account is made without a code and the number stays unverified.
  * The server key never leaves the server; only the new user's own session is returned.
  */
-const hits = new Map<string, number[]>();
-function limited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3600_000);
-  recent.push(now); hits.set(ip, recent);
-  return recent.length > 8;
-}
 
 export async function POST(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !anon || !service) return Response.json({ error: 'إنشاء الحسابات مش متاح دلوقتي. جرّب بعد شوية.' }, { status: 503 });
-  if (limited(clientIp(req.headers))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
+  if (!(await allow('account:' + clientIp(req.headers), 3600, 8))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
 
   let body: { name?: string; phone?: string; password?: string; role?: string; code?: string };
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }

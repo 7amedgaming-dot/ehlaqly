@@ -5,6 +5,18 @@ const nextConfig: NextConfig = {
   // The Android app file downloads as an app (not as a zip or text) from /app.
   async headers() {
     return [{
+      // Browser security for every page: no framing by other sites, no MIME sniffing, a strict referrer,
+      // and only the device features the app uses (location for nearby barbers).
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+      ],
+    }, {
       source: '/ehlaqly.apk',
       headers: [
         { key: 'Content-Type', value: 'application/vnd.android.package-archive' },

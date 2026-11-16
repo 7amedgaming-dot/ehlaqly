@@ -189,18 +189,20 @@ export default function LoginPage() {
                   <button role="tab" aria-selected={mode === 'new'} className={`tab${mode === 'new' ? ' on' : ''}`} onClick={() => switchMode('new')}>حساب جديد</button>
                   <button role="tab" aria-selected={mode === 'have'} className={`tab${mode === 'have' ? ' on' : ''}`} onClick={() => switchMode('have')}>عندي حساب</button>
                 </nav>
-                <div className="grid gap-2">
-                  {SOCIAL.map((p) => {
-                    const on = social?.[p.key] ?? false;
-                    return (
-                      <button key={p.key} className={`btn ghost social ${p.key}`} disabled={!on} onClick={() => viaSocial(p.key)}>
-                        <span className="social-mark" aria-hidden="true">{p.label[0]}</span>
-                        {mode === 'new' ? 'سجّل' : 'ادخل'} بـ {p.label}{!on && social ? ' · قريبًا' : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="or-line"><span>أو برقم الموبايل</span></div>
+                {/* Only sign-in methods that are switched on in Supabase; none → the phone form alone. */}
+                {SOCIAL.some((p) => social?.[p.key]) && (
+                  <>
+                    <div className="grid gap-2">
+                      {SOCIAL.filter((p) => social?.[p.key]).map((p) => (
+                        <button key={p.key} className={`btn ghost social ${p.key}`} onClick={() => viaSocial(p.key)}>
+                          <span className="social-mark" aria-hidden="true">{p.label[0]}</span>
+                          {mode === 'new' ? 'سجّل' : 'ادخل'} بـ {p.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="or-line"><span>أو برقم الموبايل</span></div>
+                  </>
+                )}
               </>
             )}
 

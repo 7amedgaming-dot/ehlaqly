@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '@/lib/sb';
+import { usePoll } from '@/lib/poll';
 import Icon from '@/components/Icon';
 
 type Msg = { id: number; mine: boolean; body: string; at: string };
@@ -24,7 +25,7 @@ export default function HomeChat({ requestId, other }: { requestId: string; othe
       setErr(null);
     } catch (e) { setErr((e as Error).message); }
   }, [requestId]);
-  useEffect(() => { void load(); const t = setInterval(load, 3000); return () => clearInterval(t); }, [load]);
+  usePoll(load, 3000);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -13,6 +13,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import ReceiptDesk, { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopReport from '@/components/barber/ShopReport';
 import ShopEditor from '@/components/barber/ShopEditor';
+import { usePoll } from '@/lib/poll';
 import Subscribe from '@/components/barber/Subscribe';
 
 type MyShop = {
@@ -204,7 +205,7 @@ function useDesk(shop: MyShop, withState: boolean) {
       setReqs(r); setAccepted(a); setSt(s);
     } catch (e) { setMsg((e as Error).message); }
   }, [shop.id, withState]);
-  useEffect(() => { void load(); const t = setInterval(load, 4000); return () => clearInterval(t); }, [load]);
+  usePoll(load, 4000, true, 20000);
   useNewRequestAlert(reqs.map((r) => r.request_id));
   const act = async (fn: string, args: Record<string, unknown>, ok?: string) => {
     try {
