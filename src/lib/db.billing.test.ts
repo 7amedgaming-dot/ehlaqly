@@ -95,7 +95,7 @@ describe('database: subscription', () => {
     // the same request again returns the same invoice
     expect((await one<{ id: string }>(`select plan_checkout($1, 'pro', 'year', true, true, 'key-0000001') as id`, [shop]))!.id).toBe(inv);
     const i = await one<{ usd: number; egp: number; egp_per_usd: string; status: string }>(`select usd, egp, egp_per_usd, status from invoices where id = $1`, [inv]);
-    expect(i).toEqual({ usd: 200, egp: 10000, egp_per_usd: '50.00', status: 'pending' });   // yearly = 10 months
+    expect(i).toEqual({ usd: 100, egp: 5000, egp_per_usd: '50.00', status: 'pending' });   // yearly = 10 months, 50% launch discount
     expect(await one(`select plan from subscriptions where shop_id = $1`, [shop])).toEqual({ plan: 'pro' });  // unchanged until paid
     // nobody but the server can settle an invoice: the function is not callable by app users
     // (in PGlite every call runs as the owner role, so the revoke is checked by name only)
@@ -568,5 +568,71 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
     expect((await one<{ n: number }>(`select reminders_tick() as n`))!.n).toBe(0);
     expect((await one<{ t: string }>(`select title as t from notifications where user_id = $1 order by id desc limit 1`, [C1]))!.t).toBe('ميعادك قرّب');
     await db.query(`update tickets set status = 'cancelled' where no = 9003 and shop_id = $1`, [shop]);
+  });
+});
+
+
+describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the admin', () => {
+  it('quotes half price, yearly = 10 months, rounded up to 5 EGP', async () => {
+    await as(ADMIN);
+    await db.query(`select admin_set_fx(50.3)`);
+    const m = (await one<{ q: { usd: number; usd_full: number; discount_pct: number; egp: number; egp_full: number } }>(`select plan_quote('pro', 'month') as q`))!.q;
+    expect(m).toMatchObject({ usd: 10, usd_full: 20, discount_pct: 50 });
+    expect(m.egp).toBe(505);            // 10 × 50.3 = 503 → 505
+    const y = (await one<{ q: { usd: number; usd_full: number } }>(`select plan_quote('start', 'year') as q`))!.q;
+    expect(y).toMatchObject({ usd: 50, usd_full: 100 });
+    await as(null);
+    const list = (await one<{ p: { key: string }[] }>(`select plans_public() as p`))!.p;
+    expect(list.map((x) => x.key)).toEqual(['start', 'pro', 'chain']);
+  });
+
+  it('a method without payment numbers is refused; the admin sets them', async () => {
+    await as(OWNER);
+    expect(await fails(`select plan_order($1, 'pro', 'month', 'vodafone_cash')`, [shop])).toMatch(/مش متاحة/);
+    await as(C1);
+    expect(await fails(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_set_pay_targets('0101', null)`)).toMatch(/11 رقم/);
+    await db.query(`select admin_set_pay_targets('010 1234 5678', 'ehlaqly@instapay', 'https://ipn.eg/S/ehlaqly/instapay/abc', 'احلقلي')`);
+    await as(null);
+    expect((await one<{ t: { vodafone: string; instapay: string } }>(`select pay_targets() as t`))!.t).toMatchObject({ vodafone: '01012345678', instapay: 'ehlaqly@instapay' });
+  });
+
+  it('order → payment sent → admin confirms → plan active; only the owner orders', async () => {
+    await as(C1);
+    expect(await fails(`select plan_order($1, 'pro', 'month', 'instapay')`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    const o = (await one<{ o: { id: string; egp: number; provider: string; targets: { vodafone: string } } }>(`select plan_order($1, 'chain', 'month', 'vodafone_cash') as o`, [shop]))!.o;
+    expect(o.egp).toBe(2515);           // 50 × 50.3 = 2515
+    expect(o.targets.vodafone).toBe('01012345678');
+    expect(await fails(`select plan_payment_sent($1, '', '')`, [o.id])).toMatch(/الرقم أو الاسم/);
+    await db.query(`select plan_payment_sent($1, '01099998888', 'TX123')`, [o.id]);
+    expect(await fails(`select plan_order($1, 'pro', 'month', 'instapay')`, [shop])).toMatch(/بتتراجع/);
+    await as(OWNER);
+    expect(await fails(`select admin_pending_payments()`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_confirm_payment($1, true)`, [o.id])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const pend = (await one<{ p: { id: string; payer: string; ref: string }[] }>(`select admin_pending_payments() as p`))!.p;
+    expect(pend.find((x) => x.id === o.id)).toMatchObject({ payer: '01099998888', ref: 'TX123' });
+    expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title like 'دفعة اشتراك%'`, [ADMIN]))!.n).toBeGreaterThanOrEqual(1);
+    await db.query(`select admin_confirm_payment($1, true)`, [o.id]);
+    expect(await fails(`select admin_confirm_payment($1, true)`, [o.id])).toMatch(/قبل كده/);
+    const sub = (await one<{ plan: string; status: string }>(`select plan, status from subscriptions where shop_id = $1`, [shop]))!;
+    expect(sub).toEqual({ plan: 'chain', status: 'active' });
+    await as(OWNER);
+    const st = (await one<{ s: { state: string; pending: unknown; last: { status: string }[] } }>(`select plan_status($1) as s`, [shop]))!.s;
+    expect(st.state).toBe('active');
+    expect(st.pending).toBeNull();
+    expect(st.last[0].status).toBe('paid');
+  });
+
+  it('a rejected payment tells the owner and leaves the plan as it was', async () => {
+    await as(OWNER);
+    const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'year', 'instapay') as o`, [shop]))!.o;
+    await db.query(`select plan_payment_sent($1, 'Ahmed', '')`, [o.id]);
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, false, 'المبلغ ما وصلش')`, [o.id]);
+    expect((await one<{ status: string; reject_reason: string }>(`select status, reject_reason from invoices where id = $1`, [o.id]))!).toEqual({ status: 'failed', reject_reason: 'المبلغ ما وصلش' });
+    expect((await one<{ plan: string }>(`select plan from subscriptions where shop_id = $1`, [shop]))!.plan).toBe('chain');
   });
 });

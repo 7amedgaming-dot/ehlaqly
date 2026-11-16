@@ -78,6 +78,10 @@ export const PACKAGES: { key: string; name: string; icon: string; members: Servi
   { key: 'dad', name: 'أب وابنه', icon: 'users', members: [['both'], ['kids']] },
 ];
 
+/** Launch discount on every plan, in percent (same as plans.discount_pct in the database). */
+export const LAUNCH_DISCOUNT = 50;
+export const discounted = (usd: number) => Math.ceil((usd * (100 - LAUNCH_DISCOUNT)) / 100);
+
 /**
  * احلقلي subscriptions, paid by the barber shop. Customers always use the app for free.
  * Plans differ by how many tickets the shop gets in a month (app, QR and walk-in; one per person). Yearly = 10 months' price.

@@ -5,7 +5,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL } from '@/lib/catalog';
+import { LAUNCH_DISCOUNT, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, discounted } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -13,6 +13,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import ReceiptDesk, { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopReport from '@/components/barber/ShopReport';
 import ShopEditor from '@/components/barber/ShopEditor';
+import Subscribe from '@/components/barber/Subscribe';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -88,7 +89,7 @@ function TierPick({ value, onPick }: { value: PlanKey; onPick: (k: PlanKey) => v
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{p.usd}$ <span className="muted small">في الشهر</span></span>
+          <span className="tier-price num">{discounted(p.usd)}$ <s className="muted small">{p.usd}$</s> <span className="muted small">في الشهر · خصم {LAUNCH_DISCOUNT}%</span></span>
           <span className="small">{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</span>
           <span className="muted small">{p.blurb}</span>
         </button>
@@ -261,7 +262,7 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   );
 }
 
-function ShopHead({ shop, act }: { shop: MyShop; act: Act }) {
+function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () => void }) {
   const pct = shop.limit ? Math.min(100, Math.round((shop.used / shop.limit) * 100)) : 0;
   return (
     <div className="desk-head">
@@ -278,6 +279,7 @@ function ShopHead({ shop, act }: { shop: MyShop; act: Act }) {
       </div>
       {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات. تقدر تستخدم الفاتورة والتقرير من دلوقتي.</span>}
       {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />اشترك دلوقتي بخصم 50%</button>}
     </div>
   );
 }
@@ -328,7 +330,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
   return (
     <div className="desk">
-      <ShopHead shop={shop} act={act} />
+      <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />
       <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />
       {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
@@ -386,6 +388,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'shop' && (
         <div className="grid gap-3">
+          {shop.owner && <section id="plan" className="grid gap-3"><h2 className="desk-h"><Icon name="wallet" size={22} />الاشتراك</h2><Subscribe shopId={shop.id} onChange={reload} /></section>}
           {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
           {!simple && (
             <section className="card grid gap-2">

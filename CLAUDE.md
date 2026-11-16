@@ -35,7 +35,8 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 ## Domain rules (keep in sync between SQL and TS)
 - Booking = request until the barber accepts (or auto-accept on system tiers). Accepted → ticket numbers; counted on the plan at acceptance. Groups all-or-nothing.
 - Appointments: half-hour slots, capped by chair count; join the queue 15 min before.
-- Plans: start $10/500 (tier 3, simple), pro $20/2000 (tier 2), chain $100/unlimited (tier 1). Yearly = 10 months. 7-day trial starts at admin activation.
+- Plans: start $10/500 (tier 3, simple), pro $20/2000 (tier 2), chain $100/unlimited (tier 1). Yearly = 10 months. 7-day trial starts at admin activation. Launch discount 50% (`plans.discount_pct`, mirrored in `LAUNCH_DISCOUNT`).
+- Paying a plan: Vodafone Cash / InstaPay transfer to احلقلي numbers (`app_settings.pay_targets`, set in admin). Barber sends payer + reference (`plan_payment_sent`); admin confirms (`admin_confirm_payment` → `settle_invoice`). EGP = USD × admin rate (`fx_rates`), rounded up to 5.
 - Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app`.
 - Home visits: address and phone are shared only with the chosen barber; chat only after choosing.
 - Receipts (فواتير): the barber logs any customer (name/phone optional, source street/regular/app/phone/home). Shop book-keeping only, never counted on the plan. Report = receipts + finished bookings without a receipt.

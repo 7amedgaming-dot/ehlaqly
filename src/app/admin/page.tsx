@@ -7,6 +7,7 @@ import { adminSetFx, adminSetVerified, logout } from '@/lib/actions';
 import RoleGate from '@/components/RoleGate';
 import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
+import AdminPayments from '@/components/AdminPayments';
 import { sb, sbAvailable } from '@/lib/sb';
 import { isConfirmed, saleTotal } from '@/lib/catalog';
 import { fxOf } from '@/lib/billing';
@@ -50,6 +51,7 @@ function AdminPage() {
         </div>
       </header>
       <main className="dash-inner dash-body">
+        <AdminPayments />
         <AdminPendingShops />
         <AdminListings />
         <div className="card">
