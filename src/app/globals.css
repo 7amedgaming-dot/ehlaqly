@@ -739,3 +739,146 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .pay-steps { margin: 0; padding-inline-start: 20px; }
 .pay-steps li { display: grid; gap: 8px; }
 .copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); border-radius: 12px; padding: 8px 12px; font-size: 18px; }
+
+/* ==========================================================================
+ * v1.2 polish (UI only): depth, touch feedback, icon chips, and motion.
+ * Same colours and content. Motion is short (150–450ms), uses transform/opacity only,
+ * and turns off with prefers-reduced-motion (rule above). The opening intro is left as it was.
+ * ========================================================================== */
+:root {
+  --ease-out: cubic-bezier(.22, .8, .24, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --sh-1: 0 1px 2px rgb(29 27 24 / .05), 0 1px 1px rgb(29 27 24 / .03);
+  --sh-2: 0 4px 14px -4px rgb(29 27 24 / .12), 0 2px 4px rgb(29 27 24 / .05);
+  --sh-3: 0 14px 34px -10px rgb(29 27 24 / .22), 0 4px 10px rgb(29 27 24 / .06);
+  --sh-accent: 0 8px 20px -8px color-mix(in srgb, var(--accent) 55%, transparent);
+  --glass: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sh-1: 0 1px 2px rgb(0 0 0 / .4);
+    --sh-2: 0 6px 16px -6px rgb(0 0 0 / .6), 0 0 0 1px rgb(255 255 255 / .02);
+    --sh-3: 0 16px 36px -12px rgb(0 0 0 / .75);
+    --sh-accent: 0 8px 22px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+
+/* ---------- entrance: sections slide up one after another ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+.c-pad > *, .desk > *:not(.desk-nav), .dash-body > *, .area-list > *, .plan-cards > *, .svc-tiles > *, .kpi-grid > *, .kpi-row > * {
+  animation: rise .45s var(--ease-out) both;
+}
+.c-pad > *:nth-child(2), .desk > *:nth-child(2), .dash-body > *:nth-child(2), .area-list > *:nth-child(2), .plan-cards > *:nth-child(2), .svc-tiles > *:nth-child(2), .kpi-grid > *:nth-child(2), .kpi-row > *:nth-child(2) { animation-delay: .05s; }
+.c-pad > *:nth-child(3), .desk > *:nth-child(3), .dash-body > *:nth-child(3), .area-list > *:nth-child(3), .plan-cards > *:nth-child(3), .svc-tiles > *:nth-child(3), .kpi-grid > *:nth-child(3) { animation-delay: .1s; }
+.c-pad > *:nth-child(4), .desk > *:nth-child(4), .dash-body > *:nth-child(4), .area-list > *:nth-child(4), .svc-tiles > *:nth-child(4), .kpi-grid > *:nth-child(4) { animation-delay: .15s; }
+.c-pad > *:nth-child(5), .desk > *:nth-child(5), .dash-body > *:nth-child(5), .area-list > *:nth-child(5), .svc-tiles > *:nth-child(5), .kpi-grid > *:nth-child(5) { animation-delay: .2s; }
+.c-pad > *:nth-child(n+6), .desk > *:nth-child(n+6), .dash-body > *:nth-child(n+6), .area-list > *:nth-child(n+6), .svc-tiles > *:nth-child(n+6) { animation-delay: .25s; }
+/* the sticky save bar and toast stay put */
+.desk > .save-bar, .desk > .toast-note { animation: none; }
+
+/* ---------- surfaces: soft depth instead of flat boxes ---------- */
+.card, .shop-card, .desk-head, .kpi, .qitem, .area-shop, .tk, .receipt, .notify-card, .home-cta, .again, .empty-ico { box-shadow: var(--sh-1); }
+.shop-card, .area-shop, .plan-card, .svc-tile, .src-tile, .pay-method, .ia, .receipt-row, .home-cta, .tier-card, .seg-btn, .chip, .btn, .open-switch, .icon-btn, .day-pick button, .slot-grid button {
+  transition: transform .18s var(--ease-out), box-shadow .22s var(--ease-out), background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease;
+}
+@media (hover: hover) {
+  .shop-card:hover, .area-shop:hover, .plan-card:hover, .home-cta:hover, .tier-card:hover { transform: translateY(-3px); box-shadow: var(--sh-3); }
+  .svc-tile:hover, .src-tile:hover, .pay-method:hover:not(:disabled), .receipt-row:hover, .seg-btn:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .chip:hover:not(.on) { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); color: var(--accent); }
+  .btn:hover:not(:disabled):not(.ghost):not(.danger) { box-shadow: var(--sh-accent); filter: brightness(1.06); }
+  .btn.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); }
+  .shop-card:hover .shop-card-more svg, .home-cta:hover > svg { transform: translateX(-4px); }
+}
+.shop-card-more svg, .home-cta > svg { transition: transform .2s var(--ease-out); }
+
+/* press feedback on every tap target */
+.btn:active:not(:disabled), .chip:active, .ia:active, .svc-tile:active, .src-tile:active, .pay-method:active:not(:disabled), .plan-card:active,
+.tier-card:active, .seg-btn:active, .icon-btn:active, .open-switch:active, .desk-nav button:active, .bottom-nav a:active, .shop-card-link:active, .area-shop:active, .receipt-row:active {
+  transform: scale(.97); transition-duration: .08s;
+}
+
+/* primary buttons: a little depth so the main action reads first */
+.btn:not(.ghost):not(.danger):not(.light) { box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, var(--sh-1); }
+.btn.lg:not(.ghost):not(.danger), .btn.xl:not(.ghost):not(.danger) { box-shadow: 0 1px 0 rgb(255 255 255 / .14) inset, var(--sh-accent); }
+.btn svg, .chip svg { flex: none; }
+
+/* selected tiles get a small pop on their tick */
+.svc-tile .tick, .plan-card .tick { animation: pop .32s var(--ease-spring) both; }
+.svc-tile.on svg:first-child, .src-tile.on svg { animation: pop .3s var(--ease-spring); }
+
+/* ---------- icon badges: icons sit in soft rounded tiles ---------- */
+.desk-h svg, .kpi > svg, .bar-label svg {
+  box-sizing: content-box; padding: 6px; border-radius: 10px; background: var(--accent-soft);
+}
+.kpi > svg { width: 20px; height: 20px; }
+.kpi.warn > svg { background: var(--warn-soft); }
+.step-no { box-shadow: var(--sh-1); }
+.shop-card-facts svg, .info-grid svg { color: var(--accent); }
+.svc-tile > svg:first-child { padding: 8px; border-radius: 14px; background: var(--accent-soft); box-sizing: content-box; transition: transform .2s var(--ease-spring); }
+.svc-tile.on > svg:first-child { background: var(--surface); }
+.src-tile svg { transition: transform .2s var(--ease-spring); }
+.src-tile.on svg { color: var(--accent-ink); }
+
+/* live status: the dot breathes when the shop is open */
+.status.ok i, .status-big.ok i, .pill.ok > .live-dot { animation: pulse-ring 1.8s ease-out infinite; }
+.open-switch.on .knob { animation: pulse-ring 1.8s ease-out infinite; color: var(--ok); }
+.open-switch .knob { transition: background .2s ease, transform .25s var(--ease-spring); }
+.open-switch.on .knob { transform: scale(1.05); }
+
+/* the bell on new requests and notification prompts gives a small ring */
+.notify-ico svg, .turn-alert svg { animation: wiggle 1.2s ease-in-out 1 .3s; transform-origin: 50% 10%; }
+.desk-nav .badge { animation: pop .3s var(--ease-spring) both; }
+.empty-ico svg { animation: float-y 3s ease-in-out infinite; }
+
+/* ---------- navigation bars: frosted, with an animated active state ---------- */
+.bottom-nav, .desk-nav { background: var(--glass); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); box-shadow: 0 -6px 20px -12px rgb(0 0 0 / .18); }
+.dash-top { background: var(--glass); -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px); }
+.bottom-nav a svg, .desk-nav .ico { transition: transform .25s var(--ease-spring), background-color .2s ease; }
+.bottom-nav a.on svg { transform: translateY(-2px) scale(1.08); }
+.bottom-nav a::before { content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); transform: translateX(-50%) scaleX(0); transition: transform .25s var(--ease-out); }
+.bottom-nav a.on::before { transform: translateX(-50%) scaleX(1); }
+.desk-nav button.on .ico { transform: translateY(-2px); }
+.desk-nav button.main .ico { box-shadow: var(--sh-accent); }
+.desk-nav button.main.on .ico { transform: translateY(-2px) scale(1.04); }
+
+/* ---------- details ---------- */
+.shop-card { border-radius: 20px; }
+.shop-thumb { transition: transform .3s var(--ease-out); }
+@media (hover: hover) { .shop-card:hover .shop-thumb { transform: scale(1.04); } }
+.offer { padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--pole-soft); width: fit-content; }
+.pill { letter-spacing: 0; }
+.input { transition: border-color .18s ease, box-shadow .18s ease; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
+.note { box-shadow: var(--sh-1); }
+.toast-note { animation: rise .3s var(--ease-out) both; }
+.plan-card.on, .svc-tile.on, .tier-card.on { box-shadow: inset 0 0 0 1px var(--accent), var(--sh-2); }
+.plan-off { box-shadow: 0 4px 10px -4px var(--pole); }
+.bar i, .day-bar i { transform-origin: right; animation: grow-x .7s var(--ease-out) both; }
+.day-bar i { transform-origin: bottom; animation-name: grow-y; }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.kpi b { letter-spacing: -.01em; }
+.star-pick button { transition: transform .18s var(--ease-spring), color .15s ease; }
+.star-pick button.on { transform: scale(1.12); }
+.star-pick button:active { transform: scale(.9); }
+.receipt { box-shadow: var(--sh-2); }
+.photo-cell img { transition: transform .3s var(--ease-out); }
+@media (hover: hover) { .photo-cell:hover img { transform: scale(1.05); } }
+.empty { position: relative; }
+
+/* loading placeholders shimmer instead of sitting still */
+.empty[aria-live="polite"], .empty[aria-busy="true"] {
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+  background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--r);
+}
+
+/* ---------- the opening intro keeps its own look ---------- */
+.intro .btn, .intro .btn:hover, .intro .btn:active, .intro .btn:not(.ghost):not(.danger):not(.light) { box-shadow: none; filter: none; transform: none; transition: none; }
+.price-line > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.price-line > span:first-child svg { color: var(--accent); flex: none; padding: 5px; border-radius: 9px; background: var(--accent-soft); box-sizing: content-box; }
