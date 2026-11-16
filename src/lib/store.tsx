@@ -149,7 +149,7 @@ export function StoreProvider({ children, extra }: { children: ReactNode; extra?
   }, [commit]);
 
   // Public pages for Google (area pages) render on the server without the app state.
-  if (!state && pathname?.startsWith('/area/')) return <>{children}</>;
+  if (!state && (pathname?.startsWith('/area/') || pathname === '/app')) return <>{children}</>;
   if (!state) {
     return (
       <div className="boot" aria-busy="true">

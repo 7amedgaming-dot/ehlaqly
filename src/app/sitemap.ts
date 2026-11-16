@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE, changeFrequency: 'weekly', priority: 1 },
     { url: `${SITE}/explore`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE}/barbers`, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE}/app`, changeFrequency: 'monthly', priority: 0.7 },
     ...AREA_PAGES.map((a) => ({ url: `${SITE}/area/${a.slug}`, changeFrequency: 'daily' as const, priority: 0.7 })),
   ];
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
