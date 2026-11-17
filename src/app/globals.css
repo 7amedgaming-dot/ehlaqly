@@ -882,3 +882,24 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .intro .btn, .intro .btn:hover, .intro .btn:active, .intro .btn:not(.ghost):not(.danger):not(.light) { box-shadow: none; filter: none; transform: none; transition: none; }
 .price-line > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
 .price-line > span:first-child svg { color: var(--accent); flex: none; padding: 5px; border-radius: 9px; background: var(--accent-soft); box-sizing: content-box; }
+
+/* haircut style picker */
+.style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.style-chip { display: grid; gap: 1px; justify-items: center; text-align: center; padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); min-height: 58px; transition: transform .18s var(--ease-out), border-color .2s ease, background-color .2s ease; }
+.style-chip b { font-size: 14px; }
+.style-chip span { font-size: 11px; color: var(--muted); direction: ltr; }
+.style-chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: var(--sh-2); }
+.style-chip.on span { color: var(--accent-ink); opacity: .85; }
+.style-chip:active { transform: scale(.96); }
+.style-tag { color: var(--accent); }
+
+/* loyalty stamp card */
+.loyalty { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r); background: linear-gradient(135deg, var(--accent-soft), var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); box-shadow: var(--sh-1); }
+.loyalty.free { background: linear-gradient(135deg, var(--warn-soft), var(--surface)); border-color: var(--warn); }
+.loyalty b svg { color: var(--accent); }
+.stamps { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.stamp { aspect-ratio: 1; border-radius: 50%; border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); display: grid; place-items: center; color: var(--accent-ink); }
+.stamp.on { background: var(--accent); border-style: solid; border-color: var(--accent); animation: pop .3s var(--ease-spring) both; }
+.stamp.gift { border-color: var(--warn); color: var(--warn); }
+.loyalty.free .stamp.gift { background: var(--warn); color: #fff; border-style: solid; animation: pulse-ring 1.6s ease-out infinite; }
+.loyalty-link { color: inherit; text-decoration: none; display: block; }

@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, hasSession, myProfile } from '@/lib/sb';
-import { MAX_PEOPLE, SERVICE_ICON } from '@/lib/catalog';
+import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
 import Icon from '@/components/Icon';
 import LiveReviews from '@/components/LiveReviews';
+import { Stamps } from '@/components/LoyaltyCard';
 import { flushPush } from '@/lib/push';
 
 type Svc = { key: string; name: string; duration_min: number; price: number };
@@ -39,6 +40,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [photo, setPhoto] = useState(0);
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
+  const [looks, setLooks] = useState<{ style: string; note: string }[]>([{ style: '', note: '' }]);
+  const [loyalty, setLoyalty] = useState<{ stamps: number; free_next: boolean } | null>(null);
   const [active, setActive] = useState(0);
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [day, setDay] = useState(0);
@@ -56,6 +59,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   useEffect(() => {
     call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
       setShop(s);
+      if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s && !s.is_open) setWhen('later');
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));
@@ -96,6 +100,7 @@ export default function LiveShop({ slug }: { slug: string }) {
     const next = Math.max(1, Math.min(MAX_PEOPLE, n));
     setPeople(next);
     setMembers((cur) => Array.from({ length: next }, (_, i) => cur[i] ?? []));
+    setLooks((cur) => Array.from({ length: next }, (_, i) => cur[i] ?? { style: '', note: '' }));
     setActive((a) => Math.min(a, next - 1));
   };
   const toggle = (k: string) => setMembers((cur) => cur.map((m, i) => {
@@ -123,6 +128,8 @@ export default function LiveShop({ slug }: { slug: string }) {
         p_shop: shop.id, p_members: orders, p_pref_chair: null, p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
         p_at: when === 'later' ? at : null,
       });
+      const picked = looks.slice(0, people);
+      if (picked.some((l) => l.style || l.note.trim())) await call('set_request_style', { p_request: r.request_id, p_items: picked }).catch(() => {});
       try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
       flushPush();
       router.push(`/r/${r.request_id}`);
@@ -216,6 +223,8 @@ export default function LiveShop({ slug }: { slug: string }) {
         ))}
       </section>
 
+      {signedIn && loyalty && <Stamps stamps={loyalty.stamps} freeNext={loyalty.free_next} />}
+
       <LiveReviews shopId={shop.id} avg={Number(shop.rating_avg)} count={shop.rating_count} />
 
       <section className="shop-map">
@@ -290,6 +299,25 @@ export default function LiveShop({ slug }: { slug: string }) {
             })}
           </div>
 
+          {orders[active]?.some((k) => ['hair', 'both', 'kids', 'beard'].includes(k)) && (
+            <div className="card grid gap-2 style-pick">
+              <b className="row"><Icon name="scissors" size={18} />شكل القصة{people > 1 ? ` للفرد ${active + 1}` : ''} <span className="muted small">(اختياري)</span></b>
+              <div className="style-grid">
+                {STYLES.filter((st) => (st.beard ? orders[active].some((k) => k === 'beard' || k === 'both') : orders[active].some((k) => k !== 'beard'))).map((st) => {
+                  const on = looks[active]?.style === st.key;
+                  return (
+                    <button key={st.key} type="button" className={`style-chip${on ? ' on' : ''}`} aria-pressed={on}
+                      onClick={() => setLooks((cur) => cur.map((l, i) => (i === active ? { ...l, style: on ? '' : st.key } : l)))}>
+                      <b>{st.name}</b><span>{st.en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <input className="input" maxLength={200} placeholder="ملاحظة للحلاق (مثلاً: خفيف من فوق، سيب الطول)" value={looks[active]?.note ?? ''}
+                onChange={(e) => setLooks((cur) => cur.map((l, i) => (i === active ? { ...l, note: e.target.value } : l)))} />
+            </div>
+          )}
+
           <h2 className="step-title"><span className="step-no num">4</span>ابعت طلب الحجز</h2>
           <div className="summary">
             <div className="sum-row"><span>الميعاد</span><b>{when === 'now' ? 'دلوقتي · أول دور' : at ? `${dayName(days[day], day)} الساعة ${hm(at)}` : 'لسه ما اخترتش'}</b></div>
@@ -297,6 +325,7 @@ export default function LiveShop({ slug }: { slug: string }) {
               <div key={i} className="picked-line">
                 {people > 1 && <b>الفرد {i + 1}</b>}
                 {m.length ? m.map((k) => <span key={k}>{bySvc.get(k)?.name}</span>) : <span className="muted">لسه ما اخترتش</span>}
+                {looks[i]?.style && <span className="pill app">{styleName(looks[i].style)}</span>}
                 <b className="num">{totals[i].price} جنيه</b>
               </div>
             ))}

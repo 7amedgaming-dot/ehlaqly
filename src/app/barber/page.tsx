@@ -5,7 +5,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { LAUNCH_DISCOUNT, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, discounted } from '@/lib/catalog';
+import { LAUNCH_DISCOUNT, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, discounted, styleName } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -20,8 +20,8 @@ type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
 };
-type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number }[]; no_shows: number; visits: number };
-type Accepted = { id: string; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null };
+type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean };
+type Accepted = { id: string; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
@@ -233,7 +233,11 @@ function RequestCard({ r, act, big }: { r: Req; act: Act; big?: boolean }) {
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{r.name}{r.people > 1 ? ` · ${r.people} أفراد` : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} جنيه</span></div>
       <div className="row flex-wrap"><History r={r} />
         {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />جاي دلوقتي</span>}</div>
-      {r.members.map((m, i) => <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}</span>)}
+      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />الزيارة دي ببلاش (كارت الولاء)</span>}
+      {r.members.map((m, i) => (
+        <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}
+          {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{m.note}»</span>}</span>
+      ))}
       <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال {r.scheduled_at ? 'ساعة' : '10 دقايق'} بيتلغي</span>
       {rejecting ? (
         <div className="grid gap-2">
@@ -350,7 +354,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             <div key={a.id} className="card grid gap-2 acc-card">
               <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
               {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
-              <span className="small">{svcName(a.services)}</span>
+              <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{a.note}»</span>}</span>
+              {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />ببلاش: الزيارة العاشرة</span>}
               <div className="icon-actions">
                 <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>اتصل</span></a>
                 {a.status === 'booked' ? (
@@ -397,6 +402,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
             </section>
           )}
+          {shop.owner && <LoyaltySetting shopId={shop.id} />}
           <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
           {shop.state === 'trial' && shop.owner && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
           {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}
@@ -469,5 +475,25 @@ function TierChange({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {err && <p className="err">{err}</p>}
       {pick !== shop.plan && <button className="btn" onClick={() => call('shop_choose_tier', { p_shop: shop.id, p_plan: pick }).then(reload).catch((e) => setErr((e as Error).message))}>غيّر لـ {PLANS.find((p) => p.key === pick)?.name}</button>}
     </div>
+  );
+}
+
+/** Owner turns the loyalty card on/off: every 10th finished visit is free (the first service). */
+function LoyaltySetting({ shopId }: { shopId: string }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void sb().from('shops').select('loyalty10').eq('id', shopId).maybeSingle().then(({ data }) => setOn(!!data?.loyalty10)); }, [shopId]);
+  if (on === null) return null;
+  const flip = async () => {
+    setErr(null);
+    try { await call('shop_set_loyalty', { p_shop: shopId, p_on: !on }); setOn(!on); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <section className="card grid gap-2">
+      <h2 className="desk-h"><Icon name="gift" size={22} />كارت الولاء</h2>
+      <label className="opt-row"><input type="checkbox" checked={on} onChange={flip} />
+        <span><b>الحلاقة العاشرة ببلاش</b><span className="muted small">الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.</span></span></label>
+      {err && <p className="err">{err}</p>}
+    </section>
   );
 }

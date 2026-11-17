@@ -78,6 +78,23 @@ export const PACKAGES: { key: string; name: string; icon: string; members: Servi
   { key: 'dad', name: 'أب وابنه', icon: 'users', members: [['both'], ['kids']] },
 ];
 
+/** Haircut styles the customer can ask for when booking (key saved on the ticket, see tickets.style). */
+export const STYLES: { key: string; name: string; en: string; beard?: boolean }[] = [
+  { key: 'classic', name: 'تهذيب عادي', en: 'Classic trim' },
+  { key: 'fade', name: 'فيد', en: 'Fade' },
+  { key: 'low_fade', name: 'لو فيد', en: 'Low fade' },
+  { key: 'skin_fade', name: 'سكين فيد', en: 'Skin fade' },
+  { key: 'undercut', name: 'أندركت', en: 'Undercut' },
+  { key: 'pompadour', name: 'بومبادور', en: 'Pompadour' },
+  { key: 'crew', name: 'كرو كت', en: 'Crew cut' },
+  { key: 'buzz', name: 'زيرو / باز كت', en: 'Buzz cut' },
+  { key: 'side_part', name: 'فرق جنب', en: 'Side part' },
+  { key: 'textured', name: 'تكستشر', en: 'Textured crop' },
+  { key: 'beard_shape', name: 'تحديد دقن', en: 'Beard shape', beard: true },
+  { key: 'beard_full', name: 'دقن كاملة متهذبة', en: 'Full beard', beard: true },
+];
+export const styleName = (k?: string | null) => (k ? STYLES.find((s) => s.key === k)?.name ?? k : '');
+
 /** Launch discount on every plan, in percent (same as plans.discount_pct in the database). */
 export const LAUNCH_DISCOUNT = 50;
 export const discounted = (usd: number) => Math.ceil((usd * (100 - LAUNCH_DISCOUNT)) / 100);

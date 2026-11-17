@@ -667,3 +667,53 @@ describe('shared rate limits', () => {
     expect(await take('t:a')).toBe(true);
   });
 });
+
+describe('haircut style and loyalty card', () => {
+  it('the customer sets a style per person on their own request; the barber sees it', async () => {
+    await as(C2);
+    await db.query(`update tickets set status = 'cancelled' where customer_id = $1 and status in ('requested','booked','queued','called','serving')`, [C2]);
+    const g = '00000000-0000-0000-0000-00000000ee77';
+    await db.query(
+      `insert into tickets (shop_id, customer_id, group_id, group_index, group_size, no, name, source, services, duration_min, price, status, queue_pos, requested_at)
+       values ($1, $2, $3, 1, 2, 0, 'كريم', 'app', array['hair'], 30, 80, 'requested', 0, now()),
+              ($1, $2, $3, 2, 2, 0, 'كريم · فرد 2', 'app', array['beard'], 15, 40, 'requested', 0, now())`, [shop, C2, g]);
+    await as(C1);
+    expect(await fails(`select set_request_style($1, '[{"style":"fade"}]'::jsonb)`, [g])).toMatch(/مش بتاعك/);
+    await as(C2);
+    expect(await fails(`select set_request_style($1, '[{"style":"Fade!!"}]'::jsonb)`, [g])).toMatch(/شكل القصة/);
+    await db.query(`select set_request_style($1, '[{"style":"fade","note":"خفيف من فوق"},{"style":"beard_shape"}]'::jsonb)`, [g]);
+    await as(OWNER);
+    const r = (await one<{ r: { request_id: string; members: { style: string; note: string | null }[] }[] }>(`select shop_requests($1) as r`, [shop]))!.r
+      .find((x) => x.request_id === g)!;
+    expect(r.members.map((m) => [m.style, m.note])).toEqual([['fade', 'خفيف من فوق'], ['beard_shape', null]]);
+    await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [g]);
+  });
+
+  it('every 10th visit is free when the shop runs the card; closing it applies the discount', async () => {
+    await as(OWNER);
+    await db.query(`select shop_set_loyalty($1, true)`, [shop]);
+    await db.query(`delete from reviews where customer_id = $1`, [C3]);
+    await db.query(`delete from tickets where customer_id = $1`, [C3]);
+    for (let i = 0; i < 9; i++) {
+      await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, finished_at)
+                      values ($1, $2, 8000 + $3::int, 'مينا', 'app', array['hair'], 30, 90, 'paid', 8000 + $3::int, now())`, [shop, C3, i]);
+    }
+    await as(C3);
+    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toEqual({ stamps: 9, free_next: true });
+    expect((await one<{ l: { stamps: number }[] }>(`select my_loyalty() as l`))!.l[0].stamps).toBe(9);
+    const tk = (await one<{ id: string }>(
+      `insert into tickets (shop_id, customer_id, group_index, no, name, source, services, duration_min, price, status, queue_pos)
+       values ($1, $2, 1, 8100, 'مينا', 'app', array['hair'], 30, 90, 'queued', 8100) returning id`, [shop, C3]))!.id;
+    await as(OWNER);
+    const acc = (await one<{ a: { id: string; free_visit: boolean }[] }>(`select shop_accepted($1) as a`, [shop]))!.a.find((x) => x.id === tk)!;
+    expect(acc.free_visit).toBe(true);
+    await db.query(`select shop_close_ticket($1, 'done')`, [tk]);
+    expect(await one(`select status, pay_discount, paid_total from tickets where id = $1`, [tk])).toEqual({ status: 'paid', pay_discount: 90, paid_total: 0 });
+    await as(C3);
+    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toEqual({ stamps: 0, free_next: false });
+    await as(OWNER);
+    await db.query(`select shop_set_loyalty($1, false)`, [shop]);
+    await as(C3);
+    expect((await one<{ l: unknown }>(`select shop_loyalty($1) as l`, [shop]))!.l).toBeNull();
+  });
+});

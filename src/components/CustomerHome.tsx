@@ -11,6 +11,7 @@ import InstallApp from '@/components/InstallApp';
 import NearbyBarbers from '@/components/NearbyBarbers';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import RateLastVisit from '@/components/RateVisit';
+import MyLoyalty from '@/components/LoyaltyCard';
 
 /**
  * Customer home: the customer's own booking first, then the real barbers near them
@@ -45,6 +46,7 @@ export default function CustomerHome() {
       <InstallApp compact />
       <NotifyPrompt />
       <RateLastVisit />
+      <MyLoyalty />
 
       {showAgain && (
         <section className={`again${due ? ' due' : ''}`} aria-label="احجز زي آخر مرة">
