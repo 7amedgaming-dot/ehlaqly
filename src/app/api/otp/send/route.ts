@@ -8,6 +8,11 @@ import { clientIp, issueCode, otpOn, userIdForLogin, type Purpose } from '@/lib/
  *  reset:  answers the same whether or not the number has an account (no way to probe numbers).
  * If WhatsApp isn't connected yet: { otp: false } — sign-up continues without a code, reset is unavailable.
  */
+/** Whether WhatsApp codes are switched on (the sign-in page hides the code step when they are not). */
+export async function GET() {
+  return Response.json({ otp: otpOn() });
+}
+
 export async function POST(req: NextRequest) {
   let body: { phone?: string; purpose?: string };
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }

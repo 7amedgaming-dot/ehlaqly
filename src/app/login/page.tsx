@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { demoAdminLogin, login } from '@/lib/actions';
 import Icon from '@/components/Icon';
+import { SUPPORT } from '@/lib/support';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
 import {
   myProfile, resetPassword, sbAvailable, sendCode, signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
@@ -59,6 +60,7 @@ export default function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [social, setSocial] = useState<Record<Social, boolean> | null>(null);
+  const [otp, setOtp] = useState<boolean | null>(null);   // WhatsApp codes on? (off → sign up straight away)
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -68,6 +70,7 @@ export default function LoginPage() {
     if (as === 'barber' || as === 'customer') setRole(as);
     if (p.get('mode') === 'signin') setMode('have');
     void socialProviders().then(setSocial);
+    void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean }) => setOtp(!!j.otp)).catch(() => setOtp(false));
   }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
@@ -112,6 +115,13 @@ export default function LoginPage() {
       if (mode === 'new') {
         if (name.trim().length < 2) throw new Error('اكتب اسمك.');
         if (password.length < 6) throw new Error('كلمة السر 6 حروف أو أرقام على الأقل.');
+        if (!codeSent && otp === false) {   // codes are off: make the account straight away
+          const p = e164();
+          if (!p) throw new Error(country.code === 'EG' ? 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.' : 'رقم الموبايل مش مظبوط.');
+          await signUpPhone({ name: name.trim(), phone: p, password, role });
+          await enter(role);
+          return;
+        }
         if (!codeSent) {
           const r = await askCode('signup');
           if (!r) return;
@@ -150,7 +160,7 @@ export default function LoginPage() {
   const codeStep = !!codeSent && mode !== 'have';
   const label = busy ? 'لحظة...'
     : mode === 'have' ? 'ادخل'
-    : mode === 'new' ? (codeSent ? 'تأكيد واعمل الحساب' : 'ابعتلي كود على واتساب')
+    : mode === 'new' ? (codeSent ? 'تأكيد واعمل الحساب' : otp ? 'ابعتلي كود على واتساب' : 'اعمل الحساب')
     : (codeSent ? 'غيّر كلمة السر وادخل' : 'ابعتلي كود على واتساب');
 
   return (
@@ -240,11 +250,14 @@ export default function LoginPage() {
                       </div>
                     </div>
                   )}
-                  {mode === 'forgot' && <p className="muted small">هنبعتلك كود على واتساب على الرقم ده، وبعدها تختار كلمة سر جديدة.</p>}
+                  {mode === 'forgot' && (otp
+                    ? <p className="muted small">هنبعتلك كود على واتساب على الرقم ده، وبعدها تختار كلمة سر جديدة.</p>
+                    : <div className="note"><Icon name="chat" size={18} /><span>عشان نغيّر كلمة السر، كلّمنا على واتساب من نفس الرقم وهنساعدك.{' '}
+                        {SUPPORT.whatsapp && <a className="underline" href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent('نسيت كلمة السر بتاعة حسابي على احلقلي')}`} target="_blank" rel="noreferrer">كلّم الدعم</a>}</span></div>)}
                 </>
               )}
               {err && <p className="err" role="alert">{err}</p>}
-              <button className="btn xl" disabled={busy || (codeStep && code.length !== 6)}>{label}</button>
+              {!(mode === 'forgot' && otp === false) && <button className="btn xl" disabled={busy || (codeStep && code.length !== 6)}>{label}</button>}
             </form>
 
             {mode === 'have' && <button className="link-btn" onClick={() => switchMode('forgot')}>نسيت كلمة السر؟</button>}
