@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '@/lib/sb';
-import { usePoll } from '@/lib/poll';
+import { useLive } from '@/lib/live';
 import Icon from '@/components/Icon';
 
 type Msg = { id: number; mine: boolean; body: string; at: string };
@@ -25,7 +25,7 @@ export default function HomeChat({ requestId, other }: { requestId: string; othe
       setErr(null);
     } catch (e) { setErr((e as Error).message); }
   }, [requestId]);
-  usePoll(load, 3000);
+  useLive(load, [{ table: 'mine' }], 15000);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();

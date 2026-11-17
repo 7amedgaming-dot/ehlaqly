@@ -13,7 +13,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import ReceiptDesk, { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopReport from '@/components/barber/ShopReport';
 import ShopEditor from '@/components/barber/ShopEditor';
-import { usePoll } from '@/lib/poll';
+import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
@@ -208,7 +208,8 @@ function useDesk(shop: MyShop, withState: boolean) {
       setReqs(r); setAccepted(a); setSt(s);
     } catch (e) { setMsg((e as Error).message); }
   }, [shop.id, withState]);
-  usePoll(load, 4000, true, 20000);
+  // instant on any change to this shop's bookings or a new notification for me; slow poll as a safety net
+  useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shop.id}` }, { table: 'mine' }], 30000);
   useNewRequestAlert(reqs.map((r) => r.request_id));
   const act = async (fn: string, args: Record<string, unknown>, ok?: string) => {
     try {
