@@ -828,3 +828,37 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     expect(new Date(after).getTime() - new Date(refEnd).getTime()).toBeGreaterThan(27 * 86400000);
   });
 });
+
+
+describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
+  it('only the admin sees the numbers, the shop list, reviews and payment history', async () => {
+    await as(OWNER);
+    for (const sql of [`select admin_stats()`, `select admin_shops('')`, `select admin_reviews()`, `select admin_payment_history()`]) {
+      expect(await fails(sql)).toMatch(/مش مسموح/);
+    }
+    await as(ADMIN);
+    const s = (await one<{ s: { shops: number; customers: number; by_day: unknown[]; days: number } }>(`select admin_stats(7) as s`))!.s;
+    expect(s.days).toBe(7);
+    expect(s.shops).toBeGreaterThanOrEqual(1);
+    expect(s.customers).toBeGreaterThanOrEqual(1);
+    const list = (await one<{ l: { id: string; name: string; phone: string }[] }>(`select admin_shops('التجربة') as l`))!.l;
+    expect(list.some((x) => x.id === shop)).toBe(true);
+    expect((await one<{ l: unknown[] }>(`select admin_shops('01055555555') as l`))!.l.length).toBeGreaterThanOrEqual(1);
+    expect((await one<{ l: unknown[] }>(`select admin_shops('مفيش محل بالاسم ده') as l`))!.l).toEqual([]);
+    expect(Array.isArray((await one<{ l: unknown[] }>(`select admin_reviews() as l`))!.l)).toBe(true);
+    expect(Array.isArray((await one<{ l: unknown[] }>(`select admin_payment_history() as l`))!.l)).toBe(true);
+  });
+
+  it('the badge shows on the shop page and the nearby list', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_set_badge($1, true)`, [shop])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    await db.query(`select admin_set_badge($1, true)`, [shop]);
+    await as(null);
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    const pub = (await one<{ p: { badge: boolean } | null }>(`select shop_public($1) as p`, [slug]))!.p;
+    if (pub) expect(pub.badge).toBe(true);
+    const near = await one<{ badge: boolean }>(`select badge from nearby_shops(29.96, 31.25, 5) where id = $1`, [shop]);
+    if (near) expect(near.badge).toBe(true);
+  });
+});

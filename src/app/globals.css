@@ -993,3 +993,8 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 /* sign-up: confirm the phone by sending us a WhatsApp message */
 .wa-code { text-align: center; font-size: 36px; font-weight: 800; letter-spacing: .25em; padding: 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
 .btn.wa-btn { background: #25D366 !important; color: #06301A !important; }
+
+/* «موثّق» badge and admin lists */
+.badge-ok { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; vertical-align: middle; }
+.admin-shop { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.review.is-hidden { opacity: .55; }

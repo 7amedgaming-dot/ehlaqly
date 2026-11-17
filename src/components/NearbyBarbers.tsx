@@ -13,7 +13,7 @@ type GoogleInfo = {
   photoName: string | null; photoAuthor: { name: string; uri: string | null } | null;
 };
 type NearbyShop = {
-  id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean;
+  id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean; badge?: boolean;
   isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
   minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
 };
@@ -165,7 +165,7 @@ export default function NearbyBarbers() {
                 {photo ? <img src={photo} alt="" loading="lazy" /> : <b>{sh.name.replace(/^(صالون|محل|حلاق)\s+/, '').replace(/^ال/, '').charAt(0)}</b>}
               </span>
               <span className="shop-card-main">
-                <b className="shop-card-name">{sh.name}</b>
+                <b className="shop-card-name">{sh.name}{sh.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={14} />موثّق</span>}</b>
                 <span className="market-meta">
                   {rating != null
                     ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString('ar-EG')} تقييم{g?.rating != null ? ' على Google' : ''})</span></>

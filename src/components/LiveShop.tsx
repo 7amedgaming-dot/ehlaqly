@@ -15,7 +15,7 @@ type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean;
   services: Svc[]; chairs: { id: string; barber: string; status: string }[]; queue_len: number; free_chairs: number;
-  google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean;
+  google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean; badge?: boolean;
   pay?: { vodafone: boolean; instapay: boolean; card: boolean } | null;
 };
 type Google = {
@@ -176,7 +176,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       </div>
 
       <div className="grid gap-1.5">
-        <h1 className="title big">{shop.name}</h1>
+        <h1 className="title big">{shop.name}{shop.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={16} />موثّق</span>}</h1>
         <span className="row small">
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : 'جديد'}</span>
           <span className="muted">({shop.rating_count} تقييم على احلقلي){g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>

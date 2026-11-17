@@ -13,7 +13,7 @@ import { allow, clientIp } from '@/lib/server/otp';
 type DbShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; distance_km: number;
   rating_avg: number; rating_count: number; is_open: boolean; queue_len: number; free_chairs: number; chairs: number;
-  photo: string | null; offer: string | null; hours: string; min_price: number | null; google_place_id: string | null; everywhere: boolean;
+  photo: string | null; offer: string | null; hours: string; min_price: number | null; google_place_id: string | null; everywhere: boolean; badge?: boolean;
 };
 type GooglePlace = {
   formattedAddress?: string; rating?: number; userRatingCount?: number; googleMapsUri?: string;
@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
       return {
         id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km,
         isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
-        offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere,
+        offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere, badge: !!s.badge,
         rating: s.rating_count ? Number(s.rating_avg) : null, ratingCount: s.rating_count,
         google: g ? {
           address: g.formattedAddress ?? null,
