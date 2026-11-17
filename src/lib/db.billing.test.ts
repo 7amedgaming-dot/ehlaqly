@@ -61,10 +61,10 @@ beforeAll(async () => {
 });
 
 describe('database: subscription', () => {
-  it('a new shop starts a 7-day trial with its tier limit', async () => {
+  it('an activated shop gets a free first month with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);
     expect(r).toEqual({ st: 'trial', lim: 2000 });
-    expect(await one(`select sub_state($1, now() + interval '8 days') as st`, [shop])).toEqual({ st: 'ended' });
+    expect(await one(`select sub_state($1, now() + interval '32 days') as st`, [shop])).toEqual({ st: 'ended' });
   });
 
   it('the trial starts again from the day the team activates the shop', async () => {
@@ -73,7 +73,8 @@ describe('database: subscription', () => {
     await db.query(`select admin_set_verified($1, false)`, [shop]);
     await db.query(`select admin_set_verified($1, true)`, [shop]);
     const r = await one<{ days: number }>(`select round(extract(epoch from trial_ends_at - now()) / 86400) as days from subscriptions where shop_id = $1`, [shop]);
-    expect(Number(r!.days)).toBe(7);
+    expect(Number(r!.days)).toBeGreaterThanOrEqual(28);   // one calendar month
+    expect(Number(r!.days)).toBeLessThanOrEqual(31);
     // Activating an already active shop again does not extend it.
     await db.query(`update subscriptions set trial_ends_at = now() + interval '3 days' where shop_id = $1`, [shop]);
     await db.query(`select admin_set_verified($1, true)`, [shop]);
@@ -95,7 +96,7 @@ describe('database: subscription', () => {
     // the same request again returns the same invoice
     expect((await one<{ id: string }>(`select plan_checkout($1, 'pro', 'year', true, true, 'key-0000001') as id`, [shop]))!.id).toBe(inv);
     const i = await one<{ usd: number; egp: number; egp_per_usd: string; status: string }>(`select usd, egp, egp_per_usd, status from invoices where id = $1`, [inv]);
-    expect(i).toEqual({ usd: 100, egp: 5000, egp_per_usd: '50.00', status: 'pending' });   // yearly = 10 months, 50% launch discount
+    expect(i).toEqual({ usd: 200, egp: 10000, egp_per_usd: '50.00', status: 'pending' });   // yearly = 10 months at the normal price
     expect(await one(`select plan from subscriptions where shop_id = $1`, [shop])).toEqual({ plan: 'pro' });  // unchanged until paid
     // nobody but the server can settle an invoice: the function is not callable by app users
     // (in PGlite every call runs as the owner role, so the revoke is checked by name only)
@@ -573,17 +574,29 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
 
 
 describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the admin', () => {
-  it('quotes half price, yearly = 10 months, rounded up to 5 EGP', async () => {
+  it('normal price for everyone; a shop pays half for its first paid month', async () => {
     await as(ADMIN);
     await db.query(`select admin_set_fx(50.3)`);
     const m = (await one<{ q: { usd: number; usd_full: number; discount_pct: number; egp: number; egp_full: number } }>(`select plan_quote('pro', 'month') as q`))!.q;
-    expect(m).toMatchObject({ usd: 10, usd_full: 20, discount_pct: 50 });
-    expect(m.egp).toBe(505);            // 10 × 50.3 = 503 → 505
+    expect(m).toMatchObject({ usd: 20, usd_full: 20, intro_pct: 50 });
+    expect(m.egp).toBe(1010);           // 20 × 50.3 = 1006 → 1010
+    expect((m as unknown as { intro_egp: number }).intro_egp).toBe(505);   // 10 × 50.3 = 503 → 505
     const y = (await one<{ q: { usd: number; usd_full: number } }>(`select plan_quote('start', 'year') as q`))!.q;
-    expect(y).toMatchObject({ usd: 50, usd_full: 100 });
+    expect(y).toMatchObject({ usd: 100, usd_full: 100 });
     await as(null);
     const list = (await one<{ p: { key: string }[] }>(`select plans_public() as p`))!.p;
     expect(list.map((x) => x.key)).toEqual(['start', 'pro', 'chain']);
+  });
+
+  it('a shop that never paid gets its first month at half price, then the normal price', async () => {
+    await as(C1);
+    const sid = (await one<{ id: string }>(
+      `select register_owner('عمر', '01011111111', 'صالون عمر', 'الهرم', 29.99, 31.15, '', array['عمر'], '{"hair":70}'::jsonb) as id`))!.id;
+    const first = (await one<{ q: { usd: number; egp: number; first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [sid]))!.q;
+    expect(first).toMatchObject({ usd: 10, egp: 505, first_month: true });
+    expect((await one<{ q: { usd: number } }>(`select plan_quote_for($1, 'pro', 'year') as q`, [sid]))!.q.usd).toBe(200);
+    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50.3, now(), 505, 'paid')`, [sid]);
+    expect((await one<{ q: { usd: number; first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [sid]))!.q).toMatchObject({ usd: 20, first_month: false });
   });
 
   it('a method without payment numbers is refused; the admin sets them', async () => {
@@ -603,7 +616,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect(await fails(`select plan_order($1, 'pro', 'month', 'instapay')`, [shop])).toMatch(/صاحب المحل/);
     await as(OWNER);
     const o = (await one<{ o: { id: string; egp: number; provider: string; targets: { vodafone: string } } }>(`select plan_order($1, 'chain', 'month', 'vodafone_cash') as o`, [shop]))!.o;
-    expect(o.egp).toBe(2515);           // 50 × 50.3 = 2515
+    expect(o.egp).toBe(5030);           // this shop already paid before → normal price: 100 × 50.3 = 5030
     expect(o.targets.vodafone).toBe('01012345678');
     expect(await fails(`select plan_payment_sent($1, '', '')`, [o.id])).toMatch(/الرقم أو الاسم/);
     await db.query(`select plan_payment_sent($1, '01099998888', 'TX123')`, [o.id]);

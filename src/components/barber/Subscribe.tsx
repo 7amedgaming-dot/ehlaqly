@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { TIER_LABEL } from '@/lib/catalog';
 
-type Quote = { usd: number; usd_full: number; discount_pct: number; egp: number | null; egp_full: number | null };
+type Quote = { usd: number; usd_full: number; discount_pct: number; egp: number | null; egp_full: number | null; first_month?: boolean };
 type Plan = { key: string; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay';
@@ -30,7 +30,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
 
   const load = useCallback(async () => {
     try {
-      const [p, s] = await Promise.all([call<Plan[]>('plans_public'), call<Status>('plan_status', { p_shop: shopId })]);
+      const [p, s] = await Promise.all([call<Plan[]>('plans_public', { p_shop: shopId }), call<Status>('plan_status', { p_shop: shopId })]);
       setPlans(p); setSt(s);
       setPick((x) => x ?? s.sub?.plan ?? p[0]?.key ?? null);
     } catch (e) { setErr((e as Error).message); }
@@ -62,6 +62,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         <PayNow inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onCancel={async () => { await call('plan_order', { p_shop: shopId, p_plan: pending.plan, p_cycle: pending.cycle, p_method: pending.provider === 'instapay' ? 'vodafone_cash' : 'instapay' }).catch(() => {}); void load(); }} />
       ) : (
         <>
+          <p className="note"><Icon name="gift" size={18} /><span><b>عرض الافتتاح:</b> أول شهر ببلاش، وأول شهر تدفعه بنص السعر، وبعد كده السعر العادي. السنوي بتمن 10 شهور.</span></p>
           <div className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button role="tab" aria-selected={cycle === 'month'} className={cycle === 'month' ? 'on' : ''} onClick={() => setCycle('month')}>شهري</button>
             <button role="tab" aria-selected={cycle === 'year'} className={cycle === 'year' ? 'on' : ''} onClick={() => setCycle('year')}>سنوي (شهرين ببلاش)</button>
@@ -71,7 +72,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               const qq = p[cycle];
               return (
                 <button key={p.key} type="button" className={`plan-card${pick === p.key ? ' on' : ''}`} onClick={() => setPick(p.key)} aria-pressed={pick === p.key}>
-                  {qq.discount_pct > 0 && <span className="plan-off">خصم {n(qq.discount_pct)}%</span>}
+                  {qq.first_month && qq.discount_pct > 0 && <span className="plan-off">أول شهر مدفوع بنص السعر</span>}
                   <span className="small muted">{TIER_LABEL[p.tier]}</span>
                   <b className="plan-name">{p.name}</b>
                   <span className="plan-price">
@@ -114,7 +115,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
 
 function StateLine({ st, plans }: { st: Status; plans: Plan[] }) {
   const name = plans.find((p) => p.key === st.sub?.plan)?.name ?? '';
-  if (st.state === 'trial' && st.sub?.trial_ends_at) return <p className="note"><Icon name="gift" size={18} /><span>إنت في الأسبوع المجاني ({name}) لحد {day(st.sub.trial_ends_at)}. اشترك دلوقتي بالخصم عشان المحل يفضل ظاهر للزباين.</span></p>;
+  if (st.state === 'trial' && st.sub?.trial_ends_at) return <p className="note"><Icon name="gift" size={18} /><span>إنت في الشهر المجاني ({name}) لحد {day(st.sub.trial_ends_at)}. اشترك قبل ما يخلص عشان المحل يفضل ظاهر للزباين، وأول شهر تدفعه بنص السعر.</span></p>;
   if (st.state === 'active' && st.sub?.period_end) return <p className="note ok"><Icon name="check" size={18} /><span>باقتك «{name}» شغالة لحد {day(st.sub.period_end)}. تقدر تجدد من دلوقتي وهتتحسب بعد ما الحالية تخلص.</span></p>;
   if (st.state === 'ended' || st.state === 'none') return <p className="note warn"><Icon name="alert" size={18} /><span>مفيش اشتراك شغال، فالمحل مش ظاهر للزباين. اختار باقة وادفع عشان ترجع.</span></p>;
   return null;

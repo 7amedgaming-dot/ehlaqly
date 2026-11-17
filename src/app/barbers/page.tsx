@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { LAUNCH_DISCOUNT, PLANS, PLAN_BASICS, TIER_LABEL, discounted } from '@/lib/catalog';
+import { LAUNCH_OFFER, PLANS, PLAN_BASICS, TIER_LABEL } from '@/lib/catalog';
 import { SiteFooter } from '@/components/DocPage';
 
 export const metadata: Metadata = {
@@ -60,9 +60,9 @@ export default function BarbersPage() {
                 <span className="tier-no">{TIER_LABEL[p.tier]}</span>
                 <b className="plan-name">{p.name}</b>
                 <span className="muted small">{p.blurb}</span>
-                <div className="plan-price"><b className="num">${discounted(p.usd)}</b><span>/ شهر</span> <s className="muted small num">${p.usd}</s></div>
-                <span className="pill ok">خصم {LAUNCH_DISCOUNT}% للافتتاح</span>
-                <span className="small plan-save">أو ${discounted(p.usd) * 10} في السنة</span>
+                <div className="plan-price"><b className="num">${p.usd}</b><span>/ شهر</span></div>
+                <span className="pill ok">{LAUNCH_OFFER}</span>
+                <span className="small plan-save">أو ${p.usd * 10} في السنة (شهرين ببلاش)</span>
                 <ul>
                   <li><Icon name="users" size={16} />{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</li>
                   {p.extras.map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}

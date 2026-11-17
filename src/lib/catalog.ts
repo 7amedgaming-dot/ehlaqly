@@ -95,8 +95,9 @@ export const STYLES: { key: string; name: string; en: string; beard?: boolean }[
 ];
 export const styleName = (k?: string | null) => (k ? STYLES.find((s) => s.key === k)?.name ?? k : '');
 
-/** Launch discount on every plan, in percent (same as plans.discount_pct in the database). */
+/** Launch offer: month 1 free (trial), the first PAID month at this % off, then the normal price (plans.discount_pct). */
 export const LAUNCH_DISCOUNT = 50;
+export const LAUNCH_OFFER = 'أول شهر ببلاش، والتاني بنص السعر';
 export const discounted = (usd: number) => Math.ceil((usd * (100 - LAUNCH_DISCOUNT)) / 100);
 
 /**

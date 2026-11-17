@@ -79,7 +79,7 @@ export default function AdminPayments() {
         <b>سعر الدولار (أسعار الباقات بالدولار وبتتحول جنيه)</b>
         <div className="row"><input className="input num" dir="ltr" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))} placeholder="مثلاً 50" />
           <button className="btn sm" onClick={() => run(() => call('admin_set_fx', { p_rate: Number(rate) }), 'اتحفظ سعر الدولار. الأسعار الجديدة بتستخدمه.')}>احفظ</button></div>
-        <span className="muted small">الباقات بعد خصم 50%: محل بسيط 5$، محل بسيستم 10$، محل كبير 50$ في الشهر.</span>
+        <span className="muted small">الأسعار: محل بسيط 10$، محل بسيستم 20$، محل كبير 100$ في الشهر. أول شهر ببلاش، وأول شهر مدفوع بنص السعر.</span>
       </section>
     </div>
   );

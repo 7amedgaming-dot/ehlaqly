@@ -5,7 +5,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { LAUNCH_DISCOUNT, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, discounted, styleName } from '@/lib/catalog';
+import { LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -90,7 +90,8 @@ function TierPick({ value, onPick }: { value: PlanKey; onPick: (k: PlanKey) => v
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{discounted(p.usd)}$ <s className="muted small">{p.usd}$</s> <span className="muted small">في الشهر · خصم {LAUNCH_DISCOUNT}%</span></span>
+          <span className="tier-price num">{p.usd}$ <span className="muted small">في الشهر</span></span>
+          <span className="pill ok" style={{ justifySelf: 'start' }}>{LAUNCH_OFFER}</span>
           <span className="small">{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</span>
           <span className="muted small">{p.blurb}</span>
         </button>
@@ -139,7 +140,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   return (
     <form className="grid gap-3" onSubmit={submit} noValidate style={{ maxWidth: 640 }}>
       <h1 className="h3">سجّل محلك على احلقلي{me?.full_name ? `، يا ${me.full_name}` : ''}</h1>
-      <span className="muted small">بعد ما تسجّل، فريق احلقلي بيراجع المحل ويفعّله. أول 7 أيام ببلاش من يوم التفعيل.</span>
+      <span className="muted small">بعد ما تسجّل، فريق احلقلي بيراجع المحل ويفعّله. أول شهر ببلاش من يوم التفعيل، وأول شهر تدفعه بنص السعر.</span>
       <h2 className="step-title"><span className="step-no num">1</span>نوع محلك</h2>
       <TierPick value={tier} onPick={setTier} />
       <h2 className="step-title"><span className="step-no num">2</span>بيانات المحل</h2>
@@ -284,7 +285,7 @@ function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () =>
       </div>
       {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات. تقدر تستخدم الفاتورة والتقرير من دلوقتي.</span>}
       {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
-      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />اشترك دلوقتي بخصم 50%</button>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />اشترك: أول شهر ببلاش</button>}
     </div>
   );
 }
