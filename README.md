@@ -119,22 +119,26 @@ Next.js API routes على Vercel: الحسابات، كود واتساب، ال�
 ```
 supabase/migrations/     الجداول وكل القواعد بالترتيب (متعدّلش migration اتطبقت؛ اعمل واحدة جديدة)
 scripts/                 db-migrate.cjs (يطبّق الـ migrations) · import-osm.cjs · seed-test-barber.cjs
+                         migrate-phone-logins.cjs (مرة واحدة: ينقل حسابات الموبايل القديمة لصيغة الرقم الدولي)
 src/app/
-  (customer)/            شاشات الزبون: s/[slug] صفحة المحل · r/[id] حالة الطلب · visit حلاق للبيت · explore
+  (customer)/            شاشات الزبون: s/[slug] صفحة المحل · r/[id] حالة الطلب · visit حلاق للبيت · explore · account
   barber/                لوحة المحل
+  barbers/               صفحة تعريفية للحلاقين (المميزات والباقات)
   admin/                 لوحة الإدارة
-  api/                   account · otp/send · password/reset · push/flush · shop-photo · nearby · place
+  api/                   account · otp/send · password/reset · push/flush · shop-photo · nearby · place · places/photo
   area/[area]/           «حلاق في <المنطقة>» لجوجل
   screen/[slug]/         شاشة الدور على تلفزيون المحل
   app/                   صفحة تحميل أبليكيشن أندرويد
+  login/ · auth/         الدخول، ورجوع تسجيل الدخول (callback)، وتغيير الباسورد (reset)
+  privacy/ · terms/ · delete-account/   الخصوصية والشروط وطلب مسح الحساب (مطلوبين لجوجل بلاي)
 src/components/          LiveShop · NearbyBarbers · barber/* (ReceiptDesk, ShopReport, ShopEditor, Subscribe, ShopTools) · …
 src/lib/                 sb.ts (Supabase) · push.ts · poll.ts · catalog.ts · phone.ts · server/otp.ts
 src/app/globals.css      ملف التصميم الوحيد (الألوان والوضع الليلي وكل الكلاسات)
 public/                  sw.js · manifest · الأيقونات · ehlaqly.apk · .well-known/assetlinks.json
-docs/                    خطة التطوير · كود واتساب · جوجل بلاي
+docs/                    خطة التطوير · كود واتساب · جوجل بلاي (وصور المتجر في docs/play) · تجهيز Supabase
 ```
 
-> **كود قديم:** `src/lib/store.tsx` و`actions.ts` و`queue.ts` و`billing.ts`، وصفحات `/shop` و`/q` و`/tv`، كانوا لنسخة تجريبية شغالة على `localStorage`. الحجوزات الحقيقية مش بتستخدمهم. المرجع الوحيد للقواعد هو SQL.
+> **كود قديم:** `src/lib/store.tsx` و`actions.ts` و`queue.ts` و`billing.ts`، وصفحات `/shop` و`/q` و`/tv` و`/ticket` واللينك المختصر `/[slug]`، كانوا لنسخة تجريبية شغالة على `localStorage`. الحجوزات الحقيقية مش بتستخدمهم. المرجع الوحيد للقواعد هو SQL.
 
 ---
 
@@ -207,3 +211,5 @@ npx --yes vercel@65.16.0 deploy --prod --yes
 - [`docs/roadmap.md`](docs/roadmap.md): خطة التطوير والمقارنة بالمنافس.
 - [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): ربط كود واتساب.
 - [`docs/google-play.md`](docs/google-play.md): النشر على جوجل بلاي ونصوص المتجر.
+- [`docs/supabase-setup.md`](docs/supabase-setup.md): تجهيز مشروع Supabase خطوة بخطوة.
+- [`docs/production-plan.md`](docs/production-plan.md): خطة الإطلاق الأولى (اتكتبت قبل Supabase، فأجزاء منها قديمة).
