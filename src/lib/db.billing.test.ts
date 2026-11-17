@@ -730,3 +730,101 @@ describe('haircut style and loyalty card', () => {
     expect((await one<{ l: unknown }>(`select shop_loyalty($1) as l`, [shop]))!.l).toBeNull();
   });
 });
+
+
+describe('growth tools: offers, expenses, team, rebook, no-show pause, review replies, referrals', () => {
+  it('offers go to past customers, once a week, owner only', async () => {
+    await as(OWNER);
+    const n = (await one<{ n: number }>(`select shop_offer_audience($1) as n`, [shop]))!.n;
+    expect(n).toBeGreaterThanOrEqual(1);
+    expect((await one<{ n: number }>(`select shop_offer_send($1, 'خصم 20%', 'الأسبوع ده بس على الحلاقة') as n`, [shop]))!.n).toBe(n);
+    expect(await fails(`select shop_offer_send($1, 'تاني', 'عرض تاني')`, [shop])).toMatch(/كل أسبوع/);
+    await as(C1);
+    expect(await fails(`select shop_offer_send($1, 'هاك', 'هاك هاك')`, [shop])).toMatch(/صاحب المحل/);
+  });
+
+  it('expenses make the profit; per-barber numbers come from receipts', async () => {
+    await as(OWNER);
+    const d = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date)::text as d`))!.d;
+    await db.query(`select shop_receipt_create($1, '[{"name":"قص","price":100}]'::jsonb, 'street', '', null, 0, 'cash', 'سيد')`, [shop]);
+    const before = (await one<{ r: { income: number; profit: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
+    await db.query(`select shop_expense_add($1, 'bills', 150, 'كهربا')`, [shop]);
+    expect(await fails(`select shop_expense_add($1, 'moon', 10)`, [shop])).toMatch(/نوع المصروف/);
+    const r = (await one<{ r: { income: number; expenses: number; profit: number; by_barber: { barber: string; n: number }[] } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
+    expect(r.expenses).toBeGreaterThanOrEqual(150);
+    expect(r.profit).toBe(before.profit - 150);
+    expect(r.by_barber.find((b) => b.barber === 'سيد')!.n).toBeGreaterThanOrEqual(1);
+  });
+
+  it('team: owner sees invite code and members, sets roles; barbers check in and out', async () => {
+    await as(OWNER);
+    const t = (await one<{ t: { invite_code: string; members: { chair_id: string; linked: boolean; barber: string }[] } }>(`select shop_team($1) as t`, [shop]))!.t;
+    expect(t.invite_code).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    const worker = t.members.find((m) => m.linked && m.barber === 'كريم');
+    if (worker) await db.query(`select shop_team_set($1, 'manager', 35)`, [worker.chair_id]);
+    expect(await fails(`select shop_team_set($1, 'boss', 35)`, [t.members[0].chair_id])).toMatch(/الدور/);
+    const fresh = (await one<{ c: string }>(`select shop_invite_reset($1) as c`, [shop]))!.c;
+    expect(fresh).not.toBe(t.invite_code);
+    if (worker) {
+      await as(WORKER);
+      await db.query(`select staff_check($1, true)`, [shop]);
+      expect((await one<{ m: { in_since: string | null } }>(`select staff_me($1) as m`, [shop]))!.m.in_since).not.toBeNull();
+      await db.query(`select staff_check($1, false)`, [shop]);
+      expect((await one<{ m: { in_since: string | null } }>(`select staff_me($1) as m`, [shop]))!.m.in_since).toBeNull();
+    }
+    await as(C1);
+    expect(await fails(`select shop_team($1)`, [shop])).toMatch(/صاحب المحل/);
+  });
+
+  it('three no-shows in a month pause new app bookings for a week', async () => {
+    for (let i = 0; i < 3; i++) {
+      await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, called_at)
+                      values ($1, $2, 7000 + $3::int, 'مينا', 'app', array['hair'], 30, 80, 'no_show', 7000 + $3::int, now() - interval '2 days')`, [shop, C3, i]);
+    }
+    expect(await fails(
+      `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at)
+       values ($1, $2, 0, 'مينا', 'app', array['hair'], 30, 80, 'requested', 0, now())`, [shop, C3])).toMatch(/موقوف مؤقتًا/);
+    await db.query(`update tickets set called_at = now() - interval '40 days' where customer_id = $1 and status = 'no_show'`, [C3]);
+  });
+
+  it('rebook reminder about 3 weeks after the last visit, once', async () => {
+    await db.query(`update tickets set created_at = now() - interval '60 days' where customer_id = $1`, [C3]);
+    await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, finished_at, created_at)
+                    values ($1, $2, 7100, 'مينا', 'app', array['hair'], 30, 80, 'paid', 7100, now() - interval '21 days 6 hours', now() - interval '21 days 7 hours')`, [shop, C3]);
+    expect((await one<{ n: number }>(`select rebook_tick() as n`))!.n).toBeGreaterThanOrEqual(1);
+    expect((await one<{ n: number }>(`select rebook_tick() as n`))!.n).toBe(0);
+  });
+
+  it('owner replies to reviews; admin hides an abusive one and the rating is recounted', async () => {
+    await as(OWNER);
+    const list = (await one<{ l: { ticket_id: string }[] }>(`select shop_review_list($1) as l`, [shop]))!.l;
+    expect(list.length).toBeGreaterThanOrEqual(1);
+    await db.query(`select shop_review_reply($1, 'شكرًا يا كريم، نورتنا')`, [list[0].ticket_id]);
+    await as(null);
+    expect((await one<{ r: { reply: string }[] }>(`select shop_reviews($1) as r`, [shop]))!.r[0].reply).toBe('شكرًا يا كريم، نورتنا');
+    await as(OWNER);
+    expect(await fails(`select admin_review_hide($1, true)`, [list[0].ticket_id])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const before = (await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n;
+    await db.query(`select admin_review_hide($1, true)`, [list[0].ticket_id]);
+    expect((await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n).toBe(before - 1);
+    await as(null);
+    expect((await one<{ r: unknown[] }>(`select shop_reviews($1) as r`, [shop]))!.r.length).toBe(before - 1);
+  });
+
+  it('referral: the new shop adds a code before paying; both get a free month on its first payment', async () => {
+    await as(OWNER);
+    const code = (await one<{ c: string }>(`select shop_referral_code($1) as c`, [shop]))!.c;
+    await as(C1);
+    const mine = (await one<{ id: string }>(`select id from shops where owner_id = $1 order by created_at desc limit 1`, [C1]))!.id;
+    await db.query(`delete from invoices where shop_id = $1`, [mine]);
+    expect(await fails(`select shop_apply_referral($1, 'NOPE1234')`, [mine])).toMatch(/مش مظبوط/);
+    expect((await one<{ n: string }>(`select shop_apply_referral($1, $2) as n`, [mine, code]))!.n).toBeTruthy();
+    expect(await fails(`select shop_apply_referral($1, $2)`, [mine, code])).toMatch(/قبل كده/);
+    const refEnd = (await one<{ e: string }>(`select period_end as e from subscriptions where shop_id = $1`, [shop]))!.e;
+    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending')`, [mine]);
+    await db.query(`update invoices set status = 'paid' where shop_id = $1`, [mine]);
+    const after = (await one<{ e: string }>(`select period_end as e from subscriptions where shop_id = $1`, [shop]))!.e;
+    expect(new Date(after).getTime() - new Date(refEnd).getTime()).toBeGreaterThan(27 * 86400000);
+  });
+});

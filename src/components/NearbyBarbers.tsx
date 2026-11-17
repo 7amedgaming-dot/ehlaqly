@@ -88,7 +88,7 @@ export default function NearbyBarbers() {
         <h2 id="loc-title" className="h3">عايز نوريك أقرب حلاقين ليك؟</h2>
         <p className="muted">محتاجين نعرف مكانك تقريبًا عشان نرتب الحلاقين بالأقرب ونحسبلك المسافة. مش بنتابع مكانك ولا بنحفظه على السيرفر.</p>
         <button className="btn lg" onClick={askLocation}><Icon name="pin" size={20} />استخدم مكاني</button>
-        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>أو اختار منطقتك في القاهرة</button>
+        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>أو اختار منطقتك</button>
         {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
         {picking && areaPicker}
       </section>

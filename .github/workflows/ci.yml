@@ -1,0 +1,23 @@
+# Checks every push and pull request: type-check, all tests (PGlite, no real database), and a build.
+# Nothing here touches the real database or deploys; secrets are not needed.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run
+      - run: npx next build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

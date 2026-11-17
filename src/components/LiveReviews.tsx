@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { call } from '@/lib/sb';
 
-type Review = { stars: number; comment: string; tags: string[]; at: string; name: string };
+type Review = { stars: number; comment: string; tags: string[]; at: string; name: string; reply?: string | null };
 const Stars = ({ n }: { n: number }) => (
   <span className="stars-row" aria-label={`${n} من 5 نجوم`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} aria-hidden="true">★</i>)}</span>
 );
@@ -23,6 +23,7 @@ export default function LiveReviews({ shopId, avg, count }: { shopId: string; av
           <div className="row"><span className="av sm" aria-hidden="true">{r.name.charAt(0)}</span>
             <div className="flex-1"><b>{r.name}</b><div className="row small"><Stars n={r.stars} /><span className="muted">{new Date(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</span></div></div></div>
           {r.comment && <p style={{ margin: 0 }}>{r.comment}</p>}
+          {r.reply && <p className="reply"><b>رد المحل:</b> {r.reply}</p>}
           {r.tags?.length ? <div className="chips">{r.tags.map((t) => <span key={t} className="pill app">{t}</span>)}</div> : null}
         </article>
       ))}

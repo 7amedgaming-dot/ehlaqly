@@ -3,9 +3,12 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SOURCES } from './ReceiptDesk';
+import { ExpensesPanel, catLabel } from './ShopTools';
 
 type Report = {
   customers: number; income: number; no_shows: number; app_bookings: number;
+  expenses: number | null; profit: number | null; expense_by_category: Record<string, number> | null;
+  by_barber: { barber: string; n: number; amount: number }[];
   by_source: Record<string, { n: number; amount: number }>;
   by_day: { day: string; n: number; amount: number }[];
   top: { name: string; n: number }[];
@@ -22,15 +25,16 @@ function range(r: Range) {
 const n = (x: number) => x.toLocaleString('ar-EG');
 
 /** The shop's numbers: customers, income, where customers came from, busiest days and top work. */
-export default function ShopReport({ shopId }: { shopId: string }) {
+export default function ShopReport({ shopId, owner = false }: { shopId: string; owner?: boolean }) {
   const [r, setR] = useState<Range>('today');
   const [data, setData] = useState<Report | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    setData(null); setErr(null);
+    setErr(null);
     const { from, to } = range(r);
     call<Report>('shop_report', { p_shop: shopId, p_from: from, p_to: to }).then(setData).catch((e) => setErr((e as Error).message));
-  }, [shopId, r]);
+  }, [shopId, r, tick]);
   const maxDay = Math.max(1, ...(data?.by_day ?? []).map((d) => d.amount));
   const avg = data && data.customers ? Math.round(data.income / data.customers) : 0;
 
@@ -49,6 +53,8 @@ export default function ShopReport({ shopId }: { shopId: string }) {
             <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(data.income)}</b><span>جنيه دخل</span></div>
             <div className="kpi"><Icon name="receipt" size={22} /><b className="num">{n(avg)}</b><span>متوسط الزبون</span></div>
             <div className="kpi"><Icon name="phone" size={22} /><b className="num">{n(data.app_bookings)}</b><span>حجز من احلقلي</span></div>
+            {data.profit != null && <div className={`kpi${data.profit < 0 ? ' warn' : ''}`}><Icon name="chart" size={22} /><b className="num">{n(data.profit)}</b><span>جنيه ربح (بعد المصاريف)</span></div>}
+            {data.expenses != null && <div className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(data.expenses)}</b><span>جنيه مصاريف</span></div>}
             <div className={`kpi${data.no_shows ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(data.no_shows)}</b><span>حجز مجاش</span></div>
           </div>
 
@@ -82,12 +88,27 @@ export default function ShopReport({ shopId }: { shopId: string }) {
             </section>
           )}
 
+          {data.by_barber.length > 0 && (
+            <section className="card grid gap-2">
+              <h2 className="desk-h"><Icon name="users" size={20} />كل حلاق</h2>
+              {data.by_barber.map((b) => <div key={b.barber} className="between"><span>{b.barber}</span><span className="num small">{n(b.n)} زبون · <b>{n(b.amount)} ج</b></span></div>)}
+            </section>
+          )}
+
+          {data.expense_by_category && Object.keys(data.expense_by_category).length > 0 && (
+            <section className="card grid gap-2">
+              <h2 className="desk-h"><Icon name="wallet" size={20} />المصاريف حسب النوع</h2>
+              {Object.entries(data.expense_by_category).map(([k, v]) => <div key={k} className="between"><span>{catLabel(k)}</span><b className="num">{n(v)} ج</b></div>)}
+            </section>
+          )}
+
           {data.top.length > 0 && (
             <section className="card grid gap-2">
               <h2 className="desk-h"><Icon name="star" size={20} />أكتر شغل اتطلب</h2>
               {data.top.map((t, i) => <div key={t.name} className="between"><span>{i + 1}. {t.name}</span><b className="num">{n(t.n)} مرة</b></div>)}
             </section>
           )}
+          {owner && <ExpensesPanel shopId={shopId} from={range(r).from} to={range(r).to} onChange={() => setTick((x) => x + 1)} />}
           {!data.customers && <div className="empty">مفيش زباين متسجلين في المدة دي. سجّل كل زبون من «فاتورة».</div>}
         </>
       )}

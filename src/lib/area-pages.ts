@@ -6,6 +6,11 @@ const SLUG: Record<string, string> = {
   'وسط البلد': 'downtown', 'الزمالك': 'zamalek', 'المهندسين': 'mohandessin', 'الدقي': 'dokki', 'الهرم': 'haram',
   'فيصل': 'faisal', 'شبرا': 'shubra', 'العباسية': 'abbassia', 'عين شمس': 'ain-shams', 'المقطم': 'mokattam',
   'السيدة زينب': 'sayeda-zeinab', 'حلوان': 'helwan', 'الشروق': 'shorouk', '6 أكتوبر': 'october', 'الشيخ زايد': 'sheikh-zayed',
+  'العبور': 'obour', 'مدينتي': 'madinaty', 'إسكندرية · سموحة': 'alexandria-smouha', 'إسكندرية · ميامي': 'alexandria-miami',
+  'إسكندرية · محطة الرمل': 'alexandria-raml', 'المنصورة': 'mansoura', 'طنطا': 'tanta', 'الزقازيق': 'zagazig', 'بنها': 'banha',
+  'شبين الكوم': 'shebin-elkom', 'دمنهور': 'damanhour', 'كفر الشيخ': 'kafr-elsheikh', 'دمياط': 'damietta', 'بورسعيد': 'port-said',
+  'الإسماعيلية': 'ismailia', 'السويس': 'suez', 'الفيوم': 'fayoum', 'بني سويف': 'beni-suef', 'المنيا': 'minya', 'أسيوط': 'assiut',
+  'سوهاج': 'sohag', 'قنا': 'qena', 'الأقصر': 'luxor', 'أسوان': 'aswan', 'الغردقة': 'hurghada', 'شرم الشيخ': 'sharm-elsheikh',
 };
 
 export const AREA_PAGES = CAIRO_AREAS.map((a, i) => ({ ...a, slug: SLUG[a.name] ?? `area-${i + 1}` }));

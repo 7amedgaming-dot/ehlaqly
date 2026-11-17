@@ -15,6 +15,7 @@ import ShopReport from '@/components/barber/ShopReport';
 import ShopEditor from '@/components/barber/ShopEditor';
 import { usePoll } from '@/lib/poll';
 import Subscribe from '@/components/barber/Subscribe';
+import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -63,7 +64,7 @@ export default function BarberPage() {
       </Frame>
     );
   }
-  if (!shops!.length) return <Frame signedIn><RegisterShop onDone={load} /></Frame>;
+  if (!shops!.length) return <Frame signedIn><JoinOrRegister onDone={load} /></Frame>;
   const shop = shops![0];
   return <Frame signedIn><Desk shop={shop} reload={load} /></Frame>;
 }
@@ -325,6 +326,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const [tab, setTab] = useState<Tab>('requests');
   const [prefill, setPrefill] = useState<Prefill>(null);
+  const [section, setSection] = useState<string>(shop.owner ? 'plan' : 'reviews');
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   const finish = async (a: Accepted) => {
@@ -336,7 +338,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
   return (
     <div className="desk">
-      <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />
+      {!shop.owner && <CheckIn shopId={shop.id} />}
+      <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />
       <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />
       {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
@@ -391,21 +394,41 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'receipt' && <ReceiptDesk shopId={shop.id} info={info} prefill={prefill} onSaved={() => setPrefill(null)} />}
 
-      {tab === 'report' && <ShopReport shopId={shop.id} />}
+      {tab === 'report' && <ShopReport shopId={shop.id} owner={shop.owner} />}
 
       {tab === 'shop' && (
         <div className="grid gap-3">
-          {shop.owner && <section id="plan" className="grid gap-3"><h2 className="desk-h"><Icon name="wallet" size={22} />الاشتراك</h2><Subscribe shopId={shop.id} onChange={reload} /></section>}
-          {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
-          {!simple && (
-            <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
-              <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
-            </section>
+          <div className="tool-tabs" role="tablist">
+            {(shop.owner
+              ? [['plan', 'الاشتراك', 'wallet'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+              : [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+            ).map(([k, l, i]) => (
+              <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{l}</button>
+            ))}
+          </div>
+          {section === 'plan' && shop.owner && (
+            <>
+              <section id="plan" className="grid gap-3"><Subscribe shopId={shop.id} onChange={reload} /></section>
+              <ReferralPanel shopId={shop.id} />
+              {shop.state === 'trial' && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
+            </>
           )}
-          {shop.owner && <LoyaltySetting shopId={shop.id} />}
-          <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
-          {shop.state === 'trial' && shop.owner && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
+          {section === 'offers' && shop.owner && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
+          {section === 'team' && shop.owner && <TeamPanel shopId={shop.id} shopName={shop.name} />}
+          {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
+          {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
+          {section === 'info' && (
+            <>
+              {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+              {!simple && (
+                <section className="card grid gap-2">
+                  <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
+                  <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
+                </section>
+              )}
+              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
+            </>
+          )}
           {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
@@ -496,5 +519,40 @@ function LoyaltySetting({ shopId }: { shopId: string }) {
         <span><b>الحلاقة العاشرة ببلاش</b><span className="muted small">الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.</span></span></label>
       {err && <p className="err">{err}</p>}
     </section>
+  );
+}
+
+/** No shop yet: register your own shop, or join a shop you work at with its code. */
+function JoinOrRegister({ onDone }: { onDone: () => void }) {
+  const [mode, setMode] = useState<'own' | 'join'>('own');
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const join = async () => {
+    setErr(null); setBusy(true);
+    try {
+      const me = await myProfile();
+      if (!me?.phone) throw new Error('كمّل بيانات حسابك (الاسم والرقم) الأول.');
+      await call('join_as_worker', { p_name: me.full_name, p_phone: me.phone, p_code: code });
+      onDone();
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="grid gap-3">
+      <div className="seg two">
+        <button className={`seg-btn${mode === 'own' ? ' on' : ''}`} onClick={() => setMode('own')}><Icon name="store" size={26} />عندي محل</button>
+        <button className={`seg-btn${mode === 'join' ? ' on' : ''}`} onClick={() => setMode('join')}><Icon name="users" size={26} />بشتغل في محل</button>
+      </div>
+      {mode === 'own' ? <RegisterShop onDone={onDone} /> : (
+        <div className="card grid gap-3" style={{ maxWidth: 480 }}>
+          <h1 className="h3">انضم لمحل بكود</h1>
+          <span className="muted small">اطلب كود الانضمام من صاحب المحل (هتلاقيه عنده في «المحل» ← «الفريق»).</span>
+          <input className="input num" dir="ltr" placeholder="الكود" value={code} maxLength={12} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="btn lg" disabled={busy || code.length < 6} onClick={join}>{busy ? 'بنضيفك...' : 'انضم'}</button>
+        </div>
+      )}
+    </div>
   );
 }
