@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SUPPORT } from '@/lib/support';
 
 /** Simple page frame for the website's text pages (privacy, delete account). */
 export default function DocPage({ title, children }: { title: string; children: React.ReactNode }) {
@@ -29,8 +30,10 @@ export function SiteFooter() {
           <Link href="/terms">الشروط</Link>
           <Link href="/privacy">سياسة الخصوصية</Link>
           <Link href="/delete-account">مسح الحساب</Link>
+          {SUPPORT.whatsapp && <a href={`https://wa.me/${SUPPORT.whatsapp}`} target="_blank" rel="noreferrer">الدعم على واتساب</a>}
+          {SUPPORT.email && <a href={`mailto:${SUPPORT.email}`}>{SUPPORT.email}</a>}
         </nav>
-        <span className="muted small">نسخة تجريبية · المحلات والبيانات للتجربة</span>
+        <span className="muted small">© احلقلي</span>
       </div>
     </footer>
   );

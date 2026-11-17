@@ -7,12 +7,13 @@ import { shopStatus } from '@/lib/format';
 import Icon from '@/components/Icon';
 import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
+import LogoMark from '@/components/Logo';
 import { AREA_PAGES } from '@/lib/area-pages';
 
 const STEPS = [
-  { t: 'شوف مين فاضي', d: 'الحلاقين اللي جنبك، وكل محل فيه كام كرسي فاضي، وهتستنى قد إيه.' },
-  { t: 'احجز من مكانك', d: 'اختار الخدمة، وخد رقم دورك وإنت لسه في البيت أو في الشغل.' },
-  { t: 'انزل في معادك', d: 'هنبعتلك امتى تتحرك على حسب المشوار، توصل تقعد على الكرسي على طول.' },
+  { i: 'pin', t: 'شوف مين فاضي', d: 'الحلاقين اللي جنبك، وكل محل فيه كام كرسي فاضي، وهتستنى قد إيه.' },
+  { i: 'ticket', t: 'احجز من مكانك', d: 'اختار الخدمة، وخد رقم دورك وإنت لسه في البيت أو في الشغل.' },
+  { i: 'walk', t: 'انزل في معادك', d: 'هنبعتلك امتى تتحرك على حسب المشوار، توصل تقعد على الكرسي على طول.' },
 ];
 const WHY = [
   { icon: 'clock', t: 'وقتك مش هيضيع', d: 'مفيش قعدة ساعة على الكنبة مستني دورك.' },
@@ -52,7 +53,7 @@ export default function Landing() {
     <div className="lp">
       <header className="lp-top">
         <div className="lp-wrap lp-top-in">
-          <Link href="/" className="lp-logo"><span className="pole" aria-hidden="true" style={{ height: 28, width: 9 }} />احلقلي</Link>
+          <Link href="/" className="lp-logo"><LogoMark size={36} className="lp-mark" />احلقلي</Link>
           <nav className="row">
             <Link href="/login?as=barber" className="lp-link">للحلاقين</Link>
             <Link href="/login" className="btn sm">دخول</Link>
@@ -77,6 +78,7 @@ export default function Landing() {
             </ul>}
           </div>
           <div className="lp-phone" aria-hidden="true">
+            <div className="lp-phone-brand"><LogoMark size={44} /><b>احلقلي</b></div>
             <div className="lp-ticket">
               <span className="eyebrow">دورك في صالون الأسطى</span>
               <span className="tk-num num">#67</span>
@@ -92,7 +94,7 @@ export default function Landing() {
           <h2 className="lp-h2">بيشتغل إزاي؟</h2>
           <ol className="lp-steps">
             {STEPS.map((x, i) => (
-              <li key={x.t}><span className="lp-step-no num">{i + 1}</span><b>{x.t}</b><p>{x.d}</p></li>
+              <li key={x.t}><span className="lp-step-ico"><Icon name={x.i} size={26} /><span className="lp-step-no num">{i + 1}</span></span><b>{x.t}</b><p>{x.d}</p></li>
             ))}
           </ol>
         </div>

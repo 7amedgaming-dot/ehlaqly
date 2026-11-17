@@ -15,6 +15,7 @@ import ShopReport from '@/components/barber/ShopReport';
 import ShopEditor from '@/components/barber/ShopEditor';
 import { usePoll } from '@/lib/poll';
 import Subscribe from '@/components/barber/Subscribe';
+import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 
 type MyShop = {
@@ -430,6 +431,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             </>
           )}
           {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}
+          <section className="card grid gap-2"><b className="row"><Icon name="chat" size={20} />محتاج مساعدة؟</b><SupportLinks /></section>
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}
