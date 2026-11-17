@@ -29,7 +29,14 @@ export async function POST(req: Request) {
 
   const db = admin();
   const { data: s } = await db.from('shops').select('id, owner_id').eq('id', shop).maybeSingle();
-  if (!s || s.owner_id !== uid) return NextResponse.json({ error: 'صاحب المحل بس اللي يرفع صور.' }, { status: 403 });
+  // A barber may upload their own profile photo (field «chair»); everything else is the owner's.
+  const chair = String(form?.get('chair') ?? '');
+  let allowed = !!s && s.owner_id === uid;
+  if (!allowed && s && /^[0-9a-f-]{36}$/.test(chair)) {
+    const { data: c } = await db.from('chairs').select('id').eq('id', chair).eq('shop_id', shop).eq('profile_id', uid).maybeSingle();
+    allowed = !!c;
+  }
+  if (!allowed) return NextResponse.json({ error: 'صاحب المحل بس اللي يرفع صور.' }, { status: 403 });
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${shop}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
   const up = await db.storage.from('shop-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });

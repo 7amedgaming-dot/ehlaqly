@@ -912,3 +912,80 @@ describe('2.0 phase 0.5: my bookings and opening hours', () => {
     await db.query(`delete from shop_hours where shop_id = $1`, [shop]);   // back to the default for other tests
   });
 });
+
+describe('2.0 phase 1: barber profiles, choosing a barber, favorites', () => {
+  const chairs = async () => (await db.query<{ id: string; profile_id: string | null }>(
+    `select id, profile_id from chairs where shop_id = $1 order by position`, [shop])).rows;
+
+  it('a barber edits only their own profile; the owner edits any; prices stay the shop', async () => {
+    const all = await chairs();
+    // link the worker to the second chair (as joining with the invite code does)
+    await as(WORKER); await one(`select ensure_profile('كريم الحلاق', '01066666666')`);
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [WORKER, all[1].id]);
+    await as(WORKER);
+    const me = (await one<{ m: { chair_id: string } }>(`select staff_me($1) as m`, [shop]))!.m;
+    expect(me.chair_id).toBe(all[1].id);
+    const p = (await one<{ p: { bio: string; skills: string[]; services: { key: string }[] } }>(
+      `select barber_profile_update($1, $2::jsonb) as p`,
+      [all[1].id, JSON.stringify({ bio: 'متخصص فيد', skills: ['فيد', 'فيد', 'دقن'], experience_years: 6, services: ['hair'], days_off: [5] })]))!.p;
+    expect(p.bio).toBe('متخصص فيد');
+    expect(p.skills.sort()).toEqual(['دقن', 'فيد']);
+    expect(p.services.map((s) => s.key)).toEqual(['hair']);
+    expect(await fails(`select barber_profile_update($1, '{"bio":"x"}'::jsonb)`, [all[0].id])).toMatch(/مش مسموح/);
+    expect(await fails(`select barber_profile_update($1, '{"services":["nope"]}'::jsonb)`, [all[1].id])).toMatch(/الخدمة/);
+    expect(await fails(`select barber_profile_update($1, '{"days_off":[0,1,2,3,4,5,6]}'::jsonb)`, [all[1].id])).toMatch(/الأسبوع/);
+    expect(await fails(`select barber_profile_update($1, '{"photo_url":"javascript:x"}'::jsonb)`, [all[1].id])).toMatch(/الصورة/);
+    // the barber cannot touch the shop prices
+    expect(await fails(`select shop_edit($1, p_prices => '{"hair":1}'::jsonb)`, [shop])).toMatch(/صاحب المحل/);
+    await as(C1);
+    expect(await fails(`select barber_profile_get($1)`, [all[1].id])).toMatch(/مش مسموح/);
+    await as(OWNER);
+    await db.query(`select barber_profile_update($1, '{"bio":"صاحب المحل"}'::jsonb)`, [all[0].id]);
+    // customers see shown barbers only, with the shop rating (no barber rating)
+    await as(null);
+    const list = (await one<{ b: { chair_id: string; bio: string; rating_avg?: number }[] }>(`select shop_barbers($1) as b`, [shop]))!.b;
+    expect(list.map((b) => b.chair_id)).toEqual([all[0].id, all[1].id]);
+    expect(list[1].rating_avg).toBeUndefined();
+    const pub = (await one<{ b: { barber: string; shop: { slug: string; rating_avg: number } } }>(`select barber_public($1) as b`, [all[1].id]))!.b;
+    expect(pub.shop.slug).toBeTruthy();
+    await as(OWNER);
+    await db.query(`select barber_profile_update($1, '{"active":false}'::jsonb)`, [all[0].id]);
+    await as(null);
+    expect((await one<{ b: unknown[] }>(`select shop_barbers($1) as b`, [shop]))!.b.length).toBe(1);
+    expect((await one<{ b: unknown }>(`select barber_public($1) as b`, [all[0].id]))!.b).toBeNull();
+  });
+
+  it('booking a barber by name: hidden, day off, or a service they do not do is refused', async () => {
+    const all = await chairs();
+    const ins = (chair: string, svc: string, at: string | null) => fails(
+      `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at, preferred_chair_id)
+       values ($1, $2, 0, 'عمر', 'app', array[$3], 30, 80, 'requested', 0, now(), $4::timestamptz, $5)`, [shop, C1, svc, at, chair]);
+    expect(await ins(all[0].id, 'hair', null)).toMatch(/مش متاح/);            // hidden
+    expect(await ins(all[1].id, 'beard', null)).toMatch(/مش بيعمل/);          // only does hair
+    expect(await ins(all[1].id, 'hair', '2030-01-11 15:00+02')).toMatch(/إجازة/);   // Friday off
+    expect(await ins(all[1].id, 'hair', '2030-01-12 15:00+02')).toBeNull();        // Saturday fine
+    await db.query(`delete from tickets where customer_id = $1 and preferred_chair_id = $2`, [C1, all[1].id]);
+    await as(OWNER);
+    await db.query(`select barber_profile_update($1, '{"active":true}'::jsonb)`, [all[0].id]);
+  });
+
+  it('favorites: no duplicates, private to their owner', async () => {
+    const all = await chairs();
+    await as(null);
+    expect(await fails(`select favorite_set($1)`, [shop])).not.toBeNull();
+    await as(C1);
+    await db.query(`select favorite_set($1)`, [shop]);
+    await db.query(`select favorite_set($1)`, [shop]);
+    await db.query(`select favorite_set($1, $2)`, [shop, all[1].id]);
+    expect(await fails(`select favorite_set($1, $2)`, [shop, '00000000-0000-0000-0000-0000000000ff'])).toMatch(/مش في المحل/);
+    const mine = (await one<{ f: { chair_id: string | null }[] }>(`select my_favorites() as f`))!.f;
+    expect(mine.length).toBe(2);
+    expect((await one<{ i: { shops: string[]; chairs: string[] } }>(`select my_favorite_ids() as i`))!.i).toEqual({ shops: [shop], chairs: [all[1].id] });
+    await as(C2);
+    expect((await one<{ f: unknown[] }>(`select my_favorites() as f`))!.f).toEqual([]);
+    await as(C1);
+    await db.query(`select favorite_set($1, null, false)`, [shop]);
+    expect((await one<{ f: unknown[] }>(`select my_favorites() as f`))!.f.length).toBe(1);
+    await db.query(`select favorite_set($1, $2, false)`, [shop, all[1].id]);
+  });
+});

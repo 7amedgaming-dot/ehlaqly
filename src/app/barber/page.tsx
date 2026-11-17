@@ -16,6 +16,7 @@ import ShopEditor from '@/components/barber/ShopEditor';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
+import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 
@@ -403,8 +404,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         <div className="grid gap-3">
           <div className="tool-tabs" role="tablist">
             {(shop.owner
-              ? [['plan', 'الاشتراك', 'wallet'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
-              : [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+              ? [['plan', 'الاشتراك', 'wallet'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+              : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
             ).map(([k, l, i]) => (
               <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{l}</button>
             ))}
@@ -418,6 +419,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           {section === 'offers' && shop.owner && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'team' && shop.owner && <TeamPanel shopId={shop.id} shopName={shop.name} />}
+          {section === 'me' && <BarberProfileEditor shopId={shop.id} owner={shop.owner} />}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

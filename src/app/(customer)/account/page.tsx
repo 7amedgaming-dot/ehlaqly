@@ -6,6 +6,7 @@ import { useApp } from '@/lib/store';
 import { logout } from '@/lib/actions';
 import Icon from '@/components/Icon';
 import MyLoyalty from '@/components/LoyaltyCard';
+import { MyFavorites } from '@/components/Favorites';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import SupportLinks from '@/components/SupportLinks';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
@@ -72,6 +73,7 @@ export default function AccountPage() {
         <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString('ar-EG')}</b><span>حجز جاي</span></Link>
       </div>
 
+      <MyFavorites />
       <MyLoyalty />
       <NotifyPrompt text="شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب." />
 

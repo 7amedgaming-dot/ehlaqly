@@ -33,7 +33,7 @@ export default function Intro() {
   const pathname = usePathname();
   const router = useRouter();
   // The shop-door QR page, the shop screen, admin and the legal pages open straight away.
-  const skip = ['/q/', '/admin', '/tv/', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p)) || s.me.role === 'admin';
+  const skip = ['/q/', '/admin', '/tv/', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/b/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p)) || s.me.role === 'admin';
   const [phase, setPhase] = useState<Phase>(() => (skip || alreadySeen() ? 'gone' : 'in'));
   const [skipped, setSkipped] = useState(false);
   const [line, setLine] = useState(0);

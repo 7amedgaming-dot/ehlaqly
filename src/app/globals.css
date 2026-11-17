@@ -1007,3 +1007,16 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .hours-row .input { min-height: 40px; padding: 6px 8px; }
 .week-hours { display: grid; gap: 2px; }
 .week-hours .today { color: var(--accent); font-weight: 700; }
+
+/* ---------- 2.0 phase 1: barbers and favorites ---------- */
+.barber-ava { flex: none; border-radius: 50%; object-fit: cover; background: var(--surface-2, var(--line)); }
+.barber-ava.empty { display: inline-grid; place-items: center; color: var(--muted); }
+.barber-card { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-radius: 14px; color: inherit; text-decoration: none; }
+.barber-card + .barber-card { border-top: 1px solid var(--line); border-radius: 0; }
+.barber-card.off { opacity: .55; }
+.barber-hero { display: flex; align-items: center; gap: 16px; }
+.barber-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.barber-opt { display: grid; justify-items: center; gap: 4px; padding: 12px 8px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); text-align: center; min-height: 44px; }
+.barber-opt.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.barber-opt:disabled { opacity: .45; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
