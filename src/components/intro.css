@@ -57,3 +57,6 @@
 @media (prefers-reduced-motion: reduce) {
   .intro-logo, .intro-cta { transition: none; }
 }
+/* second big button: shops sign up */
+.intro-cta .btn.intro-shop { background: transparent; color: var(--brand-ink); border: 2px solid var(--brand); box-shadow: none; }
+@media (prefers-color-scheme: dark) { .intro-cta .btn.intro-shop { color: #F2EDE4; border-color: #6EA4FF; } }

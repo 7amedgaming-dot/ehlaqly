@@ -94,9 +94,9 @@ export default function Intro() {
         <p className="intro-tag" key={line}>{TAGLINES[line]}</p>
         <button ref={ctaRef} className="btn xl" onClick={onCta} tabIndex={phase === 'in' ? -1 : 0}>{label}</button>
         {!s.me.loggedIn && (
-          <Link href="/login?as=barber" className="intro-link" tabIndex={phase === 'in' ? -1 : 0}
+          <Link href="/login?as=barber" className="btn xl ghost intro-shop" tabIndex={phase === 'in' ? -1 : 0}
             onClick={(e) => { e.preventDefault(); close('/login?as=barber'); }}>
-            أنا حلاق، عندي محل
+            سجّل محلك
           </Link>
         )}
       </div>
