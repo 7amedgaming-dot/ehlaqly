@@ -8,6 +8,7 @@ import { PHONE_RE } from '@/lib/format';
 import Icon from '@/components/Icon';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
+import { DAY_NAME, WEEK, hoursText, type DayHours } from '@/components/barber/HoursEditor';
 import { flushPush } from '@/lib/push';
 
 type Svc = { key: string; name: string; duration_min: number; price: number };
@@ -37,6 +38,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const router = useRouter();
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
   const [g, setG] = useState<Google | null>(null);
+  const [week, setWeek] = useState<DayHours[]>([]);
   const [photo, setPhoto] = useState(0);
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
@@ -61,6 +63,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       setShop(s);
       if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s && !s.is_open) setWhen('later');
+      if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));
     try {
@@ -191,7 +194,9 @@ export default function LiveShop({ slug }: { slug: string }) {
 
       <section className="card info-grid">
         <div className="info-item"><Icon name="pin" size={20} /><span><b>المكان</b><span className="muted small">{g?.address || shop.area || 'على الخريطة'}</span></span></div>
-        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b><span className="muted small">{shop.hours || 'كلّم المحل'}</span></span></div>
+        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{week.length === 7
+          ? <span className="week-hours small">{WEEK.map((d) => { const h = week.find((x) => x.dow === d)!; return <span key={d} className={d === new Date().getDay() ? 'today' : ''}><b>{DAY_NAME[d]}</b> {hoursText(h)}</span>; })}</span>
+          : <span className="muted small">{shop.hours || 'كلّم المحل'}</span>}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
         {shop.home_service && <div className="info-item"><Icon name="home" size={20} /><span><b>بيروح البيوت</b><Link className="small underline" href="/visit">اطلب حلاق للبيت</Link></span></div>}

@@ -15,6 +15,7 @@ import ShopReport from '@/components/barber/ShopReport';
 import ShopEditor from '@/components/barber/ShopEditor';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
+import HoursEditor from '@/components/barber/HoursEditor';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 
@@ -428,6 +429,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                   <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
                 </section>
               )}
+              <HoursEditor shopId={shop.id} owner={shop.owner} />
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
             </>
           )}

@@ -51,7 +51,7 @@ async function flush() {
   await Promise.all(todo.flatMap((n) => (subs as Sub[] ?? []).filter((s) => s.user_id === n.user_id).map(async (s) => {
     const forShop = n.shop_id && ownerOf.get(n.shop_id) === n.user_id;
     const home = /البيت|عرض|رسالة|اختار عرضك/.test(n.title);
-    const url = forShop ? '/barber' : home ? '/visit' : '/ticket';
+    const url = forShop ? '/barber' : home ? '/visit' : '/bookings';
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify({ title: n.title, body: n.body, url, tag: `n${n.id}` }), { TTL: 3600, urgency: n.kind === 'bell' ? 'high' : 'normal' });

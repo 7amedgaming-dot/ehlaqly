@@ -1,25 +1,36 @@
 'use client';
 import Link from 'next/link';
-import { useApp } from '@/lib/store';
-import { estimate, myTicket, myTickets, shopById } from '@/lib/queue';
-import { waitText } from '@/lib/format';
+import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { useLive } from '@/lib/live';
 
+type B = { request_id: string; shop: string; status: string; tab: string; numbers: number[]; scheduled_at: string | null };
+const TEXT: Record<string, string> = {
+  requested: 'طلبك مستني تأكيد المحل', booked: 'ميعادك اتأكد', queued: 'إنت في الدور',
+  called: 'دورك جه! الكرسي مستنيك', serving: 'بتحلق دلوقتي',
+};
+
+/** Home: the customer's current booking (real data), one tap to follow it. */
 export default function ActiveBanner() {
-  const { s, now } = useApp();
-  const selected = myTicket(s);
-  const t = myTickets(s).find((ticket) => ['queued', 'called', 'serving', 'done'].includes(ticket.status)) ?? selected;
-  if (!t || !['queued', 'called', 'serving', 'done'].includes(t.status)) return null;
-  const shop = shopById(s, t.shopId)!;
-  const text =
-    t.status === 'queued' ? `دورك بعد ${waitText(estimate(s, shop, now).starts[t.id] ?? 0)}`
-    : t.status === 'called' ? 'دورك جه! الكرسي مستنيك'
-    : t.status === 'serving' ? 'بتحلق دلوقتي'
-    : 'خلصت، ادفع وقيّم';
+  const [signed, setSigned] = useState(false);
+  const [b, setB] = useState<B | null>(null);
+  useEffect(() => { if (sbAvailable) void hasSession().then(setSigned); }, []);
+  const load = useCallback(async () => {
+    if (!signed) return;
+    const list = await call<B[]>('my_bookings').catch(() => []);
+    setB(list.find((x) => x.tab === 'in_progress') ?? list.find((x) => x.tab === 'upcoming') ?? null);
+  }, [signed]);
+  useLive(load, [{ table: 'mine' }], 60000, signed);
+  useEffect(() => { void load(); }, [load]);
+  if (!b) return null;
+  const icon = b.status === 'called' ? 'bell' : b.status === 'serving' ? 'scissors' : b.status === 'requested' ? 'clock' : 'ticket';
+  const sub = b.numbers.length ? `رقم #${b.numbers[0]}` : b.scheduled_at
+    ? new Date(b.scheduled_at).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
   return (
-    <Link href="/ticket" className="banner">
-      <span className="banner-ico" aria-hidden="true"><Icon name={t.status === 'called' ? 'bell' : t.status === 'serving' ? 'scissors' : t.status === 'done' ? 'cash' : 'ticket'} size={22} /></span>
-      <div style={{ flex: 1 }}><b>{text}</b><span>{shop.name} · رقم #{t.no}</span></div>
+    <Link href={`/r/${b.request_id}`} className="banner">
+      <span className="banner-ico" aria-hidden="true"><Icon name={icon} size={22} /></span>
+      <div style={{ flex: 1 }}><b>{TEXT[b.status] ?? 'عندك حجز'}</b><span>{b.shop}{sub ? ` · ${sub}` : ''}</span></div>
       <Icon name="chevron" size={22} />
     </Link>
   );

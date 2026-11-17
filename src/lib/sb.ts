@@ -106,6 +106,9 @@ export async function signInSocial(provider: Social, role: Role, next: string) {
 
 /** The signed-in person's name and phone (an account from Google may still need a phone). */
 export async function myProfile() {
-  const { data } = await sb().from('profiles').select('full_name, phone, role').maybeSingle();
-  return data as { full_name: string; phone: string | null; role: string } | null;
+  // filter by id: other profiles can be visible too (e.g. a barber the customer chats with)
+  const { data: u } = await sb().auth.getUser();
+  if (!u.user) return null;
+  const { data } = await sb().from('profiles').select('full_name, phone, role, phone_verified').eq('id', u.user.id).maybeSingle();
+  return data as { full_name: string; phone: string | null; role: string; phone_verified?: boolean } | null;
 }

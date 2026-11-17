@@ -20,7 +20,7 @@
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "دوري", "short_name": "دوري", "url": "/ticket", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "حجوزاتي", "short_name": "حجوزاتي", "url": "/bookings", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "حلاقين حواليا", "short_name": "حلاقين", "url": "/explore", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

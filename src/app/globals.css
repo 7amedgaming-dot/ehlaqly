@@ -998,3 +998,12 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .badge-ok { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 8px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; vertical-align: middle; }
 .admin-shop { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .review.is-hidden { opacity: .55; }
+
+/* customer: four bottom tabs, bookings */
+.bottom-nav.four { grid-template-columns: repeat(4, 1fr); }
+.tk-mini { font-weight: 800; color: var(--accent); }
+.booking-card { border-inline-start: 4px solid var(--accent); }
+.hours-row { display: grid; grid-template-columns: 64px auto 1fr 1fr; gap: 8px; align-items: center; }
+.hours-row .input { min-height: 40px; padding: 6px 8px; }
+.week-hours { display: grid; gap: 2px; }
+.week-hours .today { color: var(--accent); font-weight: 700; }

@@ -862,3 +862,53 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     if (near) expect(near.badge).toBe(true);
   });
 });
+
+
+describe('2.0 phase 0.5: my bookings and opening hours', () => {
+  it('my_bookings lists only my own requests, grouped, with the right tab', async () => {
+    const g1 = '00000000-0000-0000-0000-00000000aa01', g2 = '00000000-0000-0000-0000-00000000aa02';
+    await db.query(`update tickets set status = 'cancelled' where customer_id = $1 and status in ('requested','booked','queued','called','serving')`, [C2]);
+    await db.query(
+      `insert into tickets (shop_id, customer_id, group_id, group_index, group_size, no, name, source, services, duration_min, price, status, queue_pos, requested_at)
+       values ($1, $2, $3, 1, 2, 0, 'كريم', 'app', array['hair'], 30, 80, 'requested', 0, now()),
+              ($1, $2, $3, 2, 2, 0, 'كريم · فرد 2', 'app', array['beard'], 15, 40, 'requested', 0, now()),
+              ($1, $2, $4, 1, 1, 0, 'كريم', 'app', array['hair'], 30, 80, 'paid', 0, now() - interval '3 days')`, [shop, C2, g1, g2]);
+    await as(C2);
+    const list = (await one<{ b: { request_id: string; tab: string; people: number; price: number }[] }>(`select my_bookings() as b`))!.b;
+    expect(list.find((x) => x.request_id === g1)).toMatchObject({ tab: 'upcoming', people: 2, price: 120 });
+    expect(list.find((x) => x.request_id === g2)).toMatchObject({ tab: 'completed' });
+    await as(C1);
+    const other = (await one<{ b: { request_id: string }[] }>(`select my_bookings() as b`))!.b;
+    expect(other.some((x) => x.request_id === g1)).toBe(false);
+    await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [g1]);
+    await as(C2);
+    expect((await one<{ b: { request_id: string; tab: string }[] }>(`select my_bookings() as b`))!.b.find((x) => x.request_id === g1)!.tab).toBe('cancelled');
+  });
+
+  it('owner sets weekly hours; open-at handles past-midnight; slots and appointments follow them', async () => {
+    const week = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, opens: '12:00', closes: '02:00', closed: d === 5 }));
+    await as(C1);
+    expect(await fails(`select shop_hours_set($1, $2::jsonb)`, [shop, JSON.stringify(week)])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    expect(await fails(`select shop_hours_set($1, '[]'::jsonb)`, [shop])).toMatch(/7 أيام/);
+    await db.query(`select shop_hours_set($1, $2::jsonb)`, [shop, JSON.stringify(week)]);
+    // Monday 2027-01-04 (dow 1) in Cairo
+    const at = (s: string) => `${s}+02`;
+    const open = async (ts: string) => (await one<{ o: boolean }>(`select shop_open_at($1, $2::timestamptz) as o`, [shop, at(ts)]))!.o;
+    expect(await open('2027-01-04 11:30')).toBe(false);
+    expect(await open('2027-01-04 12:00')).toBe(true);
+    expect(await open('2027-01-04 23:30')).toBe(true);
+    expect(await open('2027-01-05 01:30')).toBe(true);    // Monday night, after midnight
+    expect(await open('2027-01-05 02:30')).toBe(false);
+    expect(await open('2027-01-08 15:00')).toBe(false);   // Friday closed (dow 5)
+    expect(await open('2027-01-09 01:00')).toBe(false);   // Friday's night closed too
+    await as(null);
+    expect(((await one<{ h: unknown[] }>(`select shop_hours_get($1) as h`, [shop]))!.h).length).toBe(7);
+    // an appointment request outside the hours is refused
+    expect(await fails(
+      `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at)
+       values ($1, $2, 0, 'x', 'app', array['hair'], 30, 80, 'requested', 0, now(), $3::timestamptz)`, [shop, C3, at('2030-01-07 10:00')])).toMatch(/مقفول/);
+    await as(OWNER);
+    await db.query(`delete from shop_hours where shop_id = $1`, [shop]);   // back to the default for other tests
+  });
+});

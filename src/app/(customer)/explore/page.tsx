@@ -1,6 +1,6 @@
 import CustomerHome from '@/components/CustomerHome';
-import CustomerShell from '@/components/CustomerShell';
 
+/** «اكتشف»: nearby barbers (the customer layout already adds the bottom bar). */
 export default function ExplorePage() {
-  return <CustomerShell><CustomerHome /></CustomerShell>;
+  return <CustomerHome />;
 }
