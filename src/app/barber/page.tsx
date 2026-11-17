@@ -5,7 +5,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName } from '@/lib/catalog';
+import { LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -31,7 +31,7 @@ type State = {
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'الحلاق مش موجود', 'هنقفل قريب'];
-const svcName = (k: string[]) => k.map((x) => SERVICES[x as keyof typeof SERVICES]?.name ?? x).join(' + ');
+const svcName = (k: string[]) => k.map((x) => svcLabel(x)).join(' + ');
 const dayTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });

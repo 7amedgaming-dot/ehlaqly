@@ -9,7 +9,53 @@ import { call, sb } from '@/lib/sb';
 type Prof = {
   chair_id: string; barber: string; bio: string; photo_url: string | null; skills: string[]; experience_years: number | null;
   days_off: number[]; active: boolean; service_keys: string[]; shop_services: { key: string; name: string }[];
+  can_shop_wide: boolean; custom: Custom[];
 };
+type Custom = { key: string; name: string; price: number; duration_min: number; only_me: boolean; mine: boolean; editable: boolean };
+
+/** «خدمات زيادة»: things this barber (or the whole shop) does that are not in the fixed list, with price and time. */
+function CustomServices({ p, reload }: { p: Prof; reload: () => void }) {
+  const [f, setF] = useState({ name: '', price: '', min: '20', wide: false });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const add = async () => {
+    setErr(null); setBusy(true);
+    try {
+      await call('custom_service_add', { p_chair: p.chair_id, p_name: f.name, p_price: Number(f.price) || 0, p_duration: Number(f.min) || 0, p_only_me: !(p.can_shop_wide && f.wide) });
+      setF({ name: '', price: '', min: '20', wide: false });
+      reload();
+    } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
+  const remove = async (k: string) => {
+    setErr(null);
+    try { await call('custom_service_delete', { p_key: k }); reload(); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="field">
+      <span>خدمات زيادة <span className="muted small">(حاجة بتعملها ومش في القايمة)</span></span>
+      {p.custom.map((c) => (
+        <div key={c.key} className="between small">
+          <span><b>{c.name}</b> <span className="muted num">· {c.price} جنيه · {c.duration_min} دقيقة · {c.only_me ? 'معاك إنت بس' : 'كل الحلاقين'}</span></span>
+          {c.editable && <button type="button" className="link-btn small" onClick={() => remove(c.key)} aria-label={`شيل ${c.name}`}>شيل</button>}
+        </div>
+      ))}
+      <div className="grid gap-1.5">
+        <input className="input" maxLength={40} placeholder="اسم الخدمة (مثلًا: تحديد بالموس، حمام كريم)" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <div className="row">
+          <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" aria-label="السعر بالجنيه" value={f.price}
+            onChange={(e) => setF({ ...f, price: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
+          <input className="input num" dir="ltr" inputMode="numeric" placeholder="دقايق" aria-label="المدة بالدقايق" value={f.min}
+            onChange={(e) => setF({ ...f, min: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+          <button type="button" className="btn sm ghost" disabled={busy || f.name.trim().length < 2 || !f.price} onClick={add}><Icon name="plus" size={16} />ضيف</button>
+        </div>
+        {p.can_shop_wide && <label className="opt-row small"><input type="checkbox" checked={f.wide} onChange={(e) => setF({ ...f, wide: e.target.checked })} />كل الحلاقين في المحل بيعملوها</label>}
+        <span className="muted small">الزبون بيشوفها مع خدمات المحل بسعرها. لو معاك إنت بس، الحجز بيتعمل معاك.</span>
+        {err && <p className="err">{err}</p>}
+      </div>
+    </div>
+  );
+}
 
 /**
  * «ملفي»: the barber's own public page (photo, about, skills, services, days off).
@@ -33,11 +79,12 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
     }
   }, [shopId, owner]);
 
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!chair) return;
-    setP(null); setMsg(null);
+    setMsg(null);
     void call<Prof>('barber_profile_get', { p_chair: chair }).then(setP).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
-  }, [chair]);
+  }, [chair, tick]);
 
   if (!owner && chair === null) return <section className="card muted">حسابك مش مربوط بكرسي في المحل لسه. اطلب من صاحب المحل يربطه.</section>;
   if (!p) return msg ? <p className="err">{msg.t}</p> : <div className="empty" aria-busy="true">بنفتح الملف...</div>;
@@ -112,6 +159,8 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
             onChange={() => set({ service_keys: on ? p.service_keys.filter((k) => k !== s.key) : [...p.service_keys, s.key] })} />{on ? '✓ ' : ''}{s.name}</label>;
         })}</div>
       </div>
+
+      <CustomServices p={p} reload={() => setTick((t) => t + 1)} />
 
       <div className="field"><span>أيام الإجازة</span>
         <div className="row flex-wrap">{WEEK.map((d) => {

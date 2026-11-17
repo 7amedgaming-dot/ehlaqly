@@ -321,7 +321,7 @@ describe('database: shop tiers', () => {
     await db.query('insert into auth.users values ($1)', [A]);
     await as(A); await one(`select ensure_profile('سامي', '01055555552')`);
     await as(T_OWNER); await db.query(`select shop_set_auto_accept($1, false)`, [small]);
-    const tomorrow = `date_trunc('hour', now()) + interval '1 day'`;
+    const tomorrow = `(((now() at time zone 'Africa/Cairo')::date + 1) + time '15:00') at time zone 'Africa/Cairo'`;   // inside default hours, whatever the time now
     // the shop has 1 chair: one person fills a slot
     const slots = (await one<{ s: { at: string; free: number }[] }>(`select shop_slots($1, (now() + interval '1 day')::date) as s`, [small]))!.s;
     expect(slots.length).toBeGreaterThan(0);
@@ -352,7 +352,7 @@ describe('database: shop tiers', () => {
   it('an appointment request the barber does not answer closes after an hour', async () => {
     await as(T_C1);
     const r = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(
-      `select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, date_trunc('hour', now()) + interval '2 days') as r`, [small]))!.r;
+      `select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, (((now() at time zone 'Africa/Cairo')::date + 2) + time '15:00') at time zone 'Africa/Cairo') as r`, [small]))!.r;
     await db.query(`update tickets set requested_at = now() - interval '61 minutes' where group_id = $1`, [r.request_id]);
     await db.query(`select requests_tick()`);
     expect(await one(`select status from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ status: 'expired' });
@@ -987,5 +987,52 @@ describe('2.0 phase 1: barber profiles, choosing a barber, favorites', () => {
     await db.query(`select favorite_set($1, null, false)`, [shop]);
     expect((await one<{ f: unknown[] }>(`select my_favorites() as f`))!.f.length).toBe(1);
     await db.query(`select favorite_set($1, $2, false)`, [shop, all[1].id]);
+  });
+});
+
+describe('custom services: a shop or one barber adds what they do', () => {
+  const chairs = async () => (await db.query<{ id: string }>(`select id from chairs where shop_id = $1 order by position`, [shop])).rows;
+
+  it('a barber adds their own service; it is booked with them only; the owner can add one for the shop', async () => {
+    const all = await chairs();
+    await as(WORKER);   // linked to the second chair in the phase 1 tests
+    expect(await fails(`select custom_service_add($1, 'x', 50, 20)`, [all[1].id])).toMatch(/اسم الخدمة/);
+    expect(await fails(`select custom_service_add($1, 'تحديد', 0, 20)`, [all[1].id])).toMatch(/السعر/);
+    expect(await fails(`select custom_service_add($1, 'تحديد', 50, 20)`, [all[0].id])).toMatch(/مش مسموح/);
+    expect(await fails(`select custom_service_add($1, 'قص شعر', 50, 20)`, [all[1].id])).toMatch(/موجودة/);
+    const mine = (await one<{ k: string }>(`select custom_service_add($1, 'تحديد بالموس', 50, 20, false) as k`, [all[1].id]))!.k;
+    expect(mine).toMatch(/^c[0-9a-f]{8}:تحديد بالموس$/);
+    // a barber cannot make it shop-wide
+    expect((await one<{ c: string | null }>(`select chair_id as c from service_catalog where key = $1`, [mine]))!.c).toBe(all[1].id);
+    const prof = (await one<{ p: { custom: { key: string; editable: boolean }[]; services: { key: string }[] } }>(`select barber_profile_get($1) as p`, [all[1].id]))!.p;
+    expect(prof.custom.find((x) => x.key === mine)?.editable).toBe(true);
+    expect(prof.services.some((s) => s.key === mine)).toBe(true);
+    // the shop still offers its fixed price list too (adding a custom one does not hide the rest)
+    await as(null);
+    expect((await one<{ o: boolean }>(`select svc_offered($1, 'hair') as o`, [shop]))!.o).toBe(true);
+    expect((await one<{ o: boolean }>(`select svc_offered($1, $2) as o`, [shop, mine]))!.o).toBe(true);
+    const first = (await one<{ b: { services: { key: string }[] }[] }>(`select shop_barbers($1) as b`, [shop]))!.b[0];
+    expect(first.services.some((s) => s.key === mine)).toBe(false);   // not on the other barber
+    expect((await one<{ c: { key: string; chair_id: string }[] }>(`select shop_custom_services($1) as c`, [shop]))!.c)
+      .toContainEqual(expect.objectContaining({ key: mine, chair_id: all[1].id }));
+    // booking it without that barber is refused; with them it is fine and priced
+    const ins = (chair: string | null) => fails(
+      `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at, preferred_chair_id)
+       values ($1, $2, 0, 'عمر', 'app', array[$3], 20, 50, 'requested', 0, now(), '2030-01-12 15:00+02', $4)`, [shop, C1, mine, chair]);
+    expect(await ins(null)).toMatch(/حلاق معيّن/);
+    expect(await ins(all[1].id)).toBeNull();
+    await db.query(`delete from tickets where customer_id = $1 and $2 = any (services)`, [C1, mine]);
+    expect((await one<{ p: number }>(`select svc_price(s, $2) as p from shops s where s.id = $1`, [shop, mine]))!.p).toBe(50);
+    // other people cannot change it; the barber and the owner can
+    await as(C1);
+    expect(await fails(`select custom_service_update($1, 60, 20)`, [mine])).toMatch(/مش مسموح/);
+    await as(WORKER);
+    await db.query(`select custom_service_update($1, 60, 25)`, [mine]);
+    await as(OWNER);
+    const wide = (await one<{ k: string }>(`select custom_service_add($1, 'حمام كريم', 90, 30, false) as k`, [all[0].id]))!.k;
+    expect((await one<{ c: string | null }>(`select chair_id as c from service_catalog where key = $1`, [wide]))!.c).toBeNull();
+    await db.query(`select custom_service_delete($1)`, [mine]);
+    await db.query(`select custom_service_delete($1)`, [wide]);
+    expect((await one<{ n: number }>(`select count(*)::int as n from service_catalog where shop_id = $1`, [shop]))!.n).toBe(0);
   });
 });

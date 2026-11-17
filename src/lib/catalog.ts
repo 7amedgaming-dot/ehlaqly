@@ -118,3 +118,7 @@ export const planPrice = (usd: number, cycle: PlanCycle) => (cycle === 'year' ? 
 export const planOf = (key: PlanKey) => PLANS.find((p) => p.key === key) ?? PLANS[1];
 /** «الفئة التالتة» / «التانية» / «الأولى». */
 export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' };
+
+/** A service's name: the fixed list, or a shop's own extra service (key «c<id>:<name>» carries its name). */
+export const svcLabel = (k: string) =>
+  SERVICES[k as ServiceKey]?.name ?? (/^c[0-9a-f]{8}:/.test(k) ? k.slice(10) : k);

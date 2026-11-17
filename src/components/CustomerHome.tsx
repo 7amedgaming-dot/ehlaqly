@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/store';
-import { SERVICES } from '@/lib/catalog';
+import { SERVICES, svcLabel } from '@/lib/catalog';
 import ActiveBanner from '@/components/ActiveBanner';
 import Icon from '@/components/Icon';
 import InstallApp from '@/components/InstallApp';
@@ -29,7 +29,7 @@ function BookAgain() {
   if (!last) return null;
   const days = last.finished_at ? Math.floor((Date.now() - new Date(last.finished_at).getTime()) / 86400000) : null;
   const due = days != null && days >= 21;
-  const what = last.people > 1 ? `${last.people} أفراد` : last.services[0].map((k) => SERVICES[k as keyof typeof SERVICES]?.name ?? k).join(' + ');
+  const what = last.people > 1 ? `${last.people} أفراد` : last.services[0].map((k) => svcLabel(k)).join(' + ');
   return (
     <section className={`again${due ? ' due' : ''}`} aria-label="احجز تاني">
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? 'جه وقت الحلاقة!' : 'احجز زي آخر مرة'}</b></div>

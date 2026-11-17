@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { call, hasSession, myProfile, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
-import { SERVICES, SERVICE_ICON, SERVICE_KEYS } from '@/lib/catalog';
+import { SERVICES, SERVICE_ICON, SERVICE_KEYS, svcLabel } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
 import Icon from '@/components/Icon';
 import { useLive } from '@/lib/live';
@@ -14,7 +14,7 @@ type HomeReq = { id: string; area: string; address: string; for_whom: string; pe
 const FOR = [{ k: 'adult', label: 'كبير', icon: 'user' }, { k: 'child', label: 'طفل', icon: 'child' }, { k: 'both', label: 'الاتنين', icon: 'users' }] as const;
 const FOR_LABEL: Record<string, string> = { adult: 'كبير', child: 'طفل', both: 'كبار وأطفال' };
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-const svcNames = (k: string[]) => k.map((x) => SERVICES[x as keyof typeof SERVICES]?.name ?? x).join(' + ');
+const svcNames = (k: string[]) => k.map((x) => svcLabel(x)).join(' + ');
 const KEEP = 'ehlaqly:visit-draft';
 
 /** «حلاق للبيت»: write the request → barbers send price offers → pick one → chat. */

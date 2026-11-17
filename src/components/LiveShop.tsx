@@ -60,7 +60,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [barbers, setBarbers] = useState<Barber[]>([]);
-  const [pref, setPref] = useState<string | null>(null);   // chosen barber (chair id), null = whoever is free
+  const [pref, setPref] = useState<string | null>(null);
+  const [own, setOwn] = useState<Record<string, string>>({});   // service key → the one barber who does it   // chosen barber (chair id), null = whoever is free
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000)), []);
 
@@ -71,6 +72,8 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s && !s.is_open) setWhen('later');
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
+      if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
+        .then((l) => setOwn(Object.fromEntries(l.filter((c) => c.chair_id).map((c) => [c.key, c.chair_id!])))).catch(() => {});
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));
     try {
@@ -106,7 +109,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const visitDow = cairoDow(when === 'later' && at ? new Date(at) : new Date());
   const wanted = [...new Set(orders.flat())];
   const fits = (b: Barber) => !b.days_off.includes(visitDow) && wanted.every((k) => b.services.some((x) => x.key === k));
-  const chosen = barbers.find((b) => b.chair_id === pref) ?? null;
+  const tied = wanted.map((k) => own[k]).find(Boolean) ?? null;   // a barber's own service is booked with them
+  const chosen = barbers.find((b) => b.chair_id === (tied ?? pref)) ?? null;
   const prefOk = !chosen || fits(chosen);
 
   if (shop === undefined) return <div className="c-pad"><div className="empty">بنفتح المحل...</div></div>;
@@ -126,6 +130,7 @@ export default function LiveShop({ slug }: { slug: string }) {
     if (m.includes(k)) return m.filter((x) => x !== k);
     if (k === 'both') return [...m.filter((x) => x !== 'hair' && x !== 'beard'), k];
     if (k === 'hair' || k === 'beard') return [...m.filter((x) => x !== 'both'), k];
+    if (own[k]) setPref(own[k]);
     return [...m, k];
   }));
 
@@ -144,7 +149,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (needPhone) { await call('ensure_profile', { p_name: name.trim(), p_phone: phone }); setNeedPhone(false); }
       const requestId = `r-${shop.id.slice(0, 8)}-${Date.now().toString(36)}`;
       const r = await call<{ request_id: string }>('book', {
-        p_shop: shop.id, p_members: orders, p_pref_chair: chosen ? chosen.chair_id : null, p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
+        p_shop: shop.id, p_members: orders, p_pref_chair: tied ?? (chosen ? chosen.chair_id : null), p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
         p_at: when === 'later' ? at : null,
       });
       const picked = looks.slice(0, people);
@@ -345,21 +350,22 @@ export default function LiveShop({ slug }: { slug: string }) {
             <>
               <h2 className="step-title"><span className="step-no num">4</span>عايز حلاق معيّن؟ <span className="muted small">(اختياري)</span></h2>
               <div className="barber-pick" role="radiogroup" aria-label="الحلاق">
-                <button type="button" role="radio" aria-checked={!pref} className={`barber-opt${!pref ? ' on' : ''}`} onClick={() => setPref(null)}>
+                <button type="button" role="radio" aria-checked={!chosen} disabled={!!tied} className={`barber-opt${!chosen ? ' on' : ''}`} onClick={() => setPref(null)}>
                   <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="users" size={22} /></span><b>أي حلاق</b><span className="muted small">أسرع دور</span>
                 </button>
                 {barbers.map((b) => {
                   const ok = fits(b);
                   return (
-                    <button type="button" key={b.chair_id} role="radio" aria-checked={pref === b.chair_id} disabled={!ok && pref !== b.chair_id}
-                      className={`barber-opt${pref === b.chair_id ? ' on' : ''}`} onClick={() => setPref(b.chair_id)}>
+                    <button type="button" key={b.chair_id} role="radio" aria-checked={chosen?.chair_id === b.chair_id} disabled={(!ok || (!!tied && tied !== b.chair_id)) && chosen?.chair_id !== b.chair_id}
+                      className={`barber-opt${chosen?.chair_id === b.chair_id ? ' on' : ''}`} onClick={() => setPref(b.chair_id)}>
                       <BarberAvatar b={b} size={44} /><b>{b.barber}</b>
                       <span className="muted small">{!ok ? (b.days_off.includes(visitDow) ? 'إجازة اليوم ده' : 'مش بيعمل الخدمة دي') : b.skills[0] ?? 'متاح'}</span>
                     </button>
                   );
                 })}
               </div>
-              {chosen && <span className="muted small">لو اخترت حلاق معيّن، ممكن تستنى أكتر لحد ما يفضى.</span>}
+              {tied && chosen ? <span className="muted small">الخدمة دي بيعملها {chosen.barber}، فالحجز معاه.</span>
+                : chosen && <span className="muted small">لو اخترت حلاق معيّن، ممكن تستنى أكتر لحد ما يفضى.</span>}
             </>
           )}
 

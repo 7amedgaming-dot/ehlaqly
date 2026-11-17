@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '@/lib/sb';
-import { SERVICES } from '@/lib/catalog';
+import { SERVICES, svcLabel } from '@/lib/catalog';
 import Icon from '@/components/Icon';
 import { useLive } from '@/lib/live';
 import HomeChat from '@/components/HomeChat';
@@ -13,7 +13,7 @@ type HomeReq = {
 };
 const FOR_LABEL: Record<string, string> = { adult: 'كبير', child: 'طفل', both: 'كبار وأطفال' };
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-const svcNames = (k: string[]) => k.map((x) => SERVICES[x as keyof typeof SERVICES]?.name ?? x).join(' + ');
+const svcNames = (k: string[]) => k.map((x) => svcLabel(x)).join(' + ');
 
 /** «بروح البيوت» switch and how far (owner only). */
 export function HomeServiceSetting({ shopId, on, radius, owner, onChange }: { shopId: string; on: boolean; radius: number; owner: boolean; onChange: () => void }) {
