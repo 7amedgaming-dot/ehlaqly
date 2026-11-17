@@ -1,0 +1,85 @@
+# Builds the احلقلي Android app (android-app/, a Capacitor shell that opens the live site).
+# Always: a test APK («احلقلي (تجربة)», installs next to the store app).
+# With the signing secrets: the store APK and the .aab for Google Play, signed with the original key.
+# Secrets (GitHub ← Settings ← Secrets and variables ← Actions), none of them stored in the repo:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   FIREBASE_GOOGLE_SERVICES_JSON (optional: turns on notifications in the app)
+name: Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-app
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+
+      - name: Firebase (notifications), if set up
+        env:
+          GS: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GS" ]; then
+            printf '%s' "$GS" > android/app/google-services.json
+            node -e "const f='capacitor.config.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.android.appendUserAgent='EhlaqlyApp EhlaqlyFCM';fs.writeFileSync(f,JSON.stringify(c,null,2))"
+            echo "Firebase on"
+          else
+            echo "Firebase off: the app works, notifications stay off"
+          fi
+      - run: npx cap sync android
+
+      - name: Signing key, if set up
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/ehlaqly.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/ehlaqly.keystore" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test APK
+        working-directory: android-app/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Store APK and .aab (signed)
+        if: env.SIGNED == '1'
+        working-directory: android-app/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Name the files
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/ehlaqly-test-${VERSION_CODE}.apk"
+          if [ "$SIGNED" = "1" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "out/ehlaqly-${VERSION_CODE}.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "out/ehlaqly-${VERSION_CODE}.aab"
+          fi
+          rm -f "$RUNNER_TEMP/ehlaqly.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ehlaqly-android-${{ github.run_number }}
+          path: android-app/out/
+          retention-days: 30

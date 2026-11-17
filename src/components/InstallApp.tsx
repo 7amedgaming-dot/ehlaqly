@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { sb, sbAvailable } from '@/lib/sb';
 import { enablePush, savePushDevice } from '@/lib/push';
+import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: InstallEvent | null = null;
@@ -18,6 +19,18 @@ export function PwaSetup() {
     const onInstalled = () => { deferred = null; listeners.forEach((l) => l()); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
+
+    // Inside the Android app (Capacitor): Firebase notifications. Android asks by itself once; the phone is saved after sign-in.
+    if (nativeApp()) {
+      let first = false;
+      try { first = localStorage.getItem('ehlaqly:app-asked') !== '1'; localStorage.setItem('ehlaqly:app-asked', '1'); } catch { /* ignore */ }
+      if (nativePush()) void enableNativePush(first);
+      const nsub = sbAvailable ? sb().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') void enableNativePush(false); }) : null;
+      return () => {
+        window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled);
+        nsub?.data.subscription.unsubscribe();
+      };
+    }
 
     // Inside the installed app (Android APK / home-screen app): ask for notifications on the first tap, once.
     // Android shows its own «Allow notifications?» question. The device is saved for the account after sign-in.
@@ -41,7 +54,7 @@ export function PwaSetup() {
 }
 
 const isStandalone = () =>
-  typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  typeof window !== 'undefined' && (nativeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 /**

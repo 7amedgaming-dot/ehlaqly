@@ -4,3 +4,4 @@ docs
 *.test.ts
 supabase
 .env*
+android-app

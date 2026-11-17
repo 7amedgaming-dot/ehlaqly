@@ -11,3 +11,10 @@ npm-debug.log*
 .vercel
 .env*
 backups/
+
+# Android shell: build output and local signing files
+android-app/android/app/build/
+android-app/android/.gradle/
+*.keystore
+*.jks
+android-app/android/app/google-services.json

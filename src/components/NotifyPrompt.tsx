@@ -2,7 +2,11 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { hasSession, sbAvailable } from '@/lib/sb';
-import { enablePush, permission, savePushDevice } from '@/lib/push';
+import { enablePush as enableWebPush, permission, savePushDevice } from '@/lib/push';
+import { enableNativePush, nativePermission, nativePush } from '@/lib/native';
+
+// In the Android app notifications go through Firebase; in the browser through Web Push.
+const enablePush = (): Promise<NotificationPermission | 'none'> => (nativePush() ? enableNativePush(true) : enableWebPush());
 
 /**
  * Asks for notification access. Signed-in people see a card; the browser's own question comes up
@@ -15,6 +19,16 @@ export default function NotifyPrompt({ text = 'شغّل الإشعارات عش�
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
+    if (nativePush()) {
+      void hasSession().then(async (yes) => {
+        setSigned(yes);
+        if (!yes) return;
+        const p = await nativePermission();
+        setPerm(p);
+        if (p === 'granted') void enableNativePush(false);   // keeps this phone's token fresh
+      });
+      return;
+    }
     const p = permission();
     setPerm(p);
     if (!sbAvailable) return;
@@ -41,7 +55,7 @@ export default function NotifyPrompt({ text = 'شغّل الإشعارات عش�
     return (
       <div className="notify-card off" role="status">
         <Icon name="bell" size={22} />
-        <span className="flex-1 small">الإشعارات مقفولة. افتحها من إعدادات المتصفح ← الموقع ← الإشعارات ← سماح.</span>
+        <span className="flex-1 small">{nativePush() ? 'الإشعارات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← احلقلي ← الإشعارات.' : 'الإشعارات مقفولة. افتحها من إعدادات المتصفح ← الموقع ← الإشعارات ← سماح.'}</span>
         <button className="icon-btn" aria-label="اقفل" onClick={() => setHidden(true)}><Icon name="x" size={18} /></button>
       </div>
     );

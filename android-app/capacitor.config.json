@@ -1,0 +1,26 @@
+{
+  "appId": "com.ehlaqly.app",
+  "appName": "احلقلي",
+  "webDir": "www",
+  "server": {
+    "url": "https://ehlaqly.vercel.app/?source=android",
+    "androidScheme": "https",
+    "allowNavigation": [
+      "ehlaqly.vercel.app"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#F5F1EA",
+    "allowMixedContent": false,
+    "appendUserAgent": "EhlaqlyApp"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

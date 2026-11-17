@@ -1,0 +1,62 @@
+/**
+ * Inside the احلقلي Android app (Capacitor shell that loads this site), the app injects
+ * `window.Capacitor`. There, notifications come through Firebase (FCM) instead of Web Push:
+ * the device token is saved in `push_tokens`, and /api/push/flush sends to it.
+ */
+import { hasSession, sb, sbAvailable } from './sb';
+
+type Listener = { remove: () => Promise<void> };
+type PushPlugin = {
+  checkPermissions: () => Promise<{ receive: 'prompt' | 'prompt-with-rationale' | 'granted' | 'denied' }>;
+  requestPermissions: () => Promise<{ receive: string }>;
+  register: () => Promise<void>;
+  addListener: (ev: string, cb: (x: { value?: string; notification?: { data?: { url?: string } } }) => void) => Promise<Listener>;
+};
+type Cap = { isNativePlatform?: () => boolean; Plugins?: { PushNotifications?: PushPlugin } };
+
+const cap = (): Cap | null => (typeof window === 'undefined' ? null : ((window as unknown as { Capacitor?: Cap }).Capacitor ?? null));
+
+/** True inside the Android app. */
+export const nativeApp = () => !!cap()?.isNativePlatform?.();
+// Only when the app was built with Firebase (CI adds «EhlaqlyFCM» to the user agent); without it register() would crash.
+const plugin = () => (nativeApp() && navigator.userAgent.includes('EhlaqlyFCM') ? cap()?.Plugins?.PushNotifications ?? null : null);
+export const nativePush = () => !!plugin();
+
+let wired = false;
+/** Listens once: saves the device token for the signed-in account, and opens the right page on tap. */
+function wire(p: PushPlugin) {
+  if (wired) return;
+  wired = true;
+  void p.addListener('registration', async (t) => {
+    if (!t.value || !sbAvailable || !(await hasSession())) return;
+    const { data } = await sb().auth.getUser();
+    if (!data.user) return;
+    await sb().from('push_tokens').upsert({ token: t.value, user_id: data.user.id, platform: 'android', updated_at: new Date().toISOString() });
+  });
+  void p.addListener('pushNotificationActionPerformed', (a) => {
+    const url = a.notification?.data?.url;
+    if (url && url.startsWith('/')) location.href = url;
+  });
+}
+
+/** 'granted' | 'denied' | 'default' in the browser's words. */
+export async function nativePermission(): Promise<NotificationPermission> {
+  const p = plugin();
+  if (!p) return 'denied';
+  const r = (await p.checkPermissions()).receive;
+  return r === 'granted' ? 'granted' : r === 'denied' ? 'denied' : 'default';
+}
+
+/** Asks (if needed) and registers this phone. Fails quietly when Firebase is not set up in the app yet. */
+export async function enableNativePush(ask = true): Promise<NotificationPermission> {
+  const p = plugin();
+  if (!p) return 'denied';
+  try {
+    let r: string = (await p.checkPermissions()).receive;
+    if (r !== 'granted' && ask) r = (await p.requestPermissions()).receive;
+    if (r !== 'granted') return r === 'denied' ? 'denied' : 'default';
+    wire(p);
+    await p.register();
+    return 'granted';
+  } catch { return 'default'; }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "ehlaqly-android",
+  "private": true,
+  "description": "Native Android shell for احلقلي: opens https://ehlaqly.vercel.app inside the app (no Chrome bar or notice).",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/push-notifications": "8.1.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}
