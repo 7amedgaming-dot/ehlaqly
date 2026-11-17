@@ -1,42 +1,45 @@
-# كود التأكيد على واتساب (WhatsApp Cloud API من Meta)
+# تأكيد الرقم بواتساب
 
-احلقلي بيبعت كود من 6 أرقام على واتساب في حالتين:
-- **حساب جديد:** الحساب مبيتعملش غير لما الكود يتكتب صح، والرقم بيتسجل «متأكد منه».
-- **نسيت كلمة السر:** الكود + كلمة سر جديدة.
+## الطريقة اللي اخترناها: الزبون هو اللي يبعتلنا رسالة
+1. في التسجيل أو «نسيت كلمة السر»، الموقع بيعرض كود من 6 أرقام، وزرار «افتح واتساب وابعت الرسالة».
+2. واتساب بيفتح على رقم احلقلي (`+20 105 538 0055`)، والرسالة مكتوبة جاهزة. الزبون يدوس «إرسال».
+3. Meta بتبلغ الموقع بالرسالة (Webhook موقّع). لو الرسالة جت **من نفس الرقم** وفيها الكود الصح، الرقم بيتأكد.
+4. الصفحة بتلاحظ ده لوحدها، وبتعمل الحساب أو بتسمح بتغيير كلمة السر.
 
-لحد ما الإعدادات دي تتحط، الحسابات الجديدة بتتعمل من غير كود (الرقم بيفضل «مش متأكد منه»)، و«نسيت كلمة السر» بيقول «كلّم الدعم».
+**ليه دي:** الرسايل اللي العميل بيبدأها مش بتتحاسب زي رسايل الكود اللي إحنا بنبعتها. وواتساب نفسه بيضمن إن الرسالة جت من الرقم ده.
 
-## الحماية
-- الكود صالح 10 دقايق، و5 محاولات بس، وبيتستخدم مرة واحدة.
-- الكود نفسه مش متخزن، متخزن بصمة منه بس.
-- كود واحد كل دقيقة للرقم، 3 كل ربع ساعة، 10 في اليوم.
-- «نسيت كلمة السر» بيرد نفس الرد سواء الرقم عليه حساب أو لأ، عشان محدش يعرف مين متسجل.
+**لحد ما الإعدادات تتحط:** التسجيل شغال من غير تأكيد، و«نسيت كلمة السر» بيودّي على واتساب الدعم.
 
-## الإعداد (صاحب الحساب)
-
-1. **حساب Meta Business:** https://business.facebook.com
-2. **أبليكيشن:** https://developers.facebook.com ← My Apps ← Create App ← Business ← ضيف **WhatsApp**.
-3. **رقم الإرسال:** WhatsApp ← API Setup ← Add phone number. لازم رقم **مش** متسجل على أبليكيشن واتساب العادي. هتأكده بكود SMS أو مكالمة.
-4. **توثيق النشاط (Business verification):** من Business Settings ← Security Center. مطلوب عشان تبعت لأي رقم وتعلّي عدد الرسايل.
-5. **قالب الرسالة:** WhatsApp Manager ← Message templates ← Create template
-   - Category: **Authentication**
-   - Name: `ehlaqly_code`
-   - Language: **Arabic** (`ar`)
-   - Code delivery: **Copy code**
-   - ابعته للموافقة (عادة بيتوافق عليه بسرعة).
-6. **مفتاح دائم:** Business Settings ← Users ← System users ← Add (Admin) ← Assign assets (الأبليكيشن + حساب واتساب) ← Generate token بالصلاحيات `whatsapp_business_messaging` و`whatsapp_business_management`.
-7. **Phone number ID:** من WhatsApp ← API Setup.
-8. **حط الإعدادات في Vercel بنفسك** (Project ← Settings ← Environment Variables ← Production). متبعتهاش في الشات:
+## الخطوات (صاحب الحساب)
+1. **تأكيد حساب مطوّر Meta:** https://developers.facebook.com ← «تأكيد الحساب».
+2. **إضافة الرقم:** My Apps ← Ehlaqly ← WhatsApp ← API Setup ← Add phone number.
+   - **الرقم:** `+20 1055380055`.
+   - **الاسم اللي هيظهر:** احلقلي.
+   - **التأكيد:** برسالة SMS.
+   - لازم الرقم **ميكونش** متسجل على أبليكيشن واتساب.
+3. **Webhook:** WhatsApp ← Configuration ← Webhook ← Edit.
+   - **Callback URL:** `https://ehlaqly.vercel.app/api/whatsapp/webhook`
+   - **Verify token:** أي كلام عشوائي طويل، وهو نفسه اللي هتحطه في `WHATSAPP_VERIFY_TOKEN`.
+   - بعدها في **Webhook fields** فعّل **messages** (Subscribe).
+4. **App secret:** App settings ← Basic ← App secret ← Show، وانسخه.
+5. **(اختياري) رد «اتأكد رقمك» على واتساب:** مفتاح دائم من System user (whatsapp_business_messaging)، و**Phone number ID** من API Setup.
+6. **في Vercel** (Project ← Settings ← Environment Variables ← Production). **متبعتهاش في الشات:**
 
 | الاسم | القيمة |
 |---|---|
-| `WHATSAPP_TOKEN` | المفتاح الدائم من خطوة 6 |
-| `WHATSAPP_PHONE_NUMBER_ID` | من خطوة 7 |
-| `WHATSAPP_TEMPLATE` | `ehlaqly_code` |
-| `WHATSAPP_TEMPLATE_LANG` | `ar` |
+| `WHATSAPP_VERIFY_NUMBER` | `201055380055` |
+| `WHATSAPP_APP_SECRET` | من خطوة 4 |
+| `WHATSAPP_VERIFY_TOKEN` | نفس الكلام اللي في خطوة 3 |
 | `OTP_SECRET` | أي كلام عشوائي طويل (40 حرف أو أكتر) |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | اختياري، من خطوة 5 |
 
-9. قولّي «حطيت الإعدادات» وأنا أنشر نسخة جديدة وأجرّب.
+7. قول «حطيت الإعدادات»، وأنا أنشر نسخة جديدة وأجرّب برسالة حقيقية.
 
-## التكلفة
-Meta بتحاسب على كل رسالة كود (Authentication) حسب الدولة. لازم تضيف وسيلة دفع في Meta Business. شوف الأسعار: https://developers.facebook.com/docs/whatsapp/pricing
+## الحماية
+- **الكود:** صالح ربع ساعة، ومتخزن بصمة منه بس (HMAC)، وبيتستخدم مرة واحدة.
+- **الـ Webhook:** بيرفض أي طلب مش موقّع بالـ App secret بتاع Meta.
+- **رقم غلط:** لو الرسالة جت من رقم غير اللي اتكتب، مش بتأكد حاجة.
+- **حدود التجربة:** 5 محاولات كل ربع ساعة لكل رقم، و10 لكل جهاز.
+
+## الطريقة القديمة (لسه في الكود)
+إحنا نبعت الكود بقالب Authentication (`ehlaqly_code`). بتشتغل لو اتحط `WHATSAPP_TOKEN` و`WHATSAPP_PHONE_NUMBER_ID` و`WHATSAPP_TEMPLATE` و`OTP_SECRET` **من غير** `WHATSAPP_VERIFY_NUMBER`. الرسالة دي بتتحاسب على كل كود.

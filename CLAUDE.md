@@ -60,5 +60,5 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools). Keep `node_modules` lean.
 
 ## Open items
-- WhatsApp OTP: Meta app «Ehlaqly» exists (portfolio Mohamed marketing). Needs a dedicated number not on WhatsApp → add in step 2, create the `ehlaqly_code` AUTHENTICATION template (Arabic, copy code), owner puts `WHATSAPP_*` + `OTP_SECRET` in Vercel. Steps: `docs/whatsapp-otp.md`.
-- Google Places key invalid (needs Places API (New)). Social sign-in (Google/Apple/Facebook) off in Supabase. Paymob not connected. Support WhatsApp/email not set.
+- Phone check: the person SENDS a WhatsApp message with a 6-digit code to 201055380055; Meta webhook `/api/whatsapp/webhook` (signed with WHATSAPP_APP_SECRET) verifies it (`wa_checks`, `src/lib/server/wa-verify.ts`). Off until WHATSAPP_VERIFY_NUMBER/APP_SECRET/VERIFY_TOKEN/OTP_SECRET are in Vercel; Meta developer account needs identity verification first. Steps: `docs/whatsapp-otp.md`. Until then sign-up works without a check.
+- Google Places key invalid (needs Places API (New)). Social sign-in (Google/Apple/Facebook) off in Supabase. Paymob not connected. Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (src/lib/support.ts).

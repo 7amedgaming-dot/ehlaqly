@@ -60,14 +60,22 @@ async function applySession(s: { access_token?: string; refresh_token?: string }
 export const sendCode = (phone: string, purpose: 'signup' | 'reset') =>
   post<{ otp: boolean; sent?: boolean; devCode?: string }>('/api/otp/send', { phone, purpose });
 
-/** New account: name + phone (international) + password (+ the WhatsApp code), then this device is signed in. */
-export async function signUpPhone(a: { name: string; phone: string; password: string; role: Role; code?: string }) {
+/** Phone check by WhatsApp message: the page opens `link` and waits for checkStatus(id). */
+export const startCheck = (phone: string, purpose: 'signup' | 'reset') =>
+  post<{ id: string; code: string; number: string; link: string }>('/api/verify/start', { phone, purpose });
+export async function checkStatus(id: string) {
+  const r = await fetch(`/api/verify/status?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+  return (await r.json().catch(() => ({}))) as { verified?: boolean; expired?: boolean };
+}
+
+/** New account: name + phone (international) + password (+ the WhatsApp code or check), then this device is signed in. */
+export async function signUpPhone(a: { name: string; phone: string; password: string; role: Role; code?: string; verify?: string }) {
   await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/account', a));
 }
 
 /** «نسيت كلمة السر»: code + new password, then signed in. */
-export async function resetPassword(phone: string, code: string, password: string) {
-  const s = await post<{ access_token?: string; refresh_token?: string }>('/api/password/reset', { phone, code, password });
+export async function resetPassword(phone: string, code: string, password: string, verify?: string) {
+  const s = await post<{ access_token?: string; refresh_token?: string }>('/api/password/reset', { phone, code, password, verify });
   if (s.access_token) await applySession(s);
 }
 

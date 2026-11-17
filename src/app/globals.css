@@ -989,3 +989,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
   .desk-nav button.main .ico, .chip.on, .tool-tab.on, .src-tile.on, .style-chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
   .tool-tab.on svg, .src-tile.on svg { color: #fff; }
 }
+
+/* sign-up: confirm the phone by sending us a WhatsApp message */
+.wa-code { text-align: center; font-size: 36px; font-weight: 800; letter-spacing: .25em; padding: 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
+.btn.wa-btn { background: #25D366 !important; color: #06301A !important; }

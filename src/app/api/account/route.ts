@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
+import { consume, reverseOn } from '@/lib/server/wa-verify';
 
 /**
  * New account: name + phone (any country) + password, customer or barber.
@@ -16,7 +17,7 @@ export async function POST(req: NextRequest) {
   if (!url || !anon || !service) return Response.json({ error: 'إنشاء الحسابات مش متاح دلوقتي. جرّب بعد شوية.' }, { status: 503 });
   if (!(await allow('account:' + clientIp(req.headers), 3600, 8))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
 
-  let body: { name?: string; phone?: string; password?: string; role?: string; code?: string };
+  let body: { name?: string; phone?: string; password?: string; role?: string; code?: string; verify?: string };
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }
   const name = String(body.name ?? '').trim().slice(0, 60);
   const phone = String(body.phone ?? '');
@@ -26,9 +27,12 @@ export async function POST(req: NextRequest) {
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
   if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
 
-  // 1. The WhatsApp code (when connected).
-  const verified = otpOn();
-  if (verified) {
+  // 1. The phone check (when connected): a WhatsApp message from the number, or a code sent to it.
+  const verified = reverseOn() || otpOn();
+  if (reverseOn()) {
+    const bad = await consume(String(body.verify ?? ''), phone, 'signup');
+    if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
+  } else if (otpOn()) {
     const bad = await checkCode(phone, 'signup', String(body.code ?? ''));
     if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
   }
