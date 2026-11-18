@@ -51,3 +51,11 @@
   - Railway بيتأكد إن الموقع شغال من `GET /api/health` قبل ما يحوّل الزباين للنسخة الجديدة.
 - **الـ Headers:** اللي كانت في `vercel.json` (ملف `sw.js` وملف `assetlinks.json`) اتنقلت لـ `next.config.ts`، فبتشتغل على أي هوست.
 - **كود الـ OTP التجريبي:** `OTP_DEV_ECHO` مقفول على Vercel وعلى Railway، وبيشتغل على جهاز المطوّر بس.
+
+## الحالة (18 نوفمبر 2026)
+
+- **المشروع:** اسمه `resourceful-charisma` في منطقة EU West. فيه خدمة واحدة اسمها `ehlaqly`، وبتتنشر لوحدها مع كل push على `main`.
+- **العنوان المؤقت:** https://ehlaqly-production.up.railway.app، وشغال على الداتابيز الحقيقية.
+- **المتغيرات:** 8 بس، الخاصة بالموقع. مفيش `NODE_ENV`، لأن npm ساعتها مش بيسطّب أدوات البناء.
+- **إعدادات الخدمة:** Railway بطّل يقرا `railway.json` للخدمات الجديدة (Config as Code اتلغى). فحص الصحة (`/api/health`) والمنطقة متظبطين من لوحة Railway نفسها.
+- **فولدر `video/`:** مش داخل في فحص الأنواع (tsconfig exclude)، لأن مكتبات Remotion مش متسطّبة على السيرفر.
