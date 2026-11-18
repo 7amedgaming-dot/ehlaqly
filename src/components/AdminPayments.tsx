@@ -76,10 +76,10 @@ export default function AdminPayments() {
       </section>
 
       <section className="grid gap-2">
-        <b>سعر الدولار (أسعار الباقات بالدولار وبتتحول جنيه)</b>
+        <b>سعر التحويل (جنيه لكل دولار)</b>
         <div className="row"><input className="input num" dir="ltr" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))} placeholder="مثلاً 50" />
           <button className="btn sm" onClick={() => run(() => call('admin_set_fx', { p_rate: Number(rate) }), 'اتحفظ سعر الدولار. الأسعار الجديدة بتستخدمه.')}>احفظ</button></div>
-        <span className="muted small">الأسعار: محل بسيط 10$، محل بسيستم 20$، محل كبير 100$ في الشهر. أول شهر ببلاش، وأول شهر مدفوع بنص السعر.</span>
+        <span className="muted small">أسعار الباقات بتظهر للمحلات بالجنيه بعد حفظ سعر التحويل. أول شهر ببلاش، وأول شهر مدفوع بنص السعر.</span>
       </section>
     </div>
   );

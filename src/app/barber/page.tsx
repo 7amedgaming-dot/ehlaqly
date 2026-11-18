@@ -1,4 +1,5 @@
 'use client';
+import { getPublicPlanPrices, publicPlanPrice } from '@/lib/public-plan-prices';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
@@ -89,13 +90,17 @@ function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: bo
 
 /** Tier cards: what each tier is for, its price and monthly customers. */
 function TierPick({ value, onPick }: { value: PlanKey; onPick: (k: PlanKey) => void }) {
+  const [prices, setPrices] = useState<Awaited<ReturnType<typeof getPublicPlanPrices>> | null>(null);
+  useEffect(() => {
+    void getPublicPlanPrices().then(setPrices).catch(() => setPrices([]));
+  }, []);
   return (
     <div className="tier-pick">
       {[...PLANS].reverse().map((p) => (
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{p.usd}$ <span className="muted small">في الشهر</span></span>
+          <span className="tier-price num">{prices ? publicPlanPrice(prices, p.key, 'month') : 'بنحمّل السعر…'}</span>
           <span className="pill ok" style={{ justifySelf: 'start' }}>{LAUNCH_OFFER}</span>
           <span className="small">{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</span>
           <span className="muted small">{p.blurb}</span>

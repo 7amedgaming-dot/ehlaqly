@@ -69,8 +69,8 @@ export default function PlanTab({ shop, run }: { shop: Shop; run: Run }) {
       {pending && (
         <div className="card grid gap-2 pending-inv">
           <h2 className="h4">فاتورة مستنية الدفع</h2>
-          <span>{planOf(pending.plan).name} · {pending.cycle === 'year' ? 'سنوي' : 'شهري'} · <b className="num">${pending.usd}</b> = <b className="num">{egpFmt(pending.egp)}</b></span>
-          <span className="muted small">سعر الدولار {pending.egpPerUsd} ج.م بتاريخ {date(pending.rateDate)}. باقتك مش هتتغير إلا لما شركة الدفع تأكد.</span>
+          <span>{planOf(pending.plan).name} · {pending.cycle === 'year' ? 'سنوي' : 'شهري'} · <b className="num">{egpFmt(pending.egp)}</b></span>
+          <span className="muted small">باقتك مش هتتغير إلا لما شركة الدفع تأكد.</span>
           <p className="note warn"><span><b>الدفع الحقيقي لسه مش متوصّل.</b> ده وضع تجريبي (Sandbox): الزراير دي بتمثل رد شركة الدفع.</span></p>
           <div className="row">
             <button className="btn sm" onClick={() => run((x, r) => planSandboxResult(x, r, shop.id, pending.id, true))}>تجربة: الدفع نجح</button>
@@ -92,9 +92,8 @@ export default function PlanTab({ shop, run }: { shop: Shop; run: Run }) {
             <div key={p.key} className={`plan${on ? ' on' : ''}${pick === p.key ? ' picked' : ''}`}>
               <b className="plan-name">{p.name}</b>
               <span className="muted small">{p.blurb}</span>
-              <div className="plan-price"><b className="num">${pq.usd}</b><span>/ {cycle === 'year' ? 'سنة' : 'شهر'}</span></div>
-              <span className="small muted num">≈ {egpFmt(pq.egp)}</span>
-              {cycle === 'year' && <span className="small plan-save">بدل ${p.usd * 12} · 12 شهر بتمن 10</span>}
+              <div className="plan-price"><b className="num">{egpFmt(pq.egp)}</b><span>/ {cycle === 'year' ? 'سنة' : 'شهر'}</span></div>
+              {cycle === 'year' && <span className="small plan-save">12 شهر بتمن 10</span>}
               <ul><li><Icon name="ticket" size={16} />{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} تذكرة في الشهر` : 'تذاكر من غير حد'}</li></ul>
               <button className={`btn${on ? ' ghost' : ''}`} disabled={on} onClick={() => { setPick(p.key); setApproved(false); }}>
                 {on ? 'باقتك الحالية' : 'اختار الباقة دي'}
@@ -108,13 +107,11 @@ export default function PlanTab({ shop, run }: { shop: Shop; run: Run }) {
         <div className="card grid gap-2 confirm-plan">
           <h2 className="h4">راجع قبل ما توافق</h2>
           <div className="sum-row"><span>الباقة</span><b>{q.plan.name} · {q.cycle === 'year' ? 'سنوي (12 شهر)' : 'شهري'}</b></div>
-          <div className="sum-row"><span>المبلغ</span><b className="num">${q.usd}</b></div>
-          <div className="sum-row"><span>سعر الدولار</span><b className="num">{q.egpPerUsd} ج.م · {date(q.rateDate)}{q.rateIsDemo ? ' (سعر تجريبي)' : ''}</b></div>
           <div className="sum-row"><span>المبلغ بالجنيه</span><b className="num">{egpFmt(q.egp)}</b></div>
           <div className="sum-row"><span>الاشتراك لحد</span><b>{date(q.periodEnd)}</b></div>
           <label className="check"><input type="checkbox" checked={renew} onChange={(e) => setRenew(e.target.checked)} /><span>جدّد تلقائي بنفس المبلغ يوم {date(q.periodEnd)}</span></label>
           <label className="check"><input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
-            <span>موافق أدفع ${q.usd} ({egpFmt(q.egp)}){renew ? `، ويتجدد يوم ${date(q.periodEnd)} لحد ما أوقفه` : ''}</span>
+            <span>موافق أدفع {egpFmt(q.egp)}{renew ? `، ويتجدد يوم ${date(q.periodEnd)} لحد ما أوقفه` : ''}</span>
           </label>
           <div className="row">
             <button className="btn" disabled={!approved} onClick={() => { run((x, r) => planCheckout(x, r, shop.id, q.plan.key, cycle, renew, approved)); setPick(null); }}>كمّل للدفع</button>
@@ -133,11 +130,11 @@ export default function PlanTab({ shop, run }: { shop: Shop; run: Run }) {
         <div className="card">
           <h2 className="h4 mb-1.5">الفواتير</h2>
           <div className="tbl-wrap"><table>
-            <thead><tr><th>التاريخ</th><th>الباقة</th><th>دولار</th><th>السعر</th><th>جنيه</th><th>الحالة</th></tr></thead>
+            <thead><tr><th>التاريخ</th><th>الباقة</th><th>المبلغ بالجنيه</th><th>الحالة</th></tr></thead>
             <tbody>{invoices.map((i) => (
               <tr key={i.id}>
                 <td>{date(i.createdAt)}</td><td>{planOf(i.plan).name} · {i.cycle === 'year' ? 'سنوي' : 'شهري'}</td>
-                <td className="num">${i.usd}</td><td className="num">{i.egpPerUsd}</td><td className="num">{i.egp.toLocaleString('ar-EG')}</td>
+                <td className="num">{i.egp.toLocaleString('ar-EG')}</td>
                 <td><span className={`pill ${i.status === 'paid' ? 'ok' : i.status === 'pending' ? 'warn' : i.status === 'failed' ? 'busy' : 'off'}`}>
                   {i.status === 'paid' ? 'اتدفعت' : i.status === 'pending' ? 'مستنية' : i.status === 'failed' ? 'فشلت' : 'اتلغت'}
                 </span></td>
