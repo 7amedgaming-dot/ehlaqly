@@ -115,6 +115,9 @@ export const PLANS: { key: PlanKey; tier: 1 | 2 | 3; name: string; usd: number; 
 /** Features every plan has. */
 export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'الكراسي والدور', 'الحسابات ونسبة الصنايعية', 'تقرير آخر اليوم على واتساب', 'شاشة المحل وبوستر الـ QR', 'العروض والتقييمات'];
 export const planPrice = (usd: number, cycle: PlanCycle) => (cycle === 'year' ? usd * 10 : usd);
+export const PLAN_EGP_PER_USD = 50;
+export const planPriceEgp = (usd: number, cycle: PlanCycle) => planPrice(usd, cycle) * PLAN_EGP_PER_USD;
+export const formatPlanEgp = (amount: number) => `${amount.toLocaleString('ar-EG')} جنيه`;
 export const planOf = (key: PlanKey) => PLANS.find((p) => p.key === key) ?? PLANS[1];
 /** «الفئة التالتة» / «التانية» / «الأولى». */
 export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' };

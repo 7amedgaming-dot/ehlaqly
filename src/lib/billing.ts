@@ -8,18 +8,16 @@
  *   Never upgrade or charge without the owner's approval.
  * - New shops get a 7-day trial (limits of «بداية»). Auto-renew only after the owner approved the amount and date.
  * - Yearly = 10 months' price for 12 months; the ticket limit still resets every month.
- * - Prices are in USD, shown with the EGP amount, the rate and its date. Each invoice keeps the rate it used.
+ * - Subscription amounts are shown and paid in EGP at the fixed plan rate. Each invoice keeps the rate it used.
  * - Payment success is only shown after the provider confirms it (here: the sandbox).
  */
 import type { Invoice, PlanCycle, PlanKey, Shop, State, Subscription } from './types';
-import { PLANS, planOf, planPrice } from './catalog';
+import { PLANS, PLAN_EGP_PER_USD, planOf, planPrice } from './catalog';
 
 export const DAY = 86400000;
 export const TRIAL_DAYS = 7;
 /** After a failed renewal, the shop keeps working this long while the payment is retried. */
 export const GRACE_DAYS = 3;
-/** Rate used until the admin sets one. Clearly a demo value. */
-export const DEMO_FX = { egpPerUsd: 50, date: Date.UTC(2026, 10, 15), demo: true };
 
 /** Calendar month in Cairo, e.g. "2026-11". The ticket limit resets every month, also on yearly plans. */
 export function monthKey(ms: number) {
@@ -87,14 +85,11 @@ export function takeTickets(s: State, shop: Shop, n: number, now: number, push: 
 /** Message a customer sees when a shop cannot take new tickets (no billing details). */
 export const SHOP_FULL_FOR_CUSTOMER = 'المحل ده مش بياخد حجوزات جديدة من الأبليكيشن دلوقتي. جرّب محل تاني قريب.';
 
-export const fxOf = (s: State) => s.fx ?? DEMO_FX;
-
-/** Everything the owner must see before approving: dollars, pounds, the rate and its date, and when it renews. */
-export function quote(s: State, key: PlanKey, cycle: PlanCycle, now: number) {
+/** Quote new subscriptions at the fixed rate and snapshot it on the invoice. */
+export function quote(_s: State, key: PlanKey, cycle: PlanCycle, now: number) {
   const plan = planOf(key);
   const usd = planPrice(plan.usd, cycle);
-  const fx = fxOf(s);
-  return { plan, cycle, usd, egpPerUsd: fx.egpPerUsd, rateDate: fx.date, rateIsDemo: !!fx.demo, egp: Math.round(usd * fx.egpPerUsd), periodEnd: addPeriod(now, cycle) };
+  return { plan, cycle, usd, egpPerUsd: PLAN_EGP_PER_USD, rateDate: now, egp: usd * PLAN_EGP_PER_USD, periodEnd: addPeriod(now, cycle) };
 }
 
 /** Start the 7-day trial for a new shop. */

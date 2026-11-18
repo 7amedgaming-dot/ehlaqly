@@ -5,7 +5,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
+import { formatPlanEgp, planPriceEgp, LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -95,7 +95,7 @@ function TierPick({ value, onPick }: { value: PlanKey; onPick: (k: PlanKey) => v
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{p.usd}$ <span className="muted small">في الشهر</span></span>
+          <span className="tier-price num">{formatPlanEgp(planPriceEgp(p.usd, 'month'))} <span className="muted small">في الشهر</span></span>
           <span className="pill ok" style={{ justifySelf: 'start' }}>{LAUNCH_OFFER}</span>
           <span className="small">{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</span>
           <span className="muted small">{p.blurb}</span>
