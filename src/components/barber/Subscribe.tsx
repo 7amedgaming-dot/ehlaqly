@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { TIER_LABEL } from '@/lib/catalog';
 
-type Quote = { usd: number; usd_full: number; discount_pct: number; egp: number | null; egp_full: number | null; first_month?: boolean };
+type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; first_month?: boolean };
 type Plan = { key: string; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay';
@@ -72,14 +72,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               const qq = p[cycle];
               return (
                 <button key={p.key} type="button" className={`plan-card${pick === p.key ? ' on' : ''}`} onClick={() => setPick(p.key)} aria-pressed={pick === p.key}>
-                  {qq.first_month && qq.discount_pct > 0 && <span className="plan-off">أول شهر مدفوع بنص السعر</span>}
+                  {qq.first_month && qq.discount_pct > 0 && qq.egp_full != null && <span className="plan-off">أول شهر مدفوع بنص السعر</span>}
                   <span className="small muted">{TIER_LABEL[p.tier]}</span>
                   <b className="plan-name">{p.name}</b>
                   <span className="plan-price">
-                    {qq.egp != null ? <><b className="num">{n(qq.egp)}</b> جنيه</> : <><b className="num">{qq.usd}$</b></>}
+                    {qq.egp != null ? <><b className="num">{n(qq.egp)}</b> جنيه</> : 'السعر غير متاح حاليًا'}
                     <span className="small muted"> / {cycle === 'month' ? 'شهر' : 'سنة'}</span>
                   </span>
-                  {qq.discount_pct > 0 && <s className="small muted num">{qq.egp_full != null ? `${n(qq.egp_full)} جنيه` : `${qq.usd_full}$`}</s>}
+                  {qq.discount_pct > 0 && qq.egp_full != null && <s className="small muted num">{n(qq.egp_full)} جنيه</s>}
                   <span className="small">{p.monthly_tickets ? `لحد ${n(p.monthly_tickets)} عميل من احلقلي في الشهر` : 'عملاء من غير حد'}</span>
                   <span className="small muted">{p.mode === 'simple' ? 'الطلبات على موبايلك وتكلّم الزبون' : 'سيستم كامل: كراسي ودور وقبول تلقائي'}</span>
                   {pick === p.key && <span className="tick"><Icon name="check" size={14} /></span>}
@@ -89,10 +89,10 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           </div>
           {chosen && q && (
             <section className="card grid gap-3">
-              <h2 className="desk-h"><Icon name="wallet" size={22} />ادفع {q.egp != null ? `${n(q.egp)} جنيه` : ''} بـ</h2>
+              <h2 className="desk-h"><Icon name="wallet" size={22} />{q.egp != null ? `ادفع ${n(q.egp)} جنيه بـ` : 'طرق الدفع'}</h2>
               <div className="pay-methods">
-                <button className="pay-method" disabled={busy || !t.vodafone} onClick={() => order('vodafone_cash')}><span className="pm-logo vf">VF</span><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
-                <button className="pay-method" disabled={busy || !(t.instapay || t.instapay_link)} onClick={() => order('instapay')}><span className="pm-logo ip">IP</span><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => order('vodafone_cash')}><span className="pm-logo vf">VF</span><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => order('instapay')}><span className="pm-logo ip">IP</span><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
               </div>
               {q.egp == null && <p className="note warn"><span>سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.</span></p>}
             </section>
