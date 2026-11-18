@@ -3,6 +3,9 @@
       "target": {
         "namespace": "android_app",
         "package_name": "com.ehlaqly.app",
-        "sha256_cert_fingerprints": ["7D:D0:93:F9:63:80:05:1B:7F:FE:9A:8A:27:8F:67:96:4D:93:6A:CC:61:0B:6F:F5:A8:59:99:75:F8:06:C4:74"]
+        "sha256_cert_fingerprints": [
+          "7D:D0:93:F9:63:80:05:1B:7F:FE:9A:8A:27:8F:67:96:4D:93:6A:CC:61:0B:6F:F5:A8:59:99:75:F8:06:C4:74",
+          "B3:FD:52:25:19:EE:B7:54:54:65:C9:F1:1D:5B:68:04:88:13:CE:8B:B6:85:AF:2D:27:E2:92:B2:19:48:51:55"
+        ]
       }
     }]
