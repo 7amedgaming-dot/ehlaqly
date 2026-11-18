@@ -4,7 +4,10 @@ import { admin, devEcho } from './otp';
 
 /**
  * E-mail codes (confirm a recovery e-mail, reset a forgotten password). Server only.
- * Settings (host environment variables, never in the app):
+ * Settings (host environment variables, never in the app). Either an e-mail API over HTTPS
+ * (needed on hosts that block mail ports, like Railway's Hobby plan):
+ *   RESEND_API_KEY   from resend.com (domain ehlaqly.com verified there)
+ * or SMTP:
  *   SMTP_HOST   e.g. smtp.hostinger.com     SMTP_PORT  465 (SSL) or 587
  *   SMTP_USER   e.g. no-reply@ehlaqly.com   SMTP_PASS  that mailbox's password
  *   MAIL_FROM   optional, e.g. "احلقلي <no-reply@ehlaqly.com>"
@@ -14,7 +17,8 @@ export type MailPurpose = 'email_verify' | 'email_reset';
 const TTL_MIN = 15;
 const MAX_TRIES = 5;
 
-export const mailReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+const smtpReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+export const mailReady = () => Boolean(process.env.RESEND_API_KEY) || smtpReady();
 export const mailOn = () => mailReady() || devEcho();
 
 export const maskEmail = (e: string) => e.replace(/^(.)[^@]*/, '$1***');
@@ -26,18 +30,30 @@ const hash = (phone: string, purpose: string, email: string, code: string) =>
     .update(`${phone}|${purpose}|${email}|${code}`).digest('hex');
 
 async function send(to: string, code: string, purpose: MailPurpose) {
-  const port = Number(process.env.SMTP_PORT || 465);
-  const t = nodemailer.createTransport({
-    host: process.env.SMTP_HOST, port, secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
   const what = purpose === 'email_reset' ? 'تغيير كلمة السر' : 'تأكيد الإيميل';
   const text = `كود ${what} في احلقلي: ${code}\nالكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.`;
   const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#1d1b18">
     <p>كود ${what} في <b>احلقلي</b>:</p>
     <p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#0B5BD3;direction:ltr;text-align:right">${code}</p>
     <p style="color:#6b665f">الكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.</p></div>`;
-  await t.sendMail({ from: process.env.MAIL_FROM || `احلقلي <${process.env.SMTP_USER}>`, to, subject: `${code} كود ${what} - احلقلي`, text, html });
+  const subject = `${code} كود ${what} - احلقلي`;
+  if (process.env.RESEND_API_KEY) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.MAIL_FROM || 'احلقلي <no-reply@ehlaqly.com>', to: [to], subject, text, html }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!r.ok) { console.error('resend failed:', r.status); throw new Error('mail'); }
+    return;
+  }
+  const port = Number(process.env.SMTP_PORT || 465);
+  const t = nodemailer.createTransport({
+    host: process.env.SMTP_HOST, port, secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,   // don't keep the person waiting
+  });
+  await t.sendMail({ from: process.env.MAIL_FROM || `احلقلي <${process.env.SMTP_USER}>`, to, subject, text, html });
 }
 
 /** Creates and e-mails a code tied to this phone account and address. */
