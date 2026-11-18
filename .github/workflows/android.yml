@@ -51,7 +51,8 @@ jobs:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KS" ]; then
-            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/ehlaqly.keystore"
+            # a value pasted from Windows can carry CR/LF or spaces; base64 -d refuses them
+            printf '%s' "$KS" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/ehlaqly.keystore"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/ehlaqly.keystore" >> "$GITHUB_ENV"
             echo "SIGNED=1" >> "$GITHUB_ENV"
           fi
@@ -67,7 +68,12 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease bundleRelease
+        run: |
+          # values pasted from Windows can end in CR/LF
+          export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          export KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')"
+          export KEY_PASSWORD="$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')"
+          ./gradlew --no-daemon assembleRelease bundleRelease
 
       - name: Name the files
         run: |
