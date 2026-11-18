@@ -59,3 +59,15 @@
 - **المتغيرات:** 8 بس، الخاصة بالموقع. مفيش `NODE_ENV`، لأن npm ساعتها مش بيسطّب أدوات البناء.
 - **إعدادات الخدمة:** Railway بطّل يقرا `railway.json` للخدمات الجديدة (Config as Code اتلغى). فحص الصحة (`/api/health`) والمنطقة متظبطين من لوحة Railway نفسها.
 - **فولدر `video/`:** مش داخل في فحص الأنواع (tsconfig exclude)، لأن مكتبات Remotion مش متسطّبة على السيرفر.
+
+## الحالة بعد الدومين (18 نوفمبر 2026)
+
+- **الدومين:** `ehlaqly.com` متسجّل على Hostinger، والـ DNS بيتظبط من hPanel:
+  - `@`: سجل ALIAS بيشاور على `ea5785wv.up.railway.app`.
+  - `www`: سجل CNAME بيشاور على `twbfngu6.up.railway.app`.
+  - سجلات `_railway-verify` و`_railway-verify.www`: سجلات TXT.
+  - سجلات الإيميل بتاعة Hostinger (MX وSPF وDKIM وDMARC) زي ما هي.
+- **حد الدومينات:** خطة Hobby بتسمح بدومينين خاصين بس، وهم الاتنين دول.
+- **الإشعارات:** مهمة pg_cron اللي اسمها `ehlaqly-push` بتنده كل دقيقة على `https://ehlaqly.com/api/push/flush`.
+- **متغيرات Vercel المحمية:** Vercel مش بيطلّع قيم المتغيرات المحمية (Sensitive)، وبيرجّع بدالها كلمة `[SENSITIVE]`. عشان كده `VAPID_PRIVATE_KEY` اتاخد من `.env.local`. `VAPID_SUBJECT` مش موجود على Railway، والكود بيستخدم عنوان الموقع بداله. `GOOGLE_MAPS_API_KEY` مش متحط.
+- **العنوان القديم:** `ehlaqly.vercel.app` بيحوّل للدومين الجديد عن طريق `vercel.json`، ما عدا `/api` و`/.well-known`. التحويل بيشتغل بعد نشر على Vercel.
