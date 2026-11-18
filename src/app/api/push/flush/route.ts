@@ -24,13 +24,17 @@ export async function POST() { return flush(); }
 export async function GET() { return flush(); }
 
 async function flush() {
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
+  // values pasted between hosts can carry quotes, spaces or a trailing newline
+  const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, '').replace(/\\n$/, '').trim() || undefined;
+  const pub = clean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY), priv = clean(process.env.VAPID_PRIVATE_KEY);
+  const subj = clean(process.env.VAPID_SUBJECT);
+  const subject = subj && /^(https:\/\/|mailto:)\S+$/.test(subj) ? subj : SITE;
   const web = !!(pub && priv), fcm = fcmOn();
   if (!web && !fcm) return NextResponse.json({ sent: 0, push: false });
   // one run at a time per server, at most every 2 seconds
   if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
   last = Date.now();
-  if (web) webpush.setVapidDetails(process.env.VAPID_SUBJECT || SITE, pub!, priv!);
+  if (web) webpush.setVapidDetails(subject, pub!, priv!);
   const db = admin();
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
   const { data: rows } = await db.from('notifications').select('id, user_id, shop_id, title, body, kind')
