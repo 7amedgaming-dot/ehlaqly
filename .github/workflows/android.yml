@@ -51,8 +51,14 @@ jobs:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KS" ]; then
-            # a value pasted from Windows can carry CR/LF or spaces; base64 -d refuses them
-            printf '%s' "$KS" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/ehlaqly.keystore"
+            # a value pasted from Windows can carry CR/LF, spaces or a BOM; keep only base64 characters
+            CLEAN="$(printf '%s' "$KS" | LC_ALL=C tr -cd 'A-Za-z0-9+/=')"
+            # length only (never the value) so a bad paste is easy to spot; the key file gives 3556
+            echo "keystore secret: ${#KS} chars, ${#CLEAN} base64 chars"
+            if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/ehlaqly.keystore" 2>/dev/null; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is not the base64 of signing.keystore. Paste it again (see docs/android-app.md)."
+              exit 1
+            fi
             echo "KEYSTORE_FILE=$RUNNER_TEMP/ehlaqly.keystore" >> "$GITHUB_ENV"
             echo "SIGNED=1" >> "$GITHUB_ENV"
           fi
