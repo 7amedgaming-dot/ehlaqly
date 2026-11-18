@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import QRCode from 'qrcode';
 import { call } from '@/lib/sb';
+import { SITE } from '@/lib/site';
 import { usePoll } from '@/lib/poll';
 
 type Shop = { id: string; name: string; slug: string; is_open: boolean };
@@ -21,7 +22,7 @@ export default function ShopScreen() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     void call<Shop | null>('shop_public', { p_slug: slug }).then(setShop).catch(() => setShop(null));
-    void QRCode.toString(`https://ehlaqly.vercel.app/s/${slug}`, { type: 'svg', margin: 1, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setQr);
+    void QRCode.toString(`${SITE}/s/${slug}`, { type: 'svg', margin: 1, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setQr);
     const t = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(t);
   }, [slug]);

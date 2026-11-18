@@ -17,7 +17,8 @@ const MAX_TRIES = 5;
 
 export const whatsappReady = () =>
   Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE && process.env.OTP_SECRET);
-export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !process.env.VERCEL;
+// never on a real host (Vercel or Railway), only on a developer's machine
+export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !process.env.VERCEL && !process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_ENVIRONMENT_NAME;
 export const otpOn = () => whatsappReady() || devEcho();
 
 export function admin() {

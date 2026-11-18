@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import webpush from 'web-push';
 import { admin } from '@/lib/server/otp';
 import { fcmOn, fcmSend } from '@/lib/server/fcm';
+import { SITE } from '@/lib/site';
 
 /**
  * Sends the notifications outbox (rows the database wrote with notify_user) as real push messages
@@ -29,7 +30,7 @@ async function flush() {
   // one run at a time per server, at most every 2 seconds
   if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
   last = Date.now();
-  if (web) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://ehlaqly.vercel.app', pub!, priv!);
+  if (web) webpush.setVapidDetails(process.env.VAPID_SUBJECT || SITE, pub!, priv!);
   const db = admin();
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
   const { data: rows } = await db.from('notifications').select('id, user_id, shop_id, title, body, kind')

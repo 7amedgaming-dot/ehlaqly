@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 
-const SITE = 'https://ehlaqly.vercel.app';
+import { SITE } from '@/lib/site';
 const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
 
 /* ============================================================ offers to past customers */

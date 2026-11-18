@@ -17,6 +17,20 @@ const nextConfig: NextConfig = {
         { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
       ],
     }, {
+      // the service worker always fresh, allowed for the whole site (was in vercel.json)
+      source: '/sw.js',
+      headers: [
+        { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        { key: 'Service-Worker-Allowed', value: '/' },
+      ],
+    }, {
+      // Android checks this file to open site links in the app
+      source: '/.well-known/assetlinks.json',
+      headers: [
+        { key: 'Content-Type', value: 'application/json' },
+        { key: 'Access-Control-Allow-Origin', value: '*' },
+      ],
+    }, {
       source: '/ehlaqly.apk',
       headers: [
         { key: 'Content-Type', value: 'application/vnd.android.package-archive' },

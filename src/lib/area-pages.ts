@@ -15,4 +15,4 @@ const SLUG: Record<string, string> = {
 
 export const AREA_PAGES = CAIRO_AREAS.map((a, i) => ({ ...a, slug: SLUG[a.name] ?? `area-${i + 1}` }));
 export const areaBySlug = (slug: string) => AREA_PAGES.find((a) => a.slug === slug);
-export const SITE = 'https://ehlaqly.vercel.app';
+export { SITE } from './site';
