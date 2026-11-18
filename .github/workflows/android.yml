@@ -79,6 +79,8 @@ jobs:
           export KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
           export KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')"
           export KEY_PASSWORD="$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')"
+          # lengths only (never values), to spot a wrong paste
+          echo "store password: ${#KEYSTORE_PASSWORD} chars, alias: ${#KEY_ALIAS} chars, key password: ${#KEY_PASSWORD} chars"
           ./gradlew --no-daemon assembleRelease bundleRelease
 
       - name: Name the files
