@@ -112,3 +112,25 @@ export async function myProfile() {
   const { data } = await sb().from('profiles').select('full_name, phone, role, phone_verified').eq('id', u.user.id).maybeSingle();
   return data as { full_name: string; phone: string | null; role: string; phone_verified?: boolean } | null;
 }
+
+/** «نسيت كلمة السر» by e-mail, step 1: a code goes to the account's recovery e-mail (shown masked). */
+export const emailResetStart = (phone: string) =>
+  post<{ sent: boolean; email: string; devCode?: string }>('/api/password/email', { phone });
+
+/** Step 2: the code + a new password → signed in. */
+export async function emailResetFinish(phone: string, code: string, password: string) {
+  const s = await post<{ access_token?: string; refresh_token?: string; changed?: boolean }>('/api/password/email', { phone, code, password });
+  if (s.access_token) await applySession(s);
+  return !!s.access_token;
+}
+
+async function authed<T>(path: string, body: unknown): Promise<T> {
+  const token = (await sb().auth.getSession()).data.session?.access_token;
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` }, body: JSON.stringify(body) });
+  const j = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok || j.error) throw new Error(j.error || 'مقدرناش نكمل دلوقتي. جرّب تاني.');
+  return j;
+}
+/** Recovery e-mail: send a code to it, then confirm with the code. */
+export const recoveryEmailStart = (email: string) => authed<{ sent: boolean; devCode?: string }>('/api/email/start', { email });
+export const recoveryEmailConfirm = (code: string) => authed<{ email: string }>('/api/email/confirm', { code });

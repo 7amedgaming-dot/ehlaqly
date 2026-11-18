@@ -7,14 +7,15 @@ import LogoMark from '@/components/Logo';
 import './intro.css';
 
 /**
- * Opening scene, shown once each time the app is opened (not on every page change):
+ * Opening scene, shown only the first time on a device, and never to someone already signed in:
  * 1. The barber pole turns in the middle of the screen.
  * 2. It shrinks into the chair's stem; the chair rises, the pin draws around it, the red dot pops.
  * 3. «احلقلي» writes itself under the logo.
  * 4. Everything slides up; one big button appears and the taglines take turns under the name.
  * Tapping anywhere jumps to the end. People who turn off motion see the end right away.
  */
-const SEEN_KEY = 'ehlaqly:intro-seen';
+const SEEN_KEY = 'ehlaqly:intro-seen';     // this visit (older builds)
+const DONE_KEY = 'ehlaqly:intro-done';     // this device, for good
 const SCENE_MS = 3100;
 const TAGLINES = [
   'احجز دورك عند الحلاق من غير ما تستنى',
@@ -25,7 +26,10 @@ const TAGLINES = [
 type Phase = 'in' | 'up' | 'out' | 'gone';
 
 function alreadySeen() {
-  try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
+  try {
+    if (localStorage.getItem(DONE_KEY) === '1' || sessionStorage.getItem(SEEN_KEY) === '1') return true;
+    return !!localStorage.getItem('ehlaqly-auth');   // a saved sign-in: straight in, no intro
+  } catch { return false; }
 }
 
 export default function Intro() {
@@ -62,7 +66,7 @@ export default function Intro() {
   }, [phase]);
 
   const close = useCallback((then?: string) => {
-    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
+    try { sessionStorage.setItem(SEEN_KEY, '1'); localStorage.setItem(DONE_KEY, '1'); } catch { /* ignore */ }
     if (then) router.push(then);
     setPhase('out');
     setTimeout(() => setPhase('gone'), 320);

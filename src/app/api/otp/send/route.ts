@@ -1,3 +1,4 @@
+import { mailOn } from '@/lib/server/mail';
 import { NextRequest } from 'next/server';
 import { phoneLogin, isE164 } from '@/lib/phone';
 import { clientIp, issueCode, otpOn, userIdForLogin, type Purpose } from '@/lib/server/otp';
@@ -12,7 +13,7 @@ import { reverseOn, verifyNumber } from '@/lib/server/wa-verify';
 /** Whether WhatsApp codes are switched on (the sign-in page hides the code step when they are not). */
 export async function GET() {
   // reverse: the person sends us a WhatsApp message (takes priority); otp: we send them a code
-  return Response.json({ otp: !reverseOn() && otpOn(), reverse: reverseOn(), number: reverseOn() ? verifyNumber() : null });
+  return Response.json({ otp: !reverseOn() && otpOn(), reverse: reverseOn(), number: reverseOn() ? verifyNumber() : null, email: mailOn() });
 }
 
 export async function POST(req: NextRequest) {

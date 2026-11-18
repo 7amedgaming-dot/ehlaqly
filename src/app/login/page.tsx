@@ -6,6 +6,7 @@ import { useApp } from '@/lib/store';
 import { demoAdminLogin, login } from '@/lib/actions';
 import Icon from '@/components/Icon';
 import { SUPPORT } from '@/lib/support';
+import EmailReset from '@/components/EmailReset';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
 import {
   checkStatus, myProfile, resetPassword, sbAvailable, sendCode, startCheck, signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
@@ -60,7 +61,8 @@ export default function LoginPage() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [social, setSocial] = useState<Record<Social, boolean> | null>(null);
-  const [otp, setOtp] = useState<boolean | null>(null);   // WhatsApp codes on? (off → sign up straight away)
+  const [otp, setOtp] = useState<boolean | null>(null);
+  const [mailOn, setMailOn] = useState(false);   // «نسيت كلمة السر» by e-mail available?   // WhatsApp codes on? (off → sign up straight away)
   const [reverse, setReverse] = useState(false);           // check by a WhatsApp message the person sends us
   const [check, setCheck] = useState<{ id: string; code: string; number: string; link: string; phone: string } | null>(null);
   const [checked, setChecked] = useState(false);
@@ -73,7 +75,7 @@ export default function LoginPage() {
     if (as === 'barber' || as === 'customer') setRole(as);
     if (p.get('mode') === 'signin') setMode('have');
     void socialProviders().then(setSocial);
-    void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean }) => { setOtp(!!j.otp); setReverse(!!j.reverse); }).catch(() => setOtp(false));
+    void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean }) => { setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email); }).catch(() => setOtp(false));
   }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
@@ -316,6 +318,7 @@ export default function LoginPage() {
                     ? <p className="muted small">{reverse ? 'هتبعتلنا رسالة على واتساب من الرقم ده نتأكد بيها، وبعدها تختار كلمة سر جديدة.' : 'هنبعتلك كود على واتساب على الرقم ده، وبعدها تختار كلمة سر جديدة.'}</p>
                     : <div className="note"><Icon name="chat" size={18} /><span>عشان نغيّر كلمة السر، كلّمنا على واتساب من نفس الرقم وهنساعدك.{' '}
                         {SUPPORT.whatsapp && <a className="underline" href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent('نسيت كلمة السر بتاعة حسابي على احلقلي')}`} target="_blank" rel="noreferrer">كلّم الدعم</a>}</span></div>)}
+                  {mode === 'forgot' && mailOn && role && <EmailReset getPhone={e164} onDone={() => void enter(role)} />}
                 </>
               )}
               {err && <p className="err" role="alert">{err}</p>}

@@ -1,0 +1,95 @@
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import nodemailer from 'nodemailer';
+import { admin, devEcho } from './otp';
+
+/**
+ * E-mail codes (confirm a recovery e-mail, reset a forgotten password). Server only.
+ * Settings (host environment variables, never in the app):
+ *   SMTP_HOST   e.g. smtp.hostinger.com     SMTP_PORT  465 (SSL) or 587
+ *   SMTP_USER   e.g. no-reply@ehlaqly.com   SMTP_PASS  that mailbox's password
+ *   MAIL_FROM   optional, e.g. "احلقلي <no-reply@ehlaqly.com>"
+ * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it.
+ */
+export type MailPurpose = 'email_verify' | 'email_reset';
+const TTL_MIN = 15;
+const MAX_TRIES = 5;
+
+export const mailReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+export const mailOn = () => mailReady() || devEcho();
+
+export const maskEmail = (e: string) => e.replace(/^(.)[^@]*/, '$1***');
+export const normEmail = (e: string) => e.trim().toLowerCase();
+export const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e) && e.length <= 254;
+
+const hash = (phone: string, purpose: string, email: string, code: string) =>
+  createHmac('sha256', process.env.OTP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'dev-only-secret')
+    .update(`${phone}|${purpose}|${email}|${code}`).digest('hex');
+
+async function send(to: string, code: string, purpose: MailPurpose) {
+  const port = Number(process.env.SMTP_PORT || 465);
+  const t = nodemailer.createTransport({
+    host: process.env.SMTP_HOST, port, secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  });
+  const what = purpose === 'email_reset' ? 'تغيير كلمة السر' : 'تأكيد الإيميل';
+  const text = `كود ${what} في احلقلي: ${code}\nالكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.`;
+  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#1d1b18">
+    <p>كود ${what} في <b>احلقلي</b>:</p>
+    <p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#0B5BD3;direction:ltr;text-align:right">${code}</p>
+    <p style="color:#6b665f">الكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.</p></div>`;
+  await t.sendMail({ from: process.env.MAIL_FROM || `احلقلي <${process.env.SMTP_USER}>`, to, subject: `${code} كود ${what} - احلقلي`, text, html });
+}
+
+/** Creates and e-mails a code tied to this phone account and address. */
+export async function issueMailCode(phone: string, email: string, purpose: MailPurpose, ip: string):
+  Promise<{ error: string | null; status: number; devCode?: string }> {
+  const db = admin();
+  const since = new Date(Date.now() - 15 * 60_000).toISOString();
+  const { data: recent } = await db.from('otp_codes').select('created_at').eq('phone', phone).in('purpose', ['email_verify', 'email_reset'])
+    .gte('created_at', since).order('created_at', { ascending: false });
+  const list = recent ?? [];
+  if (list[0] && Date.now() - new Date(list[0].created_at).getTime() < 60_000) return { error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 };
+  if (list.length >= 4) return { error: 'طلبت كود كتير. جرّب بعد ربع ساعة.', status: 429 };
+  const { count: ipCount } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
+  if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
+
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const { error } = await db.from('otp_codes').insert({
+    phone, purpose, ip, email, code_hash: hash(phone, purpose, email, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
+  });
+  if (error) { console.error('mail code insert failed'); return { error: 'حصلت مشكلة. جرّب تاني.', status: 500 }; }
+  if (devEcho() && !mailReady()) return { error: null, status: 200, devCode: code };
+  try { await send(email, code, purpose); } catch {
+    console.error('mail send failed');
+    return { error: 'مقدرناش نبعت الإيميل دلوقتي. جرّب تاني بعد شوية.', status: 502 };
+  }
+  return { error: null, status: 200 };
+}
+
+/** Checks the latest code; on success it's used up. Returns the e-mail it was sent to. */
+export async function checkMailCode(phone: string, purpose: MailPurpose, code: string): Promise<{ error: string | null; email?: string }> {
+  if (!/^\d{6}$/.test(code)) return { error: 'الكود 6 أرقام.' };
+  const db = admin();
+  const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at, email')
+    .eq('phone', phone).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (!row || !row.email) return { error: 'اطلب كود جديد.' };
+  if (new Date(row.expires_at).getTime() < Date.now()) return { error: 'الكود خلص. اطلب كود جديد.' };
+  if (row.attempts >= MAX_TRIES) return { error: 'جربت كتير. اطلب كود جديد.' };
+  const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone, purpose, row.email, code), 'hex');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    await db.from('otp_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
+    return { error: row.attempts + 1 >= MAX_TRIES ? 'جربت كتير. اطلب كود جديد.' : 'الكود مش مظبوط.' };
+  }
+  const { data: used } = await db.from('otp_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
+  return used?.length ? { error: null, email: row.email } : { error: 'اطلب كود جديد.' };
+}
+
+/** The signed-in user from a Bearer token, with their account phone (from the sign-in address). */
+export async function userFromRequest(req: Request): Promise<{ id: string; phone: string } | null> {
+  const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
+  if (!token) return null;
+  const { data } = await admin().auth.getUser(token);
+  const u = data.user;
+  const m = u?.email?.match(/^(\d{8,15})@phone\.ehlaqly\.app$/);
+  return u && m ? { id: u.id, phone: `+${m[1]}` } : null;
+}

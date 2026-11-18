@@ -1036,3 +1036,22 @@ describe('custom services: a shop or one barber adds what they do', () => {
     expect((await one<{ n: number }>(`select count(*)::int as n from service_catalog where shop_id = $1`, [shop]))!.n).toBe(0);
   });
 });
+
+describe('recovery e-mail for «نسيت كلمة السر»', () => {
+  it('only the server writes it; the owner reads it masked and can remove it; codes accept the e-mail purposes', async () => {
+    // the server (service role, no RLS here) saves it after the code is checked
+    await db.query(`insert into recovery_emails (user_id, email) values ($1, 'omar.test@gmail.com')`, [C1]);
+    expect(await fails(`insert into recovery_emails (user_id, email) values ($1, 'not-an-email')`, [C2])).not.toBeNull();
+    await as(C1);
+    expect((await one<{ e: string }>(`select my_recovery_email() as e`))!.e).toBe('o***@gmail.com');
+    await as(C2);
+    expect((await one<{ e: string | null }>(`select my_recovery_email() as e`))!.e).toBeNull();
+    await db.query(`select recovery_email_remove()`);   // C2 has none: nothing happens to C1's
+    await as(C1);
+    expect((await one<{ e: string | null }>(`select my_recovery_email() as e`))!.e).toBe('o***@gmail.com');
+    await db.query(`select recovery_email_remove()`);
+    expect((await one<{ e: string | null }>(`select my_recovery_email() as e`))!.e).toBeNull();
+    await db.query(`insert into otp_codes (phone, purpose, code_hash, expires_at, email) values ('+201011111111', 'email_reset', 'x', now(), 'a@b.co')`);
+    expect(await fails(`insert into otp_codes (phone, purpose, code_hash, expires_at) values ('+201011111111', 'other', 'x', now())`)).not.toBeNull();
+  });
+});
