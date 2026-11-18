@@ -27,5 +27,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/((?!api/|.well-known/).*)",
+      "destination": "https://ehlaqly.com/$1",
+      "permanent": false
+    }
   ]
 }

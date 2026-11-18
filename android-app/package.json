@@ -1,7 +1,7 @@
 {
   "name": "ehlaqly-android",
   "private": true,
-  "description": "Native Android shell for احلقلي: opens https://ehlaqly.vercel.app inside the app (no Chrome bar or notice).",
+  "description": "Native Android shell for احلقلي: opens https://ehlaqly.com inside the app (no Chrome bar or notice).",
   "scripts": {
     "sync": "cap sync android"
   },

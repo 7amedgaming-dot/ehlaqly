@@ -3,9 +3,11 @@
   "appName": "احلقلي",
   "webDir": "www",
   "server": {
-    "url": "https://ehlaqly.vercel.app/?source=android",
+    "url": "https://ehlaqly.com/?source=android",
     "androidScheme": "https",
     "allowNavigation": [
+      "ehlaqly.com",
+      "www.ehlaqly.com",
       "ehlaqly.vercel.app"
     ]
   },

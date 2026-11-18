@@ -22,11 +22,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Links to the site open in the app (verified by https://ehlaqly.vercel.app/.well-known/assetlinks.json) -->
+            <!-- Links to the site open in the app (verified by /.well-known/assetlinks.json on each host) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ehlaqly.com" />
+                <data android:scheme="https" android:host="www.ehlaqly.com" />
                 <data android:scheme="https" android:host="ehlaqly.vercel.app" />
             </intent-filter>
 
