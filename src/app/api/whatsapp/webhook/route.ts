@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { extractCode, incomingMessages, markVerified, replyOk, signatureOk } from '@/lib/server/wa-verify';
+import { allow } from '@/lib/server/otp';
+import { extractCode, incomingMessages, markVerified, replyOk, signatureOk, tokenOk } from '@/lib/server/wa-verify';
 
 /**
  * Meta WhatsApp Cloud API webhook.
@@ -11,8 +12,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
-  const token = process.env.WHATSAPP_VERIFY_TOKEN;
-  if (token && p.get('hub.mode') === 'subscribe' && p.get('hub.verify_token') === token) {
+  if (p.get('hub.mode') === 'subscribe' && tokenOk(p.get('hub.verify_token'), process.env.WHATSAPP_VERIFY_TOKEN || '')) {
     return new Response(p.get('hub.challenge') ?? '', { status: 200, headers: { 'Content-Type': 'text/plain' } });
   }
   return new Response('forbidden', { status: 403 });
@@ -28,6 +28,8 @@ export async function POST(req: NextRequest) {
   for (const m of incomingMessages(payload)) {
     const code = extractCode(m.text);
     if (!code) continue;
+    // a sender can only verify their own checks; still cap how many codes one number may try
+    if (!(await allow('wa-in:' + m.phone, 900, 20))) continue;
     if (await markVerified(m.phone, code)) await replyOk(m.phone);
   }
   return new Response('ok');

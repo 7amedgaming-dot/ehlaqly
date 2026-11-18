@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { codeHash, extractCode, incomingMessages, messageText, signatureOk } from './server/wa-verify';
+import { codeHash, extractCode, incomingMessages, messageText, signatureOk, tokenOk } from './server/wa-verify';
 
 describe('WhatsApp message check: helpers', () => {
   it('finds the 6-digit code in the pre-typed message, Arabic digits too', () => {
@@ -34,5 +34,15 @@ describe('WhatsApp message check: helpers', () => {
     expect(codeHash('+201011111111', 'signup', '123456', 's')).toBe(h);
     expect(codeHash('+201022222222', 'signup', '123456', 's')).not.toBe(h);
     expect(codeHash('+201011111111', 'reset', '123456', 's')).not.toBe(h);
+  });
+});
+
+describe('WhatsApp webhook handshake token', () => {
+  it('matches only the exact token; empty setting or missing token never matches', () => {
+    expect(tokenOk('secret-token-123', 'secret-token-123')).toBe(true);
+    expect(tokenOk('secret-token-12', 'secret-token-123')).toBe(false);
+    expect(tokenOk(null, 'secret-token-123')).toBe(false);
+    expect(tokenOk('', '')).toBe(false);
+    expect(tokenOk('anything', '')).toBe(false);
   });
 });

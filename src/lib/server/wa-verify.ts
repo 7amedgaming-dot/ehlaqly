@@ -42,6 +42,13 @@ export function signatureOk(raw: string, header: string | null, secret: string):
   return got.length === want.length && timingSafeEqual(got, want);
 }
 
+/** Meta's webhook handshake token, compared in constant time. An empty setting never matches. */
+export function tokenOk(given: string | null, expected: string): boolean {
+  if (!given || !expected) return false;
+  const a = createHmac('sha256', 'wa-token').update(given).digest(), b = createHmac('sha256', 'wa-token').update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 type WaPayload = { entry?: { changes?: { value?: { messages?: { from?: string; type?: string; text?: { body?: string }; button?: { text?: string } }[] } }[] }[] };
 /** Incoming text messages as { phone: "+20…", text }. */
 export function incomingMessages(payload: unknown): { phone: string; text: string }[] {
