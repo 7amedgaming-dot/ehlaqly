@@ -71,3 +71,12 @@
 - **الإشعارات:** مهمة pg_cron اللي اسمها `ehlaqly-push` بتنده كل دقيقة على `https://ehlaqly.com/api/push/flush`.
 - **متغيرات Vercel المحمية:** Vercel مش بيطلّع قيم المتغيرات المحمية (Sensitive)، وبيرجّع بدالها كلمة `[SENSITIVE]`. عشان كده `VAPID_PRIVATE_KEY` اتاخد من `.env.local`. `VAPID_SUBJECT` مش موجود على Railway، والكود بيستخدم عنوان الموقع بداله. `GOOGLE_MAPS_API_KEY` مش متحط.
 - **العنوان القديم:** `ehlaqly.vercel.app` بيحوّل للدومين الجديد عن طريق `vercel.json`، ما عدا `/api` و`/.well-known`. التحويل بيشتغل بعد نشر على Vercel.
+
+## الإيميل (18 نوفمبر 2026)
+
+- **ليه Resend:** خطة Railway Hobby بتقفل منافذ SMTP، فالإيميلات بتطلع عن طريق **Resend** (HTTPS) من `no-reply@ehlaqly.com`.
+- **حساب Resend:** متعمل بحساب GitHub بتاع صاحب المشروع. الدومين `ehlaqly.com` متأكد عليه، ومنطقته eu-west-1.
+- **سجلات DNS في Hostinger:** `resend._domainkey` (TXT)، و`send` (CNAME لـ `send.forge.rmta.net`)، و`rsend` (CNAME لـ `rsend-euw1.forge.rmta.net`). سجلات إيميل Hostinger (MX/SPF) زي ما هي.
+- **المفتاح:** `RESEND_API_KEY` في Railway هو المفتاح `ehlaqly-railway-2`، صلاحيته إرسال بس ومن `ehlaqly.com` بس.
+- **متغيرات `SMTP_*`:** لسه موجودة في Railway، بس مش بتتستخدم طول ما `RESEND_API_KEY` موجود.
+- **تجربة 18 نوفمبر:** كود تأكيد اتبعت لـ `ehlaqly@ehlaqly.com` ونجح.
