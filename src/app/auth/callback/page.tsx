@@ -27,8 +27,28 @@ export default function AuthCallbackPage() {
         }
         const { data } = await sb().auth.getUser();
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
-        let intent: { role?: string; next?: string } = {};
+        let intent: { kind?: string; provider?: string; role?: string; next?: string } = {};
         try { intent = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
+
+        if (intent.kind === 'link') {
+          const session = (await sb().auth.getSession()).data.session;
+          if (!session) throw new Error('الجلسة انتهت. ادخل تاني وحاول تربط الحساب.');
+          if (intent.provider === 'google') {
+            const response = await fetch('/api/email/social-link', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${session.access_token}` },
+              cache: 'no-store',
+            });
+            const result = await response.json().catch(() => ({})) as { error?: string; email?: string };
+            if (!response.ok || result.error) throw new Error(result.error || 'مقدرناش نثبت إيميل Google.');
+            setMessage(`تم ربط Google وتأمين استرداد الحساب على ${result.email}.`);
+          } else {
+            setMessage('تم ربط Facebook بحسابك.');
+          }
+          const target = intent.next && intent.next.startsWith('/') && !intent.next.startsWith('//') ? intent.next : (intent.role === 'barber' ? '/barber' : '/explore');
+          router.replace(target);
+          return;
+        }
 
         const me = await whoami();
         if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
