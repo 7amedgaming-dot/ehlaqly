@@ -111,7 +111,7 @@ export default function LoginPage() {
     if (!checked || !check || mode !== 'new' || !role) return;
     setBusy(true);
     void signUpPhone({ name: name.trim(), phone: check.phone, password, role, verify: check.id })
-      .then(() => enter(role))
+      .then(() => afterSignup(role))
       .catch((e) => { setErr((e as Error).message); setCheck(null); setChecked(false); })
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,6 +128,12 @@ export default function LoginPage() {
   };
 
   const e164 = () => toE164(country, phone);
+
+  /** New accounts get an optional Google/Facebook linking step before entering the app. */
+  const afterSignup = (chosen: Role) => {
+    const target = next ?? (chosen === 'barber' ? '/barber' : '/explore');
+    router.replace(`/auth/connect?role=${chosen}&next=${encodeURIComponent(target)}`);
+  };
 
   const askCode = async (purpose: 'signup' | 'reset') => {
     const p = e164();
@@ -167,7 +173,7 @@ export default function LoginPage() {
           const p = e164();
           if (!p) throw new Error(country.code === 'EG' ? 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.' : 'رقم الموبايل مش مظبوط.');
           await signUpPhone({ name: name.trim(), phone: p, password, role });
-          await enter(role);
+          afterSignup(role);
           return;
         }
         if (!codeSent) {
@@ -175,12 +181,12 @@ export default function LoginPage() {
           if (!r) return;
           if (!r.otp) {   // WhatsApp codes not connected yet: make the account straight away
             await signUpPhone({ name: name.trim(), phone: e164()!, password, role });
-            await enter(role);
+          afterSignup(role);
           }
           return;
         }
         await signUpPhone({ name: name.trim(), phone: codeSent, password, role, code });
-        await enter(role);
+          afterSignup(role);
         return;
       }
       // forgot
@@ -267,7 +273,7 @@ export default function LoginPage() {
                   <button type="button" role="tab" aria-selected={mode === 'new'} className={mode === 'new' ? 'on' : ''} onClick={() => switchMode('new')}>حساب جديد</button>
                 </nav>
                 {/* Only sign-in methods that are switched on in Supabase; none → the phone form alone. */}
-                {SOCIAL.some((p) => social?.[p.key]) && (
+                {mode === 'have' && SOCIAL.some((p) => social?.[p.key]) && (
                   <>
                     <div className="grid gap-2">
                       {SOCIAL.filter((p) => social?.[p.key]).map((p) => (
