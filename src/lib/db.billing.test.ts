@@ -1065,7 +1065,9 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
     await db.exec(`alter table auth.users add column if not exists email text,
       add column if not exists email_confirmed_at timestamptz, add column if not exists last_sign_in_at timestamptz`);
     await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, 'mail.user@gmail.com', now())`, [MAIL]);
-    await db.query(`insert into auth.users (id, email) values ($1, '201077777777@phone.ehlaqly.app')`, [SQUAT]);   // started outside the app
+    // started outside the app before sign-ups on the alias were blocked (an old row: insert, then unconfirm)
+    await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, '201077777777@phone.ehlaqly.app', now())`, [SQUAT]);
+    await db.query(`update auth.users set email_confirmed_at = null where id = $1`, [SQUAT]);
     await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, 'linked@gmail.com', now())`, [LINKED]);
     await db.query(`update auth.users set email = '201011111111@phone.ehlaqly.app', email_confirmed_at = now() where id = $1`, [C1]);
   });
@@ -1095,6 +1097,22 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
     expect(await unfinished(C1)).toBe(false);       // has a profile and a confirmed alias
     await db.query(`update auth.users set last_sign_in_at = now() where id = $1`, [SQUAT]);
     expect(await unfinished(SQUAT)).toBe(false);    // signed in once: never removed
+  });
+
+  it('only the server can make a phone-alias account: a public sign-up on @phone / @demo is refused at commit', async () => {
+    const A = '00000000-0000-0000-0000-00000000ab10', B = '00000000-0000-0000-0000-00000000ab11', C = '00000000-0000-0000-0000-00000000ab12';
+    const count = async (id: string) => (await one<{ n: number }>(`select count(*)::int as n from auth.users where id = $1`, [id]))!.n;
+    // the public sign-up: an unconfirmed user on the alias domain
+    expect(await fails(`insert into auth.users (id, email) values ('${A}', '201055555555@PHONE.ehlaqly.app')`)).toMatch(/made by the app only/);
+    expect(await fails(`insert into auth.users (id, email) values ('${A}', '0000@demo.ehlaqly.app')`)).toMatch(/made by the app only/);
+    expect(await count(A)).toBe(0);
+    // the admin API: insert, then confirm, in one transaction
+    await db.exec(`begin; insert into auth.users (id, email) values ('${B}', '201055555556@phone.ehlaqly.app');
+      update auth.users set email_confirmed_at = now() where id = '${B}'; commit;`);
+    expect(await count(B)).toBe(1);
+    // any other address is not touched (e-mail accounts confirm later with their code)
+    await db.query(`insert into auth.users (id, email) values ($1, 'someone@gmail.com')`, [C]);
+    expect(await count(C)).toBe(1);
   });
 
   it('public sign-up can never make an admin: a new profile is a customer, whatever it sends', async () => {
