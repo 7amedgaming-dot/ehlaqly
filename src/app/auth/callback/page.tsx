@@ -1,20 +1,39 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { demoAdminLogin, login } from '@/lib/actions';
-import { myProfile, sb, whoami } from '@/lib/sb';
+import { discardNewSocial, myProfile, sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
+import Icon from '@/components/Icon';
+
+type Intent = { role?: string; next?: string; link?: boolean; provider?: string };
+const safe = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
 
 /**
- * Back from Google / Apple / Facebook: finish the sign-in, make the profile if it's new, then go to
- * the system the person chose (barber → their shop screen; customer → where they were, e.g. booking).
+ * Back from Google / Apple / Facebook.
+ *  - Linking (from the signed-in account or the step after sign-up): back where the person was.
+ *  - Signing in with an account already linked: straight in, to the system the person chose.
+ *  - A Google / Facebook account seen for the first time: ask first. «I already have an احلقلي
+ *    account» removes the just-made empty account and sends them to sign in with their phone, then
+ *    link — so nobody ends up with two accounts. Accounts are never merged by matching e-mails.
  */
 export default function AuthCallbackPage() {
   const router = useRouter();
   const { dispatch } = useApp();
   const [message, setMessage] = useState('بنتأكد من حسابك...');
+  const [fresh, setFresh] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const intent = useRef<Intent>({});
+  const user = useRef<{ name: string; provider: string }>({ name: '', provider: '' });
+
+  const go = async (prof: { role?: string; full_name?: string; phone?: string | null } | null) => {
+    const i = intent.current;
+    if (i.role === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
+    dispatch((st) => login(st, { name: prof?.full_name ?? '', phone: prof?.phone ?? '' }));
+    router.replace(safe(i.next) ?? '/explore');
+  };
 
   useEffect(() => {
     let active = true;
@@ -26,7 +45,7 @@ export default function AuthCallbackPage() {
         if (why) {
           throw new Error(/email/i.test(why)
             ? 'محتاجين إيميلك عشان نعملك حساب. اسمح بالإيميل، أو ادخل برقم الموبايل.'
-            : /identity.*already|already.*linked/i.test(why)
+            : /identity.*already|already.*linked|exists/i.test(why)
               ? 'الحساب ده متربط بحساب تاني في احلقلي. ادخل بيه.'
               : 'الدخول اتلغى. جرّب تاني أو ادخل برقم الموبايل.');
         }
@@ -37,39 +56,69 @@ export default function AuthCallbackPage() {
         }
         const { data } = await sb().auth.getUser();
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
-        let intent: { role?: string; next?: string; link?: boolean } = {};
-        try { intent = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
+        try { intent.current = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
 
-        const safeNext = intent.next && intent.next.startsWith('/') && !intent.next.startsWith('//') ? intent.next : null;
-        if (intent.link) { router.replace(safeNext ?? '/account'); return; }   // a method was added to the signed-in account
+        if (intent.current.link) {   // a Google / Facebook account was added to the signed-in account
+          const p = intent.current.provider === 'facebook' ? 'Facebook' : intent.current.provider === 'apple' ? 'Apple' : 'Google';
+          setMessage(`اتربط ${p} بحسابك.`);
+          router.replace(safe(intent.current.next) ?? '/account');
+          return;
+        }
         const me = await whoami();
         if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
-        let prof = await myProfile();
-        if (!prof) {
-          const meta = data.user.user_metadata ?? {};
-          const name = String(meta.full_name ?? meta.name ?? '').trim();
-          const { error } = await sb().rpc('ensure_profile', { p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' });
-          if (error) throw new Error('ماقدرناش نجهز حسابك. جرّب تاني.');
-          prof = await myProfile();
-        }
-        if (intent.role === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
-        dispatch((st) => login(st, { name: prof?.full_name ?? '', phone: prof?.phone ?? '' }));
-        const next = intent.next && intent.next.startsWith('/') && !intent.next.startsWith('//') ? intent.next : '/explore';
-        router.replace(next);
+        const prof = await myProfile();
+        if (prof) { await go(prof); return; }
+
+        // first time we see this Google / Facebook account: ask before making a new احلقلي account
+        const meta = data.user.user_metadata ?? {};
+        user.current = { name: String(meta.full_name ?? meta.name ?? '').trim(), provider: String(data.user.app_metadata?.provider ?? '') };
+        if (active) { setFresh(true); setMessage(''); }
       } catch (error) {
         if (active) setMessage((error as Error).message || 'حصلت مشكلة. جرّب تاني.');
       }
     })();
     return () => { active = false; };
-  }, [dispatch, router]);
+  }, [dispatch, router]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  const newAccount = async () => {
+    setBusy(true);
+    const name = user.current.name;
+    const { error } = await sb().rpc('ensure_profile', { p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' });
+    if (error) { setBusy(false); setMessage('ماقدرناش نجهز حسابك. جرّب تاني.'); return; }
+    await go(await myProfile());
+  };
+
+  const haveAccount = async () => {
+    setBusy(true);
+    const provider = user.current.provider === 'facebook' ? 'facebook' : 'google';
+    try { await discardNewSocial(); } catch { /* signed out below either way */ }
+    await sb().auth.signOut().catch(() => null);
+    const as = intent.current.role === 'barber' ? 'barber' : 'customer';
+    router.replace(`/login?mode=signin&as=${as}&link=${provider}${safe(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`);
+  };
+
+  const label = user.current.provider === 'facebook' ? 'Facebook' : 'Google';
   return (
-    <main className="onb">
+    <main className="onb auth">
       <section className="onb-in grid gap-3" aria-live="polite">
         <div className="auth-top"><HomeLogo size={38} /></div>
-        <h1 className="onb-title">تسجيل الدخول</h1>
-        <p className="muted text-center">{message}</p>
-        <Link href="/login" className="btn ghost">الرجوع لصفحة الدخول</Link>
+        {fresh ? (
+          <div className="auth-card grid gap-3">
+            <div className="text-center grid gap-1">
+              <span className="who-ico sm" style={{ margin: '0 auto' }}><Icon name="user" size={28} /></span>
+              <h1 className="onb-title">أول مرة تدخل بـ {label}</h1>
+              <p className="muted small">عندك حساب في احلقلي برقم موبايل؟ ادخل بيه واربط {label} من غير ما يتعمل حساب تاني.</p>
+            </div>
+            <button type="button" className="btn xl" disabled={busy} onClick={() => void haveAccount()}>عندي حساب برقم موبايل</button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => void newAccount()}>لأ، اعملي حساب جديد</button>
+          </div>
+        ) : (
+          <>
+            <h1 className="onb-title">تسجيل الدخول</h1>
+            <p className="muted text-center">{message}</p>
+            <Link href="/login" className="btn ghost">الرجوع لصفحة الدخول</Link>
+          </>
+        )}
       </section>
     </main>
   );

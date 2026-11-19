@@ -19,6 +19,7 @@ import HoursEditor from '@/components/barber/HoursEditor';
 import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import RecoveryEmail from '@/components/RecoveryEmail';
 import ChangePassword from '@/components/ChangePassword';
+import LinkedAccounts from '@/components/LinkedAccounts';
 import HomeLogo from '@/components/HomeLogo';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
@@ -422,7 +423,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           {section === 'offers' && shop.owner && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'team' && shop.owner && <TeamPanel shopId={shop.id} shopName={shop.name} />}
-          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><RecoveryEmail /></>}
+          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><RecoveryEmail /></>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

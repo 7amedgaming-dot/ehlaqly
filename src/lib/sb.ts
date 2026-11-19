@@ -125,11 +125,18 @@ export async function myProfile() {
   return data as { full_name: string; phone: string | null; role: string; phone_verified?: boolean } | null;
 }
 
-/** «نسيت كلمة السر» by e-mail, step 1: a code goes to the account's recovery e-mail (shown masked). */
+/**
+ * «نسيت كلمة السر» by e-mail, step 1: a code goes to the account's proven e-mail (linked Google, or a
+ * confirmed recovery e-mail). Same answer whether or not the number has one.
+ */
 export const emailResetStart = (phone: string) =>
-  post<{ sent: boolean; email: string; devCode?: string }>('/api/password/email', { phone });
+  post<{ sent: boolean; message: string; devCode?: string }>('/api/password/email', { phone });
 
-/** Step 2: the code + a new password → signed in. */
+/** Step 2: is the code right? (not used up; step 3 uses it) */
+export const emailResetCheck = (phone: string, code: string) =>
+  post<{ ok: boolean }>('/api/password/email', { phone, code });
+
+/** Step 3: the code + a new password → old sessions end, this device is signed in. */
 export async function emailResetFinish(phone: string, code: string, password: string) {
   const s = await post<{ access_token?: string; refresh_token?: string; changed?: boolean }>('/api/password/email', { phone, code, password });
   if (s.access_token) await applySession(s);
@@ -177,7 +184,7 @@ export const linkPhoneFinish = (phone: string, code: string) => authed<{ linked:
  * Supabase (Authentication → Sign In / Providers). Comes back to /auth/callback.
  */
 export async function linkSocial(provider: Social, next: string) {
-  try { localStorage.setItem('ehlaqly:intent', JSON.stringify({ next, link: true })); } catch { /* ignore */ }
+  try { localStorage.setItem('ehlaqly:intent', JSON.stringify({ next, link: true, provider })); } catch { /* ignore */ }
   const { error } = await sb().auth.linkIdentity({ provider, options: { redirectTo: `${location.origin}/auth/callback` } });
   if (error) throw new Error(/manual linking/i.test(error.message) ? 'ربط الحسابات لسه مش متفعّل.' : 'مقدرناش نربط الحساب دلوقتي.');
 }
@@ -188,4 +195,34 @@ export async function myMethods(): Promise<string[]> {
   const list = (data?.identities ?? []).map((i) => i.provider);
   const { data: u } = await sb().auth.getUser();
   return list.map((p) => (p === 'email' && /@phone\.ehlaqly\.app$/.test(u.user?.email ?? '') ? 'phone' : p));
+}
+
+/** The linked Google / Facebook accounts, with the e-mail each shows. */
+export async function linkedSocial(): Promise<{ provider: Social; email: string | null }[]> {
+  const { data } = await sb().auth.getUserIdentities();
+  return (data?.identities ?? [])
+    .filter((i) => i.provider === 'google' || i.provider === 'facebook' || i.provider === 'apple')
+    .map((i) => ({ provider: i.provider as Social, email: String((i.identity_data as { email?: string } | undefined)?.email ?? '') || null }));
+}
+
+/**
+ * Unlink Google / Facebook, only if the account keeps another way in (phone or e-mail with a
+ * password, or another linked account). Needs «Manual linking» on in Supabase.
+ */
+export async function unlinkSocial(provider: Social) {
+  const { data } = await sb().auth.getUserIdentities();
+  const all = data?.identities ?? [];
+  const target = all.find((i) => i.provider === provider);
+  if (!target) return;
+  if (!canUnlink(all.map((i) => i.provider), provider)) throw new Error('مينفعش تفك الربط ده: هو الطريقة الوحيدة اللي بتدخل بيها. ضيف رقم موبايل وكلمة سر الأول.');
+  const { error } = await sb().auth.unlinkIdentity(target);
+  if (error) throw new Error(/manual linking/i.test(error.message) ? 'فك الربط لسه مش متفعّل.' : 'مقدرناش نفك الربط دلوقتي. جرّب تاني.');
+}
+
+/** First Google / Facebook sign-in, but the person already has a phone account: remove the empty new one. */
+export const discardNewSocial = () => authed<{ removed: boolean }>('/api/account/discard-social', {});
+
+/** true = after removing `provider`, at least one way in stays. */
+export function canUnlink(providers: string[], provider: string) {
+  return providers.filter((p) => p !== provider).length > 0;
 }

@@ -11,6 +11,8 @@ import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
 import { isDemoLogin } from '@/lib/demo-login';
+import { newPasswordError } from '@/lib/password';
+import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
 import {
   checkStatus, myProfile, signInDemo, resetPassword, sbAvailable, sendCode, startCheck, signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
   type Role, type Social,
@@ -23,24 +25,13 @@ const SOCIAL: { key: Social; label: string }[] = [
 ];
 type Mode = 'new' | 'have' | 'forgot';
 
-/** Google's "G" in its own colours (shown on the Google button only). */
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 48 48" width={22} height={22} aria-hidden="true">
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-    </svg>
-  );
-}
 
 /** Country + number. The country list shows flag and code; Egypt is first. */
 function PhoneField({ country, setCountry, phone, setPhone, id }: {
   country: Country; setCountry: (c: Country) => void; phone: string; setPhone: (v: string) => void; id: string;
 }) {
   return (
-    <div className="field"><label htmlFor={id}>رقم الموبايل (واتساب)</label>
+    <div className="field"><label htmlFor={id}>رقم الموبايل</label>
       <div className="phone-row" dir="ltr">
         <select className="input country" value={country.code} aria-label="الدولة"
           onChange={(e) => setCountry(COUNTRIES.find((c) => c.code === e.target.value) ?? DEFAULT_COUNTRY)}>
@@ -68,6 +59,8 @@ export default function LoginPage() {
   const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');   // «تأكيد كلمة السر» on a new account
+  const [linkAfter, setLinkAfter] = useState<string | null>(null);   // came to sign in so Google / Facebook can be linked
   const [show, setShow] = useState(false);
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState<string | null>(null);   // the number the code went to
@@ -89,6 +82,8 @@ export default function LoginPage() {
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
     if (p.get('mode') === 'signin') setMode('have');
+    const lk = p.get('link');
+    if (lk === 'google' || lk === 'facebook') setLinkAfter(lk);
     void socialProviders().then(setSocial);
     void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean }) => { setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email); }).catch(() => setOtp(false));
   }, []);
@@ -112,7 +107,7 @@ export default function LoginPage() {
     if (!checked || !check || mode !== 'new' || !role) return;
     setBusy(true);
     void signUpPhone({ name: name.trim(), phone: check.phone, password, role, verify: check.id })
-      .then(() => enter(role))
+      .then(() => afterSignUp(role))
       .catch((e) => { setErr((e as Error).message); setCheck(null); setChecked(false); })
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,6 +121,21 @@ export default function LoginPage() {
     if (chosen === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
     dispatch((st) => login(st, { name: prof?.full_name ?? name, phone: prof?.phone ?? '' }));
     router.replace(next ?? '/explore');
+  };
+
+  /** A new account: the optional «اربط Google / Facebook» step, then into the app. */
+  const afterSignUp = (chosen: Role) => {
+    const prof = name.trim();
+    if (chosen === 'customer') dispatch((st) => login(st, { name: prof, phone: '' }));
+    const target = chosen === 'barber' ? '/barber' : (next ?? '/explore');
+    router.replace(`/auth/connect?as=${chosen}&next=${encodeURIComponent(target)}`);
+  };
+
+  /** Signed in with the phone after choosing «عندي حساب» on a first Google / Facebook sign-in: link it now. */
+  const afterSignIn = async (chosen: Role) => {
+    if (!linkAfter) return enter(chosen);
+    const target = chosen === 'barber' ? '/barber' : (next ?? '/explore');
+    router.replace(`/auth/connect?as=${chosen}&link=${linkAfter}&next=${encodeURIComponent(target)}`);
   };
 
   const e164 = () => toE164(country, phone);
@@ -158,12 +168,12 @@ export default function LoginPage() {
         if (!p) throw new Error('رقم الموبايل مش مظبوط.');
         if (password.length < 6) throw new Error('اكتب كلمة السر.');
         await signInPhone(p, password);
-        await enter(role);
+        await afterSignIn(role);
         return;
       }
       if (mode === 'new') {
-        if (name.trim().length < 2) throw new Error('اكتب اسمك.');
-        if (password.length < 6) throw new Error('كلمة السر 6 حروف أو أرقام على الأقل.');
+        if (name.trim().length < 2) throw new Error('اكتب اسمك بالكامل.');
+        if (!codeSent) { const bad = newPasswordError(password, again); if (bad) throw new Error(bad); }
         if (reverse) {   // check by a WhatsApp message from the number
           const p = e164();
           if (!p) throw new Error(country.code === 'EG' ? 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.' : 'رقم الموبايل مش مظبوط.');
@@ -175,7 +185,7 @@ export default function LoginPage() {
           const p = e164();
           if (!p) throw new Error(country.code === 'EG' ? 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.' : 'رقم الموبايل مش مظبوط.');
           await signUpPhone({ name: name.trim(), phone: p, password, role });
-          await enter(role);
+          afterSignUp(role);
           return;
         }
         if (!codeSent) {
@@ -183,12 +193,12 @@ export default function LoginPage() {
           if (!r) return;
           if (!r.otp) {   // WhatsApp codes not connected yet: make the account straight away
             await signUpPhone({ name: name.trim(), phone: e164()!, password, role });
-            await enter(role);
+            afterSignUp(role);
           }
           return;
         }
         await signUpPhone({ name: name.trim(), phone: codeSent, password, role, code });
-        await enter(role);
+        afterSignUp(role);
         return;
       }
       // forgot
@@ -230,9 +240,9 @@ export default function LoginPage() {
   const codeStep = !!codeSent && mode !== 'have';
   const label = busy ? <><span className="spin" aria-hidden="true" />لحظة...</>
     : mode === 'have' ? 'ادخل'
-    : mode === 'new' ? (codeSent ? 'تأكيد واعمل الحساب' : reverse ? 'كمّل وأكّد رقمك بواتساب' : otp ? 'ابعتلي كود على واتساب' : 'اعمل الحساب')
+    : mode === 'new' ? (codeSent ? 'تأكيد واعمل الحساب' : reverse ? 'كمّل وأكّد رقمك بواتساب' : otp ? 'ابعتلي كود على الرقم' : 'اعمل الحساب')
     : reverse ? (check ? 'غيّر كلمة السر وادخل' : 'أكّد رقمك بواتساب')
-    : (codeSent ? 'غيّر كلمة السر وادخل' : 'ابعتلي كود على واتساب');
+    : (codeSent ? 'غيّر كلمة السر وادخل' : 'ابعتلي كود على الرقم');
 
   return (
     <div className="onb auth">
@@ -275,18 +285,23 @@ export default function LoginPage() {
                   <button type="button" role="tab" aria-selected={mode === 'new'} className={mode === 'new' ? 'on' : ''} onClick={() => switchMode('new')}>حساب جديد</button>
                 </nav>
                 {/* Only sign-in methods that are switched on in Supabase; none → the phone form alone. */}
-                {SOCIAL.some((p) => social?.[p.key]) && (
+                {/* New accounts start with the phone (Google / Facebook can be linked right after);
+                    signing in can use a linked Google / Facebook account. */}
+                {mode === 'have' && !linkAfter && SOCIAL.some((p) => social?.[p.key]) && (
                   <>
                     <div className="grid gap-2">
                       {SOCIAL.filter((p) => social?.[p.key]).map((p) => (
                         <button type="button" key={p.key} className={`btn ghost social ${p.key}`} onClick={() => viaSocial(p.key)}>
-                          {p.key === 'google' ? <GoogleMark /> : <span className="social-mark" aria-hidden="true">{p.label[0]}</span>}
-                          {mode === 'new' ? 'سجّل' : 'ادخل'} بـ {p.label}
+                          {p.key === 'google' ? <GoogleMark /> : p.key === 'facebook' ? <FacebookMark /> : <span className="social-mark" aria-hidden="true">{p.label[0]}</span>}
+                          Continue with {p.label}
                         </button>
                       ))}
                     </div>
                     <div className="or-line"><span>أو برقم الموبايل</span></div>
                   </>
+                )}
+                {linkAfter && mode === 'have' && (
+                  <p className="note"><Icon name="shield" size={18} /><span>ادخل برقم موبايلك وكلمة السر، وبعدها نربط {linkAfter === 'facebook' ? 'Facebook' : 'Google'} بنفس حسابك.</span></p>
                 )}
               </>
             )}
@@ -324,7 +339,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   {mode === 'new' && (
-                    <div className="field"><label htmlFor="lg-name">الاسم</label>
+                    <div className="field"><label htmlFor="lg-name">الاسم بالكامل</label>
                       <input id="lg-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
                   )}
                   <PhoneField id="lg-phone" country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />
@@ -335,11 +350,20 @@ export default function LoginPage() {
                       {mode === 'new' && <span className="muted small">6 حروف أو أرقام على الأقل.</span>}
                     </div>
                   )}
-                  {mode === 'forgot' && (otp || reverse
-                    ? <p className="muted small">{reverse ? 'هتبعتلنا رسالة على واتساب من الرقم ده نتأكد بيها، وبعدها تختار كلمة سر جديدة.' : 'هنبعتلك كود على واتساب على الرقم ده، وبعدها تختار كلمة سر جديدة.'}</p>
-                    : <div className="note"><Icon name="chat" size={18} /><span>عشان نغيّر كلمة السر، كلّمنا على واتساب من نفس الرقم وهنساعدك.{' '}
-                        {SUPPORT.whatsapp && <a className="underline" href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent('نسيت كلمة السر بتاعة حسابي على احلقلي')}`} target="_blank" rel="noreferrer">كلّم الدعم</a>}</span></div>)}
+                  {mode === 'new' && (
+                    <div className="field"><label htmlFor="lg-again">تأكيد كلمة السر</label>
+                      <PasswordInput id="lg-again" value={again} onChange={setAgain} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" />
+                      {again && again !== password && <span className="err small">كلمتين السر مش زي بعض.</span>}
+                    </div>
+                  )}
+                  {mode === 'forgot' && (otp || reverse) && (
+                    <p className="muted small">{reverse ? 'هتبعتلنا رسالة على واتساب من الرقم ده نتأكد بيها، وبعدها تختار كلمة سر جديدة.' : 'هنبعتلك كود على الرقم ده، وبعدها تختار كلمة سر جديدة.'}</p>
+                  )}
                   {mode === 'forgot' && mailOn && role && <EmailReset getPhone={e164} onDone={() => void enter(role)} />}
+                  {mode === 'forgot' && (
+                    <div className="note"><Icon name="chat" size={18} /><span>مفيش إيميل موثّق مربوط بحسابك؟ كلّمنا على واتساب من نفس الرقم وهنساعدك.{' '}
+                      {SUPPORT.whatsapp && <a className="underline" href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent('نسيت كلمة السر بتاعة حسابي على احلقلي')}`} target="_blank" rel="noreferrer">كلّم الدعم</a>}</span></div>
+                  )}
                 </>
               )}
               {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}

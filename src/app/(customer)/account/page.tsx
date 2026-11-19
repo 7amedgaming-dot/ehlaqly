@@ -9,6 +9,7 @@ import MyLoyalty from '@/components/LoyaltyCard';
 import { MyFavorites } from '@/components/Favorites';
 import RecoveryEmail from '@/components/RecoveryEmail';
 import ChangePassword from '@/components/ChangePassword';
+import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import SupportLinks from '@/components/SupportLinks';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
@@ -76,6 +77,7 @@ export default function AccountPage() {
       </div>
 
       <ChangePassword />
+      <LinkedAccounts />
       <RecoveryEmail />
       <MyFavorites />
       <MyLoyalty />

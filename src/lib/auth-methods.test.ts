@@ -65,9 +65,24 @@ const fake = vi.hoisted(() => ({
   issue: vi.fn(),
   check: vi.fn(),
   otpOn: true,
+  recovery: null as string | null,
+  setPw: vi.fn(),
+  mailIssue: vi.fn(),
+  mailCheck: vi.fn(),
+  profile: undefined as boolean | undefined,
+  authUser: null as null | { id: string; created_at: string; identities: { provider: string }[] },
+  deleted: [] as string[],
 }));
 
+vi.mock('@/lib/server/mail', async (orig) => ({
+  ...(await orig<typeof import('@/lib/server/mail')>()),
+  mailOn: () => true,
+  issueMailCode: (...a: unknown[]) => fake.mailIssue(...a),
+  checkMailCode: (...a: unknown[]) => fake.mailCheck(...a),
+}));
 vi.mock('@/lib/server/accounts', () => ({
+  recoveryEmailFor: async () => fake.recovery,
+  setPasswordAndSignIn: (...a: unknown[]) => fake.setPw(...a),
   phoneOwner: async () => fake.owner,
   emailOwner: async (e: string) => Object.entries(fake.emails).find(([, v]) => v === e)?.[0] ?? null,
   signInEmailOf: async (uid: string) => fake.emails[uid] ?? null,
@@ -84,8 +99,12 @@ vi.mock('@/lib/server/otp', () => ({
   issueCode: (...a: unknown[]) => fake.issue(...a),
   checkCode: (...a: unknown[]) => fake.check(...a),
   admin: () => ({
+    auth: { admin: {
+      getUserById: async () => ({ data: { user: fake.authUser } }),
+      deleteUser: async (id: string) => { fake.deleted.push(id); return { error: null }; },
+    } },
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: fake.me ? { id: fake.me.id } : null }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: (fake.profile ?? !!fake.me) && fake.me ? { id: fake.me.id } : null }) }) }),
       update: (v: unknown) => ({ eq: async () => { fake.profileUpdate(v); return { error: null }; } }),
     }),
   }),
@@ -97,6 +116,8 @@ const req = (body: unknown, headers: Record<string, string> = {}) =>
 beforeEach(() => {
   fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
+  fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset();
+  fake.profile = undefined; fake.authUser = null; fake.deleted = [];
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -224,5 +245,87 @@ describe('POST /api/demo', () => {
     expect((await POST(req({ phone: '01000000000', password: '0000' }))).status).toBe(400);
     vi.stubEnv('DEMO_LOGIN', '0');
     expect((await POST(req({ phone: '0000', password: '0000' }))).status).toBe(404);
+  });
+});
+
+describe('POST /api/password/email (forgot password → code on the proven e-mail)', () => {
+  const P = '+201001234567';
+
+  it('answers the same whether or not the number has an account or an e-mail; sends only to the proven one', async () => {
+    const { POST } = await import('@/app/api/password/email/route');
+    const none = await (await POST(req({ phone: P }) as never)).json();
+    fake.owner = 'u1';
+    const noMail = await (await POST(req({ phone: P }) as never)).json();
+    fake.recovery = 'owner@gmail.com';
+    fake.mailIssue.mockResolvedValueOnce({ error: null, status: 200 });
+    const withMail = await (await POST(req({ phone: P }) as never)).json();
+    expect(none).toEqual(noMail);
+    expect(withMail).toEqual(none);
+    expect(fake.mailIssue).toHaveBeenCalledTimes(1);
+    expect(fake.mailIssue).toHaveBeenCalledWith(P, 'owner@gmail.com', 'email_reset', 'test');
+  });
+
+  it('a send limit does not reveal the account either', async () => {
+    const { POST } = await import('@/app/api/password/email/route');
+    const none = await (await POST(req({ phone: P }) as never)).json();
+    fake.owner = 'u1'; fake.recovery = 'owner@gmail.com';
+    fake.mailIssue.mockResolvedValueOnce({ error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 });
+    const r = await POST(req({ phone: P }) as never);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual(none);
+  });
+
+  it('step 2 checks the code without using it; step 3 sets the password (old sessions end) only with the right code', async () => {
+    const { POST } = await import('@/app/api/password/email/route');
+    fake.owner = 'u1'; fake.recovery = 'owner@gmail.com'; fake.emails = { u1: '201001234567@phone.ehlaqly.app' };
+    fake.mailCheck.mockResolvedValueOnce({ error: null, email: 'owner@gmail.com' });
+    expect((await POST(req({ phone: P, code: '123456' }) as never)).status).toBe(200);
+    expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', undefined, { keep: true });
+    expect(fake.setPw).not.toHaveBeenCalled();
+
+    fake.mailCheck.mockResolvedValueOnce({ error: 'الكود مش مظبوط.' });
+    expect((await POST(req({ phone: P, code: '000000', password: 'newpass1' }) as never)).status).toBe(400);
+    expect(fake.setPw).not.toHaveBeenCalled();
+
+    fake.mailCheck.mockResolvedValueOnce({ error: null, email: 'owner@gmail.com' });
+    fake.setPw.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
+    const ok = await POST(req({ phone: P, code: '123456', password: 'newpass1' }) as never);
+    expect(ok.status).toBe(200);
+    expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', undefined, { keep: false });
+    expect(fake.setPw).toHaveBeenCalledWith('u1', '201001234567@phone.ehlaqly.app', 'newpass1');
+  });
+
+  it('a code sent to an old e-mail stops working once the proven e-mail changed (e.g. Google unlinked)', async () => {
+    const { POST } = await import('@/app/api/password/email/route');
+    fake.owner = 'u1'; fake.recovery = 'new@gmail.com';
+    fake.mailCheck.mockResolvedValueOnce({ error: null, email: 'old@gmail.com' });
+    expect((await POST(req({ phone: P, code: '123456', password: 'newpass1' }) as never)).status).toBe(400);
+    expect(fake.setPw).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/account/discard-social (first Google / Facebook sign-in, but already has a phone account)', () => {
+  const now = new Date().toISOString();
+  it('removes only a brand-new, empty, social-only account of the caller', async () => {
+    const { POST } = await import('@/app/api/account/discard-social/route');
+    expect((await POST(req({}))).status).toBe(401);
+    fake.me = { id: 'u-new', email: 'x@gmail.com' }; fake.profile = false;
+    fake.authUser = { id: 'u-new', created_at: now, identities: [{ provider: 'google' }] };
+    expect((await POST(req({}))).status).toBe(200);
+    expect(fake.deleted).toEqual(['u-new']);
+  });
+
+  it('never removes an account with a profile, a phone / e-mail password, or one that is not new', async () => {
+    const { POST } = await import('@/app/api/account/discard-social/route');
+    fake.me = { id: 'u1', email: 'x@gmail.com' };
+    fake.profile = true;
+    fake.authUser = { id: 'u1', created_at: now, identities: [{ provider: 'google' }] };
+    expect((await POST(req({}))).status).toBe(409);
+    fake.profile = false;
+    fake.authUser = { id: 'u1', created_at: now, identities: [{ provider: 'google' }, { provider: 'email' }] };
+    expect((await POST(req({}))).status).toBe(409);
+    fake.authUser = { id: 'u1', created_at: new Date(Date.now() - 3600_000).toISOString(), identities: [{ provider: 'google' }] };
+    expect((await POST(req({}))).status).toBe(409);
+    expect(fake.deleted).toEqual([]);
   });
 });
