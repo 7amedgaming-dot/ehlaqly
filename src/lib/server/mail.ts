@@ -13,7 +13,7 @@ import { admin, devEcho } from './otp';
  *   MAIL_FROM   optional, e.g. "احلقلي <no-reply@ehlaqly.com>"
  * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it.
  */
-export type MailPurpose = 'email_verify' | 'email_reset';
+export type MailPurpose = 'email_verify' | 'email_reset' | 'email_signup';
 const TTL_MIN = 15;
 const MAX_TRIES = 5;
 
@@ -56,12 +56,16 @@ async function send(to: string, code: string, purpose: MailPurpose) {
   await t.sendMail({ from: process.env.MAIL_FROM || `احلقلي <${process.env.SMTP_USER}>`, to, subject, text, html });
 }
 
-/** Creates and e-mails a code tied to this phone account and address. */
-export async function issueMailCode(phone: string, email: string, purpose: MailPurpose, ip: string):
+/**
+ * Creates and e-mails a code tied to this phone account and address.
+ * phone = null: an e-mail account (sign-up, reset) — the code is tied to the address alone.
+ */
+export async function issueMailCode(phone: string | null, email: string, purpose: MailPurpose, ip: string):
   Promise<{ error: string | null; status: number; devCode?: string }> {
   const db = admin();
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
-  const { data: recent } = await db.from('otp_codes').select('created_at').eq('phone', phone).in('purpose', ['email_verify', 'email_reset'])
+  const mine = db.from('otp_codes').select('created_at').in('purpose', ['email_verify', 'email_reset', 'email_signup']);
+  const { data: recent } = await (phone ? mine.eq('phone', phone) : mine.is('phone', null).eq('email', email))
     .gte('created_at', since).order('created_at', { ascending: false });
   const list = recent ?? [];
   if (list[0] && Date.now() - new Date(list[0].created_at).getTime() < 60_000) return { error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 };
@@ -71,7 +75,7 @@ export async function issueMailCode(phone: string, email: string, purpose: MailP
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const { error } = await db.from('otp_codes').insert({
-    phone, purpose, ip, email, code_hash: hash(phone, purpose, email, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
+    phone, purpose, ip, email, code_hash: hash(phone ?? '', purpose, email, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
   });
   if (error) { console.error('mail code insert failed'); return { error: 'حصلت مشكلة. جرّب تاني.', status: 500 }; }
   if (devEcho() && !mailReady()) return { error: null, status: 200, devCode: code };
@@ -82,16 +86,21 @@ export async function issueMailCode(phone: string, email: string, purpose: MailP
   return { error: null, status: 200 };
 }
 
-/** Checks the latest code; on success it's used up. Returns the e-mail it was sent to. */
-export async function checkMailCode(phone: string, purpose: MailPurpose, code: string): Promise<{ error: string | null; email?: string }> {
+/**
+ * Checks the latest code; on success it's used up. Returns the e-mail it was sent to.
+ * phone = null: an e-mail account's code, found by `email`.
+ */
+export async function checkMailCode(phone: string | null, purpose: MailPurpose, code: string, email?: string): Promise<{ error: string | null; email?: string }> {
   if (!/^\d{6}$/.test(code)) return { error: 'الكود 6 أرقام.' };
+  if (!phone && !email) return { error: 'اطلب كود جديد.' };
   const db = admin();
-  const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at, email')
-    .eq('phone', phone).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const q = db.from('otp_codes').select('id, code_hash, attempts, expires_at, email').eq('purpose', purpose).is('consumed_at', null);
+  const { data: row } = await (phone ? q.eq('phone', phone) : q.is('phone', null).eq('email', String(email)))
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!row || !row.email) return { error: 'اطلب كود جديد.' };
   if (new Date(row.expires_at).getTime() < Date.now()) return { error: 'الكود خلص. اطلب كود جديد.' };
   if (row.attempts >= MAX_TRIES) return { error: 'جربت كتير. اطلب كود جديد.' };
-  const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone, purpose, row.email, code), 'hex');
+  const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone ?? '', purpose, row.email, code), 'hex');
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
     await db.from('otp_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
     return { error: row.attempts + 1 >= MAX_TRIES ? 'جربت كتير. اطلب كود جديد.' : 'الكود مش مظبوط.' };

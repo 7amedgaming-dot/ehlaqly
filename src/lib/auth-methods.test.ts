@@ -1,0 +1,228 @@
+/**
+ * Ways in: the phone-check switch, SMS requests, the demo login, and the sign-in / sign-up /
+ * linking routes with the database and Supabase Auth replaced by fakes.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { phoneCheck } from './server/phone-check';
+import { smsProvider, smsRequest } from './server/sms';
+import { isDemoLogin, demoOn } from './demo-login';
+
+describe('phone check switch', () => {
+  it('is off unless PHONE_CHECK names a known mode; WhatsApp is never on by itself', () => {
+    expect(phoneCheck({})).toBe('off');
+    expect(phoneCheck({ PHONE_CHECK: 'SMS' })).toBe('sms');
+    expect(phoneCheck({ PHONE_CHECK: 'whatsapp' })).toBe('whatsapp');
+    expect(phoneCheck({ PHONE_CHECK: 'wa-reverse' })).toBe('wa-reverse');
+    expect(phoneCheck({ PHONE_CHECK: 'yes' })).toBe('off');
+    expect(phoneCheck({ WHATSAPP_TOKEN: 'x', WHATSAPP_PHONE_NUMBER_ID: 'y', WHATSAPP_TEMPLATE: 'z', OTP_SECRET: 's' })).toBe('off');
+  });
+});
+
+describe('SMS providers', () => {
+  it('needs the provider name and all its keys', () => {
+    expect(smsProvider({})).toBeNull();
+    expect(smsProvider({ SMS_PROVIDER: 'twilio', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't' })).toBeNull();
+    expect(smsProvider({ SMS_PROVIDER: 'twilio', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't', TWILIO_FROM: 'Ehlaqly' })).toBe('twilio');
+    expect(smsProvider({ SMS_PROVIDER: 'infobip', INFOBIP_BASE_URL: 'x.api.infobip.com', INFOBIP_API_KEY: 'k', INFOBIP_FROM: 'Ehlaqly' })).toBe('infobip');
+    expect(smsRequest('+201001234567', 'hi', {})).toBeNull();
+  });
+
+  it('builds the Twilio and Infobip requests', () => {
+    const t = smsRequest('+201001234567', 'كود', { SMS_PROVIDER: 'twilio', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 't', TWILIO_MESSAGING_SERVICE_SID: 'MG1' })!;
+    expect(t.url).toBe('https://api.twilio.com/2010-04-01/Accounts/AC1/Messages.json');
+    const form = new URLSearchParams(String(t.init.body));
+    expect(form.get('To')).toBe('+201001234567');
+    expect(form.get('MessagingServiceSid')).toBe('MG1');
+    expect(form.get('From')).toBeNull();
+    expect((t.init.headers as Record<string, string>).Authorization).toBe('Basic ' + Buffer.from('AC1:t').toString('base64'));
+    const i = smsRequest('+201001234567', 'كود', { SMS_PROVIDER: 'infobip', INFOBIP_BASE_URL: 'https://x.api.infobip.com/', INFOBIP_API_KEY: 'k', INFOBIP_FROM: 'Ehlaqly' })!;
+    expect(i.url).toBe('https://x.api.infobip.com/sms/2/text/advanced');
+    expect(JSON.parse(String(i.init.body)).messages[0].destinations[0].to).toBe('201001234567');
+  });
+});
+
+describe('demo login', () => {
+  it('is exactly 0000 / 0000 (Arabic digits too), and can be switched off', () => {
+    expect(isDemoLogin('0000', '0000')).toBe(true);
+    expect(isDemoLogin('٠٠٠٠', '٠٠٠٠')).toBe(true);
+    expect(isDemoLogin('0000', '00000')).toBe(false);
+    expect(isDemoLogin('00000', '0000')).toBe(false);
+    expect(isDemoLogin('01000000000', '0000')).toBe(false);
+    expect(demoOn({})).toBe(true);
+    expect(demoOn({ DEMO_LOGIN: '0' })).toBe(false);
+  });
+});
+
+// ---- routes, with fakes ----
+const fake = vi.hoisted(() => ({
+  owner: null as string | null,
+  emails: {} as Record<string, string>,
+  unfinished: new Set<string>(),
+  grant: vi.fn(),
+  cleared: [] as string[],
+  me: null as { id: string; email: string | null } | null,
+  profileUpdate: vi.fn(),
+  issue: vi.fn(),
+  check: vi.fn(),
+  otpOn: true,
+}));
+
+vi.mock('@/lib/server/accounts', () => ({
+  phoneOwner: async () => fake.owner,
+  emailOwner: async (e: string) => Object.entries(fake.emails).find(([, v]) => v === e)?.[0] ?? null,
+  signInEmailOf: async (uid: string) => fake.emails[uid] ?? null,
+  clearUnfinished: async (uid: string) => { if (!fake.unfinished.has(uid)) return false; fake.cleared.push(uid); return true; },
+  passwordGrant: (...a: unknown[]) => fake.grant(...a),
+  requestUser: async () => fake.me,
+  tokenHeaders: { 'Cache-Control': 'no-store' },
+}));
+vi.mock('@/lib/server/otp', () => ({
+  allow: async () => true,
+  clientIp: () => 'test',
+  otpOn: () => fake.otpOn,
+  codeChannel: () => 'sms',
+  issueCode: (...a: unknown[]) => fake.issue(...a),
+  checkCode: (...a: unknown[]) => fake.check(...a),
+  admin: () => ({
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: fake.me ? { id: fake.me.id } : null }) }) }),
+      update: (v: unknown) => ({ eq: async () => { fake.profileUpdate(v); return { error: null }; } }),
+    }),
+  }),
+}));
+
+const req = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request('http://x/api', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+
+beforeEach(() => {
+  fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
+  fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('POST /api/signin', () => {
+  it('phone account: signs in with the phone alias; wrong password says nothing about the number', async () => {
+    const { POST } = await import('@/app/api/signin/route');
+    fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
+    const ok = await POST(req({ phone: '+201001234567', password: 'secret1' }));
+    expect(ok.status).toBe(200);
+    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret1');
+    fake.grant.mockResolvedValueOnce('wrong');
+    const bad = await POST(req({ phone: '+201001234567', password: 'nope00' }));
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toBe('الرقم أو كلمة السر مش مظبوطين.');
+  });
+
+  it('a phone linked to a Google / e-mail account signs in to that account', async () => {
+    const { POST } = await import('@/app/api/signin/route');
+    fake.owner = 'u-google'; fake.emails = { 'u-google': 'someone@gmail.com' };
+    fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
+    await POST(req({ phone: '+201001234567', password: 'secret1' }));
+    expect(fake.grant).toHaveBeenLastCalledWith('someone@gmail.com', 'secret1');
+  });
+
+  it('e-mail: an unconfirmed address is told to confirm; phone aliases cannot be typed as e-mails', async () => {
+    const { POST } = await import('@/app/api/signin/route');
+    fake.grant.mockResolvedValueOnce('unconfirmed');
+    const r = await POST(req({ email: 'New@Gmail.com', password: 'secret1' }));
+    expect(r.status).toBe(403);
+    expect((await r.json()).unconfirmed).toBe(true);
+    expect(fake.grant).toHaveBeenLastCalledWith('new@gmail.com', 'secret1');
+    const alias = await POST(req({ email: '201001234567@phone.ehlaqly.app', password: 'secret1' }));
+    expect(alias.status).toBe(400);
+  });
+});
+
+describe('POST /api/account (phone sign-up)', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service');
+    fake.otpOn = false;
+  });
+
+  it('one account per number: refuses a number another account owns, without making a user', async () => {
+    const { POST } = await import('@/app/api/account/route');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    fake.owner = 'u-existing';
+    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer' }) as never);
+    expect(r.status).toBe(409);
+    expect((await r.json()).exists).toBe(true);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it('clears a sign-up for this number that someone else started and never finished, then makes the account', async () => {
+    const { POST } = await import('@/app/api/account/route');
+    fake.owner = 'u-squat'; fake.unfinished.add('u-squat');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => {
+      const s = String(u);
+      if (s.endsWith('/auth/v1/admin/users')) return new Response(JSON.stringify({ id: 'u-new' }), { status: 200 });
+      if (s.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status: 200 });
+      return new Response('{}', { status: 200 });
+    });
+    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer' }) as never);
+    expect(r.status).toBe(200);
+    expect(fake.cleared).toEqual(['u-squat']);
+    fetchSpy.mockRestore();
+  });
+
+  it('a public sign-up only ever asks for customer or barber, never admin', async () => {
+    const { POST } = await import('@/app/api/account/route');
+    let sent: { user_metadata?: { role?: string } } = {};
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u, init) => {
+      const s = String(u);
+      if (s.endsWith('/auth/v1/admin/users')) { sent = JSON.parse(String(init?.body)); return new Response(JSON.stringify({ id: 'u-new' }), { status: 200 }); }
+      if (s.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status: 200 });
+      return new Response('{}', { status: 200 });
+    });
+    await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'admin' }) as never);
+    expect(sent.user_metadata?.role).toBe('customer');
+    fetchSpy.mockRestore();
+  });
+});
+
+describe('POST /api/phone/link', () => {
+  it('needs a signed-in account and a phone check', async () => {
+    const { POST } = await import('@/app/api/phone/link/route');
+    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(401);
+    fake.me = { id: 'u1', email: 'a@gmail.com' }; fake.otpOn = false;
+    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(503);
+  });
+
+  it("never takes a number that belongs to another account (no merging)", async () => {
+    const { POST } = await import('@/app/api/phone/link/route');
+    fake.me = { id: 'u1', email: 'a@gmail.com' }; fake.owner = 'u2';
+    const r = await POST(req({ phone: '+201001234567', code: '123456' }));
+    expect(r.status).toBe(409);
+    expect(fake.check).not.toHaveBeenCalled();
+    expect(fake.profileUpdate).not.toHaveBeenCalled();
+  });
+
+  it('sends a code, then saves the number as verified only with the right code', async () => {
+    const { POST } = await import('@/app/api/phone/link/route');
+    fake.me = { id: 'u1', email: 'a@gmail.com' };
+    fake.issue.mockResolvedValueOnce({ error: null, status: 200 });
+    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(200);
+    expect(fake.issue).toHaveBeenCalledWith('+201001234567', 'link', 'test');
+    fake.check.mockResolvedValueOnce('الكود مش مظبوط.');
+    expect((await POST(req({ phone: '+201001234567', code: '000000' }))).status).toBe(400);
+    expect(fake.profileUpdate).not.toHaveBeenCalled();
+    fake.check.mockResolvedValueOnce(null);
+    const ok = await POST(req({ phone: '+201001234567', code: '123456' }));
+    expect(ok.status).toBe(200);
+    expect(fake.profileUpdate).toHaveBeenCalledWith({ phone: '01001234567', phone_verified: true });
+  });
+});
+
+describe('POST /api/demo', () => {
+  it('opens nothing for anything but 0000 / 0000, and nothing when switched off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+    const { POST } = await import('@/app/api/demo/route');
+    expect((await POST(req({ phone: '0000', password: '1234' }))).status).toBe(400);
+    expect((await POST(req({ phone: '01000000000', password: '0000' }))).status).toBe(400);
+    vi.stubEnv('DEMO_LOGIN', '0');
+    expect((await POST(req({ phone: '0000', password: '0000' }))).status).toBe(404);
+  });
+});

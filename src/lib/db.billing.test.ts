@@ -1055,3 +1055,52 @@ describe('recovery e-mail for «نسيت كلمة السر»', () => {
     expect(await fails(`insert into otp_codes (phone, purpose, code_hash, expires_at) values ('+201011111111', 'other', 'x', now())`)).not.toBeNull();
   });
 });
+
+describe('more ways in: e-mail accounts, linking a phone, one account per number', () => {
+  const MAIL = '00000000-0000-0000-0000-00000000ab01';
+  const SQUAT = '00000000-0000-0000-0000-00000000ab02';
+  const LINKED = '00000000-0000-0000-0000-00000000ab03';
+  beforeAll(async () => {
+    // the columns of Supabase's auth.users these functions read
+    await db.exec(`alter table auth.users add column if not exists email text,
+      add column if not exists email_confirmed_at timestamptz, add column if not exists last_sign_in_at timestamptz`);
+    await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, 'mail.user@gmail.com', now())`, [MAIL]);
+    await db.query(`insert into auth.users (id, email) values ($1, '201077777777@phone.ehlaqly.app')`, [SQUAT]);   // started outside the app
+    await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, 'linked@gmail.com', now())`, [LINKED]);
+    await db.query(`update auth.users set email = '201011111111@phone.ehlaqly.app', email_confirmed_at = now() where id = $1`, [C1]);
+  });
+
+  it('codes can be for an e-mail alone (sign-up) or for linking a phone, never for nothing', async () => {
+    await db.query(`insert into otp_codes (purpose, code_hash, expires_at, email) values ('email_signup', 'x', now(), 'new@gmail.com')`);
+    await db.query(`insert into otp_codes (phone, purpose, code_hash, expires_at) values ('+201088888888', 'link', 'x', now())`);
+    expect(await fails(`insert into otp_codes (purpose, code_hash, expires_at) values ('email_signup', 'x', now())`)).not.toBeNull();
+    expect(await fails(`insert into otp_codes (phone, purpose, code_hash, expires_at) values ('0101', 'link', 'x', now())`)).not.toBeNull();
+  });
+
+  it('finds who owns a phone: its sign-in alias first, else a verified phone on a profile; unverified never counts', async () => {
+    const owner = async (login: string, local: string) => (await one<{ u: string | null }>(`select phone_owner($1, $2) as u`, [login, local]))!.u;
+    expect(await owner('201011111111@phone.ehlaqly.app', '01011111111')).toBe(C1);
+    await as(LINKED); await one(`select ensure_profile('ليلى', '01066666666')`);
+    expect(await owner('201066666666@phone.ehlaqly.app', '01066666666')).toBeNull();   // typed, not proven
+    await db.query(`update profiles set phone_verified = true where id = $1`, [LINKED]);  // the server, after the code
+    expect(await owner('201066666666@phone.ehlaqly.app', '01066666666')).toBe(LINKED);
+    expect(await owner('201099999999@phone.ehlaqly.app', '01099999999')).toBeNull();
+    expect((await one<{ e: string }>(`select auth_email_of($1) as e`, [LINKED]))!.e).toBe('linked@gmail.com');
+  });
+
+  it('only a sign-up nobody finished can be cleared: never confirmed, never signed in, no profile', async () => {
+    const unfinished = async (u: string) => (await one<{ b: boolean }>(`select auth_user_unfinished($1) as b`, [u]))!.b;
+    expect(await unfinished(SQUAT)).toBe(true);
+    expect(await unfinished(MAIL)).toBe(false);     // confirmed
+    expect(await unfinished(C1)).toBe(false);       // has a profile and a confirmed alias
+    await db.query(`update auth.users set last_sign_in_at = now() where id = $1`, [SQUAT]);
+    expect(await unfinished(SQUAT)).toBe(false);    // signed in once: never removed
+  });
+
+  it('public sign-up can never make an admin: a new profile is a customer, whatever it sends', async () => {
+    await as(MAIL);
+    const p = (await one<{ role: string }>(`select (ensure_profile('ضيف', '')).role as role`))!;
+    expect(p.role).toBe('customer');
+    expect((await one<{ a: boolean }>(`select is_admin() as a`))!.a).toBe(false);
+  });
+});

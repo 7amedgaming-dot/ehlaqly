@@ -2,10 +2,11 @@ import { NextRequest } from 'next/server';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
+import { clearUnfinished, phoneOwner } from '@/lib/server/accounts';
 
 /**
  * New account: name + phone (any country) + password, customer or barber.
- * When WhatsApp codes are connected, the code sent to the number is required and the number is
+ * When a phone check is on (PHONE_CHECK: SMS / WhatsApp), the code sent to the number is required and the number is
  * saved as verified. Until then the account is made without a code and the number stays unverified.
  * The server key never leaves the server; only the new user's own session is returned.
  */
@@ -37,7 +38,12 @@ export async function POST(req: NextRequest) {
     if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
   }
 
-  // 2. The user (the phone is the sign-in name).
+  // 2. One account per number: a phone account, or the number linked and verified on another account.
+  //    A sign-up for this number that someone started outside the app and never finished is cleared.
+  const owner = await phoneOwner(phone).catch(() => null);
+  if (owner && !(await clearUnfinished(owner))) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
+
+  // 3. The user (the phone is the sign-in name).
   const created = await fetch(`${url}/auth/v1/admin/users`, {
     method: 'POST',
     headers: { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' },
@@ -50,7 +56,7 @@ export async function POST(req: NextRequest) {
   }
   const uid = ((await created.json()) as { id: string }).id;
 
-  // 3. Their own session.
+  // 4. Their own session.
   const token = await fetch(`${url}/auth/v1/token?grant_type=password`, {
     method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: phoneLogin(phone), password }),
@@ -58,7 +64,7 @@ export async function POST(req: NextRequest) {
   if (!token.ok) { console.error('account: sign-in failed', token.status); return Response.json({ error: 'اتعمل الحساب، بس مقدرناش ندخلك. جرّب تدخل بكلمة السر.' }, { status: 502 }); }
   const session = (await token.json()) as { access_token: string; refresh_token: string };
 
-  // 4. Profile: name and phone (verified when the code was checked).
+  // 5. Profile: name and phone (verified when the code was checked).
   const prof = await fetch(`${url}/rest/v1/rpc/ensure_profile`, {
     method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_name: name, p_phone: profilePhone(phone) }),

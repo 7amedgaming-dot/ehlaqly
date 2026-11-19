@@ -19,16 +19,28 @@ export default function AuthCallbackPage() {
     let active = true;
     (async () => {
       try {
-        const code = new URLSearchParams(window.location.search).get('code');
+        // the provider said no (the person cancelled, or didn't share their e-mail with Facebook / Apple)
+        const q = new URLSearchParams(window.location.search + '&' + window.location.hash.replace(/^#/, ''));
+        const why = q.get('error_description') || q.get('error');
+        if (why) {
+          throw new Error(/email/i.test(why)
+            ? 'محتاجين إيميلك عشان نعملك حساب. اسمح بالإيميل، أو ادخل برقم الموبايل.'
+            : /identity.*already|already.*linked/i.test(why)
+              ? 'الحساب ده متربط بحساب تاني في احلقلي. ادخل بيه.'
+              : 'الدخول اتلغى. جرّب تاني أو ادخل برقم الموبايل.');
+        }
+        const code = q.get('code');
         if (code) {
           const { error } = await sb().auth.exchangeCodeForSession(code);
           if (error) throw error;
         }
         const { data } = await sb().auth.getUser();
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
-        let intent: { role?: string; next?: string } = {};
+        let intent: { role?: string; next?: string; link?: boolean } = {};
         try { intent = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
 
+        const safeNext = intent.next && intent.next.startsWith('/') && !intent.next.startsWith('//') ? intent.next : null;
+        if (intent.link) { router.replace(safeNext ?? '/account'); return; }   // a method was added to the signed-in account
         const me = await whoami();
         if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
         let prof = await myProfile();
