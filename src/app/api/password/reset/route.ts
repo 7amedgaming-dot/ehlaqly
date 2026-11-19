@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { isE164, phoneLogin } from '@/lib/phone';
 import { admin, checkCode, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
-import { passwordGrant, phoneOwner, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { phoneOwner, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 
 /**
  * «نسيت كلمة السر»: the code sent to the phone (SMS / WhatsApp) + a new password → signed in.
@@ -21,12 +21,9 @@ export async function POST(req: NextRequest) {
   const uid = await phoneOwner(phone).catch(() => null);
   if (!uid) return Response.json({ error: 'الكود مش مظبوط.', code: true }, { status: 400 });
 
-  const db = admin();
-  const { error } = await db.auth.admin.updateUserById(uid, { password });
-  if (error) { console.error('reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
-  await db.from('profiles').update({ phone_verified: true }).eq('id', uid);
-
-  const s = await passwordGrant((await signInEmailOf(uid)) ?? phoneLogin(phone), password);
-  if (typeof s === 'string') return Response.json({ changed: true });
+  const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password);   // old sessions end
+  if (s === 'failed') { console.error('reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
+  await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
+  if (!s) return Response.json({ changed: true });
   return Response.json(s, { headers: tokenHeaders });
 }

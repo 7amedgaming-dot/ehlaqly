@@ -14,7 +14,7 @@ import { admin, devEcho } from './otp';
  * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it.
  */
 export type MailPurpose = 'email_verify' | 'email_reset' | 'email_signup';
-const TTL_MIN = 15;
+const TTL_MIN = 5;
 const MAX_TRIES = 5;
 
 const smtpReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -74,7 +74,7 @@ export async function issueMailCode(phone: string | null, email: string, purpose
  * Checks the latest code; on success it's used up. Returns the e-mail it was sent to.
  * phone = null: an e-mail account's code, found by `email`.
  */
-export async function checkMailCode(phone: string | null, purpose: MailPurpose, code: string, email?: string): Promise<{ error: string | null; email?: string }> {
+export async function checkMailCode(phone: string | null, purpose: MailPurpose, code: string, email?: string, opts: { keep?: boolean } = {}): Promise<{ error: string | null; email?: string }> {
   if (!/^\d{6}$/.test(code)) return { error: 'الكود 6 أرقام.' };
   if (!phone && !email) return { error: 'اطلب كود جديد.' };
   const db = admin();
@@ -89,6 +89,7 @@ export async function checkMailCode(phone: string | null, purpose: MailPurpose, 
     await db.from('otp_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
     return { error: row.attempts + 1 >= MAX_TRIES ? 'جربت كتير. اطلب كود جديد.' : 'الكود مش مظبوط.' };
   }
+  if (opts.keep) return { error: null, email: row.email };   // checked, not used up yet (the next step uses it)
   const { data: used } = await db.from('otp_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
   return used?.length ? { error: null, email: row.email } : { error: 'اطلب كود جديد.' };
 }

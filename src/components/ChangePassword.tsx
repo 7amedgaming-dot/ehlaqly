@@ -51,8 +51,9 @@ export default function ChangePassword() {
         if (/weak|short/i.test(error.message)) throw new Error('كلمة السر ضعيفة. خليها أطول وفيها حروف وأرقام.');
         throw new Error('مقدرناش نغيّر كلمة السر. جرّب تاني.');
       }
+      await sb().auth.signOut({ scope: 'others' }).catch(() => null);   // every other device has to sign in again
       reset(); setOpen(false);
-      setMsg({ ok: true, t: 'اتغيرت كلمة السر. استخدم الجديدة المرة الجاية.' });
+      setMsg({ ok: true, t: 'اتغيرت كلمة السر، وخرجنا من حسابك على أي جهاز تاني.' });
     } catch (e2) { setMsg({ ok: false, t: (e2 as Error).message }); }
     setBusy(false);
   };

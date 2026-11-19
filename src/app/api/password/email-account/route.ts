@@ -1,6 +1,6 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
-import { emailOwner, passwordGrant, tokenHeaders } from '@/lib/server/accounts';
+import { emailOwner, setPasswordAndSignIn, tokenHeaders } from '@/lib/server/accounts';
 
 /**
  * «نسيت كلمة السر» for an e-mail account (the code goes to the sign-in address itself).
@@ -33,9 +33,9 @@ export async function POST(req: Request) {
   const c = await checkMailCode(null, 'email_reset', String(body.code), email);
   if (c.error || !uid || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
   // the code proves the address too, so a sign-up that was never confirmed is confirmed now
-  const { error } = await admin().auth.admin.updateUserById(uid, { password, email_confirm: true });
-  if (error) { console.error('email reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
-  const s = await passwordGrant(email, password);
-  if (typeof s === 'string') return Response.json({ changed: true });
+  await admin().auth.admin.updateUserById(uid, { email_confirm: true });
+  const s = await setPasswordAndSignIn(uid, email, password);   // old sessions end
+  if (s === 'failed') { console.error('email reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
+  if (!s) return Response.json({ changed: true });
   return Response.json(s, { headers: tokenHeaders });
 }

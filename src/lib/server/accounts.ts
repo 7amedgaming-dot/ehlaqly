@@ -63,3 +63,49 @@ export async function requestUser(req: Request): Promise<{ id: string; email: st
 }
 
 export const tokenHeaders = { 'Cache-Control': 'no-store' };
+
+type Identity = { provider?: string; identity_data?: Record<string, unknown> | null };
+
+/**
+ * The e-mail a forgotten password can be reset through, or null.
+ * Only proven addresses: a linked Google account's e-mail (Google confirmed it), else a recovery
+ * e-mail the person confirmed with a code. Never an address someone just typed.
+ */
+export function provenEmail(identities: Identity[] | undefined, recovery: string | null): string | null {
+  const g = (identities ?? []).find((i) => i.provider === 'google');
+  const d = (g?.identity_data ?? {}) as Record<string, unknown>;
+  const email = String(d.email ?? '').trim().toLowerCase();
+  const verified = d.email_verified === true || d.email_verified === 'true';
+  if (g && verified && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return email;
+  return recovery ? recovery.trim().toLowerCase() : null;
+}
+
+export async function recoveryEmailFor(uid: string): Promise<string | null> {
+  const db = admin();
+  const { data: u } = await db.auth.admin.getUserById(uid);
+  const { data: rec } = await db.from('recovery_emails').select('email').eq('user_id', uid).maybeSingle();
+  return provenEmail(u.user?.identities as Identity[] | undefined, (rec as { email: string } | null)?.email ?? null);
+}
+
+/** Ends every other session of this user (after a password change). Keeps the one for this token. */
+export async function endOtherSessions(accessToken: string): Promise<boolean> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) return false;
+  const r = await fetch(`${url}/auth/v1/logout?scope=others`, {
+    method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${accessToken}` },
+  }).catch(() => null);
+  return !!r && r.status < 300;
+}
+
+/**
+ * Sets a new password and ends every session the account had (a stolen session stops working).
+ * Returns a fresh session for this device, or null if signing in again failed.
+ */
+export async function setPasswordAndSignIn(uid: string, login: string, password: string): Promise<Tokens | 'failed' | null> {
+  const { error } = await admin().auth.admin.updateUserById(uid, { password });
+  if (error) return 'failed';
+  const s = await passwordGrant(login, password);
+  if (typeof s === 'string') return null;
+  await endOtherSessions(s.access_token);
+  return s;
+}
