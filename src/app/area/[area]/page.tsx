@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { AREA_PAGES, SITE, areaBySlug } from '@/lib/area-pages';
 import Icon from '@/components/Icon';
+import HomeLogo from '@/components/HomeLogo';
 
 /**
  * «حلاق في <المنطقة>»: a page per area so people find احلقلي on Google.
@@ -44,7 +45,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
   return (
     <main className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <nav className="between"><Link href="/" className="logo" style={{ color: 'var(--accent)' }}>احلقلي</Link><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>
+      <nav className="between"><HomeLogo /><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>
       <header className="area-hero">
         <h1 className="title big">حلاق في {a.name}</h1>
         <p className="muted">احجز دورك عند أقرب حلاق في {a.name} من غير ما تستنى في المحل. شوف الأسعار والمواعيد والتقييمات، واحجز دلوقتي أو اختار ميعاد. ولو مش فاضي تنزل، اطلب حلاق يجيلك البيت.</p>

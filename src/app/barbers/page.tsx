@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, planPriceEgp, LAUNCH_OFFER, PLANS, PLAN_BASICS, TIER_LABEL } from '@/lib/catalog';
 import { SiteFooter } from '@/components/DocPage';
+import HomeLogo from '@/components/HomeLogo';
 
 export const metadata: Metadata = {
   title: 'احلقلي للحلاقين · سيستم دور وكراسي وحسابات لمحلك',
@@ -23,7 +24,7 @@ export default function BarbersPage() {
     <div className="lp">
       <header className="lp-top">
         <div className="lp-wrap lp-top-in">
-          <Link href="/" className="lp-logo"><span className="pole" aria-hidden="true" style={{ height: 28, width: 9 }} />احلقلي</Link>
+          <HomeLogo />
           <Link href="/barber" className="btn sm">سجّل محلك</Link>
         </div>
       </header>
