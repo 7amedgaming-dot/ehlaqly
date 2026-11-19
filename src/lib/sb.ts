@@ -104,6 +104,13 @@ export async function signInSocial(provider: Social, role: Role, next: string) {
   if (error) throw new Error('الدخول ده مش متاح دلوقتي.');
 }
 
+/** Link a social identity to the currently signed-in phone/password account. */
+export async function linkSocial(provider: 'google' | 'facebook', role: Role, next: string) {
+  try { localStorage.setItem('ehlaqly:intent', JSON.stringify({ kind: 'link', provider, role, next })); } catch { /* ignore */ }
+  const { error } = await sb().auth.linkIdentity({ provider, options: { redirectTo: `${location.origin}/auth/callback` } });
+  if (error) throw new Error(error.message || 'مقدرناش نربط الحساب دلوقتي. جرّب تاني.');
+}
+
 /** The signed-in person's name and phone (an account from Google may still need a phone). */
 export async function myProfile() {
   // filter by id: other profiles can be visible too (e.g. a barber the customer chats with)
