@@ -10,8 +10,7 @@ import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
-import ReceiptDesk, { useDeskInfo } from '@/components/barber/ReceiptDesk';
-import ShopReport from '@/components/barber/ShopReport';
+import { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor from '@/components/barber/ShopEditor';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
@@ -20,6 +19,14 @@ import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import RecoveryEmail from '@/components/RecoveryEmail';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
+import Dashboard, { type Go } from '@/components/barber/Dashboard';
+import Pos from '@/components/barber/Pos';
+import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
+import Customers from '@/components/barber/Customers';
+import Reports from '@/components/barber/SalesReport';
+import { Invoices } from '@/components/barber/Invoice';
+import type { Prefill } from '@/components/barber/pos-lib';
+import './barber.css';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -296,23 +303,32 @@ function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () =>
   );
 }
 
-type Tab = 'requests' | 'queue' | 'home' | 'receipt' | 'report' | 'shop';
-type Prefill = { name?: string; phone?: string; services?: string[]; source?: 'app'; ticketId?: string } | null;
+type Tab = 'dash' | 'more' | Go;
+const MORE: { k: Go; label: string; icon: string }[] = [
+  { k: 'report', label: 'التقارير', icon: 'chart' },
+  { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
+  { k: 'customers', label: 'الزباين', icon: 'users' },
+  { k: 'services', label: 'الخدمات', icon: 'scissors' },
+  { k: 'products', label: 'المنتجات', icon: 'store' },
+  { k: 'drinks', label: 'المشروبات', icon: 'drop' },
+  { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
+];
 
 /** Bottom tab bar with big icons, like a phone app. */
 function DeskNav({ tab, setTab, simple, badge }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number }) {
   const items: { k: Tab; label: string; icon: string }[] = [
+    { k: 'dash', label: 'الرئيسية', icon: 'store' },
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
+    { k: 'pos', label: 'بيع', icon: 'receipt' },
     simple ? { k: 'home', label: 'البيت', icon: 'home' } : { k: 'queue', label: 'الدور', icon: 'chair' },
-    { k: 'receipt', label: 'فاتورة', icon: 'receipt' },
-    { k: 'report', label: 'التقرير', icon: 'chart' },
-    { k: 'shop', label: 'المحل', icon: 'gear' },
+    { k: 'more', label: 'المزيد', icon: 'sliders' },
   ];
+  const on = (k: Tab) => tab === k || (k === 'more' && MORE.some((m) => m.k === tab));
   return (
     <nav className="desk-nav" aria-label="أقسام المحل">
       {items.map((i) => (
-        <button key={i.k} className={`${tab === i.k ? 'on' : ''}${i.k === 'receipt' ? ' main' : ''}`} onClick={() => { setTab(i.k); window.scrollTo({ top: 0 }); }} aria-current={tab === i.k ? 'page' : undefined}>
-          <span className="ico"><Icon name={i.icon} size={i.k === 'receipt' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
+        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined}>
+          <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
           <span>{i.label}</span>
         </button>
       ))}
@@ -322,30 +338,47 @@ function DeskNav({ tab, setTab, simple, badge }: { tab: Tab; setTab: (t: Tab) =>
 
 /**
  * The shop's desk. Same tabs for every tier:
- *  الطلبات (accept / reject, call, close) · الدور (chairs and queue, system tiers) or البيت (simple)
- *  فاتورة (write down any customer) · التقرير (numbers) · المحل (settings, photos, prices).
+ *  الرئيسية (today's numbers, what's next, every section) · الطلبات (accept / reject, call, close)
+ *  بيع (the POS: services, products, drinks → invoice) · الدور (system tiers) or البيت (simple)
+ *  المزيد: reports, invoices, customers, services, products, drinks and the shop settings.
  */
 function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const simple = shop.mode === 'simple';
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
-  const [tab, setTab] = useState<Tab>('requests');
+  const [tab, setTabRaw] = useState<Tab>('dash');
+  const setTab = (t: Tab) => { setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
   const [section, setSection] = useState<string>(shop.owner ? 'plan' : 'reviews');
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
-  const finish = async (a: Accepted) => {
-    if (await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, 'خلص. اعمل الفاتورة.')) {
-      setPrefill({ name: a.name, phone: a.phone, services: a.services, source: 'app', ticketId: a.id });
-      setTab('receipt');
-    }
+  // «خلص» opens the booking in the POS with its services; paying closes it as finished and paid
+  const finish = (a: Accepted) => {
+    const free = a.free_visit ? info?.services.find((s) => s.key === a.services[0])?.price ?? 0 : 0;
+    setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, discount: Math.min(free, a.price) });
+    setTab('pos');
   };
+  const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
   return (
-    <div className="desk">
-      {!shop.owner && <CheckIn shopId={shop.id} />}
-      <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />
-      <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />
+    <div className={`desk${tab === 'pos' ? ' wide' : ''}`}>
+      {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
+      {(tab === 'dash' || tab === 'requests' || tab === 'shop') && <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+      {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
+
+      {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} />}
+      {tab === 'pos' && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} />}
+      {tab === 'more' && (
+        <div className="grid gap-3">
+          <h2 className="desk-h"><Icon name="sliders" size={22} />المزيد</h2>
+          <div className="more-grid">{MORE.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{m.label}</span></button>)}</div>
+        </div>
+      )}
+      {tab === 'invoices' && <Invoices shopId={shop.id} />}
+      {tab === 'customers' && <Customers shopId={shop.id} />}
+      {tab === 'services' && <ServicesManager shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
+      {tab === 'products' && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
+      {tab === 'drinks' && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}
       {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
       {tab === 'requests' && (
@@ -371,7 +404,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                   <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}><Icon name="x" size={24} /><span>الغي</span></button>
                 ) : (
                   <>
-                    <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>خلص</span></button>
+                    <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>خلص واحسب</span></button>
                     <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, 'اتسجل إنه مجاش.')}><Icon name="alert" size={24} /><span>مجاش</span></button>
                   </>
                 )}
@@ -397,9 +430,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'queue' && st && <QueueTab st={st} act={act} />}
 
-      {tab === 'receipt' && <ReceiptDesk shopId={shop.id} info={info} prefill={prefill} onSaved={() => setPrefill(null)} />}
-
-      {tab === 'report' && <ShopReport shopId={shop.id} owner={shop.owner} />}
+      {tab === 'report' && <Reports shopId={shop.id} owner={shop.owner} />}
 
       {tab === 'shop' && (
         <div className="grid gap-3">
