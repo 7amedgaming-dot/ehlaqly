@@ -1,17 +1,22 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import { linkSocial, socialProviders, type Role } from '@/lib/sb';
 
 export default function ConnectAccountPage() {
   const router = useRouter();
-  const params = useSearchParams();
-  const role: Role = params.get('role') === 'barber' ? 'barber' : 'customer';
-  const rawNext = params.get('next');
-  const next = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : (role === 'barber' ? '/barber' : '/explore');
+  const [role, setRole] = useState<Role>('customer');
+  const [next, setNext] = useState('/explore');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const chosen: Role = params.get('role') === 'barber' ? 'barber' : 'customer';
+    const rawNext = params.get('next');
+    setRole(chosen);
+    setNext(rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : (chosen === 'barber' ? '/barber' : '/explore'));
+  }, []);
   const [providers, setProviders] = useState<{ google: boolean; facebook: boolean } | null>(null);
   const [busy, setBusy] = useState<'google' | 'facebook' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,10 +38,10 @@ export default function ConnectAccountPage() {
             <h1 className="onb-title">أمّن حسابك</h1>
             <p className="muted small">اربط Google عشان نستخدم بريده الموثّق في استعادة كلمة السر، أو اربط Facebook لتسجيل دخول أسهل. تقدر تتخطى الخطوة دي.</p>
           </div>
-          <button type="button" className="btn ghost social google" disabled={busy !== null || providers?.google === false} onClick={() => void connect('google')}>
+          <button type="button" className="btn ghost social google" disabled={busy !== null || providers === null || providers.google === false} onClick={() => void connect('google')}>
             <b>G</b>{busy === 'google' ? 'جاري ربط Google...' : 'ربط حساب Google'}
           </button>
-          <button type="button" className="btn ghost social facebook" disabled={busy !== null || providers?.facebook === false} onClick={() => void connect('facebook')}>
+          <button type="button" className="btn ghost social facebook" disabled={busy !== null || providers === null || providers.facebook === false} onClick={() => void connect('facebook')}>
             <b>f</b>{busy === 'facebook' ? 'جاري ربط Facebook...' : 'ربط حساب Facebook'}
           </button>
           {providers && !providers.google && <p className="muted small">ربط Google غير مفعّل حاليًا في إعدادات تسجيل الدخول.</p>}
