@@ -114,7 +114,7 @@ describe('subscription', () => {
 
   it('yearly costs 10 months for 12, with the EGP amount and the rate saved on the invoice', () => {
     const s = fresh();
-    s.fx = { egpPerUsd: 50, date: T0 };
+    s.fx = { egpPerUsd: 68, date: T0 }; // Previously saved rates do not affect new invoices.
     const q = quote(s, 'pro', 'year', T0);
     expect(q.usd).toBe(200);
     expect(q.egp).toBe(10000);
@@ -124,7 +124,7 @@ describe('subscription', () => {
 
   it('needs approval, changes nothing until the provider confirms, and a repeated confirmation does nothing', () => {
     const s = fresh();
-    s.fx = { egpPerUsd: 50, date: T0 };
+    s.fx = { egpPerUsd: 68, date: T0 }; // Previously saved rates do not affect new invoices.
     const shop = nearLimit(s, 0);
     expect(checkout(s, shop, 'pro', 'month', true, false, T0)).toMatch(/توافق/);
     expect(planCheckout(s, T0, 's1', 'pro', 'month', true, true)).toBeNull();

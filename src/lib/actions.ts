@@ -334,14 +334,6 @@ export const planSandboxResult = (s: State, real: number, shopId: string, invoic
 export const planCancelTrial = (s: State, real: number, shopId: string) => withShop(s, shopId, (shop, now) => cancelTrial(shop, now), real);
 export const planAutoRenew = (s: State, real: number, shopId: string, on: boolean, approved: boolean) =>
   withShop(s, shopId, (shop, now) => setAutoRenew(shop, on, approved, now), real);
-/** Admin sets the USD→EGP rate used for new invoices. */
-export function adminSetFx(s: State, real: number, egpPerUsd: number) {
-  if (s.me.role !== 'admin') return 'الصلاحية دي للإدارة بس.';
-  if (!(egpPerUsd > 1 && egpPerUsd < 1000)) return 'اكتب سعر صحيح.';
-  s.fx = { egpPerUsd: Math.round(egpPerUsd * 100) / 100, date: simNow(s, real) };
-  return null;
-}
-
 /** Add or remove a shop from the customer's favorites. */
 export function toggleFavorite(s: State, shopId: string) {
   const fav = s.me.favorites ?? [];

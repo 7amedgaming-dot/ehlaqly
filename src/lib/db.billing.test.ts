@@ -83,15 +83,11 @@ describe('database: subscription', () => {
     await db.query(`update subscriptions set trial_ends_at = now() + interval '7 days' where shop_id = $1`, [shop]);
   });
 
-  it('checkout needs the owner, approval and a set dollar rate; only the provider can mark it paid', async () => {
+  it('checkout needs the owner, approval and uses the fixed plan rate; only the provider can mark it paid', async () => {
     await as(C1);
     expect(await fails(`select plan_checkout($1, 'pro', 'year', true, true, 'key-0000001')`, [shop])).toMatch(/صاحب المحل/);
     await as(OWNER);
     expect(await fails(`select plan_checkout($1, 'pro', 'year', true, false, 'key-0000001')`, [shop])).toMatch(/توافق/);
-    expect(await fails(`select plan_checkout($1, 'pro', 'year', true, true, 'key-0000001')`, [shop])).toMatch(/سعر الدولار/);
-    expect(await fails(`select admin_set_fx(50)`)).toMatch(/مش مسموح/);
-    await as(ADMIN); await db.query(`select admin_set_fx(50)`);
-    await as(OWNER);
     const inv = (await one<{ id: string }>(`select plan_checkout($1, 'pro', 'year', true, true, 'key-0000001') as id`, [shop]))!.id;
     // the same request again returns the same invoice
     expect((await one<{ id: string }>(`select plan_checkout($1, 'pro', 'year', true, true, 'key-0000001') as id`, [shop]))!.id).toBe(inv);
@@ -576,11 +572,11 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
 describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the admin', () => {
   it('normal price for everyone; a shop pays half for its first paid month', async () => {
     await as(ADMIN);
-    await db.query(`select admin_set_fx(50.3)`);
+    await db.query(`insert into fx_rates (egp_per_usd) values (68)`); // A historical rate must not change new quotes.
     const m = (await one<{ q: { usd: number; usd_full: number; discount_pct: number; egp: number; egp_full: number } }>(`select plan_quote('pro', 'month') as q`))!.q;
     expect(m).toMatchObject({ usd: 20, usd_full: 20, intro_pct: 50 });
-    expect(m.egp).toBe(1010);           // 20 × 50.3 = 1006 → 1010
-    expect((m as unknown as { intro_egp: number }).intro_egp).toBe(505);   // 10 × 50.3 = 503 → 505
+    expect(m.egp).toBe(1000);
+    expect((m as unknown as { intro_egp: number }).intro_egp).toBe(500);
     const y = (await one<{ q: { usd: number; usd_full: number } }>(`select plan_quote('start', 'year') as q`))!.q;
     expect(y).toMatchObject({ usd: 100, usd_full: 100 });
     await as(null);
@@ -593,7 +589,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     const sid = (await one<{ id: string }>(
       `select register_owner('عمر', '01011111111', 'صالون عمر', 'الهرم', 29.99, 31.15, '', array['عمر'], '{"hair":70}'::jsonb) as id`))!.id;
     const first = (await one<{ q: { usd: number; egp: number; first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [sid]))!.q;
-    expect(first).toMatchObject({ usd: 10, egp: 505, first_month: true });
+    expect(first).toMatchObject({ usd: 10, egp: 500, first_month: true });
     expect((await one<{ q: { usd: number } }>(`select plan_quote_for($1, 'pro', 'year') as q`, [sid]))!.q.usd).toBe(200);
     await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50.3, now(), 505, 'paid')`, [sid]);
     expect((await one<{ q: { usd: number; first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [sid]))!.q).toMatchObject({ usd: 20, first_month: false });
@@ -616,7 +612,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect(await fails(`select plan_order($1, 'pro', 'month', 'instapay')`, [shop])).toMatch(/صاحب المحل/);
     await as(OWNER);
     const o = (await one<{ o: { id: string; egp: number; provider: string; targets: { vodafone: string } } }>(`select plan_order($1, 'chain', 'month', 'vodafone_cash') as o`, [shop]))!.o;
-    expect(o.egp).toBe(5030);           // this shop already paid before → normal price: 100 × 50.3 = 5030
+    expect(o.egp).toBe(5000);
     expect(o.targets.vodafone).toBe('01012345678');
     expect(await fails(`select plan_payment_sent($1, '', '')`, [o.id])).toMatch(/الرقم أو الاسم/);
     await db.query(`select plan_payment_sent($1, '01099998888', 'TX123')`, [o.id]);

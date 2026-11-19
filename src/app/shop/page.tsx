@@ -16,6 +16,7 @@ import PhotosCard from '@/components/PhotosCard';
 import Icon from '@/components/Icon';
 import PlanTab from '@/components/PlanTab';
 import RoleGate from '@/components/RoleGate';
+import HomeLogo from '@/components/HomeLogo';
 
 type Tab = 'chairs' | 'queue' | 'sales' | 'settings' | 'plan';
 
@@ -50,10 +51,7 @@ function ShopDashboard() {
       <header className="dash-top">
         <div className="dash-inner">
           <div className="dash-head">
-            <div className="brand">
-              <span className="pole" aria-hidden="true" style={{ height: 32 }} />
-              <div><div className="logo" style={{ color: 'var(--accent)' }}>احلقلي</div><span className="muted small">سيستم المحل</span></div>
-            </div>
+            <HomeLogo sub="سيستم المحل" />
             <div className="row flex-wrap">
               <span className="small"><b>{shop.name}</b> · {staff.name} ({isWorker ? 'حلاق' : 'صاحب المحل'})</span>
               {!isWorker && (

@@ -7,6 +7,8 @@ import { demoAdminLogin, login } from '@/lib/actions';
 import Icon from '@/components/Icon';
 import { SUPPORT } from '@/lib/support';
 import EmailReset from '@/components/EmailReset';
+import HomeLogo from '@/components/HomeLogo';
+import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
 import { isDemoLogin } from '@/lib/demo-login';
 import {
@@ -20,6 +22,18 @@ const SOCIAL: { key: Social; label: string }[] = [
   { key: 'facebook', label: 'Facebook' },
 ];
 type Mode = 'new' | 'have' | 'forgot';
+
+/** Google's "G" in its own colours (shown on the Google button only). */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" width={22} height={22} aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
 
 /** Country + number. The country list shows flag and code; Egypt is first. */
 function PhoneField({ country, setCountry, phone, setPhone, id }: {
@@ -214,20 +228,23 @@ export default function LoginPage() {
   }
 
   const codeStep = !!codeSent && mode !== 'have';
-  const label = busy ? 'لحظة...'
+  const label = busy ? <><span className="spin" aria-hidden="true" />لحظة...</>
     : mode === 'have' ? 'ادخل'
     : mode === 'new' ? (codeSent ? 'تأكيد واعمل الحساب' : reverse ? 'كمّل وأكّد رقمك بواتساب' : otp ? 'ابعتلي كود على واتساب' : 'اعمل الحساب')
     : reverse ? (check ? 'غيّر كلمة السر وادخل' : 'أكّد رقمك بواتساب')
     : (codeSent ? 'غيّر كلمة السر وادخل' : 'ابعتلي كود على واتساب');
 
   return (
-    <div className="onb">
+    <div className="onb auth">
       <div className="onb-in">
-        <Link href="/" className="lp-logo" style={{ justifySelf: 'center' }}><span className="pole" aria-hidden="true" style={{ height: 30, width: 10 }} />احلقلي</Link>
+        <div className="auth-top"><HomeLogo size={38} /></div>
 
         {!role ? (
           <>
-            <h1 className="onb-title text-center">أهلًا بيك! إنت مين؟</h1>
+            <div className="grid gap-1 text-center">
+              <h1 className="onb-title">أهلًا بيك!</h1>
+              <p className="muted" style={{ margin: 0 }}>إنت داخل كـ إيه؟</p>
+            </div>
             <div className="who-pick">
               <button className="who-card" onClick={() => setRole('customer')}>
                 <span className="who-ico"><Icon name="user" size={44} /></span>
@@ -238,13 +255,14 @@ export default function LoginPage() {
                 <b>حلاق</b><span className="muted small">عندي محل</span>
               </button>
             </div>
-            <Link href="/explore" className="btn ghost">ادخل كضيف واتفرج على الحلاقين</Link>
-            <Link href="/admin/login" className="admin-link">دخول الإدارة</Link>
+            <Link href="/explore" className="btn ghost">اتفرج على الحلاقين كضيف</Link>
+            <Link href="/admin/login" className="admin-entry"><Icon name="shield" size={16} />دخول فريق الإدارة</Link>
           </>
         ) : (
           <>
             <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else { setRole(null); } setErr(null); }}>
               <Icon name="arrowBack" size={20} />رجوع</button>
+            <section className="auth-card grid gap-4">
             <div className="who-head">
               <span className="who-ico sm"><Icon name={role === 'barber' ? 'scissors' : 'user'} size={28} /></span>
               <h1 className="onb-title">{mode === 'forgot' ? 'نسيت كلمة السر' : role === 'barber' ? 'حساب الحلاق' : 'حساب الزبون'}</h1>
@@ -252,17 +270,17 @@ export default function LoginPage() {
 
             {mode !== 'forgot' && !codeStep && (
               <>
-                <nav className="tabs" role="tablist">
-                  <button role="tab" aria-selected={mode === 'new'} className={`tab${mode === 'new' ? ' on' : ''}`} onClick={() => switchMode('new')}>حساب جديد</button>
-                  <button role="tab" aria-selected={mode === 'have'} className={`tab${mode === 'have' ? ' on' : ''}`} onClick={() => switchMode('have')}>عندي حساب</button>
+                <nav className="seg-tabs" role="tablist">
+                  <button type="button" role="tab" aria-selected={mode === 'have'} className={mode === 'have' ? 'on' : ''} onClick={() => switchMode('have')}>عندي حساب</button>
+                  <button type="button" role="tab" aria-selected={mode === 'new'} className={mode === 'new' ? 'on' : ''} onClick={() => switchMode('new')}>حساب جديد</button>
                 </nav>
                 {/* Only sign-in methods that are switched on in Supabase; none → the phone form alone. */}
                 {SOCIAL.some((p) => social?.[p.key]) && (
                   <>
                     <div className="grid gap-2">
                       {SOCIAL.filter((p) => social?.[p.key]).map((p) => (
-                        <button key={p.key} className={`btn ghost social ${p.key}`} onClick={() => viaSocial(p.key)}>
-                          <span className="social-mark" aria-hidden="true">{p.label[0]}</span>
+                        <button type="button" key={p.key} className={`btn ghost social ${p.key}`} onClick={() => viaSocial(p.key)}>
+                          {p.key === 'google' ? <GoogleMark /> : <span className="social-mark" aria-hidden="true">{p.label[0]}</span>}
                           {mode === 'new' ? 'سجّل' : 'ادخل'} بـ {p.label}
                         </button>
                       ))}
@@ -285,7 +303,7 @@ export default function LoginPage() {
                   <span className="muted small">لو واتساب مش على الموبايل ده: ابعت <b dir="ltr">{check.code}</b> من واتساب الرقم بتاعك لـ <b dir="ltr">+{check.number}</b>.</span>
                   {mode === 'forgot' && checked && (
                     <div className="field"><label htmlFor="lg-new2">كلمة السر الجديدة</label>
-                      <input id="lg-new2" className="input big" dir="ltr" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></div>
+                      <PasswordInput id="lg-new2" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" /></div>
                   )}
                   <button type="button" className="link-btn small" onClick={() => { setCheck(null); setChecked(false); }}>غيّر الرقم أو ابدأ من الأول</button>
                 </div>
@@ -297,10 +315,7 @@ export default function LoginPage() {
                       value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" autoFocus /></div>
                   {mode === 'forgot' && (
                     <div className="field"><label htmlFor="lg-new">كلمة السر الجديدة</label>
-                      <div className="pass-row">
-                        <input id="lg-new" className="input big" dir="ltr" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-                        <button type="button" className="btn sm ghost" onClick={() => setShow((x) => !x)}>{show ? 'خبّي' : 'اظهر'}</button>
-                      </div></div>
+                      <PasswordInput id="lg-new" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" /></div>
                   )}
                   <button type="button" className="btn sm ghost" disabled={wait > 0 || busy}
                     onClick={async () => { setErr(null); setCodeSent(null); try { await askCode(mode === 'forgot' ? 'reset' : 'signup'); } catch (e) { setErr((e as Error).message); } }}>
@@ -315,11 +330,9 @@ export default function LoginPage() {
                   <PhoneField id="lg-phone" country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />
                   {mode !== 'forgot' && (
                     <div className="field"><label htmlFor="lg-pass">كلمة السر</label>
-                      <div className="pass-row">
-                        <input id="lg-pass" className="input big" dir="ltr" type={show ? 'text' : 'password'} value={password}
-                          onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'new' ? 'new-password' : 'current-password'} />
-                        <button type="button" className="btn sm ghost" onClick={() => setShow((x) => !x)}>{show ? 'خبّي' : 'اظهر'}</button>
-                      </div>
+                      <PasswordInput id="lg-pass" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)}
+                        autoComplete={mode === 'new' ? 'new-password' : 'current-password'} />
+                      {mode === 'new' && <span className="muted small">6 حروف أو أرقام على الأقل.</span>}
                     </div>
                   )}
                   {mode === 'forgot' && (otp || reverse
@@ -329,12 +342,13 @@ export default function LoginPage() {
                   {mode === 'forgot' && mailOn && role && <EmailReset getPhone={e164} onDone={() => void enter(role)} />}
                 </>
               )}
-              {err && <p className="err" role="alert">{err}</p>}
+              {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
               {!(mode === 'forgot' && otp === false && !reverse) && !(check && (mode === 'new' || !checked)) && <button className="btn xl" disabled={busy || (codeStep && code.length !== 6)}>{label}</button>}
             </form>
 
-            {mode === 'have' && <button className="link-btn" onClick={() => switchMode('forgot')}>نسيت كلمة السر؟</button>}
-            {mode === 'forgot' && <button className="link-btn" onClick={() => switchMode('have')}>افتكرتها، رجوع للدخول</button>}
+            {mode === 'have' && <button type="button" className="link-btn" onClick={() => switchMode('forgot')}>نسيت كلمة السر؟</button>}
+            {mode === 'forgot' && <button type="button" className="link-btn" onClick={() => switchMode('have')}>افتكرتها، رجوع للدخول</button>}
+            </section>
             {role === 'customer' && mode !== 'forgot' && <Link href={next ?? '/explore'} className="muted small underline text-center">كمّل كضيف دلوقتي (الحجز محتاج حساب)</Link>}
           </>
         )}

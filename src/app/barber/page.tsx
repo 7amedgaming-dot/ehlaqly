@@ -5,7 +5,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
+import { formatPlanEgp, planPriceEgp, LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -18,6 +18,8 @@ import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
 import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import RecoveryEmail from '@/components/RecoveryEmail';
+import ChangePassword from '@/components/ChangePassword';
+import HomeLogo from '@/components/HomeLogo';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 
@@ -78,7 +80,7 @@ function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: bo
     <div className="dash">
       <header className="dash-top">
         <div className="dash-inner dash-head">
-          <div className="brand"><span className="pole" aria-hidden="true" style={{ height: 32 }} /><div><div className="logo" style={{ color: 'var(--accent)' }}>احلقلي</div><span className="muted small">حساب المحل</span></div></div>
+          <HomeLogo sub="حساب المحل" />
           {signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>خروج</button>}
         </div>
       </header>
@@ -95,7 +97,7 @@ function TierPick({ value, onPick }: { value: PlanKey; onPick: (k: PlanKey) => v
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{p.usd}$ <span className="muted small">في الشهر</span></span>
+          <span className="tier-price num">{formatPlanEgp(planPriceEgp(p.usd, 'month'))} <span className="muted small">في الشهر</span></span>
           <span className="pill ok" style={{ justifySelf: 'start' }}>{LAUNCH_OFFER}</span>
           <span className="small">{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</span>
           <span className="muted small">{p.blurb}</span>
@@ -420,7 +422,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           {section === 'offers' && shop.owner && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'team' && shop.owner && <TeamPanel shopId={shop.id} shopName={shop.name} />}
-          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><RecoveryEmail /></>}
+          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><RecoveryEmail /></>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

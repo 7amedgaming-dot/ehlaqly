@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { demoAdminLogin } from '@/lib/actions';
 import { sb, whoami } from '@/lib/sb';
+import HomeLogo from '@/components/HomeLogo';
+import PasswordInput from '@/components/PasswordInput';
+import { newPasswordError } from '@/lib/password';
 
 /**
  * Set (or reset) your password from a one-time link: /auth/reset?token_hash=…
@@ -31,8 +34,8 @@ export default function ResetPasswordPage() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null);
-    if (pass.length < 6) return setErr('كلمة السر 6 حروف أو أرقام على الأقل.');
-    if (pass !== again) return setErr('كلمتين السر مش زي بعض.');
+    const bad = newPasswordError(pass, again);
+    if (bad) return setErr(bad);
     setBusy(true);
     const { error } = await sb().auth.updateUser({ password: pass });
     setBusy(false);
@@ -43,31 +46,31 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="onb">
+    <main className="onb auth">
       <section className="onb-in grid gap-3">
-        <span className="lp-logo" style={{ justifySelf: 'center' }}><span className="pole" aria-hidden="true" style={{ height: 30, width: 10 }} />احلقلي</span>
+        <div className="auth-top"><HomeLogo size={38} /></div>
+        <div className="auth-card grid gap-3">
         <h1 className="onb-title">اختار كلمة السر</h1>
         {ready === null && <p className="muted">بنتأكد من اللينك...</p>}
         {ready === false && (
           <>
-            <p className="note warn"><span>اللينك ده خلص أو اتستخدم قبل كده. اطلب لينك جديد.</span></p>
+            <p className="note warn"><span>اللينك ده مش شغال: يا إما خلص وقته، يا إما اتستخدم قبل كده. اطلب لينك جديد.</span></p>
+            <Link href="/admin/login?forgot=1" className="btn">اطلب لينك جديد (الإدارة)</Link>
             <Link href="/login" className="btn ghost">صفحة الدخول</Link>
           </>
         )}
         {ready && (
           <form className="grid gap-2.5" onSubmit={save} noValidate>
             <div className="field"><label htmlFor="rp-1">كلمة السر الجديدة</label>
-              <div className="pass-row">
-                <input id="rp-1" className="input big" dir="ltr" type={show ? 'text' : 'password'} value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
-                <button type="button" className="btn sm ghost" onClick={() => setShow((x) => !x)}>{show ? 'خبّي' : 'اظهر'}</button>
-              </div></div>
+              <PasswordInput id="rp-1" value={pass} onChange={setPass} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" /></div>
             <div className="field"><label htmlFor="rp-2">اكتبها تاني</label>
-              <input id="rp-2" className="input big" dir="ltr" type={show ? 'text' : 'password'} value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" /></div>
+              <PasswordInput id="rp-2" value={again} onChange={setAgain} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" invalid={again.length > 0 && again !== pass} /></div>
             {pass.length > 0 && pass.length < 10 && <p className="muted small">نصيحة: خليها 10 حروف أو أكتر وفيها حروف وأرقام، خصوصًا لحساب الإدارة.</p>}
             {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn xl" disabled={busy}>{busy ? 'لحظة...' : 'احفظ وادخل'}</button>
+            <button className="btn xl" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" />لحظة...</> : 'احفظ وادخل'}</button>
           </form>
         )}
+        </div>
       </section>
     </main>
   );

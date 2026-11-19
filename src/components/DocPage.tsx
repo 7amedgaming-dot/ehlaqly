@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SUPPORT } from '@/lib/support';
+import HomeLogo from '@/components/HomeLogo';
 
 /** Simple page frame for the website's text pages (privacy, delete account). */
 export default function DocPage({ title, children }: { title: string; children: React.ReactNode }) {
@@ -7,7 +8,7 @@ export default function DocPage({ title, children }: { title: string; children: 
     <div className="lp">
       <header className="lp-top">
         <div className="lp-wrap lp-top-in">
-          <Link href="/" className="lp-logo"><span className="pole" aria-hidden="true" style={{ height: 28, width: 9 }} />احلقلي</Link>
+          <HomeLogo />
           <Link href="/" className="lp-link">الرئيسية</Link>
         </div>
       </header>
@@ -24,7 +25,7 @@ export function SiteFooter() {
   return (
     <footer className="lp-foot">
       <div className="lp-wrap foot-in">
-        <span className="lp-logo small-logo"><span className="pole" aria-hidden="true" style={{ height: 22, width: 8 }} />احلقلي</span>
+        <HomeLogo size={28} className="small" />
         <nav className="foot-links" aria-label="روابط الموقع">
           <Link href="/barbers">للحلاقين</Link>
           <Link href="/terms">الشروط</Link>

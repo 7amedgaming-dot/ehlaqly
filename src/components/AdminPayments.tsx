@@ -9,14 +9,13 @@ type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; n
 const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' } as const;
 
 /**
- * Admin, real database: احلقلي's payment numbers, the dollar rate for plan prices, and barbers'
+ * Admin, real database: احلقلي's payment numbers, and barbers'
  * subscription payments waiting for confirmation (check the money arrived, then confirm or reject).
  */
 export default function AdminPayments() {
   const [ok, setOk] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Pay[]>([]);
   const [t, setT] = useState<Targets>({});
-  const [rate, setRate] = useState('');
   const [reason, setReason] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -25,11 +24,10 @@ export default function AdminPayments() {
       const me = await whoami();
       if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
-      const [p, tg, q] = await Promise.all([
+      const [p, tg] = await Promise.all([
         call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'),
-        call<{ egp_per_usd: number | string | null }>('plan_quote', { p_plan: 'start', p_cycle: 'month' }),
       ]);
-      setRows(p); setT(tg); setRate(q.egp_per_usd != null ? String(q.egp_per_usd) : '');
+      setRows(p); setT(tg);
     } catch (e) { setMsg((e as Error).message); }
   }, []);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
@@ -75,12 +73,6 @@ export default function AdminPayments() {
         <button className="btn sm" onClick={() => run(() => call('admin_set_pay_targets', { p_vodafone: t.vodafone ?? '', p_instapay: t.instapay ?? '', p_instapay_link: t.instapay_link ?? '', p_name: t.name ?? '' }), 'اتحفظت أرقام الدفع.')}>احفظ أرقام الدفع</button>
       </section>
 
-      <section className="grid gap-2">
-        <b>سعر الدولار (أسعار الباقات بالدولار وبتتحول جنيه)</b>
-        <div className="row"><input className="input num" dir="ltr" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))} placeholder="مثلاً 50" />
-          <button className="btn sm" onClick={() => run(() => call('admin_set_fx', { p_rate: Number(rate) }), 'اتحفظ سعر الدولار. الأسعار الجديدة بتستخدمه.')}>احفظ</button></div>
-        <span className="muted small">الأسعار: محل بسيط 10$، محل بسيستم 20$، محل كبير 100$ في الشهر. أول شهر ببلاش، وأول شهر مدفوع بنص السعر.</span>
-      </section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import Icon from '@/components/Icon';
+import HomeLogo from '@/components/HomeLogo';
 
 /** Download page for the Android app (the APK is served from /ehlaqly.apk). */
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ const STEPS = [
 export default function AppDownload() {
   return (
     <main className="dash-inner" style={{ maxWidth: 560, paddingBlock: 24, display: 'grid', gap: 16 }}>
-      <Link href="/" className="logo" style={{ color: 'var(--accent)' }}>احلقلي</Link>
+      <HomeLogo />
       <section className="card grid gap-3" style={{ justifyItems: 'center', textAlign: 'center', padding: 24 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" width={96} height={96} style={{ borderRadius: 22 }} />
