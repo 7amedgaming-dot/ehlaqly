@@ -1,6 +1,6 @@
 /**
  * The owner's demo account: typing 0000 as the phone and 0000 as the password opens «تيست»
- * (a barber with a shop customers never see; it can also browse and book as a customer).
+ * (a barber whose shop is shown with the test badge; it can also browse and book as a customer).
  * The account's real password is long and random; only the server signs it in, and only for this
  * exact pair. Turn it off on the host with DEMO_LOGIN=0. Made by scripts/seed-demo.cjs.
  */
