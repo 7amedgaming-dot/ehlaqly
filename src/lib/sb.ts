@@ -38,14 +38,14 @@ export async function hasSession() {
 }
 
 export type Role = 'customer' | 'barber';
-type ApiErr = Error & { exists?: boolean; code?: boolean };
+export type ApiErr = Error & { exists?: boolean; code?: boolean; unconfirmed?: boolean };
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const j = (await res.json().catch(() => ({}))) as T & { error?: string; exists?: boolean; code?: boolean };
+  const j = (await res.json().catch(() => ({}))) as T & { error?: string; exists?: boolean; code?: boolean; unconfirmed?: boolean };
   if (!res.ok || j.error) {
     const e = new Error(j.error || 'مقدرناش نكمل دلوقتي. جرّب تاني.') as ApiErr;
-    e.exists = j.exists; e.code = j.code;
+    e.exists = j.exists; e.code = j.code; e.unconfirmed = j.unconfirmed;
     throw e;
   }
   return j;
@@ -58,7 +58,7 @@ async function applySession(s: { access_token?: string; refresh_token?: string }
 
 /** Sends a 6-digit code on WhatsApp. `otp: false` = codes aren't connected yet (sign-up goes on without one). */
 export const sendCode = (phone: string, purpose: 'signup' | 'reset') =>
-  post<{ otp: boolean; sent?: boolean; devCode?: string }>('/api/otp/send', { phone, purpose });
+  post<{ otp: boolean; sent?: boolean; devCode?: string; channel?: 'sms' | 'whatsapp' | null }>('/api/otp/send', { phone, purpose });
 
 /** Phone check by WhatsApp message: the page opens `link` and waits for checkStatus(id). */
 export const startCheck = (phone: string, purpose: 'signup' | 'reset') =>
@@ -79,10 +79,22 @@ export async function resetPassword(phone: string, code: string, password: strin
   if (s.access_token) await applySession(s);
 }
 
-/** Sign in with phone (international) + password. */
+/**
+ * Sign in with phone (international) + password. Goes through the server, so a phone that was
+ * linked (and verified) on a Google or e-mail account signs in to that account too.
+ */
 export async function signInPhone(phone: string, password: string) {
-  const { error } = await sb().auth.signInWithPassword({ email: phoneLogin(phone), password });
-  if (error) throw new Error(error.status === 400 ? 'الرقم أو كلمة السر مش مظبوطين.' : 'مقدرناش ندخلك دلوقتي. جرّب تاني.');
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/signin', { phone, password }));
+}
+
+/** Sign in with e-mail + password. `unconfirmed` on the error = the address still needs its code. */
+export async function signInEmail(email: string, password: string) {
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/signin', { email, password }));
+}
+
+/** The owner's demo account (0000 / 0000). */
+export async function signInDemo(phone: string, password: string) {
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/demo', { phone, password }));
 }
 
 export type Social = 'google' | 'apple' | 'facebook';
@@ -134,3 +146,46 @@ async function authed<T>(path: string, body: unknown): Promise<T> {
 /** Recovery e-mail: send a code to it, then confirm with the code. */
 export const recoveryEmailStart = (email: string) => authed<{ sent: boolean; devCode?: string }>('/api/email/start', { email });
 export const recoveryEmailConfirm = (code: string) => authed<{ email: string }>('/api/email/confirm', { code });
+
+/** E-mail account, step 1: name + e-mail + password → a code is e-mailed (shown masked). */
+export const emailSignUp = (a: { name: string; email: string; password: string; role: Role }) =>
+  post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', a);
+/** A new code for an e-mail sign-up that isn't confirmed yet. */
+export const emailResend = (email: string) =>
+  post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', { email, resend: true });
+/** Step 2: the code (+ the same password) → confirmed and signed in. false = confirmed, now sign in. */
+export async function emailConfirm(email: string, code: string, password: string) {
+  const s = await post<{ access_token?: string; refresh_token?: string; confirmed?: boolean }>('/api/email-account/confirm', { email, code, password });
+  if (s.access_token) await applySession(s);
+  return !!s.access_token;
+}
+/** «نسيت كلمة السر» for an e-mail account: a code to the address, then code + new password. */
+export const emailAccountResetStart = (email: string) =>
+  post<{ sent: boolean; email: string; devCode?: string }>('/api/password/email-account', { email });
+export async function emailAccountResetFinish(email: string, code: string, password: string) {
+  const s = await post<{ access_token?: string; refresh_token?: string }>('/api/password/email-account', { email, code, password });
+  if (s.access_token) await applySession(s);
+  return !!s.access_token;
+}
+
+/** Signed in: add a phone to this account (a code is sent to it, then confirmed). */
+export const linkPhoneStart = (phone: string) => authed<{ sent: boolean; devCode?: string }>('/api/phone/link', { phone });
+export const linkPhoneFinish = (phone: string, code: string) => authed<{ linked: boolean; phone: string }>('/api/phone/link', { phone, code });
+
+/**
+ * Signed in: add Google / Apple / Facebook to this account. Needs «Manual linking» switched on in
+ * Supabase (Authentication → Sign In / Providers). Comes back to /auth/callback.
+ */
+export async function linkSocial(provider: Social, next: string) {
+  try { localStorage.setItem('ehlaqly:intent', JSON.stringify({ next, link: true })); } catch { /* ignore */ }
+  const { error } = await sb().auth.linkIdentity({ provider, options: { redirectTo: `${location.origin}/auth/callback` } });
+  if (error) throw new Error(/manual linking/i.test(error.message) ? 'ربط الحسابات لسه مش متفعّل.' : 'مقدرناش نربط الحساب دلوقتي.');
+}
+
+/** Which ways in this account has (e.g. ['email','google']); a phone account shows 'phone'. */
+export async function myMethods(): Promise<string[]> {
+  const { data } = await sb().auth.getUserIdentities();
+  const list = (data?.identities ?? []).map((i) => i.provider);
+  const { data: u } = await sb().auth.getUser();
+  return list.map((p) => (p === 'email' && /@phone\.ehlaqly\.app$/.test(u.user?.email ?? '') ? 'phone' : p));
+}

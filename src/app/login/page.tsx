@@ -8,8 +8,9 @@ import Icon from '@/components/Icon';
 import { SUPPORT } from '@/lib/support';
 import EmailReset from '@/components/EmailReset';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
+import { isDemoLogin } from '@/lib/demo-login';
 import {
-  checkStatus, myProfile, resetPassword, sbAvailable, sendCode, startCheck, signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
+  checkStatus, myProfile, signInDemo, resetPassword, sbAvailable, sendCode, startCheck, signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
   type Role, type Social,
 } from '@/lib/sb';
 
@@ -121,7 +122,8 @@ export default function LoginPage() {
     const r = await sendCode(p, purpose);
     if (r.otp) {
       setCodeSent(p); setWait(60); setCode(r.devCode ?? '');
-      setInfo(purpose === 'reset' ? 'لو الرقم ده عليه حساب، هيوصلك كود على واتساب.' : 'بعتنالك كود من 6 أرقام على واتساب.');
+      const via = r.channel === 'whatsapp' ? 'على واتساب' : 'في رسالة SMS';
+      setInfo(purpose === 'reset' ? `لو الرقم ده عليه حساب، هيوصلك كود ${via}.` : `بعتنالك كود من 6 أرقام ${via}.`);
     }
     return r;
   };
@@ -132,6 +134,12 @@ export default function LoginPage() {
     setBusy(true);
     try {
       if (mode === 'have') {
+        if (isDemoLogin(phone, password)) {   // the owner's demo account: goes where the person chose
+          await signInDemo(phone, password);
+          if (role === 'barber') router.replace('/barber');
+          else { dispatch((st) => login(st, { name: 'تيست', phone: '' })); router.replace(next ?? '/explore'); }
+          return;
+        }
         const p = e164();
         if (!p) throw new Error('رقم الموبايل مش مظبوط.');
         if (password.length < 6) throw new Error('اكتب كلمة السر.');
