@@ -90,8 +90,13 @@ export async function userFromRequest(req: Request): Promise<{ id: string; phone
   if (!token) return null;
   const { data } = await admin().auth.getUser(token);
   const u = data.user;
-  const m = u?.email?.match(/^(\d{8,15})@phone\.ehlaqly\.app$/);
-  return u && m ? { id: u.id, phone: `+${m[1]}` } : null;
+  if (!u) return null;
+  const m = u.email?.match(/^(\\d{8,15})@phone\\.ehlaqly\\.app$/);
+  if (m) return { id: u.id, phone: `+${m[1]}` };
+  // A linked Google identity may change the primary auth email; resolve phone from the profile.
+  const { data: profile } = await admin().from('profiles').select('phone').eq('id', u.id).maybeSingle();
+  const phone = String(profile?.phone ?? '');
+  return /^\\+\\d{8,15}$/.test(phone) ? { id: u.id, phone } : null;
 }
 
 /** Sends one e-mail through Resend (HTTPS) or SMTP, whichever is set. Throws on failure. */
