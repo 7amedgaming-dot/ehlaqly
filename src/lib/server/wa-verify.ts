@@ -1,5 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { admin, allow } from './otp';
+import { phoneCheck } from './phone-check';
 
 /**
  * Phone check by an incoming WhatsApp message (server only).
@@ -17,7 +18,7 @@ import { admin, allow } from './otp';
 export type CheckPurpose = 'signup' | 'reset';
 const TTL_MIN = 15;
 
-export const reverseOn = () =>
+export const reverseOn = () => phoneCheck() === 'wa-reverse' &&
   Boolean(process.env.WHATSAPP_VERIFY_NUMBER && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_VERIFY_TOKEN && process.env.OTP_SECRET);
 export const verifyNumber = () => (process.env.WHATSAPP_VERIFY_NUMBER || '').replace(/\D/g, '');
 

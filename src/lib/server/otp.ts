@@ -1,5 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { phoneCheck } from './phone-check';
+import { sendSms, smsReady, smsText } from './sms';
 
 /**
  * One-time codes on WhatsApp (Meta WhatsApp Cloud API, an approved AUTHENTICATION template with a
@@ -11,7 +13,7 @@ import { createClient } from '@supabase/supabase-js';
  *   OTP_SECRET                any long random text, used to hash the codes
  * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it (ignored on Vercel).
  */
-export type Purpose = 'signup' | 'reset';
+export type Purpose = 'signup' | 'reset' | 'link';
 const TTL_MIN = 10;
 const MAX_TRIES = 5;
 
@@ -19,7 +21,14 @@ export const whatsappReady = () =>
   Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE && process.env.OTP_SECRET);
 // never on a real host (Vercel or Railway), only on a developer's machine
 export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !process.env.VERCEL && !process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_ENVIRONMENT_NAME;
-export const otpOn = () => whatsappReady() || devEcho();
+/** Who sends our codes, per PHONE_CHECK (phone-check.ts): SMS, WhatsApp, or nobody. */
+export const codeChannel = (): 'sms' | 'whatsapp' | null => {
+  const m = phoneCheck();
+  if (m === 'sms' && smsReady()) return 'sms';
+  if (m === 'whatsapp' && whatsappReady()) return 'whatsapp';
+  return null;
+};
+export const otpOn = () => codeChannel() !== null || devEcho();
 
 export function admin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -76,7 +85,12 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
     phone, purpose, ip, code_hash: hash(phone, purpose, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
   });
   if (error) { console.error('otp insert failed'); return { error: 'حصلت مشكلة. جرّب تاني.', status: 500 }; }
-  if (devEcho() && !whatsappReady()) return { error: null, status: 200, devCode: code };
+  const channel = codeChannel();
+  if (!channel) return devEcho() ? { error: null, status: 200, devCode: code } : { error: 'الأكواد مش متاحة دلوقتي.', status: 503 };
+  if (channel === 'sms') {
+    if (!(await sendSms(phone, smsText(code)))) return { error: 'مقدرناش نبعت الرسالة دلوقتي. اتأكد من الرقم وجرّب تاني.', status: 502 };
+    return { error: null, status: 200 };
+  }
   const sent = await sendWhatsApp(phone, code);
   if (!sent) return { error: 'مقدرناش نبعت الكود على واتساب. اتأكد إن الرقم عليه واتساب وجرّب تاني.', status: 502 };
   return { error: null, status: 200 };

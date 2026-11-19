@@ -1,19 +1,23 @@
 import { mailOn } from '@/lib/server/mail';
 import { NextRequest } from 'next/server';
-import { phoneLogin, isE164 } from '@/lib/phone';
-import { clientIp, issueCode, otpOn, userIdForLogin, type Purpose } from '@/lib/server/otp';
+import { isE164 } from '@/lib/phone';
+import { clientIp, codeChannel, issueCode, otpOn, type Purpose } from '@/lib/server/otp';
 import { reverseOn, verifyNumber } from '@/lib/server/wa-verify';
+import { phoneOwner } from '@/lib/server/accounts';
 
 /**
- * Sends a 6-digit code on WhatsApp.
+ * Sends a 6-digit code by SMS or WhatsApp (whichever PHONE_CHECK switches on).
  *  signup: only if the number has no account yet.
  *  reset:  answers the same whether or not the number has an account (no way to probe numbers).
- * If WhatsApp isn't connected yet: { otp: false } — sign-up continues without a code, reset is unavailable.
+ * If no check is on: { otp: false } — sign-up continues without a code, reset by code is unavailable.
  */
-/** Whether WhatsApp codes are switched on (the sign-in page hides the code step when they are not). */
+/** Which phone check is on (the sign-in page hides the code step when none is). */
 export async function GET() {
   // reverse: the person sends us a WhatsApp message (takes priority); otp: we send them a code
-  return Response.json({ otp: !reverseOn() && otpOn(), reverse: reverseOn(), number: reverseOn() ? verifyNumber() : null, email: mailOn() });
+  return Response.json({
+    otp: !reverseOn() && otpOn(), channel: codeChannel(),
+    reverse: reverseOn(), number: reverseOn() ? verifyNumber() : null, email: mailOn(),
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -27,11 +31,12 @@ export async function POST(req: NextRequest) {
       { status: purpose === 'signup' ? 200 : 503 });
   }
 
-  const exists = Boolean(await userIdForLogin(phoneLogin(phone)).catch(() => null));
+  // a phone account, or a phone linked and verified on another account
+  const exists = Boolean(await phoneOwner(phone).catch(() => null));
   if (purpose === 'signup' && exists) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
-  if (purpose === 'reset' && !exists) return Response.json({ otp: true, sent: true });   // same answer, nothing sent
+  if (purpose === 'reset' && !exists) return Response.json({ otp: true, sent: true, channel: codeChannel() });   // same answer, nothing sent
 
   const r = await issueCode(phone, purpose as Purpose, clientIp(req.headers));
   if (r.error) return Response.json({ error: r.error }, { status: r.status });
-  return Response.json({ otp: true, sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ otp: true, sent: true, channel: codeChannel(), ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
 }
