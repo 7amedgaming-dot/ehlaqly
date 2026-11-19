@@ -1,0 +1,89 @@
+/**
+ * The POS (كاشير) on the barber desk: shared types and the cart maths.
+ * The server (pos_sell) prices every line again; these numbers are only what the barber sees.
+ */
+export type Kind = 'service' | 'product' | 'drink' | 'custom';
+export type Pay = 'cash' | 'card' | 'wallet' | 'other' | 'vodafone_cash' | 'instapay';
+
+export type Item = {
+  id: string; kind: 'product' | 'drink'; name: string; description: string; category: string; photo_url: string | null;
+  cost: number | null; price: number; track_stock: boolean; stock: number; low_stock: number; active: boolean; low: boolean;
+};
+export type Service = {
+  key: string; name: string; duration_min: number; price: number; custom: boolean; chair_id: string | null;
+  listed: boolean; active: boolean; offered: boolean; description: string; photo_url: string | null;
+};
+export type Line = { kind: Kind; key?: string; item_id?: string; name: string; price: number; qty: number; max?: number | null };
+export type InvoiceLine = { kind?: Kind; key?: string | null; item_id?: string; name: string; price: number; qty?: number; total?: number };
+export type Invoice = {
+  id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; customer_id: string | null;
+  source: string; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
+  ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
+};
+export type Customer = { id: string; name: string; phone: string | null; visits?: number; spent?: number; last_at?: string | null };
+export type Prefill = { ticketId: string; name: string; phone?: string | null; services: string[]; discount?: number } | null;
+
+export const PAYS: { key: Pay; label: string; icon: string }[] = [
+  { key: 'cash', label: 'كاش', icon: 'cash' },
+  { key: 'card', label: 'كارت', icon: 'card' },
+  { key: 'wallet', label: 'محفظة', icon: 'wallet' },
+  { key: 'other', label: 'تاني', icon: 'bank' },
+];
+const PAY_NAMES: Record<string, string> = { cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'تاني', vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' };
+export const payLabel = (k: string) => PAY_NAMES[k] ?? k;
+export const KIND_LABEL: Record<string, string> = { service: 'خدمات', product: 'منتجات', drink: 'مشروبات', custom: 'تاني' };
+
+export const lineKey = (l: Pick<Line, 'kind' | 'key' | 'item_id' | 'name' | 'price'>) =>
+  l.kind === 'service' ? `s:${l.key}` : l.kind === 'custom' ? `c:${l.name}:${l.price}` : `i:${l.item_id}`;
+
+/** Adds one (or `by`) of a line to the cart, never past the stock left. */
+export function addLine(cart: Line[], l: Omit<Line, 'qty'>, by = 1): Line[] {
+  const k = lineKey(l);
+  const i = cart.findIndex((x) => lineKey(x) === k);
+  const cap = (q: number) => Math.max(0, Math.min(99, l.max ?? 99, q));
+  if (i < 0) return cap(by) > 0 ? [...cart, { ...l, qty: cap(by) }] : cart;
+  const q = cap(cart[i].qty + by);
+  return q > 0 ? cart.map((x, j) => (j === i ? { ...x, qty: q } : x)) : cart.filter((_, j) => j !== i);
+}
+
+export const qtyOf = (cart: Line[], k: string) => cart.find((x) => lineKey(x) === k)?.qty ?? 0;
+export const subtotal = (cart: Line[]) => cart.reduce((a, l) => a + l.price * l.qty, 0);
+export const count = (cart: Line[]) => cart.reduce((a, l) => a + l.qty, 0);
+
+/** Discount in pounds from what the barber typed: a number, or a percent («10%»). Never more than the bill. */
+export function discountOf(sub: number, typed: string): number {
+  const t = typed.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  if (!t) return 0;
+  const pct = t.endsWith('%');
+  const v = Number(pct ? t.slice(0, -1) : t);
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  const d = pct ? Math.round((sub * Math.min(v, 100)) / 100) : Math.round(v);
+  return Math.min(d, sub);
+}
+
+/** The key that makes a sale safe to retry (the same key never sells twice). */
+export function saleKey(): string {
+  const r = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return 'pos-' + r.replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
+}
+
+/** What goes to pos_sell: the server prices services and items itself. */
+export const toServer = (cart: Line[]) => cart.map((l) =>
+  l.kind === 'service' ? { kind: 'service', key: l.key, qty: l.qty }
+    : l.kind === 'custom' ? { kind: 'custom', name: l.name, price: l.price, qty: l.qty }
+      : { kind: l.kind, item_id: l.item_id, qty: l.qty });
+
+export const n = (x: number) => x.toLocaleString('ar-EG');
+export const money = (x: number) => `${n(x)} ج`;
+export const fmtTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+export const cairoDay = (d = new Date()) => {
+  const c = new Date(d.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
+  return `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}-${String(c.getDate()).padStart(2, '0')}`;
+};
+
+/** Plain text of an invoice, for WhatsApp or the phone's share sheet. */
+export function invoiceText(r: Invoice): string {
+  const lines = r.items.map((i) => `${i.name}${(i.qty ?? 1) > 1 ? ` × ${i.qty}` : ''}: ${i.total ?? i.price * (i.qty ?? 1)} ج`).join('\n');
+  return `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${fmtTime(r.created_at)}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه (${payLabel(r.pay_method)})\nشكرًا لزيارتك · احلقلي`;
+}
+
