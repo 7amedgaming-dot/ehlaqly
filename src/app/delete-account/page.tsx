@@ -1,19 +1,17 @@
 'use client';
-import { useState } from 'react';
 import Link from 'next/link';
-import { useApp } from '@/lib/store';
+import { useSession } from '@/lib/session';
+import { SUPPORT, hasSupport } from '@/lib/support';
 import DocPage from '@/components/DocPage';
 
-/** Account deletion page (Google Play asks for a web link where people can delete their account). */
+/**
+ * Account deletion page (Google Play asks for a web link where people can delete their account).
+ * Deletion is done by the احلقلي team on request, so the page sends the request with the account's
+ * phone number. (The old page only cleared the demo data on this device and said the account was gone.)
+ */
 export default function DeleteAccountPage() {
-  const { s, reset } = useApp();
-  const [ask, setAsk] = useState(false);
-  const [done, setDone] = useState(false);
-  const erase = () => {
-    reset();
-    try { sessionStorage.clear(); localStorage.removeItem('ehlaqly:shop'); } catch { /* ignore */ }
-    setDone(true);
-  };
+  const { me } = useSession();
+  const text = `عايز أمسح حسابي في احلقلي.${me.loggedIn ? `\nالاسم: ${me.name}\nالرقم: ${me.phone}` : ''}`;
   return (
     <DocPage title="مسح الحساب">
       <p>لو عايز تمسح حسابك في احلقلي، هنمسح:</p>
@@ -25,22 +23,19 @@ export default function DeleteAccountPage() {
       </ul>
       <p>المسح بيتم خلال 30 يوم ومينفعش يرجع. الفواتير اللي القانون بيطلب نحتفظ بيها بتفضل من غير ما تتربط باسمك.</p>
 
-      {done ? (
-        <p className="note ok"><span>اتمسح حسابك وكل بياناتك من الجهاز ده.</span></p>
-      ) : !s.me.loggedIn ? (
+      {!me.loggedIn ? (
         <p className="note"><span>سجّل دخول الأول من <Link href="/login?next=/delete-account" className="underline">هنا</Link> عشان نعرف أنهي حساب نمسحه.</span></p>
-      ) : ask ? (
-        <div className="note busy" style={{ display: 'grid', gap: 10 }}>
-          <span>متأكد إنك عايز تمسح حساب <b>{s.me.name}</b> (<span dir="ltr" className="num">{s.me.phone}</span>)؟ مينفعش ترجع فيه.</span>
-          <div className="actions two">
-            <button className="btn danger" onClick={erase}>أيوه، امسح حسابي</button>
-            <button className="btn ghost" onClick={() => setAsk(false)}>لا، رجوع</button>
-          </div>
+      ) : (
+        <p className="note busy"><span>طلب مسح حساب <b>{me.name}</b> (<span dir="ltr" className="num">{me.phone}</span>). ابعت الطلب من نفس الرقم عشان نتأكد إنه حسابك.</span></p>
+      )}
+      {hasSupport ? (
+        <div className="row flex-wrap">
+          {SUPPORT.whatsapp && <a className="btn danger" style={{ width: 'auto' }} href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">ابعت طلب المسح على واتساب</a>}
+          {SUPPORT.email && <a className="btn ghost" style={{ width: 'auto' }} href={`mailto:${SUPPORT.email}?subject=${encodeURIComponent('مسح حساب احلقلي')}&body=${encodeURIComponent(text)}`}>ابعت الطلب بالإيميل</a>}
         </div>
       ) : (
-        <button className="btn danger" style={{ maxWidth: 320 }} onClick={() => setAsk(true)}>امسح حسابي</button>
+        <p className="note warn"><span>وسيلة التواصل مع الدعم هتتضاف قريب.</span></p>
       )}
-      <p className="muted small">في النسخة التجريبية دي، البيانات محفوظة على جهازك بس، والمسح بيمسحها من الجهاز على طول.</p>
     </DocPage>
   );
 }

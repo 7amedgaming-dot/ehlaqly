@@ -287,10 +287,6 @@ select.input, select.chip { appearance: auto; }
 .lp-hero-text p { font-size: 19px; color: var(--muted); max-width: 32ch; margin: 18px 0 0; }
 .lp-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 .lp-cta .btn { width: auto; }
-.lp-live { list-style: none; padding: 0; margin: 30px 0 0; display: flex; flex-wrap: wrap; gap: 28px; }
-.lp-live li { display: grid; }
-.lp-live b { font-size: 28px; line-height: 1.1; }
-.lp-live span { font-size: 14px; color: var(--muted); }
 .lp-phone { justify-self: center; width: min(310px, 100%); border: 9px solid var(--frame); border-radius: 34px; background: var(--bg); padding: 26px 14px; }
 .lp-ticket { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 14px 14px; display: grid; gap: 12px; position: relative; overflow: hidden; }
 .lp-ticket::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: repeating-linear-gradient(135deg, var(--pole) 0 9px, var(--surface) 9px 14px, #2F4A86 14px 23px, var(--surface) 23px 28px); }

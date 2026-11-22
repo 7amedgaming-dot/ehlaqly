@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
-import { StoreProvider } from '@/lib/store';
+import { AppProvider } from '@/lib/session';
 import Intro from '@/components/Intro';
 import SessionSync from '@/components/SessionSync';
 import ChunkReload from '@/components/ChunkReload';
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ChunkReload />
         <PwaSetup />
-        <StoreProvider extra={<><Intro /><SessionSync /></>}>{children}</StoreProvider>
+        <AppProvider extra={<><Intro /><SessionSync /></>}>{children}</AppProvider>
       </body>
     </html>
   );
