@@ -30,7 +30,7 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - `src/app/api/*` — server routes: `account`, `otp/send`, `password/reset`, `nearby`, `place`, `places/photo`.
 - Customer: `src/app/(customer)/` (`s/[slug]` shop page via `components/LiveShop.tsx`, `r/[id]` request status, `visit` home visits).
 - Barber: `src/app/barber/page.tsx` (tier 3 «محل بسيط» phone desk / tiers 2–1 system desk). Admin: `src/app/admin`.
-- Legacy demo store (`src/lib/store.tsx`, `actions.ts`, `queue.ts`, `/shop`) — localStorage demo; the real flows use Supabase. Demo sample shops are hidden in production.
+- Device state: `src/lib/session.tsx` (`useSession`): a mirror of the Supabase sign-in (kept in sync by `SessionSync`) and the customer's chosen location. Never trusted for data; the database rules are. The old localStorage demo store was removed (#4).
 
 ## Domain rules (keep in sync between SQL and TS)
 - Booking = request until the barber accepts (or auto-accept on system tiers). Accepted → ticket numbers; counted on the plan at acceptance. Groups all-or-nothing.

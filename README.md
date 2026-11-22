@@ -138,7 +138,7 @@ public/                  sw.js · manifest · الأيقونات · ehlaqly.apk 
 docs/                    خطة التطوير · كود واتساب · جوجل بلاي (وصور المتجر في docs/play) · تجهيز Supabase
 ```
 
-> **كود قديم:** `src/lib/store.tsx` و`actions.ts` و`queue.ts` و`billing.ts`، وصفحات `/shop` و`/q` و`/tv` و`/ticket` واللينك المختصر `/[slug]`، كانوا لنسخة تجريبية شغالة على `localStorage`. الحجوزات الحقيقية مش بتستخدمهم. المرجع الوحيد للقواعد هو SQL.
+> **ملحوظة:** النسخة التجريبية القديمة اللي كانت شغالة على `localStorage` اتشالت (#4). على الجهاز بيتحفظ بس حالة الدخول والمكان (`src/lib/session.tsx`)، وكل القواعد في SQL. اللينكات القديمة `/shop` و`/q/…` و`/tv/…` بتتحوّل للصفحات الحقيقية (`next.config.ts`).
 
 ---
 
@@ -154,6 +154,7 @@ NEXT_TELEMETRY_DISABLED=1 npx next build
 npx next start -p 3100                    # http://localhost:3100
 ```
 
+- **ويندوز:** لو الـ clone وقع بـ `Filename too long`، شغّل الأول `git config --global core.longpaths true`.
 - محتاج ملف `.env.local`، اطلبه من صاحب المشروع (القسم 11).
 - **أكواد واتساب محليًا:** شغّل السيرفر بـ `OTP_DEV_ECHO=1`، والكود هيرجع في الرد بدل ما يتبعت.
 - **حلاق تجريبي:** `node scripts/seed-test-barber.cjs`، وبـ `--remove` يتمسح.
