@@ -89,7 +89,7 @@
 - **الاختبارات:** قاعدة بيانات كاملة في الذاكرة، بتشغّل نفس الكود الحقيقي من غير ما تلمس البيانات الحقيقية. تكسّر براحتك.
 
 ```
-Next.js 15 · React 19 · TypeScript · Tailwind 4
+Next.js 16 · React 19 · TypeScript · Tailwind 4
 Supabase (Postgres 17, Auth, Storage, Realtime, pg_cron)
 Railway · Resend · Capacitor · Web Push · Vitest + PGlite
 ```

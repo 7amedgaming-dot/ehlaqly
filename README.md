@@ -98,7 +98,7 @@
 ## Stack
 | Layer | Tool | Why |
 |---|---|---|
-| UI | **Next.js 15** (App Router), **React 19**, **TypeScript** | Pages and screens; TypeScript catches mistakes before the code runs |
+| UI | **Next.js 16** (App Router), **React 19**, **TypeScript** | Pages and screens; TypeScript catches mistakes before the code runs |
 | Styling | **Tailwind 4** and one file, `src/app/globals.css` | Colours and dark mode |
 | Database | **Supabase**: Postgres 17 (Frankfurt), Auth, Storage, Realtime, pg_cron | **All business rules** live here (about 190 SQL functions) |
 | Hosting | **Railway** at `ehlaqly.com` | Deploys on every merge to `main` |
