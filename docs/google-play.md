@@ -7,9 +7,9 @@
 
 - ملف الأبليكيشن (manifest) فيه الاسم والألوان والأيقونات بكل المقاسات: `public/manifest.webmanifest` و`public/icons/`.
 - Service worker بيخلي الأبليكيشن يفتح بسرعة، وفيه صفحة «مفيش إنترنت»، وجاهز للإشعارات: `public/sw.js`.
-- صفحة سياسة الخصوصية: https://ehlaqly.vercel.app/privacy
-- صفحة مسح الحساب (جوجل بتطلبها): https://ehlaqly.vercel.app/delete-account
-- صفحة الشروط: https://ehlaqly.vercel.app/terms
+- صفحة سياسة الخصوصية: https://ehlaqly.com/privacy
+- صفحة مسح الحساب (جوجل بتطلبها): https://ehlaqly.com/delete-account
+- صفحة الشروط: https://ehlaqly.com/terms
 
 ## الخطوات
 
@@ -20,7 +20,7 @@
    لو هتعمل الحساب باسم شركة، الشرط ده مش مطلوب، بس محتاج رقم D-U-N-S للشركة.
 
 ### 2. بناء ملف الأبليكيشن (PWABuilder)
-1. افتح https://www.pwabuilder.com وحط اللينك: `https://ehlaqly.vercel.app`
+1. افتح https://www.pwabuilder.com وحط اللينك: `https://ehlaqly.com`
 2. دوس **Package for stores** ← **Android** ← **Generate Package**.
 3. الإعدادات:
    - **Package ID:** `com.ehlaqly.app` (مينفعش يتغير بعد النشر).
@@ -33,7 +33,7 @@
 
 ### 3. ربط الأبليكيشن بالموقع (أنا)
 ابعتلي محتوى ملف `assetlinks.json` من الـ zip (مش ملف المفتاح). هحطه في الموقع على:
-`https://ehlaqly.vercel.app/.well-known/assetlinks.json`
+`https://ehlaqly.com/.well-known/assetlinks.json`
 ده اللي بيخلّي الأبليكيشن يفتح بملء الشاشة من غير شريط المتصفح.
 
 بعد ما ترفع على Play Console وتفعّل **Play App Signing**، جوجل بتدّيك بصمة SHA-256 تانية
@@ -81,7 +81,7 @@
 | التقييمات والكلام | بيتجمع · اختياري |
 | بتشارك بيانات مع طرف تالت؟ | لا (مزودي الخدمة زي التخزين والرسايل مش بيتحسبوا مشاركة) |
 | البيانات مشفرة أثناء النقل؟ | أيوه |
-| المستخدم يقدر يطلب مسح بياناته؟ | أيوه: https://ehlaqly.vercel.app/delete-account |
+| المستخدم يقدر يطلب مسح بياناته؟ | أيوه: https://ehlaqly.com/delete-account |
 
 **Content rating:** الأبليكيشن مفيهوش عنف ولا محتوى للكبار ولا قمار؛ الإجابات كلها «لا».
 **Target audience:** 18+ (عشان الحساب والدفع).

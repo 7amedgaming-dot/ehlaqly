@@ -18,12 +18,12 @@
    - **التأكيد:** برسالة SMS.
    - لازم الرقم **ميكونش** متسجل على أبليكيشن واتساب.
 3. **Webhook:** WhatsApp ← Configuration ← Webhook ← Edit.
-   - **Callback URL:** `https://ehlaqly.vercel.app/api/whatsapp/webhook`
+   - **Callback URL:** `https://ehlaqly.com/api/whatsapp/webhook`
    - **Verify token:** أي كلام عشوائي طويل، وهو نفسه اللي هتحطه في `WHATSAPP_VERIFY_TOKEN`.
    - بعدها في **Webhook fields** فعّل **messages** (Subscribe).
 4. **App secret:** App settings ← Basic ← App secret ← Show، وانسخه.
 5. **(اختياري) رد «اتأكد رقمك» على واتساب:** مفتاح دائم من System user (whatsapp_business_messaging)، و**Phone number ID** من API Setup.
-6. **في Vercel** (Project ← Settings ← Environment Variables ← Production). **متبعتهاش في الشات:**
+6. **في Railway** (المشروع ← الخدمة `ehlaqly` ← Variables). **متبعتهاش في الشات:**
 
 | الاسم | القيمة |
 |---|---|

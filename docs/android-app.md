@@ -1,6 +1,6 @@
 # أبليكيشن أندرويد (Capacitor)
 
-الأبليكيشن الجديد في `android-app/` هو أبليكيشن أندرويد حقيقي بيفتح الموقع `https://ehlaqly.vercel.app` جوّاه.
+الأبليكيشن الجديد في `android-app/` هو أبليكيشن أندرويد حقيقي بيفتح الموقع `https://ehlaqly.com` جوّاه.
 مفيهوش شريط كروم، ولا رسالة «قيد التشغيل في Google Chrome». وأي تحديث في الموقع بيوصله لوحده.
 
 - **الاسم:** `com.ehlaqly.app`، نفس اسم أبليكيشن جوجل بلاي القديم. لما يتوقّع بنفس ملف المفتاح، بيتسطّب فوق القديم كتحديث.
@@ -42,7 +42,7 @@
 2. **Add app ← Android**، واكتب الـ package name: `com.ehlaqly.app`. نزّل ملف `google-services.json`.
 3. في GitHub اعمل سر اسمه `FIREBASE_GOOGLE_SERVICES_JSON`، والصق فيه كل اللي جوّا الملف.
 4. في Firebase: **Project settings ← Service accounts ← Generate new private key**. هينزل ملف JSON.
-5. في Vercel: **Project ← Settings ← Environment Variables**، وضيف `FIREBASE_SERVICE_ACCOUNT` (Production)، والصق فيه كل اللي جوّا الملف ده.
+5. في Railway: **الخدمة `ehlaqly` ← Variables**، وضيف `FIREBASE_SERVICE_ACCOUNT`، والصق فيه كل اللي جوّا الملف ده.
    - ده مفتاح سري: ما تبعتوش لحد، وما تحطوش في الكود.
 6. شغّل **Run workflow** تاني، واعمل نشر للموقع.
 
