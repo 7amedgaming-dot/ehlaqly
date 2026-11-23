@@ -1251,3 +1251,25 @@ describe('POS: services, products, drinks, one-call sale, customers and sales re
     expect((await sell('sale-booked-002', [{ kind: 'service', key: 'hair' }])).total).toBe(now);
   });
 });
+
+describe('POS review, minor fixes (20261206000000_pos_input_checks.sql)', () => {
+  const day = `(now() at time zone 'Africa/Cairo')::date`;
+  const sellRaw = (key: string, lines: string) => db.query(`select pos_sell($1, $2, $3::jsonb) as r`, [shop, key, lines]);
+
+  it('malformed cart values get the Arabic message, not a raw cast error', async () => {
+    await as(OWNER);
+    expect(await fails(`select pos_sell($1, 'sale-bad-0001', '[{"kind":"service","key":"hair","qty":"1.5"}]'::jsonb)`, [shop])).toMatch(/الكمية من 1 لـ 99/);
+    expect(await fails(`select pos_sell($1, 'sale-bad-0002', '[{"kind":"drink","item_id":"not-a-uuid"}]'::jsonb)`, [shop])).toMatch(/صنف مش معروف/);
+    expect(await fails(`select pos_sell($1, 'sale-bad-0003', '[{"kind":"custom","name":"هدية","price":"12.5"}]'::jsonb)`, [shop])).toMatch(/السعر مش مظبوط/);
+  });
+
+  it('custom lines are their own kind in the sales report, not service income', async () => {
+    await as(OWNER);
+    const rep = async () => (await one<{ r: { by_kind: Record<string, number> } }>(`select shop_sales_report($1, ${day}, ${day}) as r`, [shop]))!.r.by_kind;
+    const before = await rep();
+    await sellRaw('sale-custom-001', '[{"kind":"custom","name":"كارت هدية","price":200}]');
+    const after = await rep();
+    expect(after.custom - (before.custom ?? 0)).toBe(200);
+    expect(after.service - before.service).toBe(0);
+  });
+});

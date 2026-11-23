@@ -43,9 +43,13 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
   const services = useMemo(() => (info?.services ?? []).filter((s) => s.offered), [info]);
   const priceOf = (k: string) => info?.services.find((s) => s.key === k);
 
-  // a booking opened in the POS: its services in the cart, its customer, the loyalty discount
+  // a booking opened in the POS: its services in the cart, its customer, the loyalty discount.
+  // Once per booking: a later reload of the desk info must not wipe what the barber added meanwhile.
+  const applied = useRef<string | null>(null);
   useEffect(() => {
-    if (!prefill) return;
+    if (!prefill) { applied.current = null; return; }
+    if (!info || applied.current === prefill.ticketId) return;   // wait for the prices, then apply once
+    applied.current = prefill.ticketId;
     let c: Line[] = [];
     // booked prices (what pos_sell will charge): given by «خلص», or worked out from the booking's total
     const booked = prefill.prices ?? (prefill.total != null ? bookedPrices(prefill.services, (k) => priceOf(k)?.price ?? 0, prefill.total) : {});
