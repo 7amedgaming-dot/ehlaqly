@@ -45,7 +45,7 @@ export default async function TermsPage() {
       </ul>
 
       <h2>الحساب</h2>
-      <p>تقدر تطلب مسح حسابك من صفحة <Link href="/delete-account">مسح الحساب</Link>. اقرا كمان <Link href="/privacy">سياسة الخصوصية</Link>.</p>
+      <p>الزبون يقدر يمسح حسابه من صفحة <Link href="/delete-account">مسح الحساب</Link>. حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي بطلب من نفس الصفحة. اقرا كمان <Link href="/privacy">سياسة الخصوصية</Link>.</p>
 
       <h2>الدعم</h2>
       <SupportLinks />
