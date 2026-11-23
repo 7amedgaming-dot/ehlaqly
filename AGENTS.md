@@ -91,7 +91,7 @@ The bottom of `README.md` (and `README.ar.md`) has **"✅ What's next"**. Use it
   - Do it in the same PR as the work, or in a small follow-up PR.
 - **Never tick an item you only partly did.** Split it into a done part and an open part instead.
 - **Test data:**
-  - The old hand-made test shops and accounts need a **reviewed** removal. **Keep the team's real accounts.**
+  - The old hand-made test shops and accounts were removed on 2026-11-23 after review. **Never delete the team's real accounts.**
   - The `seed-dev` data is removed with `node scripts/seed-dev.cjs --remove`, as the last step before launch.
 
 ---
