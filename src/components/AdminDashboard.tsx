@@ -158,7 +158,7 @@ export function AdminAccounts() {
         j.invoices_voided ? `اتلغت ${n(j.invoices_voided)} فاتورة اشتراك ما اتدفعتش.` : '',
         j.team_unlinked ? `اتفصل ${n(j.team_unlinked)} حلاق عن المحل واتبلغوا.` : '',
         j.chairs_unlinked ? `اتفصل عن ${n(j.chairs_unlinked)} كرسي في محلات تانية، وأصحابها اتبلغوا.` : '',
-        j.photosLeft ? 'صور المحل ما اتمسحتش من التخزين، دوس مسح تاني بعد شوية.' : '',
+        j.photosLeft ? 'صور المحل ما اتمسحتش من التخزين (المحل مخفي، فمحدش هيشوفها). بلّغ المطوّر يمسحها.' : '',
       ];
       setMsg({ ok: true, text: parts.filter(Boolean).join(' ') });
       setAsk(null);
