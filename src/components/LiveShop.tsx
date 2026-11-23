@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, hasSession, myProfile } from '@/lib/sb';
+import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
 import Icon from '@/components/Icon';
@@ -158,12 +159,12 @@ export default function LiveShop({ slug }: { slug: string }) {
       flushPush();
       router.push(`/r/${r.request_id}`);
     } catch (e) {
-      const msg = (e as Error).message;
-      setErr(msg);
-      if (msg.includes('حجز شغال')) {
+      setErr((e as Error).message);
+      const code = errorCode(e);
+      if (code === 'booking_active') {
         try { const last = localStorage.getItem('ehlaqly:request'); if (last) router.push(`/r/${last}`); } catch { /* ignore */ }
       }
-      if (msg.includes('اتملى')) call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]) }).then(setSlots).catch(() => {});
+      if (code === 'slot_full') call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]) }).then(setSlots).catch(() => {});
     } finally {
       setBusy(false);
     }

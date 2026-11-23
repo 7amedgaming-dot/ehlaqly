@@ -5,6 +5,7 @@ import RoleGate from '@/components/RoleGate';
 import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
+import AdminPlans from '@/components/AdminPlans';
 import { AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -30,6 +31,7 @@ function AdminPage() {
       <main className="dash-inner dash-body">
         <AdminStats />
         <AdminPayments />
+        <AdminPlans />
         <AdminPendingShops />
         <AdminShops />
         <AdminReviews />

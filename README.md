@@ -77,9 +77,9 @@
 ---
 
 ## Plans and prices
-> ⚠️ **The only source of prices is the `plans` table in the database.** EGP price = `plans.usd` × 50 (the 50 lives in the `plan_quote` function). Every screen reads `plans_public` and refreshes within 5 minutes. **Never write a price in the code.** To change one:
+> ⚠️ **The only source of prices is the `plans` table in the database.** EGP price = `plans.usd` × 50 (the 50 lives in the `plan_quote` function). Every screen reads `plans_public` and refreshes within 5 minutes. **Never write a price in the code.** To change one: **admin dashboard → «أسعار الباقات»** (monthly price in EGP, a multiple of 50; monthly customer limit; first-paid-month discount). Existing invoices keep their amount. The same in SQL, if ever needed:
 > ```sql
-> update plans set usd = 12 where key = 'start';   -- = 600 EGP
+> select admin_set_plan('start', 600, 500, 50);   -- as the admin: 600 EGP, 500 customers, 50% off the first paid month
 > ```
 
 | Plan | Tier | Ehlaqly customers per month | Current price |
@@ -183,6 +183,7 @@ npx next start -p 3100                        # http://localhost:3100
 
 ## Database and migrations
 - **Every change to tables or rules = a new file** in `supabase/migrations/`, created with `node scripts/new-migration.cjs <name>`. It picks a `YYYYMMDDHHMMSS` timestamp that sorts **after every existing file** (older files carry future dates, so the current time alone isn't enough).
+- **Errors the app reacts to carry a stable code:** `raise exception '<Arabic>' using errcode = 'P0001', hint = '<snake_case_code>'`; the UI branches on `errorCode(e)` (`src/lib/errors.ts`), never on the Arabic text.
 - **Never edit an applied file.** To change a function, add a new file with the full `create or replace function …`.
 - **Applying to the real database:**
   - `node scripts/db-migrate.cjs` (needs `POSTGRES_URL_NON_POOLING`). **It refuses to run unless on an up-to-date `main`**, so nothing from an unmerged branch reaches the database.
@@ -190,7 +191,7 @@ npx next start -p 3100                        # http://localhost:3100
 - `node scripts/db-migrate.cjs --check` shows what is applied and what is pending (read-only).
 - **CI fails** on two files with the same timestamp, and on a PR whose new migration sorts before the latest one on `main` (`scripts/migration-order.cjs`). `db-migrate.cjs` also refuses to apply a file that sorts before one already applied.
 - **Main tables:** `shops`, `chairs`, `shop_services`, `tickets` (one per person in a booking), `plans`, `subscriptions`, `invoices`, `receipts` (cashier invoices), `shop_items` (products and drinks), `shop_customers`, `reviews`, `notifications`, `home_requests`.
-- **Scheduled jobs (pg_cron):** every minute the queue, requests, reminders and push; every hour "time for a haircut?", subscriptions, and rate-limit cleanup.
+- **Scheduled jobs (pg_cron):** every minute the queue, requests, reminders and push; every hour "time for a haircut?", subscriptions, and rate-limit cleanup; every night `housekeeping()` deletes day-old verification codes and notifications older than 90 days.
 
 ---
 

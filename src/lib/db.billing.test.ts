@@ -1323,3 +1323,73 @@ describe('#18: a customer deletes their own account; barbers cannot', () => {
     expect(await fails(`select delete_my_account()`)).toMatch(/سجل دخول/);
   });
 });
+
+describe('admin edits plan prices from the dashboard (20261208000000_admin_plan_prices.sql)', () => {
+  type A = { key: string; egp_month: number; egp_per_usd: number; monthly_tickets: number | null; discount_pct: number };
+  it('the admin reads and sets price, limit and discount; every screen follows', async () => {
+    await as(ADMIN);
+    const list = (await one<{ p: A[] }>(`select admin_plans() as p`))!.p;
+    expect(list.find((p) => p.key === 'start')).toMatchObject({ egp_month: 500, egp_per_usd: 50, monthly_tickets: 500, discount_pct: 50 });
+    const r = (await one<{ r: A }>(`select admin_set_plan('start', 650, 800, 25) as r`))!.r;
+    expect(r).toMatchObject({ key: 'start', egp_month: 650, monthly_tickets: 800, discount_pct: 25 });
+    const pub = (await one<{ p: { key: string; monthly_tickets: number | null; month: { egp: number; intro_pct: number }; year: { egp: number } }[] }>(`select plans_public() as p`))!.p[0];
+    expect(pub).toMatchObject({ monthly_tickets: 800, month: { egp: 650, intro_pct: 25 }, year: { egp: 6500 } });
+    await one(`select admin_set_plan('start', 500, null, 50)`);
+    expect((await one<{ t: number | null }>(`select monthly_tickets as t from plans where key = 'start'`))!.t).toBeNull();
+    await one(`select admin_set_plan('start', 500, 500, 50)`);
+  });
+
+  it('bad values get an Arabic message; nobody but the admin may read or change', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_set_plan('start', 520, 500, 50)`)).toMatch(/مضاعفات 50/);
+    expect(await fails(`select admin_set_plan('start', 0, 500, 50)`)).toMatch(/السعر/);
+    expect(await fails(`select admin_set_plan('start', 500, 0, 50)`)).toMatch(/عدد العملاء/);
+    expect(await fails(`select admin_set_plan('start', 500, 500, 95)`)).toMatch(/خصم/);
+    expect(await fails(`select admin_set_plan('nope', 500, 500, 0)`)).toMatch(/مش موجودة/);
+    for (const who of [OWNER, C1, null]) {
+      await as(who);
+      expect(await fails(`select admin_plans()`)).toMatch(/مش مسموح/);
+      expect(await fails(`select admin_set_plan('start', 1000, 500, 50)`)).toMatch(/مش مسموح/);
+    }
+    expect((await one<{ usd: number }>(`select usd from plans where key = 'start'`))!.usd).toBe(10);
+  });
+});
+
+describe('scheduled clean-up (20261208000100_housekeeping.sql)', () => {
+  it('deletes day-old codes and checks and 90-day-old notifications, keeps the fresh ones', async () => {
+    await db.exec(`delete from otp_codes; delete from wa_checks`);
+    await db.query(`insert into otp_codes (phone, purpose, code_hash, expires_at, created_at) values
+      ('+201011111111', 'signup', 'x', now(), now() - interval '2 days'), ('+201011111112', 'signup', 'x', now(), now())`);
+    await db.query(`insert into wa_checks (phone, purpose, code_hash, expires_at, created_at) values
+      ('+201011111111', 'signup', 'x', now(), now() - interval '2 days'), ('+201011111112', 'signup', 'x', now(), now())`);
+    await db.query(`insert into notifications (user_id, kind, title, body, created_at) values
+      ($1, 'info', 'old', 'old', now() - interval '91 days'), ($1, 'info', 'new', 'new', now() - interval '89 days')`, [C1]);
+    const r = (await one<{ r: { otp_codes: number; wa_checks: number; notifications: number } }>(`select housekeeping() as r`))!.r;
+    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1 });
+    expect((await one<{ n: number }>(`select count(*)::int as n from otp_codes`))!.n).toBe(1);
+    expect((await one<{ n: number }>(`select count(*)::int as n from wa_checks`))!.n).toBe(1);
+    expect((await one<{ n: number }>(`select count(*)::int as n from notifications where title in ('old', 'new')`))!.n).toBe(1);
+  });
+});
+
+describe('stable error codes (20261208000200_error_codes.sql)', () => {
+  const hintOf = async (sql: string, params: unknown[] = []) => {
+    try { await db.query(sql, params); } catch (e) { return (e as { hint?: string }).hint ?? null; }
+    return 'no error';
+  };
+  it('book() raises booking_active and slot_full as codes, next to the Arabic message', async () => {
+    await clearQueue();
+    await request(C2, '[["hair"]]');
+    await as(C2);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/حجز شغال/);
+    expect(await hintOf(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toBe('booking_active');
+    await clearQueue();
+    const chairs = (await one<{ n: number }>(`select count(*)::int as n from chairs where shop_id = $1`, [shop]))!.n;
+    const at = (await one<{ t: string }>(`select (date_trunc('hour', now()) + interval '3 hours')::text as t`))!.t;
+    expect(chairs).toBeLessThan(5);   // one more person than chairs fits in one booking (max 5)
+    const many = JSON.stringify(Array.from({ length: chairs + 1 }, () => ['hair']));
+    await as(C3);
+    expect(await hintOf(`select book($1, $2::jsonb, null, 'walk', 10, null, $3::timestamptz)`, [shop, many, at])).toBe('slot_full');
+    await clearQueue();
+  });
+});
