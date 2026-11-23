@@ -204,7 +204,6 @@ select.input, select.chip { appearance: auto; }
 .stars-row i { font-style: normal; } .stars-row i.on { color: #C98A12; }
 .review { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 .review p { margin: 0; }
-.demo-review-note { margin: 0; background: var(--surface-2); color: var(--muted); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
 
 /* ticket */
 .tk { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px 16px; display: grid; gap: 14px; position: relative; overflow: hidden; }

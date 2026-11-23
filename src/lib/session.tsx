@@ -6,8 +6,7 @@
  *   It is never trusted for data: the database rules (RLS + function checks) are the real protection.
  * - `location`: where the customer wants to look for barbers (their GPS position or an area they picked).
  *
- * Saved in localStorage and shared between open tabs (storage event). Replaces the old demo store
- * (`ehlaqly:state`); the useful parts of an old saved state are carried over once.
+ * Saved in localStorage and shared between open tabs (storage event).
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
@@ -19,9 +18,7 @@ export type Place = { lat: number; lng: number; label: string };
 type Saved = { v: 1; me: Me; location: Place; locationSet: boolean };
 
 const KEY = 'ehlaqly:app';
-const OLD_KEY = 'ehlaqly:state';
 const SIGNED_OUT: Me = { loggedIn: false, role: null, name: '', phone: '' };
-const ROLES: UserRole[] = ['customer', 'barber', 'admin'];
 
 const fresh = (): Saved => ({ v: 1, me: { ...SIGNED_OUT }, location: { ...HOME }, locationSet: false });
 
@@ -30,7 +27,7 @@ function validPlace(p: unknown): p is Place {
   return !!x && typeof x.label === 'string' && Math.abs(x.lat) <= 90 && Math.abs(x.lng) <= 180;
 }
 
-/** Read the saved state, or carry over the useful parts of the old demo store once. */
+/** Read the saved state, or start fresh. */
 function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
@@ -39,22 +36,7 @@ function load(): Saved {
       if (s?.v === 1 && s.me && validPlace(s.location)) return s;
     }
   } catch { /* storage unavailable or broken: start fresh */ }
-  const next = fresh();
-  try {
-    const old = localStorage.getItem(OLD_KEY);
-    if (old) {
-      const o = JSON.parse(old) as { me?: { loggedIn?: boolean; role?: UserRole | null; name?: string; phone?: string; location?: unknown; locationSet?: boolean } };
-      const m = o.me;
-      if (m) {
-        const role = m.role && ROLES.includes(m.role) ? m.role : null;
-        if (m.loggedIn && role) next.me = { loggedIn: true, role, name: String(m.name ?? ''), phone: String(m.phone ?? '') };
-        if (validPlace(m.location)) { next.location = m.location; next.locationSet = !!m.locationSet; }
-      }
-      localStorage.removeItem(OLD_KEY);
-    }
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch { /* storage unavailable */ }
-  return next;
+  return fresh();
 }
 
 interface Ctx {
