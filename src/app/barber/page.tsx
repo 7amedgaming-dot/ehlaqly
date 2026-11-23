@@ -5,7 +5,8 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { formatPlanEgp, planPriceEgp, LAUNCH_OFFER, MAIN_KEYS, PLANS, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
+import { formatPlanEgp, MAIN_KEYS, PLAN_COPY, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
+import { launchOffer, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
@@ -96,18 +97,29 @@ function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: bo
   );
 }
 
-/** Tier cards: what each tier is for, its price and monthly customers. */
-function TierPick({ value, onPick }: { value: PlanKey; onPick: (k: PlanKey) => void }) {
+/** The plans with prices, from the database (plans_public): the only place prices live. */
+function usePublicPlans(enabled = true) {
+  const [plans, setPlans] = useState<PublicPlan[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { if (enabled) call<PublicPlan[]>('plans_public').then(setPlans).catch(() => setFailed(true)); }, [enabled]);
+  return { plans, failed };
+}
+
+/** Tier cards: what each tier is for, its price and monthly customers. Loads the plans unless given them. */
+function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanKey) => void; loaded?: { plans: PublicPlan[] | null; failed: boolean } }) {
+  const own = usePublicPlans(!loaded);
+  const { plans, failed } = loaded ?? own;
+  if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? 'مقدرناش نجيب الباقات. جرّب تاني.' : 'بنجيب الباقات...'}</div>;
   return (
     <div className="tier-pick">
-      {[...PLANS].reverse().map((p) => (
+      {[...plans].reverse().map((p) => (
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{formatPlanEgp(planPriceEgp(p.usd, 'month'))} <span className="muted small">في الشهر</span></span>
-          <span className="pill ok" style={{ justifySelf: 'start' }}>{LAUNCH_OFFER}</span>
-          <span className="small">{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</span>
-          <span className="muted small">{p.blurb}</span>
+          <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>
+          <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>
+          <span className="small">{ticketsText(p)}</span>
+          <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
         </button>
       ))}
     </div>
@@ -536,12 +548,13 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
 function TierChange({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [pick, setPick] = useState<PlanKey>(shop.plan);
   const [err, setErr] = useState<string | null>(null);
+  const loaded = usePublicPlans();
   return (
     <div className="grid gap-2">
       <b>غيّر نوع محلك (ببلاش في فترة التجربة)</b>
-      <TierPick value={pick} onPick={setPick} />
+      <TierPick value={pick} onPick={setPick} loaded={loaded} />
       {err && <p className="err">{err}</p>}
-      {pick !== shop.plan && <button className="btn" onClick={() => call('shop_choose_tier', { p_shop: shop.id, p_plan: pick }).then(reload).catch((e) => setErr((e as Error).message))}>غيّر لـ {PLANS.find((p) => p.key === pick)?.name}</button>}
+      {pick !== shop.plan && <button className="btn" onClick={() => call('shop_choose_tier', { p_shop: shop.id, p_plan: pick }).then(reload).catch((e) => setErr((e as Error).message))}>غيّر لـ {loaded.plans?.find((p) => p.key === pick)?.name ?? 'الفئة دي'}</button>}
     </div>
   );
 }

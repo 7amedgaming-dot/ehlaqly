@@ -1273,3 +1273,17 @@ describe('POS review, minor fixes (20261206000000_pos_input_checks.sql)', () => 
     expect(after.service - before.service).toBe(0);
   });
 });
+
+describe('plan prices: one source (the plans table)', () => {
+  it('plans_public is what every screen shows, and a price change in the table shows everywhere', async () => {
+    type P = { key: string; monthly_tickets: number | null; month: { egp: number; intro_egp: number | null; intro_pct: number }; year: { egp: number } };
+    const read = async () => (await one<{ p: P[] }>(`select plans_public() as p`))!.p;
+    const before = await read();
+    expect(before.map((p) => p.key)).toEqual(['start', 'pro', 'chain']);
+    expect(before[0]).toMatchObject({ monthly_tickets: 500, month: { egp: 500, intro_egp: 250, intro_pct: 50 }, year: { egp: 5000 } });
+    await db.query(`update plans set usd = 12 where key = 'start'`);   // the owner raises «محل بسيط»
+    const after = (await read())[0];
+    expect(after).toMatchObject({ month: { egp: 600, intro_egp: 300 }, year: { egp: 6000 } });
+    await db.query(`update plans set usd = 10 where key = 'start'`);
+  });
+});

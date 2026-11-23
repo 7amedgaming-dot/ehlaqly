@@ -1,4 +1,4 @@
-import type { PlanCycle, PlanKey, ServiceKey } from './types';
+import type { PlanKey, ServiceKey } from './types';
 
 export const SERVICES: Record<ServiceKey, { name: string; durationMin: number; basePrice: number }> = {
   hair: { name: 'قص شعر', durationMin: 30, basePrice: 80 },
@@ -41,26 +41,21 @@ export const STYLES: { key: string; name: string; en: string; beard?: boolean }[
 ];
 export const styleName = (k?: string | null) => (k ? STYLES.find((s) => s.key === k)?.name ?? k : '');
 
-/** Launch offer: month 1 free (trial), the first PAID month 50% off (the real rule is plans.discount_pct in the database). */
-export const LAUNCH_OFFER = 'أول شهر ببلاش، والتاني بنص السعر';
-
 /**
  * احلقلي subscriptions, paid by the barber shop. Customers always use the app for free.
- * Plans differ by how many tickets the shop gets in a month (app, QR and walk-in; one per person). Yearly = 10 months' price.
+ * Prices, names, tiers and monthly limits live ONLY in the database (table plans, read through plans_public;
+ * see src/lib/plans.ts). Here is just the wording shown around each plan.
  */
-export const PLANS: { key: PlanKey; tier: 1 | 2 | 3; name: string; usd: number; bookings: number | null; blurb: string; extras: string[] }[] = [
-  { key: 'start', tier: 3, name: 'محل بسيط', usd: 10, bookings: 500, blurb: 'محل صغير من غير كمبيوتر. الطلب يجيلك على الموبايل، تقبله وتكلّم الزبون.',
+export const PLAN_COPY: Record<PlanKey, { blurb: string; extras: string[] }> = {
+  start: { blurb: 'محل صغير من غير كمبيوتر. الطلب يجيلك على الموبايل، تقبله وتكلّم الزبون.',
     extras: ['الطلبات على الموبايل زي أوبر', 'زرار اتصال بالزبون', 'تقفل الحجز بلمسة: خلص أو مجاش'] },
-  { key: 'pro', tier: 2, name: 'محل بسيستم', usd: 20, bookings: 2000, blurb: 'سيستم كامل على الكمبيوتر أو الموبايل، بالدور والكراسي.',
+  pro: { blurb: 'سيستم كامل على الكمبيوتر أو الموبايل، بالدور والكراسي.',
     extras: ['قبول تلقائي أو تأكيد الأول', 'إشعار بكل حجز جديد', 'الكراسي والدور والوقت المتوقع'] },
-  { key: 'chain', tier: 1, name: 'محل كبير', usd: 100, bookings: null, blurb: 'لصالون كبير أو أكتر من فرع. عملاء من غير حد.',
+  chain: { blurb: 'لصالون كبير أو أكتر من فرع. عملاء من غير حد.',
     extras: ['كل مميزات «محل بسيستم»', 'عملاء من غير حد', 'شاشة المحل للدور'] },
-];
+};
 /** Features every plan has. */
 export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'الكراسي والدور', 'الحسابات ونسبة الصنايعية', 'تقرير آخر اليوم على واتساب', 'شاشة المحل وبوستر الـ QR', 'العروض والتقييمات'];
-export const planPrice = (usd: number, cycle: PlanCycle) => (cycle === 'year' ? usd * 10 : usd);
-export const PLAN_EGP_PER_USD = 50;
-export const planPriceEgp = (usd: number, cycle: PlanCycle) => planPrice(usd, cycle) * PLAN_EGP_PER_USD;
 export const formatPlanEgp = (amount: number) => `${amount.toLocaleString('ar-EG')} جنيه`;
 /** «الفئة التالتة» / «التانية» / «الأولى». */
 export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' };
