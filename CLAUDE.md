@@ -1,12 +1,12 @@
 # احلقلي (Ehlaqly)
 
 Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time, or ask a barber to come home. Barbers pay a monthly plan; customers never pay احلقلي.
-Live: https://ehlaqly.vercel.app · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
+Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
 
 ## Stack
 - Next.js 15 (App Router) + React 19 + Tailwind 4 + TypeScript. One CSS file: `src/app/globals.css` (colour tokens on `:root`, dark mode).
-- Supabase (Postgres 17, Frankfurt) via the Vercel integration. All rules live in the database: SECURITY DEFINER functions + RLS on every table.
-- Hosted on Vercel. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
+- Supabase (Postgres 17, Frankfurt). All rules live in the database: SECURITY DEFINER functions + RLS on every table.
+- Hosted on **Railway** (project `resourceful-charisma`, EU West), domain ehlaqly.com (Hostinger DNS). **Every push to `main` deploys automatically**, so merge only green PRs. Email through Resend (Railway blocks SMTP). See `docs/railway.md`. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
 
 ## Commands (Windows, Git Bash)
 Node is not on PATH by default — prefix commands:
@@ -17,11 +17,10 @@ npx vitest run                 # all tests (PGlite in-memory Postgres for DB tes
 NEXT_TELEMETRY_DISABLED=1 npx next build
 npx next start -p 3100         # local server — use 3100, 3000 is often taken
 node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real DB (tracked in _migrations)
-npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner says so
+# deploy: automatic on every push to main (Railway). There is no manual deploy step.
 ```
 - In PowerShell terminals `npx.ps1` is blocked: use `npx.cmd`.
 - Before rebuilding, stop the old `next start -p 3100` process (stale servers serve mismatched chunks → ChunkLoadError).
-- Git author must be the owner's Vercel email (already set in this repo's git config), or Vercel refuses the deploy.
 
 ## Layout
 - `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one. Every new file gets a unique timestamp (current UTC; `src/lib/migrations.test.ts` fails CI on a clash). Apply migrations ONLY from an up-to-date `main` after merge: `db-migrate.cjs` refuses any other branch, because a migration from an unmerged branch in the shared DB makes the database run code that is not on `main`.
@@ -48,11 +47,11 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - Live checks against the real DB go through throwaway scripts that delete everything they create.
 - Test barber «محمد حامد»: `node scripts/seed-test-barber.cjs` (add) / `--remove`. Login in `.env.local` (`TEST_BARBER_*`).
 - Full dev test data: `node scripts/seed-dev.cjs` (shops `Hamed (test)` / `Maher (test)`, admin `admin@ehlaqly.test`, owners, a worker, customers on `0159999xxxx`, bookings, a pending plan payment), all made through the real RPCs as each user; prints a check report. `--remove` deletes exactly that data. Password: `SEED_DEV_PASSWORD` in `.env.local`. Remove before launch.
-- Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Vercel).
+- Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Railway/Vercel).
 
 ## Security (hard rules)
 - Browser roles read only granted columns of `shops` (not `invite_code`), `chairs` (not `profile_id`, `commission_pct`) and `reviews` (not `customer_id`). A new column on these tables is invisible to the browser until a migration grants it. Never `select *` on them from the client.
-- Secrets live only in `.env.local` (git-ignored) and Vercel env. Never print, log, commit or send keys, tokens, DB URLs or passwords.
+- Secrets live only in `.env.local` (git-ignored) and Railway variables. Never print, log, commit or send keys, tokens, DB URLs or passwords.
 - Never put the service role key or `GOOGLE_MAPS_API_KEY` / `WHATSAPP_*` in client code or `NEXT_PUBLIC_*`.
 - Don't enter the owner's passwords, payment details or ID documents anywhere; don't accept terms or add billing without asking.
 - No fake shops or scraped Google data shown as real; Google data is fetched per view, never stored.
@@ -61,5 +60,5 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools). Keep `node_modules` lean.
 
 ## Open items
-- Phone check: the person SENDS a WhatsApp message with a 6-digit code to 201055380055; Meta webhook `/api/whatsapp/webhook` (signed with WHATSAPP_APP_SECRET) verifies it (`wa_checks`, `src/lib/server/wa-verify.ts`). Off until WHATSAPP_VERIFY_NUMBER/APP_SECRET/VERIFY_TOKEN/OTP_SECRET are in Vercel; Meta developer account needs identity verification first. Steps: `docs/whatsapp-otp.md`. Until then sign-up works without a check.
+- Phone check: the person SENDS a WhatsApp message with a 6-digit code to 201055380055; Meta webhook `/api/whatsapp/webhook` (signed with WHATSAPP_APP_SECRET) verifies it (`wa_checks`, `src/lib/server/wa-verify.ts`). Off until WHATSAPP_VERIFY_NUMBER/APP_SECRET/VERIFY_TOKEN/OTP_SECRET are in Railway; Meta developer account needs identity verification first. Steps: `docs/whatsapp-otp.md`. Until then sign-up works without a check.
 - Google Places key invalid (needs Places API (New)). Social sign-in (Google/Apple/Facebook) off in Supabase. Paymob not connected. Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (src/lib/support.ts).
