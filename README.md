@@ -165,6 +165,8 @@ npx next start -p 3100                    # http://localhost:3100
 ## قاعدة البيانات والـ migrations
 - كل تغيير في الجداول أو القواعد = ملف جديد في `supabase/migrations/` اسمه بيبدأ بالتاريخ.
 - `node scripts/db-migrate.cjs` بيطبّق الملفات الجديدة على قاعدة البيانات **الحقيقية**، ومتابعها في جدول `_migrations`.
+- **قاعدة:** الـ migrations بتتطبّق **من `main` بس، بعد الـ merge**. الـ script بيرفض يشتغل من أي branch تاني، أو لو `main` عندك مش زي `origin/main`. (`--check` للقراية بس وبيشتغل من أي مكان.)
+- **كل migration جديدة لازم يبقى ليها تاريخ مختلف** (الوقت الحالي UTC). اختبار `src/lib/migrations.test.ts` بيوقّع الـ CI لو اتنين اتكرروا.
 - **أهم الجداول:**
   - **المحلات:** `shops` و`chairs` و`shop_services`.
   - **الحجز:** `tickets`، وكل فرد في الحجز ticket.

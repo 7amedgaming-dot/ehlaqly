@@ -24,7 +24,7 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - Git author must be the owner's Vercel email (already set in this repo's git config), or Vercel refuses the deploy.
 
 ## Layout
-- `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one.
+- `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one. Every new file gets a unique timestamp (current UTC; `src/lib/migrations.test.ts` fails CI on a clash). Apply migrations ONLY from an up-to-date `main` after merge: `db-migrate.cjs` refuses any other branch, because a migration from an unmerged branch in the shared DB makes the database run code that is not on `main`.
 - `src/lib/sb.ts` — browser Supabase client, `call(rpc)`, phone sign-in/sign-up/reset helpers.
 - `src/lib/server/otp.ts` — WhatsApp OTP (server only). `src/lib/phone.ts` — country picker + E.164.
 - `src/app/api/*` — server routes: `account`, `otp/send`, `password/reset`, `nearby`, `place`, `places/photo`.
