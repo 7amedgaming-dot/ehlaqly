@@ -1393,3 +1393,131 @@ describe('stable error codes (20261208000200_error_codes.sql)', () => {
     await clearQueue();
   });
 });
+
+describe('admin deletes a barber or shop owner account (20261208000201_admin_delete_account.sql)', () => {
+  const O2 = '00000000-0000-0000-0000-0000000001d1';   // owner of the shop that gets deleted
+  const W2 = '00000000-0000-0000-0000-0000000001d2';   // a barber working in that shop
+  const K1 = '00000000-0000-0000-0000-0000000001d3';   // customers with live bookings there
+  const K2 = '00000000-0000-0000-0000-0000000000e4';
+  const W3 = '00000000-0000-0000-0000-0000000001d5';   // a barber working in the main test shop
+  const ADM2 = '00000000-0000-0000-0000-0000000000e6';
+  let shop2 = '';
+  let paid = '';
+  let pending = '';
+  let receipt = '';
+  let code2 = '';
+  const count = async (sql: string, params: unknown[] = []) => (await one<{ n: number }>(sql, params))!.n;
+
+  beforeAll(async () => {
+    for (const id of [O2, W2, K1, K2, W3, ADM2]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(O2);
+    shop2 = (await one<{ id: string }>(
+      `select register_owner('حسن', '01066666601', 'صالون حسن', 'شبرا', 30.07, 31.24, '', array['حسن','علي'], '{"hair":70}'::jsonb) as id`))!.id;
+    code2 = (await one<{ c: string }>(`select shop_invite_code($1) as c`, [shop2]))!.c;
+    await as(W2); await one(`select join_as_worker('علي', '01066666602', $1)`, [code2]);
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop2]);
+    await as(ADM2); await one(`select ensure_profile('إدارة تانية', '01066666606')`);
+    await db.query(`update profiles set role = 'admin' where id = $1`, [ADM2]);
+    // احلقلي's plan: one paid invoice and one waiting for payment
+    await as(O2);
+    paid = (await one<{ id: string }>(`select plan_checkout($1, 'start', 'month', false, true, 'del-key-001') as id`, [shop2]))!.id;
+    await db.query(`select settle_invoice($1, true, 'pm-del')`, [paid]);
+    pending = (await one<{ o: { id: string } }>(`select plan_order($1, 'start', 'month', 'vodafone_cash') as o`, [shop2]))!.o.id;
+    receipt = (await one<{ r: { id: string } }>(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street') as r`, [shop2]))!.r.id;
+    // two customers: one request waiting, one accepted
+    await as(K1); await one(`select ensure_profile('زبون أول', '01066666603')`);
+    await one(`select book($1, '[["hair"]]'::jsonb)`, [shop2]);
+    await as(K2); await one(`select ensure_profile('زبون تاني', '01066666604')`);
+    const g = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shop2]))!.r.request_id;
+    await as(O2); await one(`select shop_respond($1, true)`, [g]);
+    // W3 works in the main test shop
+    await as(OWNER);
+    const code = (await one<{ c: string }>(`select shop_invite_code($1) as c`, [shop]))!.c;
+    await as(W3); await one(`select join_as_worker('سامح', '01066666605', $1)`, [code]);
+  });
+
+  it("only the admin may delete, never their own or another admin's account", async () => {
+    for (const who of [OWNER, C1, O2, null]) {
+      await as(who);
+      expect(await fails(`select admin_delete_account($1)`, [W2])).toMatch(/مش مسموح/);
+      expect(await fails(`select admin_accounts('حسن')`)).toMatch(/مش مسموح/);
+    }
+    await as(ADMIN);
+    expect(await fails(`select admin_delete_account($1)`, [ADMIN])).toMatch(/حسابك/);
+    expect(await fails(`select admin_delete_account($1)`, [ADM2])).toMatch(/حساب إدارة/);
+    expect(await fails(`select admin_delete_account('00000000-0000-0000-0000-0000000000ff')`)).toMatch(/مش موجود/);
+  });
+
+  it('the admin finds the owner by name or phone, with what deleting them would touch', async () => {
+    await as(ADMIN);
+    type A = { id: string; owns: { id: string; live_bookings: number; team: number; pending_invoices: number; paid_invoices: number; receipts: number }[] };
+    const byName = (await one<{ a: A[] }>(`select admin_accounts('حسن') as a`))!.a;
+    expect(byName.map((a) => a.id)).toContain(O2);
+    const byPhone = (await one<{ a: A[] }>(`select admin_accounts('01066666601') as a`))!.a;
+    expect(byPhone).toHaveLength(1);
+    expect(byPhone[0].owns[0]).toMatchObject({ id: shop2, live_bookings: 2, team: 1, pending_invoices: 1, paid_invoices: 1, receipts: 1 });
+    // customers and admins are not listed; too short a search returns nothing
+    expect((await one<{ a: A[] }>(`select admin_accounts('01066666603') as a`))!.a).toEqual([]);
+    expect((await one<{ a: A[] }>(`select admin_accounts('إدارة') as a`))!.a).toEqual([]);
+    expect((await one<{ a: A[] }>(`select admin_accounts('ح') as a`))!.a).toEqual([]);
+  });
+
+  it('deleting an owner closes the shop: bookings cancelled and customers told, unpaid invoice voided, records kept', async () => {
+    await as(ADMIN);
+    const r = (await one<{ r: { already: boolean; shops: string[]; bookings_cancelled: number; invoices_voided: number; team_unlinked: number } }>(
+      `select admin_delete_account($1) as r`, [O2]))!.r;
+    expect(r).toMatchObject({ already: false, shops: [shop2], bookings_cancelled: 2, invoices_voided: 1, team_unlinked: 1 });
+    // the account
+    expect(await one(`select full_name, phone, deleted_at is not null as gone from profiles where id = $1`, [O2]))
+      .toEqual({ full_name: 'زبون', phone: null, gone: true });
+    // the shop: hidden for good, not bookable, invite code replaced
+    const s = await one<{ is_verified: boolean; is_open: boolean; gone: boolean; invite_code: string }>(
+      `select is_verified, is_open, deleted_at is not null as gone, invite_code from shops where id = $1`, [shop2]);
+    expect(s).toMatchObject({ is_verified: false, is_open: false, gone: true });
+    expect(s!.invite_code).not.toBe(code2);
+    expect(await one(`select shop_bookable($1) as b, sub_state($1) as st`, [shop2])).toEqual({ b: false, st: 'ended' });
+    // bookings cancelled, each customer told
+    expect(await count(`select count(*)::int as n from tickets where shop_id = $1 and status in ('requested','booked','queued','called','serving')`, [shop2])).toBe(0);
+    for (const k of [K1, K2]) {
+      expect(await count(`select count(*)::int as n from notifications where user_id = $1 and title = 'حجزك اتلغى'`, [k])).toBe(1);
+    }
+    // the plan: unpaid voided, paid kept; the cashier invoice kept
+    expect(await one(`select status from invoices where id = $1`, [pending])).toEqual({ status: 'void' });
+    expect(await one(`select status from invoices where id = $1`, [paid])).toEqual({ status: 'paid' });
+    expect(await count(`select count(*)::int as n from receipts where id = $1`, [receipt])).toBe(1);
+    // the worker: unlinked and told, account kept
+    expect(await count(`select count(*)::int as n from chairs where shop_id = $1 and profile_id is not null`, [shop2])).toBe(0);
+    expect(await count(`select count(*)::int as n from notifications where user_id = $1 and title = 'المحل اتقفل'`, [W2])).toBe(1);
+    expect(await one(`select deleted_at is null as kept from profiles where id = $1`, [W2])).toEqual({ kept: true });
+  });
+
+  it("a deleted shop stays deleted: no re-activation, and the old owner's login can't change it", async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_set_verified($1, true)`, [shop2])).toMatch(/اتمسح/);
+    await as(O2);
+    expect(await fails(`select shop_edit($1, 'اسم جديد')`, [shop2])).toMatch(/صاحب المحل/);
+    expect(await fails(`select plan_order($1, 'start', 'month', 'vodafone_cash')`, [shop2])).toMatch(/صاحب المحل/);
+    await as(W2);
+    expect(await fails(`select join_as_worker('علي', '01066666602', $1)`, [code2])).toMatch(/الكود/);
+    await as(ADMIN);
+    // admin lists: not waiting for activation, marked in «all shops»
+    const pend = (await one<{ p: { id: string }[] }>(`select admin_pending_shops() as p`))!.p;
+    expect(pend.map((x) => x.id)).not.toContain(shop2);
+    const all = (await one<{ p: { id: string; deleted_at: string | null }[] }>(`select admin_shops('صالون حسن') as p`))!.p;
+    expect(all.find((x) => x.id === shop2)?.deleted_at).toBeTruthy();
+    // repeating is harmless
+    expect((await one<{ r: { already: boolean } }>(`select admin_delete_account($1) as r`, [O2]))!.r.already).toBe(true);
+  });
+
+  it("deleting a barber who works in someone else's shop unlinks the chair and tells the owner; the shop stays", async () => {
+    await as(ADMIN);
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and profile_id = $2`, [shop, W3]))!.id;
+    const r = (await one<{ r: { shops: string[]; chairs_unlinked: number } }>(`select admin_delete_account($1) as r`, [W3]))!.r;
+    expect(r).toMatchObject({ shops: [], chairs_unlinked: 1 });
+    expect(await one(`select profile_id, barber_name from chairs where id = $1`, [chair])).toEqual({ profile_id: null, barber_name: 'سامح' });
+    expect(await count(`select count(*)::int as n from notifications where user_id = $1 and title = 'حساب حلاق اتمسح'`, [OWNER])).toBe(1);
+    expect(await one(`select is_verified, deleted_at is null as kept from shops where id = $1`, [shop])).toEqual({ is_verified: true, kept: true });
+    await as(W3);
+    expect(await fails(`select staff_me($1)`, [shop])).toMatch(/مش مسموح/);
+  });
+});

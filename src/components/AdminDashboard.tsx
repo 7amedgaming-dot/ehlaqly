@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { call, sbAvailable, whoami } from '@/lib/sb';
+import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString('ar-EG');
 const day = (iso: string) => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
@@ -79,7 +79,7 @@ export function AdminStats() {
 
 /* ============================================================ all shops */
 type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
-  state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; rating_avg: number; rating_count: number; bookings_30d: number };
+  state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 export function AdminShops() {
   const ok = useAdmin();
@@ -99,19 +99,120 @@ export function AdminShops() {
         <div key={s.id} className="admin-shop">
           <div className="between">
             <b className="row">{s.name}{s.badge && <span className="pill app"><Icon name="shield" size={13} />موثّق</span>}</b>
-            <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>
+            {s.deleted_at ? <span className="pill busy">اتمسح {day(s.deleted_at)}</span>
+              : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}
           </div>
           <span className="small muted">{s.area || '—'} · {s.owner ?? '—'} {s.phone && <a className="num underline" dir="ltr" href={`tel:${s.phone}`}>{s.phone}</a>}</span>
           <span className="small">★ {Number(s.rating_avg).toFixed(1)} ({n(s.rating_count)}) · {n(s.bookings_30d)} حجز آخر 30 يوم · من {day(s.created_at)}</span>
-          <div className="chips">
+          {!s.deleted_at && <div className="chips">
             <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? 'ظاهر للزباين' : 'مخفي · فعّله'}</button>
             <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? 'موثّق' : 'علّمه موثّق'}</button>
             <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? 'ظاهر في كل مصر (تجربة)' : 'عادي'}</button>
             {s.is_verified && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />صفحته</Link>}
-          </div>
+          </div>}
         </div>
       ))}
       <span className="muted small">«موثّق» = فريق احلقلي زار المحل أو كلّمه واتأكد منه، والعلامة بتظهر للزباين.</span>
+    </section>
+  );
+}
+
+/* ============================================================ deleting a barber's or shop owner's account */
+type OwnedShop = { id: string; name: string; is_verified: boolean; live_bookings: number; team: number; pending_invoices: number; paid_invoices: number; receipts: number };
+type Account = { id: string; name: string; phone: string | null; role: string; created_at: string; owns: OwnedShop[]; works_at: string[] };
+type Deleted = { already: boolean; bookings_cancelled?: number; invoices_voided?: number; team_unlinked?: number; chairs_unlinked?: number; photosLeft?: boolean };
+
+/**
+ * Barbers and shop owners can't delete their own account; they ask, and the team deletes it here. The database
+ * closes their shops (bookings cancelled and customers told, unpaid plan invoice voided, records kept) and the
+ * server disables the login (/api/admin/delete-account).
+ */
+export function AdminAccounts() {
+  const ok = useAdmin();
+  const [q, setQ] = useState('');
+  const [list, setList] = useState<Account[] | null>(null);
+  const [ask, setAsk] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = useCallback(() => {
+    if (q.trim().length < 2) { setList(null); return Promise.resolve(); }
+    return call<Account[]>('admin_accounts', { p_q: q }).then(setList).catch((e) => setMsg({ ok: false, text: (e as Error).message }));
+  }, [q]);
+  useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
+  if (!ok) return null;
+
+  const erase = async (a: Account) => {
+    setBusy(true); setMsg(null);
+    try {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) throw new Error('سجّل دخول تاني الأول.');
+      const r = await fetch('/api/admin/delete-account', {
+        method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user: a.id }),
+      });
+      const j = (await r.json().catch(() => ({}))) as Deleted & { error?: string };
+      if (!r.ok) throw new Error(j.error || 'مقدرناش نمسح الحساب. جرّب تاني.');
+      const parts = j.already ? ['الحساب كان اتمسح قبل كده، والدخول اتقفل.'] : [
+        `اتمسح حساب ${a.name}.`,
+        j.bookings_cancelled ? `اتلغى ${n(j.bookings_cancelled)} حجز واتبلغ أصحابها.` : '',
+        j.invoices_voided ? `اتلغت ${n(j.invoices_voided)} فاتورة اشتراك ما اتدفعتش.` : '',
+        j.team_unlinked ? `اتفصل ${n(j.team_unlinked)} حلاق عن المحل واتبلغوا.` : '',
+        j.chairs_unlinked ? `اتفصل عن ${n(j.chairs_unlinked)} كرسي في محلات تانية، وأصحابها اتبلغوا.` : '',
+        j.photosLeft ? 'صور المحل ما اتمسحتش من التخزين، دوس مسح تاني بعد شوية.' : '',
+      ];
+      setMsg({ ok: true, text: parts.filter(Boolean).join(' ') });
+      setAsk(null);
+      await load();
+    } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <section className="card grid gap-3">
+      <h2 className="h3 row"><Icon name="users" size={22} />مسح حساب حلاق أو صاحب محل</h2>
+      <span className="muted small">الحلاق مبيقدرش يمسح حسابه بنفسه. لما يبعت طلب، دوّر عليه هنا بالاسم أو الرقم واتأكد إن الطلب من نفس الرقم.</span>
+      <input className="input" placeholder="اسم الحلاق أو رقمه" value={q} onChange={(e) => setQ(e.target.value)} />
+      {msg && <p className={`note ${msg.ok ? 'ok' : 'warn'}`} role="status"><span>{msg.text}</span></p>}
+      {list === null ? null : !list.length ? <span className="muted small">مفيش حلاق بالاسم أو الرقم ده.</span> : list.map((a) => (
+        <div key={a.id} className="admin-shop">
+          <div className="between">
+            <b>{a.name || '—'}</b>
+            <span className={`pill ${a.owns.length ? 'app' : 'off'}`}>{a.owns.length ? 'صاحب محل' : 'حلاق'}</span>
+          </div>
+          <span className="small muted">
+            {a.phone ? <a className="num underline" dir="ltr" href={`tel:${a.phone}`}>{a.phone}</a> : 'من غير رقم'} · من {day(a.created_at)}
+          </span>
+          {a.owns.map((s) => (
+            <span key={s.id} className="small row"><Icon name="store" size={14} />
+              {s.name}{s.is_verified ? '' : ' (مش مفعّل)'} · {n(s.live_bookings)} حجز شغال · {n(s.team)} حلاق معاه · {n(s.pending_invoices)} فاتورة اشتراك مستنية · {n(s.receipts)} فاتورة كاشير
+            </span>
+          ))}
+          {a.works_at.length > 0 && <span className="small row"><Icon name="chair" size={14} />بيشتغل في: {a.works_at.join('، ')}</span>}
+          {ask === a.id ? (
+            <div className="note busy" style={{ display: 'grid', gap: 10 }}>
+              <span>متأكد إنك عايز تمسح حساب <b>{a.name}</b>؟ مينفعش يرجع.</span>
+              <ul className="small" style={{ margin: 0, paddingInlineStart: 18, display: 'grid', gap: 4 }}>
+                {a.owns.length > 0 && <>
+                  <li>{a.owns.length > 1 ? `المحلات (${n(a.owns.length)})` : 'المحل'} هيتقفل ويختفي من احلقلي للأبد.</li>
+                  <li>الحجوزات الشغالة هتتلغي، وكل زبون هيوصله إشعار.</li>
+                  <li>فاتورة الاشتراك اللي ما اتدفعتش هتتلغي. المدفوع وفواتير الكاشير بيفضلوا في السجل.</li>
+                  <li>الحلاقين اللي معاه هيتفصلوا عن المحل (حساباتهم بتفضل) ويتبلغوا.</li>
+                </>}
+                {a.works_at.length > 0 && <li>هيتفصل عن كرسيه في المحلات التانية، وأصحابها هيتبلغوا.</li>}
+                <li>اسمه ورقمه وبياناته بتتمسح، والدخول بيتقفل. الرقم يقدر يعمل حساب جديد بعد كده.</li>
+              </ul>
+              <div className="actions two">
+                <button className="btn danger" disabled={busy} onClick={() => erase(a)}>{busy ? 'بنمسح...' : 'أيوه، امسح الحساب'}</button>
+                <button className="btn ghost" disabled={busy} onClick={() => setAsk(null)}>لا، رجوع</button>
+              </div>
+            </div>
+          ) : (
+            <div className="chips">
+              <button className="btn sm ghost danger" onClick={() => { setAsk(a.id); setMsg(null); }}><Icon name="trash" size={14} />امسح الحساب</button>
+            </div>
+          )}
+        </div>
+      ))}
     </section>
   );
 }
