@@ -1,0 +1,66 @@
+# Nightly backup of the live database: pg_dump -> restore test into a throwaway Postgres -> encrypt -> artifact.
+# Runs only in a repo where the variable BACKUP_ENABLED = true and these secrets exist (see docs/backups.md):
+#   BACKUP_DB_URL      Supabase "Session pooler" connection string (port 5432)
+#   BACKUP_PASSPHRASE  long random passphrase; the only way to open a backup. Keep a copy outside GitHub.
+# The dump holds personal data: it is never stored unencrypted, and the artifact is kept 30 days.
+name: DB backup
+on:
+  schedule:
+    - cron: '30 0 * * *'   # 00:30 UTC = 02:30 Cairo
+  workflow_dispatch:
+jobs:
+  backup:
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      scratch:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: scratch
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Dump (public, auth, storage)
+        env:
+          DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          mkdir -p out
+          docker run --rm --network host -e DB_URL -v "$PWD/out:/out" postgres:17 \
+            sh -c 'pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n auth -n storage -f /out/db.dump'
+          ls -lh out/db.dump
+          test -s out/db.dump
+
+      - name: Restore test (throwaway Postgres)
+        run: |
+          S=postgres://postgres:scratch@localhost:5432/postgres
+          docker run --rm --network host -v "$PWD/out:/out" postgres:17 sh -c "
+            psql -q '$S' -c \"create role anon; create role authenticated; create role service_role;\" &&
+            pg_restore -d '$S' --no-owner --no-privileges /out/db.dump 2> /out/restore.log; true"
+          echo "restore warnings: $(grep -c 'error:' out/restore.log || true)"
+          grep 'error:' out/restore.log | head -20 || true
+          for t in public.shops public.profiles public.tickets public.plans auth.users; do
+            n=$(docker run --rm --network host postgres:17 psql -tA "$S" -c "select count(*) from $t")
+            echo "$t: $n rows"
+            [ "${n:-0}" -gt 0 ] || { echo "::error::$t is empty after restore"; exit 1; }
+          done
+          rm out/restore.log
+
+      - name: Encrypt
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$PASS"
+          name="ehlaqly-$(date -u +%Y-%m-%dT%H%M)Z.dump.gpg"
+          echo "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "out/$name" out/db.dump
+          shred -u out/db.dump
+          echo "NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/${{ env.NAME }}
+          retention-days: 30
+          if-no-files-found: error
