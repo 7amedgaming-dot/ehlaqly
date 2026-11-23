@@ -34,3 +34,38 @@ describe('migration files', () => {
     expect(clashes, 'Give the newer migration a new timestamp (current UTC time).').toEqual([]);
   });
 });
+
+// scripts/migration-order.cjs: the same rules CI (on pull requests) and db-migrate.cjs enforce.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const order = require('../../scripts/migration-order.cjs') as {
+  outOfOrder: (existing: string[], all: string[]) => string[];
+  nextStamp: (files: string[], now?: Date) => string;
+};
+
+describe('migration order', () => {
+  const main = ['20261205000000_a.sql', '20261207000000_b.sql'];
+
+  it('accepts a new migration that sorts after the latest one', () => {
+    expect(order.outOfOrder(main, [...main, '20261207000001_c.sql'])).toEqual([]);
+  });
+
+  it('flags a new migration named with an earlier "current" time', () => {
+    expect(order.outOfOrder(main, [...main, '20261123120000_c.sql'])).toEqual(['20261123120000_c.sql']);
+  });
+
+  it('flags a new file with the same timestamp that sorts before the latest name', () => {
+    expect(order.outOfOrder(main, [...main, '20261207000000_a_fix.sql'])).toEqual(['20261207000000_a_fix.sql']);
+  });
+
+  it('picks one second after the latest file when that is later than now', () => {
+    expect(order.nextStamp(main, new Date(Date.UTC(2026, 10, 23, 12, 0, 0)))).toBe('20261207000001');
+  });
+
+  it('picks the current UTC time once it is later than every file', () => {
+    expect(order.nextStamp(main, new Date(Date.UTC(2027, 0, 2, 3, 4, 5)))).toBe('20270102030405');
+  });
+
+  it('rolls the seconds over correctly', () => {
+    expect(order.nextStamp(['20261231235959_x.sql'], new Date(0))).toBe('20270101000000');
+  });
+});

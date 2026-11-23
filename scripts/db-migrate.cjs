@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 const { Client } = require('pg');
+const { outOfOrder } = require('./migration-order.cjs');
 
 /** Why applying from here is not allowed, or null when it is. */
 function notFromMain() {
@@ -57,6 +58,16 @@ function loadEnv() {
     for (const f of files) console.log(done.has(f) ? 'applied ' : 'pending ', f);
     await client.end();
     return;
+  }
+  // A pending file that sorts before an applied one would run in a different order here than in the
+  // tests and on a fresh database. Refuse instead of applying it out of order.
+  const early = outOfOrder([...done].filter((f) => files.includes(f)), files);
+  if (early.length) {
+    console.error('Not applying: these pending migrations sort before ones already applied:');
+    for (const f of early) console.error('  ', f);
+    console.error('Rename them through a PR (node scripts/new-migration.cjs picks a later timestamp).');
+    await client.end();
+    process.exit(1);
   }
   for (const f of files) {
     if (done.has(f)) { console.log('skip    ', f); continue; }

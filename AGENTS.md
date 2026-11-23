@@ -24,8 +24,8 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
   - A new rule means a new migration with a function that checks permission (`require_user`, `require_staff`, `require_owner`, `is_admin`).
   - The UI calls it with `call('name', args)`.
 - **Never edit an applied migration.**
-  - Add a new file named `YYYYMMDDHHMMSS_name.sql`, using the current UTC time.
-  - Every timestamp must be unique. CI fails on duplicates.
+  - Create the new file with `node scripts/new-migration.cjs <name>`. It names it `YYYYMMDDHHMMSS_name.sql` with a timestamp that sorts **after every existing file**.
+  - Don't just use the current time: older files carry future dates, and a file that sorts before them runs in the wrong order. CI fails on that, and on duplicate timestamps.
 - **Never write a price in the code.**
   - Plan prices live only in the `plans` table.
   - The UI reads them from `plans_public`.
