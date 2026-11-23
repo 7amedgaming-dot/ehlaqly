@@ -25,7 +25,7 @@ node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real
 - Before rebuilding, stop the old `next start -p 3100` process (stale servers serve mismatched chunks → ChunkLoadError).
 
 ## Layout
-- `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one. Every new file gets a unique timestamp (current UTC; `src/lib/migrations.test.ts` fails CI on a clash). Apply migrations ONLY from an up-to-date `main` after merge: `db-migrate.cjs` refuses any other branch, because a migration from an unmerged branch in the shared DB makes the database run code that is not on `main`.
+- `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one. Create it with `node scripts/new-migration.cjs <name>`: the timestamp must sort AFTER every existing file (older files carry future dates, so "current UTC" alone can sort too early). CI fails a PR whose new migration sorts before `main`'s latest, or that clashes with another timestamp; `db-migrate.cjs` refuses a pending file that sorts before an applied one. Apply migrations ONLY from an up-to-date `main` after merge: `db-migrate.cjs` refuses any other branch, because a migration from an unmerged branch in the shared DB makes the database run code that is not on `main`.
 - `src/lib/sb.ts` — browser Supabase client, `call(rpc)`, phone sign-in/sign-up/reset helpers.
 - `src/lib/server/otp.ts` — WhatsApp OTP (server only). `src/lib/phone.ts` — country picker + E.164.
 - `src/app/api/*` — server routes: `account`, `otp/send`, `password/reset`, `nearby`, `place`, `places/photo`.

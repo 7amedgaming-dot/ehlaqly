@@ -11,6 +11,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: New migrations sort after the base branch's latest
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch -q --depth=1 origin "$BASE"
+          node scripts/migration-order.cjs check "origin/$BASE"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
