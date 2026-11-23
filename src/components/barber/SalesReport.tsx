@@ -7,7 +7,7 @@ import { cairoDay, money, n, payLabel } from './pos-lib';
 
 export type Sales = {
   invoices: number; total: number; discount: number; average: number; voided: number;
-  by_kind: { service: number; product: number; drink: number };
+  by_kind: { service: number; product: number; drink: number; custom?: number };
   by_pay: Record<string, { n: number; amount: number }>;
   by_day: { day: string; n: number; amount: number }[];
   top_services: { name: string; n: number; amount: number }[];
@@ -46,8 +46,10 @@ function SalesReport({ shopId }: { shopId: string }) {
     const { from, to } = range(r);
     call<Sales>('shop_sales_report', { p_shop: shopId, p_from: from, p_to: to }).then(setData).catch((e) => setErr((e as Error).message));
   }, [shopId, r]);
-  const kinds = data ? [['service', 'خدمات', 'scissors'], ['product', 'منتجات', 'store'], ['drink', 'مشروبات', 'drop']] as const : [];
-  const kindSum = data ? data.by_kind.service + data.by_kind.product + data.by_kind.drink : 0;
+  // «تاني» (custom lines) only shows when there is some
+  const kinds = data ? ([['service', 'خدمات', 'scissors'], ['product', 'منتجات', 'store'], ['drink', 'مشروبات', 'drop'], ['custom', 'تاني', 'plus']] as const)
+    .filter(([k]) => k !== 'custom' || (data.by_kind.custom ?? 0) > 0) : [];
+  const kindSum = data ? data.by_kind.service + data.by_kind.product + data.by_kind.drink + (data.by_kind.custom ?? 0) : 0;
   const maxDay = Math.max(1, ...(data?.by_day ?? []).map((d) => d.amount));
   return (
     <div className="grid gap-3">
@@ -68,7 +70,7 @@ function SalesReport({ shopId }: { shopId: string }) {
           <section className="card grid gap-2">
             <h2 className="desk-h"><Icon name="chart" size={20} />الدخل من إيه</h2>
             {kinds.map(([k, l, i]) => {
-              const v = data.by_kind[k];
+              const v = data.by_kind[k] ?? 0;
               return (
                 <div key={k} className="bar-row">
                   <span className="bar-label"><Icon name={i} size={18} />{l}</span>
