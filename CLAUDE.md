@@ -47,6 +47,7 @@ npx --yes vercel@65.16.0 deploy --prod --yes   # deploy — only when the owner 
 - Add DB tests to `src/lib/db.billing.test.ts` (it loads all migrations except cron_and_lock). Run all tests + type-check + build before saying done.
 - Live checks against the real DB go through throwaway scripts that delete everything they create.
 - Test barber «محمد حامد»: `node scripts/seed-test-barber.cjs` (add) / `--remove`. Login in `.env.local` (`TEST_BARBER_*`).
+- Full dev test data: `node scripts/seed-dev.cjs` (shops `Hamed (test)` / `Maher (test)`, admin `admin@ehlaqly.test`, owners, a worker, customers on `0159999xxxx`, bookings, a pending plan payment), all made through the real RPCs as each user; prints a check report. `--remove` deletes exactly that data. Password: `SEED_DEV_PASSWORD` in `.env.local`. Remove before launch.
 - Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Vercel).
 
 ## Security (hard rules)
