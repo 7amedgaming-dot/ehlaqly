@@ -64,7 +64,7 @@
 | **Shop settings** | Plan and payment, offers and loyalty, team and commissions, reviews and replies, QR and queue screen (`/screen/<slug>`), shop details | My profile, reviews, QR |
 
 - **3 tiers:** "simple shop" (requests on the phone), "system shop" (chairs and an automatic queue), "big shop" (no monthly limit).
-- **Barbers can't delete their own account.** They send a request, and the management handles the shop, its bookings and invoices.
+- **Barbers can't delete their own account.** They send a request, and the management deletes it from the dashboard (see below).
 
 ### 🛠️ Management (`/admin`)
 - **Numbers:** customers, bookings, accept rate, no-shows, by day and by area.
@@ -72,6 +72,7 @@
 - **All shops:** state, plan, rating, the "verified" badge, "show everywhere".
 - **Plan payments:** Ehlaqly's payment numbers, confirm or reject payments, payment history.
 - **Reviews:** hide abusive or fake ones.
+- **Deleting a barber or shop owner account:** search by name or phone, see what it touches, confirm. Their shops close for good (hidden, live bookings cancelled and each customer told, an unpaid plan invoice voided, paid invoices and cashier invoices kept), their barbers are unlinked and told, chairs in other shops are unlinked and those owners told, personal data is wiped and the login is disabled (`admin_delete_account` + `/api/admin/delete-account`).
 - **Barbers on the map:** add barbers not on Ehlaqly yet, handle "this is my shop" claims.
 
 ---
@@ -145,7 +146,7 @@ src/app/
   barber/                the whole shop desk
   admin/                 the management dashboard
   barbers/ · terms/      the barbers' page with prices, and the terms (prices from the database)
-  api/                   the server: account (+ delete) · otp · password · push/flush · shop-photo · nearby · place · whatsapp …
+  api/                   the server: account (+ delete) · admin/delete-account · otp · password · push/flush · shop-photo · nearby · place · whatsapp …
   screen/[slug]/         the queue screen for the shop's TV
   login/ · auth/         sign-in, sign-in callback, password reset
   privacy/ · delete-account/   required by Google Play
@@ -213,7 +214,7 @@ Example: "a shop can close bookings on a given day".
 ---
 
 ## Tests and CI
-- **123 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
+- **135 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
 - **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR.
 - **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
 

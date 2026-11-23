@@ -5,7 +5,8 @@
  */
 
 /** Codes the database raises and the app branches on. Add a code here when a migration adds one. */
-export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_not_found' | 'bad_price' | 'bad_limit' | 'bad_discount';
+export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_not_found' | 'bad_price' | 'bad_limit' | 'bad_discount'
+  | 'own_account' | 'admin_account' | 'account_not_found' | 'shop_deleted';
 
 export class AppError extends Error {
   constructor(message: string, readonly code: string | null = null) {

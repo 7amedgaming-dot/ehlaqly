@@ -6,7 +6,7 @@ import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
 import AdminPlans from '@/components/AdminPlans';
-import { AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
+import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 
@@ -14,7 +14,7 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-/** The admin panel, all on the real database: numbers, payments, shops to activate, every shop, reviews, map listings. */
+/** The admin panel, all on the real database: numbers, payments, shops to activate, every shop, reviews, deleting barber accounts, map listings. */
 function AdminPage() {
   const { signOut } = useSession();
   const router = useRouter();
@@ -34,6 +34,7 @@ function AdminPage() {
         <AdminPlans />
         <AdminPendingShops />
         <AdminShops />
+        <AdminAccounts />
         <AdminReviews />
         <AdminPaymentHistory />
         <AdminListings />
