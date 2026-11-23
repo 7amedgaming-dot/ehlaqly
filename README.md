@@ -280,7 +280,7 @@ Example: "a shop can close bookings on a given day".
 - [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
 
 ### Management dashboard
-- [ ] **Delete a barber or owner account from the dashboard**, handling the shop, its bookings and invoices. (Barbers can't delete their own account.)
+- [x] **Delete a barber or owner account from the dashboard**, handling the shop, its bookings and invoices. (Barbers can't delete their own account.) (#50)
 - [x] **Edit plan prices from the dashboard** instead of SQL. (#39)
 
 ### Technical
