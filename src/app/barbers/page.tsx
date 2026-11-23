@@ -1,14 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { formatPlanEgp, planPriceEgp, LAUNCH_OFFER, PLANS, PLAN_BASICS, TIER_LABEL } from '@/lib/catalog';
+import { formatPlanEgp, PLAN_BASICS, PLAN_COPY, TIER_LABEL } from '@/lib/catalog';
+import { cheapestMonthly, launchOffer, ticketsText } from '@/lib/plans';
+import { getPlans } from '@/lib/server/plans';
 import { SiteFooter } from '@/components/DocPage';
 import HomeLogo from '@/components/HomeLogo';
 
-export const metadata: Metadata = {
-  title: 'احلقلي للحلاقين · سيستم دور وكراسي وحسابات لمحلك',
-  description: 'نظّم دور محلك، واعرف كل كرسي بيعمل كام، وخلّي الزباين يحجزوا من بيوتهم. من ٥٠٠ جنيه في الشهر.',
-};
+// Prices come from the database (plans_public), refreshed every 5 minutes: no price is written in the code.
+export const revalidate = 300;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const from = cheapestMonthly((await getPlans()) ?? []);
+  return {
+    title: 'احلقلي للحلاقين · سيستم دور وكراسي وحسابات لمحلك',
+    description: `نظّم دور محلك، واعرف كل كرسي بيعمل كام، وخلّي الزباين يحجزوا من بيوتهم.${from ? ` من ${formatPlanEgp(from)} في الشهر.` : ''}`,
+  };
+}
 
 const POINTS = [
   { icon: 'users', t: 'المحل مش هيتزحم على الفاضي', d: 'الزبون بيحجز من بيته وييجي على دوره، فالكنبة بتفضى والناس بترجع تاني.' },
@@ -19,7 +27,8 @@ const POINTS = [
   { icon: 'star', t: 'تقييمات حقيقية', d: 'محدش يقيّمك غير زبون حلق عندك فعلًا.' },
 ];
 
-export default function BarbersPage() {
+export default async function BarbersPage() {
+  const plans = await getPlans();
   return (
     <div className="lp">
       <header className="lp-top">
@@ -32,7 +41,7 @@ export default function BarbersPage() {
         <div className="lp-wrap" style={{ maxWidth: 760 }}>
           <div className="lp-hero-text">
             <h1>محلك منظّم، <em>والزباين جاية على دورها.</em></h1>
-            <p>سيستم دور وكراسي وحسابات لمحلك، والزباين يحجزوا من بيوتهم. من ٥٠٠ جنيه بس في الشهر.</p>
+            <p>سيستم دور وكراسي وحسابات لمحلك، والزباين يحجزوا من بيوتهم.{plans ? ` من ${formatPlanEgp(cheapestMonthly(plans)!)} بس في الشهر.` : ''}</p>
             <div className="lp-cta">
               <Link href="/barber" className="btn lg">سجّل محلك</Link>
               <a href="#prices" className="btn lg ghost">شوف الأسعار</a>
@@ -54,23 +63,27 @@ export default function BarbersPage() {
         <div className="lp-wrap">
           <h2 className="lp-h2">الأسعار</h2>
           <p className="muted" style={{ marginTop: -12 }}>الأبليكيشن ببلاش للزباين دايمًا. الاشتراك للمحل بس، على حسب نوع المحل وعدد العملاء في الشهر. <b>السنة بتمن 10 شهور بس.</b></p>
+          {!plans ? (
+            <p className="note warn"><span>الأسعار مش متاحة دلوقتي. جرّب كمان شوية، أو كلّمنا على واتساب.</span></p>
+          ) : (
           <div className="plans">
-            {PLANS.map((p) => (
+            {plans.map((p) => (
               <div key={p.key} className={`plan${p.key === 'pro' ? ' pop' : ''}`}>
                 {p.key === 'pro' && <span className="plan-tag">الأكتر طلبًا</span>}
                 <span className="tier-no">{TIER_LABEL[p.tier]}</span>
                 <b className="plan-name">{p.name}</b>
-                <span className="muted small">{p.blurb}</span>
-                <div className="plan-price"><b className="num">{formatPlanEgp(planPriceEgp(p.usd, 'month'))}</b><span>/ شهر</span></div>
-                <span className="pill ok">{LAUNCH_OFFER}</span>
-                <span className="small plan-save">أو {formatPlanEgp(planPriceEgp(p.usd, 'year'))} في السنة (شهرين ببلاش)</span>
+                <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
+                <div className="plan-price"><b className="num">{formatPlanEgp(p.month.egp)}</b><span>/ شهر</span></div>
+                <span className="pill ok">{launchOffer(p)}</span>
+                <span className="small plan-save">أو {formatPlanEgp(p.year.egp)} في السنة (شهرين ببلاش)</span>
                 <ul>
-                  <li><Icon name="users" size={16} />{p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} عميل في الشهر` : 'عملاء من غير حد'}</li>
-                  {p.extras.map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}
+                  <li><Icon name="users" size={16} />{ticketsText(p)}</li>
+                  {(PLAN_COPY[p.key]?.extras ?? []).map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}
                 </ul>
               </div>
             ))}
           </div>
+          )}
           <ul className="plan-basics" style={{ marginTop: 16 }}>{PLAN_BASICS.map((x) => <li key={x}><Icon name="check" size={16} />كل الباقات: {x}</li>)}</ul>
         </div>
       </section>
