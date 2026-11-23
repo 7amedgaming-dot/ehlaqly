@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { allow, clientIp } from '@/lib/server/otp';
 
 /**
  * Google details for one shop's own linked place (shop page): address, rating, open now, weekly
@@ -12,6 +13,8 @@ export async function GET(req: NextRequest) {
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(id)) return Response.json({ google: 'failed' }, { status: 400 });
   const key = process.env.GOOGLE_MAPS_API_KEY;
   if (!key) return Response.json({ google: 'off' });
+  // every call is billed by Google: cap it per visitor (refused if the limit can't be checked)
+  if (!(await allow('gplace:' + clientIp(req.headers), 600, 60))) return Response.json({ google: 'failed' }, { status: 429 });
   const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=ar&regionCode=EG`, {
     headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': FIELDS }, cache: 'no-store',
   }).catch(() => null);
