@@ -4,6 +4,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { phoneLogin } from './phone';
+import { toAppError } from './errors';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -17,10 +18,13 @@ export function sb(): SupabaseClient {
   return client;
 }
 
-/** Calls a database function and turns its Arabic error into an Error the screen can show. */
+/**
+ * Calls a database function. On failure throws an AppError: the Arabic message to show, and its stable
+ * code (errorCode(e) from ./errors) to branch on.
+ */
 export async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb().rpc(fn, args);
-  if (error) throw new Error(error.message || 'حصلت مشكلة. جرّب تاني.');
+  if (error) throw toAppError(error);
   return data as T;
 }
 

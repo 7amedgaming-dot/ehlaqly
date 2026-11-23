@@ -1,7 +1,7 @@
 /**
  * احلقلي plans, as the database returns them (plans_public). The database is the ONLY place prices and limits
  * live: table `plans` (usd, discount_pct, monthly_tickets, name, tier) × the fixed rate in plan_quote.
- * To change a price, change the plans row (e.g. start usd 10 → 12 = 600 EGP); every screen follows.
+ * To change a price: admin dashboard «أسعار الباقات» (admin_set_plan); every screen follows.
  * The code only keeps the wording around a plan (PLAN_COPY in catalog.ts).
  */
 import type { PlanKey } from './types';
