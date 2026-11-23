@@ -1,7 +1,6 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  eslint: { ignoreDuringBuilds: true },
   // Old demo pages (removed): send any saved or printed link to the real page.
   async redirects() {
     return [

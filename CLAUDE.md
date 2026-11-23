@@ -6,7 +6,7 @@ Egyptian barber-booking app: customers find nearby barbers, book a turn now or a
 Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
 
 ## Stack
-- Next.js 15 (App Router) + React 19 + Tailwind 4 + TypeScript. One CSS file: `src/app/globals.css` (colour tokens on `:root`, dark mode).
+- Next.js 16 (App Router) + React 19 + Tailwind 4 + TypeScript. One CSS file: `src/app/globals.css` (colour tokens on `:root`, dark mode).
 - Supabase (Postgres 17, Frankfurt). All rules live in the database: SECURITY DEFINER functions + RLS on every table.
 - Hosted on **Railway** (project `resourceful-charisma`, EU West), domain ehlaqly.com (Hostinger DNS). **Every push to `main` deploys automatically**, so merge only green PRs. Email through Resend (Railway blocks SMTP). See `docs/railway.md`. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
 
