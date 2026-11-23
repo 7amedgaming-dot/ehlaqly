@@ -1,6 +1,8 @@
 # Ehlaqly (احلقلي)
 
 > **[النسخة العربية ← README.ar.md](README.ar.md)**
+>
+> **Working with an AI agent?** It must read [`AGENTS.md`](AGENTS.md) first.
 
 **Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book now, for a time slot, or ask a barber to come home. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
 
