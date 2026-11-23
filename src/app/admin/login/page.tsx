@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { demoAdminLogin } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import { HOME_OF } from '@/lib/auth';
 import { sb, sbAvailable, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -16,7 +15,7 @@ import PasswordInput from '@/components/PasswordInput';
  * «نسيت كلمة المرور؟» e-mails a one-time reset link (only to admin addresses; same answer for any address).
  */
 export default function AdminLogin() {
-  const { s, dispatch } = useApp();
+  const { me: mine, signIn } = useSession();
   const router = useRouter();
   const [mode, setMode] = useState<'in' | 'forgot'>('in');
   const [email, setEmail] = useState('');
@@ -28,8 +27,8 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (s.me.loggedIn && s.me.role) router.replace(HOME_OF[s.me.role]);
-  }, [s.me.loggedIn, s.me.role, router]);
+    if (mine.loggedIn && mine.role) router.replace(HOME_OF[mine.role]);
+  }, [mine.loggedIn, mine.role, router]);
   useEffect(() => { if (new URLSearchParams(location.search).get('forgot') === '1') setMode('forgot'); }, []);
 
   const go = (m: 'in' | 'forgot') => { setMode(m); setErr(null); setSent(null); setDevLink(null); };
@@ -48,7 +47,7 @@ export default function AdminLogin() {
         await sb().auth.signOut();
         throw new Error('الحساب ده مش حساب إدارة.');
       }
-      dispatch((st) => demoAdminLogin(st));
+      signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' });
     } catch (e2) {
       setErr((e2 as Error).message);
     } finally {
@@ -84,8 +83,7 @@ export default function AdminLogin() {
           </div>
           {!sbAvailable ? (
             <>
-              <p className="note warn"><span><b>وضع تجريبي:</b> قاعدة البيانات مش متوصلة هنا.</span></p>
-              <button className="btn lg" onClick={() => dispatch((st) => demoAdminLogin(st))}>ادخل كإدارة (تجريبي)</button>
+              <p className="note warn"><span>الدخول مش متاح دلوقتي: قاعدة البيانات مش متوصلة.</span></p>
             </>
           ) : mode === 'in' ? (
             <form className="grid gap-3" onSubmit={submit} noValidate>

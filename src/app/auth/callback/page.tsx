@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { demoAdminLogin, login } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import { myProfile, sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 
@@ -13,7 +12,7 @@ import HomeLogo from '@/components/HomeLogo';
  */
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const { dispatch } = useApp();
+  const { signIn } = useSession();
   const [message, setMessage] = useState('بنتأكد من حسابك...');
 
   useEffect(() => {
@@ -31,7 +30,7 @@ export default function AuthCallbackPage() {
         try { intent = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
 
         const me = await whoami();
-        if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
+        if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
         let prof = await myProfile();
         if (!prof) {
           const meta = data.user.user_metadata ?? {};
@@ -41,7 +40,7 @@ export default function AuthCallbackPage() {
           prof = await myProfile();
         }
         if (intent.role === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
-        dispatch((st) => login(st, { name: prof?.full_name ?? '', phone: prof?.phone ?? '' }));
+        signIn({ role: 'customer', name: prof?.full_name ?? '', phone: prof?.phone ?? '' });
         const next = intent.next && intent.next.startsWith('/') && !intent.next.startsWith('//') ? intent.next : '/explore';
         router.replace(next);
       } catch (error) {
@@ -49,7 +48,7 @@ export default function AuthCallbackPage() {
       }
     })();
     return () => { active = false; };
-  }, [dispatch, router]);
+  }, [signIn, router]);
 
   return (
     <main className="onb">

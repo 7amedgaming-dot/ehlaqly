@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
+import { useSession } from '@/lib/session';
 import LogoMark from '@/components/Logo';
 import './intro.css';
 
@@ -33,11 +33,11 @@ function alreadySeen() {
 }
 
 export default function Intro() {
-  const { s } = useApp();
+  const { me } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   // The shop-door QR page, the shop screen, admin and the legal pages open straight away.
-  const skip = ['/q/', '/admin', '/tv/', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/b/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p)) || s.me.role === 'admin';
+  const skip = ['/admin', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/b/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p)) || me.role === 'admin';
   const [phase, setPhase] = useState<Phase>(() => (skip || alreadySeen() ? 'gone' : 'in'));
   const [skipped, setSkipped] = useState(false);
   const [line, setLine] = useState(0);
@@ -74,10 +74,10 @@ export default function Intro() {
 
   if (phase === 'gone') return null;
 
-  const isBarber = s.me.loggedIn && s.me.role === 'barber';
+  const isBarber = me.loggedIn && me.role === 'barber';
   const label = isBarber ? 'افتح لوحة المحل' : 'احجز دورك';
   // A visitor on the home page goes straight to sign-up; everyone else just continues where they are.
-  const onCta = () => close(!s.me.loggedIn && pathname === '/' ? '/login?as=customer' : undefined);
+  const onCta = () => close(!me.loggedIn && pathname === '/' ? '/login?as=customer' : undefined);
 
   return (
     <div
@@ -97,7 +97,7 @@ export default function Intro() {
       <div className="intro-cta" aria-hidden={phase === 'in'}>
         <p className="intro-tag" key={line}>{TAGLINES[line]}</p>
         <button ref={ctaRef} className="btn xl" onClick={onCta} tabIndex={phase === 'in' ? -1 : 0}>{label}</button>
-        {!s.me.loggedIn && (
+        {!me.loggedIn && (
           <Link href="/login?as=barber" className="btn xl ghost intro-shop" tabIndex={phase === 'in' ? -1 : 0}
             onClick={(e) => { e.preventDefault(); close('/login?as=barber'); }}>
             سجّل محلك

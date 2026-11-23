@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import Toasts from '@/components/Toasts';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import { CustomerOnly } from '@/components/RoleGate';
@@ -37,7 +36,6 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   return (
     <CustomerOnly>
     <div className="c-app">
-      <Toasts audience="customer" />
       <header className="c-top"><HomeLogo size={30} /></header>
       <main className="c-main">{children}</main>
       <nav className="bottom-nav four" aria-label="القائمة">
