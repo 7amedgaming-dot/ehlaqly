@@ -137,6 +137,7 @@ Next.js API routes on Railway (TypeScript, with the secret server key)
 supabase/migrations/     tables and every rule, in order. Never edit an applied file; add a new one
 scripts/
   db-migrate.cjs         applies new migrations (from main only)
+  new-migration.cjs      creates a new migration file with the right timestamp
   seed-dev.cjs           full test data (--remove deletes it)
   seed-test-barber.cjs   one test barber
 src/app/
@@ -181,13 +182,13 @@ npx next start -p 3100                        # http://localhost:3100
 ---
 
 ## Database and migrations
-- **Every change to tables or rules = a new file** in `supabase/migrations/`, named `YYYYMMDDHHMMSS_name.sql` with the current UTC time.
+- **Every change to tables or rules = a new file** in `supabase/migrations/`, created with `node scripts/new-migration.cjs <name>`. It picks a `YYYYMMDDHHMMSS` timestamp that sorts **after every existing file** (older files carry future dates, so the current time alone isn't enough).
 - **Never edit an applied file.** To change a function, add a new file with the full `create or replace function …`.
 - **Applying to the real database:**
   - `node scripts/db-migrate.cjs` (needs `POSTGRES_URL_NON_POOLING`). **It refuses to run unless on an up-to-date `main`**, so nothing from an unmerged branch reaches the database.
   - Or **Supabase → SQL Editor**: paste the file between `begin;` and `commit;`, and add at the end `insert into public._migrations(name) values ('file_name.sql');`.
 - `node scripts/db-migrate.cjs --check` shows what is applied and what is pending (read-only).
-- **Two files with the same timestamp fail CI** (`src/lib/migrations.test.ts`).
+- **CI fails** on two files with the same timestamp, and on a PR whose new migration sorts before the latest one on `main` (`scripts/migration-order.cjs`). `db-migrate.cjs` also refuses to apply a file that sorts before one already applied.
 - **Main tables:** `shops`, `chairs`, `shop_services`, `tickets` (one per person in a booking), `plans`, `subscriptions`, `invoices`, `receipts` (cashier invoices), `shop_items` (products and drinks), `shop_customers`, `reviews`, `notifications`, `home_requests`.
 - **Scheduled jobs (pg_cron):** every minute the queue, requests, reminders and push; every hour "time for a haircut?", subscriptions, and rate-limit cleanup.
 
@@ -211,7 +212,7 @@ Example: "a shop can close bookings on a given day".
 ---
 
 ## Tests and CI
-- **117 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
+- **123 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
 - **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR.
 - **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
 
