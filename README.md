@@ -280,15 +280,15 @@ Example: "a shop can close bookings on a given day".
 
 ### Management dashboard
 - [ ] **Delete a barber or owner account from the dashboard**, handling the shop, its bookings and invoices. (Barbers can't delete their own account.)
-- [ ] **Edit plan prices from the dashboard** instead of SQL.
+- [x] **Edit plan prices from the dashboard** instead of SQL. (#39)
 
 ### Technical
-- [ ] **Scheduled cleanup:** old verification codes (`otp_cleanup` exists but nothing runs it) and old notifications.
+- [x] **Scheduled cleanup:** old verification codes and old notifications, nightly `housekeeping()` on pg_cron. (#39)
 - [ ] **A booking event log** (`ticket_events`): who changed a status and when, for debugging.
-- [ ] **Stable error codes** from the database instead of matching Arabic messages.
+- [x] **Stable error codes** from the database instead of matching Arabic messages. (#39)
 - [ ] **A separate staging database.**
 - [ ] **The APK out of git** (Google Play link or Supabase Storage).
-- [ ] **Upgrade to Next.js 16** (then drop the `postcss` override).
+- [x] **Upgrade to Next.js 16** (then drop the `postcss` override). (#40)
 
 ### Money and growth
 - [ ] **Online payments** (Paymob) instead of manual confirmation.
