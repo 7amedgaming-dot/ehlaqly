@@ -62,7 +62,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill }: { shopId: st
             <section className="grid gap-2">
               <h2 className="desk-h"><Icon name="receipt" size={20} />خلصوا ومحتاجين فاتورة</h2>
               {d.unbilled.map((t) => (
-                <button key={t.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: t.id, name: t.name, phone: t.phone, services: t.services })}>
+                <button key={t.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: t.id, name: t.name, phone: t.phone, services: t.services, total: t.price })}>
                   <span className="qno num">#{t.no}</span>
                   <div className="qmain"><b>{t.name || 'زبون'}</b>{t.services.map((k) => svcLabel(k)).join(' + ')} · {hm(t.at)}</div>
                   <span className="pill app">احسب</span>

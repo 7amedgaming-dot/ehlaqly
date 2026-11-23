@@ -8,7 +8,7 @@ import { SOURCES, type DeskInfo } from './ReceiptDesk';
 import { useItems } from './Catalog';
 import { InvoiceView } from './Invoice';
 import {
-  PAYS, addLine, count, discountOf, lineKey, money, n, qtyOf, saleKey, subtotal, toServer,
+  PAYS, addLine, bookedPrices, count, discountOf, lineKey, money, n, qtyOf, saleKey, subtotal, toServer,
   type Customer, type Invoice, type Line, type Pay, type Prefill,
 } from './pos-lib';
 
@@ -47,7 +47,9 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
   useEffect(() => {
     if (!prefill) return;
     let c: Line[] = [];
-    for (const k of prefill.services) { const s = priceOf(k); if (s) c = addLine(c, { kind: 'service', key: k, name: s.name, price: s.price }); }
+    // booked prices (what pos_sell will charge): given by «خلص», or worked out from the booking's total
+    const booked = prefill.prices ?? (prefill.total != null ? bookedPrices(prefill.services, (k) => priceOf(k)?.price ?? 0, prefill.total) : {});
+    for (const k of prefill.services) { const s = priceOf(k); if (s) c = addLine(c, { kind: 'service', key: k, name: s.name, price: booked[k] ?? s.price }); }
     setCart(c); setCust({ id: null, name: prefill.name, phone: prefill.phone ?? '' }); setDisc(prefill.discount ? String(prefill.discount) : '');
     setSource('app'); setDone(null); setErr(null); key.current = saleKey();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -83,11 +85,6 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
       setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.(); flushPush();
     } catch (e) { setErr((e as Error).message); void reloadItems(); }
     finally { setBusy(false); }
-  };
-  const closeNoInvoice = async () => {
-    if (!prefill) return;
-    try { await call('shop_close_ticket', { p_ticket: prefill.ticketId, p_outcome: 'done' }); onClearPrefill(); reset(); onSold?.(); }
-    catch (e) { setErr((e as Error).message); }
   };
 
   if (done) return <InvoiceView r={done} fresh onClose={() => setDone(null)} />;
@@ -138,9 +135,8 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
       <div className="pos-pick grid gap-3">
         {prefill && (
           <div className="note ok pos-ticket"><Icon name="ticket" size={18} />
-            <span className="grid"><b>حساب حجز: {prefill.name || 'زبون'}</b><span className="small">ضيف أي حاجة زيادة وبعدين ادفع. الحجز هيتقفل ويتسجل إنه اتدفع.</span>
-              <span className="row flex-wrap"><button className="link-btn small" onClick={closeNoInvoice}>قفل الحجز من غير فاتورة</button>
-                <button className="link-btn small" onClick={() => { onClearPrefill(); reset(); }}>سيبه</button></span></span></div>
+            <span className="grid"><b>حساب حجز: {prefill.name || 'زبون'}</b><span className="small">الحجز اتقفل. ضيف أي حاجة زيادة وبعدين ادفع عشان تطلع الفاتورة. لو سبته، هتلاقيه في الرئيسية تحت «من غير فاتورة».</span>
+              <span className="row flex-wrap"><button className="link-btn small" onClick={() => { onClearPrefill(); reset(); }}>من غير فاتورة</button></span></span></div>
         )}
         <div className="pos-tabs" role="tablist">
           {([['service', 'خدمات', 'scissors'], ['product', 'منتجات', 'store'], ['drink', 'مشروبات', 'drop']] as const).map(([k, l, i]) => (

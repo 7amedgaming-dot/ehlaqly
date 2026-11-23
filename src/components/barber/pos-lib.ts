@@ -21,7 +21,26 @@ export type Invoice = {
   ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
 };
 export type Customer = { id: string; name: string; phone: string | null; visits?: number; spent?: number; last_at?: string | null };
-export type Prefill = { ticketId: string; name: string; phone?: string | null; services: string[]; discount?: number } | null;
+/** A booking opened in the POS. `prices`: each booked service at its share of the booked total (see bookedPrices). */
+export type Prefill = { ticketId: string; name: string; phone?: string | null; services: string[]; discount?: number; prices?: Record<string, number>; total?: number } | null;
+
+/**
+ * A booking is billed at the price the customer booked at (tickets.price), not today's list: the booked total is
+ * split over its services by today's prices, the last one taking the remainder. Same rule as pos_sell on the server,
+ * so the cart shows what the invoice will say. With unchanged prices it is exactly today's prices.
+ */
+export function bookedPrices(keys: string[], current: (k: string) => number, total: number): Record<string, number> {
+  const cur = keys.map((k) => current(k));
+  const sum = cur.reduce((a, b) => a + b, 0);
+  let left = Math.max(0, total);
+  const out: Record<string, number> = {};
+  keys.forEach((k, i) => {
+    const p = i === keys.length - 1 ? left : sum > 0 ? Math.min(left, Math.round((cur[i] * total) / sum)) : 0;
+    out[k] = p;
+    left -= p;
+  });
+  return out;
+}
 
 export const PAYS: { key: Pay; label: string; icon: string }[] = [
   { key: 'cash', label: 'كاش', icon: 'cash' },

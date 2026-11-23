@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { addLine, count, discountOf, invoiceText, lineKey, saleKey, subtotal, toServer, type Invoice, type Line } from './pos-lib';
+import { addLine, bookedPrices, count, discountOf, invoiceText, lineKey, saleKey, subtotal, toServer, type Invoice, type Line } from './pos-lib';
 
 const hair = { kind: 'service' as const, key: 'hair', name: 'قص شعر', price: 80 };
 const gel = { kind: 'product' as const, item_id: 'g1', name: 'جل', price: 60, max: 2 };
+
+describe('booked prices (same rule as pos_sell)', () => {
+  const now: Record<string, number> = { hair: 120, beard: 60 };
+  it('unchanged prices: exactly today\'s list', () => {
+    expect(bookedPrices(['hair', 'beard'], (k) => now[k], 180)).toEqual({ hair: 120, beard: 60 });
+  });
+  it('prices went up after booking: split the booked total, the last takes the remainder', () => {
+    expect(bookedPrices(['hair', 'beard'], (k) => now[k], 150)).toEqual({ hair: 100, beard: 50 });
+    expect(bookedPrices(['hair', 'beard'], (k) => now[k], 101)).toEqual({ hair: 67, beard: 34 });
+  });
+  it('one service takes the whole booked price; unknown prices never go negative', () => {
+    expect(bookedPrices(['hair'], (k) => now[k], 100)).toEqual({ hair: 100 });
+    expect(bookedPrices(['hair', 'beard'], () => 0, 90)).toEqual({ hair: 0, beard: 90 });
+  });
+});
 
 describe('POS cart', () => {
   it('adds, counts and never goes past the stock left', () => {

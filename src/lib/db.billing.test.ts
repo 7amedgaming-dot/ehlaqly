@@ -1211,4 +1211,43 @@ describe('POS: services, products, drinks, one-call sale, customers and sales re
     expect(await fails(`select shop_customer_get($1)`, [c.id])).toMatch(/مش مسموح/);
     expect(await fails(`select shop_customer_search($1)`, [shop])).toMatch(/مش مسموح/);
   });
+
+  // ---- review fixes (20261205000000_pos_fixes.sql)
+  const doneTicket = async (no: number, price: number, services: string[]) => (await one<{ id: string }>(
+    `insert into tickets (shop_id, no, name, phone, source, services, duration_min, price, status, queue_pos, finished_at)
+     values ($1, $2::int, 'زبون ' || $2::int, null, 'walk_in', $3::text[], 30, $4::int, 'done', $2::int, now()) returning id`, [shop, no, services, price]))!.id;
+
+  it('search by name returns only the matching customers, not everyone with a phone', async () => {
+    await as(WORKER);
+    const all = (await one<{ l: { id: string }[] }>(`select shop_customer_search($1) as l`, [shop]))!.l;
+    expect(all.length).toBeGreaterThan(1);   // other customers with phones exist
+    const byName = (await one<{ l: { name: string }[] }>(`select shop_customer_search($1, 'سامح') as l`, [shop]))!.l;
+    expect(byName.length).toBeGreaterThan(0);
+    expect(byName.every((x) => x.name.includes('سامح'))).toBe(true);
+    expect((await one<{ l: unknown[] }>(`select shop_customer_search($1, 'مفيش حد بالاسم ده') as l`, [shop]))!.l).toEqual([]);
+  });
+
+  it('a voided booking invoice does not come back as income through the booking', async () => {
+    await as(WORKER);
+    const before = await report();
+    const t = await doneTicket(901, 80, ['hair']);
+    const r = await sell('sale-void-tkt-01', [{ kind: 'service', key: 'hair' }], { ticket: t });
+    expect((await report()).income - before.income).toBe(80);
+    await db.query(`select pos_void($1, 'الزبون مدفعش')`, [r.id]);
+    expect((await report()).income - before.income).toBe(0);
+    // billed again, corrected: counted once, at the new invoice
+    await sell('sale-void-tkt-02', [{ kind: 'service', key: 'hair' }], { ticket: t, discount: 10 });
+    expect((await report()).income - before.income).toBe(70);
+  });
+
+  it('a booking is billed at the booked price, not today\'s; extra units at today\'s price', async () => {
+    await as(WORKER);
+    const now = (await one<{ p: number }>(`select svc_price(s, 'hair') as p from shops s where s.id = $1`, [shop]))!.p;
+    const t = await doneTicket(902, now - 15, ['hair']);   // booked before a price rise
+    const r = await sell('sale-booked-001', [{ kind: 'service', key: 'hair', qty: 2 }], { ticket: t });
+    expect(r.total).toBe(now - 15 + now);
+    expect((r.items as { price: number; qty: number }[]).map((l) => [l.price, l.qty])).toEqual([[now - 15, 1], [now, 1]]);
+    // a walk-in sale (no booking) is still at today's price
+    expect((await sell('sale-booked-002', [{ kind: 'service', key: 'hair' }])).total).toBe(now);
+  });
 });

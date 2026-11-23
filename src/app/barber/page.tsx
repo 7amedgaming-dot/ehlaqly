@@ -27,7 +27,7 @@ import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
 import Customers from '@/components/barber/Customers';
 import Reports from '@/components/barber/SalesReport';
 import { Invoices } from '@/components/barber/Invoice';
-import type { Prefill } from '@/components/barber/pos-lib';
+import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import './barber.css';
 
 type MyShop = {
@@ -354,10 +354,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [section, setSection] = useState<string>(shop.owner ? 'plan' : 'reviews');
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
-  // «خلص» opens the booking in the POS with its services; paying closes it as finished and paid
-  const finish = (a: Accepted) => {
-    const free = a.free_visit ? info?.services.find((s) => s.key === a.services[0])?.price ?? 0 : 0;
-    setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, discount: Math.min(free, a.price) });
+  // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
+  // at its booked prices; paying there marks it paid with the invoice. Left unbilled, it waits on the dashboard.
+  const finish = async (a: Accepted) => {
+    if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, 'خلص. اعمل الفاتورة.'))) return;
+    const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
+    const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
+    setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, prices, discount: Math.min(free, a.price) });
     setTab('pos');
   };
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
