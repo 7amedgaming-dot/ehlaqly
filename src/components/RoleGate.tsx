@@ -1,20 +1,19 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
+import { useSession } from '@/lib/session';
 import { HOME_OF } from '@/lib/auth';
 import type { UserRole } from '@/lib/types';
 
 /**
  * Opens a page only for its own system. Anyone else is sent to their own system, or to that
- * system's sign-in. This is the screen-level check; in production the database rules (RLS) are the
+ * system's sign-in. This is the screen-level check; the database rules (RLS + function checks) are the
  * real protection, so changing the URL or browser values never shows another system's data.
  */
 export default function RoleGate({ role, children }: { role: Exclude<UserRole, 'customer'>; children: React.ReactNode }) {
-  const { s } = useApp();
+  const { me } = useSession();
   const router = useRouter();
-  const me = s.me;
-  const ok = me.loggedIn && me.role === role && (role !== 'barber' || (!!me.shopId && s.shops.some((x) => x.id === me.shopId)));
+  const ok = me.loggedIn && me.role === role;
   useEffect(() => {
     if (ok) return;
     if (me.loggedIn && me.role && me.role !== role) router.replace(HOME_OF[me.role]);
@@ -25,9 +24,9 @@ export default function RoleGate({ role, children }: { role: Exclude<UserRole, '
 
 /** Customer pages: a signed-in barber or admin goes to their own system instead. Guests may browse. */
 export function CustomerOnly({ children }: { children: React.ReactNode }) {
-  const { s } = useApp();
+  const { me } = useSession();
   const router = useRouter();
-  const other = s.me.loggedIn && s.me.role !== 'customer' && s.me.role;
+  const other = me.loggedIn && me.role !== 'customer' && me.role;
   useEffect(() => { if (other) router.replace(HOME_OF[other]); }, [other, router]);
   return other ? null : <>{children}</>;
 }

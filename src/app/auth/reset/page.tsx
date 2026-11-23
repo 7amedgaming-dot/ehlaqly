@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { demoAdminLogin } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import { sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
@@ -15,7 +14,7 @@ import { newPasswordError } from '@/lib/password';
  */
 export default function ResetPasswordPage() {
   const router = useRouter();
-  const { dispatch } = useApp();
+  const { signIn } = useSession();
   const [ready, setReady] = useState<boolean | null>(null);
   const [pass, setPass] = useState('');
   const [again, setAgain] = useState('');
@@ -41,7 +40,7 @@ export default function ResetPasswordPage() {
     setBusy(false);
     if (error) return setErr('مقدرناش نحفظ كلمة السر. جرّب تاني.');
     const me = await whoami();
-    if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
+    if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
     router.replace(me?.role === 'barber' ? '/barber' : '/explore');
   };
 

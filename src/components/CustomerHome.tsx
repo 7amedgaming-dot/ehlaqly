@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useApp } from '@/lib/store';
+import { useSession } from '@/lib/session';
 import { SERVICES, svcLabel } from '@/lib/catalog';
 import ActiveBanner from '@/components/ActiveBanner';
 import Icon from '@/components/Icon';
@@ -51,18 +51,18 @@ const QUICK = [
  * (احلقلي shops, and nearby barbers from the open map with booking closed).
  */
 export default function CustomerHome() {
-  const { s, now } = useApp();
-  const hour = new Date(now).getHours();
+  const { me } = useSession();
+  const hour = new Date().getHours();
   const hello = hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   return (
     <div className="c-pad">
       <header className="home-hello">
         <div className="grid gap-1">
-          <h1 className="title">{s.me.loggedIn ? `${hello}${s.me.name ? ` يا ${s.me.name}` : ''}` : 'احجز دورك عند الحلاق'}</h1>
-          <span className="muted small">{s.me.loggedIn ? 'محتاج حلاقة النهارده؟' : 'اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.'}</span>
+          <h1 className="title">{me.loggedIn ? `${hello}${me.name ? ` يا ${me.name}` : ''}` : 'احجز دورك عند الحلاق'}</h1>
+          <span className="muted small">{me.loggedIn ? 'محتاج حلاقة النهارده؟' : 'اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.'}</span>
         </div>
-        {!s.me.loggedIn && <Link href="/login?as=customer" className="btn sm" style={{ width: 'auto' }}>دخول</Link>}
+        {!me.loggedIn && <Link href="/login?as=customer" className="btn sm" style={{ width: 'auto' }}>دخول</Link>}
       </header>
 
       <ActiveBanner />
