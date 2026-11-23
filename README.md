@@ -273,7 +273,7 @@ Example: "a shop can close bookings on a given day".
 - [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
 - [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
 - [ ] **WhatsApp phone check:** verify the Meta account and add the variables in Railway. Without it, anyone can sign up with a number that isn't theirs.
-- [ ] **Database backups:** Supabase Pro or scheduled dumps, and test a restore once.
+- [x] **Database backups:** nightly encrypted dump with an automatic restore test, GitHub Actions in the maintainer's fork ([docs/backups.md](docs/backups.md)). (#46, #47) Supabase Pro (point-in-time restore) later, when real data grows.
 - [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
 - [ ] **Deploy only after CI passes:** GitHub Actions deploying with a Railway token, or branch protection.
 - [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
