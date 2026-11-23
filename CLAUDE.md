@@ -1,5 +1,7 @@
 # احلقلي (Ehlaqly)
 
+> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, the README checklist, and who to ask when stuck).
+
 Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time, or ask a barber to come home. Barbers pay a monthly plan; customers never pay احلقلي.
 Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
 
