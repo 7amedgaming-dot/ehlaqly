@@ -1287,3 +1287,39 @@ describe('plan prices: one source (the plans table)', () => {
     await db.query(`update plans set usd = 10 where key = 'start'`);
   });
 });
+
+describe('#18: a customer deletes their own account; barbers cannot', () => {
+  const GONE = '00000000-0000-0000-0000-0000000000d1';
+  it('wipes the personal data, cancels live bookings, keeps the shop\'s records without a name, and is safe to repeat', async () => {
+    await db.query('insert into auth.users values ($1)', [GONE]);
+    await as(GONE);
+    await one(`select ensure_profile('سارة المحذوفة', '01044444444')`);
+    await db.query(`insert into favorites (customer_id, shop_id) values ($1, $2)`, [GONE, shop]);
+    await db.query(`insert into push_tokens (token, user_id) values ('tok-gone', $1)`, [GONE]);
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shop]))!.r;
+    const t = r.ticket_ids[0];
+
+    await db.query(`select delete_my_account()`);
+    expect(await one(`select full_name, phone, phone_verified, deleted_at is not null as gone from profiles where id = $1`, [GONE]))
+      .toEqual({ full_name: 'زبون', phone: null, phone_verified: false, gone: true });
+    expect(await one(`select status, name, phone from tickets where id = $1`, [t])).toEqual({ status: 'cancelled', name: 'زبون', phone: null });
+    expect((await one<{ n: number }>(`select (select count(*) from favorites where customer_id = $1) + (select count(*) from push_tokens where user_id = $1) as n`, [GONE]))!.n).toBe(0);
+    await db.query(`select delete_my_account()`);   // repeating is harmless
+    // the phone is free for a new account
+    const NEW = '00000000-0000-0000-0000-0000000000d2';
+    await db.query('insert into auth.users values ($1)', [NEW]);
+    await as(NEW);
+    expect((await one<{ phone: string }>(`select (ensure_profile('سارة', '01044444444')).phone as phone`))!.phone).toBe('01044444444');
+  });
+
+  it('a barber, a shop owner or the admin is refused and pointed to the request', async () => {
+    await as(OWNER);
+    expect(await fails(`select delete_my_account()`)).toMatch(/إدارة احلقلي/);
+    await as(WORKER);
+    expect(await fails(`select delete_my_account()`)).toMatch(/إدارة احلقلي/);
+    await as(ADMIN);
+    expect(await fails(`select delete_my_account()`)).toMatch(/إدارة احلقلي/);
+    await as(null);
+    expect(await fails(`select delete_my_account()`)).toMatch(/سجل دخول/);
+  });
+});
