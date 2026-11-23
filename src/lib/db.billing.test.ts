@@ -1051,3 +1051,203 @@ describe('recovery e-mail for «نسيت كلمة السر»', () => {
     expect(await fails(`insert into otp_codes (phone, purpose, code_hash, expires_at) values ('+201011111111', 'other', 'x', now())`)).not.toBeNull();
   });
 });
+
+describe('POS: services, products, drinks, one-call sale, customers and sales report', () => {
+  const day = `(now() at time zone 'Africa/Cairo')::date`;
+  const sell = async (key: string, lines: unknown[], extra: Record<string, unknown> = {}) =>
+    (await one<{ r: Record<string, unknown> }>(
+      `select pos_sell(p_shop => $1, p_key => $2, p_lines => $3::jsonb, p_discount => $4, p_pay => $5, p_customer => $6,
+                       p_name => $7, p_phone => $8, p_ticket => $9) as r`,
+      [shop, key, JSON.stringify(lines), extra.discount ?? 0, extra.pay ?? 'cash', extra.customer ?? null,
+       extra.name ?? '', extra.phone ?? null, extra.ticket ?? null]))!.r;
+  const stock = async (id: string) => (await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [id]))!.s;
+  const report = async () => (await one<{ r: { customers: number; income: number } }>(`select shop_report($1, ${day}, ${day}) as r`, [shop]))!.r;
+  type Sales = { invoices: number; total: number; average: number; voided: number; by_kind: Record<string, number>;
+    by_pay: Record<string, { n: number }>; top_products: { name: string; n: number }[]; top_services: { name: string }[] };
+  const sales = async () => (await one<{ r: Sales }>(`select shop_sales_report($1, ${day}, ${day}) as r`, [shop]))!.r;
+  let gel = '', tea = '';
+  let base: Sales;
+
+  it('services get a description, a photo and an on/off switch; off = not offered, still listed', async () => {
+    await as(WORKER);
+    expect(await fails(`select shop_service_save($1, 'hair', 90)`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    base = await sales();
+    await db.query(`select shop_service_save($1, 'hair', 80)`, [shop]);
+    expect(await fails(`select shop_service_save($1, 'hair', 90, true, '', 'https://evil.com/x.jpg')`, [shop])).toMatch(/الصورة/);
+    await db.query(`select shop_service_save($1, 'beard', 45, false, 'دقن بالموس')`, [shop]);
+    expect((await one<{ o: boolean }>(`select svc_offered($1, 'beard') as o`, [shop]))!.o).toBe(false);
+    expect((await one<{ o: boolean }>(`select svc_offered($1, 'hair') as o`, [shop]))!.o).toBe(true);
+    const list = (await one<{ l: { key: string; active: boolean; description: string; price: number; listed: boolean }[] }>(`select shop_service_list($1) as l`, [shop]))!.l;
+    expect(list.find((s) => s.key === 'beard')).toMatchObject({ active: false, description: 'دقن بالموس', price: 45, listed: true });
+    await db.query(`select shop_service_save($1, 'beard', 40, true, 'دقن بالموس')`, [shop]);
+    expect((await one<{ o: boolean }>(`select svc_offered($1, 'beard') as o`, [shop]))!.o).toBe(true);
+  });
+
+  it('products and drinks: the owner manages them, the cost is the owner\'s, stock changes only by moves', async () => {
+    await as(WORKER);
+    expect(await fails(`select shop_item_save($1, null, 'product', 'جل', 50)`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    const g = (await one<{ i: { id: string; stock: number } }>(
+      `select shop_item_save($1, null, 'product', 'جل شعر', 60, p_cost => 35, p_category => 'شعر', p_opening_stock => 3, p_low_stock => 2) as i`, [shop]))!.i;
+    gel = g.id; expect(g.stock).toBe(3);
+    tea = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'drink', 'شاي', 10, p_track_stock => false) as i`, [shop]))!.i.id;
+    expect(await fails(`select shop_item_stock($1, -10, 'adjust')`, [gel])).toMatch(/أقل من صفر/);
+    await db.query(`select shop_item_stock($1, 2, 'restock', 'وصلت كرتونة')`, [gel]);
+    await as(WORKER);
+    const seen = (await one<{ l: { id: string; cost: number | null; stock: number }[] }>(`select shop_item_list($1) as l`, [shop]))!.l;
+    expect(seen.find((x) => x.id === gel)).toMatchObject({ cost: null, stock: 5 });
+    expect(await fails(`select shop_item_stock($1, 5)`, [gel])).toMatch(/صاحب المحل/);
+    await as(C1);
+    expect(await fails(`select shop_item_list($1)`, [shop])).toMatch(/مش مسموح/);
+    for (const t of ['shop_items', 'stock_moves', 'shop_customers']) {
+      expect((await one<{ r: boolean }>(`select relrowsecurity as r from pg_class where relname = $1`, [t]))!.r).toBe(true);
+    }
+  });
+
+  it('a sale is one call: priced on the server, stock taken once, a retry returns the same invoice', async () => {
+    await as(WORKER);
+    const usedBefore = await used();
+    const lines = [{ kind: 'service', key: 'hair', qty: 1 }, { kind: 'product', item_id: gel, qty: 2, price: 1 }, { kind: 'drink', item_id: tea, qty: 2 }];
+    const r = await sell('sale-0000001', lines, { discount: 10, pay: 'wallet', name: 'حسن', phone: '01077777777' });
+    expect(r).toMatchObject({ total: 80 + 120 + 20 - 10, discount: 10, pay_method: 'wallet', source: 'regular', shop_name: expect.stringContaining('صالون') });
+    const again = await sell('sale-0000001', lines, { discount: 10, pay: 'wallet' });
+    expect(again).toMatchObject({ id: r.id, no: r.no, repeat: true });
+    expect(await stock(gel)).toBe(3);
+    expect((await one<{ n: number }>(`select count(*)::int as n from stock_moves where item_id = $1 and reason = 'sale'`, [gel]))!.n).toBe(1);
+    expect(await used()).toBe(usedBefore);   // never counted on the plan
+    const L = (x: unknown[]) => JSON.stringify(x);
+    expect(await fails(`select pos_sell($1, 'sale-0000002', $2::jsonb)`, [shop, L([{ kind: 'product', item_id: gel, qty: 9 }])])).toMatch(/المخزون مش مكفي/);
+    expect(await stock(gel)).toBe(3);   // rolled back
+    expect(await fails(`select pos_sell($1, 'sale-0000002', '[]'::jsonb)`, [shop])).toMatch(/السلة فاضية/);
+    expect(await fails(`select pos_sell($1, 'sale-0000002', $2::jsonb, 999)`, [shop, L([{ kind: 'drink', item_id: tea }])])).toMatch(/الخصم/);
+    expect(await fails(`select pos_sell($1, 'sale-0000002', $2::jsonb)`, [shop, L([{ kind: 'drink', item_id: gel }])])).toMatch(/صنف مش معروف/);
+    expect(await fails(`select pos_sell($1, 'x', $2::jsonb)`, [shop, L([{ kind: 'drink', item_id: tea }])])).toMatch(/مفتاح/);
+    expect(await fails(`select pos_sell($1, 'sale-0000002', $2::jsonb, p_pay => 'bitcoin')`, [shop, L([{ kind: 'drink', item_id: tea }])])).toMatch(/طريقة دفع/);
+    await as(C1);
+    expect(await fails(`select pos_sell($1, 'sale-0000003', $2::jsonb)`, [shop, L([{ kind: 'drink', item_id: tea }])])).toMatch(/مش مسموح/);
+    // the phone put the customer in the shop's book
+    await as(WORKER);
+    const found = (await one<{ l: { id: string; visits: number; spent: number }[] }>(`select shop_customer_search($1, '0107777') as l`, [shop]))!.l;
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ visits: 1, spent: 210 });
+  });
+
+  it('a booking opens in the POS, is closed and paid by the sale, and can never be sold twice', async () => {
+    await clearQueue();
+    const t = (await one<{ id: string }>(
+      `insert into tickets (shop_id, no, name, phone, source, services, duration_min, price, status, queue_pos)
+       values ($1, 900, 'زبون الحجز', '01088888888', 'walk_in', array['hair'], 30, 80, 'queued', 900) returning id`, [shop]))!.id;
+    await as(WORKER);
+    const before = await report();
+    const r = await sell('sale-tkt-0001', [{ kind: 'service', key: 'hair' }, { kind: 'drink', item_id: tea }], { ticket: t, pay: 'card' });
+    expect(r).toMatchObject({ ticket_id: t, total: 90, source: 'app', customer_name: 'زبون الحجز' });
+    expect(await one(`select status, paid_total, pay_method from tickets where id = $1`, [t])).toEqual({ status: 'paid', paid_total: 90, pay_method: 'card' });
+    const L = JSON.stringify([{ kind: 'service', key: 'hair' }]);
+    expect(await fails(`select pos_sell($1, 'sale-tkt-0002', $2::jsonb, p_ticket => $3)`, [shop, L, t])).toMatch(/اتعمله فاتورة/);
+    expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'app', p_ticket => $2)`, [shop, t])).toMatch(/اتعمله فاتورة/);
+    // the old report counts it once (the invoice), not the finished booking too
+    const after = await report();
+    expect(after.customers - before.customers).toBe(1);
+    expect(after.income - before.income).toBe(90);
+  });
+
+  it('invoices are never deleted: voiding keeps the record, gives the stock back and leaves the reports', async () => {
+    await as(WORKER);
+    const before = await sales();
+    const r = await sell('sale-void-001', [{ kind: 'product', item_id: gel, qty: 1 }]);
+    expect(await stock(gel)).toBe(2);
+    expect(await fails(`delete from receipts where id = $1`, [r.id])).toMatch(/مبتتمسحش/);
+    await db.query(`select pos_void($1, 'غلط')`, [r.id]);
+    await db.query(`select pos_void($1, 'غلط')`, [r.id]);   // twice is harmless
+    expect(await stock(gel)).toBe(3);
+    expect((await one<{ v: string | null }>(`select voided_at as v from receipts where id = $1`, [r.id]))!.v).not.toBeNull();
+    const after = await sales();
+    expect(after).toMatchObject({ invoices: before.invoices, total: before.total });
+    expect(after.voided).toBe(before.voided + 1);
+    // the old «delete» button cancels too
+    const old = (await one<{ r: { id: string } }>(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street') as r`, [shop]))!.r;
+    await as(OWNER);
+    await db.query(`select shop_receipt_delete($1)`, [old.id]);
+    expect((await one<{ n: number }>(`select count(*)::int as n from receipts where id = $1 and voided_at is not null`, [old.id]))!.n).toBe(1);
+  });
+
+  it('the sales report and the dashboard read real invoices: by kind, by payment, top items, average', async () => {
+    await as(WORKER);
+    const s = await sales();
+    expect(s.invoices - base.invoices).toBe(2);
+    expect(s.total - base.total).toBe(300);
+    if (!base.invoices) expect(s.average).toBe(150);
+    expect(s.by_kind.service - base.by_kind.service).toBe(160);
+    expect(s.by_kind.product - base.by_kind.product).toBe(120);
+    expect(s.by_kind.drink - base.by_kind.drink).toBe(30);
+    expect(s.by_pay.wallet.n).toBe(1);
+    expect(s.by_pay.card.n - (base.by_pay.card?.n ?? 0)).toBe(1);
+    expect(s.top_products).toEqual([expect.objectContaining({ name: 'شاي', kind: 'drink', n: 3 }), expect.objectContaining({ name: 'جل شعر', kind: 'product', n: 2 })]);
+    expect(s.top_services[0].name).toBe('قص شعر');
+    const d = (await one<{ d: { sales: { total: number }; served: number; upcoming: unknown[]; free_slots: number } }>(`select shop_dashboard($1) as d`, [shop]))!.d;
+    expect(d.sales.total).toBe(s.total);
+    expect(d.served).toBeGreaterThanOrEqual(2);
+    expect(Array.isArray(d.upcoming)).toBe(true);
+    expect(typeof d.free_slots).toBe('number');
+    await as(C2);
+    expect(await fails(`select shop_dashboard($1)`, [shop])).toMatch(/مش مسموح/);
+    expect(await fails(`select shop_sales_report($1, ${day}, ${day})`, [shop])).toMatch(/مش مسموح/);
+  });
+
+  it('customer book: add, search by name or phone, private notes, history and total spent; other people can\'t read it', async () => {
+    await as(WORKER);
+    expect(await fails(`select shop_customer_save($1, null, '', '')`, [shop])).toMatch(/اسم الزبون/);
+    expect(await fails(`select shop_customer_save($1, null, 'حد', '0107777777')`, [shop])).toMatch(/رقم/);
+    expect(await fails(`select shop_customer_save($1, null, 'تاني', '01077777777')`, [shop])).toMatch(/متسجل/);
+    const c = (await one<{ c: { id: string } }>(`select shop_customer_save($1, null, 'سامح', '01099999999', 'بيحب الدقن قصيرة') as c`, [shop]))!.c;
+    const byName = (await one<{ l: { id: string }[] }>(`select shop_customer_search($1, 'سامح') as l`, [shop]))!.l;
+    expect(byName.map((x) => x.id)).toContain(c.id);
+    await sell('sale-cust-001', [{ kind: 'service', key: 'hair' }], { customer: c.id });
+    const g = (await one<{ g: { notes: string; visits: number; spent: number; invoices: unknown[]; top: { name: string }[] } }>(`select shop_customer_get($1) as g`, [c.id]))!.g;
+    expect(g).toMatchObject({ notes: 'بيحب الدقن قصيرة', visits: 1, spent: 80 });
+    expect(g.top[0].name).toBe('قص شعر');
+    await as(C3);
+    expect(await fails(`select shop_customer_get($1)`, [c.id])).toMatch(/مش مسموح/);
+    expect(await fails(`select shop_customer_search($1)`, [shop])).toMatch(/مش مسموح/);
+  });
+
+  // ---- review fixes (20261205000000_pos_fixes.sql)
+  const doneTicket = async (no: number, price: number, services: string[]) => (await one<{ id: string }>(
+    `insert into tickets (shop_id, no, name, phone, source, services, duration_min, price, status, queue_pos, finished_at)
+     values ($1, $2::int, 'زبون ' || $2::int, null, 'walk_in', $3::text[], 30, $4::int, 'done', $2::int, now()) returning id`, [shop, no, services, price]))!.id;
+
+  it('search by name returns only the matching customers, not everyone with a phone', async () => {
+    await as(WORKER);
+    const all = (await one<{ l: { id: string }[] }>(`select shop_customer_search($1) as l`, [shop]))!.l;
+    expect(all.length).toBeGreaterThan(1);   // other customers with phones exist
+    const byName = (await one<{ l: { name: string }[] }>(`select shop_customer_search($1, 'سامح') as l`, [shop]))!.l;
+    expect(byName.length).toBeGreaterThan(0);
+    expect(byName.every((x) => x.name.includes('سامح'))).toBe(true);
+    expect((await one<{ l: unknown[] }>(`select shop_customer_search($1, 'مفيش حد بالاسم ده') as l`, [shop]))!.l).toEqual([]);
+  });
+
+  it('a voided booking invoice does not come back as income through the booking', async () => {
+    await as(WORKER);
+    const before = await report();
+    const t = await doneTicket(901, 80, ['hair']);
+    const r = await sell('sale-void-tkt-01', [{ kind: 'service', key: 'hair' }], { ticket: t });
+    expect((await report()).income - before.income).toBe(80);
+    await db.query(`select pos_void($1, 'الزبون مدفعش')`, [r.id]);
+    expect((await report()).income - before.income).toBe(0);
+    // billed again, corrected: counted once, at the new invoice
+    await sell('sale-void-tkt-02', [{ kind: 'service', key: 'hair' }], { ticket: t, discount: 10 });
+    expect((await report()).income - before.income).toBe(70);
+  });
+
+  it('a booking is billed at the booked price, not today\'s; extra units at today\'s price', async () => {
+    await as(WORKER);
+    const now = (await one<{ p: number }>(`select svc_price(s, 'hair') as p from shops s where s.id = $1`, [shop]))!.p;
+    const t = await doneTicket(902, now - 15, ['hair']);   // booked before a price rise
+    const r = await sell('sale-booked-001', [{ kind: 'service', key: 'hair', qty: 2 }], { ticket: t });
+    expect(r.total).toBe(now - 15 + now);
+    expect((r.items as { price: number; qty: number }[]).map((l) => [l.price, l.qty])).toEqual([[now - 15, 1], [now, 1]]);
+    // a walk-in sale (no booking) is still at today's price
+    expect((await sell('sale-booked-002', [{ kind: 'service', key: 'hair' }])).total).toBe(now);
+  });
+});

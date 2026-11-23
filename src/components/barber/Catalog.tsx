@@ -1,0 +1,280 @@
+'use client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Icon from '@/components/Icon';
+import { call, sb } from '@/lib/sb';
+import { shrink } from './ShopEditor';
+import { money, n, type Item, type Service } from './pos-lib';
+
+/** Upload one photo through /api/shop-photo (the server checks the owner). */
+async function uploadPhoto(shopId: string, file: File): Promise<string> {
+  const { data } = await sb().auth.getSession();
+  const body = new FormData();
+  body.append('shop', shopId);
+  body.append('file', await shrink(file, 900), 'photo.jpg');
+  const res = await fetch('/api/shop-photo', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` }, body });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || 'مقدرناش نرفع الصورة.');
+  return j.url as string;
+}
+
+function PhotoPick({ shopId, url, onChange }: { shopId: string; url: string | null; onChange: (u: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="mg-photo">
+      {url ? <img src={url} alt="" /> : <span className="mg-photo-empty"><Icon name="image" size={28} /></span>}
+      <div className="grid gap-1">
+        <label className="btn sm ghost">
+          <Icon name="camera" size={16} />{busy ? 'بنرفع...' : url ? 'غيّر الصورة' : 'صورة (اختياري)'}
+          <input type="file" accept="image/*" hidden disabled={busy} onChange={async (e) => {
+            const f = e.target.files?.[0]; e.target.value = '';
+            if (!f) return;
+            setBusy(true); setErr(null);
+            try { onChange(await uploadPhoto(shopId, f)); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+          }} />
+        </label>
+        {url && <button type="button" className="link-btn small" onClick={() => onChange(null)}>شيل الصورة</button>}
+        {err && <span className="err">{err}</span>}
+      </div>
+    </div>
+  );
+}
+
+const digits = (v: string, len = 6) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, len);
+
+function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`mg-switch${on ? ' on' : ''}`} onClick={onClick}>
+      <span className="knob" /><span>{on ? 'شغّال' : 'واقف'}</span>
+    </button>
+  );
+}
+
+// ============================================================ services
+/** الخدمات: price, minutes (own services), short description, photo, on/off. Booking with several services keeps working. */
+export function ServicesManager({ shopId, owner, onChange }: { shopId: string; owner: boolean; onChange?: () => void }) {
+  const [list, setList] = useState<Service[] | null>(null);
+  const [edit, setEdit] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => call<Service[]>('shop_service_list', { p_shop: shopId }).then(setList).catch((e) => setErr((e as Error).message)), [shopId]);
+  useEffect(() => { void load(); }, [load]);
+  const saved = () => { setEdit(null); setAdding(false); void load(); onChange?.(); };
+
+  if (!list) return <div className="empty">بنحمّل الخدمات...</div>;
+  const on = list.filter((s) => s.offered), off = list.filter((s) => !s.offered);
+  return (
+    <div className="grid gap-3">
+      <div className="between"><h2 className="desk-h"><Icon name="scissors" size={22} />الخدمات ({n(on.length)} شغالة)</h2>
+        {owner && <button className="btn sm" onClick={() => { setAdding(true); setEdit(null); }}><Icon name="plus" size={16} />خدمة جديدة</button>}</div>
+      {!owner && <p className="note"><Icon name="alert" size={18} /><span>صاحب المحل بس اللي يغيّر الخدمات والأسعار.</span></p>}
+      {err && <p className="err">{err}</p>}
+      {adding && <NewService shopId={shopId} onDone={saved} onCancel={() => setAdding(false)} />}
+      {[...on, ...off].map((s) => edit === s.key
+        ? <ServiceForm key={s.key} shopId={shopId} s={s} onDone={saved} onCancel={() => setEdit(null)} />
+        : (
+          <button key={s.key} className={`mg-row${s.offered ? '' : ' off'}`} onClick={() => owner && setEdit(s.key)} disabled={!owner}>
+            {s.photo_url ? <img src={s.photo_url} alt="" className="mg-thumb" /> : <span className="mg-thumb"><Icon name="scissors" size={20} /></span>}
+            <span className="mg-main"><b>{s.name}</b>
+              <span className="small muted">{n(s.duration_min)} دقيقة{s.description ? ` · ${s.description}` : ''}{s.custom ? ' · خدمة خاصة' : ''}</span></span>
+            <span className="mg-end"><b className="num">{money(s.price)}</b>{!s.offered && <span className="pill off">واقفة</span>}</span>
+          </button>
+        ))}
+    </div>
+  );
+}
+
+function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Service; onDone: () => void; onCancel: () => void }) {
+  const [price, setPrice] = useState(String(s.price));
+  const [mins, setMins] = useState(String(s.duration_min));
+  const [desc, setDesc] = useState(s.description);
+  const [photo, setPhoto] = useState<string | null>(s.photo_url);
+  const [active, setActive] = useState(s.offered);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setErr(null); setBusy(true);
+    try {
+      await call('shop_service_save', { p_shop: shopId, p_key: s.key, p_price: Number(price), p_active: active, p_description: desc, p_photo: photo, p_duration: s.custom ? Number(mins) : null });
+      onDone();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    if (!confirm(`تشيل «${s.name}» خالص؟ الحجوزات القديمة هتفضل زي ما هي.`)) return;
+    try { await call('custom_service_delete', { p_key: s.key }); onDone(); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <section className="card grid gap-3 mg-form">
+      <div className="between"><b>{s.name}</b><Toggle on={active} onClick={() => setActive(!active)} label="الخدمة شغالة" /></div>
+      <div className="two-inputs">
+        <label className="field"><span className="small muted">السعر (جنيه)</span><input className="input num" dir="ltr" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value, 5))} /></label>
+        <label className="field"><span className="small muted">المدة (دقيقة)</span><input className="input num" dir="ltr" inputMode="numeric" value={mins} disabled={!s.custom} onChange={(e) => setMins(digits(e.target.value, 3))} /></label>
+      </div>
+      {!s.custom && <span className="muted small">مدة الخدمات الأساسية ثابتة عشان المواعيد تتحسب صح.</span>}
+      <label className="field"><span className="small muted">وصف قصير (اختياري)</span><input className="input" maxLength={200} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="مثلاً: قص بالمكنة والمقص" /></label>
+      <PhotoPick shopId={shopId} url={photo} onChange={setPhoto} />
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="actions two"><button className="btn" disabled={busy} onClick={save}>{busy ? 'بنحفظ...' : 'احفظ'}</button><button className="btn ghost" onClick={onCancel}>رجوع</button></div>
+      {s.custom && <button className="btn ghost danger sm" onClick={remove}><Icon name="trash" size={16} />شيل الخدمة</button>}
+    </section>
+  );
+}
+
+function NewService({ shopId, onDone, onCancel }: { shopId: string; onDone: () => void; onCancel: () => void }) {
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [mins, setMins] = useState('30');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setErr(null); setBusy(true);
+    try {
+      await call('shop_service_add', { p_shop: shopId, p_name: name, p_price: Number(price), p_duration: Number(mins) });
+      onDone();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <section className="card grid gap-3 mg-form">
+      <b>خدمة جديدة للمحل كله</b>
+      <input className="input" placeholder="اسم الخدمة (مثلاً: حمام كريم)" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+      <div className="two-inputs">
+        <label className="field"><span className="small muted">السعر (جنيه)</span><input className="input num" dir="ltr" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value, 5))} /></label>
+        <label className="field"><span className="small muted">المدة (دقيقة)</span><input className="input num" dir="ltr" inputMode="numeric" value={mins} onChange={(e) => setMins(digits(e.target.value, 3))} /></label>
+      </div>
+      <span className="muted small">بعد ما تضيفها تقدر تحط لها وصف وصورة.</span>
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="actions two"><button className="btn" disabled={busy} onClick={add}>{busy ? 'بنضيف...' : 'ضيف'}</button><button className="btn ghost" onClick={onCancel}>رجوع</button></div>
+    </section>
+  );
+}
+
+// ============================================================ products and drinks
+export function useItems(shopId: string) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const load = useCallback(() => call<Item[]>('shop_item_list', { p_shop: shopId }).then(setItems).catch(() => setItems([])), [shopId]);
+  useEffect(() => { void load(); }, [load]);
+  return { items, reload: load };
+}
+
+/** المنتجات / المشروبات: add, edit, stock in and out, low-stock alert. */
+export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: boolean; kind: 'product' | 'drink' }) {
+  const { items, reload } = useItems(shopId);
+  const [edit, setEdit] = useState<string | 'new' | null>(null);
+  const [q, setQ] = useState('');
+  const mine = useMemo(() => (items ?? []).filter((i) => i.kind === kind && (!q || i.name.includes(q) || i.category.includes(q))), [items, kind, q]);
+  const low = mine.filter((i) => i.active && i.low);
+  const word = kind === 'product' ? 'منتج' : 'مشروب';
+  if (!items) return <div className="empty">بنحمّل...</div>;
+  return (
+    <div className="grid gap-3">
+      <div className="between"><h2 className="desk-h"><Icon name={kind === 'product' ? 'store' : 'drop'} size={22} />{kind === 'product' ? 'المنتجات' : 'المشروبات'} ({n(mine.length)})</h2>
+        {owner && <button className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} جديد</button>}</div>
+      {!owner && <p className="note"><Icon name="alert" size={18} /><span>صاحب المحل بس اللي يضيف ويغيّر الأسعار والمخزون.</span></p>}
+      {low.length > 0 && <p className="note warn"><Icon name="alert" size={18} /><span>قرب يخلص: {low.map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></p>}
+      {edit === 'new' && <ItemForm shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />}
+      {(items.filter((i) => i.kind === kind).length > 6) && <input className="input" placeholder="دوّر بالاسم أو التصنيف" value={q} onChange={(e) => setQ(e.target.value)} />}
+      {!mine.length && edit !== 'new' && <div className="empty-ico"><Icon name={kind === 'product' ? 'store' : 'drop'} size={40} /><span>{kind === 'product' ? 'ضيف المنتجات اللي بتبيعها (جل، شمع، زيت...) وتابع مخزونها.' : 'ضيف المشروبات (شاي، قهوة، مياه...) عشان تتحسب في الفاتورة.'}</span></div>}
+      {mine.map((i) => edit === i.id
+        ? <ItemForm key={i.id} shopId={shopId} kind={kind} item={i} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />
+        : (
+          <button key={i.id} className={`mg-row${i.active ? '' : ' off'}`} onClick={() => owner && setEdit(i.id)} disabled={!owner}>
+            {i.photo_url ? <img src={i.photo_url} alt="" className="mg-thumb" /> : <span className="mg-thumb"><Icon name={kind === 'product' ? 'store' : 'drop'} size={20} /></span>}
+            <span className="mg-main"><b>{i.name}</b>
+              <span className="small muted">{[i.category, i.track_stock ? `المخزون ${n(i.stock)}` : 'من غير مخزون', owner && i.cost != null ? `التكلفة ${money(i.cost)}` : ''].filter(Boolean).join(' · ')}</span></span>
+            <span className="mg-end"><b className="num">{money(i.price)}</b>{!i.active ? <span className="pill off">واقف</span> : i.low ? <span className="pill warn">{i.stock ? 'قرب يخلص' : 'خلص'}</span> : null}</span>
+          </button>
+        ))}
+    </div>
+  );
+}
+
+function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; kind: 'product' | 'drink'; item?: Item; onDone: () => void; onCancel: () => void }) {
+  const [f, setF] = useState({
+    name: item?.name ?? '', price: item ? String(item.price) : '', cost: item?.cost != null ? String(item.cost) : '',
+    description: item?.description ?? '', category: item?.category ?? '', low: String(item?.low_stock ?? 3), opening: '',
+  });
+  const [photo, setPhoto] = useState<string | null>(item?.photo_url ?? null);
+  const [track, setTrack] = useState(item?.track_stock ?? kind === 'product');
+  const [active, setActive] = useState(item?.active ?? true);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f, num = false) => (e: React.ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: num ? digits(e.target.value) : e.target.value }));
+  const save = async () => {
+    setErr(null);
+    if (f.price === '') return setErr('اكتب السعر.');
+    setBusy(true);
+    try {
+      await call('shop_item_save', {
+        p_shop: shopId, p_id: item?.id ?? null, p_kind: kind, p_name: f.name, p_price: Number(f.price), p_cost: f.cost === '' ? null : Number(f.cost),
+        p_description: f.description, p_category: f.category, p_photo: photo, p_track_stock: track, p_low_stock: Number(f.low) || 0,
+        p_active: active, p_opening_stock: Number(f.opening) || 0,
+      });
+      onDone();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <section className="card grid gap-3 mg-form">
+      <div className="between"><b>{item ? item.name : kind === 'product' ? 'منتج جديد' : 'مشروب جديد'}</b><Toggle on={active} onClick={() => setActive(!active)} label="متاح للبيع" /></div>
+      <input className="input" placeholder={kind === 'product' ? 'الاسم (مثلاً: جل شعر)' : 'الاسم (مثلاً: شاي)'} maxLength={40} value={f.name} onChange={set('name')} />
+      <div className="two-inputs">
+        <label className="field"><span className="small muted">سعر البيع (جنيه)</span><input className="input num" dir="ltr" inputMode="numeric" value={f.price} onChange={set('price', true)} /></label>
+        <label className="field"><span className="small muted">التكلفة (اختياري)</span><input className="input num" dir="ltr" inputMode="numeric" value={f.cost} onChange={set('cost', true)} /></label>
+      </div>
+      {kind === 'product' && <input className="input" placeholder="التصنيف (اختياري، مثلاً: شعر، دقن)" maxLength={30} value={f.category} onChange={set('category')} />}
+      <input className="input" placeholder="وصف قصير (اختياري)" maxLength={200} value={f.description} onChange={set('description')} />
+      <label className="opt-row"><input type="checkbox" checked={track} onChange={() => setTrack(!track)} />
+        <span><b>تابع المخزون</b><span className="muted small">كل بيعة بتنقص من الكمية، وبننبهك لما يقرب يخلص.</span></span></label>
+      {track && (
+        <div className="two-inputs">
+          {!item && <label className="field"><span className="small muted">الكمية دلوقتي</span><input className="input num" dir="ltr" inputMode="numeric" value={f.opening} onChange={set('opening', true)} placeholder="0" /></label>}
+          <label className="field"><span className="small muted">نبهني لما يوصل</span><input className="input num" dir="ltr" inputMode="numeric" value={f.low} onChange={set('low', true)} /></label>
+        </div>
+      )}
+      <PhotoPick shopId={shopId} url={photo} onChange={setPhoto} />
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="actions two"><button className="btn" disabled={busy} onClick={save}>{busy ? 'بنحفظ...' : 'احفظ'}</button><button className="btn ghost" onClick={onCancel}>رجوع</button></div>
+      {item && item.track_stock && <StockBox item={item} onDone={onDone} />}
+    </section>
+  );
+}
+
+type Move = { id: string; delta: number; reason: string; note: string; stock_after: number; created_at: string; receipt_no: number | null };
+const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت' };
+
+/** Stock in (a delivery) or a count correction, and the last moves. */
+function StockBox({ item, onDone }: { item: Item; onDone: () => void }) {
+  const [qty, setQty] = useState('');
+  const [mode, setMode] = useState<'restock' | 'out' | 'adjust'>('restock');
+  const [moves, setMoves] = useState<Move[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void call<Move[]>('shop_item_moves', { p_item: item.id }).then(setMoves).catch(() => setMoves([])); }, [item.id]);
+  const apply = async () => {
+    setErr(null);
+    const v = Number(qty);
+    if (!v && mode !== 'adjust') return setErr('اكتب الكمية.');
+    const delta = mode === 'restock' ? v : mode === 'out' ? -v : v - item.stock;
+    if (!delta) return setErr('الكمية زي ما هي.');
+    try { await call('shop_item_stock', { p_item: item.id, p_delta: delta, p_reason: mode === 'restock' ? 'restock' : 'adjust', p_note: mode === 'out' ? 'خرج' : '' }); onDone(); }
+    catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="grid gap-2 mg-stock">
+      <b className="row"><Icon name="chart" size={18} />المخزون: <span className="num">{n(item.stock)}</span></b>
+      <div className="chips">
+        {([['restock', 'وارد +'], ['out', 'خرج −'], ['adjust', 'الكمية الصح']] as const).map(([k, l]) => (
+          <button key={k} type="button" className={`chip${mode === k ? ' on' : ''}`} onClick={() => setMode(k)}>{l}</button>))}
+      </div>
+      <div className="row"><input className="input num" dir="ltr" inputMode="numeric" value={qty} onChange={(e) => setQty(digits(e.target.value, 5))} placeholder={mode === 'adjust' ? 'العدد على الرف' : 'الكمية'} />
+        <button type="button" className="btn sm" onClick={apply}>سجّل</button></div>
+      {err && <p className="err">{err}</p>}
+      {moves && moves.length > 0 && (
+        <div className="grid gap-1">
+          {moves.slice(0, 8).map((m) => (
+            <div key={m.id} className="between small"><span>{REASON[m.reason] ?? m.reason}{m.receipt_no ? ` #${m.receipt_no}` : ''}{m.note ? ` · ${m.note}` : ''}</span>
+              <span className="num"><b className={m.delta > 0 ? 'pos-in' : 'pos-out'}>{m.delta > 0 ? '+' : ''}{n(m.delta)}</b> → {n(m.stock_after)}</span></div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
