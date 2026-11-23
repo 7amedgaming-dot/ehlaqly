@@ -1,10 +1,30 @@
 /**
  * Applies the SQL files in supabase/migrations to the Supabase database, in order, once each.
  * Reads POSTGRES_URL_NON_POOLING from .env.local (never printed). Usage: node scripts/db-migrate.cjs [--check]
+ *
+ * Applies only from an up-to-date `main` with no local changes to the migrations: a migration from an
+ * unmerged branch must never reach the shared database (that is how 20261204000000_pos.sql got there
+ * before its code was merged). --check (read-only) runs from anywhere.
  */
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 const { Client } = require('pg');
+
+/** Why applying from here is not allowed, or null when it is. */
+function notFromMain() {
+  const git = (cmd) => execSync(`git ${cmd}`, { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim();
+  try {
+    const branch = git('rev-parse --abbrev-ref HEAD');
+    if (branch !== 'main') return `you are on «${branch}». Merge it into main first, then apply from main.`;
+    if (git('status --porcelain -- supabase/migrations')) return 'supabase/migrations has local changes. Commit them through a PR first.';
+    git('fetch -q origin main');
+    if (git('rev-parse HEAD') !== git('rev-parse origin/main')) return 'your main is not the same as origin/main. Run git pull first.';
+    return null;
+  } catch (e) {
+    return `could not check git (${e.message.split('\n')[0]}).`;
+  }
+}
 
 function loadEnv() {
   const file = path.join(__dirname, '..', '.env.local');
@@ -17,6 +37,10 @@ function loadEnv() {
 }
 
 (async () => {
+  if (!process.argv.includes('--check')) {
+    const why = notFromMain();
+    if (why) { console.error(`Not applying migrations: ${why}`); process.exit(1); }
+  }
   const env = loadEnv();
   const url = env.POSTGRES_URL_NON_POOLING || env.POSTGRES_URL;
   if (!url) throw new Error('POSTGRES_URL_NON_POOLING is missing in .env.local');

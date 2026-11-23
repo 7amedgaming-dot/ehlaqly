@@ -31,29 +31,13 @@ const hash = (phone: string, purpose: string, email: string, code: string) =>
 
 async function send(to: string, code: string, purpose: MailPurpose) {
   const what = purpose === 'email_reset' ? 'تغيير كلمة السر' : 'تأكيد الإيميل';
-  const text = `كود ${what} في احلقلي: ${code}\nالكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.`;
+  const text = `كود ${what} في احلقلي: ${code}
+الكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.`;
   const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#1d1b18">
     <p>كود ${what} في <b>احلقلي</b>:</p>
     <p style="font-size:32px;letter-spacing:6px;font-weight:700;color:#0B5BD3;direction:ltr;text-align:right">${code}</p>
     <p style="color:#6b665f">الكود شغال ${TTL_MIN} دقيقة. لو مش إنت اللي طلبته، تجاهل الرسالة دي.</p></div>`;
-  const subject = `${code} كود ${what} - احلقلي`;
-  if (process.env.RESEND_API_KEY) {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.MAIL_FROM || 'احلقلي <no-reply@ehlaqly.com>', to: [to], subject, text, html }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (!r.ok) { console.error('resend failed:', r.status); throw new Error('mail'); }
-    return;
-  }
-  const port = Number(process.env.SMTP_PORT || 465);
-  const t = nodemailer.createTransport({
-    host: process.env.SMTP_HOST, port, secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,   // don't keep the person waiting
-  });
-  await t.sendMail({ from: process.env.MAIL_FROM || `احلقلي <${process.env.SMTP_USER}>`, to, subject, text, html });
+  await deliver(to, `${code} كود ${what} - احلقلي`, text, html);
 }
 
 /** Creates and e-mails a code tied to this phone account and address. */
@@ -108,4 +92,39 @@ export async function userFromRequest(req: Request): Promise<{ id: string; phone
   const u = data.user;
   const m = u?.email?.match(/^(\d{8,15})@phone\.ehlaqly\.app$/);
   return u && m ? { id: u.id, phone: `+${m[1]}` } : null;
+}
+
+/** Sends one e-mail through Resend (HTTPS) or SMTP, whichever is set. Throws on failure. */
+async function deliver(to: string, subject: string, text: string, html: string) {
+  if (process.env.RESEND_API_KEY) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.MAIL_FROM || 'احلقلي <no-reply@ehlaqly.com>', to: [to], subject, text, html }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!r.ok) { console.error('resend failed:', r.status); throw new Error('mail'); }
+    return;
+  }
+  const port = Number(process.env.SMTP_PORT || 465);
+  const t = nodemailer.createTransport({
+    host: process.env.SMTP_HOST, port, secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000,   // don't keep the person waiting
+  });
+  await t.sendMail({ from: process.env.MAIL_FROM || `احلقلي <${process.env.SMTP_USER}>`, to, subject, text, html });
+}
+
+/** E-mails a one-time password-reset link (admin accounts). The link itself is never logged. */
+export async function sendResetLink(to: string, link: string) {
+  const text = `طلبت تغيير كلمة سر حساب الإدارة في احلقلي.
+افتح اللينك ده واختار كلمة سر جديدة (شغال مرة واحدة ولمدة محدودة):
+${link}
+لو مش إنت اللي طلبته، تجاهل الرسالة دي وكلمة السر مش هتتغير.`;
+  const safe = link.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;color:#1d1b18">
+    <p>طلبت تغيير كلمة سر حساب الإدارة في <b>احلقلي</b>.</p>
+    <p><a href="${safe}" style="display:inline-block;background:#0B5BD3;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700">اختار كلمة سر جديدة</a></p>
+    <p style="color:#6b665f">اللينك شغال مرة واحدة ولمدة محدودة. لو مش إنت اللي طلبته، تجاهل الرسالة دي وكلمة السر مش هتتغير.</p></div>`;
+  await deliver(to, 'تغيير كلمة سر الإدارة - احلقلي', text, html);
 }

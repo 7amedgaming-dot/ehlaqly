@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { demoAdminLogin, login } from '@/lib/actions';
 import { myProfile, sb, whoami } from '@/lib/sb';
+import HomeLogo from '@/components/HomeLogo';
 
 /**
  * Back from Google / Apple / Facebook: finish the sign-in, make the profile if it's new, then go to
@@ -53,7 +54,7 @@ export default function AuthCallbackPage() {
   return (
     <main className="onb">
       <section className="onb-in grid gap-3" aria-live="polite">
-        <span className="lp-logo" style={{ justifySelf: 'center' }}><span className="pole" aria-hidden="true" style={{ height: 30, width: 10 }} />احلقلي</span>
+        <div className="auth-top"><HomeLogo size={38} /></div>
         <h1 className="onb-title">تسجيل الدخول</h1>
         <p className="muted text-center">{message}</p>
         <Link href="/login" className="btn ghost">الرجوع لصفحة الدخول</Link>

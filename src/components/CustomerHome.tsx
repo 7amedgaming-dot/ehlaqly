@@ -39,8 +39,15 @@ function BookAgain() {
   );
 }
 
+const QUICK = [
+  { href: '/explore', icon: 'pin', t: 'احجز دلوقتي', d: 'الحلاقين اللي جنبك' },
+  { href: '/visit', icon: 'home', t: 'حلاق للبيت', d: 'عروض أسعار وإنت تختار' },
+  { href: '/bookings', icon: 'ticket', t: 'حجوزاتي', d: 'دورك ومواعيدك' },
+  { href: '/account', icon: 'gift', t: 'حسابي', d: 'الولاء والمفضلة' },
+];
+
 /**
- * Customer home: the customer's current booking first, then the real barbers near them
+ * Customer home: the customer's current booking first, quick actions, then the real barbers near them
  * (احلقلي shops, and nearby barbers from the open map with booking closed).
  */
 export default function CustomerHome() {
@@ -50,28 +57,31 @@ export default function CustomerHome() {
 
   return (
     <div className="c-pad">
-      <header className="between">
-        <div>
+      <header className="home-hello">
+        <div className="grid gap-1">
           <h1 className="title">{s.me.loggedIn ? `${hello}${s.me.name ? ` يا ${s.me.name}` : ''}` : 'احجز دورك عند الحلاق'}</h1>
-          {!s.me.loggedIn && <span className="muted small">اتفرج على الحلاقين براحتك. هنطلب اسمك ورقمك لما تحجز.</span>}
+          <span className="muted small">{s.me.loggedIn ? 'محتاج حلاقة النهارده؟' : 'اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.'}</span>
         </div>
-        {s.me.loggedIn
-          ? <Link href="/account" className="points num" aria-label="حسابي"><Icon name="user" size={16} />حسابي</Link>
-          : <Link href="/login?as=customer" className="btn sm">دخول</Link>}
+        {!s.me.loggedIn && <Link href="/login?as=customer" className="btn sm" style={{ width: 'auto' }}>دخول</Link>}
       </header>
 
       <ActiveBanner />
-      <InstallApp compact />
-      <NotifyPrompt />
+
+      <nav className="quick-grid" aria-label="اختصارات">
+        {QUICK.map((q) => (
+          <Link key={q.href} href={q.href} className="quick-card">
+            <span className="quick-ico"><Icon name={q.icon} size={24} /></span>
+            <b>{q.t}</b>
+            <span className="muted small">{q.d}</span>
+          </Link>
+        ))}
+      </nav>
+
       <RateLastVisit />
       <BookAgain />
+      <NotifyPrompt />
+      <InstallApp compact />
       <MyLoyalty />
-
-      <Link href="/visit" className="home-cta">
-        <span className="who-ico sm"><Icon name="home" size={26} /></span>
-        <span><b>اطلب حلاق للبيت</b><span className="muted small">اكتب طلبك، والحلاقين يبعتولك عروض أسعار وإنت تختار.</span></span>
-        <Icon name="chevron" size={20} />
-      </Link>
 
       <NearbyBarbers />
     </div>

@@ -17,6 +17,8 @@ import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
 import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import RecoveryEmail from '@/components/RecoveryEmail';
+import ChangePassword from '@/components/ChangePassword';
+import HomeLogo from '@/components/HomeLogo';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 import Dashboard, { type Go } from '@/components/barber/Dashboard';
@@ -85,7 +87,7 @@ function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: bo
     <div className="dash">
       <header className="dash-top">
         <div className="dash-inner dash-head">
-          <div className="brand"><span className="pole" aria-hidden="true" style={{ height: 32 }} /><div><div className="logo" style={{ color: 'var(--accent)' }}>احلقلي</div><span className="muted small">حساب المحل</span></div></div>
+          <HomeLogo sub="حساب المحل" />
           {signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>خروج</button>}
         </div>
       </header>
@@ -451,7 +453,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           {section === 'offers' && shop.owner && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'team' && shop.owner && <TeamPanel shopId={shop.id} shopName={shop.name} />}
-          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><RecoveryEmail /></>}
+          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><RecoveryEmail /></>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

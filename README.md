@@ -157,6 +157,7 @@ npx next start -p 3100                    # http://localhost:3100
 - محتاج ملف `.env.local`، اطلبه من صاحب المشروع (القسم 11).
 - **أكواد واتساب محليًا:** شغّل السيرفر بـ `OTP_DEV_ECHO=1`، والكود هيرجع في الرد بدل ما يتبعت.
 - **حلاق تجريبي:** `node scripts/seed-test-barber.cjs`، وبـ `--remove` يتمسح.
+- **بيانات تجربة كاملة:** `node scripts/seed-dev.cjs` بيضيف محلين (`Hamed (test)` و`Maher (test)`) وأدمن وحلاقين وزباين وحجوزات ودفعة مستنية، كلها من خلال قواعد قاعدة البيانات الحقيقية، وفي الآخر بيطبع تقرير بالاختبارات. `--remove` بيمسحهم كلهم. كلمة السر في `.env.local` (`SEED_DEV_PASSWORD`). امسحهم قبل الإطلاق.
 - **قبل ما تعيد الـ build:** اقفل أي `next start` قديم، وإلا الصفحات هتجيب `ChunkLoadError`.
 
 ---
@@ -164,6 +165,8 @@ npx next start -p 3100                    # http://localhost:3100
 ## قاعدة البيانات والـ migrations
 - كل تغيير في الجداول أو القواعد = ملف جديد في `supabase/migrations/` اسمه بيبدأ بالتاريخ.
 - `node scripts/db-migrate.cjs` بيطبّق الملفات الجديدة على قاعدة البيانات **الحقيقية**، ومتابعها في جدول `_migrations`.
+- **قاعدة:** الـ migrations بتتطبّق **من `main` بس، بعد الـ merge**. الـ script بيرفض يشتغل من أي branch تاني، أو لو `main` عندك مش زي `origin/main`. (`--check` للقراية بس وبيشتغل من أي مكان.)
+- **كل migration جديدة لازم يبقى ليها تاريخ مختلف** (الوقت الحالي UTC). اختبار `src/lib/migrations.test.ts` بيوقّع الـ CI لو اتنين اتكرروا.
 - **أهم الجداول:**
   - **المحلات:** `shops` و`chairs` و`shop_services`.
   - **الحجز:** `tickets`، وكل فرد في الحجز ticket.
