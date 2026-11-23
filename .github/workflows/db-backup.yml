@@ -38,8 +38,11 @@ jobs:
           docker run --rm --network host -v "$PWD/out:/out" postgres:17 sh -c "
             psql -q '$S' -c \"create role anon; create role authenticated; create role service_role;\" &&
             pg_restore -d '$S' --no-owner --no-privileges /out/db.dump 2> /out/restore.log; true"
-          echo "restore warnings: $(grep -c 'error:' out/restore.log || true)"
-          grep 'error:' out/restore.log | head -20 || true
+          # "schema public already exists" is expected (the scratch database has it); hide it
+          grep 'error:' out/restore.log | grep -v 'schema "public" already exists' > out/errors.log || true
+          echo "restore warnings: $(wc -l < out/errors.log)"
+          head -20 out/errors.log
+          rm out/errors.log
           for t in public.shops public.profiles public.tickets public.plans auth.users; do
             n=$(docker run --rm --network host postgres:17 psql -tA "$S" -c "select count(*) from $t")
             echo "$t: $n rows"
@@ -55,7 +58,7 @@ jobs:
           name="ehlaqly-$(date -u +%Y-%m-%dT%H%M)Z.dump.gpg"
           echo "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
             --symmetric --cipher-algo AES256 -o "out/$name" out/db.dump
-          shred -u out/db.dump
+          rm -f out/db.dump   # owned by root (docker); the runner VM is discarded after the job
           echo "NAME=$name" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
