@@ -1,287 +1,293 @@
-# احلقلي (Ehlaqly)
+# Ehlaqly (احلقلي)
 
-**احجز دورك عند الحلاق من غير ما تستنى.** الزبون يشوف الحلاقين القريبين منه بالأسعار والصور والكراسي الفاضية، ويحجز دلوقتي أو في ميعاد، أو يطلب حلاق يجيله البيت. والمحل عنده لوحة على الموبايل أو الكمبيوتر فيها الطلبات والدور والكاشير والفواتير والتقارير.
+> **[النسخة العربية ← README.ar.md](README.ar.md)**
 
-- **الموقع:** https://ehlaqly.com
-- **أبليكيشن أندرويد:** https://ehlaqly.com/app (APK، أو من جوجل بلاي باسم `com.ehlaqly.app`)
-- **الزبون مش بيدفع لاحلقلي.** المحل بيدفع اشتراك شهري.
-- **الحالة:** لسه بنطوّر، ومفيش مستخدمين حقيقيين. فيه بيانات تجربة في قاعدة البيانات (شوف [التشغيل محليًا](#التشغيل-محليًا)).
+**Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book now, for a time slot, or ask a barber to come home. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
 
----
-
-## المحتويات
-1. [بيعمل إيه (لكل نوع مستخدم)](#بيعمل-إيه-لكل-نوع-مستخدم)
-2. [الباقات والأسعار](#الباقات-والأسعار)
-3. [التقنيات](#التقنيات)
-4. [المعمارية: الطلب بيمشي إزاي](#المعمارية-الطلب-بيمشي-إزاي)
-5. [هيكل الكود](#هيكل-الكود)
-6. [التشغيل محليًا](#التشغيل-محليًا)
-7. [قاعدة البيانات والـ migrations](#قاعدة-البيانات-والـ-migrations)
-8. [إزاي تضيف ميزة (خطوة بخطوة)](#إزاي-تضيف-ميزة-خطوة-بخطوة)
-9. [الاختبارات و CI](#الاختبارات-و-ci)
-10. [النشر (Railway)](#النشر-railway)
-11. [الأمان](#الأمان)
-12. [الإعدادات (Environment variables)](#الإعدادات-environment-variables)
-13. [ملفات تانية مهمة](#ملفات-تانية-مهمة)
-14. [✅ اللي جاي (Checklist)](#-اللي-جاي-checklist)
+- **Site:** https://ehlaqly.com
+- **Android app:** https://ehlaqly.com/app (APK), or Google Play package `com.ehlaqly.app`
+- **Customers never pay Ehlaqly.** Shops pay a monthly plan.
+- **Status:** still in development, no real users yet. The database holds test data (see [Running locally](#running-locally)).
 
 ---
 
-## بيعمل إيه (لكل نوع مستخدم)
+## Contents
+1. [What each role can do](#what-each-role-can-do)
+2. [Plans and prices](#plans-and-prices)
+3. [Stack](#stack)
+4. [Architecture: how a request travels](#architecture-how-a-request-travels)
+5. [Code map](#code-map)
+6. [Running locally](#running-locally)
+7. [Database and migrations](#database-and-migrations)
+8. [Adding a feature, step by step](#adding-a-feature-step-by-step)
+9. [Tests and CI](#tests-and-ci)
+10. [Deploying (Railway)](#deploying-railway)
+11. [Security](#security)
+12. [Environment variables](#environment-variables)
+13. [Other docs](#other-docs)
+14. [✅ What's next (checklist)](#-whats-next-checklist)
 
-### 👤 الزبون
-| الشاشة | بيشوف إيه / بيعمل إيه |
+---
+
+## What each role can do
+
+### 👤 Customer
+| Screen | What they see / do |
 |---|---|
-| **الرئيسية** | حجزه الحالي، و«احجز زي آخر مرة»، وكارت الولاء، والحلاقين القريبين |
-| **اكتشف** | الحلاقين حواليه (بالموقع أو باختيار المنطقة). فلاتر: الأقرب، فيه كرسي فاضي، الأعلى تقييم، الأرخص |
-| **صفحة المحل** (`/s/<slug>`) | الصور والأسعار والمواعيد والحلاقين والتقييمات. **الحجز:** دلوقتي (دور) أو ميعاد (نص ساعة، لحد أسبوعين قدام)، لحد 5 أفراد، كل فرد بخدماته، وممكن يختار الحلاق وشكل القصة |
-| **صفحة الحلاق** (`/b/<id>`) | ملف حلاق واحد، و«احجز مع …» |
-| **حجوزاتي** وحالة الطلب (`/r/<id>`) | حالة كل حجز لحظة بلحظة (قيد التأكيد، ميعاد مؤكد، في الدور، دورك جه…)، والإلغاء، و«احجز تاني» |
-| **حلاق للبيت** (`/visit`) | يكتب طلبه، والحلاقين يبعتوا أسعار، يختار واحد، ويتفتح شات. العنوان بيظهر للحلاق اللي اتختار بس |
-| **حسابي** | البيانات، والمفضلة، والولاء، وتغيير كلمة السر، وإيميل الاسترجاع، والإشعارات، و**مسح الحساب** |
+| **Home** | Current booking, "book like last time", loyalty card, nearby barbers |
+| **Explore** | Barbers around them (location or chosen area). Filters: nearest, free chair now, top rated, cheapest |
+| **Shop page** (`/s/<slug>`) | Photos, prices, hours, barbers, reviews. **Booking:** now (queue) or a time slot (half-hour slots, up to two weeks ahead), up to 5 people each with their own services, optional barber and haircut style |
+| **Barber page** (`/b/<id>`) | One barber's profile and "book with …" |
+| **My bookings** and status (`/r/<id>`) | Live status of each booking (pending, confirmed, in queue, your turn…), cancel, book again |
+| **Home visit** (`/visit`) | Post a request, barbers send prices, pick one, chat opens. The address is shown only to the chosen barber |
+| **My account** | Profile, favorites, loyalty, change password, recovery e-mail, notifications, **delete account** |
 
-- بعد الزيارة: **تقييم** بالنجوم وتعليق.
-- **مسح الحساب:** الزبون بيمسح حسابه على طول من `/delete-account`. بيانات المحلات (الحجوزات اللي خلصت والفواتير) بتفضل من غير اسمه ولا رقمه، وتقييماته بتفضل باسم «زبون».
-- الحلاقين اللي لسه مش على احلقلي بيظهروا من الخريطة، والحجز معاهم مقفول.
+- After a visit: **rate it** (stars and a comment).
+- **Deleting the account:** customers delete it right away at `/delete-account`. Shops keep their records (finished bookings, invoices) without the name or phone; reviews stay as «زبون».
+- Barbers not on Ehlaqly yet appear from the map, with booking turned off.
 
-### ✂️ الحلاق وصاحب المحل (`/barber`)
-**الشريط اللي تحت:** الرئيسية · الطلبات · بيع · الدور (أو البيت في «محل بسيط») · المزيد
+### ✂️ Barber and shop owner (`/barber`)
+**Bottom bar:** Home · Requests · Sell · Queue (or Home visits on the simple tier) · More
 
-| الشاشة | صاحب المحل | الحلاق الشغال (دخل بكود الانضمام) |
+| Screen | Shop owner | Worker barber (joined with the invite code) |
 |---|---|---|
-| **الرئيسية** | أرقام النهارده: المبيعات، والحجوزات، والمستنيين، والمواعيد الفاضية، والمخزون اللي قرب يخلص، والحجوزات اللي ملهاش فاتورة | نفس الحاجة، وزرار **حضور وانصراف** |
-| **الطلبات** | قبول أو رفض (ومعاها تاريخ الزبون)، «خلص»، «مجاش»، والقبول التلقائي | نفس الحاجة، من غير تغيير القبول التلقائي |
-| **بيع (الكاشير)** | سلة فيها خدمات ومنتجات ومشروبات و«تاني»، وخصم، وطريقة دفع، وفاتورة، وواتساب. الحجز بيتحاسب **بسعره وقت ما اتحجز** | نفس الحاجة |
-| **الدور / البيت** | الكراسي والطابور، أو طلبات الحلاقة في البيت | نفس الحاجة |
-| **المزيد → التقارير** | المبيعات، **والمصاريف والربح** | المبيعات بس |
-| **المزيد → الفواتير** | بحث، وطباعة، و**إلغاء** (الفاتورة مبتتمسحش) | إلغاء فواتير النهارده بس |
-| **المزيد → الزباين** | دفتر زباين المحل وملاحظات خاصة | نفس الحاجة |
-| **المزيد → الخدمات / المنتجات / المشروبات** | الأسعار، والتشغيل والإيقاف، والصور، والمخزون | قراية بس |
-| **إعدادات المحل** | الاشتراك والدفع، والعروض والولاء، والفريق والنسب، والتقييمات والرد، وQR وشاشة الدور (`/screen/<slug>`)، وبيانات المحل | ملفي، والتقييمات، وQR |
+| **Home** | Today: sales, bookings, waiting, free slots, low stock, bookings without an invoice | Same, plus **check in / check out** |
+| **Requests** | Accept or reject (with the customer's history), done, no-show, auto-accept switch | Same, without changing auto-accept |
+| **Sell (cashier)** | Cart of services, products, drinks and custom items; discount, payment method, invoice, WhatsApp share. A booking is charged **at the price it was booked at** | Same |
+| **Queue / Home visits** | Chairs and the queue, or home-visit requests | Same |
+| **More → Reports** | Sales, **expenses and profit** | Sales only |
+| **More → Invoices** | Search, print, **void** (invoices are never deleted) | Void today's only |
+| **More → Customers** | The shop's private customer book and notes | Same |
+| **More → Services / Products / Drinks** | Prices, on/off, photos, stock | Read only |
+| **Shop settings** | Plan and payment, offers and loyalty, team and commissions, reviews and replies, QR and queue screen (`/screen/<slug>`), shop details | My profile, reviews, QR |
 
-- **3 فئات:** «محل بسيط» (الطلبات على الموبايل)، و«محل بسيستم» (كراسي ودور بيتحرك لوحده)، و«محل كبير» (من غير حد).
-- **حساب الحلاق مبيتمسحش من عنده.** بيطلب المسح، والإدارة بتتعامل مع المحل وحجوزاته وفواتيره.
+- **3 tiers:** "simple shop" (requests on the phone), "system shop" (chairs and an automatic queue), "big shop" (no monthly limit).
+- **Barbers can't delete their own account.** They send a request, and the management handles the shop, its bookings and invoices.
 
-### 🛠️ الإدارة (`/admin`)
-- **الأرقام:** الزباين، والحجوزات، ونسبة القبول، والغياب، بالأيام وبالمناطق.
-- **محلات مستنية التفعيل:** تفعيل المحل (بيبدأ الشهر المجاني)، وتظبيط مكانه.
-- **كل المحلات:** الحالة، والباقة، والتقييم، وعلامة «موثّق»، و«في كل مصر».
-- **اشتراكات الحلاقين:** أرقام دفع احلقلي، وتأكيد الدفعات أو رفضها، وسجل المدفوعات.
-- **التقييمات:** إخفاء المسيء أو الوهمي.
-- **الحلاقين على الخريطة:** إضافة حلاقين لسه مش على احلقلي، وطلبات «ده محلي».
+### 🛠️ Management (`/admin`)
+- **Numbers:** customers, bookings, accept rate, no-shows, by day and by area.
+- **Shops waiting for activation:** activate (starts the free month), set the location.
+- **All shops:** state, plan, rating, the "verified" badge, "show everywhere".
+- **Plan payments:** Ehlaqly's payment numbers, confirm or reject payments, payment history.
+- **Reviews:** hide abusive or fake ones.
+- **Barbers on the map:** add barbers not on Ehlaqly yet, handle "this is my shop" claims.
 
 ---
 
-## الباقات والأسعار
-> ⚠️ **مصدر الأسعار الوحيد هو جدول `plans` في قاعدة البيانات** (السعر بالجنيه = `plans.usd` × 50، الرقم ده جوه function اسمها `plan_quote`). كل الشاشات بتقرا من `plans_public` وبتتحدث خلال 5 دقايق. **متكتبش أي سعر في الكود.** عشان تغيّر سعر: `update plans set usd = 12 where key = 'start';` (يبقى 600 جنيه).
+## Plans and prices
+> ⚠️ **The only source of prices is the `plans` table in the database.** EGP price = `plans.usd` × 50 (the 50 lives in the `plan_quote` function). Every screen reads `plans_public` and refreshes within 5 minutes. **Never write a price in the code.** To change one:
+> ```sql
+> update plans set usd = 12 where key = 'start';   -- = 600 EGP
+> ```
 
-| الباقة | الفئة | زباين احلقلي في الشهر | السعر الحالي |
+| Plan | Tier | Ehlaqly customers per month | Current price |
 |---|---|---|---|
-| محل بسيط (`start`) | 3 | 500 | ٥٠٠ جنيه في الشهر |
-| محل بسيستم (`pro`) | 2 | 2,000 | ١٬٠٠٠ جنيه في الشهر |
-| محل كبير (`chain`) | 1 | من غير حد | ٥٬٠٠٠ جنيه في الشهر |
+| Simple shop (`start`) | 3 | 500 | 500 EGP / month |
+| System shop (`pro`) | 2 | 2,000 | 1,000 EGP / month |
+| Big shop (`chain`) | 1 | unlimited | 5,000 EGP / month |
 
-- **عرض الافتتاح:** أول شهر ببلاش من يوم تفعيل الإدارة، وأول شهر مدفوع بنص السعر (`plans.discount_pct`)، وبعد كده السعر العادي.
-- **السنوي** بتمن 10 شهور.
-- **الدفع:** فودافون كاش أو إنستاباي لأرقام احلقلي. المحل بيبعت رقم العملية، والإدارة بتأكد.
-- **إيه اللي بيتحسب على الباقة:** كل فرد في حجز من احلقلي لما الحجز يتقبل. فواتير الكاشير مش بتتحسب.
+- **Launch offer:** first month free from activation, first paid month at half price (`plans.discount_pct`), then the normal price.
+- **Yearly** costs 10 months.
+- **Payment:** Vodafone Cash or InstaPay to Ehlaqly's numbers; the shop sends the reference and the management confirms.
+- **What counts toward the plan:** every person in an Ehlaqly booking, once accepted. Cashier invoices don't count.
 
 ---
 
-## التقنيات
-| الطبقة | المستخدم | ليه |
+## Stack
+| Layer | Tool | Why |
 |---|---|---|
-| الواجهة | **Next.js 15** (App Router) + **React 19** + **TypeScript** | الصفحات والشاشات. TypeScript بيمسك الغلطات قبل ما الكود يشتغل |
-| التصميم | **Tailwind 4** وملف واحد `src/app/globals.css` | الألوان والوضع الليلي |
-| قاعدة البيانات | **Supabase**: Postgres 17 (فرانكفورت)، وAuth، وStorage، وRealtime، وpg_cron | **كل قواعد البزنس** هنا (حوالي 190 function) |
-| الاستضافة | **Railway** على `ehlaqly.com` | بيتنشر لوحده مع كل merge على `main` |
-| الإيميل | **Resend** | Railway بيقفل منافذ SMTP |
-| الموبايل | PWA، وأبليكيشن أندرويد (Capacitor) بيفتح الموقع | أي نشر بيوصل للأبليكيشن لوحده |
-| الإشعارات | Web Push (VAPID)، وFirebase للأندرويد (اختياري) | |
-| الاختبارات | **Vitest** + **PGlite** (Postgres كامل في الذاكرة) | بنختبر الـ SQL الحقيقي من غير ما نلمس قاعدة البيانات |
+| UI | **Next.js 15** (App Router), **React 19**, **TypeScript** | Pages and screens; TypeScript catches mistakes before the code runs |
+| Styling | **Tailwind 4** and one file, `src/app/globals.css` | Colours and dark mode |
+| Database | **Supabase**: Postgres 17 (Frankfurt), Auth, Storage, Realtime, pg_cron | **All business rules** live here (about 190 SQL functions) |
+| Hosting | **Railway** at `ehlaqly.com` | Deploys on every merge to `main` |
+| E-mail | **Resend** | Railway blocks SMTP ports |
+| Mobile | PWA, and an Android app (Capacitor) that opens the site | Every deploy reaches the app |
+| Notifications | Web Push (VAPID), Firebase for Android (optional) | |
+| Tests | **Vitest** + **PGlite** (a full Postgres in memory) | Tests run the real SQL without touching the real database |
 
 ---
 
-## المعمارية: الطلب بيمشي إزاي
+## Architecture: how a request travels
 
 ```
-المتصفح / الأبليكيشن (React, TypeScript)
-   │  1) call('book', {...})   ← بالمفتاح العام (anon) + توكن الدخول
+Browser / app (React, TypeScript)
+   │  1) call('book', {...})   with the public (anon) key + the user's login token
    ▼
 Supabase Postgres
-   │  2) function «book» (SECURITY DEFINER) بتتأكد: مين إنت؟ المحل شغال؟ الباقة؟ الكرسي فاضي؟
-   │  3) بتكتب في الجداول، وبتسجّل إشعار في جدول notifications
+   │  2) the "book" function (SECURITY DEFINER) checks: who are you? is the shop open? the plan? a free chair?
+   │  3) it writes the rows and records a notification in the notifications table
    ▲
-   │  4) pg_cron كل دقيقة: الدور، والتذكيرات، وبينادي /api/push/flush
-Next.js API routes على Railway (TypeScript، بمفتاح السيرفر السري)
-   └─ بس الحاجات اللي محتاجة سر: عمل الحسابات، والأكواد، والإشعارات، ورفع الصور، وGoogle، ومسح الحساب
+   │  4) pg_cron every minute: the queue, reminders, and a call to /api/push/flush
+Next.js API routes on Railway (TypeScript, with the secret server key)
+   └─ only what needs a secret: creating accounts, codes, push, photo upload, Google, account deletion
 ```
 
-**أهم 4 حاجات تفهمها:**
-1. **البزنس كله في SQL، مش في TypeScript.** الحجز، والقبول، والدور، والباقات، والكاشير، والتقارير، والصلاحيات: كلها functions جوه `supabase/migrations/`. الواجهة بتعرض بس، وبتنادي الـ functions دي بـ `call('اسم_الfunction', args)` من `src/lib/sb.ts`.
-2. **قاعدة البيانات هي اللي بتحمي.** كل جدول عليه RLS، والكتابة من خلال functions بس. كل function بتتأكد مين بينادي (`require_user`، و`require_staff`، و`require_owner`، و`is_admin`). يعني لو حد لعب في المتصفح، **مش هيقدر** يعمل حاجة مش من حقه.
-3. **مفيش زبونين ياخدوا نفس الدور.** الحجز والكاشير بيقفلوا صف المحل (`select … for update`) جوه transaction.
-4. **الجهاز بيحفظ حاجتين بس** (`src/lib/session.tsx`): مين داخل (نسخة من جلسة Supabase، والداتا مش بتعتمد عليها) والمنطقة اللي الزبون اختارها.
+**The 4 things to understand first:**
+1. **The business logic is in SQL, not TypeScript.** Booking, accepting, the queue, plans, the cashier, reports and permissions are all functions in `supabase/migrations/`. The UI only displays, and calls them with `call('function_name', args)` from `src/lib/sb.ts`.
+2. **The database is what protects the data.** Every table has RLS, and writes go only through functions that check the caller (`require_user`, `require_staff`, `require_owner`, `is_admin`). Tampering with the browser can't do anything the user isn't allowed to.
+3. **No two customers get the same turn.** Booking and the cashier lock the shop row (`select … for update`) inside a transaction.
+4. **The device remembers two things only** (`src/lib/session.tsx`): who is signed in (a mirror of the Supabase session, never trusted for data) and the customer's chosen area.
 
 ---
 
-## هيكل الكود
+## Code map
 ```
-supabase/migrations/     الجداول وكل القواعد بالترتيب. متعدّلش ملف اتطبق؛ اعمل ملف جديد
+supabase/migrations/     tables and every rule, in order. Never edit an applied file; add a new one
 scripts/
-  db-migrate.cjs         بيطبّق الـ migrations الجديدة (من main بس)
-  seed-dev.cjs           بيانات تجربة كاملة (--remove بيمسحها)
-  seed-test-barber.cjs   حلاق تجربة واحد
+  db-migrate.cjs         applies new migrations (from main only)
+  seed-dev.cjs           full test data (--remove deletes it)
+  seed-test-barber.cjs   one test barber
 src/app/
-  (customer)/            شاشات الزبون: explore · s/[slug] · b/[id] · bookings · r/[id] · visit · account
-  barber/                لوحة المحل كلها
-  admin/                 لوحة الإدارة
-  barbers/ · terms/      صفحة الحلاقين والأسعار، والشروط (الأسعار من قاعدة البيانات)
-  api/                   السيرفر: account (+ delete) · otp · password · push/flush · shop-photo · nearby · place · whatsapp …
-  screen/[slug]/         شاشة الدور على تلفزيون المحل
-  login/ · auth/         الدخول، ورجوع الدخول، وتغيير كلمة السر
-  privacy/ · delete-account/   مطلوبين لجوجل بلاي
-src/components/          الشاشات: LiveShop (صفحة المحل والحجز) · NearbyBarbers · Admin* · barber/* (Pos, Dashboard, Catalog, Invoice …)
+  (customer)/            customer screens: explore · s/[slug] · b/[id] · bookings · r/[id] · visit · account
+  barber/                the whole shop desk
+  admin/                 the management dashboard
+  barbers/ · terms/      the barbers' page with prices, and the terms (prices from the database)
+  api/                   the server: account (+ delete) · otp · password · push/flush · shop-photo · nearby · place · whatsapp …
+  screen/[slug]/         the queue screen for the shop's TV
+  login/ · auth/         sign-in, sign-in callback, password reset
+  privacy/ · delete-account/   required by Google Play
+src/components/          screens: LiveShop (shop page and booking) · NearbyBarbers · Admin* · barber/* (Pos, Dashboard, Catalog, Invoice …)
 src/lib/
-  sb.ts                  الاتصال بـ Supabase و call()
-  session.tsx            مين داخل + المنطقة (على الجهاز)
-  plans.ts               أنواع الباقات وصياغتها (الأسعار نفسها من قاعدة البيانات)
-  catalog.ts             الخدمات الأساسية، والستايلات، ونصوص الباقات
-  server/                كود السيرفر بس: otp.ts (حدود الطلبات و IP)، mail.ts، plans.ts، fcm.ts
-public/                  sw.js · الأيقونات · ehlaqly.apk · .well-known/assetlinks.json
-android-app/             أبليكيشن أندرويد (Capacitor) وبيتبني على GitHub Actions
-docs/                    Railway، وواتساب، وجوجل بلاي، وSupabase، وخطة التطوير
+  sb.ts                  the Supabase client and call()
+  session.tsx            who is signed in + the area (on the device)
+  plans.ts               plan types and wording (prices come from the database)
+  catalog.ts             base services, haircut styles, plan wording
+  server/                server-only code: otp.ts (rate limits, client IP), mail.ts, plans.ts, fcm.ts
+public/                  sw.js · icons · ehlaqly.apk · .well-known/assetlinks.json
+android-app/             the Android app (Capacitor), built by GitHub Actions
+docs/                    Railway, WhatsApp, Google Play, Supabase, roadmap
 ```
 
 ---
 
-## التشغيل محليًا
-على ويندوز (Git Bash):
+## Running locally
+On Windows (Git Bash):
 ```bash
-export PATH="/c/Program Files/nodejs:$PATH"   # لو Node مش على الـ PATH
+export PATH="/c/Program Files/nodejs:$PATH"   # if Node isn't on the PATH
 npm install
-npx tsc --noEmit -p .                         # فحص الأنواع
-npx vitest run                                # كل الاختبارات
+npx tsc --noEmit -p .                         # type-check
+npx vitest run                                # all tests
 NEXT_TELEMETRY_DISABLED=1 npx next build
 npx next start -p 3100                        # http://localhost:3100
 ```
-- **ويندوز:** لو الـ clone وقع بـ `Filename too long`، شغّل الأول `git config --global core.longpaths true`.
-- **`.env.local`:** انسخ `.env.example` واملاه. الأسرار من صاحب المشروع، وممنوع تتبعت في الشات.
-- **بيانات تجربة:** `node scripts/seed-dev.cjs`. بيضيف محلين («Hamed (test)» و«Maher (test)»)، وأدمن (`admin@ehlaqly.test`)، وحلاقين، وزباين بأرقام `0159999xxxx`، وحجوزات، ودفعة مستنية. كله عن طريق قواعد قاعدة البيانات الحقيقية، وفي الآخر بيطبع تقرير. كلمة السر في `.env.local` (`SEED_DEV_PASSWORD`). **`--remove` بيمسحهم، ولازم قبل الإطلاق.**
-- **أكواد واتساب محليًا:** `OTP_DEV_ECHO=1` بيرجّع الكود في الرد بدل ما يتبعت (مبيشتغلش على Railway).
-- **قبل ما تعيد الـ build:** اقفل أي `next start` قديم، وإلا هيطلع `ChunkLoadError`.
+- **Windows:** if `git clone` fails with `Filename too long`, run `git config --global core.longpaths true` first.
+- **`.env.local`:** copy `.env.example` and fill it in. Secrets come from the project owner and are never sent in chat.
+- **Test data:** `node scripts/seed-dev.cjs` adds two shops («Hamed (test)», «Maher (test)»), an admin (`admin@ehlaqly.test`), barbers, customers on `0159999xxxx`, bookings and a pending payment, all through the real database rules, then prints a report. The password is `SEED_DEV_PASSWORD` in `.env.local`. **`--remove` deletes it all.**
+- **WhatsApp codes locally:** `OTP_DEV_ECHO=1` returns the code in the response instead of sending it (ignored on Railway).
+- **Before rebuilding:** stop any old `next start`, or pages fail with `ChunkLoadError`.
 
 ---
 
-## قاعدة البيانات والـ migrations
-- **كل تغيير في الجداول أو القواعد = ملف جديد** في `supabase/migrations/`، اسمه `YYYYMMDDHHMMSS_اسم.sql` بالوقت الحالي UTC.
-- **متعدّلش ملف اتطبق.** عشان تغيّر function موجودة، اعمل ملف جديد فيه `create or replace function …` بالنسخة الجديدة كاملة.
-- **التطبيق على قاعدة البيانات الحقيقية:**
-  - `node scripts/db-migrate.cjs` (محتاج `POSTGRES_URL_NON_POOLING`). **بيرفض يشتغل من غير `main` المتحدّث**، عشان مفيش حاجة من branch متعملهاش merge توصل لقاعدة البيانات.
-  - أو من **Supabase → SQL Editor**: الصق الملف بين `begin;` و`commit;`، وضيف في الآخر `insert into public._migrations(name) values ('اسم_الملف.sql');`.
-- `node scripts/db-migrate.cjs --check` بيوريك إيه اللي اتطبق وإيه اللي لسه (قراية بس).
-- **تاريخين زي بعض = CI بيقع** (`src/lib/migrations.test.ts`).
-- **أهم الجداول:** `shops`، و`chairs`، و`shop_services`، و`tickets` (كل فرد في الحجز ticket)، و`plans`، و`subscriptions`، و`invoices`، و`receipts` (فواتير الكاشير)، و`shop_items` (منتجات ومشروبات)، و`shop_customers`، و`reviews`، و`notifications`، و`home_requests`.
-- **المهام اللي بتشتغل لوحدها (pg_cron):** كل دقيقة: الدور، والطلبات، والتذكيرات، والإشعارات. وكل ساعة: «جه وقت الحلاقة؟»، والاشتراكات، وتنضيف حدود الطلبات.
+## Database and migrations
+- **Every change to tables or rules = a new file** in `supabase/migrations/`, named `YYYYMMDDHHMMSS_name.sql` with the current UTC time.
+- **Never edit an applied file.** To change a function, add a new file with the full `create or replace function …`.
+- **Applying to the real database:**
+  - `node scripts/db-migrate.cjs` (needs `POSTGRES_URL_NON_POOLING`). **It refuses to run unless on an up-to-date `main`**, so nothing from an unmerged branch reaches the database.
+  - Or **Supabase → SQL Editor**: paste the file between `begin;` and `commit;`, and add at the end `insert into public._migrations(name) values ('file_name.sql');`.
+- `node scripts/db-migrate.cjs --check` shows what is applied and what is pending (read-only).
+- **Two files with the same timestamp fail CI** (`src/lib/migrations.test.ts`).
+- **Main tables:** `shops`, `chairs`, `shop_services`, `tickets` (one per person in a booking), `plans`, `subscriptions`, `invoices`, `receipts` (cashier invoices), `shop_items` (products and drinks), `shop_customers`, `reviews`, `notifications`, `home_requests`.
+- **Scheduled jobs (pg_cron):** every minute the queue, requests, reminders and push; every hour "time for a haircut?", subscriptions, and rate-limit cleanup.
 
 ---
 
-## إزاي تضيف ميزة (خطوة بخطوة)
-مثال: «المحل يقدر يقفل الحجز يوم معين».
+## Adding a feature, step by step
+Example: "a shop can close bookings on a given day".
 
-1. **Issue على GitHub:** اكتب المشكلة والمطلوب.
-2. **Branch جديد** من `main`: `git switch -c feat/day-off`.
-3. **قاعدة البيانات أولًا:** ملف migration جديد فيه الجدول أو العمود، والـ function اللي بتعمل الشغل وبتتأكد من الصلاحية (`perform require_owner(p_shop);`). ورسالة الغلط بالعربي: `raise exception '…' using errcode = 'P0001';`.
-4. **اختبار:** في `src/lib/db.billing.test.ts`. جرّب الحالة الصح، والحالة اللي لازم تترفض (حد مش صاحب المحل مثلًا).
-5. **الواجهة:** نادي الـ function بـ `call('اسمها', {...})`. **متحطش قواعد بزنس في TypeScript.**
-6. **افحص:** `npx tsc --noEmit -p .` و`npx vitest run` و`npx next build`.
-7. **Pull Request** يقفل الـ issue (`Closes #رقم`). استنى الـ CI يبقى أخضر، وبعدين merge.
-8. **Railway** هيسأل «Deploy this commit?»: وافق، ومتابع لحد «ACTIVE».
-9. **طبّق الـ migration** على قاعدة البيانات (القسم اللي فوق). ⚠️ لو نسيت الخطوة دي، الكود الجديد هيدوّر على function مش موجودة.
+1. **A GitHub issue** describing the problem and what's wanted.
+2. **A new branch** from `main`: `git switch -c feat/day-off`.
+3. **Database first:** a new migration with the table or column, and the function that does the work and checks permission (`perform require_owner(p_shop);`). Errors in Arabic: `raise exception '…' using errcode = 'P0001';`.
+4. **A test** in `src/lib/db.billing.test.ts`: the allowed case, and the case that must be refused (someone who isn't the owner, for example).
+5. **The UI** calls the function with `call('its_name', {...})`. **No business rules in TypeScript.**
+6. **Checks:** `npx tsc --noEmit -p .`, `npx vitest run`, `npx next build`.
+7. **A pull request** that closes the issue (`Closes #number`). Wait for CI to be green, then merge.
+8. **Railway** asks "Deploy this commit?": approve, and watch it reach ACTIVE.
+9. **Apply the migration** to the database (see above). ⚠️ Forget this and the new code calls a function that doesn't exist.
 
-> **لو بتشتغل بالـ AI:** خليه يقرا `CLAUDE.md` الأول. واطلب منه دايمًا يكتب الاختبار، ويشغّل الفحوصات الـ 3، ويوريك الـ diff قبل الـ merge.
-
----
-
-## الاختبارات و CI
-- **117 اختبار**. اختبارات قاعدة البيانات بتشغّل **كل الـ migrations الحقيقية** على PGlite (ما عدا `cron_and_lock`)، وبتجرّب القواعد زي ما المستخدم بيستخدمها (`as(user)` وبعدين `select function(...)`).
-- **GitHub Actions** (`.github/workflows/ci.yml`): فحص الأنواع، والاختبارات، والـ build، على كل push و PR.
-- **قاعدة:** كل قاعدة جديدة أو bug اتصلح = اختبار. ويستحسن تتأكد إن الاختبار **بيقع من غير التصليح**.
+> **Working with AI:** have it read `CLAUDE.md` first, and always ask it to write the test, run the 3 checks, and show you the diff before merging.
 
 ---
 
-## النشر (Railway)
-- **مشروع Railway:** `resourceful-charisma`، والخدمة `ehlaqly` (EU West)، والدومين `ehlaqly.com` (DNS على Hostinger). التفاصيل في [`docs/railway.md`](docs/railway.md).
-- **كل merge على `main` بيتنشر.** لو اللي عامل الـ merge مش عضو في workspace بتاع Railway، النشر بيستنى زرار **Deploy** في لوحة Railway.
-- ⚠️ **Railway بينشر حتى لو الـ CI وقع.** عشان كده اعمل merge للـ PRs الخضرا بس.
-- **أبليكيشن أندرويد** بيفتح نفس الموقع، فأي نشر بيوصله. **متبنيش APK جديد** من غير ملف المفتاح الأصلي ([`docs/android-app.md`](docs/android-app.md)).
+## Tests and CI
+- **117 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
+- **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR.
+- **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
 
 ---
 
-## الأمان
-- **RLS** على كل جدول، والكتابة من خلال functions بتتأكد من الصلاحية.
-- **أعمدة محددة بس:** المتصفح بيقرا أعمدة معينة من `shops` (مش `invite_code`)، و`chairs`، و`reviews`.
-- **حدود للطلبات** (`allow()` في `src/lib/server/otp.ts`):
-  - على التسجيل، والأكواد، وتغيير كلمة السر، ورفع الصور، وطلبات Google.
-  - **لو قاعدة البيانات وقعت، الطلب بيترفض.** ده مقصود.
-  - الـ IP بيتاخد من `X-Real-IP` (مش من حاجة المتصفح يقدر يزوّرها).
-- **المفاتيح السرية:**
-  - مكانها `.env.local` ومتغيرات Railway بس.
-  - **ممنوع** تكون في كود المتصفح أو في متغير بيبدأ بـ `NEXT_PUBLIC_`.
-  - **ممنوع** تتبعت في الشات أو تتحط في git.
-- `npm audit --omit=dev`: صفر ثغرات (نوفمبر 2026).
+## Deploying (Railway)
+- **Railway project** `resourceful-charisma`, service `ehlaqly` (EU West), domain `ehlaqly.com` (DNS at Hostinger). Details in [`docs/railway.md`](docs/railway.md).
+- **Every merge to `main` deploys.** If whoever merged isn't a member of the Railway workspace, the deploy waits for the **Deploy** button in the Railway dashboard.
+- ⚠️ **Railway deploys even when CI fails.** Only merge green PRs.
+- **The Android app** opens the same site, so every deploy reaches it. **Don't build a new APK** without the original signing key ([`docs/android-app.md`](docs/android-app.md)).
 
 ---
 
-## الإعدادات (Environment variables)
-**القايمة الكاملة بالشرح في [`.env.example`](.env.example).** أهمها:
+## Security
+- **RLS** on every table; writes only through functions that check permission.
+- **Column grants:** the browser reads only chosen columns of `shops` (not `invite_code`), `chairs` and `reviews`.
+- **Rate limits** (`allow()` in `src/lib/server/otp.ts`):
+  - on sign-up, codes, password resets, photo uploads and Google calls
+  - **if the database is down, the request is refused** (on purpose)
+  - the client IP comes from `X-Real-IP`, which the browser can't fake
+- **Secrets:**
+  - only in `.env.local` and Railway variables
+  - **never** in browser code or in a `NEXT_PUBLIC_` variable
+  - **never** in chat or in git
+- `npm audit --omit=dev`: 0 vulnerabilities (November 2026).
 
-| الاسم | فين | لزمته |
+---
+
+## Environment variables
+**The full, commented list is in [`.env.example`](.env.example).** The main ones:
+
+| Name | Where | What for |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | متصفح + سيرفر | الاتصال بـ Supabase (عامين، ومفيش مشكلة) |
-| `SUPABASE_SERVICE_ROLE_KEY` | **سيرفر بس، سري** | عمل الحسابات، والإشعارات، والصور، ومسح الحساب، والسكريبتات |
-| `POSTGRES_URL_NON_POOLING` | جهازك بس | `db-migrate.cjs` |
-| `RESEND_API_KEY` | سيرفر بس | الإيميلات |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | متصفح / سيرفر | إشعارات الموبايل |
-| `WHATSAPP_*`, `OTP_SECRET` | سيرفر بس | تأكيد الرقم بواتساب ([`docs/whatsapp-otp.md`](docs/whatsapp-otp.md)) |
-| `GOOGLE_MAPS_API_KEY` | سيرفر بس | صور وتقييمات Google (مقفول حاليًا) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | Supabase connection (public on purpose) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **server only, secret** | accounts, push, photos, account deletion, scripts |
+| `POSTGRES_URL_NON_POOLING` | your machine only | `db-migrate.cjs` |
+| `RESEND_API_KEY` | server only | e-mails |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | browser / server | phone notifications |
+| `WHATSAPP_*`, `OTP_SECRET` | server only | WhatsApp phone check ([`docs/whatsapp-otp.md`](docs/whatsapp-otp.md)) |
+| `GOOGLE_MAPS_API_KEY` | server only | Google photos and ratings (off for now) |
 
 ---
 
-## ملفات تانية مهمة
-- [`CLAUDE.md`](CLAUDE.md): القواعد المختصرة لأي حد (أو أي AI) بيشتغل على المشروع.
-- [`docs/railway.md`](docs/railway.md): الاستضافة والدومين والإيميل.
-- [`docs/roadmap.md`](docs/roadmap.md): خطة التطوير والمقارنة بالمنافس.
-- [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): ربط كود واتساب.
-- [`docs/android-app.md`](docs/android-app.md) و[`docs/google-play.md`](docs/google-play.md): الأبليكيشن وجوجل بلاي.
-- [`docs/supabase-setup.md`](docs/supabase-setup.md): تجهيز Supabase خطوة بخطوة.
+## Other docs
+- [`CLAUDE.md`](CLAUDE.md): short rules for anyone (or any AI) working on the project.
+- [`docs/railway.md`](docs/railway.md): hosting, domain and e-mail.
+- [`docs/roadmap.md`](docs/roadmap.md): roadmap and competitor comparison.
+- [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): WhatsApp phone check.
+- [`docs/android-app.md`](docs/android-app.md), [`docs/google-play.md`](docs/google-play.md): the app and Google Play.
+- [`docs/supabase-setup.md`](docs/supabase-setup.md): setting up Supabase.
 
 ---
 
-## ✅ اللي جاي (Checklist)
+## ✅ What's next (checklist)
 
-### قبل الإطلاق (لازم)
-- [ ] **مسح بيانات التجربة:** `node scripts/seed-dev.cjs --remove` (المحلين التجريبيين والحسابات).
-- [ ] **تأكيد رقم الموبايل بواتساب:** تأكيد حساب Meta، وإضافة المتغيرات في Railway. من غيره أي حد يسجّل برقم مش بتاعه.
-- [ ] **نسخ احتياطية لقاعدة البيانات:** Supabase Pro أو نسخ دورية، وتجربة الاسترجاع مرة.
-- [ ] **مراقبة الأخطاء:** حساب Sentry، وتنبيه لو المهام اللي بتشتغل كل دقيقة وقفت.
-- [ ] **Railway ميعملش نشر غير لو الـ CI نجح:** يا إما GitHub Actions ينشر بتوكن Railway، يا إما branch protection.
-- [ ] **حماية `main`:** محدش يعمل push مباشر، والـ merge بـ PR أخضر بس (محتاج صاحب الريبو).
+### Before launch (must)
+- [ ] **Remove the old hand-made test data.** 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
+- [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
+- [ ] **WhatsApp phone check:** verify the Meta account and add the variables in Railway. Without it, anyone can sign up with a number that isn't theirs.
+- [ ] **Database backups:** Supabase Pro or scheduled dumps, and test a restore once.
+- [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
+- [ ] **Deploy only after CI passes:** GitHub Actions deploying with a Railway token, or branch protection.
+- [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
 
-### لوحة الإدارة
-- [ ] **مسح حساب حلاق أو صاحب محل من الإدارة**، مع التعامل مع المحل وحجوزاته وفواتيره. (القاعدة إن الحلاق مبيمسحش حسابه بنفسه.)
-- [ ] **تعديل أسعار الباقات من اللوحة** بدل SQL.
+### Management dashboard
+- [ ] **Delete a barber or owner account from the dashboard**, handling the shop, its bookings and invoices. (Barbers can't delete their own account.)
+- [ ] **Edit plan prices from the dashboard** instead of SQL.
 
-### التقني
-- [ ] **مهام تنضيف دورية:** أكواد التأكيد القديمة (`otp_cleanup` موجودة ومحدش بيشغّلها)، والإشعارات القديمة.
-- [ ] **سجل أحداث للحجوزات** (`ticket_events`): مين غيّر الحالة وامتى، عشان الـ debugging.
-- [ ] **أكواد غلط ثابتة** من قاعدة البيانات بدل مقارنة الرسايل العربي.
-- [ ] **قاعدة بيانات staging** منفصلة عن الحقيقية.
-- [ ] **ملف الـ APK برا git** (رابط جوجل بلاي أو Supabase Storage).
-- [ ] **ترقية Next.js 16** (وقتها نشيل الـ override بتاع `postcss`).
+### Technical
+- [ ] **Scheduled cleanup:** old verification codes (`otp_cleanup` exists but nothing runs it) and old notifications.
+- [ ] **A booking event log** (`ticket_events`): who changed a status and when, for debugging.
+- [ ] **Stable error codes** from the database instead of matching Arabic messages.
+- [ ] **A separate staging database.**
+- [ ] **The APK out of git** (Google Play link or Supabase Storage).
+- [ ] **Upgrade to Next.js 16** (then drop the `postcss` override).
 
-### الفلوس والنمو
-- [ ] **الدفع أونلاين** (Paymob) بدل التأكيد اليدوي.
-- [ ] **مفتاح Google Places** وحد صرف شهري (صور وتقييمات المحلات).
-- [ ] **آيفون** (Capacitor على نفس الكود).
-- [ ] **سجل تجاري وبطاقة ضريبية** (مطلوبين لـ Paymob ولحساب جوجل باسم شركة).
+### Money and growth
+- [ ] **Online payments** (Paymob) instead of manual confirmation.
+- [ ] **A Google Places key** with a monthly spending cap.
+- [ ] **iPhone** (Capacitor on the same code).
+- [ ] **Commercial registration and tax card** (needed for Paymob and a company Google Play account).
