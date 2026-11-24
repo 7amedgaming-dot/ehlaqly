@@ -13,28 +13,33 @@ type Dash = {
   unbilled: { id: string; name: string; at: string; no: number; phone: string | null; services: string[]; price: number }[];
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
-export type Go = 'pos' | 'requests' | 'queue' | 'home' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop';
+export type Go = 'pos' | 'requests' | 'queue' | 'home' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom';
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
-export default function Dashboard({ shopId, simple, onGo, onBill }: { shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void }) {
+export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false }: {
+  shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
+}) {
   const [d, setD] = useState<Dash | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => call<Dash>('shop_dashboard', { p_shop: shopId }).then((x) => { setD(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shopId}` }], 60000);
 
-  const tiles: { k: Go; label: string; icon: string }[] = [
+  const all: { k: Go; label: string; icon: string }[] = [
     { k: 'pos', label: 'بيع', icon: 'receipt' },
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
-    simple ? { k: 'home', label: 'حلاقة في البيت', icon: 'home' } : { k: 'queue', label: 'الدور والكراسي', icon: 'chair' },
+    { k: 'queue', label: 'الدور والكراسي', icon: 'chair' },
+    { k: 'home', label: 'حلاقة في البيت', icon: 'home' },
     { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
     { k: 'customers', label: 'الزباين', icon: 'users' },
     { k: 'report', label: 'التقارير', icon: 'chart' },
     { k: 'services', label: 'الخدمات', icon: 'scissors' },
     { k: 'products', label: 'المنتجات', icon: 'store' },
     { k: 'drinks', label: 'المشروبات', icon: 'drop' },
+    ...(chain ? [{ k: 'custom' as Go, label: 'تخصيص', icon: 'sliders' }] : []),
     { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
   ];
+  const tiles = all.filter((t) => show(t.k));
   const s = d?.sales;
   return (
     <div className="grid gap-3">

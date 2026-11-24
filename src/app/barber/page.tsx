@@ -30,6 +30,10 @@ import Customers from '@/components/barber/Customers';
 import Reports from '@/components/barber/SalesReport';
 import { Invoices } from '@/components/barber/Invoice';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
+import Usage from '@/components/barber/Usage';
+import SimpleStats from '@/components/barber/SimpleStats';
+import Customize, { ReceiptNote, useCustom } from '@/components/barber/Customize';
+import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 import './barber.css';
 
 type MyShop = {
@@ -110,6 +114,7 @@ function usePublicPlans(enabled = true) {
 function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanKey) => void; loaded?: { plans: PublicPlan[] | null; failed: boolean } }) {
   const own = usePublicPlans(!loaded);
   const { plans, failed } = loaded ?? own;
+  const native = useNative();
   if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? 'مقدرناش نجيب الباقات. جرّب تاني.' : 'بنجيب الباقات...'}</div>;
   return (
     <div className="tier-pick">
@@ -117,8 +122,8 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>
-          <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>
+          {!native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>}
+          {!native && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
           <span className="small">{ticketsText(p)}</span>
           <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
         </button>
@@ -297,7 +302,7 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
 }
 
 function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () => void }) {
-  const pct = shop.limit ? Math.min(100, Math.round((shop.used / shop.limit) * 100)) : 0;
+  const native = useNative();
   return (
     <div className="desk-head">
       <div className="between">
@@ -307,18 +312,15 @@ function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () =>
         </div>
         {shop.is_verified ? <OpenSwitch shop={shop} act={act} /> : <span className="pill warn">تحت المراجعة</span>}
       </div>
-      <div className="usage" title="عملاء احلقلي الشهر ده">
-        <span className="small">{shop.limit ? `${shop.used.toLocaleString('ar-EG')} من ${shop.limit.toLocaleString('ar-EG')} عميل احلقلي الشهر ده` : `${shop.used.toLocaleString('ar-EG')} عميل احلقلي الشهر ده`}</span>
-        {shop.limit ? <span className="bar"><i style={{ width: `${pct}%` }} /></span> : null}
-      </div>
+      <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
       {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات. تقدر تستخدم الفاتورة والتقرير من دلوقتي.</span>}
       {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
-      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />اشترك: أول شهر ببلاش</button>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{native ? 'الباقة' : 'اشترك: أول شهر ببلاش'}</button>}
     </div>
   );
 }
 
-type Tab = 'dash' | 'more' | Go;
+type Tab = 'dash' | 'more' | 'stats' | Go;
 const MORE: { k: Go; label: string; icon: string }[] = [
   { k: 'report', label: 'التقارير', icon: 'chart' },
   { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
@@ -326,21 +328,28 @@ const MORE: { k: Go; label: string; icon: string }[] = [
   { k: 'services', label: 'الخدمات', icon: 'scissors' },
   { k: 'products', label: 'المنتجات', icon: 'store' },
   { k: 'drinks', label: 'المشروبات', icon: 'drop' },
+  { k: 'home', label: 'حلاقة في البيت', icon: 'home' },
+  { k: 'custom', label: 'تخصيص', icon: 'sliders' },
   { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
 ];
 
 /** Bottom tab bar with big icons, like a phone app. */
-function DeskNav({ tab, setTab, simple, badge }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number }) {
-  const items: { k: Tab; label: string; icon: string }[] = [
+function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number; more: typeof MORE; show: (k: Go) => boolean }) {
+  // «محل بسيط»: three big buttons. The system tiers: five, the rest under «المزيد».
+  const items: { k: Tab; label: string; icon: string }[] = simple ? [
+    { k: 'requests', label: 'الطلبات', icon: 'bell' },
+    { k: 'stats', label: 'الأرقام', icon: 'chart' },
+    { k: 'shop', label: 'ملفي', icon: 'user' },
+  ] : [
     { k: 'dash', label: 'الرئيسية', icon: 'store' },
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
     { k: 'pos', label: 'بيع', icon: 'receipt' },
-    simple ? { k: 'home', label: 'البيت', icon: 'home' } : { k: 'queue', label: 'الدور', icon: 'chair' },
+    show('queue') ? { k: 'queue', label: 'الدور', icon: 'chair' } : { k: 'report', label: 'التقارير', icon: 'chart' },
     { k: 'more', label: 'المزيد', icon: 'sliders' },
   ];
-  const on = (k: Tab) => tab === k || (k === 'more' && MORE.some((m) => m.k === tab));
+  const on = (k: Tab) => tab === k || (k === 'more' && more.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
   return (
-    <nav className="desk-nav" aria-label="أقسام المحل">
+    <nav className={`desk-nav${simple ? ' three' : ''}`} aria-label="أقسام المحل">
       {items.map((i) => (
         <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined}>
           <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
@@ -352,19 +361,29 @@ function DeskNav({ tab, setTab, simple, badge }: { tab: Tab; setTab: (t: Tab) =>
 }
 
 /**
- * The shop's desk. Same tabs for every tier:
+ * The shop's desk, by tier. «محل بسيط»: الطلبات · الأرقام · ملفي. The system tiers:
  *  الرئيسية (today's numbers, what's next, every section) · الطلبات (accept / reject, call, close)
  *  بيع (the POS: services, products, drinks → invoice) · الدور (system tiers) or البيت (simple)
  *  المزيد: reports, invoices, customers, services, products, drinks and the shop settings.
  */
 function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const simple = shop.mode === 'simple';
+  const chain = shop.tier === 1;
+  const native = useNative();
+  const { custom, reload: reloadCustom } = useCustom(shop.id);
+  // what this tier may open; «محل كبير» may also hide sections it does not use
+  const show = (k: Go) => {
+    if (simple) return k === 'requests' || k === 'shop';
+    if (k === 'custom') return chain;
+    return !(chain && custom.hide.includes(k));
+  };
+  const more = MORE.filter((m) => show(m.k));
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
-  const [tab, setTabRaw] = useState<Tab>('dash');
+  const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
   const setTab = (t: Tab) => { setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
-  const [section, setSection] = useState<string>(shop.owner ? 'plan' : 'reviews');
+  const [section, setSection] = useState<string>(shop.owner ? 'plan' : simple ? 'info' : 'reviews');
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
@@ -379,24 +398,27 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
   return (
-    <div className={`desk${tab === 'pos' ? ' wide' : ''}`}>
+    <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
+    <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
-      {(tab === 'dash' || tab === 'requests' || tab === 'shop') && <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+      {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 
-      {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} />}
-      {tab === 'pos' && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} />}
+      {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
+      {tab === 'stats' && <SimpleStats shopId={shop.id} />}
+      {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
+      {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} />}
       {tab === 'more' && (
         <div className="grid gap-3">
           <h2 className="desk-h"><Icon name="sliders" size={22} />المزيد</h2>
-          <div className="more-grid">{MORE.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{m.label}</span></button>)}</div>
+          <div className="more-grid">{more.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{m.label}</span></button>)}</div>
         </div>
       )}
-      {tab === 'invoices' && <Invoices shopId={shop.id} />}
-      {tab === 'customers' && <Customers shopId={shop.id} />}
+      {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
+      {tab === 'customers' && !simple && <Customers shopId={shop.id} />}
       {tab === 'services' && <ServicesManager shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
-      {tab === 'products' && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
-      {tab === 'drinks' && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}
+      {tab === 'products' && !simple && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
+      {tab === 'drinks' && !simple && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}
       {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
       {tab === 'requests' && (
@@ -429,7 +451,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               </div>
             </div>
           ))}
-          {!simple && (
+          {(!simple || shop.home_service) && (
             <>
               <h2 className="desk-h"><Icon name="home" size={22} />طلبات البيت</h2>
               <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />
@@ -448,12 +470,14 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'queue' && st && <QueueTab st={st} act={act} />}
 
-      {tab === 'report' && <Reports shopId={shop.id} owner={shop.owner} />}
+      {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
 
       {tab === 'shop' && (
         <div className="grid gap-3">
           <div className="tool-tabs" role="tablist">
-            {(shop.owner
+            {(simple
+              ? (shop.owner ? [['plan', 'الباقة', 'wallet'], ['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
+              : shop.owner
               ? [['plan', 'الاشتراك', 'wallet'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
               : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
             ).map(([k, l, i]) => (
@@ -462,20 +486,22 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           </div>
           {section === 'plan' && shop.owner && (
             <>
-              <section id="plan" className="grid gap-3"><Subscribe shopId={shop.id} onChange={reload} /></section>
-              <ReferralPanel shopId={shop.id} />
+              <section id="plan" className="grid gap-3">{native
+                ? <p className="note"><Icon name="wallet" size={18} /><span><b>{shop.plan_name}</b><br />{MANAGE_ON_WEB}</span></p>
+                : <Subscribe shopId={shop.id} onChange={reload} />}</section>
+              {!simple && <ReferralPanel shopId={shop.id} />}
               {shop.state === 'trial' && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
             </>
           )}
-          {section === 'offers' && shop.owner && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
-          {section === 'team' && shop.owner && <TeamPanel shopId={shop.id} shopName={shop.name} />}
+          {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
+          {section === 'team' && shop.owner && !simple && <TeamPanel shopId={shop.id} shopName={shop.name} />}
           {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><RecoveryEmail /></>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
             <>
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
-              {!simple && (
+              {(simple || !show('home')) && (
                 <section className="card grid gap-2">
                   <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
                   <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
@@ -490,8 +516,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}
-      <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} />
+      <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} more={more} show={show} />
     </div>
+    </ReceiptNote.Provider>
   );
 }
 

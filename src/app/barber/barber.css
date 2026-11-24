@@ -114,3 +114,16 @@ textarea.input { min-height: 90px; resize: vertical; }
 .receipt.voided { opacity: .6; text-decoration: line-through; }
 .receipt-row.voided { opacity: .55; }
 .receipt-row { font: inherit; cursor: pointer; }
+
+/* ---------- tiers ---------- */
+/* «محل بسيط»: three big buttons at the bottom */
+.desk-nav.three { grid-template-columns: repeat(3, 1fr); }
+.desk-nav.three button { font-size: 15px; padding: 10px 0; }
+.desk-nav.three .ico { width: 52px; height: 38px; }
+.simple-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.simple-stats .kpi b { font-size: 32px; }
+
+/* usage of the plan: amber from 70%, red when full */
+.usage .bar.warn i { background: var(--warn); }
+.usage .bar.full i { background: var(--busy); }
+.usage-note { align-items: flex-start; }

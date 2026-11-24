@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { sourceLabel } from './ReceiptDesk';
+import { useReceiptNote } from './Customize';
 import { cairoDay, fmtTime, invoiceText, money, n, payLabel, type Invoice } from './pos-lib';
 
 /** One invoice: shop name, number, time, customer, lines, discount, total and payment. Print, share or cancel it. */
@@ -10,6 +11,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
   r: Invoice; onClose: () => void; closeLabel?: string; fresh?: boolean; onVoided?: (r: Invoice) => void;
 }) {
   const [err, setErr] = useState<string | null>(null);
+  const note = useReceiptNote();
   const [cur, setCur] = useState(r);
   useEffect(() => setCur(r), [r]);
   const text = invoiceText(cur);
@@ -50,7 +52,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
         <hr />
         <div className="between receipt-total"><b>الإجمالي</b><b className="num">{n(cur.total)} جنيه</b></div>
         <div className="between small"><span>الدفع</span><b>{payLabel(cur.pay_method)}</b></div>
-        <footer className="small muted">شكرًا لزيارتك · احلقلي</footer>
+        <footer className="small muted">{note || 'شكرًا لزيارتك'} · احلقلي</footer>
       </article>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions two">
