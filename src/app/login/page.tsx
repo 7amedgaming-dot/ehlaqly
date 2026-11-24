@@ -13,16 +13,14 @@ import { isDemoLogin } from '@/lib/demo-login';
 import { newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
 import {
-  checkStatus, myProfile, signInDemo, resetPassword, sbAvailable, sendCode, startCheck, signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
-  type Role, type Social,
+  checkStatus, emailConfirm, emailResend, emailSignUp, myProfile, signInDemo, signInEmail, resetPassword, sbAvailable, sendCode, startCheck,
+  signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
+  type ApiErr, type Role, type Social,
 } from '@/lib/sb';
+import { emailAccountsOn, emailError, resetWays, socialButtons, type ResetWay, type ServerAuth } from '@/lib/sign-in-options';
 
-const SOCIAL: { key: Social; label: string }[] = [
-  { key: 'google', label: 'Google' },
-  { key: 'apple', label: 'Apple' },
-  { key: 'facebook', label: 'Facebook' },
-];
 type Mode = 'new' | 'have' | 'forgot';
+type Via = 'phone' | 'email';
 
 
 /** Country + number. The country list shows flag and code; Egypt is first. */
@@ -73,6 +71,14 @@ export default function LoginPage() {
   const [reverse, setReverse] = useState(false);           // check by a WhatsApp message the person sends us
   const [check, setCheck] = useState<{ id: string; code: string; number: string; link: string; phone: string } | null>(null);
   const [checked, setChecked] = useState(false);
+  const [srv, setSrv] = useState<ServerAuth>({ otp: false, channel: null, reverse: false, email: false });
+  const [via, setVia] = useState<Via>('phone');            // sign in / up with the phone or an e-mail
+  const [email, setEmail] = useState('');
+  const [resetWay, setResetWay] = useState<ResetWay | null>(null);   // «نسيت كلمة السر»: e-mail or WhatsApp code
+  const ways = resetWays(srv);
+  const way = resetWay && ways.includes(resetWay) ? resetWay : ways[0] ?? null;
+  const mailAccounts = emailAccountsOn(srv);
+  const byEmail = via === 'email' && mailAccounts && !(mode === 'forgot' && way !== 'email');
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -84,7 +90,10 @@ export default function LoginPage() {
     const lk = p.get('link');
     if (lk === 'google' || lk === 'facebook') setLinkAfter(lk);
     void socialProviders().then(setSocial);
-    void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean }) => { setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email); }).catch(() => setOtp(false));
+    void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean; channel?: ServerAuth['channel'] }) => {
+      setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email);
+      setSrv({ otp: !!j.otp, channel: j.channel ?? null, reverse: !!j.reverse, email: !!j.email });
+    }).catch(() => setOtp(false));
   }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
 
@@ -156,6 +165,35 @@ export default function LoginPage() {
     if (!role) return;
     setBusy(true);
     try {
+      if (byEmail && mode !== 'forgot') {   // e-mail + password account
+        const addr = email.trim().toLowerCase();
+        const bad = emailError(addr);
+        if (bad) throw new Error(bad);
+        if (mode === 'have') {
+          try { await signInEmail(addr, password); }
+          catch (e3) {
+            if (!(e3 as ApiErr).unconfirmed) throw e3;
+            // signed up but never confirmed: a new code, then the same confirm step as sign-up
+            const r = await emailResend(addr);
+            setMode('new'); setCodeSent(addr); setWait(60); setCode(r.devCode ?? '');
+            setInfo(`الإيميل لسه متأكدش. بعتنالك كود جديد على ${r.email}.`);
+            return;
+          }
+          await afterSignIn(role);
+          return;
+        }
+        if (!codeSent) {
+          if (name.trim().length < 2) throw new Error('اكتب اسمك بالكامل.');
+          const badPw = newPasswordError(password, again); if (badPw) throw new Error(badPw);
+          const r = await emailSignUp({ name: name.trim(), email: addr, password, role });
+          setCodeSent(addr); setWait(60); setCode(r.devCode ?? '');
+          setInfo(`بعتنالك كود من 6 أرقام على ${r.email}. لو مش لاقيه، بص في الـ Spam.`);
+          return;
+        }
+        if (await emailConfirm(codeSent, code, password)) afterSignUp(role);
+        else { switchMode('have'); setInfo(null); setErr('الإيميل اتأكد. ادخل بكلمة السر.'); }
+        return;
+      }
       if (mode === 'have') {
         if (isDemoLogin(phone, password)) {   // the owner's demo account: goes where the person chose
           await signInDemo(phone, password);
@@ -286,18 +324,26 @@ export default function LoginPage() {
                 {/* Only sign-in methods that are switched on in Supabase; none → the phone form alone. */}
                 {/* New accounts start with the phone (Google / Facebook can be linked right after);
                     signing in can use a linked Google / Facebook account. */}
-                {mode === 'have' && !linkAfter && SOCIAL.some((p) => social?.[p.key]) && (
+                {!linkAfter && socialButtons(social).length > 0 && (
                   <>
                     <div className="grid gap-2">
-                      {SOCIAL.filter((p) => social?.[p.key]).map((p) => (
-                        <button type="button" key={p.key} className={`btn ghost social ${p.key}`} onClick={() => viaSocial(p.key)}>
-                          {p.key === 'google' ? <GoogleMark /> : p.key === 'facebook' ? <FacebookMark /> : <span className="social-mark" aria-hidden="true">{p.label[0]}</span>}
-                          Continue with {p.label}
+                      {socialButtons(social).map((p) => (
+                        <button type="button" key={p} className={`btn ghost social ${p}`} onClick={() => viaSocial(p)}>
+                          {p === 'google' ? <GoogleMark /> : <FacebookMark />}
+                          {p === 'google' ? 'كمّل بحساب Google' : 'كمّل بحساب Facebook'}
                         </button>
                       ))}
                     </div>
-                    <div className="or-line"><span>أو برقم الموبايل</span></div>
+                    <div className="or-line"><span>{mailAccounts ? 'أو بالموبايل أو الإيميل' : 'أو برقم الموبايل'}</span></div>
                   </>
+                )}
+                {mailAccounts && !linkAfter && (
+                  <nav className="seg-tabs sm" role="tablist" aria-label="طريقة الدخول">
+                    <button type="button" role="tab" aria-selected={via === 'phone'} className={via === 'phone' ? 'on' : ''} onClick={() => { setVia('phone'); setErr(null); }}>
+                      <Icon name="phone" size={16} />رقم الموبايل</button>
+                    <button type="button" role="tab" aria-selected={via === 'email'} className={via === 'email' ? 'on' : ''} onClick={() => { setVia('email'); setErr(null); }}>
+                      <Icon name="mail" size={16} />الإيميل</button>
+                  </nav>
                 )}
                 {linkAfter && mode === 'have' && (
                   <p className="note"><Icon name="shield" size={18} /><span>ادخل برقم موبايلك وكلمة السر، وبعدها نربط {linkAfter === 'facebook' ? 'Facebook' : 'Google'} بنفس حسابك.</span></p>
@@ -323,7 +369,7 @@ export default function LoginPage() {
                 </div>
               ) : codeStep ? (
                 <>
-                  <p className="note ok"><Icon name="phone" size={18} /><span>{info} الرقم: <b dir="ltr">{codeSent}</b></span></p>
+                  <p className="note ok"><Icon name={byEmail ? 'mail' : 'phone'} size={18} /><span>{info}{!byEmail && <> الرقم: <b dir="ltr">{codeSent}</b></>}</span></p>
                   <div className="field"><label htmlFor="lg-code">الكود</label>
                     <input id="lg-code" className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
                       value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" autoFocus /></div>
@@ -332,7 +378,13 @@ export default function LoginPage() {
                       <PasswordInput id="lg-new" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" /></div>
                   )}
                   <button type="button" className="btn sm ghost" disabled={wait > 0 || busy}
-                    onClick={async () => { setErr(null); setCodeSent(null); try { await askCode(mode === 'forgot' ? 'reset' : 'signup'); } catch (e) { setErr((e as Error).message); } }}>
+                    onClick={async () => {
+                      setErr(null);
+                      try {
+                        if (byEmail && codeSent) { const r = await emailResend(codeSent); setWait(60); if (r.devCode) setCode(r.devCode); setInfo(`بعتنالك كود جديد على ${r.email}.`); return; }
+                        setCodeSent(null); await askCode(mode === 'forgot' ? 'reset' : 'signup');
+                      } catch (e) { setErr((e as Error).message); }
+                    }}>
                     {wait > 0 ? `ابعت الكود تاني بعد ${wait} ثانية` : 'ابعت الكود تاني'}</button>
                 </>
               ) : (
@@ -341,7 +393,32 @@ export default function LoginPage() {
                     <div className="field"><label htmlFor="lg-name">الاسم بالكامل</label>
                       <input id="lg-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
                   )}
-                  <PhoneField id="lg-phone" country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />
+                  {mode === 'forgot' && ways.length > 1 && (
+                    <div className="grid gap-1">
+                      <span className="muted small">عايز الكود يوصلك فين؟</span>
+                      <nav className="seg-tabs sm" role="tablist" aria-label="الكود يوصل على">
+                        {ways.map((w) => (
+                          <button type="button" role="tab" key={w} aria-selected={way === w} className={way === w ? 'on' : ''}
+                            onClick={() => { setResetWay(w); setErr(null); if (w !== 'email') setVia('phone'); }}>
+                            <Icon name={w === 'email' ? 'mail' : w === 'whatsapp' ? 'chat' : 'phone'} size={16} />
+                            {w === 'email' ? 'الإيميل' : w === 'whatsapp' ? 'واتساب' : 'رسالة SMS'}</button>
+                        ))}
+                      </nav>
+                    </div>
+                  )}
+                  {mode === 'forgot' && way === 'email' && mailAccounts && (
+                    <nav className="seg-tabs sm" role="tablist" aria-label="حسابك عامل بإيه">
+                      <button type="button" role="tab" aria-selected={via === 'phone'} className={via === 'phone' ? 'on' : ''} onClick={() => setVia('phone')}>حسابي برقم موبايل</button>
+                      <button type="button" role="tab" aria-selected={via === 'email'} className={via === 'email' ? 'on' : ''} onClick={() => setVia('email')}>حسابي بإيميل</button>
+                    </nav>
+                  )}
+                  {byEmail ? (
+                    <div className="field"><label htmlFor="lg-email">الإيميل</label>
+                      <input id="lg-email" className="input big" dir="ltr" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com"
+                        value={email} onChange={(e) => setEmail(e.target.value.slice(0, 120))} /></div>
+                  ) : (
+                    <PhoneField id="lg-phone" country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />
+                  )}
                   {mode !== 'forgot' && (
                     <div className="field"><label htmlFor="lg-pass">كلمة السر</label>
                       <PasswordInput id="lg-pass" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)}
@@ -355,10 +432,16 @@ export default function LoginPage() {
                       {again && again !== password && <span className="err small">كلمتين السر مش زي بعض.</span>}
                     </div>
                   )}
-                  {mode === 'forgot' && (otp || reverse) && (
-                    <p className="muted small">{reverse ? 'هتبعتلنا رسالة على واتساب من الرقم ده نتأكد بيها، وبعدها تختار كلمة سر جديدة.' : 'هنبعتلك كود على الرقم ده، وبعدها تختار كلمة سر جديدة.'}</p>
+                  {mode === 'forgot' && way && way !== 'email' && (
+                    <p className="muted small">{reverse ? 'هتبعتلنا رسالة على واتساب من الرقم ده نتأكد بيها، وبعدها تختار كلمة سر جديدة.'
+                      : way === 'whatsapp' ? 'هنبعتلك كود على واتساب على الرقم ده، وبعدها تختار كلمة سر جديدة.'
+                      : 'هنبعتلك كود في رسالة على الرقم ده، وبعدها تختار كلمة سر جديدة.'}</p>
                   )}
-                  {mode === 'forgot' && mailOn && role && <EmailReset getPhone={e164} onDone={() => void enter(role)} />}
+                  {mode === 'forgot' && way === 'email' && mailOn && role && (
+                    <EmailReset key={byEmail ? 'email' : 'phone'} kind={byEmail ? 'email' : 'phone'}
+                      getTarget={() => (byEmail ? (emailError(email) ? null : email.trim().toLowerCase()) : e164())}
+                      onDone={() => void enter(role)} />
+                  )}
                   {mode === 'forgot' && (
                     <div className="note"><Icon name="chat" size={18} /><span>مفيش إيميل موثّق مربوط بحسابك؟ كلّمنا على واتساب من نفس الرقم وهنساعدك.{' '}
                       {SUPPORT.whatsapp && <a className="underline" href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent('نسيت كلمة السر بتاعة حسابي على احلقلي')}`} target="_blank" rel="noreferrer">كلّم الدعم</a>}</span></div>
@@ -366,7 +449,7 @@ export default function LoginPage() {
                 </>
               )}
               {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
-              {!(mode === 'forgot' && otp === false && !reverse) && !(check && (mode === 'new' || !checked)) && <button className="btn xl" disabled={busy || (codeStep && code.length !== 6)}>{label}</button>}
+              {!(mode === 'forgot' && (!way || way === 'email')) && !(check && (mode === 'new' || !checked)) && <button className="btn xl" disabled={busy || (codeStep && code.length !== 6)}>{label}</button>}
             </form>
 
             {mode === 'have' && <button type="button" className="link-btn" onClick={() => switchMode('forgot')}>نسيت كلمة السر؟</button>}
