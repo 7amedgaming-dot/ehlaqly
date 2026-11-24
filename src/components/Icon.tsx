@@ -76,7 +76,7 @@ export default function Icon({ name, size = 22, className, label }: { name: Icon
   return (
     <svg
       viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8}
-      strokeLinecap="round" strokeLinejoin="round" className={className}
+      strokeLinecap="round" strokeLinejoin="round" className={name === 'chevron' || name === 'arrowBack' ? `dir-icon ${className ?? ''}` : className}
       role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}
     >
       {P[name] ?? P.alert}
