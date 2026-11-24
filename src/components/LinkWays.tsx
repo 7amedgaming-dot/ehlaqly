@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import RecoveryEmail from '@/components/RecoveryEmail';
-import { call, hasSession, linkPhoneFinish, linkPhoneStart, type SignInWays } from '@/lib/sb';
+import { call, hasSession, isAnonymous, linkPhoneFinish, linkPhoneStart, linkSocial, type SignInWays } from '@/lib/sb';
+import { GoogleMark } from '@/components/SocialMarks';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
 import { useT } from '@/components/PrefsProvider';
 
@@ -26,12 +27,27 @@ export default function LinkWays() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
 
+  const [anon, setAnon] = useState(false);
   const load = async () => {
     if (!(await hasSession().catch(() => false))) return;
+    setAnon(await isAnonymous().catch(() => false));
     setWays(await call<SignInWays>('my_sign_in_ways').catch(() => null));
   };
   useEffect(() => { void load(); }, []);
   if (!ways) return null;
+
+  // a customer with no account (this device only): Google keeps the bookings on every device
+  if (anon) {
+    return (
+      <section className="card grid gap-2" aria-label={t('طرق الدخول')}>
+        <b className="row"><Icon name="key" size={20} />{t('احفظ حجوزاتك')}</b>
+        <span className="muted small">{t('إنت داخل من الموبايل ده بس. اربط Gmail وحجوزاتك هتظهرلك على أي موبايل.')}</span>
+        <button type="button" className="btn ghost social google" onClick={() => void linkSocial('google', location.pathname).catch((e) => setMsg({ ok: false, t: (e as Error).message }))}>
+          <GoogleMark />{t('اربط Gmail')}</button>
+        {msg && <p className="err" role="status"><span>{msg.t}</span></p>}
+      </section>
+    );
+  }
 
   // a phone account: its number is the sign-in; the e-mail is what it can add
   if (ways.login === 'phone') {

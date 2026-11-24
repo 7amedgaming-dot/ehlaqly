@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { call, hasSession, myProfile } from '@/lib/sb';
+import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
@@ -102,6 +102,11 @@ export default function LiveShop({ slug }: { slug: string }) {
   }, [shop, when, day, days]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
+  // the shop's basic service is chosen already, so booking can be one tap
+  useEffect(() => {
+    const first = shop?.services.find((s) => s.key === 'hair')?.key ?? shop?.services[0]?.key;
+    if (first) setMembers((cur) => cur.map((m) => (m.length ? m : [first])));
+  }, [shop]);
   const orders = members.slice(0, people);
   const totals = orders.map((m) => m.reduce((a, k) => ({ price: a.price + (bySvc.get(k)?.price ?? 0), min: a.min + (bySvc.get(k)?.duration_min ?? 0) }), { price: 0, min: 0 }));
   const total = totals.reduce((a, t) => a + t.price, 0);
@@ -140,14 +145,13 @@ export default function LiveShop({ slug }: { slug: string }) {
     if (missing) return setErr('اختار خدمة لكل فرد.');
     if (when === 'later' && !at) return setErr('اختار الساعة.');
     if (!prefOk) return setErr(`${chosen!.barber} مش متاح للخدمات أو اليوم ده. اختار حلاق تاني أو «أي حلاق».`);
-    if (!signedIn) { router.push(`/login?as=customer&next=${encodeURIComponent(`/s/${slug}#book`)}`); return; }
-    if (needPhone) {
+    if (!signedIn || needPhone) {
       if (name.trim().length < 2) return setErr('اكتب اسمك.');
       if (!PHONE_RE.test(phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
     }
     setBusy(true);
     try {
-      if (needPhone) { await call('ensure_profile', { p_name: name.trim(), p_phone: phone }); setNeedPhone(false); }
+      if (!signedIn || needPhone) { await guestSignIn(name, phone); setSignedIn(true); setNeedPhone(false); }
       const requestId = `r-${shop.id.slice(0, 8)}-${Date.now().toString(36)}`;
       const r = await call<{ request_id: string }>('book', {
         p_shop: shop.id, p_members: orders, p_pref_chair: tied ?? (chosen ? chosen.chair_id : null), p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
@@ -210,7 +214,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
-        <a href="#book" className="btn"><Icon name="ticket" size={18} />احجز</a>
+        <a href="#book" className="btn"><Icon name="ticket" size={18} />احجز دورك</a>
         <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />شاهد المكان</a>
       </div>
 
@@ -294,6 +298,9 @@ export default function LiveShop({ slug }: { slug: string }) {
             </div>
           )}
 
+          <details className="card book-more">
+          <summary><b>{people > 1 ? `${people} أفراد` : 'فرد واحد'} · {orders.map((m) => m.map((k) => bySvc.get(k)?.name).join(' + ') || '—').join(' / ')}{chosen ? ` · ${chosen.barber}` : ''}</b>
+            <span className="muted small"> (غيّر الخدمة أو العدد أو الحلاق)</span></summary>
           <h2 className="step-title"><span className="step-no num">2</span>كام فرد؟</h2>
           <div className="people-pick" role="group" aria-label="عدد الأفراد">
             <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label="أقل"><Icon name="minus" size={26} /></button>
@@ -370,7 +377,9 @@ export default function LiveShop({ slug }: { slug: string }) {
             </>
           )}
 
-          <h2 className="step-title"><span className="step-no num">{barbers.length > 1 ? 5 : 4}</span>ابعت طلب الحجز</h2>
+          </details>
+
+          <h2 className="step-title"><span className="step-no num">2</span>اسمك ورقمك</h2>
           <div className="summary">
             {chosen && <div className="sum-row"><span>الحلاق</span><b>{chosen.barber}</b></div>}
             <div className="sum-row"><span>الميعاد</span><b>{when === 'now' ? 'دلوقتي · أول دور' : at ? `${dayName(days[day], day)} الساعة ${hm(at)}` : 'لسه ما اخترتش'}</b></div>
@@ -383,9 +392,9 @@ export default function LiveShop({ slug }: { slug: string }) {
               </div>
             ))}
             <div className="sum-row"><span>الحساب كله</span><b className="num">{total} جنيه</b></div>
-            {signedIn && needPhone && (
+            {(!signedIn || needPhone) && (
               <div className="grid gap-2">
-                <span className="small">المحل محتاج رقمك عشان يكلمك.</span>
+                <span className="small">من غير كلمة سر. المحل بيكلمك على الرقم ده.</span>
                 <div className="field"><label htmlFor="bk-name">اسمك</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
                 <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" /></div>
               </div>
@@ -395,10 +404,9 @@ export default function LiveShop({ slug }: { slug: string }) {
               : shop.mode === 'simple'
                 ? 'الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.'
                 : 'الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.'}</span></p>
-            {!signedIn && <p className="note warn"><Icon name="user" size={18} /><span>عشان تحجز لازم تعمل حساب الأول (ثواني). اختياراتك هتفضل محفوظة.</span></p>}
             {err && <p className="err" role="alert">{err}</p>}
             <button className="btn xl" onClick={send} disabled={busy || missing || (when === 'later' && !at)}>
-              {busy ? 'بنبعت الطلب...' : missing ? 'اختار خدمة لكل فرد' : when === 'later' && !at ? 'اختار الساعة' : !signedIn ? 'اعمل حساب وكمّل الحجز' : when === 'later' ? 'ابعت طلب الميعاد' : people > 1 ? `ابعت طلب لـ ${people} أفراد` : 'ابعت طلب الحجز'}
+              {busy ? 'بنبعت الطلب...' : missing ? 'اختار خدمة لكل فرد' : when === 'later' && !at ? 'اختار الساعة' : when === 'later' ? 'احجز الميعاد' : people > 1 ? `احجز لـ ${people} أفراد` : 'احجز دورك'}
             </button>
             <p className="muted small text-center">الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.</p>
           </div>

@@ -2,7 +2,7 @@
  * Subscriptions, ticket limits and paying the shop, on a real Postgres (PGlite) with the real
  * migrations. auth.uid() is stubbed the same way as in db.test.ts.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,6 +43,12 @@ beforeAll(async () => {
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    -- Supabase's ways in per user. Test users get a linked Google by default (barbers need a Gmail);
+    -- tests that need an account without one delete it.
+    create table auth.identities (user_id uuid, provider text);
+    create function auth.test_google() returns trigger language plpgsql as
+      $$ begin insert into auth.identities values (new.id, 'google'); return new; end $$;
+    create trigger test_google after insert on auth.users for each row execute function auth.test_google();
   `);
   for (const f of FILES) await db.exec(fs.readFileSync(path.join(DIR, f), 'utf8'));
   for (const id of [OWNER, WORKER, C1, C2, C3, ADMIN]) await db.query('insert into auth.users values ($1)', [id]);
@@ -1885,5 +1891,68 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     await db.query(`select admin_expense_void($1)`, [e]);
     expect(Number((await one<{ b: { expenses: number } }>(`select admin_books(${day} - 30, ${day}) as b`))!.b.expenses)).toBe(0);
     expect(await fails(`delete from platform_expenses where id = $1`, [e])).toMatch(/مبتتمسحش/);
+  });
+});
+
+describe('no passwords: customers book on an anonymous session, shops need Google', () => {
+  const A1 = '00000000-0000-0000-0000-0000000000a1', A2 = '00000000-0000-0000-0000-0000000000a2';
+  const BOSS = '00000000-0000-0000-0000-0000000000b9';
+  let s3 = '';
+  // Supabase puts { is_anonymous: true } in the JWT of an anonymous sign-in
+  const asAnon = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: uid, is_anonymous: true })]); };
+  const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  beforeAll(async () => {
+    for (const id of [A1, A2, BOSS]) await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [id]);
+    await asReal(BOSS);
+    s3 = (await one<{ id: string }>(
+      `select register_owner('حسن', '01056565656', 'صالون حسن', 'الدقي', 30.03, 31.21, '10 ص – 12', array['حسن'], '{"hair":70}'::jsonb) as id`))!.id;
+    await db.query(`select shop_choose_tier($1, 'pro')`, [s3]);
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [s3]);
+    await db.query(`update shops set is_open = true where id = $1`, [s3]);
+  });
+  afterAll(async () => { await asReal(ADMIN); });
+
+  it('an anonymous customer books with name + phone and sees only their own booking', async () => {
+    await asAnon(A1);
+    expect((await one<{ a: boolean }>(`select is_anonymous() as a`))!.a).toBe(true);
+    await one(`select ensure_profile('زبون مستعجل', '01044444444')`);
+    const r = (await one<{ r: { status: string } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [s3]))!.r;
+    expect(['queued', 'requested']).toContain(r.status);
+    expect(((await one<{ b: unknown[] }>(`select my_bookings() as b`))!.b).length).toBe(1);
+    await asAnon(A2);
+    await one(`select ensure_profile('حد تاني', '01077777700')`);
+    expect(((await one<{ b: unknown[] }>(`select my_bookings() as b`))!.b).length).toBe(0);   // never someone else's
+  });
+
+  it('the same number on another device waits until its booking ends; no takeover', async () => {
+    await asAnon(A2);
+    await one(`select ensure_profile('زبون مستعجل', '01044444444')`);   // types the first customer's number
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [s3])).toMatch(/جهاز تاني/);
+    expect(((await one<{ b: unknown[] }>(`select my_bookings() as b`))!.b).length).toBe(0);
+    await asAnon(A1);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [s3])).toMatch(/حجز شغال/);   // one at a time still holds
+  });
+
+  it('an anonymous session can never open a shop, join as a worker or become a barber', async () => {
+    await asAnon(A2);
+    expect(await fails(`select register_owner('نصاب', '01088880000', 'محل وهمي', 'x', 30, 31, '', array['x'], '{}'::jsonb)`)).toMatch(/لازم يعمل حساب|Gmail/);
+    const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [s3]))!.c;
+    expect(await fails(`select join_as_worker('نصاب', '01088880000', $1)`, [code])).toMatch(/Gmail|حساب/);
+    await asReal(BOSS);
+    expect((await one<{ a: boolean }>(`select is_anonymous() as a`))!.a).toBe(false);
+  });
+
+  it('a barber with a password (phone or e-mail) must link a Gmail before opening a shop', async () => {
+    const PH = '00000000-0000-0000-0000-0000000000b8';
+    await db.query('insert into auth.users (id) values ($1)', [PH]);
+    await db.query(`delete from auth.identities where user_id = $1`, [PH]);   // phone + password, no Gmail yet
+    await asReal(PH);
+    expect((await one<{ g: boolean }>(`select my_has_gmail() as g`))!.g).toBe(false);
+    expect(await fails(`select register_owner('مصطفى', '01055551234', 'صالون مصطفى', 'x', 30, 31, '', array['مصطفى'], '{}'::jsonb)`)).toMatch(/Gmail/);
+    // linked in «حسابي» (confirmed by a code) → allowed; a linked Google works the same
+    await one(`select ensure_profile('مصطفى', '01055551234')`);
+    await db.query(`insert into recovery_emails (user_id, email) values ($1, 'mostafa.shop@gmail.com')`, [PH]);
+    expect((await one<{ g: boolean }>(`select my_has_gmail() as g`))!.g).toBe(true);
+    expect(await one(`select register_owner('مصطفى', '01055551234', 'صالون مصطفى', 'x', 30, 31, '', array['مصطفى'], '{}'::jsonb) is not null as ok`)).toEqual({ ok: true });
   });
 });

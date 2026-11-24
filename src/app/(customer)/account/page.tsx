@@ -7,11 +7,10 @@ import Icon from '@/components/Icon';
 import MyLoyalty from '@/components/LoyaltyCard';
 import { MyFavorites } from '@/components/Favorites';
 import LinkWays from '@/components/LinkWays';
-import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import SupportLinks from '@/components/SupportLinks';
-import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
+import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 
 type Profile = { full_name: string; phone: string | null; role: string; phone_verified?: boolean };
@@ -77,7 +76,6 @@ export default function AccountPage() {
         <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString('ar-EG')}</b><span>{t('حجز جاي')}</span></Link>
       </div>
 
-      <ChangePassword />
       <LinkedAccounts />
       <LinkWays />
       <MyFavorites />

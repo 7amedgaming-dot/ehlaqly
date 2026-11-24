@@ -6,6 +6,7 @@ import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
 import { SUPPORT } from '@/lib/support';
 import EmailReset from '@/components/EmailReset';
+import CustomerEntry from '@/components/CustomerEntry';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
@@ -310,6 +311,10 @@ export default function LoginPage() {
             <Link href="/explore" className="btn ghost">{t('اتفرج على الحلاقين كضيف')}</Link>
             <Link href="/admin/login" className="admin-entry"><Icon name="shield" size={16} />{t('دخول فريق الإدارة')}</Link>
           </>
+        ) : role === 'customer' && !linkAfter ? (
+          // customers: name + phone, no password (or Google)
+          <CustomerEntry next={next ?? '/explore'} onBack={() => setRole(null)}
+            onIn={(n, ph) => { signIn({ role: 'customer', name: n, phone: ph }); router.replace(next ?? '/explore'); }} />
         ) : (
           <>
             <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else { setRole(null); } setErr(null); }}>
