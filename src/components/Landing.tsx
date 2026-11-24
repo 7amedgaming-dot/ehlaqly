@@ -1,9 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { useApp } from '@/lib/store';
-import { setMyLocation } from '@/lib/actions';
-import { shopStatus } from '@/lib/format';
+import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
 import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
@@ -36,7 +34,8 @@ const FAQ = [
   { q: 'الحجز بفلوس؟', a: 'لا، الحجز ببلاش دايمًا. بتدفع للحلاق بعد ما تخلص.' },
   { q: 'التسجيل محتاج إيه؟', a: 'اسمك ورقم موبايلك وكلمة سر، أو حساب Google.' },
   { q: 'لو اتأخرت؟', a: 'بتاخد مهلة لما دورك ييجي، وتقدر تأخّر نفسك دور من الأبليكيشن.' },
-  { q: 'أنا حلاق، بكام الاشتراك؟', a: 'من ٥٠٠ جنيه في الشهر، وأول شهر تجربة ببلاش. السنة بتمن 10 شهور بس.' },
+  // no price written here: prices live only in the database and show on «للحلاقين» (/barbers)
+  { q: 'أنا حلاق، بكام الاشتراك؟', a: 'اشتراك شهري على حسب نوع محلك، وأول شهر تجربة ببلاش. الأسعار بالجنيه في صفحة «للحلاقين». السنة بتمن 10 شهور بس.' },
 ];
 
 /** Fades sections in as they scroll into view (only when JS runs and motion is allowed). */
@@ -55,21 +54,19 @@ function useReveal() {
 }
 
 export default function Landing() {
-  const { s, now, dispatch } = useApp();
+  const { setLocation } = useSession();
   const locationAsked = useRef(false);
   const { ref, cls } = useReveal();
-  const live = s.shops.filter((x) => x.verified).map((x) => shopStatus(s, x, now));
-  const freeChairs = live.reduce((a, x) => a + (x.cls === 'off' ? 0 : x.free), 0);
 
   useEffect(() => {
     if (locationAsked.current || !('geolocation' in navigator)) return;
     locationAsked.current = true;
     navigator.geolocation.getCurrentPosition(
-      (p) => dispatch((st) => setMyLocation(st, p.coords.latitude, p.coords.longitude)),
+      (p) => { setLocation(p.coords.latitude, p.coords.longitude); },
       () => { /* the guest can still browse; the nearby page offers another location button */ },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
     );
-  }, [dispatch, s.me.location.label]);
+  }, [setLocation]);
 
   return (
     <div className={`lp lp2${cls}`} ref={ref}>
@@ -96,10 +93,6 @@ export default function Landing() {
               <Link href="/explore" className="btn lg ghost">اتفرج على الحلاقين</Link>
             </div>
             <InstallApp />
-            {live.length > 0 && <ul className="lp-live" aria-label="دلوقتي حواليك">
-              <li><b className="num">{live.length}</b><span>محل حواليك</span></li>
-              <li><b className="num">{freeChairs}</b><span>كرسي فاضي دلوقتي</span></li>
-            </ul>}
           </div>
           <div className="lp-phone" aria-hidden="true">
             <div className="lp-phone-brand"><LogoMark size={40} /><b>احلقلي</b></div>

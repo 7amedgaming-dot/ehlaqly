@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { logout } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
 import MyLoyalty from '@/components/LoyaltyCard';
 import { MyFavorites } from '@/components/Favorites';
@@ -18,7 +17,7 @@ type Profile = { full_name: string; phone: string | null; role: string; phone_ve
 
 /** «حسابي» on the real account: who I am, my visits, loyalty cards, notifications, support and links. */
 export default function AccountPage() {
-  const { dispatch } = useApp();
+  const session = useSession();
   const router = useRouter();
   const [signed, setSigned] = useState<boolean | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
@@ -40,7 +39,7 @@ export default function AccountPage() {
 
   const signOut = async () => {
     await sb().auth.signOut().catch(() => {});
-    dispatch((st) => { logout(st); return null; });
+    session.signOut();
     router.push('/');
   };
 

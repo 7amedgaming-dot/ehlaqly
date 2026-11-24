@@ -2,11 +2,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import DocPage from '@/components/DocPage';
 import SupportLinks from '@/components/SupportLinks';
-import { formatPlanEgp, planPriceEgp, PLANS } from '@/lib/catalog';
+import { formatPlanEgp } from '@/lib/catalog';
+import { ticketsText } from '@/lib/plans';
+import { getPlans } from '@/lib/server/plans';
 
 export const metadata: Metadata = { title: 'شروط الاستخدام والاشتراك · احلقلي' };
+// Prices come from the database (plans_public), refreshed every 5 minutes.
+export const revalidate = 300;
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const plans = await getPlans();
+  const intro = plans?.find((p) => p.month.intro_pct > 0)?.month.intro_pct ?? 0;
   return (
     <DocPage title="شروط الاستخدام والاشتراك">
       <p className="muted">آخر تحديث: نوفمبر 2026</p>
@@ -26,10 +32,12 @@ export default function TermsPage() {
 
       <h2>للمحل: الاشتراك</h2>
       <ul>
-        <li>المحل بيدفع اشتراك لاحلقلي، على حسب عدد التذاكر في الشهر: {PLANS.map((p) => `${p.name} بـ${formatPlanEgp(planPriceEgp(p.usd, 'month'))} (${p.bookings ? `لحد ${p.bookings.toLocaleString('ar-EG')} تذكرة` : 'من غير حد'})`).join('، ')}.</li>
+        <li>المحل بيدفع اشتراك لاحلقلي، على حسب عدد التذاكر في الشهر{plans
+          ? <>: {plans.map((p) => `${p.name} بـ${formatPlanEgp(p.month.egp)} (${ticketsText(p, 'تذكرة')})`).join('، ')}.</>
+          : <>. الأسعار الحالية في <Link href="/barbers#prices">صفحة الباقات</Link>.</>}</li>
         <li>السنوي بتمن 10 شهور لمدة 12 شهر، وحد التذاكر بيتجدد كل شهر.</li>
         <li>تقدر تشوف <Link href="/barbers#prices">أسعار الباقات بالجنيه المصري</Link>. مبلغ اشتراكك بيظهر قبل ما توافق وبيتسجل في الفاتورة.</li>
-        <li>كل محل جديد معاه أول شهر ببلاش من يوم التفعيل، وأول شهر مدفوع بنص السعر. تقدر تلغي قبل ما تدفع أي حاجة.</li>
+        <li>كل محل جديد معاه أول شهر ببلاش من يوم التفعيل{intro ? `، وأول شهر مدفوع ${intro === 50 ? 'بنص السعر' : `بخصم ${intro}%`}` : ''}. تقدر تلغي قبل ما تدفع أي حاجة.</li>
         <li>التجديد التلقائي بيحصل بس لو وافقت عليه، بعد ما تشوف المبلغ والموعد. تقدر توقفه في أي وقت، وباقتك بتفضل شغالة لحد آخر المدة اللي دفعتها.</li>
         <li>كل شخص في الدور بتذكرة واحدة (من الأبليكيشن أو الـ QR أو المحل)، والتذكرة بتتحسب حتى لو اتلغت أو صاحبها ماجاش. بننبهك عند 80% من الحد. لما توصل للحد، التذاكر الجديدة بتقف والأدوار الحالية بتكمل عادي. مش بنرقّي باقتك ولا بنخصم حاجة زيادة من غير موافقتك.</li>
         <li>المحل الجديد مش بيظهر للزباين غير بعد مراجعة فريق احلقلي.</li>
@@ -37,7 +45,7 @@ export default function TermsPage() {
       </ul>
 
       <h2>الحساب</h2>
-      <p>تقدر تمسح حسابك من صفحة <Link href="/delete-account">مسح الحساب</Link>. اقرا كمان <Link href="/privacy">سياسة الخصوصية</Link>.</p>
+      <p>الزبون يقدر يمسح حسابه من صفحة <Link href="/delete-account">مسح الحساب</Link>. حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي بطلب من نفس الصفحة. اقرا كمان <Link href="/privacy">سياسة الخصوصية</Link>.</p>
 
       <h2>الدعم</h2>
       <SupportLinks />

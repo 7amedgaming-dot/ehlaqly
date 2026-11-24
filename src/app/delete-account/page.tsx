@@ -1,46 +1,81 @@
 'use client';
-import { useState } from 'react';
 import Link from 'next/link';
-import { useApp } from '@/lib/store';
+import { useState } from 'react';
+import { useSession } from '@/lib/session';
+import { sb, sbAvailable } from '@/lib/sb';
+import { SUPPORT, hasSupport } from '@/lib/support';
 import DocPage from '@/components/DocPage';
 
-/** Account deletion page (Google Play asks for a web link where people can delete their account). */
+/**
+ * Account deletion (Google Play asks for a web link where people can delete their account).
+ * - A customer deletes it here, right away (/api/account/delete).
+ * - A barber, shop owner or admin can't: their deletion goes through احلقلي's management, because a shop, its
+ *   bookings, team and invoices must be handled on purpose. They send a request instead.
+ */
 export default function DeleteAccountPage() {
-  const { s, reset } = useApp();
+  const { me, signOut } = useSession();
   const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const erase = () => {
-    reset();
-    try { sessionStorage.clear(); localStorage.removeItem('ehlaqly:shop'); } catch { /* ignore */ }
-    setDone(true);
+  const customer = me.loggedIn && me.role === 'customer';
+  const text = `عايز أمسح حسابي في احلقلي.${me.loggedIn ? `\nالاسم: ${me.name}\nالرقم: ${me.phone}` : ''}`;
+
+  const erase = async () => {
+    setErr(null); setBusy(true);
+    try {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) throw new Error('سجّل دخول تاني الأول.');
+      const r = await fetch('/api/account/delete', { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}` } });
+      const j = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) throw new Error(j.error || 'مقدرناش نمسح الحساب. جرّب تاني.');
+      await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+      signOut();
+      setDone(true);
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
   };
+
   return (
     <DocPage title="مسح الحساب">
-      <p>لو عايز تمسح حسابك في احلقلي، هنمسح:</p>
+      <p>لو مسحت حسابك:</p>
       <ul>
-        <li>اسمك ورقم موبايلك.</li>
-        <li>حجوزاتك اللي فاتت ونقطك ورصيد المحفظة.</li>
-        <li>اسمك من على تقييماتك (التقييم نفسه بيفضل من غير اسم، عشان تقييم المحل ما يتغيرش).</li>
-        <li>لو إنت حلاق: بيانات محلك وصوره وحساب الصنايعية.</li>
+        <li>اسمك ورقم موبايلك وإيميل الاسترجاع بيتمسحوا، وكمان المحلات المفضلة والإشعارات وعناوين الحلاقة في البيت.</li>
+        <li>حجوزاتك الشغالة بتتلغي، والمحل بيتبلغ.</li>
+        <li>تقييماتك بتفضل باسم «زبون»، عشان تقييم المحل ما يتغيرش. ودفاتر المحلات (الحجوزات اللي خلصت والفواتير) بتفضل من غير اسمك ولا رقمك.</li>
+        <li>الحساب مينفعش يرجع. تقدر تعمل حساب جديد بنفس الرقم بعد كده.</li>
       </ul>
-      <p>المسح بيتم خلال 30 يوم ومينفعش يرجع. الفواتير اللي القانون بيطلب نحتفظ بيها بتفضل من غير ما تتربط باسمك.</p>
 
       {done ? (
-        <p className="note ok"><span>اتمسح حسابك وكل بياناتك من الجهاز ده.</span></p>
-      ) : !s.me.loggedIn ? (
+        <p className="note ok"><span>اتمسح حسابك. شكرًا إنك جربت احلقلي.</span></p>
+      ) : !me.loggedIn ? (
         <p className="note"><span>سجّل دخول الأول من <Link href="/login?next=/delete-account" className="underline">هنا</Link> عشان نعرف أنهي حساب نمسحه.</span></p>
-      ) : ask ? (
-        <div className="note busy" style={{ display: 'grid', gap: 10 }}>
-          <span>متأكد إنك عايز تمسح حساب <b>{s.me.name}</b> (<span dir="ltr" className="num">{s.me.phone}</span>)؟ مينفعش ترجع فيه.</span>
-          <div className="actions two">
-            <button className="btn danger" onClick={erase}>أيوه، امسح حسابي</button>
-            <button className="btn ghost" onClick={() => setAsk(false)}>لا، رجوع</button>
+      ) : customer ? (
+        ask ? (
+          <div className="note busy" style={{ display: 'grid', gap: 10 }}>
+            <span>متأكد إنك عايز تمسح حساب <b>{me.name}</b> (<span dir="ltr" className="num">{me.phone}</span>)؟ مينفعش ترجع فيه.</span>
+            {err && <span className="err">{err}</span>}
+            <div className="actions two">
+              <button className="btn danger" disabled={busy || !sbAvailable} onClick={erase}>{busy ? 'بنمسح...' : 'أيوه، امسح حسابي'}</button>
+              <button className="btn ghost" disabled={busy} onClick={() => { setAsk(false); setErr(null); }}>لا، رجوع</button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <button className="btn danger" style={{ maxWidth: 320 }} onClick={() => setAsk(true)}>امسح حسابي</button>
+        )
       ) : (
-        <button className="btn danger" style={{ maxWidth: 320 }} onClick={() => setAsk(true)}>امسح حسابي</button>
+        <>
+          <p className="note busy"><span>حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي، عشان المحل وحجوزاته وفواتيره تتقفل صح. ابعت الطلب من نفس الرقم (<span dir="ltr" className="num">{me.phone}</span>) وهنكلمك.</span></p>
+          {hasSupport ? (
+            <div className="row flex-wrap">
+              {SUPPORT.whatsapp && <a className="btn danger" style={{ width: 'auto' }} href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">ابعت طلب المسح على واتساب</a>}
+              {SUPPORT.email && <a className="btn ghost" style={{ width: 'auto' }} href={`mailto:${SUPPORT.email}?subject=${encodeURIComponent('مسح حساب احلقلي')}&body=${encodeURIComponent(text)}`}>ابعت الطلب بالإيميل</a>}
+            </div>
+          ) : (
+            <p className="note warn"><span>وسيلة التواصل مع الدعم هتتضاف قريب.</span></p>
+          )}
+        </>
       )}
-      <p className="muted small">في النسخة التجريبية دي، البيانات محفوظة على جهازك بس، والمسح بيمسحها من الجهاز على طول.</p>
     </DocPage>
   );
 }

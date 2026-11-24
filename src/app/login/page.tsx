@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { demoAdminLogin, login } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
 import { SUPPORT } from '@/lib/support';
 import EmailReset from '@/components/EmailReset';
@@ -51,7 +50,7 @@ function PhoneField({ country, setCountry, phone, setPhone, id }: {
  */
 export default function LoginPage() {
   const router = useRouter();
-  const { dispatch } = useApp();
+  const { signIn } = useSession();
   const [role, setRole] = useState<Role | null>(null);
   const [mode, setMode] = useState<Mode>('new');
   const [next, setNext] = useState<string | null>(null);
@@ -116,17 +115,17 @@ export default function LoginPage() {
   /** After any sign-in: each role goes to its own system. */
   const enter = async (chosen: Role) => {
     const me = await whoami();
-    if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
+    if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
     const prof = await myProfile();
     if (chosen === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
-    dispatch((st) => login(st, { name: prof?.full_name ?? name, phone: prof?.phone ?? '' }));
+    signIn({ role: 'customer', name: prof?.full_name ?? name, phone: prof?.phone ?? '' });
     router.replace(next ?? '/explore');
   };
 
   /** A new account: the optional «اربط Google / Facebook» step, then into the app. */
   const afterSignUp = (chosen: Role) => {
     const prof = name.trim();
-    if (chosen === 'customer') dispatch((st) => login(st, { name: prof, phone: '' }));
+    if (chosen === 'customer') signIn({ role: 'customer', name: prof, phone: '' });
     const target = chosen === 'barber' ? '/barber' : (next ?? '/explore');
     router.replace(`/auth/connect?as=${chosen}&next=${encodeURIComponent(target)}`);
   };
@@ -161,7 +160,7 @@ export default function LoginPage() {
         if (isDemoLogin(phone, password)) {   // the owner's demo account: goes where the person chose
           await signInDemo(phone, password);
           if (role === 'barber') router.replace('/barber');
-          else { dispatch((st) => login(st, { name: 'تيست', phone: '' })); router.replace(next ?? '/explore'); }
+          else { signIn({ role: 'customer', name: 'تيست', phone: '' }); router.replace(next ?? '/explore'); }
           return;
         }
         const p = e164();

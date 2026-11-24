@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return Response.json({ error: 'SEARCH_UNAVAILABLE' }, { status: 503 });
   // each search can call Google once per shop: cap it per visitor
-  if (!(await allow('nearby:' + clientIp(req.headers), 60, 40))) return Response.json({ error: 'RATE_LIMITED' }, { status: 429 });
+  if (!(await allow('nearby:' + clientIp(req.headers), 60, 40, true))) return Response.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
   const lat = Number(req.nextUrl.searchParams.get('lat'));
   const lng = Number(req.nextUrl.searchParams.get('lng'));

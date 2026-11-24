@@ -18,3 +18,6 @@ android-app/android/.gradle/
 *.keystore
 *.jks
 android-app/android/app/google-services.json
+
+# local data snapshots (personal data, never commit)
+/backups/

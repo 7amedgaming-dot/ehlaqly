@@ -128,17 +128,26 @@ export async function userIdForLogin(login: string): Promise<string | null> {
   return (data as string | null) ?? null;
 }
 
+/**
+ * The visitor's IP for rate limits. The first X-Forwarded-For entry is whatever the client sent, so anyone can
+ * fake a new one per request and slip past per-IP limits. X-Real-IP is set by the host's edge proxy (Railway)
+ * and replaces anything the client sent, so it wins when present. Without it, the old behaviour stays, so a
+ * host without X-Real-IP never ends up putting every visitor in one shared bucket.
+ */
 export function clientIp(h: Headers) {
-  return h.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+  return h.get('x-real-ip')?.trim() || h.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
 }
 
 /**
  * Shared rate limit (database, same for every server instance). true = allowed.
- * If the database can't be reached the request is allowed, so a DB hiccup doesn't lock people out.
+ * If the database can't be reached, the request is REFUSED by default: a limit that switches itself off under
+ * trouble protects nothing exactly when it matters (sign-up, codes, password resets, uploads, paid Google calls).
+ * Pass failOpen only where a short outage of the limit is harmless (browsing nearby shops).
  */
-export async function allow(key: string, windowSec: number, max: number): Promise<boolean> {
+export async function allow(key: string, windowSec: number, max: number, failOpen = false): Promise<boolean> {
   try {
     const { data, error } = await admin().rpc('rate_take', { p_key: key, p_window_sec: windowSec, p_max: max });
-    return error ? true : data !== false;
-  } catch { return true; }
+    if (error) { console.error('rate limit unavailable'); return failOpen; }
+    return data !== false;
+  } catch { console.error('rate limit unavailable'); return failOpen; }
 }

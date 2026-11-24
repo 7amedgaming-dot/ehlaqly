@@ -1,8 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useApp } from '@/lib/store';
-import { setMyArea, setMyLocation } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import { CAIRO_AREAS } from '@/lib/areas';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
@@ -41,9 +40,7 @@ const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com
  * Location: explain first, ask only when the customer taps; if refused, pick a Cairo area.
  */
 export default function NearbyBarbers() {
-  const { s, dispatch } = useApp();
-  const loc = s.me.location;
-  const located = !!s.me.locationSet;
+  const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
   const [locMsg, setLocMsg] = useState<string | null>(null);
   const [radius, setRadius] = useState(RADII[0]);
@@ -67,12 +64,12 @@ export default function NearbyBarbers() {
     if (!('geolocation' in navigator)) { setLocMsg('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.'); setPicking(true); return; }
     setLocMsg('بنحدد مكانك...');
     navigator.geolocation.getCurrentPosition(
-      (p) => { dispatch((st) => setMyLocation(st, p.coords.latitude, p.coords.longitude)); setLocMsg(null); setPicking(false); setRadius(RADII[0]); },
+      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(RADII[0]); },
       () => { setLocMsg('مقدرناش نعرف مكانك. اختار منطقتك من تحت.'); setPicking(true); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
     );
   };
-  const pickArea = (a: (typeof CAIRO_AREAS)[number]) => { dispatch((st) => setMyArea(st, a.name, a.lat, a.lng)); setPicking(false); setLocMsg(null); setRadius(RADII[0]); };
+  const pickArea = (a: (typeof CAIRO_AREAS)[number]) => { setLocation(a.lat, a.lng, a.name); setPicking(false); setLocMsg(null); setRadius(RADII[0]); };
 
   const areaPicker = (
     <div className="area-picker" role="group" aria-label="اختار منطقتك">

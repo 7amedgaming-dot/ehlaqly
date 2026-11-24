@@ -2,8 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { demoAdminLogin, login } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import { discardNewSocial, myProfile, sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
@@ -21,7 +20,7 @@ const safe = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n 
  */
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const { dispatch } = useApp();
+  const { signIn } = useSession();
   const [message, setMessage] = useState('بنتأكد من حسابك...');
   const [fresh, setFresh] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,7 +30,7 @@ export default function AuthCallbackPage() {
   const go = async (prof: { role?: string; full_name?: string; phone?: string | null } | null) => {
     const i = intent.current;
     if (i.role === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
-    dispatch((st) => login(st, { name: prof?.full_name ?? '', phone: prof?.phone ?? '' }));
+    signIn({ role: 'customer', name: prof?.full_name ?? '', phone: prof?.phone ?? '' });
     router.replace(safe(i.next) ?? '/explore');
   };
 
@@ -65,7 +64,7 @@ export default function AuthCallbackPage() {
           return;
         }
         const me = await whoami();
-        if (me?.is_admin) { dispatch((st) => demoAdminLogin(st)); router.replace('/admin'); return; }
+        if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
         const prof = await myProfile();
         if (prof) { await go(prof); return; }
 
@@ -78,7 +77,7 @@ export default function AuthCallbackPage() {
       }
     })();
     return () => { active = false; };
-  }, [dispatch, router]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [signIn, router]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const newAccount = async () => {
     setBusy(true);

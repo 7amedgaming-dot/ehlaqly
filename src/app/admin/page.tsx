@@ -1,12 +1,12 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/lib/store';
-import { logout } from '@/lib/actions';
+import { useSession } from '@/lib/session';
 import RoleGate from '@/components/RoleGate';
 import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
-import { AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
+import AdminPlans from '@/components/AdminPlans';
+import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 
@@ -14,9 +14,9 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-/** The admin panel, all on the real database: numbers, payments, shops to activate, every shop, reviews, map listings. */
+/** The admin panel, all on the real database: numbers, payments, shops to activate, every shop, reviews, deleting barber accounts, map listings. */
 function AdminPage() {
-  const { dispatch } = useApp();
+  const { signOut } = useSession();
   const router = useRouter();
   return (
     <div className="dash">
@@ -24,15 +24,17 @@ function AdminPage() {
         <div className="dash-inner">
           <div className="dash-head">
             <HomeLogo sub="لوحة الإدارة" />
-            <button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); dispatch((x) => logout(x)); router.replace('/admin/login'); }}>خروج</button>
+            <button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>خروج</button>
           </div>
         </div>
       </header>
       <main className="dash-inner dash-body">
         <AdminStats />
         <AdminPayments />
+        <AdminPlans />
         <AdminPendingShops />
         <AdminShops />
+        <AdminAccounts />
         <AdminReviews />
         <AdminPaymentHistory />
         <AdminListings />

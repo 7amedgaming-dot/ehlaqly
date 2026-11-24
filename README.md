@@ -1,215 +1,298 @@
-# احلقلي (Ehlaqly)
+# Ehlaqly (احلقلي)
 
-**احجز دورك عند الحلاق من غير ما تستنى.** الزبون يشوف الحلاقين القريبين منه بالأسعار والصور والكراسي الفاضية، ويحجز دلوقتي أو في ميعاد، أو يطلب حلاق يجيله البيت. والمحل عنده لوحة على الموبايل أو الكمبيوتر للطلبات والدور والفواتير والتقارير.
+> **[النسخة العربية ← README.ar.md](README.ar.md)**
+>
+> **Working with an AI agent?** It must read [`AGENTS.md`](AGENTS.md) first.
 
-- **الموقع:** https://ehlaqly.vercel.app
-- **أبليكيشن أندرويد:** https://ehlaqly.vercel.app/app (APK، أو من جوجل بلاي باسم `com.ehlaqly.app`)
-- **الزبون مش بيدفع لاحلقلي.** المحل بيدفع اشتراك شهري.
+**Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book now, for a time slot, or ask a barber to come home. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
 
----
-
-## المحتويات
-1. [بيعمل إيه](#بيعمل-إيه)
-2. [الباقات والأسعار](#الباقات-والأسعار)
-3. [التقنيات](#التقنيات)
-4. [المعمارية](#المعمارية)
-5. [هيكل الكود](#هيكل-الكود)
-6. [التشغيل محليًا](#التشغيل-محليًا)
-7. [قاعدة البيانات والـ migrations](#قاعدة-البيانات-والـ-migrations)
-8. [الاختبارات](#الاختبارات)
-9. [النشر](#النشر)
-10. [الأمان](#الأمان)
-11. [الإعدادات (Environment variables)](#الإعدادات-environment-variables)
-12. [ملفات تانية مهمة](#ملفات-تانية-مهمة)
+- **Site:** https://ehlaqly.com
+- **Android app:** https://ehlaqly.com/app (APK), or Google Play package `com.ehlaqly.app`
+- **Customers never pay Ehlaqly.** Shops pay a monthly plan.
+- **Status:** still in development, no real users yet. The database holds test data (see [Running locally](#running-locally)).
 
 ---
 
-## بيعمل إيه
-
-### للزبون
-- **الحلاقين القريبين:** بالموقع الجغرافي أو باختيار المنطقة (القاهرة الكبرى و26 مدينة ومحافظة تانية). فيه فلاتر: الأقرب، مفتوح دلوقتي، فيه كرسي فاضي، الأعلى تقييم، الأرخص.
-- **صفحة المحل:** الصور، والأسعار ومدة كل خدمة، والمواعيد، والكراسي، والخريطة، والتقييمات وردود المحل.
-- **الحجز:** دلوقتي (أول دور) أو في يوم وساعة (مواعيد كل نص ساعة لحد أسبوعين قدام). لحد 5 أفراد، كل فرد بخدماته.
-- **شكل القصة:** فيد، أندركت، بومبادور، وغيرها، وملاحظة للحلاق لكل فرد.
-- **حالة الطلب لحظة بلحظة:** «قيد التأكيد»، وبعدها رقم الدور والوقت المتوقع، وتنبيه «دورك قرّب»، وزرار يضيف الميعاد لتقويم الموبايل.
-- **حلاق للبيت:** الزبون يكتب طلبه، والحلاقين يبعتوا عروض أسعار، يختار واحد، ويتفتح شات بينهم. العنوان والرقم بيظهروا للحلاق اللي اتختار بس.
-- **كارت الولاء:** ختم مع كل زيارة، والعاشرة ببلاش في المحلات اللي مشغّلاه.
-- **تقييم** بعد الحلاقة، و**إشعارات** للموبايل: تأكيد الحجز، وتذكير قبل الميعاد بساعة، وعروض المحلات، و«جه وقت الحلاقة؟» بعد 3 أسابيع.
-- **حلاقين لسه مش على احلقلي:** بيظهروا من خريطة OpenStreetMap، والحجز معاهم مقفول. ممكن تتصل بيهم أو تروحلهم على الخريطة.
-
-### للحلاق وصاحب المحل (`/barber`)
-- **3 فئات:**
-  - **محل بسيط:** الطلبات على الموبايل، والحلاق يقبل ويكلّم الزبون.
-  - **محل بسيستم:** كراسي ودور بيتحرك لوحده، وقبول تلقائي اختياري.
-  - **محل كبير:** زي «بسيستم» ومن غير حد للزباين.
-- **5 تابات تحت:**
-  - **الطلبات:** قبول أو رفض، ومعاها تاريخ الزبون (جديد، جالك قبل كده، مجاش قبل كده)، والستايل اللي اختاره، و«الزيارة دي ببلاش».
-  - **الدور أو البيت:** الكراسي والطابور، أو طلبات الحلاقة في البيت.
-  - **فاتورة:** لأي زبون حتى اللي جاي من الشارع. الاسم والرقم اختياريين، وبتسجّل الزبون جه منين. بتتطبع أو تتبعت واتساب.
-  - **التقرير:** الزباين، والدخل، والمصاريف، والربح، والزباين جم منين، والدخل كل يوم، وأرقام كل حلاق، وأكتر شغل اتطلب، واللي حجزوا ومجوش.
-  - **المحل:**
-    - **الاشتراك والدفع**، وكود الدعوة للمحلات التانية.
-    - **العروض:** إشعار لزباينك، مرة كل أسبوع. وكارت الولاء.
-    - **الفريق:** كود الانضمام، والأدوار، والنسب، والحضور والانصراف.
-    - **التقييمات والرد عليها.**
-    - **QR باب المحل وشاشة الدور** على تلفزيون المحل (`/screen/<slug>`).
-    - **بيانات المحل:** الصور، والأسعار، والمواعيد، وطريقة قبول الحجوزات، والحلاقة في البيت.
-- **الحلاقين الشغالين في المحل** بيدخلوا بكود الانضمام، وبيسجّلوا حضورهم وانصرافهم.
-
-### للإدارة (`/admin`)
-- تفعيل المحلات الجديدة بعد ما الفريق يكلم صاحب المحل.
-- أرقام الدفع (فودافون كاش وإنستاباي).
-- تأكيد دفعات الاشتراك أو رفضها.
-- إخفاء التقييمات المسيئة أو الوهمية.
+## Contents
+1. [What each role can do](#what-each-role-can-do)
+2. [Plans and prices](#plans-and-prices)
+3. [Stack](#stack)
+4. [Architecture: how a request travels](#architecture-how-a-request-travels)
+5. [Code map](#code-map)
+6. [Running locally](#running-locally)
+7. [Database and migrations](#database-and-migrations)
+8. [Adding a feature, step by step](#adding-a-feature-step-by-step)
+9. [Tests and CI](#tests-and-ci)
+10. [Deploying (Railway)](#deploying-railway)
+11. [Security](#security)
+12. [Environment variables](#environment-variables)
+13. [Other docs](#other-docs)
+14. [✅ What's next (checklist)](#-whats-next-checklist)
 
 ---
 
-## الباقات والأسعار
-| الباقة | الفئة | زباين احلقلي في الشهر | السعر |
-|---|---|---|---|
-| محل بسيط (`start`) | 3 | 500 | ٥٠٠ جنيه في الشهر |
-| محل بسيستم (`pro`) | 2 | 2,000 | ١٬٠٠٠ جنيه في الشهر |
-| محل كبير (`chain`) | 1 | من غير حد | ٥٬٠٠٠ جنيه في الشهر |
+## What each role can do
 
-- **عرض الافتتاح:**
-  - **أول شهر ببلاش:** بيبدأ من يوم تفعيل الإدارة للمحل.
-  - **أول شهر يدفعه المحل بنص السعر.**
-  - **بعد كده السعر العادي.**
-- **السنوي** بتمن 10 شهور.
-- **كود الدعوة:** لما محل يسجّل بكود محل تاني ويدفع أول اشتراك، الاتنين بياخدوا شهر ببلاش.
-- **الدفع بفودافون كاش أو إنستاباي:** المحل بيحوّل ويبعت رقم العملية، والإدارة تأكد. الأسعار محسوبة على أساس ثابت: ٥٠ جنيه لكل دولار.
-- **إيه اللي بيتحسب على الباقة:** كل فرد في حجز من احلقلي لما الحجز يتقبل. الفواتير اليدوية مش بتتحسب.
-
----
-
-## التقنيات
-| الطبقة | المستخدم |
+### 👤 Customer
+| Screen | What they see / do |
 |---|---|
-| الواجهة | **Next.js 15** (App Router) + **React 19** + **TypeScript** + **Tailwind CSS 4** |
-| قاعدة البيانات | **Supabase**: Postgres 17 (فرانكفورت)، وAuth، وStorage، وpg_cron، وpg_net |
-| الاستضافة | **Vercel** |
-| الموبايل | PWA (`public/sw.js`)، وأبليكيشن أندرويد TWA (`com.ehlaqly.app`) |
-| الإشعارات | Web Push (VAPID) عن طريق `web-push` |
-| أكواد التسجيل | WhatsApp Cloud API من Meta (لسه مش متفعّل) |
-| الخرائط | OpenStreetMap، وGoogle Places (New) للصور والتقييمات |
-| الاختبارات | **Vitest** + **PGlite** (Postgres في الذاكرة) |
+| **Home** | Current booking, "book like last time", loyalty card, nearby barbers |
+| **Explore** | Barbers around them (location or chosen area). Filters: nearest, free chair now, top rated, cheapest |
+| **Shop page** (`/s/<slug>`) | Photos, prices, hours, barbers, reviews. **Booking:** now (queue) or a time slot (half-hour slots, up to two weeks ahead), up to 5 people each with their own services, optional barber and haircut style |
+| **Barber page** (`/b/<id>`) | One barber's profile and "book with …" |
+| **My bookings** and status (`/r/<id>`) | Live status of each booking (pending, confirmed, in queue, your turn…), cancel, book again |
+| **Home visit** (`/visit`) | Post a request, barbers send prices, pick one, chat opens. The address is shown only to the chosen barber |
+| **My account** | Profile, favorites, loyalty, change password, recovery e-mail, notifications, **delete account** |
 
----
+- After a visit: **rate it** (stars and a comment).
+- **Deleting the account:** customers delete it right away at `/delete-account`. Shops keep their records (finished bookings, invoices) without the name or phone; reviews stay as «زبون».
+- Barbers not on Ehlaqly yet appear from the map, with booking turned off.
 
-## المعمارية
+### ✂️ Barber and shop owner (`/barber`)
+**Bottom bar:** Home · Requests · Sell · Queue (or Home visits on the simple tier) · More
 
-```
-المتصفح / أبليكيشن أندرويد (React)
-        │  RPC بالمفتاح العام (anon) ── RLS + SECURITY DEFINER functions
-        ▼
-Supabase Postgres ◄── pg_cron كل دقيقة (الدور، الطلبات، التذكيرات، الإشعارات)
-        ▲
-        │  service role (على السيرفر بس)
-Next.js API routes على Vercel: الحسابات، كود واتساب، الإشعارات، رفع الصور، Google
-```
-
-- **قواعد البزنس كلها في SQL جوه قاعدة البيانات:** الحجز، والقبول، وأرقام الدور، والباقات، والدفع، والفواتير، والتقارير، والولاء، والصلاحيات. الواجهة بتنادي الـ functions دي بـ `call('function_name', args)` من `src/lib/sb.ts`.
-- **كل function بتتحقق مين بينادي:** `require_user` و`require_staff` و`require_owner` و`is_admin`.
-- **أرقام الدور وحدود الباقة** بتتعمل جوه transaction بـ `select … for update`، فزبونين في نفس اللحظة مستحيل ياخدوا نفس الرقم.
-- **السيرفر (TypeScript):** شغله اللي محتاج مفاتيح سرية بس: عمل الحسابات، وأكواد واتساب، وإرسال الإشعارات، ورفع الصور، وبيانات Google.
-
----
-
-## هيكل الكود
-```
-supabase/migrations/     الجداول وكل القواعد بالترتيب (متعدّلش migration اتطبقت؛ اعمل واحدة جديدة)
-scripts/                 db-migrate.cjs (يطبّق الـ migrations) · import-osm.cjs · seed-test-barber.cjs
-                         migrate-phone-logins.cjs (مرة واحدة: ينقل حسابات الموبايل القديمة لصيغة الرقم الدولي)
-src/app/
-  (customer)/            شاشات الزبون: s/[slug] صفحة المحل · r/[id] حالة الطلب · visit حلاق للبيت · explore · account
-  barber/                لوحة المحل
-  barbers/               صفحة تعريفية للحلاقين (المميزات والباقات)
-  admin/                 لوحة الإدارة
-  api/                   account · otp/send · password/reset · push/flush · shop-photo · nearby · place · places/photo
-  area/[area]/           «حلاق في <المنطقة>» لجوجل
-  screen/[slug]/         شاشة الدور على تلفزيون المحل
-  app/                   صفحة تحميل أبليكيشن أندرويد
-  login/ · auth/         الدخول، ورجوع تسجيل الدخول (callback)، وتغيير الباسورد (reset)
-  privacy/ · terms/ · delete-account/   الخصوصية والشروط وطلب مسح الحساب (مطلوبين لجوجل بلاي)
-src/components/          LiveShop · NearbyBarbers · barber/* (ReceiptDesk, ShopReport, ShopEditor, Subscribe, ShopTools) · …
-src/lib/                 sb.ts (Supabase) · push.ts · poll.ts · catalog.ts · phone.ts · server/otp.ts
-src/app/globals.css      ملف التصميم الوحيد (الألوان والوضع الليلي وكل الكلاسات)
-public/                  sw.js · manifest · الأيقونات · ehlaqly.apk · .well-known/assetlinks.json
-docs/                    خطة التطوير · كود واتساب · جوجل بلاي (وصور المتجر في docs/play) · تجهيز Supabase
-```
-
-> **كود قديم:** `src/lib/store.tsx` و`actions.ts` و`queue.ts` و`billing.ts`، وصفحات `/shop` و`/q` و`/tv` و`/ticket` واللينك المختصر `/[slug]`، كانوا لنسخة تجريبية شغالة على `localStorage`. الحجوزات الحقيقية مش بتستخدمهم. المرجع الوحيد للقواعد هو SQL.
-
----
-
-## التشغيل محليًا
-على ويندوز (Git Bash). Node مش على الـ PATH، فلازم السطر الأول:
-
-```bash
-export PATH="/c/Program Files/nodejs:$PATH"
-npm install
-npx tsc --noEmit -p .                     # فحص الأنواع
-npx vitest run                            # كل الاختبارات
-NEXT_TELEMETRY_DISABLED=1 npx next build
-npx next start -p 3100                    # http://localhost:3100
-```
-
-- محتاج ملف `.env.local`، اطلبه من صاحب المشروع (القسم 11).
-- **أكواد واتساب محليًا:** شغّل السيرفر بـ `OTP_DEV_ECHO=1`، والكود هيرجع في الرد بدل ما يتبعت.
-- **حلاق تجريبي:** `node scripts/seed-test-barber.cjs`، وبـ `--remove` يتمسح.
-- **قبل ما تعيد الـ build:** اقفل أي `next start` قديم، وإلا الصفحات هتجيب `ChunkLoadError`.
-
----
-
-## قاعدة البيانات والـ migrations
-- كل تغيير في الجداول أو القواعد = ملف جديد في `supabase/migrations/` اسمه بيبدأ بالتاريخ.
-- `node scripts/db-migrate.cjs` بيطبّق الملفات الجديدة على قاعدة البيانات **الحقيقية**، ومتابعها في جدول `_migrations`.
-- **أهم الجداول:**
-  - **المحلات:** `shops` و`chairs` و`shop_services`.
-  - **الحجز:** `tickets`، وكل فرد في الحجز ticket.
-  - **الاشتراك:** `plans` و`subscriptions` و`invoices` و`fx_rates` و`app_settings`.
-  - **حسابات المحل:** `receipts` و`shop_expenses`.
-  - **التقييم والإشعارات:** `reviews` و`notifications` و`push_subs`.
-  - **البيت:** `home_requests` و`home_offers` و`home_messages`.
-  - **تانية:** `listings` و`attendance` و`shop_broadcasts`.
-- **المهام اللي بتشتغل لوحدها (pg_cron):**
-  - **كل دقيقة:** `tick` (حركة الدور)، و`requests_tick` (الطلبات اللي محدش رد عليها، ودخول المواعيد الطابور)، و`reminders_tick` (تذكير قبل الميعاد)، وإرسال الإشعارات.
-  - **كل ساعة:** `rebook_tick` («جه وقت الحلاقة؟»)، و`billing_tick`، وتنضيف حدود الطلبات.
-
-## الاختبارات
-- **100 اختبار.** اختبارات قاعدة البيانات بتشغّل **كل الـ migrations الحقيقية** على PGlite، ما عدا `cron_and_lock`.
-- **كل قاعدة جديدة:** اختبار في `src/lib/db.billing.test.ts`.
-- **GitHub Actions** (`.github/workflows/ci.yml`) بيشغّل فحص الأنواع والاختبارات والـ build على كل push و PR.
-
-## النشر
-```bash
-npx --yes vercel@65.16.0 deploy --prod --yes
-```
-- النشر بموافقة صاحب المشروع بس.
-- الـ git author لازم يكون إيميل حساب Vercel بتاعه.
-- أبليكيشن أندرويد بيفتح نفس الموقع، فأي نشر بيوصله لوحده. **متبنيش APK جديد** من غير ملف المفتاح الأصلي.
-
-## الأمان
-- RLS على كل جدول، والكتابة من خلال functions بس.
-- المتصفح بيقرا أعمدة محددة بس من `shops` (مش `invite_code`)، و`chairs`، و`reviews`.
-- **حدود للطلبات في قاعدة البيانات:** التسجيل، ورفع الصور، والبحث.
-- **إعدادات أمان المتصفح:** منع وضع الموقع جوه مواقع تانية، وحماية من MIME sniffing، وتقييد إمكانيات الجهاز.
-- **المفاتيح السرية** في `.env.local` (مش في git) وفي Vercel بس. ممنوع تكون في كود المتصفح أو في متغير بيبدأ بـ `NEXT_PUBLIC_`.
-
-## الإعدادات (Environment variables)
-| الاسم | فين | لزمته |
+| Screen | Shop owner | Worker barber (joined with the invite code) |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | متصفح + سيرفر | الاتصال بـ Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | سيرفر بس | عمل الحسابات، والإشعارات، ورفع الصور، وحدود الطلبات |
-| `POSTGRES_URL_NON_POOLING` | جهازك بس | `db-migrate.cjs` والسكريبتات |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | متصفح / سيرفر | إشعارات الموبايل |
-| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG`, `OTP_SECRET` | سيرفر بس | أكواد واتساب (`docs/whatsapp-otp.md`) |
-| `GOOGLE_MAPS_API_KEY` | سيرفر بس | صور وتقييمات Google Places |
+| **Home** | Today: sales, bookings, waiting, free slots, low stock, bookings without an invoice | Same, plus **check in / check out** |
+| **Requests** | Accept or reject (with the customer's history), done, no-show, auto-accept switch | Same, without changing auto-accept |
+| **Sell (cashier)** | Cart of services, products, drinks and custom items; discount, payment method, invoice, WhatsApp share. A booking is charged **at the price it was booked at** | Same |
+| **Queue / Home visits** | Chairs and the queue, or home-visit requests | Same |
+| **More → Reports** | Sales, **expenses and profit** | Sales only |
+| **More → Invoices** | Search, print, **void** (invoices are never deleted) | Void today's only |
+| **More → Customers** | The shop's private customer book and notes | Same |
+| **More → Services / Products / Drinks** | Prices, on/off, photos, stock | Read only |
+| **Shop settings** | Plan and payment, offers and loyalty, team and commissions, reviews and replies, QR and queue screen (`/screen/<slug>`), shop details | My profile, reviews, QR |
 
-## ملفات تانية مهمة
-- [`CLAUDE.md`](CLAUDE.md): القواعد والأوامر المختصرة للشغل على المشروع.
-- [`docs/roadmap.md`](docs/roadmap.md): خطة التطوير والمقارنة بالمنافس.
-- [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): ربط كود واتساب.
-- [`docs/google-play.md`](docs/google-play.md): النشر على جوجل بلاي ونصوص المتجر.
-- [`docs/supabase-setup.md`](docs/supabase-setup.md): تجهيز مشروع Supabase خطوة بخطوة.
-- [`docs/production-plan.md`](docs/production-plan.md): خطة الإطلاق الأولى (اتكتبت قبل Supabase، فأجزاء منها قديمة).
+- **3 tiers:** "simple shop" (requests on the phone), "system shop" (chairs and an automatic queue), "big shop" (no monthly limit).
+- **Barbers can't delete their own account.** They send a request, and the management deletes it from the dashboard (see below).
+
+### 🛠️ Management (`/admin`)
+- **Numbers:** customers, bookings, accept rate, no-shows, by day and by area.
+- **Shops waiting for activation:** activate (starts the free month), set the location.
+- **All shops:** state, plan, rating, the "verified" badge, "show everywhere".
+- **Plan payments:** Ehlaqly's payment numbers, confirm or reject payments, payment history.
+- **Reviews:** hide abusive or fake ones.
+- **Deleting a barber or shop owner account:** search by name or phone, see what it touches, confirm. Their shops close for good (hidden, live bookings cancelled and each customer told, an unpaid plan invoice voided, paid invoices and cashier invoices kept), their barbers are unlinked and told, chairs in other shops are unlinked and those owners told, personal data is wiped and the login is disabled (`admin_delete_account` + `/api/admin/delete-account`).
+- **Barbers on the map:** add barbers not on Ehlaqly yet, handle "this is my shop" claims.
+
+---
+
+## Plans and prices
+> ⚠️ **The only source of prices is the `plans` table in the database.** EGP price = `plans.usd` × 50 (the 50 lives in the `plan_quote` function). Every screen reads `plans_public` and refreshes within 5 minutes. **Never write a price in the code.** To change one: **admin dashboard → «أسعار الباقات»** (monthly price in EGP, a multiple of 50; monthly customer limit; first-paid-month discount). Existing invoices keep their amount. The same in SQL, if ever needed:
+> ```sql
+> select admin_set_plan('start', 600, 500, 50);   -- as the admin: 600 EGP, 500 customers, 50% off the first paid month
+> ```
+
+| Plan | Tier | Ehlaqly customers per month | Current price |
+|---|---|---|---|
+| Simple shop (`start`) | 3 | 500 | 500 EGP / month |
+| System shop (`pro`) | 2 | 2,000 | 1,000 EGP / month |
+| Big shop (`chain`) | 1 | unlimited | 5,000 EGP / month |
+
+- **Launch offer:** first month free from activation, first paid month at half price (`plans.discount_pct`), then the normal price.
+- **Yearly** costs 10 months.
+- **Payment:** Vodafone Cash or InstaPay to Ehlaqly's numbers; the shop sends the reference and the management confirms.
+- **What counts toward the plan:** every person in an Ehlaqly booking, once accepted. Cashier invoices don't count.
+
+---
+
+## Stack
+| Layer | Tool | Why |
+|---|---|---|
+| UI | **Next.js 16** (App Router), **React 19**, **TypeScript** | Pages and screens; TypeScript catches mistakes before the code runs |
+| Styling | **Tailwind 4** and one file, `src/app/globals.css` | Colours and dark mode |
+| Database | **Supabase**: Postgres 17 (Frankfurt), Auth, Storage, Realtime, pg_cron | **All business rules** live here (about 190 SQL functions) |
+| Hosting | **Railway** at `ehlaqly.com` | Deploys on every merge to `main` |
+| E-mail | **Resend** | Railway blocks SMTP ports |
+| Mobile | PWA, and an Android app (Capacitor) that opens the site | Every deploy reaches the app |
+| Notifications | Web Push (VAPID), Firebase for Android (optional) | |
+| Tests | **Vitest** + **PGlite** (a full Postgres in memory) | Tests run the real SQL without touching the real database |
+
+---
+
+## Architecture: how a request travels
+
+```
+Browser / app (React, TypeScript)
+   │  1) call('book', {...})   with the public (anon) key + the user's login token
+   ▼
+Supabase Postgres
+   │  2) the "book" function (SECURITY DEFINER) checks: who are you? is the shop open? the plan? a free chair?
+   │  3) it writes the rows and records a notification in the notifications table
+   ▲
+   │  4) pg_cron every minute: the queue, reminders, and a call to /api/push/flush
+Next.js API routes on Railway (TypeScript, with the secret server key)
+   └─ only what needs a secret: creating accounts, codes, push, photo upload, Google, account deletion
+```
+
+**The 4 things to understand first:**
+1. **The business logic is in SQL, not TypeScript.** Booking, accepting, the queue, plans, the cashier, reports and permissions are all functions in `supabase/migrations/`. The UI only displays, and calls them with `call('function_name', args)` from `src/lib/sb.ts`.
+2. **The database is what protects the data.** Every table has RLS, and writes go only through functions that check the caller (`require_user`, `require_staff`, `require_owner`, `is_admin`). Tampering with the browser can't do anything the user isn't allowed to.
+3. **No two customers get the same turn.** Booking and the cashier lock the shop row (`select … for update`) inside a transaction.
+4. **The device remembers two things only** (`src/lib/session.tsx`): who is signed in (a mirror of the Supabase session, never trusted for data) and the customer's chosen area.
+
+---
+
+## Code map
+```
+supabase/migrations/     tables and every rule, in order. Never edit an applied file; add a new one
+scripts/
+  db-migrate.cjs         applies new migrations (from main only)
+  new-migration.cjs      creates a new migration file with the right timestamp
+  seed-dev.cjs           full test data (--remove deletes it)
+  seed-test-barber.cjs   one test barber
+src/app/
+  (customer)/            customer screens: explore · s/[slug] · b/[id] · bookings · r/[id] · visit · account
+  barber/                the whole shop desk
+  admin/                 the management dashboard
+  barbers/ · terms/      the barbers' page with prices, and the terms (prices from the database)
+  api/                   the server: account (+ delete) · admin/delete-account · otp · password · push/flush · shop-photo · nearby · place · whatsapp …
+  screen/[slug]/         the queue screen for the shop's TV
+  login/ · auth/         sign-in, sign-in callback, password reset
+  privacy/ · delete-account/   required by Google Play
+src/components/          screens: LiveShop (shop page and booking) · NearbyBarbers · Admin* · barber/* (Pos, Dashboard, Catalog, Invoice …)
+src/lib/
+  sb.ts                  the Supabase client and call()
+  session.tsx            who is signed in + the area (on the device)
+  plans.ts               plan types and wording (prices come from the database)
+  catalog.ts             base services, haircut styles, plan wording
+  server/                server-only code: otp.ts (rate limits, client IP), mail.ts, plans.ts, fcm.ts
+public/                  sw.js · icons · ehlaqly.apk · .well-known/assetlinks.json
+android-app/             the Android app (Capacitor), built by GitHub Actions
+docs/                    Railway, WhatsApp, Google Play, Supabase, roadmap
+```
+
+---
+
+## Running locally
+On Windows (Git Bash):
+```bash
+export PATH="/c/Program Files/nodejs:$PATH"   # if Node isn't on the PATH
+npm install
+npx tsc --noEmit -p .                         # type-check
+npx vitest run                                # all tests
+NEXT_TELEMETRY_DISABLED=1 npx next build
+npx next start -p 3100                        # http://localhost:3100
+```
+- **Windows:** if `git clone` fails with `Filename too long`, run `git config --global core.longpaths true` first.
+- **`.env.local`:** copy `.env.example` and fill it in. Secrets come from the project owner and are never sent in chat.
+- **Test data:** `node scripts/seed-dev.cjs` adds two shops («Hamed (test)», «Maher (test)»), an admin (`admin@ehlaqly.test`), barbers, customers on `0159999xxxx`, bookings and a pending payment, all through the real database rules, then prints a report. The password is `SEED_DEV_PASSWORD` in `.env.local`. **`--remove` deletes it all.**
+- **WhatsApp codes locally:** `OTP_DEV_ECHO=1` returns the code in the response instead of sending it (ignored on Railway).
+- **Before rebuilding:** stop any old `next start`, or pages fail with `ChunkLoadError`.
+
+---
+
+## Database and migrations
+- **Every change to tables or rules = a new file** in `supabase/migrations/`, created with `node scripts/new-migration.cjs <name>`. It picks a `YYYYMMDDHHMMSS` timestamp that sorts **after every existing file** (older files carry future dates, so the current time alone isn't enough).
+- **Errors the app reacts to carry a stable code:** `raise exception '<Arabic>' using errcode = 'P0001', hint = '<snake_case_code>'`; the UI branches on `errorCode(e)` (`src/lib/errors.ts`), never on the Arabic text.
+- **Never edit an applied file.** To change a function, add a new file with the full `create or replace function …`.
+- **Applying to the real database:**
+  - `node scripts/db-migrate.cjs` (needs `POSTGRES_URL_NON_POOLING`). **It refuses to run unless on an up-to-date `main`**, so nothing from an unmerged branch reaches the database.
+  - Or **Supabase → SQL Editor**: paste the file between `begin;` and `commit;`, and add at the end `insert into public._migrations(name) values ('file_name.sql');`.
+- `node scripts/db-migrate.cjs --check` shows what is applied and what is pending (read-only).
+- **CI fails** on two files with the same timestamp, and on a PR whose new migration sorts before the latest one on `main` (`scripts/migration-order.cjs`). `db-migrate.cjs` also refuses to apply a file that sorts before one already applied.
+- **Main tables:** `shops`, `chairs`, `shop_services`, `tickets` (one per person in a booking), `plans`, `subscriptions`, `invoices`, `receipts` (cashier invoices), `shop_items` (products and drinks), `shop_customers`, `reviews`, `notifications`, `home_requests`.
+- **Scheduled jobs (pg_cron):** every minute the queue, requests, reminders and push; every hour "time for a haircut?", subscriptions, and rate-limit cleanup; every night `housekeeping()` deletes day-old verification codes and notifications older than 90 days.
+
+---
+
+## Adding a feature, step by step
+Example: "a shop can close bookings on a given day".
+
+1. **A GitHub issue** describing the problem and what's wanted.
+2. **A new branch** from `main`: `git switch -c feat/day-off`.
+3. **Database first:** a new migration with the table or column, and the function that does the work and checks permission (`perform require_owner(p_shop);`). Errors in Arabic: `raise exception '…' using errcode = 'P0001';`.
+4. **A test** in `src/lib/db.billing.test.ts`: the allowed case, and the case that must be refused (someone who isn't the owner, for example).
+5. **The UI** calls the function with `call('its_name', {...})`. **No business rules in TypeScript.**
+6. **Checks:** `npx tsc --noEmit -p .`, `npx vitest run`, `npx next build`.
+7. **A pull request** that closes the issue (`Closes #number`). Wait for CI to be green, then merge.
+8. **Railway** asks "Deploy this commit?": approve, and watch it reach ACTIVE.
+9. **Apply the migration** to the database (see above). ⚠️ Forget this and the new code calls a function that doesn't exist.
+
+> **Working with AI:** have it read `CLAUDE.md` first, and always ask it to write the test, run the 3 checks, and show you the diff before merging.
+
+---
+
+## Tests and CI
+- **135 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
+- **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR.
+- **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
+
+---
+
+## Deploying (Railway)
+- **Railway project** `resourceful-charisma`, service `ehlaqly` (EU West), domain `ehlaqly.com` (DNS at Hostinger). Details in [`docs/railway.md`](docs/railway.md).
+- **Every merge to `main` deploys.** If whoever merged isn't a member of the Railway workspace, the deploy waits for the **Deploy** button in the Railway dashboard.
+- ⚠️ **Railway deploys even when CI fails.** Only merge green PRs.
+- **The Android app** opens the same site, so every deploy reaches it. **Don't build a new APK** without the original signing key ([`docs/android-app.md`](docs/android-app.md)).
+
+---
+
+## Security
+- **RLS** on every table; writes only through functions that check permission.
+- **Column grants:** the browser reads only chosen columns of `shops` (not `invite_code`), `chairs` and `reviews`.
+- **Rate limits** (`allow()` in `src/lib/server/otp.ts`):
+  - on sign-up, codes, password resets, photo uploads and Google calls
+  - **if the database is down, the request is refused** (on purpose)
+  - the client IP comes from `X-Real-IP`, which the browser can't fake
+- **Secrets:**
+  - only in `.env.local` and Railway variables
+  - **never** in browser code or in a `NEXT_PUBLIC_` variable
+  - **never** in chat or in git
+- `npm audit --omit=dev`: 0 vulnerabilities (November 2026).
+
+---
+
+## Environment variables
+**The full, commented list is in [`.env.example`](.env.example).** The main ones:
+
+| Name | Where | What for |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser + server | Supabase connection (public on purpose) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **server only, secret** | accounts, push, photos, account deletion, scripts |
+| `POSTGRES_URL_NON_POOLING` | your machine only | `db-migrate.cjs` |
+| `RESEND_API_KEY` | server only | e-mails |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | browser / server | phone notifications |
+| `WHATSAPP_*`, `OTP_SECRET` | server only | WhatsApp phone check ([`docs/whatsapp-otp.md`](docs/whatsapp-otp.md)) |
+| `GOOGLE_MAPS_API_KEY` | server only | Google photos and ratings (off for now) |
+
+---
+
+## Other docs
+- [`CLAUDE.md`](CLAUDE.md): short rules for anyone (or any AI) working on the project.
+- [`docs/railway.md`](docs/railway.md): hosting, domain and e-mail.
+- [`docs/roadmap.md`](docs/roadmap.md): roadmap and competitor comparison.
+- [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): WhatsApp phone check.
+- [`docs/android-app.md`](docs/android-app.md), [`docs/google-play.md`](docs/google-play.md): the app and Google Play.
+- [`docs/supabase-setup.md`](docs/supabase-setup.md): setting up Supabase.
+
+---
+
+## ✅ What's next (checklist)
+
+### Before launch (must)
+- [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
+- [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
+- [ ] **WhatsApp phone check:** verify the Meta account and add the variables in Railway. Without it, anyone can sign up with a number that isn't theirs.
+- [x] **Database backups:** nightly encrypted dump with an automatic restore test, GitHub Actions in the maintainer's fork ([docs/backups.md](docs/backups.md)). (#46, #47) Supabase Pro (point-in-time restore) later, when real data grows.
+- [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
+- [ ] **Deploy only after CI passes:** GitHub Actions deploying with a Railway token, or branch protection.
+- [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
+
+### Management dashboard
+- [x] **Delete a barber or owner account from the dashboard**, handling the shop, its bookings and invoices. (Barbers can't delete their own account.) (#50)
+- [x] **Edit plan prices from the dashboard** instead of SQL. (#39)
+
+### Technical
+- [x] **Scheduled cleanup:** old verification codes and old notifications, nightly `housekeeping()` on pg_cron. (#39)
+- [ ] **A booking event log** (`ticket_events`): who changed a status and when, for debugging.
+- [x] **Stable error codes** from the database instead of matching Arabic messages. (#39)
+- [ ] **A separate staging database.**
+- [ ] **The APK out of git** (Google Play link or Supabase Storage).
+- [x] **Upgrade to Next.js 16** (then drop the `postcss` override). (#40)
+
+### Money and growth
+- [ ] **Online payments** (Paymob) instead of manual confirmation.
+- [ ] **A Google Places key** with a monthly spending cap.
+- [ ] **iPhone** (Capacitor on the same code).
+- [ ] **Commercial registration and tax card** (needed for Paymob and a company Google Play account).
