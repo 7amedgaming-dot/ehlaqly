@@ -1,11 +1,10 @@
 /**
- * Ways in: the phone-check switch, SMS requests, the demo login, and the sign-in / sign-up /
+ * Ways in: the phone-check switch, SMS requests, and the sign-in / sign-up /
  * linking routes with the database and Supabase Auth replaced by fakes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { phoneCheck } from './server/phone-check';
 import { smsProvider, smsRequest } from './server/sms';
-import { isDemoLogin, demoOn } from './demo-login';
 
 describe('phone check switch', () => {
   it('is off unless PHONE_CHECK names a known mode; WhatsApp is never on by itself', () => {
@@ -38,18 +37,6 @@ describe('SMS providers', () => {
     const i = smsRequest('+201001234567', 'كود', { SMS_PROVIDER: 'infobip', INFOBIP_BASE_URL: 'https://x.api.infobip.com/', INFOBIP_API_KEY: 'k', INFOBIP_FROM: 'Ehlaqly' })!;
     expect(i.url).toBe('https://x.api.infobip.com/sms/2/text/advanced');
     expect(JSON.parse(String(i.init.body)).messages[0].destinations[0].to).toBe('201001234567');
-  });
-});
-
-describe('demo login', () => {
-  it('is exactly 0000 / 0000 (Arabic digits too), and can be switched off', () => {
-    expect(isDemoLogin('0000', '0000')).toBe(true);
-    expect(isDemoLogin('٠٠٠٠', '٠٠٠٠')).toBe(true);
-    expect(isDemoLogin('0000', '00000')).toBe(false);
-    expect(isDemoLogin('00000', '0000')).toBe(false);
-    expect(isDemoLogin('01000000000', '0000')).toBe(false);
-    expect(demoOn({})).toBe(true);
-    expect(demoOn({ DEMO_LOGIN: '0' })).toBe(false);
   });
 });
 
@@ -250,18 +237,6 @@ describe('POST /api/phone/link', () => {
     const ok = await POST(req({ phone: '+201001234567', code: '123456' }));
     expect(ok.status).toBe(200);
     expect(fake.profileUpdate).toHaveBeenCalledWith({ phone: '01001234567', phone_verified: true });
-  });
-});
-
-describe('POST /api/demo', () => {
-  it('opens nothing for anything but 0000 / 0000, and nothing when switched off', async () => {
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test');
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
-    const { POST } = await import('@/app/api/demo/route');
-    expect((await POST(req({ phone: '0000', password: '1234' }))).status).toBe(400);
-    expect((await POST(req({ phone: '01000000000', password: '0000' }))).status).toBe(400);
-    vi.stubEnv('DEMO_LOGIN', '0');
-    expect((await POST(req({ phone: '0000', password: '0000' }))).status).toBe(404);
   });
 });
 

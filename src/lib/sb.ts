@@ -96,11 +96,6 @@ export async function signInEmail(email: string, password: string) {
   await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/signin', { email, password }));
 }
 
-/** The owner's demo account (0000 / 0000). */
-export async function signInDemo(phone: string, password: string) {
-  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/demo', { phone, password }));
-}
-
 export type Social = 'google' | 'apple' | 'facebook';
 /** Which social sign-ins are switched on in Supabase right now. */
 export async function socialProviders(): Promise<Record<Social, boolean>> {

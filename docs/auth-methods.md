@@ -39,7 +39,7 @@ Built on the existing Supabase Auth: phone accounts keep signing in as before
 Server: `src/lib/server/accounts.ts`, `phone-check.ts`, `sms.ts`, `otp.ts`, `mail.ts`, `wa-verify.ts`;
 routes `api/signin`, `api/account`, `api/account/discard-social`, `api/password/email`,
 `api/password/reset`, `api/password/email-account`, `api/phone/link`, `api/email-account(/confirm)`,
-`api/otp/send`, `api/demo`.
+`api/otp/send`.
 UI: `src/app/login/page.tsx`, `src/app/auth/callback/page.tsx`, `src/app/auth/connect/page.tsx`,
 `src/components/EmailReset.tsx`, `LinkedAccounts.tsx`, `SocialMarks.tsx`, `ChangePassword.tsx`,
 account page and barber «أنا» section. Client helpers: `src/lib/sb.ts`.
@@ -48,8 +48,7 @@ Tests: `src/lib/auth-methods.test.ts`, `src/lib/accounts.test.ts`, `src/lib/db.b
 
 ## Settings (host = Railway; nothing new is required)
 Already set: `RESEND_API_KEY` (e-mail), `OTP_SECRET`, Supabase keys.
-Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `beon` | `wa-reverse`), `SMS_PROVIDER` + its keys,
-`DEMO_LOGIN=0` to switch the 0000 demo off.
+Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `beon` | `wa-reverse`), `SMS_PROVIDER` + its keys.
 
 ### WhatsApp copy-code by BeOn (`PHONE_CHECK=beon`)
 - Railway: `BEON_API_KEY` (the account's beon-token), `BEON_CHANNEL_ID` (WhatsApp channel id in BeOn),
