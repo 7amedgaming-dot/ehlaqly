@@ -7,7 +7,8 @@ import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
 import LogoMark from '@/components/Logo';
-import { AREA_PAGES } from '@/lib/area-pages';
+import { AREA_PAGES } from '@/lib/area-pages';
+import { useT } from '@/components/PrefsProvider';
 
 /** Only things the app really does today. */
 const SERVICES = [
@@ -44,7 +45,7 @@ function useReveal() {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const root = ref.current;
-    if (!root || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!root || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce') return;
     setOn(true);
     const io = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
     root.querySelectorAll('.rv').forEach((el) => io.observe(el));
@@ -54,6 +55,7 @@ function useReveal() {
 }
 
 export default function Landing() {
+  const t = useT();
   const { setLocation } = useSession();
   const locationAsked = useRef(false);
   const { ref, cls } = useReveal();
@@ -73,11 +75,11 @@ export default function Landing() {
       <header className="lp-top">
         <div className="lp-wrap lp-top-in">
           <HomeLogo size={36} />
-          <nav className="lp-nav" aria-label="القائمة">
-            <a href="#services" className="lp-link hide-sm">الخدمات</a>
-            <a href="#how" className="lp-link hide-sm">إزاي؟</a>
-            <Link href="/barbers" className="lp-link">للحلاقين</Link>
-            <Link href="/login" className="btn sm lp-login">دخول</Link>
+          <nav className="lp-nav" aria-label={t('القائمة')}>
+            <a href="#services" className="lp-link hide-sm">{t('الخدمات')}</a>
+            <a href="#how" className="lp-link hide-sm">{t('إزاي؟')}</a>
+            <Link href="/barbers" className="lp-link">{t('للحلاقين')}</Link>
+            <Link href="/login" className="btn sm lp-login">{t('دخول')}</Link>
           </nav>
         </div>
       </header>
@@ -85,22 +87,22 @@ export default function Landing() {
       <section className="lp-hero">
         <div className="lp-wrap lp-hero-in">
           <div className="lp-hero-text">
-            <span className="lp-kicker"><Icon name="clock" size={16} />من غير قعدة انتظار</span>
-            <h1>احجز دورك عند الحلاق، <em>وانزل على معادك.</em></h1>
-            <p>شوف مين فاضي جنبك، واحجز من موبايلك. ببلاش.</p>
+            <span className="lp-kicker"><Icon name="clock" size={16} />{t('من غير قعدة انتظار')}</span>
+            <h1>{t('احجز دورك عند الحلاق،')}{' '}<em>{t('وانزل على معادك.')}</em></h1>
+            <p>{t('شوف مين فاضي جنبك، واحجز من موبايلك. ببلاش.')}</p>
             <div className="lp-cta">
-              <Link href="/login?as=customer" className="btn lg">احجز دورك<Icon name="chevron" size={20} /></Link>
-              <Link href="/explore" className="btn lg ghost">اتفرج على الحلاقين</Link>
+              <Link href="/login?as=customer" className="btn lg">{t('احجز دورك')}<Icon name="chevron" size={20} /></Link>
+              <Link href="/explore" className="btn lg ghost">{t('اتفرج على الحلاقين')}</Link>
             </div>
             <InstallApp />
           </div>
           <div className="lp-phone" aria-hidden="true">
-            <div className="lp-phone-brand"><LogoMark size={40} /><b>احلقلي</b></div>
+            <div className="lp-phone-brand"><LogoMark size={40} /><b>{t('احلقلي')}</b></div>
             <div className="lp-ticket">
-              <span className="eyebrow">دورك في صالون الأسطى</span>
+              <span className="eyebrow">{t('دورك في صالون الأسطى')}</span>
               <span className="tk-num num">#67</span>
-              <div className="tk-grid"><div><span>قدامك</span><b>1</b></div><div><span>فاضل</span><b>12 د</b></div><div><span>الكرسي</span><b>9:40</b></div></div>
-              <div className="note busy"><Icon name="bell" size={18} /><span><b>اتحرك دلوقتي.</b> المشوار 8 دقايق.</span></div>
+              <div className="tk-grid"><div><span>{t('قدامك')}</span><b>1</b></div><div><span>{t('فاضل')}</span><b>{t('12 د')}</b></div><div><span>{t('الكرسي')}</span><b>9:40</b></div></div>
+              <div className="note busy"><Icon name="bell" size={18} /><span><b>{t('اتحرك دلوقتي.')}</b>{' '}{t('المشوار 8 دقايق.')}</span></div>
             </div>
           </div>
         </div>
@@ -108,10 +110,10 @@ export default function Landing() {
 
       <section className="lp-sec" id="services">
         <div className="lp-wrap">
-          <h2 className="lp-h2 rv">احجز بالطريقة اللي تريحك</h2>
+          <h2 className="lp-h2 rv">{t('احجز بالطريقة اللي تريحك')}</h2>
           <div className="lp-cards">
             {SERVICES.map((x) => (
-              <div key={x.t} className="lp-card rv"><span className="lp-ico"><Icon name={x.i} size={26} /></span><b>{x.t}</b><p>{x.d}</p></div>
+              <div key={x.t} className="lp-card rv"><span className="lp-ico"><Icon name={x.i} size={26} /></span><b>{t(x.t)}</b><p>{t(x.d)}</p></div>
             ))}
           </div>
         </div>
@@ -119,10 +121,10 @@ export default function Landing() {
 
       <section className="lp-sec alt" id="how">
         <div className="lp-wrap">
-          <h2 className="lp-h2 rv">بيشتغل إزاي؟</h2>
+          <h2 className="lp-h2 rv">{t('بيشتغل إزاي؟')}</h2>
           <ol className="lp-steps2">
             {STEPS.map((x, i) => (
-              <li key={x.t} className="rv"><span className="lp-step-no num">{i + 1}</span><span className="lp-ico"><Icon name={x.i} size={24} /></span><b>{x.t}</b><p>{x.d}</p></li>
+              <li key={x.t} className="rv"><span className="lp-step-no num">{i + 1}</span><span className="lp-ico"><Icon name={x.i} size={24} /></span><b>{t(x.t)}</b><p>{t(x.d)}</p></li>
             ))}
           </ol>
         </div>
@@ -130,10 +132,10 @@ export default function Landing() {
 
       <section className="lp-sec">
         <div className="lp-wrap">
-          <h2 className="lp-h2 rv">ليه احلقلي؟</h2>
+          <h2 className="lp-h2 rv">{t('ليه احلقلي؟')}</h2>
           <div className="lp-feats">
             {FEATURES.map((x) => (
-              <div key={x.t} className="lp-feat rv"><span className="lp-ico sm"><Icon name={x.i} size={20} /></span><span><b>{x.t}</b><p>{x.d}</p></span></div>
+              <div key={x.t} className="lp-feat rv"><span className="lp-ico sm"><Icon name={x.i} size={20} /></span><span><b>{t(x.t)}</b><p>{t(x.d)}</p></span></div>
             ))}
           </div>
         </div>
@@ -142,23 +144,23 @@ export default function Landing() {
       <section className="lp-barber">
         <div className="lp-wrap lp-barber-in rv">
           <div className="grid gap-3">
-            <h2 className="lp-h2" style={{ color: 'inherit', margin: 0 }}>عندك محل حلاقة؟</h2>
-            <ul>{FOR_BARBERS.map((t) => <li key={t}><Icon name="check" size={20} />{t}</li>)}</ul>
+            <h2 className="lp-h2" style={{ color: 'inherit', margin: 0 }}>{t('عندك محل حلاقة؟')}</h2>
+            <ul>{FOR_BARBERS.map((b) => <li key={b}><Icon name="check" size={20} />{t(b)}</li>)}</ul>
           </div>
           <div className="grid gap-2">
-            <Link href="/login?as=barber" className="btn lg light">سجّل محلك</Link>
-            <Link href="/barbers" className="lp-more">اعرف أكتر والأسعار</Link>
+            <Link href="/login?as=barber" className="btn lg light">{t('سجّل محلك')}</Link>
+            <Link href="/barbers" className="lp-more">{t('اعرف أكتر والأسعار')}</Link>
           </div>
         </div>
       </section>
 
       <section className="lp-sec">
         <div className="lp-wrap lp-faq rv">
-          <h2 className="lp-h2">أسئلة سريعة</h2>
+          <h2 className="lp-h2">{t('أسئلة سريعة')}</h2>
           {FAQ.map((x) => (
             <details key={x.q}>
-              <summary>{x.q}</summary>
-              <p>{x.a}</p>
+              <summary>{t(x.q)}</summary>
+              <p>{typeof x.a === 'string' ? t(x.a) : x.a}</p>
             </details>
           ))}
         </div>
@@ -166,8 +168,8 @@ export default function Landing() {
 
       <section className="lp-sec slim">
         <div className="lp-wrap grid gap-3">
-          <h2 className="lp-h3">حلاقين حسب المنطقة</h2>
-          <div className="area-links">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">حلاق في {a.name}</Link>)}</div>
+          <h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2>
+          <div className="area-links">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">{t('حلاق في {area}', { area: a.name })}</Link>)}</div>
         </div>
       </section>
 

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { hasSession, sbAvailable } from '@/lib/sb';
 import { enablePush as enableWebPush, permission, savePushDevice } from '@/lib/push';
-import { enableNativePush, nativePermission, nativePush } from '@/lib/native';
+import { enableNativePush, nativePermission, nativePush } from '@/lib/native';
+import { useT } from '@/components/PrefsProvider';
 
 // In the Android app notifications go through Firebase; in the browser through Web Push.
 const enablePush = (): Promise<NotificationPermission | 'none'> => (nativePush() ? enableNativePush(true) : enableWebPush());
@@ -13,7 +14,9 @@ const enablePush = (): Promise<NotificationPermission | 'none'> => (nativePush()
  * the first time they tap anywhere (browsers only allow it after a tap). Once allowed, this device
  * is saved so notifications arrive even when احلقلي is closed.
  */
-export default function NotifyPrompt({ text = 'شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.' }: { text?: string }) {
+export default function NotifyPrompt({ text: given }: { text?: string }) {
+  const t = useT();
+  const text = given ?? t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.');
   const [perm, setPerm] = useState<string>('none');
   const [signed, setSigned] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -55,16 +58,16 @@ export default function NotifyPrompt({ text = 'شغّل الإشعارات عش�
     return (
       <div className="notify-card off" role="status">
         <Icon name="bell" size={22} />
-        <span className="flex-1 small">{nativePush() ? 'الإشعارات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← احلقلي ← الإشعارات.' : 'الإشعارات مقفولة. افتحها من إعدادات المتصفح ← الموقع ← الإشعارات ← سماح.'}</span>
-        <button className="icon-btn" aria-label="اقفل" onClick={() => setHidden(true)}><Icon name="x" size={18} /></button>
+        <span className="flex-1 small">{nativePush() ? t('الإشعارات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← احلقلي ← الإشعارات.') : t('الإشعارات مقفولة. افتحها من إعدادات المتصفح ← الموقع ← الإشعارات ← سماح.')}</span>
+        <button className="icon-btn" aria-label={t('اقفل')} onClick={() => setHidden(true)}><Icon name="x" size={18} /></button>
       </div>
     );
   }
   return (
-    <div className="notify-card" role="region" aria-label="الإشعارات">
+    <div className="notify-card" role="region" aria-label={t('الإشعارات')}>
       <span className="notify-ico"><Icon name="bell" size={24} /></span>
       <span className="flex-1 small">{text}</span>
-      <button className="btn sm" onClick={() => enablePush().then(setPerm)}>شغّل</button>
+      <button className="btn sm" onClick={() => enablePush().then(setPerm)}>{t('شغّل')}</button>
     </div>
   );
 }

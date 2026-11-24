@@ -9,6 +9,7 @@ import AdminPlans from '@/components/AdminPlans';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
+import HeaderTools from '@/components/HeaderTools';
 
 export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
@@ -24,7 +25,7 @@ function AdminPage() {
         <div className="dash-inner">
           <div className="dash-head">
             <HomeLogo sub="لوحة الإدارة" />
-            <button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>خروج</button>
+            <span className="row"><HeaderTools /><button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>خروج</button></span>
           </div>
         </div>
       </header>

@@ -5,6 +5,8 @@ import Intro from '@/components/Intro';
 import SessionSync from '@/components/SessionSync';
 import ChunkReload from '@/components/ChunkReload';
 import { PwaSetup } from '@/components/InstallApp';
+import { PrefsProvider } from '@/components/PrefsProvider';
+import { PREFS_BOOT } from '@/lib/prefs';
 import './globals.css';
 
 const plex = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--font-plex', display: 'swap' });
@@ -33,11 +35,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${plex.variable} ${lalezar.variable}`}>
+    <html lang="ar" dir="rtl" data-style="current" data-text="md" data-motion="auto" className={`${plex.variable} ${lalezar.variable}`} suppressHydrationWarning>
+      <head>
+        {/* settings (theme, style, language…) before the first paint, so nothing flashes */}
+        <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />
+      </head>
       <body>
         <ChunkReload />
         <PwaSetup />
-        <AppProvider extra={<><Intro /><SessionSync /></>}>{children}</AppProvider>
+        <AppProvider extra={<><Intro /><SessionSync /></>}><PrefsProvider>{children}</PrefsProvider></AppProvider>
       </body>
     </html>
   );

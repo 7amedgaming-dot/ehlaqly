@@ -6,6 +6,8 @@ import { CAIRO_AREAS } from '@/lib/areas';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
 import ListingsSection from '@/components/ListingsSection';
+import { RADII } from '@/lib/prefs';
+import { usePrefs } from '@/components/PrefsProvider';
 
 type GoogleInfo = {
   address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
@@ -18,7 +20,7 @@ type NearbyShop = {
 };
 type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shops: NearbyShop[] };
 
-const RADII = [5, 15, 30];
+
 type Filter = 'all' | 'open' | 'free' | 'top' | 'cheap';
 const FILTERS: { k: Filter; label: string; icon: string }[] = [
   { k: 'all', label: 'الأقرب', icon: 'pin' }, { k: 'open', label: 'مفتوح دلوقتي', icon: 'clock' },
@@ -43,7 +45,9 @@ export default function NearbyBarbers() {
   const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
   const [locMsg, setLocMsg] = useState<string | null>(null);
-  const [radius, setRadius] = useState(RADII[0]);
+  const { prefs } = usePrefs();
+  const [radius, setRadius] = useState(prefs.radius);
+  useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
   const [data, setData] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
@@ -64,12 +68,12 @@ export default function NearbyBarbers() {
     if (!('geolocation' in navigator)) { setLocMsg('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.'); setPicking(true); return; }
     setLocMsg('بنحدد مكانك...');
     navigator.geolocation.getCurrentPosition(
-      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(RADII[0]); },
+      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); },
       () => { setLocMsg('مقدرناش نعرف مكانك. اختار منطقتك من تحت.'); setPicking(true); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
     );
   };
-  const pickArea = (a: (typeof CAIRO_AREAS)[number]) => { setLocation(a.lat, a.lng, a.name); setPicking(false); setLocMsg(null); setRadius(RADII[0]); };
+  const pickArea = (a: (typeof CAIRO_AREAS)[number]) => { setLocation(a.lat, a.lng, a.name); setPicking(false); setLocMsg(null); setRadius(prefs.radius); };
 
   const areaPicker = (
     <div className="area-picker" role="group" aria-label="اختار منطقتك">

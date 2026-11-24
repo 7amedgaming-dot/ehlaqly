@@ -2,7 +2,8 @@
 
 /*
  * احلقلي design system.
- * Warm paper background, ink text, one green for "do this", barber-pole red only for the brand.
+ * Warm paper background, ink text, one blue for "do this", barber-pole red only for the brand.
+ * Themes: data-theme="light|dark" on <html> forces one; none follows the system. Looks: data-style (see the end).
  * Flat surfaces with hairline borders; no glows, no gradients. Big type and big tap targets.
  */
 :root {
@@ -18,7 +19,7 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #14120F; --surface: #1D1A16; --surface-2: #26221D; --ink: #F2EDE4; --muted: #A39B8F; --line: #34302A;
     --accent: #6EA4FF; --accent-ink: #061733; --accent-soft: #14264A;
     --pole: #FF6B5F; --pole-soft: #3D1C19;
@@ -27,6 +28,14 @@
     color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+    --bg: #14120F; --surface: #1D1A16; --surface-2: #26221D; --ink: #F2EDE4; --muted: #A39B8F; --line: #34302A;
+    --accent: #6EA4FF; --accent-ink: #061733; --accent-soft: #14264A;
+    --pole: #FF6B5F; --pole-soft: #3D1C19;
+    --ok: #6BC48F; --ok-soft: #173225; --warn: #E3A853; --warn-soft: #3A2A12; --busy: #F0857A; --busy-soft: #3D1A16; --off: #7E776C;
+    --frame: #000000;
+    color-scheme: dark;
+  }
 
 /* ---------- base ---------- */
 html, body { background: var(--bg); color: var(--ink); }
@@ -751,13 +760,19 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
   --glass: color-mix(in srgb, var(--surface) 86%, transparent);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --sh-1: 0 1px 2px rgb(0 0 0 / .4);
     --sh-2: 0 6px 16px -6px rgb(0 0 0 / .6), 0 0 0 1px rgb(255 255 255 / .02);
     --sh-3: 0 16px 36px -12px rgb(0 0 0 / .75);
     --sh-accent: 0 8px 22px -10px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 }
+:root[data-theme="dark"] {
+    --sh-1: 0 1px 2px rgb(0 0 0 / .4);
+    --sh-2: 0 6px 16px -6px rgb(0 0 0 / .6), 0 0 0 1px rgb(255 255 255 / .02);
+    --sh-3: 0 16px 36px -12px rgb(0 0 0 / .75);
+    --sh-accent: 0 8px 22px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
 
 /* ---------- entrance: sections slide up one after another ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -950,7 +965,10 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 }
 .boot .pole { height: 72px !important; animation: none !important; }
 .lp-logo, .brand .logo, .logo { color: var(--brand); }
-@media (prefers-color-scheme: dark) { .lp-logo, .brand .logo, .logo { color: #F2EDE4; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lp-logo, :root:not([data-theme="light"]) .brand .logo, :root:not([data-theme="light"]) .logo { color: #F2EDE4; }
+}
+:root[data-theme="dark"] .lp-logo, :root[data-theme="dark"] .brand .logo, :root[data-theme="dark"] .logo { color: #F2EDE4; }
 .lp-logo .pole { height: 34px !important; }
 .brand .pole { height: 36px !important; }
 
@@ -975,15 +993,20 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .lp-barber .btn.light { color: #0B2A5B; }
 .lp-cta .btn.lg:not(.ghost) { box-shadow: 0 10px 24px -10px rgb(11 91 211 / .7); }
 @media (prefers-color-scheme: dark) {
-  .lp-hero::before { background: radial-gradient(closest-side, rgb(110 164 255 / .14), transparent 70%); }
-  .lp-phone-brand { color: #F2EDE4; }
+  :root:not([data-theme="light"]) .lp-hero::before { background: radial-gradient(closest-side, rgb(110 164 255 / .14), transparent 70%); }
+  :root:not([data-theme="light"]) .lp-phone-brand { color: #F2EDE4; }
 }
+:root[data-theme="dark"] .lp-hero::before { background: radial-gradient(closest-side, rgb(110 164 255 / .14), transparent 70%); }
+:root[data-theme="dark"] .lp-phone-brand { color: #F2EDE4; }
 /* dark mode: main buttons keep the exact brand blue of the intro (white text), links/icons use the lighter blue */
 @media (prefers-color-scheme: dark) {
-  .btn:not(.ghost):not(.danger):not(.light):not(.ok):not(.big-ok):not(.big-no) { background: var(--brand); color: #fff; }
-  .desk-nav button.main .ico, .chip.on, .tool-tab.on, .src-tile.on, .style-chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
-  .tool-tab.on svg, .src-tile.on svg { color: #fff; }
+  :root:not([data-theme="light"]) .btn:not(.ghost):not(.danger):not(.light):not(.ok):not(.big-ok):not(.big-no) { background: var(--brand); color: #fff; }
+  :root:not([data-theme="light"]) .desk-nav button.main .ico, :root:not([data-theme="light"]) .chip.on, :root:not([data-theme="light"]) .tool-tab.on, :root:not([data-theme="light"]) .src-tile.on, :root:not([data-theme="light"]) .style-chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  :root:not([data-theme="light"]) .tool-tab.on svg, :root:not([data-theme="light"]) .src-tile.on svg { color: #fff; }
 }
+:root[data-theme="dark"] .btn:not(.ghost):not(.danger):not(.light):not(.ok):not(.big-ok):not(.big-no) { background: var(--brand); color: #fff; }
+:root[data-theme="dark"] .desk-nav button.main .ico, :root[data-theme="dark"] .chip.on, :root[data-theme="dark"] .tool-tab.on, :root[data-theme="dark"] .src-tile.on, :root[data-theme="dark"] .style-chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+:root[data-theme="dark"] .tool-tab.on svg, :root[data-theme="dark"] .src-tile.on svg { color: #fff; }
 
 /* sign-up: confirm the phone by sending us a WhatsApp message */
 .wa-code { text-align: center; font-size: 36px; font-weight: 800; letter-spacing: .25em; padding: 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); }
@@ -1122,3 +1145,127 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
   .lp2 .lp-hero { padding-block: 24px 44px; }
   .lp2 .lp-phone { display: none; }
 }
+
+/* ==========================================================================
+   Settings: polish, motion, text size and the four looks (data-style on <html>)
+   The same components everywhere; only tokens and a few surfaces change.
+   ========================================================================== */
+
+/* ---------- polish: flat, calm surfaces (no glow blobs, no floating mockups) ---------- */
+.lp-hero::before, .lp-hero::after { display: none !important; }
+.lp2 .lp-hero { background: none; }
+.lp2 .lp-ticket { animation: none !important; }
+.onb.auth, .onb.auth.admin-auth { background: var(--bg); }
+.lp-barber { background: var(--brand-deep); }
+.loyalty { background: var(--accent-soft); }
+.loyalty.free { background: var(--warn-soft); }
+.lp-kicker { background: none; padding: 0; color: var(--muted); font-weight: 600; letter-spacing: .01em; }
+.lp-kicker svg { color: var(--accent); }
+.lp-h2 { letter-spacing: -.01em; }
+.c-top { border-bottom: 1px solid transparent; }
+
+/* ---------- reduce motion (Settings switch, on top of the system setting) ---------- */
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] .lp-anim .rv { opacity: 1; transform: none; }
+
+/* ---------- text size ---------- */
+html[data-text="sm"] body { zoom: .92; }
+html[data-text="lg"] body { zoom: 1.1; }
+html[data-text="xl"] body { zoom: 1.22; }
+
+/* the shapes every look re-cuts */
+:root { --r-card: var(--r); --r-ctl: 12px; }
+:is(.card, .shop-card, .home-cta, .quick-card, .lp-card, .auth-card, .kpi, .tk, .who-card, .desk-head, .toast, .summary, .bill,
+    .status-card, .best, .shop-row, .again, .notify-card, .loyalty, .lp-steps2 li, .set-group, .area-shop, .plan-card, .tier-card) { border-radius: var(--r-card); }
+:is(.btn, .input, .note, .err-box, .seg-tabs, .tool-tab, .svc, .pay-tile, .set-opt) { border-radius: var(--r-ctl); }
+
+/* ---------- «تقليدي» classic: ink on paper, square edges, ruled lines, no shadows ---------- */
+html[data-style="classic"] {
+  --r: 4px; --r-card: 4px; --r-ctl: 4px;
+  --accent: #0B2A5B; --accent-soft: #E6EAF2; --line: #D5CCBC;
+  --sh-1: none; --sh-2: none; --sh-3: none; --sh-accent: none;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-style="classic"]:not([data-theme="light"]) { --accent: #9DB8E8; --accent-ink: #0B1730; --accent-soft: #1B2638; --line: #3E372E; }
+}
+html[data-style="classic"][data-theme="dark"] { --accent: #9DB8E8; --accent-ink: #0B1730; --accent-soft: #1B2638; --line: #3E372E; }
+html[data-style="classic"] :is(.card, .quick-card, .lp-card, .auth-card, .kpi, .shop-card, .who-card, .set-group) { border-width: 1.5px; }
+html[data-style="classic"] :is(.title, .onb-title, .lp-h2, .set-h) { font-family: var(--f-display); font-weight: 400; letter-spacing: 0; }
+html[data-style="classic"] .seg-tabs, html[data-style="classic"] .seg-tabs button { border-radius: 4px; }
+html[data-style="classic"] .bottom-nav a.on { box-shadow: inset 0 3px 0 var(--pole); }
+
+/* ---------- «بسيط» simple: bigger text, fewer decorations, plain surfaces ---------- */
+html[data-style="simple"] body { zoom: 1.08; }
+html[data-style="simple"][data-text="lg"] body { zoom: 1.18; }
+html[data-style="simple"][data-text="xl"] body { zoom: 1.3; }
+html[data-style="simple"] { --sh-1: none; --sh-2: none; --sh-3: none; --sh-accent: none; --r-card: 16px; --r-ctl: 14px; }
+html[data-style="simple"] *, html[data-style="simple"] *::before { animation: none !important; }
+html[data-style="simple"] :is(.quick-ico, .lp-ico, .who-ico) { background: none !important; }
+html[data-style="simple"] :is(.lp-card p, .quick-card .muted, .lp-feat p, .lp-kicker, .lp-steps2 p) { display: none; }
+html[data-style="simple"] .btn { min-height: 56px; font-size: 17px; }
+html[data-style="simple"] .input { min-height: 56px; font-size: 17px; }
+html[data-style="simple"] .bottom-nav a { font-size: 14px; }
+
+/* ---------- «احترافي» pro: denser, cooler neutrals, sharper edges ---------- */
+html[data-style="pro"] {
+  --bg: #F4F5F7; --surface: #FFFFFF; --surface-2: #EEF0F3; --ink: #111827; --muted: #5B6472; --line: #E3E6EA;
+  --accent: #1D4ED8; --accent-ink: #FFFFFF; --accent-soft: #E8EEFC;
+  --r: 8px; --r-card: 8px; --r-ctl: 8px;
+  --sh-1: 0 1px 0 rgb(17 24 39 / .04); --sh-2: 0 2px 8px -2px rgb(17 24 39 / .10); --sh-3: 0 8px 20px -8px rgb(17 24 39 / .18);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-style="pro"]:not([data-theme="light"]) {
+    --bg: #0E1116; --surface: #151A21; --surface-2: #1C222B; --ink: #E6E9EE; --muted: #98A2B3; --line: #262D37;
+    --accent: #7AA2FF; --accent-ink: #0A1228; --accent-soft: #18233D;
+  }
+}
+html[data-style="pro"][data-theme="dark"] {
+  --bg: #0E1116; --surface: #151A21; --surface-2: #1C222B; --ink: #E6E9EE; --muted: #98A2B3; --line: #262D37;
+  --accent: #7AA2FF; --accent-ink: #0A1228; --accent-soft: #18233D;
+}
+html[data-style="pro"] body { zoom: .95; }
+html[data-style="pro"][data-text="lg"] body { zoom: 1.05; }
+html[data-style="pro"][data-text="xl"] body { zoom: 1.15; }
+html[data-style="pro"] :is(.title, .onb-title, .lp-h2, .set-h, .home-logo-name) { font-family: var(--f-body); font-weight: 700; letter-spacing: -.015em; }
+html[data-style="pro"] .home-logo-name { font-size: 21px; }
+html[data-style="pro"] .btn { min-height: 44px; font-size: 15px; }
+html[data-style="pro"] .input { min-height: 44px; }
+html[data-style="pro"] .c-pad { gap: 12px; }
+html[data-style="pro"] :is(.card, .quick-card, .lp-card) { padding: 12px 14px; }
+html[data-style="pro"] .quick-card { min-height: 96px; }
+html[data-style="pro"] :is(.quick-ico, .lp-ico) { border-radius: 8px; }
+
+/* ---------- settings page ---------- */
+.set-wrap { display: grid; gap: 18px; }
+.set-h { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .01em; }
+.set-group { background: var(--surface); border: 1px solid var(--line); display: grid; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; min-height: 56px; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row > div { display: grid; gap: 2px; min-width: 0; }
+.set-row .muted { font-size: 13px; }
+.set-row.col { display: grid; justify-content: stretch; }
+.set-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.set-opt { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; min-height: 48px; }
+.set-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.set-opt svg { color: inherit; }
+.set-swatch { width: 100%; height: 34px; border-radius: 6px; border: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; overflow: hidden; }
+.set-swatch i { display: block; }
+.toggle { flex: none; width: 46px; height: 28px; border-radius: 14px; border: 0; background: var(--line); position: relative; padding: 0; }
+.toggle::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: inset-inline-start .18s ease; }
+.toggle[aria-checked="true"] { background: var(--ok); }
+.toggle[aria-checked="true"]::after { inset-inline-start: 21px; }
+.set-select { width: auto; min-height: 40px; padding: 6px 10px; }
+.set-saved { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- role switcher (owner super-account) ---------- */
+.role-switch { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.role-switch a { padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.role-switch a.on { background: var(--surface); color: var(--ink); box-shadow: var(--sh-1); }
+.c-top { justify-content: space-between; gap: 8px; }
+.icon-link { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--muted); }
+.icon-link:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* arrows point the reading way: mirrored in English (LTR) */
+html[dir="ltr"] .dir-icon { transform: scaleX(-1); }

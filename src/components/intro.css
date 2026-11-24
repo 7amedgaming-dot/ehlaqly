@@ -1,6 +1,9 @@
 /* ---------- opening scene ---------- */
 .intro { position: fixed; inset: 0; z-index: 100; background: var(--bg); overflow: hidden; transition: opacity .3s ease; --brand: #0B5BD3; --brand-ink: #0B2A5B; }
-@media (prefers-color-scheme: dark) { .intro { --brand-ink: var(--ink); } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .intro { --brand-ink: var(--ink); }
+}
+:root[data-theme="dark"] .intro { --brand-ink: var(--ink); }
 .intro.out { opacity: 0; pointer-events: none; }
 
 .intro-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 14px; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
@@ -52,11 +55,17 @@
 @keyframes intro-tag { from { opacity: 0; transform: translateY(8px); } }
 .intro-cta .btn { min-height: 64px; font-size: 21px; border-radius: 16px; background: var(--brand); color: #fff; }
 .intro-link { font-weight: 700; color: var(--brand); padding: 10px 14px; font-size: 16px; }
-@media (prefers-color-scheme: dark) { .intro-link { color: #7FB0FF; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .intro-link { color: #7FB0FF; }
+}
+:root[data-theme="dark"] .intro-link { color: #7FB0FF; }
 
 @media (prefers-reduced-motion: reduce) {
   .intro-logo, .intro-cta { transition: none; }
 }
 /* second big button: shops sign up */
 .intro-cta .btn.intro-shop { background: transparent; color: var(--brand-ink); border: 2px solid var(--brand); box-shadow: none; }
-@media (prefers-color-scheme: dark) { .intro-cta .btn.intro-shop { color: #F2EDE4; border-color: #6EA4FF; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .intro-cta .btn.intro-shop { color: #F2EDE4; border-color: #6EA4FF; }
+}
+:root[data-theme="dark"] .intro-cta .btn.intro-shop { color: #F2EDE4; border-color: #6EA4FF; }
