@@ -8,6 +8,7 @@ import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
 import AdminPlans from '@/components/AdminPlans';
+import AdminBooks from '@/components/AdminBooks';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -16,12 +17,13 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'accounts' | 'reviews' | 'map';
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'map';
 const TABS: { k: Tab; label: string; icon: string }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart' },
   { k: 'shops', label: 'المحلات', icon: 'store' },
   { k: 'payments', label: 'المدفوعات', icon: 'wallet' },
-  { k: 'accounts', label: 'الحسابات', icon: 'users' },
+  { k: 'books', label: 'الحسابات', icon: 'chart' },
+  { k: 'accounts', label: 'المستخدمين', icon: 'users' },
   { k: 'reviews', label: 'التقييمات', icon: 'star' },
   { k: 'map', label: 'الخريطة', icon: 'map' },
 ];
@@ -63,6 +65,7 @@ function AdminPage() {
         {tab === 'home' && (<><AdminStats /><AdminPayments /><AdminPendingShops /></>)}
         {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
         {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /></>)}
+        {tab === 'books' && <AdminBooks />}
         {tab === 'accounts' && <AdminAccounts />}
         {tab === 'reviews' && <AdminReviews />}
         {tab === 'map' && <AdminListings />}
