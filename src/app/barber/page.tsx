@@ -21,6 +21,7 @@ import RecoveryEmail from '@/components/RecoveryEmail';
 import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import HomeLogo from '@/components/HomeLogo';
+import HeaderTools from '@/components/HeaderTools';
 import SupportLinks from '@/components/SupportLinks';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 import Dashboard, { type Go } from '@/components/barber/Dashboard';
@@ -90,7 +91,7 @@ function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: bo
       <header className="dash-top">
         <div className="dash-inner dash-head">
           <HomeLogo sub="حساب المحل" />
-          {signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>خروج</button>}
+          <span className="row">{signedIn && <HeaderTools />}{signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>خروج</button>}</span>
         </div>
       </header>
       <main className="dash-inner dash-body">{children}</main>

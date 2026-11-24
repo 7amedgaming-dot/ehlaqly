@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
-import { HOME_OF } from '@/lib/auth';
+import { HOME_OF, canOpen } from '@/lib/auth';
 import type { UserRole } from '@/lib/types';
 
 /**
@@ -13,7 +13,7 @@ import type { UserRole } from '@/lib/types';
 export default function RoleGate({ role, children }: { role: Exclude<UserRole, 'customer'>; children: React.ReactNode }) {
   const { me } = useSession();
   const router = useRouter();
-  const ok = me.loggedIn && me.role === role;
+  const ok = canOpen(me.role, me.loggedIn, role);   // the owner's admin account opens every system
   useEffect(() => {
     if (ok) return;
     if (me.loggedIn && me.role && me.role !== role) router.replace(HOME_OF[me.role]);
@@ -22,11 +22,11 @@ export default function RoleGate({ role, children }: { role: Exclude<UserRole, '
   return ok ? <>{children}</> : null;
 }
 
-/** Customer pages: a signed-in barber or admin goes to their own system instead. Guests may browse. */
+/** Customer pages: a signed-in barber goes to their own system instead. Guests and the admin may browse. */
 export function CustomerOnly({ children }: { children: React.ReactNode }) {
   const { me } = useSession();
   const router = useRouter();
-  const other = me.loggedIn && me.role !== 'customer' && me.role;
+  const other = !canOpen(me.role, me.loggedIn, 'customer') && me.role;
   useEffect(() => { if (other) router.replace(HOME_OF[other]); }, [other, router]);
   return other ? null : <>{children}</>;
 }
