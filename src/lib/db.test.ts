@@ -44,6 +44,11 @@ beforeAll(async () => {
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    -- test users get a linked Google by default (barbers need a Gmail to open a shop)
+    create table auth.identities (user_id uuid, provider text);
+    create function auth.test_google() returns trigger language plpgsql as
+      $$ begin insert into auth.identities values (new.id, 'google'); return new; end $$;
+    create trigger test_google after insert on auth.users for each row execute function auth.test_google();
   `);
   await db.exec(MIGRATION);
   for (const id of [OWNER, WORKER, C1, C2, C3, ADMIN]) await db.query('insert into auth.users values ($1)', [id]);

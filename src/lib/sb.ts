@@ -159,7 +159,7 @@ export const recoveryEmailStart = (email: string) => authed<{ sent: boolean; dev
 export const recoveryEmailConfirm = (code: string) => authed<{ email: string }>('/api/email/confirm', { code });
 
 /** E-mail account, step 1: name + e-mail + password → a code is e-mailed (shown masked). */
-export const emailSignUp = (a: { name: string; email: string; password: string; role: Role }) =>
+export const emailSignUp = (a: { name: string; email: string; password: string; role: Role; phone?: string }) =>
   post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', a);
 /** A new code for an e-mail sign-up that isn't confirmed yet. */
 export const emailResend = (email: string) =>
@@ -184,6 +184,25 @@ export async function emailAccountResetFinish(email: string, code: string, passw
 export const linkPhoneStart = (phone: string) =>
   authed<{ sent?: boolean; devCode?: string; linked?: boolean; verified?: boolean; phone?: string }>('/api/phone/link', { phone });
 export const linkPhoneFinish = (phone: string, code: string) => authed<{ linked: boolean; verified: boolean; phone: string }>('/api/phone/link', { phone, code });
+
+/** Signed in without an account (Supabase anonymous sign-in): bookings stay on this device. */
+export async function isAnonymous() {
+  const { data } = await sb().auth.getUser();
+  return !!(data.user as { is_anonymous?: boolean } | null)?.is_anonymous;
+}
+
+/**
+ * A customer with no account: name + phone only, no password. This device gets its own anonymous
+ * session (nobody else's account opens by typing a number); the name and phone go on its profile.
+ * Already signed in → only the name / phone are saved.
+ */
+export async function guestSignIn(name: string, phone: string) {
+  if (!(await hasSession())) {
+    const { error } = await sb().auth.signInAnonymously();
+    if (error) throw new Error(/anonymous/i.test(error.message) ? 'الحجز من غير حساب لسه مش متفعّل. ادخل بحساب Google.' : 'مقدرناش نكمل دلوقتي. جرّب تاني.');
+  }
+  await call('ensure_profile', { p_name: name.trim(), p_phone: phone });
+}
 
 /** «حسابي»: how this account signs in, its linked e-mail (masked) and its phone. */
 export type SignInWays = { login: 'phone' | 'email' | 'social'; email: string | null; phone: string | null; phone_verified: boolean };

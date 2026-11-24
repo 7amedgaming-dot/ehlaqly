@@ -1079,6 +1079,10 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .seg-tabs button { border: 0; background: none; border-radius: 10px; min-height: 44px; font-weight: 700; color: var(--muted); font-size: 15px; transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
 .seg-tabs button.on { background: var(--surface); color: var(--ink); box-shadow: var(--sh-1); }
 .seg-tabs.sm { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+/* shop page: people, services and barber folded under one line */
+.book-more > summary { cursor: pointer; list-style: none; display: grid; gap: 2px; }
+.book-more > summary::-webkit-details-marker { display: none; }
+.book-more[open] > summary { margin-bottom: 8px; }
 .seg-tabs.sm button { min-height: 40px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .who-card { transition: transform .18s var(--ease-out), border-color .2s ease, box-shadow .2s ease; }
 @media (hover: hover) { .who-card:hover { transform: translateY(-3px); box-shadow: var(--sh-2); } }

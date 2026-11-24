@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
   if (!mailOn()) return Response.json({ error: 'التسجيل بالإيميل لسه مش متاح.' }, { status: 503 });
-  const body = (await req.json().catch(() => ({}))) as { name?: string; email?: string; password?: string; role?: string; resend?: boolean };
+  const body = (await req.json().catch(() => ({}))) as { name?: string; email?: string; password?: string; role?: string; resend?: boolean; phone?: string };
   const email = normEmail(String(body.email ?? ''));
   const ip = clientIp(req.headers);
   if (!emailOk(email) || /@(phone|demo)\.ehlaqly\.app$/.test(email)) return Response.json({ error: 'الإيميل مش مظبوط.' }, { status: 400 });
@@ -32,7 +32,10 @@ export async function POST(req: Request) {
     const role = body.role === 'barber' ? 'barber' : 'customer';
     if (name.length < 2) return Response.json({ error: 'اكتب اسمك.' }, { status: 400 });
     if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
-    const meta = { name, role };
+    // the phone goes on the profile when the address is confirmed (not confirmed itself: no phone code yet)
+    const phone = String(body.phone ?? '').trim();
+    if (phone && !/^01[0125]\d{8}$/.test(phone) && !/^\+[1-9]\d{7,14}$/.test(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
+    const meta = { name, role, phone };
     const r = existing
       ? await db.auth.admin.updateUserById(existing.id, { password, user_metadata: meta })
       : await db.auth.admin.createUser({ email, password, email_confirm: false, user_metadata: meta });

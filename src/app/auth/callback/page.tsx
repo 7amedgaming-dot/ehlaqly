@@ -71,6 +71,8 @@ export default function AuthCallbackPage() {
         // first time we see this Google / Facebook account: ask before making a new احلقلي account
         const meta = data.user.user_metadata ?? {};
         user.current = { name: String(meta.full_name ?? meta.name ?? '').trim(), provider: String(data.user.app_metadata?.provider ?? '') };
+        // customers have no phone + password accounts any more: nothing to ask, make it now
+        if (intent.current.role !== 'barber') { const { error } = await sb().rpc('ensure_profile', { p_name: user.current.name.length >= 2 ? user.current.name : 'عميل جديد', p_phone: '' }); if (error) throw new Error('ماقدرناش نجهز حسابك. جرّب تاني.'); await go(await myProfile()); return; }
         if (active) { setFresh(true); setMessage(''); }
       } catch (error) {
         if (active) setMessage((error as Error).message || 'حصلت مشكلة. جرّب تاني.');

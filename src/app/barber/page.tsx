@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
+import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable } from '@/lib/sb';
+import GmailGate from '@/components/GmailGate';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
@@ -64,11 +65,16 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 
 export default function BarberPage() {
   const [shops, setShops] = useState<MyShop[] | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [gmail, setGmail] = useState(true);
   const load = useCallback(async () => {
     if (!sbAvailable) { setSignedIn(false); return; }
-    const yes = await hasSession();
+    // a customer's no-password session on this device is not a barber account
+    const yes = (await hasSession()) && !(await isAnonymous().catch(() => false));
     setSignedIn(yes);
-    if (yes) setShops(await call<MyShop[]>('my_shops').catch(() => []));
+    if (!yes) return;
+    const list = await call<MyShop[]>('my_shops').catch(() => []);
+    if (!list.length) setGmail(await call<boolean>('my_has_gmail').catch(() => true));
+    setShops(list);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -86,6 +92,7 @@ export default function BarberPage() {
       </Frame>
     );
   }
+  if (!shops!.length && !gmail) return <Frame signedIn><GmailGate onDone={load} /></Frame>;
   if (!shops!.length) return <Frame signedIn><JoinOrRegister onDone={load} /></Frame>;
   const shop = shops![0];
   return <Frame signedIn><Desk shop={shop} reload={load} /></Frame>;

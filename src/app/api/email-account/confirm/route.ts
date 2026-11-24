@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const name = String((u.user.user_metadata as { name?: string })?.name ?? '').trim();
   await fetch(`${url}/rest/v1/rpc/ensure_profile`, {
     method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' }),
+    body: JSON.stringify({ p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: String((u.user.user_metadata as { phone?: string })?.phone ?? '') }),
   }).catch(() => null);
   return Response.json(s, { headers: tokenHeaders });
 }
