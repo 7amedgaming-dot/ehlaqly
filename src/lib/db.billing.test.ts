@@ -1588,3 +1588,58 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     expect(await fails(`select staff_me($1)`, [shop])).toMatch(/مش مسموح/);
   });
 });
+
+describe('tier desks: each plan keeps its own features, on the server too', () => {
+  const setPlan = (plan: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, plan]);
+  const sale = (key: string) => fails(`select pos_sell($1, $2, '[{"kind":"service","key":"hair"}]'::jsonb)`, [shop, key]);
+  const day = `(now() at time zone 'Africa/Cairo')::date`;
+
+  it('«محل بسيط» can not use the POS, products or the customer book; plain receipts still work', async () => {
+    await setPlan('start');
+    expect((await one<{ t: number }>(`select shop_tier($1) as t`, [shop]))!.t).toBe(3);
+    await as(OWNER);
+    expect(await sale('tier-sale-0001')).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_item_save($1, null, 'drink', 'قهوة', 15)`, [shop])).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street')`, [shop])).toBeNull();
+    // the team can still help any shop
+    await as(ADMIN);
+    expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toBeNull();
+    await setPlan('pro');
+    await as(OWNER);
+    expect(await sale('tier-sale-0002')).toBeNull();
+  });
+
+  it('«محل كبير» customises the desk and the invoice line; lower tiers are refused', async () => {
+    await as(OWNER);
+    expect(await fails(`select shop_custom_set($1, array['drinks'], 'أهلاً بيك')`, [shop])).toMatch(/محل كبير/);
+    expect(await fails(`select shop_barber_report($1, ${day}, ${day})`, [shop])).toMatch(/محل كبير/);
+    await setPlan('chain');
+    expect(await fails(`select shop_custom_set($1, array['nope'], '')`, [shop])).toMatch(/قسم مش معروف/);
+    await db.query(`select shop_custom_set($1, array['drinks','products','drinks'], ' أهلاً بيك ')`, [shop]);
+    const c = (await one<{ c: { tier: number; hide: string[]; receipt_note: string } }>(`select shop_custom_get($1) as c`, [shop]))!.c;
+    expect(c.tier).toBe(1);
+    expect([...c.hide].sort()).toEqual(['drinks', 'products']);
+    expect(c.receipt_note).toBe('أهلاً بيك');
+    // a barber reads it but can't change it or see commissions
+    await as(WORKER);
+    expect((await one<{ c: { hide: string[] } }>(`select shop_custom_get($1) as c`, [shop]))!.c.hide).toHaveLength(2);
+    expect(await fails(`select shop_custom_set($1, '{}', '')`, [shop])).toMatch(/صاحب المحل/);
+    expect(await fails(`select shop_barber_report($1, ${day}, ${day})`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    const rep = (await one<{ r: { barber: string; total: number; commission_pct: number | null }[] }>(`select shop_barber_report($1, ${day}, ${day}) as r`, [shop]))!.r;
+    expect(rep.length).toBeGreaterThan(0);
+    expect(rep.reduce((a, x) => a + x.total, 0)).toBe((await one<{ t: number }>(
+      `select coalesce(sum(total), 0)::int as t from receipts where shop_id = $1 and voided_at is null and (created_at at time zone 'Africa/Cairo')::date = ${day}`, [shop]))!.t);
+    await db.query(`select shop_custom_set($1, '{}', '')`, [shop]);
+    await setPlan('pro');
+  });
+
+  it('the admin shop list shows each shop\'s usage against its plan limit', async () => {
+    await setUsed(1500);
+    await as(ADMIN);
+    const list = (await one<{ l: { id: string; used: number; limit: number | null; usage_pct: number | null }[] }>(`select admin_shops('') as l`))!.l;
+    expect(list.find((s) => s.id === shop)).toMatchObject({ used: 1500, limit: 2000, usage_pct: 75 });
+    await setUsed(0);
+  });
+});
