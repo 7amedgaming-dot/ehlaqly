@@ -1,7 +1,7 @@
 import { isE164, phoneLogin } from '@/lib/phone';
 import { emailOk, normEmail } from '@/lib/server/mail';
 import { allow, clientIp } from '@/lib/server/otp';
-import { passwordGrant, phoneOwner, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { loginOwner, passwordGrant, phoneOwner, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 
 /**
  * Sign in with a password.
@@ -25,6 +25,9 @@ export async function POST(req: Request) {
     if (!emailOk(email) || email.endsWith('@phone.ehlaqly.app')) return Response.json({ error: 'الإيميل أو كلمة السر مش مظبوطين.' }, { status: 400 });
     if (!(await allow('signin-id:' + email, 900, 10))) return Response.json({ error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' }, { status: 429 });
     login = email;
+    // an e-mail linked to a phone account in «حسابي» signs in to that account with its password
+    const owner = await loginOwner(email).catch(() => null);
+    if (owner) login = (await signInEmailOf(owner)) ?? login;
   } else {
     const phone = String(body.phone ?? '');
     if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });

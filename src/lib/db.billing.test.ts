@@ -1117,6 +1117,40 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
     expect(p.role).toBe('customer');
     expect((await one<{ a: boolean }>(`select is_admin() as a`))!.a).toBe(false);
   });
+
+  it('«حسابي» link: a phone account links an e-mail that then signs in to it; one account per e-mail', async () => {
+    const owner = async (e: string) => (await one<{ u: string | null }>(`select login_owner($1) as u`, [e]))!.u;
+    expect(await owner('MAIL.user@gmail.com')).toBe(MAIL);          // its own sign-in address
+    expect(await owner('c1.linked@gmail.com')).toBeNull();
+    await db.query(`insert into recovery_emails (user_id, email) values ($1, 'C1.Linked@gmail.com')`, [C1]);   // the server, after the code
+    expect(await owner('c1.linked@gmail.com')).toBe(C1);            // the linked e-mail signs in to the phone account
+    // the same e-mail can't be linked to a second account (any case)
+    expect(await fails(`insert into recovery_emails (user_id, email) values ($1, 'c1.linked@GMAIL.com')`, [LINKED])).toMatch(/unique|duplicate/i);
+  });
+
+  it('«حسابي» shows how the account signs in, the linked e-mail (masked) and the phone', async () => {
+    // Supabase's auth.identities: one row per way in (email = password sign-in, google, facebook)
+    await db.exec(`create table if not exists auth.identities (user_id uuid, provider text)`);
+    await db.query(`insert into auth.identities values ($1, 'email'), ($2, 'google')`, [LINKED, MAIL]);
+    await as(MAIL);
+    expect((await one<{ w: Record<string, unknown> }>(`select my_sign_in_ways() as w`))!.w.login).toBe('social');   // Google only: no password
+    await as(C1);
+    const c1 = (await one<{ w: Record<string, unknown> }>(`select my_sign_in_ways() as w`))!.w;
+    expect(c1.login).toBe('phone');
+    expect(c1.email).toBe('C***@gmail.com');
+    await as(LINKED);
+    const l = (await one<{ w: Record<string, unknown> }>(`select my_sign_in_ways() as w`))!.w;
+    expect(l).toMatchObject({ login: 'email', email: null, phone: '01066666666', phone_verified: true });
+  });
+
+  it('a linked phone can be removed, but never the number a phone account signs in with', async () => {
+    await as(C1);
+    expect(await fails(`select phone_unlink()`)).toMatch(/مينفعش تشيله/);
+    await as(LINKED);
+    await one(`select phone_unlink()`);
+    expect(await one(`select phone, phone_verified from profiles where id = $1`, [LINKED])).toEqual({ phone: null, phone_verified: false });
+    expect((await one<{ u: string | null }>(`select phone_owner('201066666666@phone.ehlaqly.app', '01066666666') as u`))!.u).toBeNull();
+  });
 });
 
 describe('POS: services, products, drinks, one-call sale, customers and sales report', () => {
@@ -1647,5 +1681,209 @@ describe('database: user settings and notification switches', () => {
     await as('00000000-0000-0000-0000-00000000f5e2');
     await one(`select register_owner('رامي', '01077777702', 'صالون الإعدادات 2', 'الدقي', 30.03, 31.21, '10 ص – 12', array['رامي'], '{"hair":80}'::jsonb) as id`);
     expect(await n(ADMIN, title)).toBe(before + 1);
+  });
+});
+
+describe('tier desks: each plan keeps its own features, on the server too', () => {
+  const setPlan = (plan: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, plan]);
+  const sale = (key: string) => fails(`select pos_sell($1, $2, '[{"kind":"service","key":"hair"}]'::jsonb)`, [shop, key]);
+  const day = `(now() at time zone 'Africa/Cairo')::date`;
+
+  it('«محل بسيط» can not use the POS, products or the customer book; plain receipts still work', async () => {
+    await setPlan('start');
+    expect((await one<{ t: number }>(`select shop_tier($1) as t`, [shop]))!.t).toBe(3);
+    await as(OWNER);
+    expect(await sale('tier-sale-0001')).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_item_save($1, null, 'drink', 'قهوة', 15)`, [shop])).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street')`, [shop])).toBeNull();
+    // the team can still help any shop
+    await as(ADMIN);
+    expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toBeNull();
+    await setPlan('pro');
+    await as(OWNER);
+    expect(await sale('tier-sale-0002')).toBeNull();
+  });
+
+  it('«محل كبير» customises the desk and the invoice line; lower tiers are refused', async () => {
+    await as(OWNER);
+    expect(await fails(`select shop_custom_set($1, array['drinks'], 'أهلاً بيك')`, [shop])).toMatch(/محل كبير/);
+    expect(await fails(`select shop_barber_report($1, ${day}, ${day})`, [shop])).toMatch(/محل كبير/);
+    await setPlan('chain');
+    expect(await fails(`select shop_custom_set($1, array['nope'], '')`, [shop])).toMatch(/قسم مش معروف/);
+    await db.query(`select shop_custom_set($1, array['drinks','products','drinks'], ' أهلاً بيك ')`, [shop]);
+    const c = (await one<{ c: { tier: number; hide: string[]; receipt_note: string } }>(`select shop_custom_get($1) as c`, [shop]))!.c;
+    expect(c.tier).toBe(1);
+    expect([...c.hide].sort()).toEqual(['drinks', 'products']);
+    expect(c.receipt_note).toBe('أهلاً بيك');
+    // a barber reads it but can't change it or see commissions
+    await as(WORKER);
+    expect((await one<{ c: { hide: string[] } }>(`select shop_custom_get($1) as c`, [shop]))!.c.hide).toHaveLength(2);
+    expect(await fails(`select shop_custom_set($1, '{}', '')`, [shop])).toMatch(/صاحب المحل/);
+    expect(await fails(`select shop_barber_report($1, ${day}, ${day})`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    const rep = (await one<{ r: { barber: string; total: number; commission_pct: number | null }[] }>(`select shop_barber_report($1, ${day}, ${day}) as r`, [shop]))!.r;
+    expect(rep.length).toBeGreaterThan(0);
+    expect(rep.reduce((a, x) => a + x.total, 0)).toBe((await one<{ t: number }>(
+      `select coalesce(sum(total), 0)::int as t from receipts where shop_id = $1 and voided_at is null and (created_at at time zone 'Africa/Cairo')::date = ${day}`, [shop]))!.t);
+    await db.query(`select shop_custom_set($1, '{}', '')`, [shop]);
+    await setPlan('pro');
+  });
+
+  it('the admin shop list shows each shop\'s usage against its plan limit', async () => {
+    await setUsed(1500);
+    await as(ADMIN);
+    const list = (await one<{ l: { id: string; used: number; limit: number | null; usage_pct: number | null }[] }>(`select admin_shops('') as l`))!.l;
+    expect(list.find((s) => s.id === shop)).toMatchObject({ used: 1500, limit: 2000, usage_pct: 75 });
+    await setUsed(0);
+  });
+});
+
+describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, reports, tiers', () => {
+  const setPlan = (plan: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, plan]);
+  type Acc = { id: string; name: string; kind: string; pay_method: string | null; balance: number | null };
+  const overview = async () => (await one<{ o: { accounts: Acc[]; categories: { key: string }[]; shift: { id: string } | null; owner: boolean } }>(`select acc_overview($1) as o`, [shop]))!.o;
+  const bal = async (kind: string) => Number((await overview()).accounts.find((a) => a.kind === kind)!.balance);
+  const day = `(now() at time zone 'Africa/Cairo')::date`;
+  let cash = '', bank = '', gel = '';
+
+  it('a new shop gets its accounts and categories by itself; sales and expenses move the balances', async () => {
+    await setPlan('pro');
+    await as(OWNER);
+    const o = await overview();
+    expect(o.accounts.map((a) => a.kind)).toEqual(['cash', 'wallet', 'instapay', 'bank']);
+    expect(o.categories.map((c) => c.key)).toContain('rent');
+    cash = o.accounts.find((a) => a.kind === 'cash')!.id;
+    bank = o.accounts.find((a) => a.kind === 'bank')!.id;
+    const c0 = await bal('cash'), w0 = await bal('wallet');
+    await one(`select pos_sell($1, 'acc-sale-0001', '[{"kind":"service","key":"hair"}]'::jsonb, p_pay => 'cash')`, [shop]);
+    const w = (await one<{ r: { id: string } }>(`select pos_sell($1, 'acc-sale-0002', '[{"kind":"service","key":"hair"}]'::jsonb, p_pay => 'wallet') as r`, [shop]))!.r;
+    expect(await bal('cash') - c0).toBe(80);
+    expect(await bal('wallet') - w0).toBe(80);
+    await db.query(`select pos_void($1, 'غلط')`, [w.id]);
+    expect(await bal('wallet') - w0).toBe(0);   // a voided invoice leaves the balance
+    const e = (await one<{ id: string }>(`select acc_expense_add($1, 'bills', 30, $2, 'كهربا') as id`, [shop, cash]))!.id;
+    expect(await bal('cash') - c0).toBe(50);
+    await db.query(`select shop_expense_delete($1)`, [e]);   // the old delete now voids
+    expect(await bal('cash') - c0).toBe(80);
+    expect(await fails(`delete from shop_expenses where id = $1`, [e])).toMatch(/مبتتمسحش/);
+    expect(await fails(`delete from acc_ledger where shop_id = $1`, [shop])).toMatch(/مبتتمسحش/);
+    // transfers between accounts; opening balance of a new account
+    await db.query(`select acc_transfer($1, $2, $3, 50, 'للبنك')`, [shop, cash, bank]);
+    expect(await bal('cash') - c0).toBe(30);
+    const box = (await one<{ id: string }>(`select acc_account_save($1, null, 'خزنة احتياطي', 'custom', true, 200) as id`, [shop]))!.id;
+    expect(Number((await overview()).accounts.find((a) => a.id === box)!.balance)).toBe(200);
+    expect(await fails(`select acc_transfer($1, $2, $2, 5)`, [shop, cash])).toMatch(/مختلفين/);
+  });
+
+  it('shift: open, close with the count, the difference needs a reason and adjusts the drawer', async () => {
+    await as(WORKER);   // a barber can open and close the day
+    const s = (await one<{ s: { id: string } }>(`select acc_shift_open($1, 100) as s`, [shop]))!.s;
+    expect(await fails(`select acc_shift_open($1, 100)`, [shop])).toMatch(/مفتوحة/);
+    await one(`select pos_sell($1, 'acc-shift-001', '[{"kind":"service","key":"hair"}]'::jsonb, p_pay => 'cash')`, [shop]);
+    expect(await fails(`select acc_shift_close($1, 170)`, [shop])).toMatch(/اكتب السبب/);
+    const z = (await one<{ z: { expected_cash: number; counted_cash: number; diff: number; sales: number; invoices: number } }>(`select acc_shift_close($1, 170, 'فكّة ناقصة') as z`, [shop]))!.z;
+    expect(Number(z.expected_cash)).toBe(180);
+    expect(Number(z.diff)).toBe(-10);
+    expect(Number(z.sales)).toBe(80);
+    expect(z.invoices).toBe(1);
+    // the adjust row is on the ledger
+    await as(OWNER);
+    const adj = (await one<{ n: number }>(`select count(*)::int as n from acc_ledger where ref_id = $1 and kind = 'adjust' and amount = 10`, [s.id]))!.n;
+    expect(adj).toBe(1);
+    expect(await fails(`select acc_shift_close($1, 1)`, [shop])).toMatch(/مفيش وردية/);
+  });
+
+  it('staff pay: commission per service, salary, advance, payout; owner only', async () => {
+    await as(OWNER);
+    const chair = (await one<{ id: string; name: string }>(`select id, barber_name as name from chairs where shop_id = $1 order by position limit 1`, [shop]))!;
+    await db.query(`update chairs set commission_pct = 40 where id = $1`, [chair.id]);
+    await db.query(`select acc_staff_set($1, 3000, '{"hair": 50}'::jsonb)`, [chair.id]);
+    const s0 = (await one<{ s: { commission: number; due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s;
+    await one(`select pos_sell($1, 'acc-staff-001', '[{"kind":"service","key":"hair"},{"kind":"service","key":"beard"}]'::jsonb, p_barber => $2)`, [shop, chair.name]);
+    await db.query(`select acc_staff_move($1, 'advance', 500, null, $2, 'سلفة')`, [chair.id, cash]);
+    await db.query(`select acc_staff_move($1, 'deduction', 100)`, [chair.id]);
+    const st = (await one<{ s: { commission: number; salary: number; advances: number; deductions: number; due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s;
+    expect(Number(st.commission) - Number(s0.commission)).toBe(80 * 0.5 + 40 * 0.4);   // hair at 50%, beard at the barber's 40%
+    expect(Number(st.due) - Number(s0.due)).toBe(56 - 500 - 100);
+    const p = (await one<{ id: string }>(`select acc_staff_move($1, 'payout', $2) as id`, [chair.id, Number(st.due)]))!.id;
+    expect(Number((await one<{ s: { due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s.due)).toBe(0);
+    await db.query(`select acc_staff_move_void($1)`, [p]);
+    expect(Number((await one<{ s: { due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s.due)).toBe(Number(st.due));
+    // a barber can't see anyone's pay
+    await as(WORKER);
+    expect(await fails(`select acc_staff_statement($1)`, [chair.id])).toMatch(/صاحب المحل/);
+    expect(await fails(`select acc_staff_list($1)`, [shop])).toMatch(/صاحب المحل/);
+    expect((await overview()).accounts.every((a) => a.balance === null)).toBe(true);   // balances are the owner's
+  });
+
+  it('suppliers: a purchase adds stock and is owed; payments lower it; voiding takes the stock back', async () => {
+    await as(OWNER);
+    gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'شمع شعر', 70, p_opening_stock => 2) as i`, [shop]))!.i.id;
+    const sp = (await one<{ id: string }>(`select acc_supplier_save($1, null, 'مورد التجربة', '01055550000') as id`, [shop]))!.id;
+    const pu = (await one<{ id: string }>(`select acc_purchase_add($1, $2::jsonb, 100, $3) as id`, [sp, JSON.stringify([{ item_id: gel, qty: 10, cost: 40 }]), cash]))!.id;
+    expect((await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [gel]))!.s).toBe(12);
+    const due = () => one<{ l: { id: string; due: number }[] }>(`select acc_suppliers_list($1) as l`, [shop]).then((r) => Number(r!.l.find((x) => x.id === sp)!.due));
+    expect(await due()).toBe(300);
+    await db.query(`select acc_supplier_pay($1, 200)`, [sp]);
+    expect(await due()).toBe(100);
+    await db.query(`select acc_purchase_void($1)`, [pu]);
+    expect((await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [gel]))!.s).toBe(2);
+    expect(await due()).toBe(-300);   // paid 300 for a purchase that was cancelled: the supplier owes the shop
+  });
+
+  it('report: P&L, cash flow per account, top customers; all from live rows', async () => {
+    await as(OWNER);
+    const r = (await one<{ r: { pnl: { income: number; expenses: number; staff: number; profit: number; by_day: unknown[] }; cashflow: { kind: string; opening: number; in: number; out: number; closing: number }[] } }>(`select acc_report($1, ${day}, ${day}) as r`, [shop]))!.r;
+    const live = (await one<{ t: number }>(`select coalesce(sum(total), 0)::int as t from receipts where shop_id = $1 and voided_at is null and (created_at at time zone 'Africa/Cairo')::date = ${day}`, [shop]))!.t;
+    expect(Number(r.pnl.income)).toBe(live);
+    expect(Number(r.pnl.staff)).toBe(500);   // the advance (the payout was voided)
+    expect(r.pnl.by_day).toHaveLength(1);
+    const c = r.cashflow.find((x) => x.kind === 'cash')!;
+    expect(Number(c.opening) + Number(c.in) - Number(c.out)).toBe(Number(c.closing));
+    await as(WORKER);
+    expect(await fails(`select acc_report($1, ${day}, ${day})`, [shop])).toMatch(/صاحب المحل/);
+    await as(C3);
+    expect(await fails(`select acc_overview($1)`, [shop])).toMatch(/مش مسموح/);
+    for (const t of ['acc_accounts', 'acc_ledger', 'acc_shifts', 'acc_staff', 'acc_staff_moves', 'acc_suppliers', 'acc_purchases', 'acc_settings', 'acc_categories', 'acc_recurring', 'platform_expenses']) {
+      expect((await one<{ r: boolean }>(`select relrowsecurity as r from pg_class where relname = $1`, [t]))!.r).toBe(true);
+    }
+  });
+
+  it('tiers: «محل بسيط» keeps simple expenses only; settings and consolidated books are «محل كبير»', async () => {
+    await as(OWNER);
+    expect(await fails(`select acc_settings_set($1, 14, 0, 2, 'أهلاً', '{}')`, [shop])).toMatch(/محل كبير/);
+    expect(await fails(`select acc_consolidated(${day}, ${day})`)).toMatch(/محل كبير/);
+    await setPlan('start');
+    expect(await fails(`select acc_overview($1)`, [shop])).toMatch(/محل بسيستم/);
+    expect(await fails(`select acc_transfer($1, $2, $3, 1)`, [shop, cash, bank])).toMatch(/محل بسيستم/);
+    expect(await fails(`select shop_expense_add($1, 'rent', 1000)`, [shop])).toBeNull();   // simple expenses stay
+    await setPlan('chain');
+    expect(await fails(`select acc_settings_set($1, 14, 0, 2, 'أهلاً', array['nope'])`, [shop])).toMatch(/كارت/);
+    await db.query(`select acc_settings_set($1, 14, 10, 2, 'أهلاً', array['customers'])`, [shop]);
+    const st = (await one<{ o: { settings: { tax_pct: number; decimals: number; hide_cards: string[] } } }>(`select acc_overview($1) as o`, [shop]))!.o.settings;
+    expect(Number(st.tax_pct)).toBe(14);
+    expect(st.hide_cards).toEqual(['customers']);
+    await as(WORKER);   // every desk reads the invoice settings
+    expect(Number((await one<{ g: { tax_pct: number } }>(`select acc_settings_get($1) as g`, [shop]))!.g.tax_pct)).toBe(14);
+    await as(OWNER);
+    const cons = (await one<{ c: { shops: { id: string }[]; income: number } }>(`select acc_consolidated(${day}, ${day}) as c`))!.c;
+    expect(cons.shops.map((s) => s.id)).toContain(shop);
+    await setPlan('pro');
+  });
+
+  it('admin books: revenue, MRR and platform expenses; admin only; expenses void, never delete', async () => {
+    await as(C1);
+    expect(await fails(`select admin_books(${day} - 30, ${day})`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_expense_add('ads', 100)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const e = (await one<{ id: string }>(`select admin_expense_add('hosting', 250.5, 'Railway') as id`))!.id;
+    const b = (await one<{ b: { expenses: number; revenue_egp: number; profit_egp: number; mrr_egp: number; shops: Record<string, number> } }>(`select admin_books(${day} - 30, ${day}) as b`))!.b;
+    expect(Number(b.expenses)).toBe(250.5);
+    expect(Number(b.profit_egp)).toBe(Number(b.revenue_egp) - 250.5);
+    expect(typeof b.mrr_egp).toBe('number');
+    await db.query(`select admin_expense_void($1)`, [e]);
+    expect(Number((await one<{ b: { expenses: number } }>(`select admin_books(${day} - 30, ${day}) as b`))!.b.expenses)).toBe(0);
+    expect(await fails(`delete from platform_expenses where id = $1`, [e])).toMatch(/مبتتمسحش/);
   });
 });

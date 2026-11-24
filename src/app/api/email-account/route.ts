@@ -1,6 +1,6 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
 import { emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
-import { emailOwner } from '@/lib/server/accounts';
+import { emailOwner, loginOwner } from '@/lib/server/accounts';
 
 /**
  * E-mail sign-up, step 1: { name, email, password, role } → the account is made unconfirmed and a
@@ -21,6 +21,8 @@ export async function POST(req: Request) {
 
   const db = admin();
   const uid = await emailOwner(email).catch(() => null);
+  // linked to a phone account in «حسابي»: that account signs in with it, never a second account
+  if (!uid && (await loginOwner(email).catch(() => null))) return Response.json({ error: 'الإيميل ده مربوط بحساب تاني. ادخل بيه بكلمة السر.', exists: true }, { status: 409 });
   const existing = uid ? (await db.auth.admin.getUserById(uid)).data.user : null;
   if (existing?.email_confirmed_at) return Response.json({ error: 'الإيميل ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
 
