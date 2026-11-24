@@ -6,7 +6,8 @@ import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import { CustomerOnly } from '@/components/RoleGate';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
-import { useLive } from '@/lib/live';
+import { useLive } from '@/lib/live';
+import { useT } from '@/components/PrefsProvider';
 
 /** How many of my real bookings are coming up or running (for the dot on «حجوزاتي»). */
 function useActiveCount() {
@@ -25,25 +26,26 @@ function useActiveCount() {
 
 /** Mobile app frame for customers: content + bottom tab bar + notifications. */
 export default function CustomerShell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const path = usePathname();
   const active = useActiveCount();
   const tabs = [
-    { href: '/', label: 'الرئيسية', icon: 'home', on: path === '/' },
-    { href: '/explore', label: 'اكتشف', icon: 'search', on: path === '/explore' || path.startsWith('/s/') || path.startsWith('/area/') },
-    { href: '/bookings', label: 'حجوزاتي', icon: 'ticket', on: path.startsWith('/bookings') || path.startsWith('/r/') || path.startsWith('/ticket') },
-    { href: '/account', label: 'حسابي', icon: 'user', on: path.startsWith('/account') },
+    { href: '/', label: t('الرئيسية'), icon: 'home', on: path === '/' },
+    { href: '/explore', label: t('اكتشف'), icon: 'search', on: path === '/explore' || path.startsWith('/s/') || path.startsWith('/area/') },
+    { href: '/bookings', label: t('حجوزاتي'), icon: 'ticket', on: path.startsWith('/bookings') || path.startsWith('/r/') || path.startsWith('/ticket') },
+    { href: '/account', label: t('حسابي'), icon: 'user', on: path.startsWith('/account') },
   ];
   return (
     <CustomerOnly>
     <div className="c-app">
       <header className="c-top"><HomeLogo size={30} /></header>
       <main className="c-main">{children}</main>
-      <nav className="bottom-nav four" aria-label="القائمة">
-        {tabs.map((t) => (
-          <Link key={t.label} href={t.href} className={t.on ? 'on' : ''} aria-current={t.on ? 'page' : undefined}>
-            {t.label === 'حجوزاتي' && active > 0 && <span className="dot" aria-label={`${active} حجز شغال`} />}
-            <Icon name={t.icon} />
-            {t.label}
+      <nav className="bottom-nav four" aria-label={t('القائمة')}>
+        {tabs.map((tb) => (
+          <Link key={tb.href} href={tb.href} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
+            {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
+            <Icon name={tb.icon} />
+            {tb.label}
           </Link>
         ))}
       </nav>

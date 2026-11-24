@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { sb, sbAvailable } from '@/lib/sb';
 import { enablePush, savePushDevice } from '@/lib/push';
-import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
+import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
+import { useT } from '@/components/PrefsProvider';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: InstallEvent | null = null;
@@ -63,6 +64,7 @@ const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test
  * Hidden when the app is already installed, or when the browser cannot install it.
  */
 export default function InstallApp({ compact }: { compact?: boolean }) {
+  const t = useT();
   const [, setTick] = useState(0);
   const [ready, setReady] = useState(false);
   const [showIos, setShowIos] = useState(false);
@@ -89,14 +91,14 @@ export default function InstallApp({ compact }: { compact?: boolean }) {
     <div className={`install-card${compact ? ' compact' : ''}`}>
       <img src="/icons/icon-192.png" alt="" width={44} height={44} />
       <div className="install-text">
-        <b>نزّل أبليكيشن احلقلي</b>
-        <span>يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.</span>
+        <b>{t('نزّل أبليكيشن احلقلي')}</b>
+        <span>{t('يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.')}</span>
       </div>
-      <button className="btn sm" onClick={install} aria-expanded={ios ? showIos : undefined}>نزّله</button>
+      <button className="btn sm" onClick={install} aria-expanded={ios ? showIos : undefined}>{t('نزّله')}</button>
       {ios && showIos && (
         <ol className="ios-steps">
-          <li>دوس على زرار المشاركة <Icon name="share" size={16} /> تحت في سفاري.</li>
-          <li>اختار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).</li>
+          <li>{t('دوس على زرار المشاركة')}{' '}<Icon name="share" size={16} />{' '}{t('تحت في سفاري.')}</li>
+          <li>{t('اختار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).')}</li>
         </ol>
       )}
     </div>

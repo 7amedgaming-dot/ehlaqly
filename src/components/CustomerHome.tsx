@@ -10,12 +10,15 @@ import NearbyBarbers from '@/components/NearbyBarbers';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import RateLastVisit from '@/components/RateVisit';
 import MyLoyalty from '@/components/LoyaltyCard';
-import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { usePrefs, useT } from '@/components/PrefsProvider';
+import { fmtNum } from '@/lib/i18n';
 
 type Last = { shop: string; slug: string; tab: string; services: string[][]; people: number; finished_at: string | null };
 
 /** «احجز تاني»: the last finished visit (real data). Booking again re-checks prices and times on the shop page. */
 function BookAgain() {
+  const { t, prefs } = usePrefs();
   const [last, setLast] = useState<Last | null>(null);
   useEffect(() => {
     if (!sbAvailable) return;
@@ -29,12 +32,12 @@ function BookAgain() {
   if (!last) return null;
   const days = last.finished_at ? Math.floor((Date.now() - new Date(last.finished_at).getTime()) / 86400000) : null;
   const due = days != null && days >= 21;
-  const what = last.people > 1 ? `${last.people} أفراد` : last.services[0].map((k) => svcLabel(k)).join(' + ');
+  const what = last.people > 1 ? t('{n} أفراد', { n: last.people }) : last.services[0].map((k) => svcLabel(k)).join(' + ');
   return (
-    <section className={`again${due ? ' due' : ''}`} aria-label="احجز تاني">
-      <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? 'جه وقت الحلاقة!' : 'احجز زي آخر مرة'}</b></div>
-      <span className="muted">{last.shop} · {what}{days != null ? ` · من ${days.toLocaleString('ar-EG')} يوم` : ''}</span>
-      <Link className="btn" href={`/s/${last.slug}#book`}>احجز تاني في {last.shop}</Link>
+    <section className={`again${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
+      <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>
+      <span className="muted">{last.shop} · {what}{days != null ? ` · ${t('من {n} يوم', { n: fmtNum(days, prefs.lang) })}` : ''}</span>
+      <Link className="btn" href={`/s/${last.slug}#book`}>{t('احجز تاني في')}{' '}{last.shop}</Link>
     </section>
   );
 }
@@ -51,28 +54,29 @@ const QUICK = [
  * (احلقلي shops, and nearby barbers from the open map with booking closed).
  */
 export default function CustomerHome() {
+  const t = useT();
   const { me } = useSession();
   const hour = new Date().getHours();
-  const hello = hour < 12 ? 'صباح الخير' : 'مساء الخير';
+  const hello = hour < 12 ? t('صباح الخير') : t('مساء الخير');
 
   return (
     <div className="c-pad">
       <header className="home-hello">
         <div className="grid gap-1">
-          <h1 className="title">{me.loggedIn ? `${hello}${me.name ? ` يا ${me.name}` : ''}` : 'احجز دورك عند الحلاق'}</h1>
-          <span className="muted small">{me.loggedIn ? 'محتاج حلاقة النهارده؟' : 'اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.'}</span>
+          <h1 className="title">{me.loggedIn ? (me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello) : t('احجز دورك عند الحلاق')}</h1>
+          <span className="muted small">{me.loggedIn ? t('محتاج حلاقة النهارده؟') : t('اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.')}</span>
         </div>
-        {!me.loggedIn && <Link href="/login?as=customer" className="btn sm" style={{ width: 'auto' }}>دخول</Link>}
+        {!me.loggedIn && <Link href="/login?as=customer" className="btn sm" style={{ width: 'auto' }}>{t('دخول')}</Link>}
       </header>
 
       <ActiveBanner />
 
-      <nav className="quick-grid" aria-label="اختصارات">
+      <nav className="quick-grid" aria-label={t('اختصارات')}>
         {QUICK.map((q) => (
           <Link key={q.href} href={q.href} className="quick-card">
             <span className="quick-ico"><Icon name={q.icon} size={24} /></span>
-            <b>{q.t}</b>
-            <span className="muted small">{q.d}</span>
+            <b>{t(q.t)}</b>
+            <span className="muted small">{t(q.d)}</span>
           </Link>
         ))}
       </nav>
