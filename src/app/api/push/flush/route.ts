@@ -55,6 +55,10 @@ async function flush() {
     shopIds.length ? db.from('shops').select('id, owner_id').in('id', shopIds) : Promise.resolve({ data: [] as { id: string; owner_id: string }[] }),
     fcm ? db.from('push_tokens').select('token, user_id').in('user_id', users) : Promise.resolve({ data: [] as Device[] }),
   ]);
+  // per-person sound / vibration (Settings); no row = both on
+  const { data: setRows } = await db.from('user_settings').select('user_id, prefs').in('user_id', users);
+  const feel = new Map(((setRows ?? []) as { user_id: string; prefs: { sound?: boolean; vibrate?: boolean } }[])
+    .map((r) => [r.user_id, { quiet: r.prefs?.sound === false, buzz: r.prefs?.vibrate !== false }]));
   const ownerOf = new Map((owned ?? []).map((s: { id: string; owner_id: string }) => [s.id, s.owner_id]));
   const dead: string[] = [], deadTokens: string[] = [];
   let sent = 0;
@@ -72,7 +76,7 @@ async function flush() {
     const url = urlOf(n);
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: n.title, body: n.body, url, tag: `n${n.id}` }), { TTL: 3600, urgency: n.kind === 'bell' ? 'high' : 'normal' });
+        JSON.stringify({ title: n.title, body: n.body, url, tag: `n${n.id}`, ...(feel.get(n.user_id) ?? {}) }), { TTL: 3600, urgency: n.kind === 'bell' ? 'high' : 'normal' });
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

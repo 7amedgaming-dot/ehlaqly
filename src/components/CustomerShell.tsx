@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
+import HeaderTools from '@/components/HeaderTools';
 import { CustomerOnly } from '@/components/RoleGate';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
@@ -38,7 +39,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   return (
     <CustomerOnly>
     <div className="c-app">
-      <header className="c-top"><HomeLogo size={30} /></header>
+      <header className="c-top"><HomeLogo size={30} /><HeaderTools /></header>
       <main className="c-main">{children}</main>
       <nav className="bottom-nav four" aria-label={t('القائمة')}>
         {tabs.map((tb) => (

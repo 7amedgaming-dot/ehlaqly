@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 import { applyPrefs, cleanPrefs, DEFAULT_PREFS, readPrefs, writePrefs, type Prefs } from '@/lib/prefs';
 import { translate, type Vars } from '@/lib/i18n';
 import { call, sbAvailable } from '@/lib/sb';
@@ -16,7 +16,7 @@ type Ctx = {
 const PrefsCtx = createContext<Ctx | null>(null);
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const { me } = useSession();
+  const me = useOptionalSession()?.me ?? { loggedIn: false };
   const [prefs, setState] = useState<Prefs>(DEFAULT_PREFS);
   const [synced, setSynced] = useState<boolean | null>(null);
   const ref = useRef<Prefs>(DEFAULT_PREFS);

@@ -65,7 +65,8 @@ self.addEventListener('push', (event) => {
     lang: 'ar',
     tag: data.tag || 'ehlaqly',
     renotify: true,
-    vibrate: [200, 100, 200],
+    silent: data.quiet === true,
+    vibrate: data.buzz === false ? [] : [200, 100, 200],
     data: { url: data.url || '/bookings' },
   }));
 });

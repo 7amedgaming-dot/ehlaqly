@@ -26,11 +26,11 @@ export type Prefs = {
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'system', style: 'current', lang: 'ar', text: 'md', motion: 'auto',
-  sound: true, vibrate: true, radius: 3, start: 'home', notify: {},
+  sound: true, vibrate: true, radius: 5, start: 'home', notify: {},
 };
 
 export const PREFS_KEY = 'ehlaqly:prefs';
-export const RADII = [1, 3, 5, 10, 20];
+export const RADII = [5, 15, 30];   // the same steps as the nearby-barbers search
 export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'offers', 'chat', 'home', 'request', 'payment', 'admin_shop', 'admin_payment'];
 
 const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);

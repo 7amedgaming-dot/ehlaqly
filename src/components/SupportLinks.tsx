@@ -1,4 +1,5 @@
-import { SUPPORT, hasSupport } from '@/lib/support';
+'use client';
+import { SUPPORT, hasSupport } from '@/lib/support';
 import { useT } from '@/components/PrefsProvider';
 
 /** How to reach احلقلي support. Shows nothing made up while the contacts are not set. */

@@ -85,6 +85,7 @@ export default function AccountPage() {
       <NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />
 
       <section className="card grid gap-2">
+        <Link href="/settings" className="between"><span className="row"><Icon name="gear" size={20} />{t('الإعدادات')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/visit" className="between"><span className="row"><Icon name="home" size={20} />{t('طلبات الحلاقة في البيت')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/bookings" className="between"><span className="row"><Icon name="ticket" size={20} />{t('حجوزاتي')}</span><Icon name="chevron" size={18} /></Link>
       </section>

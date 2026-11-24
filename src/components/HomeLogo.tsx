@@ -1,4 +1,6 @@
+'use client';
 import Link from 'next/link';
+import { useT } from '@/components/PrefsProvider';
 import LogoMark from '@/components/Logo';
 
 /**
@@ -6,12 +8,13 @@ import LogoMark from '@/components/Logo';
  * on from "/" to their own screens, so this is the right target for everyone.
  */
 export default function HomeLogo({ size = 34, sub, className = '' }: { size?: number; sub?: string; className?: string }) {
+  const t = useT();
   return (
-    <Link href="/" className={`home-logo ${className}`} aria-label="احلقلي، الصفحة الرئيسية">
+    <Link href="/" className={`home-logo ${className}`} aria-label={t('احلقلي، الصفحة الرئيسية')}>
       <LogoMark size={size} className="home-logo-mark" />
       <span className="home-logo-text">
-        <span className="home-logo-name">احلقلي</span>
-        {sub && <span className="home-logo-sub">{sub}</span>}
+        <span className="home-logo-name">{t('احلقلي')}</span>
+        {sub && <span className="home-logo-sub">{t(sub)}</span>}
       </span>
     </Link>
   );
