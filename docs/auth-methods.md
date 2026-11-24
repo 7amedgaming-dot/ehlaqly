@@ -1,13 +1,27 @@
-# Sign-up, sign-in and account recovery (branch feat/auth-methods)
+# Sign-up, sign-in and account recovery
 
 Built on the existing Supabase Auth: phone accounts keep signing in as before
 (`<e164 digits>@phone.ehlaqly.app` + password). No existing account or data is changed.
 
 ## Flows
-- **Sign-up:** full name, phone (country picker), password, confirm password → `/auth/connect`:
+- **Ways in (sign-in and sign-up, same screen):** «كمّل بحساب Google», «كمّل بحساب Facebook», then a
+  switch «رقم الموبايل» / «الإيميل». Google and Facebook show only when switched on in Supabase
+  (read from `/auth/v1/settings`, so Facebook appears by itself once the owner turns it on). The
+  e-mail switch shows only when e-mail codes work (`RESEND_API_KEY`). Choices: `src/lib/sign-in-options.ts`.
+- **Sign-up by phone:** full name, phone (country picker), password, confirm password → `/auth/connect`:
   optional «اربط Google / Facebook», or «تخطي الآن».
-- **Sign-in:** phone + password (`/api/signin`), Continue with Google / Facebook (shown only when
-  switched on in Supabase). A phone linked and verified on another account signs in to that account.
+- **Sign-up by e-mail:** full name, e-mail, password twice → a 6-digit code to the address (Resend,
+  `/api/email-account`) → the code confirms it and signs in (`/api/email-account/confirm`). Never
+  merged with a phone account; a phone can be linked later from the account page.
+- **Sign-in:** phone + password or e-mail + password (`/api/signin`). An e-mail account that was never
+  confirmed gets a new code and goes to the confirm step. A phone linked and verified on another
+  account signs in to that account.
+- **Forgot password, two choices on one screen («عايز الكود يوصلك فين؟»):**
+  «الإيميل» (always, while e-mail codes work) and «واتساب» (only when a WhatsApp sender is set:
+  `PHONE_CHECK=beon` or `whatsapp`; SMS shows as «رسالة SMS»). By e-mail: «حسابي برقم موبايل» (code
+  to the account's proven e-mail, below) or «حسابي بإيميل» (code to the sign-in address,
+  `/api/password/email-account`). By WhatsApp: code to the number (`/api/password/reset`). Same code
+  limits everywhere.
 - **First Google / Facebook sign-in:** asks «عندي حساب برقم موبايل؟». Yes → the empty account the
   provider made is removed (`/api/account/discard-social`: only the caller's own, brand-new,
   social-only, no profile) → sign in by phone → link. No → a new account.
@@ -48,9 +62,17 @@ Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `beon` | `wa-rever
 ## Owner steps (outside the code)
 1. Apply the two migrations (`node scripts/db-migrate.cjs`).
 2. Supabase → Authentication → Sign In / Providers: turn on **Manual linking** (needed to link and unlink).
-3. Facebook: in Meta app 3760051377484822 add the «Facebook Login» use case (permissions `email`,
-   `public_profile`), redirect URI `https://gpqklmywdycqwcrxexgv.supabase.co/auth/v1/callback`,
-   then paste App ID + App Secret in Supabase → Providers → Facebook and turn it on.
+3. Facebook (the button appears by itself once this is done; no code change, no redeploy):
+   1. developers.facebook.com → My Apps → app 3760051377484822 → Use cases → Add → «Authenticate and
+      request data from users with Facebook Login». Permissions: `email`, `public_profile`.
+   2. Facebook Login → Settings → Valid OAuth Redirect URIs:
+      `https://gpqklmywdycqwcrxexgv.supabase.co/auth/v1/callback`.
+   3. App settings → Basic: Privacy Policy URL `https://ehlaqly.com/privacy`, Terms URL
+      `https://ehlaqly.com/terms`, App domain `ehlaqly.com`, category, icon. Then switch the app to
+      **Live** (needs Business verification for some permissions; `email` and `public_profile` don't).
+   4. Supabase → Authentication → Sign In / Providers → Facebook → turn on, paste the App ID and App
+      Secret (from App settings → Basic) yourself → Save.
+   5. Check: ehlaqly.com/login shows «كمّل بحساب Facebook».
 4. Google: already on. Keep the same redirect URI in Google Cloud.
 
 ## Known limits

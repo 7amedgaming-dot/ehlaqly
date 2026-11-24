@@ -1,0 +1,35 @@
+/**
+ * Which ways in and which «نسيت كلمة السر» choices the sign-in screen shows, from what the server
+ * says is switched on (GET /api/otp/send) and the social providers on in Supabase.
+ * Pure, so the screen and the tests agree.
+ */
+export type CodeChannel = 'sms' | 'whatsapp' | 'beon' | null;
+export type ServerAuth = { otp: boolean; channel: CodeChannel; reverse: boolean; email: boolean };
+export type ResetWay = 'email' | 'whatsapp' | 'sms';
+
+/** «نسيت كلمة السر»: e-mail when e-mail codes are on; WhatsApp only when a WhatsApp sender is set up. */
+export function resetWays(s: ServerAuth): ResetWay[] {
+  const ways: ResetWay[] = [];
+  if (s.email) ways.push('email');
+  if (s.reverse || (s.otp && (s.channel === 'whatsapp' || s.channel === 'beon'))) ways.push('whatsapp');
+  else if (s.otp && s.channel === 'sms') ways.push('sms');
+  return ways;
+}
+
+/** Sign-in and sign-up with an e-mail + password need e-mail codes (the address is confirmed by a code). */
+export const emailAccountsOn = (s: ServerAuth) => s.email;
+
+/** Google and Facebook, in that order, when switched on in Supabase. Apple is not offered. */
+export function socialButtons(on: Partial<Record<'google' | 'apple' | 'facebook', boolean>> | null): ('google' | 'facebook')[] {
+  if (!on) return [];
+  return (['google', 'facebook'] as const).filter((p) => on[p]);
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** A real e-mail address (not a phone account's internal sign-in address). */
+export function emailError(raw: string): string | null {
+  const e = raw.trim().toLowerCase();
+  if (!EMAIL.test(e)) return 'اكتب إيميلك صح، زي name@gmail.com.';
+  if (/@(phone|demo)\.ehlaqly\.app$/.test(e)) return 'الإيميل مش مظبوط.';
+  return null;
+}
