@@ -6,6 +6,7 @@ import { SERVICE_ICON } from '@/lib/catalog';
 import { flushPush } from '@/lib/push';
 import { SOURCES, type DeskInfo } from './ReceiptDesk';
 import { useItems } from './Catalog';
+import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
 import {
   PAYS, addLine, bookedPrices, count, discountOf, lineKey, money, n, qtyOf, saleKey, subtotal, toServer,
@@ -20,7 +21,8 @@ const digits = (v: string, len = 5) => v.replace(/[٠-٩]/g, (d) => String('٠١
  * الكاشير: tap services, products and drinks into one cart, optional customer, pay → invoice.
  * One call (pos_sell) does it all on the server; the sale key makes a retry or a double tap safe.
  */
-export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
+export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc }: {
+  acc?: { tax_pct: number; service_pct: number } | null;
   shopId: string; info: DeskInfo | null; prefill: Prefill; onClearPrefill: () => void; onSold?: () => void;
 }) {
   const { items, reload: reloadItems } = useItems(shopId);
@@ -61,7 +63,8 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
 
   const sub = subtotal(cart);
   const d = discountOf(sub, disc);
-  const total = sub - d;
+  const extra = charges(sub - d, Number(acc?.service_pct ?? 0), Number(acc?.tax_pct ?? 0));
+  const total = sub - d + extra.service + extra.tax;
   const list = useMemo(() => {
     const t = q.trim();
     if (tab === 'service') return services.filter((s) => !t || s.name.includes(t)).map((s) => ({ k: `s:${s.key}`, line: { kind: 'service' as const, key: s.key, name: s.name, price: s.price }, icon: SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors', photo: null as string | null, left: null as number | null, sub: '' }));
@@ -82,7 +85,9 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
     setBusy(true);
     try {
       const r = await call<Invoice>('pos_sell', {
-        p_shop: shopId, p_key: key.current, p_lines: toServer(cart), p_discount: d, p_pay: pay,
+        p_shop: shopId, p_key: key.current, p_lines: [...toServer(cart),
+          ...(extra.service ? [{ kind: 'custom', name: `خدمة ${Number(acc!.service_pct)}%`, price: extra.service, qty: 1 }] : []),
+          ...(extra.tax ? [{ kind: 'custom', name: `ضريبة ${Number(acc!.tax_pct)}%`, price: extra.tax, qty: 1 }] : [])], p_discount: d, p_pay: pay,
         p_customer: cust.id, p_name: cust.name, p_phone: cust.phone || null, p_source: source || null,
         p_ticket: prefill?.ticketId ?? null, p_barber: barber, p_note: '',
       });
@@ -115,6 +120,8 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold }: {
       <div className="pos-sums">
         <label className="pos-disc"><span>خصم</span><input className="input num" dir="ltr" value={disc} onChange={(e) => setDisc(e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6))} placeholder="0 أو 10%" aria-label="خصم بالجنيه أو بالنسبة" /></label>
         {d > 0 && <div className="between small muted"><span>قبل الخصم {money(sub)}</span><span className="num">- {money(d)}</span></div>}
+        {extra.service > 0 && <div className="between small muted"><span>خدمة {n(Number(acc!.service_pct))}%</span><span className="num">+ {money(extra.service)}</span></div>}
+        {extra.tax > 0 && <div className="between small muted"><span>ضريبة {n(Number(acc!.tax_pct))}%</span><span className="num">+ {money(extra.tax)}</span></div>}
       </div>
       <CustomerPick shopId={shopId} value={cust} onChange={setCust} />
       <div className="pos-pays" role="radiogroup" aria-label="الدفع">

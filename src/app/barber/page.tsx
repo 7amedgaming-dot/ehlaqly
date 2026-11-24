@@ -32,7 +32,9 @@ import { Invoices } from '@/components/barber/Invoice';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Usage from '@/components/barber/Usage';
 import SimpleStats from '@/components/barber/SimpleStats';
-import Customize, { ReceiptNote, useCustom } from '@/components/barber/Customize';
+import Customize, { ReceiptHeader, ReceiptNote, useCustom } from '@/components/barber/Customize';
+import Accounts from '@/components/barber/Accounts';
+import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 import './barber.css';
 
@@ -322,6 +324,7 @@ function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () =>
 
 type Tab = 'dash' | 'more' | 'stats' | Go;
 const MORE: { k: Go; label: string; icon: string }[] = [
+  { k: 'accounts', label: 'الحسابات', icon: 'wallet' },
   { k: 'report', label: 'التقارير', icon: 'chart' },
   { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
   { k: 'customers', label: 'الزباين', icon: 'users' },
@@ -371,6 +374,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const chain = shop.tier === 1;
   const native = useNative();
   const { custom, reload: reloadCustom } = useCustom(shop.id);
+  // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
+  const [acc, setAcc] = useState<{ tax_pct: number; service_pct: number; receipt_header: string } | null>(null);
+  useEffect(() => { void call<{ tax_pct: number; service_pct: number; receipt_header: string }>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
   const show = (k: Go) => {
     if (simple) return k === 'requests' || k === 'shop';
@@ -399,6 +405,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
   return (
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
+    <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
@@ -406,8 +413,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} />}
+      {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
+      {tab === 'accounts' && !simple && <Accounts shopId={shop.id} />}
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
-      {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} />}
+      {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
         <div className="grid gap-3">
           <h2 className="desk-h"><Icon name="sliders" size={22} />المزيد</h2>
@@ -518,6 +527,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       )}
       <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} more={more} show={show} />
     </div>
+    </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
   );
 }
@@ -638,6 +648,24 @@ function JoinOrRegister({ onDone }: { onDone: () => void }) {
           <button className="btn lg" disabled={busy || code.length < 6} onClick={join}>{busy ? 'بنضيفك...' : 'انضم'}</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** «محل بسيط»: write down expenses (rent, bills...) and see the month's income minus expenses. */
+function StartExpenses({ shopId }: { shopId: string }) {
+  const [tick, setTick] = useState(0);
+  const [r, setR] = useState<{ income: number; expenses: number | null; profit: number | null } | null>(null);
+  const to = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const from = to.slice(0, 8) + '01';
+  useEffect(() => { void call<{ income: number; expenses: number | null; profit: number | null }>('shop_report', { p_shop: shopId, p_from: from, p_to: to }).then(setR).catch(() => {}); }, [shopId, from, to, tick]);
+  return (
+    <div className="grid gap-3">
+      {r && r.profit != null && (
+        <div className="kpi acc-net"><Icon name="chart" size={22} /><b className="num">{r.profit.toLocaleString('ar-EG')}</b>
+          <span>صافي الشهر = {r.income.toLocaleString('ar-EG')} دخل − {(r.expenses ?? 0).toLocaleString('ar-EG')} مصاريف</span></div>
+      )}
+      <ExpensesPanel shopId={shopId} from={from} to={to} onChange={() => setTick((x) => x + 1)} />
     </div>
   );
 }

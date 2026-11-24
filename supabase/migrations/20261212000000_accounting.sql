@@ -384,6 +384,18 @@ begin
     receipt_header = excluded.receipt_header, hide_cards = excluded.hide_cards, updated_by = excluded.updated_by, updated_at = now();
 end $$;
 
+/** The invoice settings every desk needs (staff, any tier): tax / service %, decimals, header line. */
+create or replace function acc_settings_get(p_shop uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare st acc_settings;
+begin
+  perform require_staff(p_shop);
+  select * into st from acc_settings where shop_id = p_shop;
+  return jsonb_build_object('tax_pct', coalesce(st.tax_pct, 0), 'service_pct', coalesce(st.service_pct, 0),
+    'decimals', coalesce(st.decimals, 0), 'receipt_header', coalesce(st.receipt_header, ''),
+    'hide_cards', to_jsonb(coalesce(st.hide_cards, '{}')), 'tier', shop_tier(p_shop));
+end $$;
+
 /** Everything the «الحسابات» screens need to draw (staff of a pro+ shop; balances for the owner only). */
 create or replace function acc_overview(p_shop uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$

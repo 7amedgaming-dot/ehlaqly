@@ -127,3 +127,22 @@ textarea.input { min-height: 90px; resize: vertical; }
 .usage .bar.warn i { background: var(--warn); }
 .usage .bar.full i { background: var(--busy); }
 .usage-note { align-items: flex-start; }
+
+/* ---------- الحسابات ---------- */
+.acc-accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.acc-card { text-align: start; font: inherit; color: var(--ink); cursor: pointer; }
+.acc-card.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.acc-net b { color: var(--ok); }
+.acc-diff b { color: var(--warn); }
+.acc-staff-head { width: 100%; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: start; }
+.acc-rates { display: grid; gap: 6px; }
+.acc-buy-row { display: grid; grid-template-columns: 1fr 80px 100px 40px; gap: 6px; align-items: center; }
+@media (max-width: 420px) { .acc-buy-row { grid-template-columns: 1fr 1fr; } }
+.acc-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.acc-fieldset:disabled { opacity: .55; }
+.voided { opacity: .55; text-decoration: line-through; }
+@media print {
+  .no-print { display: none !important; }
+  #print-report, #print-report * { visibility: visible; }
+  #print-report { position: absolute; top: 0; left: 0; right: 0; }
+}

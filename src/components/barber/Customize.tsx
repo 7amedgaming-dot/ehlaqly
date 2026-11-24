@@ -17,6 +17,9 @@ export function useCustom(shopId: string) {
 /** The line printed at the bottom of every invoice (empty = the default thanks). */
 export const ReceiptNote = createContext('');
 export const useReceiptNote = () => useContext(ReceiptNote);
+/** The line printed under the shop's name on every invoice («إعدادات الحسابات»). */
+export const ReceiptHeader = createContext('');
+export const useReceiptHeader = () => useContext(ReceiptHeader);
 
 const SECTIONS: { k: string; label: string }[] = [
   { k: 'products', label: 'المنتجات' }, { k: 'drinks', label: 'المشروبات' }, { k: 'customers', label: 'الزباين' },

@@ -1769,6 +1769,9 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     const st = (await one<{ o: { settings: { tax_pct: number; decimals: number; hide_cards: string[] } } }>(`select acc_overview($1) as o`, [shop]))!.o.settings;
     expect(Number(st.tax_pct)).toBe(14);
     expect(st.hide_cards).toEqual(['customers']);
+    await as(WORKER);   // every desk reads the invoice settings
+    expect(Number((await one<{ g: { tax_pct: number } }>(`select acc_settings_get($1) as g`, [shop]))!.g.tax_pct)).toBe(14);
+    await as(OWNER);
     const cons = (await one<{ c: { shops: { id: string }[]; income: number } }>(`select acc_consolidated(${day}, ${day}) as c`))!.c;
     expect(cons.shops.map((s) => s.id)).toContain(shop);
     await setPlan('pro');

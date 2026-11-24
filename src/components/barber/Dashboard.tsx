@@ -13,7 +13,7 @@ type Dash = {
   unbilled: { id: string; name: string; at: string; no: number; phone: string | null; services: string[]; price: number }[];
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
-export type Go = 'pos' | 'requests' | 'queue' | 'home' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom';
+export type Go = 'pos' | 'requests' | 'queue' | 'home' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
@@ -32,6 +32,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
     { k: 'home', label: 'حلاقة في البيت', icon: 'home' },
     { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
     { k: 'customers', label: 'الزباين', icon: 'users' },
+    { k: 'accounts', label: 'الحسابات', icon: 'wallet' },
     { k: 'report', label: 'التقارير', icon: 'chart' },
     { k: 'services', label: 'الخدمات', icon: 'scissors' },
     { k: 'products', label: 'المنتجات', icon: 'store' },
