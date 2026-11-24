@@ -1588,3 +1588,64 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     expect(await fails(`select staff_me($1)`, [shop])).toMatch(/مش مسموح/);
   });
 });
+
+describe('database: user settings and notification switches', () => {
+  const n = async (uid: string, title: string) =>
+    (await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = $2`, [uid, title]))!.n;
+
+  it('saves only known keys, and each person reads only their own', async () => {
+    await as(C1);
+    const saved = (await one<{ p: Record<string, unknown> }>(`select settings_save('{"theme":"dark","lang":"en","hack":1,"notify":{"chat":false}}'::jsonb) as p`))!.p;
+    expect(saved).toEqual({ theme: 'dark', lang: 'en', notify: { chat: false } });
+    expect((await one<{ p: Record<string, unknown> }>(`select my_settings() as p`))!.p).toEqual(saved);
+    await as(C2);
+    expect((await one<{ p: Record<string, unknown> }>(`select my_settings() as p`))!.p).toEqual({});
+    await as(null);
+    expect(await fails(`select settings_save('{}'::jsonb)`)).toMatch(/ادخل/);
+    expect(await fails(`select settings_save('[1]'::jsonb)`)).toBeTruthy();
+  });
+
+  it('a switched-off type is not sent; other types and warnings still are', async () => {
+    await as(C1);
+    await db.query(`select settings_save('{"notify":{"chat":false,"booking":true,"offers":false}}'::jsonb)`);
+    const before = { chat: await n(C1, 'رسالة من الحلاق'), ok: await n(C1, 'المحل قبل حجزك'), warn: await n(C1, 'حجزك اتلغى') };
+    await db.query(`select notify_user($1, $2, 'bell', 'رسالة من الحلاق', 'أهلا')`, [C1, shop]);
+    await db.query(`select notify_user($1, $2, 'ok', 'المحل قبل حجزك', 'تمام')`, [C1, shop]);
+    await db.query(`select notify_user($1, $2, 'warn', 'حجزك اتلغى', 'آسفين')`, [C1, shop]);
+    await db.query(`select notify_user($1, $2, 'info', 'خصم 20% الأسبوع ده', 'تعالى')`, [C1, shop]);
+    expect(await n(C1, 'رسالة من الحلاق')).toBe(before.chat);
+    expect(await n(C1, 'المحل قبل حجزك')).toBe(before.ok + 1);
+    expect(await n(C1, 'حجزك اتلغى')).toBe(before.warn + 1);
+    expect(await n(C1, 'خصم 20% الأسبوع ده')).toBe(0);
+    // someone with no settings gets everything
+    await db.query(`select notify_user($1, $2, 'bell', 'رسالة من الحلاق', 'أهلا')`, [C3, shop]);
+    expect(await n(C3, 'رسالة من الحلاق')).toBeGreaterThanOrEqual(1);
+  });
+
+  it('sorts notifications into the switches shown in Settings', async () => {
+    const t = async (kind: string, title: string, withShop = true) =>
+      (await one<{ t: string | null }>(`select notify_topic($1, $2, $3) as t`, [kind, withShop ? shop : null, title]))!.t;
+    expect(await t('bell', 'اتحرك دلوقتي')).toBe('move');
+    expect(await t('bell', 'دورك جه!')).toBe('turn');
+    expect(await t('bell', 'طلب حجز جديد')).toBe('request');
+    expect(await t('info', 'عمر بيقول دفع 120 ج.م')).toBe('payment');
+    expect(await t('bell', 'دفعة اشتراك محتاجة تأكيد', false)).toBe('admin_payment');
+    expect(await t('bell', 'عرض سعر جديد')).toBe('home');
+    expect(await t('warn', 'المحل لغى ميعادك')).toBeNull();
+    expect(await t('info', 'استخدمت 80% من باقتك')).toBeNull();
+  });
+
+  it('admins hear about a new shop, unless they switched it off', async () => {
+    const title = 'محل جديد مستني التفعيل';
+    const before = await n(ADMIN, title);
+    await db.query(`insert into auth.users values ('00000000-0000-0000-0000-00000000f5e1'), ('00000000-0000-0000-0000-00000000f5e2')`);
+    await as('00000000-0000-0000-0000-00000000f5e1');
+    await one(`select register_owner('حمدي', '01077777701', 'صالون الإعدادات', 'الدقي', 30.03, 31.21, '10 ص – 12', array['حمدي'], '{"hair":80}'::jsonb) as id`);
+    expect(await n(ADMIN, title)).toBe(before + 1);
+    await as(ADMIN);
+    await db.query(`select settings_save('{"notify":{"admin_shop":false}}'::jsonb)`);
+    await as('00000000-0000-0000-0000-00000000f5e2');
+    await one(`select register_owner('رامي', '01077777702', 'صالون الإعدادات 2', 'الدقي', 30.03, 31.21, '10 ص – 12', array['رامي'], '{"hair":80}'::jsonb) as id`);
+    expect(await n(ADMIN, title)).toBe(before + 1);
+  });
+});
