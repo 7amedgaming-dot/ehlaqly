@@ -7,15 +7,15 @@ import LogoMark from '@/components/Logo';
 import './intro.css';
 
 /**
- * Opening scene, shown only the first time on a device, and never to someone already signed in:
+ * Opening scene, shown every time the app is opened (once per open). Someone already signed in
+ * sees the scene and goes straight on to their page, without the buttons:
  * 1. The barber pole turns in the middle of the screen.
  * 2. It shrinks into the chair's stem; the chair rises, the pin draws around it, the red dot pops.
  * 3. «احلقلي» writes itself under the logo.
  * 4. Everything slides up; one big button appears and the taglines take turns under the name.
  * Tapping anywhere jumps to the end. People who turn off motion see the end right away.
  */
-const SEEN_KEY = 'ehlaqly:intro-seen';     // this visit (older builds)
-const DONE_KEY = 'ehlaqly:intro-done';     // this device, for good
+const SEEN_KEY = 'ehlaqly:intro-seen';     // this app open
 const SCENE_MS = 3100;
 const TAGLINES = [
   'احجز دورك عند الحلاق من غير ما تستنى',
@@ -25,11 +25,9 @@ const TAGLINES = [
 ];
 type Phase = 'in' | 'up' | 'out' | 'gone';
 
+/** Plays once per app open (sessionStorage is fresh every time the app or tab is opened). */
 function alreadySeen() {
-  try {
-    if (localStorage.getItem(DONE_KEY) === '1' || sessionStorage.getItem(SEEN_KEY) === '1') return true;
-    return !!localStorage.getItem('ehlaqly-auth');   // a saved sign-in: straight in, no intro
-  } catch { return false; }
+  try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
 }
 
 export default function Intro() {
@@ -37,7 +35,7 @@ export default function Intro() {
   const pathname = usePathname();
   const router = useRouter();
   // The shop-door QR page, the shop screen, admin and the legal pages open straight away.
-  const skip = ['/admin', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/b/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p)) || me.role === 'admin';
+  const skip = ['/admin', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/b/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p));
   const [phase, setPhase] = useState<Phase>(() => (skip || alreadySeen() ? 'gone' : 'in'));
   const [skipped, setSkipped] = useState(false);
   const [line, setLine] = useState(0);
@@ -66,11 +64,14 @@ export default function Intro() {
   }, [phase]);
 
   const close = useCallback((then?: string) => {
-    try { sessionStorage.setItem(SEEN_KEY, '1'); localStorage.setItem(DONE_KEY, '1'); } catch { /* ignore */ }
+    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
     if (then) router.push(then);
     setPhase('out');
     setTimeout(() => setPhase('gone'), 320);
   }, [router]);
+
+  // Signed in: no buttons needed, the scene ends and their page shows.
+  useEffect(() => { if (phase === 'up' && me.loggedIn) close(); }, [phase, me.loggedIn, close]);
 
   if (phase === 'gone') return null;
 
