@@ -10,13 +10,12 @@ import CustomerEntry from '@/components/CustomerEntry';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
-import { isDemoLogin } from '@/lib/demo-login';
 import { newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
 
 import { useT } from '@/components/PrefsProvider';
 import {
-  checkStatus, emailConfirm, emailResend, emailSignUp, myProfile, signInDemo, signInEmail, resetPassword, sbAvailable, sendCode, startCheck,
+  checkStatus, emailConfirm, emailResend, emailSignUp, myProfile, signInEmail, resetPassword, sbAvailable, sendCode, startCheck,
   signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
   type ApiErr, type Role, type Social,
 } from '@/lib/sb';
@@ -204,12 +203,6 @@ export default function LoginPage() {
         return;
       }
       if (mode === 'have') {
-        if (isDemoLogin(phone, password)) {   // the owner's demo account: goes where the person chose
-          await signInDemo(phone, password);
-          if (role === 'barber') router.replace('/barber');
-          else { signIn({ role: 'customer', name: t('تيست'), phone: '' }); router.replace(next ?? '/explore'); }
-          return;
-        }
         const p = e164();
         if (!p) throw new Error(t('رقم الموبايل مش مظبوط.'));
         if (password.length < 6) throw new Error(t('اكتب كلمة السر.'));
