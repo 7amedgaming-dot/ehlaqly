@@ -20,6 +20,13 @@ export async function emailOwner(email: string): Promise<string | null> {
   return (data as string | null) ?? null;
 }
 
+/** The account an e-mail signs in to: its own sign-in address, else a linked (confirmed) e-mail. */
+export async function loginOwner(email: string): Promise<string | null> {
+  const { data, error } = await admin().rpc('login_owner', { p_email: email });
+  if (error) throw new Error('db');
+  return (data as string | null) ?? null;
+}
+
 export async function signInEmailOf(uid: string): Promise<string | null> {
   const { data } = await admin().rpc('auth_email_of', { p_user: uid });
   return (data as string | null) ?? null;

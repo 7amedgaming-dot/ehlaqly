@@ -1,9 +1,10 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
-import { emailOwner, setPasswordAndSignIn, tokenHeaders } from '@/lib/server/accounts';
+import { loginOwner, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 
 /**
- * «نسيت كلمة السر» for an e-mail account (the code goes to the sign-in address itself).
+ * «نسيت كلمة السر» by e-mail: an e-mail account, or an e-mail linked to a phone account in «حسابي»
+ * (the code goes to that address).
  *   { email }                    → a code is e-mailed; same answer whether or not the account exists
  *   { email, code, password }    → new password, and signed in
  * (Phone accounts use /api/password/email with their recovery e-mail, or /api/password/reset.)
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   const ip = clientIp(req.headers);
   if (!(await allow(`pwmail:${ip}`, 900, 20))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
 
-  const uid = await emailOwner(email).catch(() => null);
+  const uid = await loginOwner(email).catch(() => null);
   if (!body.code) {
     if (uid) {
       const r = await issueMailCode(null, email, 'email_reset', ip);
@@ -32,9 +33,10 @@ export async function POST(req: Request) {
   if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
   const c = await checkMailCode(null, 'email_reset', String(body.code), email);
   if (c.error || !uid || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
-  // the code proves the address too, so a sign-up that was never confirmed is confirmed now
-  await admin().auth.admin.updateUserById(uid, { email_confirm: true });
-  const s = await setPasswordAndSignIn(uid, email, password);   // old sessions end
+  const login = (await signInEmailOf(uid)) ?? email;
+  // the code proves the address too, so an e-mail sign-up that was never confirmed is confirmed now
+  if (login === email) await admin().auth.admin.updateUserById(uid, { email_confirm: true });
+  const s = await setPasswordAndSignIn(uid, login, password);   // old sessions end
   if (s === 'failed') { console.error('email reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
   if (!s) return Response.json({ changed: true });
   return Response.json(s, { headers: tokenHeaders });

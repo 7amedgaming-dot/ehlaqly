@@ -1117,6 +1117,40 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
     expect(p.role).toBe('customer');
     expect((await one<{ a: boolean }>(`select is_admin() as a`))!.a).toBe(false);
   });
+
+  it('«حسابي» link: a phone account links an e-mail that then signs in to it; one account per e-mail', async () => {
+    const owner = async (e: string) => (await one<{ u: string | null }>(`select login_owner($1) as u`, [e]))!.u;
+    expect(await owner('MAIL.user@gmail.com')).toBe(MAIL);          // its own sign-in address
+    expect(await owner('c1.linked@gmail.com')).toBeNull();
+    await db.query(`insert into recovery_emails (user_id, email) values ($1, 'C1.Linked@gmail.com')`, [C1]);   // the server, after the code
+    expect(await owner('c1.linked@gmail.com')).toBe(C1);            // the linked e-mail signs in to the phone account
+    // the same e-mail can't be linked to a second account (any case)
+    expect(await fails(`insert into recovery_emails (user_id, email) values ($1, 'c1.linked@GMAIL.com')`, [LINKED])).toMatch(/unique|duplicate/i);
+  });
+
+  it('«حسابي» shows how the account signs in, the linked e-mail (masked) and the phone', async () => {
+    // Supabase's auth.identities: one row per way in (email = password sign-in, google, facebook)
+    await db.exec(`create table if not exists auth.identities (user_id uuid, provider text)`);
+    await db.query(`insert into auth.identities values ($1, 'email'), ($2, 'google')`, [LINKED, MAIL]);
+    await as(MAIL);
+    expect((await one<{ w: Record<string, unknown> }>(`select my_sign_in_ways() as w`))!.w.login).toBe('social');   // Google only: no password
+    await as(C1);
+    const c1 = (await one<{ w: Record<string, unknown> }>(`select my_sign_in_ways() as w`))!.w;
+    expect(c1.login).toBe('phone');
+    expect(c1.email).toBe('C***@gmail.com');
+    await as(LINKED);
+    const l = (await one<{ w: Record<string, unknown> }>(`select my_sign_in_ways() as w`))!.w;
+    expect(l).toMatchObject({ login: 'email', email: null, phone: '01066666666', phone_verified: true });
+  });
+
+  it('a linked phone can be removed, but never the number a phone account signs in with', async () => {
+    await as(C1);
+    expect(await fails(`select phone_unlink()`)).toMatch(/مينفعش تشيله/);
+    await as(LINKED);
+    await one(`select phone_unlink()`);
+    expect(await one(`select phone, phone_verified from profiles where id = $1`, [LINKED])).toEqual({ phone: null, phone_verified: false });
+    expect((await one<{ u: string | null }>(`select phone_owner('201066666666@phone.ehlaqly.app', '01066666666') as u`))!.u).toBeNull();
+  });
 });
 
 describe('POS: services, products, drinks, one-call sale, customers and sales report', () => {
