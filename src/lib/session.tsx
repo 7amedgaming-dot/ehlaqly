@@ -114,6 +114,9 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
   );
 }
 
+/** The session, or null on pages rendered before it loads (public area pages on the server). */
+export const useOptionalSession = () => useContext(AppCtx);
+
 export function useSession() {
   const c = useContext(AppCtx);
   if (!c) throw new Error('useSession must be used inside AppProvider');
