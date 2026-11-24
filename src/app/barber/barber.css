@@ -1,5 +1,9 @@
 /* Barber desk: dashboard, management screens and POS. Uses the colour tokens from globals.css. */
 
+/* The entry animation («rise») puts a transform on the desk and its sections, which makes position:fixed
+   children (bottom nav, cart sheet) stick to them instead of the screen. No entry animation on those. */
+.dash .dash-body > .desk, .dash .desk > .pos { animation: none; }
+
 /* the desk is wider on a computer when the POS has its cart beside it */
 .desk.wide { max-width: 1100px; }
 
