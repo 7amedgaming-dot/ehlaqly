@@ -2,6 +2,7 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { phoneCheck } from './phone-check';
 import { sendSms, smsReady, smsText } from './sms';
+import { beonReady, sendBeon } from './beon';
 
 /**
  * One-time codes on WhatsApp (Meta WhatsApp Cloud API, an approved AUTHENTICATION template with a
@@ -21,11 +22,17 @@ export const whatsappReady = () =>
   Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE && process.env.OTP_SECRET);
 // never on a real host (Vercel or Railway), only on a developer's machine
 export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !process.env.VERCEL && !process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_ENVIRONMENT_NAME;
-/** Who sends our codes, per PHONE_CHECK (phone-check.ts): SMS, WhatsApp, or nobody. */
-export const codeChannel = (): 'sms' | 'whatsapp' | null => {
+/**
+ * Who sends our codes, per PHONE_CHECK (phone-check.ts): SMS, WhatsApp (Meta direct), WhatsApp by
+ * BeOn, or nobody. Every channel needs OTP_SECRET (the codes are stored only as its HMAC).
+ */
+export type CodeChannel = 'sms' | 'whatsapp' | 'beon';
+export const codeChannel = (): CodeChannel | null => {
+  if (!process.env.OTP_SECRET) return null;
   const m = phoneCheck();
   if (m === 'sms' && smsReady()) return 'sms';
   if (m === 'whatsapp' && whatsappReady()) return 'whatsapp';
+  if (m === 'beon' && beonReady()) return 'beon';
   return null;
 };
 export const otpOn = () => codeChannel() !== null || devEcho();
@@ -91,7 +98,7 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
     if (!(await sendSms(phone, smsText(code)))) return { error: 'مقدرناش نبعت الرسالة دلوقتي. اتأكد من الرقم وجرّب تاني.', status: 502 };
     return { error: null, status: 200 };
   }
-  const sent = await sendWhatsApp(phone, code);
+  const sent = channel === 'beon' ? await sendBeon(phone, code) : await sendWhatsApp(phone, code);
   if (!sent) return { error: 'مقدرناش نبعت الكود على واتساب. اتأكد إن الرقم عليه واتساب وجرّب تاني.', status: 502 };
   return { error: null, status: 200 };
 }

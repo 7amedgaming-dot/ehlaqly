@@ -146,7 +146,7 @@ export default function LoginPage() {
     const r = await sendCode(p, purpose);
     if (r.otp) {
       setCodeSent(p); setWait(60); setCode(r.devCode ?? '');
-      const via = r.channel === 'whatsapp' ? 'على واتساب' : 'في رسالة SMS';
+      const via = r.channel === 'whatsapp' || r.channel === 'beon' ? 'على واتساب' : 'في رسالة SMS';
       setInfo(purpose === 'reset' ? `لو الرقم ده عليه حساب، هيوصلك كود ${via}.` : `بعتنالك كود من 6 أرقام ${via}.`);
     }
     return r;

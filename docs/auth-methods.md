@@ -34,8 +34,16 @@ Tests: `src/lib/auth-methods.test.ts`, `src/lib/accounts.test.ts`, `src/lib/db.b
 
 ## Settings (host = Railway; nothing new is required)
 Already set: `RESEND_API_KEY` (e-mail), `OTP_SECRET`, Supabase keys.
-Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `wa-reverse`), `SMS_PROVIDER` + its keys,
+Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `beon` | `wa-reverse`), `SMS_PROVIDER` + its keys,
 `DEMO_LOGIN=0` to switch the 0000 demo off.
+
+### WhatsApp copy-code by BeOn (`PHONE_CHECK=beon`)
+- Railway: `BEON_API_KEY` (the account's beon-token), `BEON_CHANNEL_ID` (WhatsApp channel id in BeOn),
+  optional `BEON_LANG` (`ar` default). Server only; never `NEXT_PUBLIC_`; never logged.
+- We make the 6-digit code and keep expiry, limits and lockout in `otp_codes`; BeOn only delivers it
+  (`POST https://v3.api.beon.chat/api/v4/messages/otp`, `custom_code`, `type: whatsapp`).
+- BeOn needs: the account, احلقلي's WhatsApp number linked as a channel, an approved Arabic
+  authentication (copy-code) template for OTP, and OTP balance.
 
 ## Owner steps (outside the code)
 1. Apply the two migrations (`node scripts/db-migrate.cjs`).

@@ -58,7 +58,7 @@ async function applySession(s: { access_token?: string; refresh_token?: string }
 
 /** Sends a 6-digit code on WhatsApp. `otp: false` = codes aren't connected yet (sign-up goes on without one). */
 export const sendCode = (phone: string, purpose: 'signup' | 'reset') =>
-  post<{ otp: boolean; sent?: boolean; devCode?: string; channel?: 'sms' | 'whatsapp' | null }>('/api/otp/send', { phone, purpose });
+  post<{ otp: boolean; sent?: boolean; devCode?: string; channel?: 'sms' | 'whatsapp' | 'beon' | null }>('/api/otp/send', { phone, purpose });
 
 /** Phone check by WhatsApp message: the page opens `link` and waits for checkStatus(id). */
 export const startCheck = (phone: string, purpose: 'signup' | 'reset') =>
