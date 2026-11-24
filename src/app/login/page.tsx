@@ -9,7 +9,7 @@ import EmailReset from '@/components/EmailReset';
 import CustomerEntry from '@/components/CustomerEntry';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
-import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
+import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
 import { isDemoLogin } from '@/lib/demo-login';
 import { newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
@@ -77,7 +77,8 @@ export default function LoginPage() {
   const [check, setCheck] = useState<{ id: string; code: string; number: string; link: string; phone: string } | null>(null);
   const [checked, setChecked] = useState(false);
   const [srv, setSrv] = useState<ServerAuth>({ otp: false, channel: null, reverse: false, email: false });
-  const [via, setVia] = useState<Via>('phone');            // sign in / up with the phone or an e-mail
+  const [via, setVia] = useState<Via>('email');            // a full account is a Gmail + password (phone only without e-mail codes)
+  const [full, setFull] = useState(false);                 // false = «دخول سريع» (name + phone)
   const [email, setEmail] = useState('');
   const [resetWay, setResetWay] = useState<ResetWay | null>(null);   // «نسيت كلمة السر»: e-mail or WhatsApp code
   const ways = resetWays(srv);
@@ -91,7 +92,7 @@ export default function LoginPage() {
     if (n && n.startsWith('/') && !n.startsWith('//')) setNext(n);
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
-    if (p.get('mode') === 'signin') setMode('have');
+    if (p.get('mode') === 'signin') { setMode('have'); setFull(true); }
     const lk = p.get('link');
     if (lk === 'google' || lk === 'facebook') setLinkAfter(lk);
     void socialProviders().then(setSocial);
@@ -191,7 +192,9 @@ export default function LoginPage() {
         if (!codeSent) {
           if (name.trim().length < 2) throw new Error(t('اكتب اسمك بالكامل.'));
           const badPw = newPasswordError(password, again); if (badPw) throw new Error(badPw);
-          const r = await emailSignUp({ name: name.trim(), email: addr, password, role });
+          const ph = e164();
+          if (!ph) throw new Error(country.code === 'EG' ? t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.') : t('رقم الموبايل مش مظبوط.'));
+          const r = await emailSignUp({ name: name.trim(), email: addr, password, role, phone: profilePhone(ph) });
           setCodeSent(addr); setWait(60); setCode(r.devCode ?? '');
           setInfo(t('بعتنالك كود من 6 أرقام على {email}. لو مش لاقيه، بص في الـ Spam.', { email: r.email }));
           return;
@@ -311,13 +314,17 @@ export default function LoginPage() {
             <Link href="/explore" className="btn ghost">{t('اتفرج على الحلاقين كضيف')}</Link>
             <Link href="/admin/login" className="admin-entry"><Icon name="shield" size={16} />{t('دخول فريق الإدارة')}</Link>
           </>
-        ) : role === 'customer' && !linkAfter ? (
-          // customers: name + phone, no password (or Google)
-          <CustomerEntry next={next ?? '/explore'} onBack={() => setRole(null)}
-            onIn={(n, ph) => { signIn({ role: 'customer', name: n, phone: ph }); router.replace(next ?? '/explore'); }} />
+        ) : !full && !linkAfter ? (
+          // «دخول سريع»: name + phone, no password; or a full Gmail account
+          <CustomerEntry role={role} next={next ?? (role === 'barber' ? '/barber' : '/explore')} onBack={() => setRole(null)}
+            onFull={() => { setFull(true); switchMode('new'); }} onHave={() => { setFull(true); switchMode('have'); }}
+            onIn={(n, ph) => {
+              if (role === 'barber') { router.replace('/barbers'); return; }   // looks at the plans; a shop needs a Gmail account
+              signIn({ role: 'customer', name: n, phone: ph }); router.replace(next ?? '/explore');
+            }} />
         ) : (
           <>
-            <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else { setRole(null); } setErr(null); }}>
+            <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else if (full && !linkAfter) { setFull(false); } else { setRole(null); } setErr(null); }}>
               <Icon name="arrowBack" size={20} />{t('رجوع')}</button>
             <section className="auth-card grid gap-4">
             <div className="who-head">
@@ -344,16 +351,8 @@ export default function LoginPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="or-line"><span>{mailAccounts ? t('أو بالموبايل أو الإيميل') : t('أو برقم الموبايل')}</span></div>
+                    <div className="or-line"><span>{mailAccounts ? t('أو بالجيميل') : t('أو برقم الموبايل')}</span></div>
                   </>
-                )}
-                {mailAccounts && !linkAfter && (
-                  <nav className="seg-tabs sm" role="tablist" aria-label={t('طريقة الدخول')}>
-                    <button type="button" role="tab" aria-selected={via === 'phone'} className={via === 'phone' ? 'on' : ''} onClick={() => { setVia('phone'); setErr(null); }}>
-                      <Icon name="phone" size={16} />{t('رقم الموبايل')}</button>
-                    <button type="button" role="tab" aria-selected={via === 'email'} className={via === 'email' ? 'on' : ''} onClick={() => { setVia('email'); setErr(null); }}>
-                      <Icon name="mail" size={16} />{t('الإيميل')}</button>
-                  </nav>
                 )}
                 {linkAfter && mode === 'have' && (
                   <p className="note"><Icon name="shield" size={18} /><span>{t('ادخل برقم موبايلك وكلمة السر، وبعدها نربط')}{' '}{linkAfter === 'facebook' ? 'Facebook' : 'Google'}{' '}{t('بنفس حسابك.')}</span></p>
@@ -419,14 +418,9 @@ export default function LoginPage() {
                       </nav>
                     </div>
                   )}
-                  {mode === 'forgot' && way === 'email' && mailAccounts && (
-                    <nav className="seg-tabs sm" role="tablist" aria-label={t('حسابك عامل بإيه')}>
-                      <button type="button" role="tab" aria-selected={via === 'phone'} className={via === 'phone' ? 'on' : ''} onClick={() => setVia('phone')}>{t('حسابي برقم موبايل')}</button>
-                      <button type="button" role="tab" aria-selected={via === 'email'} className={via === 'email' ? 'on' : ''} onClick={() => setVia('email')}>{t('حسابي بإيميل')}</button>
-                    </nav>
-                  )}
+                  {byEmail && mode === 'new' && <PhoneField id="lg-phone" country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />}
                   {byEmail ? (
-                    <div className="field"><label htmlFor="lg-email">{t('الإيميل')}</label>
+                    <div className="field"><label htmlFor="lg-email">{t('الجيميل')}</label>
                       <input id="lg-email" className="input big" dir="ltr" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com"
                         value={email} onChange={(e) => setEmail(e.target.value.slice(0, 120))} /></div>
                   ) : (

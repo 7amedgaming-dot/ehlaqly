@@ -159,7 +159,7 @@ export const recoveryEmailStart = (email: string) => authed<{ sent: boolean; dev
 export const recoveryEmailConfirm = (code: string) => authed<{ email: string }>('/api/email/confirm', { code });
 
 /** E-mail account, step 1: name + e-mail + password → a code is e-mailed (shown masked). */
-export const emailSignUp = (a: { name: string; email: string; password: string; role: Role }) =>
+export const emailSignUp = (a: { name: string; email: string; password: string; role: Role; phone?: string }) =>
   post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', a);
 /** A new code for an e-mail sign-up that isn't confirmed yet. */
 export const emailResend = (email: string) =>

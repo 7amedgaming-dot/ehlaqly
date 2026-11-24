@@ -400,4 +400,14 @@ export const EN: Record<string, string> = {
   'إنت داخل من الموبايل ده بس. اربط Gmail وحجوزاتك هتظهرلك على أي موبايل.': "You're signed in on this phone only. Link a Gmail and your bookings show on any phone.",
   'اربط Gmail': "Link Gmail",
   'اكتب اسمك.': "Write your name.",
+  // quick entry and full Gmail accounts
+  'دخول سريع': "Quick entry",
+  'من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب بالجيميل.': "No password. Look at the plans and everything. To open your shop you need a Gmail account.",
+  'أو حساب كامل': "or a full account",
+  'اعمل حساب بالجيميل وكلمة سر': "Make an account with Gmail and a password",
+  'الحلاق لازم يبقى حسابه بالجيميل: عليه بيوصلك كود التأكيد ولو نسيت كلمة السر.': "A barber account must use Gmail: confirmation and password codes go there.",
+  'بالحساب الكامل حجوزاتك بتظهرلك على أي موبايل، ولو نسيت كلمة السر يوصلك كود على الجيميل.': "With a full account your bookings show on any phone, and a forgotten password comes back by a code to your Gmail.",
+  'عندي حساب، ادخل': "I have an account, sign in",
+  'الجيميل': "Gmail",
+  'أو بالجيميل': "or with Gmail",
 };
