@@ -79,11 +79,13 @@ export function AdminStats() {
 
 /* ============================================================ all shops */
 type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
-  state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number };
+  state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
+  used?: number; limit?: number | null; usage_pct?: number | null };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 export function AdminShops() {
   const ok = useAdmin();
   const [q, setQ] = useState('');
+  const [hot, setHot] = useState(false);
   const [list, setList] = useState<Shop[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
@@ -94,8 +96,9 @@ export function AdminShops() {
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />كل المحلات</h2>
       <input className="input" placeholder="دوّر بالاسم أو المنطقة أو رقم صاحب المحل" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />استهلكوا 70% أو أكتر ({n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
       {msg && <p className="err">{msg}</p>}
-      {!list ? <div className="empty">بنحمّل...</div> : !list.length ? <span className="muted small">مفيش نتايج.</span> : list.map((s) => (
+      {!list ? <div className="empty">بنحمّل...</div> : !list.length ? <span className="muted small">مفيش نتايج.</span> : list.filter((s) => !hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at)).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between">
             <b className="row">{s.name}{s.badge && <span className="pill app"><Icon name="shield" size={13} />موثّق</span>}</b>
@@ -104,6 +107,10 @@ export function AdminShops() {
           </div>
           <span className="small muted">{s.area || '—'} · {s.owner ?? '—'} {s.phone && <a className="num underline" dir="ltr" href={`tel:${s.phone}`}>{s.phone}</a>}</span>
           <span className="small">★ {Number(s.rating_avg).toFixed(1)} ({n(s.rating_count)}) · {n(s.bookings_30d)} حجز آخر 30 يوم · من {day(s.created_at)}</span>
+          {!s.deleted_at && s.used != null && (
+            <span className="row small">الشهر ده: <b className="num">{n(s.used)}</b>{s.limit ? <> من <span className="num">{n(s.limit)}</span></> : ' · من غير حد'}
+              {s.usage_pct != null && <span className={`pill ${s.usage_pct >= 100 ? 'busy' : s.usage_pct >= 70 ? 'warn' : 'ok'}`}>{n(s.usage_pct)}%</span>}</span>
+          )}
           {!s.deleted_at && <div className="chips">
             <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? 'ظاهر للزباين' : 'مخفي · فعّله'}</button>
             <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? 'موثّق' : 'علّمه موثّق'}</button>
