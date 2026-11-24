@@ -7,23 +7,33 @@ import { phoneOwner, requestUser } from '@/lib/server/accounts';
  *   { phone }        → a code is sent to it (refused if the number already belongs to another account)
  *   { phone, code }  → the number is saved on the account as verified; it can then sign in with
  *                      phone + the account's password, and «نسيت كلمة السر» works by phone
- * Needs a phone check to be on (PHONE_CHECK). Accounts are never merged: a number that already has
- * its own account stays there.
+ * Codes off (no PHONE_CHECK sender yet): { phone } saves the number as NOT confirmed — it shows in
+ * «حسابي» but can't sign in until it is confirmed with a code. Accounts are never merged: a number
+ * that already has its own account (or is on another profile) stays there.
  */
 export const dynamic = 'force-dynamic';
-const TAKEN = 'الرقم ده عليه حساب تاني. ادخل بيه، أو كلّم الدعم لو الرقم بتاعك.';
+const TAKEN = 'الرقم ده مربوط بحساب تاني.';
 
 export async function POST(req: Request) {
   const me = await requestUser(req);
   if (!me) return Response.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
-  if (!otpOn()) return Response.json({ error: 'تأكيد الرقم بالكود لسه مش متاح.' }, { status: 503 });
   const body = (await req.json().catch(() => ({}))) as { phone?: string; code?: string };
   const phone = String(body.phone ?? '');
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
 
+  if (/@(phone|demo)\.ehlaqly\.app$/i.test(me.email ?? '')) return Response.json({ error: 'حسابك داخل برقم موبايل بالفعل.' }, { status: 409 });
   const owner = await phoneOwner(phone).catch(() => undefined);
   if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
   if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
+
+  const db = admin();
+  if (!otpOn()) {   // no code sender yet: keep the number, not confirmed
+    const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
+    if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
+    const { error } = await db.from('profiles').update({ phone: profilePhone(phone), phone_verified: false }).eq('id', me.id);
+    if (error) return Response.json({ error: TAKEN, exists: true }, { status: 409 });   // on another profile (unique)
+    return Response.json({ linked: true, verified: false, phone: profilePhone(phone) });
+  }
 
   if (!body.code) {
     const r = await issueCode(phone, 'link', clientIp(req.headers));
@@ -33,7 +43,6 @@ export async function POST(req: Request) {
 
   const bad = await checkCode(phone, 'link', String(body.code));
   if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
-  const db = admin();
   const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
   if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
   const { error } = await db.from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
@@ -42,10 +51,10 @@ export async function POST(req: Request) {
     if (error.code === '23505') {
       await db.from('profiles').update({ phone: null }).eq('phone', profilePhone(phone)).eq('phone_verified', false).neq('id', me.id);
       const again = await db.from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
-      if (!again.error) return Response.json({ linked: true, phone: profilePhone(phone) });
+      if (!again.error) return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
     }
     console.error('phone link: save failed');
     return Response.json({ error: TAKEN }, { status: 409 });
   }
-  return Response.json({ linked: true, phone: profilePhone(phone) });
+  return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
 }

@@ -6,7 +6,7 @@ import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
 import MyLoyalty from '@/components/LoyaltyCard';
 import { MyFavorites } from '@/components/Favorites';
-import RecoveryEmail from '@/components/RecoveryEmail';
+import LinkWays from '@/components/LinkWays';
 import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
@@ -79,7 +79,7 @@ export default function AccountPage() {
 
       <ChangePassword />
       <LinkedAccounts />
-      <RecoveryEmail />
+      <LinkWays />
       <MyFavorites />
       <MyLoyalty />
       <NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />

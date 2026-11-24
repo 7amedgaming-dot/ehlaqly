@@ -1,11 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { call, recoveryEmailConfirm, recoveryEmailStart } from '@/lib/sb';
+import { call, recoveryEmailConfirm, recoveryEmailStart } from '@/lib/sb';
+
 import { useT } from '@/components/PrefsProvider';
 
-/** «إيميل الاسترجاع»: an e-mail confirmed with a code, used if the password is forgotten. */
-export default function RecoveryEmail() {
+/**
+ * The e-mail linked to a phone account, confirmed with a code: it signs in with the same password and
+ * gets «نسيت كلمة السر» codes. `bare` = inside «طرق الدخول» (no card of its own).
+ */
+export default function RecoveryEmail({ bare = false, onChange }: { bare?: boolean; onChange?: () => void } = {}) {
   const t = useT();
   const [current, setCurrent] = useState<string | null | undefined>(undefined);
   const [on, setOn] = useState(false);
@@ -30,27 +34,28 @@ export default function RecoveryEmail() {
   };
   const confirm = async () => {
     setMsg(null); setBusy(true);
-    try { const r = await recoveryEmailConfirm(code); setCurrent(r.email); setEdit(false); setSent(false); setCode(''); setEmail(''); setMsg({ ok: true, t: t('اتأكد الإيميل. لو نسيت كلمة السر، هيوصلك عليه كود.') }); }
+    try { const r = await recoveryEmailConfirm(code); setCurrent(r.email); setEdit(false); setSent(false); setCode(''); setEmail(''); setMsg({ ok: true, t: t('اتربط الإيميل. تقدر تدخل بيه بنفس كلمة السر، ولو نسيتها هيوصلك عليه كود.') }); onChange?.(); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     setBusy(false);
   };
   const remove = async () => {
     setMsg(null);
-    try { await call('recovery_email_remove'); setCurrent(null); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+    try { await call('recovery_email_remove'); setCurrent(null); onChange?.(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
 
+  const Box = bare ? 'div' : 'section';
   return (
-    <section className="card grid gap-2" aria-label={t('إيميل الاسترجاع')}>
-      <b className="row"><Icon name="key" size={20} />{t('إيميل الاسترجاع')}</b>
+    <Box className={bare ? 'grid gap-2' : 'card grid gap-2'} aria-label={t('الإيميل المربوط')}>
+      {!bare && <b className="row"><Icon name="key" size={20} />{t('الإيميل المربوط')}</b>}
       {current && !edit ? (
         <div className="between">
-          <span><span className="pill ok">{t('متأكد')}</span> <b dir="ltr">{current}</b></span>
+          <span className="row"><Icon name="mail" size={18} /><b dir="ltr">{current}</b> <span className="pill ok">{t('متأكد')}</span></span>
           <span className="row"><button type="button" className="link-btn small" onClick={() => setEdit(true)}>{t('غيّره')}</button>
             <button type="button" className="link-btn small" onClick={remove}>{t('شيله')}</button></span>
         </div>
       ) : (
         <>
-          <span className="muted small">{t('ضيف إيميلك، ولو نسيت كلمة السر هيوصلك عليه كود تغيّرها بيه.')}</span>
+          {!bare && <span className="muted small">{t('اربط إيميل: تدخل بيه بنفس كلمة السر، ويوصلك عليه كود لو نسيتها.')}</span>}
           {!sent ? (
             <div className="row">
               <input className="input" dir="ltr" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -67,6 +72,6 @@ export default function RecoveryEmail() {
         </>
       )}
       {msg && <p className={msg.ok ? 'note ok' : 'err'}><span>{msg.t}</span></p>}
-    </section>
+    </Box>
   );
 }

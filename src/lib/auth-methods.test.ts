@@ -72,6 +72,7 @@ const fake = vi.hoisted(() => ({
   profile: undefined as boolean | undefined,
   authUser: null as null | { id: string; created_at: string; identities: { provider: string }[] },
   deleted: [] as string[],
+  linkedEmail: {} as Record<string, string>,
 }));
 
 vi.mock('@/lib/server/mail', async (orig) => ({
@@ -86,6 +87,7 @@ vi.mock('@/lib/server/accounts', () => ({
   phoneOwner: async () => fake.owner,
   emailOwner: async (e: string) => Object.entries(fake.emails).find(([, v]) => v === e)?.[0] ?? null,
   signInEmailOf: async (uid: string) => fake.emails[uid] ?? null,
+  loginOwner: async (e: string) => Object.entries(fake.emails).find(([, v]) => v === e)?.[0] ?? fake.linkedEmail[e] ?? null,
   clearUnfinished: async (uid: string) => { if (!fake.unfinished.has(uid)) return false; fake.cleared.push(uid); return true; },
   passwordGrant: (...a: unknown[]) => fake.grant(...a),
   requestUser: async () => fake.me,
@@ -117,7 +119,7 @@ beforeEach(() => {
   fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
   fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset();
-  fake.profile = undefined; fake.authUser = null; fake.deleted = [];
+  fake.profile = undefined; fake.authUser = null; fake.deleted = []; fake.linkedEmail = {};
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -151,6 +153,15 @@ describe('POST /api/signin', () => {
     expect(fake.grant).toHaveBeenLastCalledWith('new@gmail.com', 'secret1');
     const alias = await POST(req({ email: '201001234567@phone.ehlaqly.app', password: 'secret1' }));
     expect(alias.status).toBe(400);
+  });
+
+  it('an e-mail linked in «حسابي» signs in to the phone account with its password', async () => {
+    const { POST } = await import('@/app/api/signin/route');
+    fake.emails = { p1: '201001234567@phone.ehlaqly.app' };
+    fake.linkedEmail = { 'sayed@gmail.com': 'p1' };
+    fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
+    expect((await POST(req({ email: 'Sayed@gmail.com', password: 'secret1' }))).status).toBe(200);
+    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret1');
   });
 });
 
@@ -204,11 +215,17 @@ describe('POST /api/account (phone sign-up)', () => {
 });
 
 describe('POST /api/phone/link', () => {
-  it('needs a signed-in account and a phone check', async () => {
+  it('needs a signed-in account; codes off → the number is saved NOT confirmed; a phone account has its number', async () => {
     const { POST } = await import('@/app/api/phone/link/route');
     expect((await POST(req({ phone: '+201001234567' }))).status).toBe(401);
     fake.me = { id: 'u1', email: 'a@gmail.com' }; fake.otpOn = false;
-    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(503);
+    const r = await POST(req({ phone: '+201001234567' }));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ linked: true, verified: false, phone: '01001234567' });
+    expect(fake.profileUpdate).toHaveBeenCalledWith({ phone: '01001234567', phone_verified: false });
+    expect(fake.issue).not.toHaveBeenCalled();
+    fake.me = { id: 'u3', email: '201009999999@phone.ehlaqly.app' };
+    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(409);
   });
 
   it("never takes a number that belongs to another account (no merging)", async () => {

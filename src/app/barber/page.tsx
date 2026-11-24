@@ -17,7 +17,7 @@ import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
 import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
-import RecoveryEmail from '@/components/RecoveryEmail';
+import LinkWays from '@/components/LinkWays';
 import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import HomeLogo from '@/components/HomeLogo';
@@ -505,7 +505,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'team' && shop.owner && !simple && <TeamPanel shopId={shop.id} shopName={shop.name} />}
-          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><RecoveryEmail /></>}
+          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /></>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

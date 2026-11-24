@@ -180,8 +180,13 @@ export async function emailAccountResetFinish(email: string, code: string, passw
 }
 
 /** Signed in: add a phone to this account (a code is sent to it, then confirmed). */
-export const linkPhoneStart = (phone: string) => authed<{ sent: boolean; devCode?: string }>('/api/phone/link', { phone });
-export const linkPhoneFinish = (phone: string, code: string) => authed<{ linked: boolean; phone: string }>('/api/phone/link', { phone, code });
+/** Signed in: add a phone. Codes on → { sent } then finish with the code; codes off → saved, not confirmed. */
+export const linkPhoneStart = (phone: string) =>
+  authed<{ sent?: boolean; devCode?: string; linked?: boolean; verified?: boolean; phone?: string }>('/api/phone/link', { phone });
+export const linkPhoneFinish = (phone: string, code: string) => authed<{ linked: boolean; verified: boolean; phone: string }>('/api/phone/link', { phone, code });
+
+/** «حسابي»: how this account signs in, its linked e-mail (masked) and its phone. */
+export type SignInWays = { login: 'phone' | 'email' | 'social'; email: string | null; phone: string | null; phone_verified: boolean };
 
 /**
  * Signed in: add Google / Apple / Facebook to this account. Needs «Manual linking» switched on in
