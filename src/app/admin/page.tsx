@@ -1,7 +1,9 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import RoleGate from '@/components/RoleGate';
+import Icon from '@/components/Icon';
 import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
@@ -14,10 +16,32 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-/** The admin panel, all on the real database: numbers, payments, shops to activate, every shop, reviews, deleting barber accounts, map listings. */
+type Tab = 'home' | 'shops' | 'payments' | 'accounts' | 'reviews' | 'map';
+const TABS: { k: Tab; label: string; icon: string }[] = [
+  { k: 'home', label: 'الرئيسية', icon: 'chart' },
+  { k: 'shops', label: 'المحلات', icon: 'store' },
+  { k: 'payments', label: 'المدفوعات', icon: 'wallet' },
+  { k: 'accounts', label: 'الحسابات', icon: 'users' },
+  { k: 'reviews', label: 'التقييمات', icon: 'star' },
+  { k: 'map', label: 'الخريطة', icon: 'map' },
+];
+
+/**
+ * The admin panel, on the real database, in tabs:
+ *  الرئيسية: the numbers and what needs action now (payments to confirm, shops waiting to be activated)
+ *  المحلات: pending shops + every shop with its usage · المدفوعات: payments, history, plans and prices
+ *  الحسابات: deleting barber accounts · التقييمات · الخريطة: map listings.
+ * The open tab is kept in the address (#shops) so a refresh stays on it.
+ */
 function AdminPage() {
   const { signOut } = useSession();
   const router = useRouter();
+  const [tab, setTabRaw] = useState<Tab>('home');
+  useEffect(() => {
+    const h = location.hash.slice(1) as Tab;
+    if (TABS.some((t) => t.k === h)) setTabRaw(h);
+  }, []);
+  const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
     <div className="dash">
       <header className="dash-top">
@@ -29,15 +53,19 @@ function AdminPage() {
         </div>
       </header>
       <main className="dash-inner dash-body">
-        <AdminStats />
-        <AdminPayments />
-        <AdminPlans />
-        <AdminPendingShops />
-        <AdminShops />
-        <AdminAccounts />
-        <AdminReviews />
-        <AdminPaymentHistory />
-        <AdminListings />
+        <nav className="tool-tabs admin-tabs" role="tablist" aria-label="أقسام الإدارة">
+          {TABS.map((t) => (
+            <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
+              <Icon name={t.icon} size={18} />{t.label}
+            </button>
+          ))}
+        </nav>
+        {tab === 'home' && (<><AdminStats /><AdminPayments /><AdminPendingShops /></>)}
+        {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
+        {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /></>)}
+        {tab === 'accounts' && <AdminAccounts />}
+        {tab === 'reviews' && <AdminReviews />}
+        {tab === 'map' && <AdminListings />}
       </main>
     </div>
   );
