@@ -95,13 +95,20 @@ export default function LiveShop({ slug }: { slug: string }) {
     try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, pref })); } catch { /* ignore */ }
   }, [slug, people, members, when, at, pref]);
 
+  const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
+  // the longest person's services: the appointment holds the chair that long (+5 minutes, in the database)
+  const minutes = Math.max(0, ...members.slice(0, people).map((m) => m.reduce((a, k) => a + (bySvc.get(k)?.duration_min ?? 0), 0)));
+
   useEffect(() => {
     if (!shop || when !== 'later') return;
     setSlots(null);
-    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]) }).then(setSlots).catch(() => setSlots([]));
-  }, [shop, when, day, days]);
+    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 }).then(setSlots).catch(() => setSlots([]));
+  }, [shop, when, day, days, minutes]);
+  // the chosen time stopped fitting (other services, or someone booked it): choose again
+  useEffect(() => {
+    if (at && slots && !slots.some((x) => x.at === at && x.free >= people)) setAt(null);
+  }, [slots, at, people]);
 
-  const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
   // the shop's basic service is chosen already, so booking can be one tap
   useEffect(() => {
     const first = shop?.services.find((s) => s.key === 'hair')?.key ?? shop?.services[0]?.key;
@@ -168,7 +175,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (code === 'booking_active') {
         try { const last = localStorage.getItem('ehlaqly:request'); if (last) router.push(`/r/${last}`); } catch { /* ignore */ }
       }
-      if (code === 'slot_full') call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]) }).then(setSlots).catch(() => {});
+      if (code === 'slot_full') call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 }).then(setSlots).catch(() => {});
     } finally {
       setBusy(false);
     }
@@ -294,7 +301,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                     );
                   })}</div>
                 ) : <div className="muted small">مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.</div>}
-              <span className="muted small">مواعيد المحل: {shop.hours || 'كلّم المحل'}.</span>
+              <span className="muted small">الميعاد بياخد {minutes || 30} دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل: {shop.hours || 'كلّم المحل'}.</span>
             </div>
           )}
 
