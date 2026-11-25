@@ -7,12 +7,15 @@ export type CodeChannel = 'sms' | 'whatsapp' | 'beon' | null;
 export type ServerAuth = { otp: boolean; channel: CodeChannel; reverse: boolean; email: boolean };
 export type ResetWay = 'email' | 'whatsapp' | 'sms';
 
-/** «نسيت كلمة السر»: e-mail when e-mail codes are on; WhatsApp only when a WhatsApp sender is set up. */
+/**
+ * «نسيت كلمة السر»: WhatsApp first (the main way, when a WhatsApp sender is set up), then e-mail
+ * when e-mail codes are on. The first one is the one the screen opens on.
+ */
 export function resetWays(s: ServerAuth): ResetWay[] {
   const ways: ResetWay[] = [];
-  if (s.email) ways.push('email');
   if (s.reverse || (s.otp && (s.channel === 'whatsapp' || s.channel === 'beon'))) ways.push('whatsapp');
   else if (s.otp && s.channel === 'sms') ways.push('sms');
+  if (s.email) ways.push('email');
   return ways;
 }
 
