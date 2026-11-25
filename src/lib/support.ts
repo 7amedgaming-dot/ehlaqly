@@ -7,3 +7,9 @@ export const SUPPORT = {
   email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'ehlaqly.eg@gmail.com',
 };
 export const hasSupport = !!(SUPPORT.whatsapp || SUPPORT.email);
+
+/** احلقلي's social pages (public). Empty = the button is not shown. */
+export const SOCIAL = {
+  facebook: process.env.NEXT_PUBLIC_FACEBOOK_URL || '',
+  instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || '',
+};

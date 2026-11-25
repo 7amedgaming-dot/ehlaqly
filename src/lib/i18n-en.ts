@@ -402,6 +402,12 @@ export const EN: Record<string, string> = {
   'اكتب اسمك.': "Write your name.",
   // quick entry and full Gmail accounts
   'دخول سريع': "Quick entry",
+  'عاجبك احلقلي؟': 'Enjoying Ehlaqly?',
+  'قيّمنا وتابعنا، ده بيساعدنا نكبر ونوصل لحلاقين أكتر جنبك.': 'Rate and follow us. It helps us grow and bring more barbers near you.',
+  'قيّمنا على جوجل بلاي': 'Rate us on Google Play',
+  'تابعنا على فيسبوك': 'Follow us on Facebook',
+  'تابعنا على إنستجرام': 'Follow us on Instagram',
+  'بعدين': 'Later',
   'من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب بالجيميل.': "No password. Look at the plans and everything. To open your shop you need a Gmail account.",
   'أو حساب كامل': "or a full account",
   'اعمل حساب بالجيميل وكلمة سر': "Make an account with Gmail and a password",
