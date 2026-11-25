@@ -428,4 +428,8 @@ export const EN: Record<string, string> = {
   'تدخل بإيه؟': "Sign in with",
   'اربط رقم موبايلك': "Link your phone number",
   'لازم حساب الحلاق يبقى مربوط برقم موبايل كمان. هيوصلك عليه كود على واتساب.': "A barber account needs a phone number too. A code reaches you on WhatsApp.",
+  // confirm the account phone
+  'أكّد رقمك': "Confirm your number",
+  'هنبعتلك كود من 6 أرقام على واتساب على': "We will send a 6-digit code on WhatsApp to",
+  'ابعتلي الكود': "Send me the code",
 };

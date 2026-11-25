@@ -62,11 +62,11 @@ export async function passwordGrant(email: string, password: string): Promise<To
 }
 
 /** The signed-in user from the Bearer token (any kind of account). */
-export async function requestUser(req: Request): Promise<{ id: string; email: string | null } | null> {
+export async function requestUser(req: Request): Promise<{ id: string; email: string | null; anonymous: boolean } | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) return null;
   const { data } = await admin().auth.getUser(token);
-  return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
+  return data.user ? { id: data.user.id, email: data.user.email ?? null, anonymous: !!data.user.is_anonymous } : null;
 }
 
 export const tokenHeaders = { 'Cache-Control': 'no-store' };

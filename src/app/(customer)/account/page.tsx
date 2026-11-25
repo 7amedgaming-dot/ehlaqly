@@ -11,7 +11,8 @@ import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import SupportLinks from '@/components/SupportLinks';
 import FollowUs from '@/components/FollowUs';
-import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
+import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable } from '@/lib/sb';
+import VerifyPhone from '@/components/VerifyPhone';
 import { useT } from '@/components/PrefsProvider';
 
 type Profile = { full_name: string; phone: string | null; role: string; phone_verified?: boolean };
@@ -24,6 +25,7 @@ export default function AccountPage() {
   const [signed, setSigned] = useState<boolean | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
+  const [anon, setAnon] = useState(false);   // «دخول سريع» (no account): nothing to confirm
   const [visits, setVisits] = useState<{ done: number; upcoming: number } | null>(null);
 
   useEffect(() => {
@@ -34,6 +36,7 @@ export default function AccountPage() {
       const p = await myProfile();
       setMe(p);
       if (p) setVerified(!!p.phone_verified);
+      setAnon(await isAnonymous().catch(() => false));
       const list = await call<{ tab: string }[]>('my_bookings').catch(() => []);
       setVisits({ done: list.filter((b) => b.tab === 'completed').length, upcoming: list.filter((b) => b.tab === 'upcoming' || b.tab === 'in_progress').length });
     });
@@ -69,7 +72,9 @@ export default function AccountPage() {
       <section className="card between">
         <div className="row"><span className="who-ico sm"><Icon name="user" size={26} /></span>
           <div><b>{me?.full_name || '—'}</b><div className="muted num" dir="ltr" style={{ textAlign: 'end' }}>{me?.phone ?? ''}</div></div></div>
-        {verified != null && <span className={`pill ${verified ? 'ok' : 'off'}`}>{verified ? t('الرقم متأكد') : t('الرقم مش متأكد')}</span>}
+        {verified != null && (anon
+          ? <span className={`pill ${verified ? 'ok' : 'off'}`}>{verified ? t('الرقم متأكد') : t('الرقم مش متأكد')}</span>
+          : <VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} />)}
       </section>
 
       <div className="kpi-row">
