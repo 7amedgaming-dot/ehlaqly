@@ -6,7 +6,7 @@ import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { formatPlanEgp, MAIN_KEYS, PLAN_COPY, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcLabel } from '@/lib/catalog';
+import { formatPlanEgp, MAIN_KEYS, PLAN_COPY, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcList } from '@/lib/catalog';
 import { launchOffer, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
 import { isPhone } from '@/lib/phone';
@@ -52,7 +52,7 @@ type State = {
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'الحلاق مش موجود', 'هنقفل قريب'];
-const svcName = (k: string[]) => k.map((x) => svcLabel(x)).join(' + ');
+const svcName = (k: string[]) => svcList(k);
 const dayTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });

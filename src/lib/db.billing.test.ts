@@ -378,6 +378,22 @@ describe('database: shop tiers', () => {
     await as(A); await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
   });
 
+  it('a customer can skip the services: the booking counts 30 minutes, no price yet', async () => {
+    const A = '00000000-0000-0000-0000-0000000000f5';
+    await db.query('insert into auth.users values ($1)', [A]);
+    await as(A); await one(`select ensure_profile('زبون', '01055555555')`);
+    const at = `(((now() at time zone 'Africa/Cairo')::date + 4) + time '16:00') at time zone 'Africa/Cairo'`;
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[[]]'::jsonb, null, 'walk', 10, null, ${at}) as r`, [small]))!.r;
+    expect(await one(`select services, duration_min, price from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ services: [], duration_min: 30, price: 0 });
+    // it still holds the chair 30 + 5 minutes
+    const slots = (await one<{ s: { at: string; free: number }[] }>(`select shop_slots($1, ((now() at time zone 'Africa/Cairo')::date + 4)) as s`, [small]))!.s;
+    const t = +new Date((await one<{ t: string }>(`select ${at} as t`))!.t);
+    expect(slots.find((x) => +new Date(x.at) === t)?.free).toBe(0);
+    expect(slots.some((x) => +new Date(x.at) === t + 35 * 60_000)).toBe(true);
+    expect(await fails(`select book($1, '["hair"]'::jsonb)`, [small])).toMatch(/عندك حجز|الخدمات/);
+    await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
+  });
+
   it('an appointment request the barber does not answer closes after an hour', async () => {
     await as(T_C1);
     const r = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(

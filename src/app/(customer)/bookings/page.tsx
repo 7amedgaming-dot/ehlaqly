@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
-import { SERVICES, styleName, svcLabel } from '@/lib/catalog';
+import { SERVICES, styleName, svcList } from '@/lib/catalog';
 
 type Tab = 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
 type Booking = {
@@ -21,7 +21,7 @@ const STATUS: Record<string, { t: string; c: string }> = {
   called: { t: 'دورك جه', c: 'busy' }, serving: { t: 'بتحلق دلوقتي', c: 'app' }, done: { t: 'خلصت', c: 'ok' }, paid: { t: 'خلصت', c: 'ok' },
   cancelled: { t: 'اتلغى', c: 'off' }, rejected: { t: 'المحل اعتذر', c: 'off' }, expired: { t: 'المحل ما ردش', c: 'off' }, no_show: { t: 'مجتش', c: 'off' },
 };
-const svc = (keys: string[]) => keys.map((k) => svcLabel(k)).join(' + ');
+const svc = (keys: string[]) => svcList(keys);
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** «حجوزاتي»: every real booking of the signed-in customer, live, in four tabs. */

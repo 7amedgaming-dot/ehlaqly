@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
-import { SERVICES, svcLabel } from '@/lib/catalog';
+import { SERVICES, svcList } from '@/lib/catalog';
 import ActiveBanner from '@/components/ActiveBanner';
 import Icon from '@/components/Icon';
 import InstallApp from '@/components/InstallApp';
@@ -10,7 +10,7 @@ import NearbyBarbers from '@/components/NearbyBarbers';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import RateLastVisit from '@/components/RateVisit';
 import MyLoyalty from '@/components/LoyaltyCard';
-import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import { fmtNum } from '@/lib/i18n';
 
@@ -32,7 +32,7 @@ function BookAgain() {
   if (!last) return null;
   const days = last.finished_at ? Math.floor((Date.now() - new Date(last.finished_at).getTime()) / 86400000) : null;
   const due = days != null && days >= 21;
-  const what = last.people > 1 ? t('{n} أفراد', { n: last.people }) : last.services[0].map((k) => svcLabel(k)).join(' + ');
+  const what = last.people > 1 ? t('{n} أفراد', { n: last.people }) : svcList(last.services[0]);
   return (
     <section className={`again${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>

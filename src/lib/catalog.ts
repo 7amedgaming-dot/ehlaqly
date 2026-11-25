@@ -63,3 +63,7 @@ export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأول
 /** A service's name: the fixed list, or a shop's own extra service (key «c<id>:<name>» carries its name). */
 export const svcLabel = (k: string) =>
   SERVICES[k as ServiceKey]?.name ?? (/^c[0-9a-f]{8}:/.test(k) ? k.slice(10) : k);
+
+/** A booking's services in words; a customer who skipped them decides in the shop. */
+export const svcList = (keys: string[] | null | undefined) =>
+  keys?.length ? keys.map((k) => svcLabel(k)).join(' + ') : 'الخدمة تتحدد في المحل';
