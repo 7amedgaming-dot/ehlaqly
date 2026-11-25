@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
-import { svcLabel } from '@/lib/catalog';
+import { svcList } from '@/lib/catalog';
 import type { Sales } from './SalesReport';
 import { money, n, type Prefill } from './pos-lib';
 
@@ -70,7 +70,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
               {d.unbilled.map((t) => (
                 <button key={t.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: t.id, name: t.name, phone: t.phone, services: t.services, total: t.price })}>
                   <span className="qno num">#{t.no}</span>
-                  <div className="qmain"><b>{t.name || 'زبون'}</b>{t.services.map((k) => svcLabel(k)).join(' + ')} · {hm(t.at)}</div>
+                  <div className="qmain"><b>{t.name || 'زبون'}</b>{svcList(t.services)} · {hm(t.at)}</div>
                   <span className="pill app">احسب</span>
                 </button>
               ))}
@@ -82,7 +82,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
             {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>مفيش حجوزات جاية النهارده.</span></div> : d.upcoming.map((t) => (
               <button key={t.id} className="qitem receipt-row" onClick={() => onGo(simple || t.status === 'booked' ? 'requests' : 'queue')}>
                 <span className="qno num">{t.scheduled ? hm(t.at) : `#${t.no}`}</span>
-                <div className="qmain"><b>{t.name || 'زبون'}</b>{t.services.map((k) => svcLabel(k)).join(' + ')}</div>
+                <div className="qmain"><b>{t.name || 'زبون'}</b>{svcList(t.services)}</div>
                 <span className={`pill ${t.status === 'serving' ? 'busy' : t.status === 'booked' ? 'app' : 'ok'}`}>
                   {t.status === 'serving' ? 'بيحلق' : t.status === 'booked' ? 'ميعاد' : t.status === 'called' ? 'اتنادى' : 'في الدور'}</span>
               </button>

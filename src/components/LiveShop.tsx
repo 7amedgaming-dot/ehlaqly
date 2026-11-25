@@ -117,7 +117,6 @@ export default function LiveShop({ slug }: { slug: string }) {
   const orders = members.slice(0, people);
   const totals = orders.map((m) => m.reduce((a, k) => ({ price: a.price + (bySvc.get(k)?.price ?? 0), min: a.min + (bySvc.get(k)?.duration_min ?? 0) }), { price: 0, min: 0 }));
   const total = totals.reduce((a, t) => a + t.price, 0);
-  const missing = orders.some((m) => !m.length);
   // barbers who do every chosen service and work that day (Cairo weekday of the visit)
   const visitDow = cairoDow(when === 'later' && at ? new Date(at) : new Date());
   const wanted = [...new Set(orders.flat())];
@@ -149,7 +148,6 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   const send = async () => {
     setErr(null);
-    if (missing) return setErr('اختار خدمة لكل فرد.');
     if (when === 'later' && !at) return setErr('اختار الساعة.');
     if (!prefOk) return setErr(`${chosen!.barber} مش متاح للخدمات أو اليوم ده. اختار حلاق تاني أو «أي حلاق».`);
     if (!signedIn || needPhone) {
@@ -308,7 +306,7 @@ export default function LiveShop({ slug }: { slug: string }) {
           <details className="card book-more">
           <summary><b>{people > 1 ? `${people} أفراد` : 'فرد واحد'} · {orders.map((m) => m.map((k) => bySvc.get(k)?.name).join(' + ') || '—').join(' / ')}{chosen ? ` · ${chosen.barber}` : ''}</b>
             <span className="muted small"> (غيّر الخدمة أو العدد أو الحلاق)</span></summary>
-          <h2 className="step-title"><span className="step-no num">2</span>كام فرد؟</h2>
+          <h2 className="step-title"><span className="step-no num">2</span>كام فرد؟ <span className="muted small">(اختياري)</span></h2>
           <div className="people-pick" role="group" aria-label="عدد الأفراد">
             <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label="أقل"><Icon name="minus" size={26} /></button>
             <div className="people-mid">
@@ -327,7 +325,7 @@ export default function LiveShop({ slug }: { slug: string }) {
             </div>
           )}
 
-          <h2 className="step-title"><span className="step-no num">3</span>{people > 1 ? `خدمات الفرد ${active + 1}` : 'الخدمات'}</h2>
+          <h2 className="step-title"><span className="step-no num">3</span>{people > 1 ? `خدمات الفرد ${active + 1}` : 'الخدمات'} <span className="muted small">(اختياري)</span></h2>
           <div className="svc-grid three">
             {shop.services.map((sv) => {
               const on = orders[active]?.includes(sv.key);
@@ -341,6 +339,11 @@ export default function LiveShop({ slug }: { slug: string }) {
               );
             })}
           </div>
+          {/* services are optional: skip, and the barber decides with you in the shop */}
+          {orders[active]?.length ? (
+            <button type="button" className="link-btn small" style={{ justifySelf: 'start' }}
+              onClick={() => setMembers((cur) => cur.map((m, i) => (i === active ? [] : m)))}>تخطي (هحدد الخدمة في المحل)</button>
+          ) : <span className="muted small">من غير خدمة: هتحددها مع الحلاق في المحل، والحجز بياخد نص ساعة.</span>}
 
           {orders[active]?.some((k) => ['hair', 'both', 'kids', 'beard'].includes(k)) && (
             <div className="card grid gap-2 style-pick">
@@ -412,8 +415,8 @@ export default function LiveShop({ slug }: { slug: string }) {
                 ? 'الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.'
                 : 'الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.'}</span></p>
             {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn xl" onClick={send} disabled={busy || missing || (when === 'later' && !at)}>
-              {busy ? 'بنبعت الطلب...' : missing ? 'اختار خدمة لكل فرد' : when === 'later' && !at ? 'اختار الساعة' : when === 'later' ? 'احجز الميعاد' : people > 1 ? `احجز لـ ${people} أفراد` : 'احجز دورك'}
+            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at)}>
+              {busy ? 'بنبعت الطلب...' : when === 'later' && !at ? 'اختار الساعة' : when === 'later' ? 'احجز الميعاد' : people > 1 ? `احجز لـ ${people} أفراد` : 'احجز دورك'}
             </button>
             <p className="muted small text-center">الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.</p>
           </div>
