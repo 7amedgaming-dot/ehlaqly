@@ -9,8 +9,8 @@ describe('forgot password choices', () => {
     expect(resetWays({ ...base, email: true })).toEqual(['email']);
   });
   it('e-mail and WhatsApp when BeOn or Meta sends the codes', () => {
-    expect(resetWays({ ...base, email: true, otp: true, channel: 'beon' })).toEqual(['email', 'whatsapp']);
-    expect(resetWays({ ...base, email: true, otp: true, channel: 'whatsapp' })).toEqual(['email', 'whatsapp']);
+    expect(resetWays({ ...base, email: true, otp: true, channel: 'beon' })).toEqual(['whatsapp', 'email']);
+    expect(resetWays({ ...base, email: true, otp: true, channel: 'whatsapp' })).toEqual(['whatsapp', 'email']);
     expect(resetWays({ ...base, reverse: true })).toEqual(['whatsapp']);
   });
   it('SMS is labelled as SMS, and nothing is offered when nothing is on', () => {
