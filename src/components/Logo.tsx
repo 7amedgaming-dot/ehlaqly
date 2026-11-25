@@ -8,12 +8,12 @@ export default function LogoMark({ size = 200, className }: { size?: number; cla
       <defs>
         <clipPath id="lm-stem"><rect x="94" y="121" width="12" height="19" /></clipPath>
       </defs>
-      <rect className="lm-tile" width="200" height="200" rx="46" fill="#0B5BD3" />
+      <circle className="lm-tile" cx="100" cy="100" r="100" fill="#023FCC" />
       {/* pin outline, drawn around the chair */}
       <path className="lm-pin" d="M100 172 L56 126 A60 60 0 1 1 144 126 Z" fill="none" stroke="#fff" strokeWidth="11" strokeLinejoin="round" pathLength={100} />
       {/* the gap in the pin where the red dot sits */}
-      <circle className="lm-gap" cx="148" cy="50" r="16" fill="#0B5BD3" />
-      <circle className="lm-dot" cx="148" cy="50" r="10" fill="#FF5A4E" />
+      <circle className="lm-gap" cx="148" cy="50" r="16" fill="#023FCC" />
+      <circle className="lm-dot" cx="148" cy="50" r="10" fill="#FC2420" />
       {/* signal arc above the chair */}
       <path className="lm-arc" d="M74 66 A38 38 0 0 1 126 66" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
       {/* chair */}
@@ -27,9 +27,9 @@ export default function LogoMark({ size = 200, className }: { size?: number; cla
       <g className="lm-stem" clipPath="url(#lm-stem)">
         <rect x="94" y="121" width="12" height="19" fill="#fff" />
         <g transform="rotate(-35 100 130)">
-          <rect x="80" y="119" width="40" height="4" fill="#FF5A4E" />
-          <rect x="80" y="127" width="40" height="4" fill="#0B5BD3" />
-          <rect x="80" y="135" width="40" height="4" fill="#FF5A4E" />
+          <rect x="80" y="119" width="40" height="4" fill="#FC2420" />
+          <rect x="80" y="127" width="40" height="4" fill="#023FCC" />
+          <rect x="80" y="135" width="40" height="4" fill="#FC2420" />
         </g>
       </g>
       <rect className="lm-base" x="82" y="140" width="36" height="7" rx="3.5" fill="#fff" />
