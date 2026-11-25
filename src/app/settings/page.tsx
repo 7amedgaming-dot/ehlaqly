@@ -10,6 +10,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import { DEFAULT_PREFS, RADII, notifyOn, type Prefs, type Topic } from '@/lib/prefs';
 import { HOME_OF } from '@/lib/auth';
 import LinkWays from '@/components/LinkWays';
+import FollowUs from '@/components/FollowUs';
 
 const THEMES = [
   { v: 'system', label: 'زي الموبايل', icon: 'phone' },
@@ -147,7 +148,7 @@ export default function SettingsPage() {
         <HomeLogo sub={me.role === 'admin' ? t('لوحة الإدارة') : t('حساب المحل')} />
         <button className="btn sm ghost" style={{ width: 'auto' }} onClick={() => router.push(me.role ? HOME_OF[me.role] : '/')}><Icon name="arrowBack" size={18} />{t('رجوع')}</button>
       </div></header>
-      <main className="dash-inner dash-body grid gap-3" style={{ maxWidth: 640 }}>{me.role === 'admin' && <LinkWays />}<Settings /></main>
+      <main className="dash-inner dash-body grid gap-3" style={{ maxWidth: 640 }}>{me.role === 'admin' && <LinkWays />}<Settings />{me.role === 'admin' && <FollowUs />}</main>
     </div>
   );
 }
