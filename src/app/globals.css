@@ -1086,8 +1086,6 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .seg-tabs.sm button { min-height: 40px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .who-card { transition: transform .18s var(--ease-out), border-color .2s ease, box-shadow .2s ease; }
 @media (hover: hover) { .who-card:hover { transform: translateY(-3px); box-shadow: var(--sh-2); } }
-.admin-entry { justify-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); padding: 8px 14px; border: 1px dashed var(--line); border-radius: 999px; }
-.admin-entry:hover { color: var(--ink); border-color: var(--muted); }
 .admin-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 700; }
 .onb.auth.admin-auth { background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 8%, var(--bg)), var(--bg) 40%); }
 .admin-auth .auth-card { border-top: 4px solid var(--ink); }

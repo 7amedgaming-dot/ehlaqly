@@ -432,4 +432,6 @@ export const EN: Record<string, string> = {
   'أكّد رقمك': "Confirm your number",
   'هنبعتلك كود من 6 أرقام على واتساب على': "We will send a 6-digit code on WhatsApp to",
   'ابعتلي الكود': "Send me the code",
+  'ادخل بحساب Google': "Sign in with Google",
+  'أو بالإيميل وكلمة السر': "or with e-mail and password",
 };

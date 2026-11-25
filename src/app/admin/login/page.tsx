@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import { HOME_OF } from '@/lib/auth';
-import { sb, sbAvailable, whoami } from '@/lib/sb';
+import { sb, sbAvailable, signInSocial, whoami } from '@/lib/sb';
+import { GoogleMark } from '@/components/SocialMarks';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import PasswordInput from '@/components/PasswordInput';
@@ -89,6 +90,11 @@ export default function AdminLogin() {
             </>
           ) : mode === 'in' ? (
             <form className="grid gap-3" onSubmit={submit} noValidate>
+              {/* the admin account signs in with its Google account (no password of its own) */}
+              <button type="button" className="btn lg ghost social google" disabled={busy}
+                onClick={() => { setErr(null); void signInSocial('google', 'customer', '/admin').catch((e) => setErr((e as Error).message)); }}>
+                <GoogleMark />{t('ادخل بحساب Google')}</button>
+              <div className="or-line"><span>{t('أو بالإيميل وكلمة السر')}</span></div>
               <div className="field"><label htmlFor="em">{t('الإيميل')}</label><input id="em" className="input big" dir="ltr" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
               <div className="field"><label htmlFor="pw">{t('كلمة السر')}</label>
                 <PasswordInput id="pw" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="current-password" /></div>
