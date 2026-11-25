@@ -4,6 +4,13 @@ Built on the existing Supabase Auth: phone accounts keep signing in as before
 (`<e164 digits>@phone.ehlaqly.app` + password). No existing account or data is changed.
 
 ## Flows
+- **Current model (Nov 2026):** «دخول سريع» (name + phone, no password, this device only), or a full
+  account: **Google**, or **phone + password** confirmed by a 6-digit WhatsApp code (BeOn,
+  `PHONE_CHECK=beon`). Signing in: Google, or phone / Gmail + password. Right after a new account,
+  `/auth/connect` offers the other way in: a phone account links Google; a Google account links a
+  phone (WhatsApp code). Customers may skip. **A barber needs both**: `/barber` asks for a Gmail
+  (`GmailGate`) and then a phone (`PhoneGate`) before a shop can be opened or joined.
+  «نسيت كلمة السر»: phone or Gmail, code on WhatsApp or e-mail. The items below are the older detail.
 - **Ways in (sign-in and sign-up, same screen):** «كمّل بحساب Google», «كمّل بحساب Facebook», then a
   switch «رقم الموبايل» / «الإيميل». Google and Facebook show only when switched on in Supabase
   (read from `/auth/v1/settings`, so Facebook appears by itself once the owner turns it on). The

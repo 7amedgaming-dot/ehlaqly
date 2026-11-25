@@ -76,14 +76,17 @@ export default function LoginPage() {
   const [check, setCheck] = useState<{ id: string; code: string; number: string; link: string; phone: string } | null>(null);
   const [checked, setChecked] = useState(false);
   const [srv, setSrv] = useState<ServerAuth>({ otp: false, channel: null, reverse: false, email: false });
-  const [via, setVia] = useState<Via>('email');            // a full account is a Gmail + password (phone only without e-mail codes)
+  const [via, setVia] = useState<Via>('phone');            // new accounts: phone + password (or Google); signing in: phone or e-mail
   const [full, setFull] = useState(false);                 // false = «دخول سريع» (name + phone)
   const [email, setEmail] = useState('');
   const [resetWay, setResetWay] = useState<ResetWay | null>(null);   // «نسيت كلمة السر»: e-mail or WhatsApp code
   const ways = resetWays(srv);
   const way = resetWay && ways.includes(resetWay) ? resetWay : ways[0] ?? null;
   const mailAccounts = emailAccountsOn(srv);
-  const byEmail = via === 'email' && mailAccounts && !(mode === 'forgot' && way !== 'email');
+  // a new account is made with the phone (WhatsApp code) or Google; e-mail + password only signs in older accounts
+  // (an older e-mail account that was never confirmed still gets its confirm step: mode 'new' + a code sent to the address)
+  const emailSwitch = mailAccounts && (mode !== 'new' || !!codeSent?.includes('@')) && !(mode === 'forgot' && way !== 'email');
+  const byEmail = via === 'email' && emailSwitch;
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -160,7 +163,7 @@ export default function LoginPage() {
     const r = await sendCode(p, purpose);
     if (r.otp) {
       setCodeSent(p); setWait(60); setCode(r.devCode ?? '');
-      const via = r.channel === 'whatsapp' || r.channel === 'beon' ? t('على واتساب') : t('في رسالة SMS');
+      const via = r.channel === 'sms' ? t('في رسالة SMS') : t('على واتساب');
       setInfo(purpose === 'reset' ? t('لو الرقم ده عليه حساب، هيوصلك كود {via}.', { via }) : t('بعتنالك كود من 6 أرقام {via}.', { via }));
     }
     return r;
@@ -344,7 +347,7 @@ export default function LoginPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="or-line"><span>{mailAccounts ? t('أو بالجيميل') : t('أو برقم الموبايل')}</span></div>
+                    <div className="or-line"><span>{t('أو برقم الموبايل')}</span></div>
                   </>
                 )}
                 {linkAfter && mode === 'have' && (
@@ -411,7 +414,14 @@ export default function LoginPage() {
                       </nav>
                     </div>
                   )}
-                  {byEmail && mode === 'new' && <PhoneField id="lg-phone" country={country} setCountry={setCountry} phone={phone} setPhone={setPhone} />}
+                  {emailSwitch && (
+                    <nav className="seg-tabs sm" role="tablist" aria-label={t('تدخل بإيه؟')}>
+                      <button type="button" role="tab" aria-selected={!byEmail} className={!byEmail ? 'on' : ''} onClick={() => { setVia('phone'); setErr(null); }}>
+                        <Icon name="phone" size={16} />{t('رقم الموبايل')}</button>
+                      <button type="button" role="tab" aria-selected={byEmail} className={byEmail ? 'on' : ''} onClick={() => { setVia('email'); setErr(null); }}>
+                        <Icon name="mail" size={16} />{t('الجيميل')}</button>
+                    </nav>
+                  )}
                   {byEmail ? (
                     <div className="field"><label htmlFor="lg-email">{t('الجيميل')}</label>
                       <input id="lg-email" className="input big" dir="ltr" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com"

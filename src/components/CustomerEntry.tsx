@@ -11,8 +11,9 @@ import { guestSignIn, myProfile, signInSocial, socialProviders, type Role } from
  * «دخول سريع»: name + phone, no password. This device gets its own session; a typed number never
  * opens someone else's account.
  *  - customer: books right away (bookings stay on this phone)
- *  - barber: looks around (plans and options); opening a shop needs a Gmail account
- * Next to it: «حساب بالجيميل» (Gmail + password, forgot password by a code to the Gmail), and Google.
+ *  - barber: looks around (plans and options); opening a shop needs a full account with both a phone and a Gmail
+ * Next to it, a full account: Google, or the phone number + a password (a WhatsApp code confirms the
+ * number). Either one can link the other later; a barber needs both.
  */
 export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack }: {
   role: Role; next: string; onIn: (name: string, phone: string) => void; onFull: () => void; onHave: () => void; onBack: () => void;
@@ -54,7 +55,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
             <input id="ce-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" autoComplete="tel"
               value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} /></div>
           <span className="muted small">{barber
-            ? t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب بالجيميل.')
+            ? t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
             : t('من غير كلمة سر. الحلاق بيكلمك على الرقم ده.')}</span>
           {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
           <button className="btn xl" disabled={busy}>{busy ? t('لحظة...') : t('ادخل')}</button>
@@ -64,10 +65,10 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
           <button type="button" className="btn ghost social google" onClick={() => void signInSocial('google', role, next).catch((e) => setErr((e as Error).message))}>
             <GoogleMark />{t('كمّل بحساب Google')}</button>
         )}
-        <button type="button" className="btn ghost" onClick={onFull}><Icon name="mail" size={18} />{t('اعمل حساب بالجيميل وكلمة سر')}</button>
+        <button type="button" className="btn ghost" onClick={onFull}><Icon name="phone" size={18} />{t('اعمل حساب برقم الموبايل')}</button>
         <span className="muted small text-center">{barber
-          ? t('الحلاق لازم يبقى حسابه بالجيميل: عليه بيوصلك كود التأكيد ولو نسيت كلمة السر.')
-          : t('بالحساب الكامل حجوزاتك بتظهرلك على أي موبايل، ولو نسيت كلمة السر يوصلك كود على الجيميل.')}</span>
+          ? t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
+          : t('بالحساب الكامل حجوزاتك بتظهرلك على أي موبايل، ولو نسيت كلمة السر يوصلك كود على واتساب أو الجيميل.')}</span>
         <button type="button" className="link-btn" onClick={onHave}>{t('عندي حساب، ادخل')}</button>
       </section>
       {!barber && <Link href={next} className="muted small underline text-center">{t('اتفرج على الحلاقين الأول')}</Link>}
