@@ -13,8 +13,8 @@
   --pole: #E5483C; --pole-soft: #FCE6E3;
   --ok: #2E7D4F; --ok-soft: #E2F1E7; --warn: #A86512; --warn-soft: #FBEFD9; --busy: #B42318; --busy-soft: #FBE4E1; --off: #8B857B;
   --frame: #1D1B18;
-  --f-body: var(--font-plex), "Segoe UI", Tahoma, system-ui, sans-serif;
-  --f-display: var(--font-lalezar), var(--font-plex), Tahoma, sans-serif;
+  --f-body: var(--font-main), "Segoe UI", Tahoma, system-ui, sans-serif;
+  --f-display: var(--font-main), "Segoe UI", Tahoma, sans-serif;
   --r: 14px;
   color-scheme: light;
 }

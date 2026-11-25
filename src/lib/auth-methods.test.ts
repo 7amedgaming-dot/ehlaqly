@@ -47,7 +47,8 @@ const fake = vi.hoisted(() => ({
   unfinished: new Set<string>(),
   grant: vi.fn(),
   cleared: [] as string[],
-  me: null as { id: string; email: string | null } | null,
+  me: null as { id: string; email: string | null; anonymous?: boolean } | null,
+  mePhone: null as string | null,
   profileUpdate: vi.fn(),
   issue: vi.fn(),
   check: vi.fn(),
@@ -76,6 +77,7 @@ vi.mock('@/lib/server/accounts', () => ({
   signInEmailOf: async (uid: string) => fake.emails[uid] ?? null,
   loginOwner: async (e: string) => Object.entries(fake.emails).find(([, v]) => v === e)?.[0] ?? fake.linkedEmail[e] ?? null,
   clearUnfinished: async (uid: string) => { if (!fake.unfinished.has(uid)) return false; fake.cleared.push(uid); return true; },
+  releaseGuestPhone: async () => {},
   passwordGrant: (...a: unknown[]) => fake.grant(...a),
   requestUser: async () => fake.me,
   tokenHeaders: { 'Cache-Control': 'no-store' },
@@ -93,7 +95,7 @@ vi.mock('@/lib/server/otp', () => ({
       deleteUser: async (id: string) => { fake.deleted.push(id); return { error: null }; },
     } },
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: (fake.profile ?? !!fake.me) && fake.me ? { id: fake.me.id } : null }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: (fake.profile ?? !!fake.me) && fake.me ? { id: fake.me.id, phone: fake.mePhone } : null }) }) }),
       update: (v: unknown) => ({ eq: async () => { fake.profileUpdate(v); return { error: null }; } }),
     }),
   }),
@@ -106,7 +108,7 @@ beforeEach(() => {
   fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
   fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset();
-  fake.profile = undefined; fake.authUser = null; fake.deleted = []; fake.linkedEmail = {};
+  fake.profile = undefined; fake.authUser = null; fake.mePhone = null; fake.deleted = []; fake.linkedEmail = {};
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -237,6 +239,22 @@ describe('POST /api/phone/link', () => {
     const ok = await POST(req({ phone: '+201001234567', code: '123456' }));
     expect(ok.status).toBe(200);
     expect(fake.profileUpdate).toHaveBeenCalledWith({ phone: '01001234567', phone_verified: true });
+  });
+
+  it('a quick-entry guest confirms only the number it entered, with a code', async () => {
+    const { POST } = await import('@/app/api/phone/link/route');
+    fake.me = { id: 'g1', email: null, anonymous: true }; fake.mePhone = '01001234567';
+    expect((await POST(req({ phone: '+201009999999' }))).status).toBe(409);   // another number
+    expect(fake.issue).not.toHaveBeenCalled();
+    fake.issue.mockResolvedValueOnce({ error: null, status: 200 });
+    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(200);
+    expect(fake.issue).toHaveBeenCalledWith('+201001234567', 'link', 'test');
+    fake.check.mockResolvedValueOnce('الكود مش مظبوط.');
+    expect((await POST(req({ phone: '+201001234567', code: '000000' }))).status).toBe(400);
+    expect(fake.profileUpdate).not.toHaveBeenCalled();
+    fake.check.mockResolvedValueOnce(null);
+    expect((await POST(req({ phone: '+201001234567', code: '123456' }))).status).toBe(200);
+    expect(fake.profileUpdate).toHaveBeenCalledWith({ phone_verified: true });
   });
 });
 

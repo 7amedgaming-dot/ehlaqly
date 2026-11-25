@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
-import { clearUnfinished, phoneOwner } from '@/lib/server/accounts';
+import { clearUnfinished, phoneOwner, releaseGuestPhone } from '@/lib/server/accounts';
 
 /**
  * New account: name + phone (any country) + password, customer or barber.
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify({ p_name: name, p_phone: profilePhone(phone) }),
   });
   if (!prof.ok) { console.error('account: profile failed', prof.status); return Response.json({ error: 'مقدرناش نحفظ بياناتك. جرّب تاني.' }, { status: 502 }); }
-  if (verified) await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
+  if (verified) { await releaseGuestPhone(profilePhone(phone), uid); await admin().from('profiles').update({ phone_verified: true }).eq('id', uid); }
 
   return Response.json({ access_token: session.access_token, refresh_token: session.refresh_token, verified }, { headers: { 'Cache-Control': 'no-store' } });
 }

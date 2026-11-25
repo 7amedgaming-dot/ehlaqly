@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Sans_Arabic, Lalezar } from 'next/font/google';
+import localFont from 'next/font/local';
 import { AppProvider } from '@/lib/session';
 import Intro from '@/components/Intro';
 import RatePrompt from '@/components/RatePrompt';
 import SessionSync from '@/components/SessionSync';
 import ChunkReload from '@/components/ChunkReload';
+import AppLinks from '@/components/AppLinks';
 import { PwaSetup } from '@/components/InstallApp';
 import { PrefsProvider } from '@/components/PrefsProvider';
 import { PREFS_BOOT } from '@/lib/prefs';
 import './globals.css';
 
-const plex = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--font-plex', display: 'swap' });
-const lalezar = Lalezar({ subsets: ['arabic'], weight: '400', variable: '--font-lalezar', display: 'swap' });
+// Montserrat Arabic (SIL Open Font License, src/fonts): the whole app, text and headings, in its SemiBold cut.
+const montserrat = localFont({ src: '../fonts/Montserrat-Arabic-SemiBold.ttf', weight: '100 900', style: 'normal', variable: '--font-main', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'احلقلي',
@@ -36,13 +37,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" data-style="current" data-text="md" data-motion="auto" className={`${plex.variable} ${lalezar.variable}`} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-style="current" data-text="md" data-motion="auto" className={montserrat.variable} suppressHydrationWarning>
       <head>
         {/* settings (theme, style, language…) before the first paint, so nothing flashes */}
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />
       </head>
       <body>
         <ChunkReload />
+        <AppLinks />
         <PwaSetup />
         <AppProvider extra={<><Intro /><SessionSync /></>}><PrefsProvider>{children}<RatePrompt /></PrefsProvider></AppProvider>
       </body>
