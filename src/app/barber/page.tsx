@@ -24,6 +24,7 @@ import LinkedAccounts from '@/components/LinkedAccounts';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import SupportLinks from '@/components/SupportLinks';
+import FollowUs from '@/components/FollowUs';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 import Dashboard, { type Go } from '@/components/barber/Dashboard';
 import Pos from '@/components/barber/Pos';
@@ -530,6 +531,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}
           <section className="card grid gap-2"><b className="row"><Icon name="chat" size={20} />محتاج مساعدة؟</b><SupportLinks /></section>
+          <FollowUs />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}

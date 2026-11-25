@@ -10,6 +10,7 @@ import LinkWays from '@/components/LinkWays';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import SupportLinks from '@/components/SupportLinks';
+import FollowUs from '@/components/FollowUs';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 
@@ -92,6 +93,8 @@ export default function AccountPage() {
         <b className="row"><Icon name="chat" size={20} />{t('محتاج مساعدة؟')}</b>
         <SupportLinks />
       </section>
+
+      <FollowUs />
 
       <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
         <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span>
