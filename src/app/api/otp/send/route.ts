@@ -4,6 +4,7 @@ import { isE164 } from '@/lib/phone';
 import { clientIp, codeChannel, issueCode, otpOn, type Purpose } from '@/lib/server/otp';
 import { reverseOn, verifyNumber } from '@/lib/server/wa-verify';
 import { phoneOwner } from '@/lib/server/accounts';
+import { phoneCheck } from '@/lib/server/phone-check';
 
 /**
  * Sends a 6-digit code by SMS or WhatsApp (whichever PHONE_CHECK switches on).
@@ -17,6 +18,11 @@ export async function GET() {
   return Response.json({
     otp: !reverseOn() && otpOn(), channel: codeChannel(),
     reverse: reverseOn(), number: reverseOn() ? verifyNumber() : null, email: mailOn(),
+    // which setting is missing (yes / no only, never a value) so the owner can fix Railway
+    setup: {
+      mode: phoneCheck(), secret: Boolean(process.env.OTP_SECRET),
+      beonKey: Boolean(process.env.BEON_API_KEY), beonChannel: /^d+$/.test(String(process.env.BEON_CHANNEL_ID ?? '')),
+    },
   });
 }
 
