@@ -17,7 +17,7 @@ import { useT } from '@/components/PrefsProvider';
  * One e-mail and one phone per account; one that belongs to another account is refused, never merged.
  * The way the account signs in itself can't be removed.
  */
-export default function LinkWays() {
+export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
   const t = useT();
   const [ways, setWays] = useState<SignInWays | null>(null);
   const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
@@ -32,6 +32,7 @@ export default function LinkWays() {
     if (!(await hasSession().catch(() => false))) return;
     setAnon(await isAnonymous().catch(() => false));
     setWays(await call<SignInWays>('my_sign_in_ways').catch(() => null));
+    onChange?.();
   };
   useEffect(() => { void load(); }, []);
   if (!ways) return null;

@@ -27,11 +27,14 @@ export default function AuthCallbackPage() {
   const intent = useRef<Intent>({});
   const user = useRef<{ name: string; provider: string }>({ name: '', provider: '' });
 
-  const go = async (prof: { role?: string; full_name?: string; phone?: string | null } | null) => {
+  /** fresh = the account was just made: offer to link a phone number first (a barber must). */
+  const go = async (prof: { role?: string; full_name?: string; phone?: string | null } | null, fresh = false) => {
     const i = intent.current;
-    if (i.role === 'barber' || prof?.role === 'barber') { router.replace('/barber'); return; }
-    signIn({ role: 'customer', name: prof?.full_name ?? '', phone: prof?.phone ?? '' });
-    router.replace(safe(i.next) ?? '/explore');
+    const barber = i.role === 'barber' || prof?.role === 'barber';
+    const target = barber ? '/barber' : safe(i.next) ?? '/explore';
+    if (!barber) signIn({ role: 'customer', name: prof?.full_name ?? '', phone: prof?.phone ?? '' });
+    if (fresh && !prof?.phone) { router.replace(`/auth/connect?as=${barber ? 'barber' : 'customer'}&next=${encodeURIComponent(target)}`); return; }
+    router.replace(target);
   };
 
   useEffect(() => {
@@ -72,7 +75,7 @@ export default function AuthCallbackPage() {
         const meta = data.user.user_metadata ?? {};
         user.current = { name: String(meta.full_name ?? meta.name ?? '').trim(), provider: String(data.user.app_metadata?.provider ?? '') };
         // customers have no phone + password accounts any more: nothing to ask, make it now
-        if (intent.current.role !== 'barber') { const { error } = await sb().rpc('ensure_profile', { p_name: user.current.name.length >= 2 ? user.current.name : 'عميل جديد', p_phone: '' }); if (error) throw new Error('ماقدرناش نجهز حسابك. جرّب تاني.'); await go(await myProfile()); return; }
+        if (intent.current.role !== 'barber') { const { error } = await sb().rpc('ensure_profile', { p_name: user.current.name.length >= 2 ? user.current.name : 'عميل جديد', p_phone: '' }); if (error) throw new Error('ماقدرناش نجهز حسابك. جرّب تاني.'); await go(await myProfile(), true); return; }
         if (active) { setFresh(true); setMessage(''); }
       } catch (error) {
         if (active) setMessage((error as Error).message || 'حصلت مشكلة. جرّب تاني.');
@@ -86,7 +89,7 @@ export default function AuthCallbackPage() {
     const name = user.current.name;
     const { error } = await sb().rpc('ensure_profile', { p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' });
     if (error) { setBusy(false); setMessage('ماقدرناش نجهز حسابك. جرّب تاني.'); return; }
-    await go(await myProfile());
+    await go(await myProfile(), true);
   };
 
   const haveAccount = async () => {

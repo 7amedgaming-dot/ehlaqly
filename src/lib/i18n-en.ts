@@ -420,4 +420,12 @@ export const EN: Record<string, string> = {
   'عندي حساب، ادخل': "I have an account, sign in",
   'الجيميل': "Gmail",
   'أو بالجيميل': "or with Gmail",
+  // accounts: phone or Google, a barber needs both
+  'اعمل حساب برقم الموبايل': "Make an account with your phone number",
+  'حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.': "A barber account needs both a phone number and a Gmail.",
+  'بالحساب الكامل حجوزاتك بتظهرلك على أي موبايل، ولو نسيت كلمة السر يوصلك كود على واتساب أو الجيميل.': "With a full account your bookings show on any phone, and if you forget your password a code reaches you on WhatsApp or Gmail.",
+  'من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.': "No password. Look at the plans and everything. To open your shop you need a full account.",
+  'تدخل بإيه؟': "Sign in with",
+  'اربط رقم موبايلك': "Link your phone number",
+  'لازم حساب الحلاق يبقى مربوط برقم موبايل كمان. هيوصلك عليه كود على واتساب.': "A barber account needs a phone number too. A code reaches you on WhatsApp.",
 };

@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable } from '@/lib/sb';
-import GmailGate from '@/components/GmailGate';
+import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
+import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
@@ -67,6 +67,7 @@ export default function BarberPage() {
   const [shops, setShops] = useState<MyShop[] | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [gmail, setGmail] = useState(true);
+  const [phoneOk, setPhoneOk] = useState(true);   // a barber account needs a phone number too
   const load = useCallback(async () => {
     if (!sbAvailable) { setSignedIn(false); return; }
     // a customer's no-password session on this device is not a barber account
@@ -74,7 +75,11 @@ export default function BarberPage() {
     setSignedIn(yes);
     if (!yes) return;
     const list = await call<MyShop[]>('my_shops').catch(() => []);
-    if (!list.length) setGmail(await call<boolean>('my_has_gmail').catch(() => true));
+    if (!list.length) {
+      setGmail(await call<boolean>('my_has_gmail').catch(() => true));
+      const w = await call<SignInWays>('my_sign_in_ways').catch(() => null);
+      setPhoneOk(!w || w.login === 'phone' || !!w.phone);
+    }
     setShops(list);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -94,6 +99,7 @@ export default function BarberPage() {
     );
   }
   if (!shops!.length && !gmail) return <Frame signedIn><GmailGate onDone={load} /></Frame>;
+  if (!shops!.length && !phoneOk) return <Frame signedIn><PhoneGate onDone={load} /></Frame>;
   if (!shops!.length) return <Frame signedIn><JoinOrRegister onDone={load} /></Frame>;
   const shop = shops![0];
   return <Frame signedIn><Desk shop={shop} reload={load} /></Frame>;

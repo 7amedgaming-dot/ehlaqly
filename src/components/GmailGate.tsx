@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import RecoveryEmail from '@/components/RecoveryEmail';
+import LinkWays from '@/components/LinkWays';
 import { GoogleMark } from '@/components/SocialMarks';
 import { useT } from '@/components/PrefsProvider';
 import { linkSocial } from '@/lib/sb';
@@ -24,6 +25,23 @@ export default function GmailGate({ onDone }: { onDone: () => void }) {
       <div className="or-line"><span>{t('أو بكود على الإيميل')}</span></div>
       <RecoveryEmail bare onChange={onDone} />
       {err && <p className="err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+/**
+ * Before a barber opens or joins a shop: link a phone number too (required). A Google account adds it
+ * here, confirmed by a WhatsApp code when codes are on. Customers reach the shop on this number.
+ */
+export function PhoneGate({ onDone }: { onDone: () => void }) {
+  const t = useT();
+  return (
+    <div className="grid gap-3" style={{ maxWidth: 520, margin: '0 auto' }}>
+      <div className="card grid gap-2">
+        <b className="row"><Icon name="phone" size={22} />{t('اربط رقم موبايلك')}</b>
+        <span className="muted">{t('لازم حساب الحلاق يبقى مربوط برقم موبايل كمان. هيوصلك عليه كود على واتساب.')}</span>
+      </div>
+      <LinkWays onChange={onDone} />
     </div>
   );
 }
