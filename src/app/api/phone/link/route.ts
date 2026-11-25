@@ -1,6 +1,6 @@
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, checkCode, clientIp, issueCode, otpOn } from '@/lib/server/otp';
-import { phoneOwner, requestUser } from '@/lib/server/accounts';
+import { phoneOwner, releaseGuestPhone, requestUser } from '@/lib/server/accounts';
 
 /**
  * Signed in (Google / Apple / Facebook / e-mail): add a phone to the account, proven by a code.
@@ -32,11 +32,29 @@ export async function POST(req: Request) {
     }
     const wrong = await checkCode(phone, 'link', String(body.code));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
+    await releaseGuestPhone(profilePhone(phone), me.id);
     const { error } = await admin().from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
     if (error) { console.error('phone confirm: save failed'); return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 500 }); }
     return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
   }
-  if (me.anonymous) return Response.json({ error: 'اعمل حساب الأول عشان تأكد رقمك.' }, { status: 409 });
+  if (me.anonymous) {
+    // «دخول سريع»: confirm the number this device entered (only that one). A guest never owns a number
+    // (phoneOwner ignores guests), so a real account can still sign up with it and takes the mark.
+    const { data: prof } = await admin().from('profiles').select('phone').eq('id', me.id).maybeSingle();
+    if (!prof?.phone || prof.phone !== profilePhone(phone)) return Response.json({ error: 'ده مش الرقم اللي دخلت بيه.' }, { status: 409 });
+    if (!otpOn()) return Response.json({ error: 'تأكيد الرقم مش متاح دلوقتي. جرّب بعدين.' }, { status: 503 });
+    if (!body.code) {
+      const r = await issueCode(phone, 'link', clientIp(req.headers));
+      if (r.error) return Response.json({ error: r.error }, { status: r.status });
+      return Response.json({ sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    const wrong = await checkCode(phone, 'link', String(body.code));
+    if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
+    const { error } = await admin().from('profiles').update({ phone_verified: true }).eq('id', me.id);
+    // the number is already confirmed on a real account (or another device): it stays there
+    if (error) return Response.json({ error: error.code === '23505' ? TAKEN : 'حصلت مشكلة. جرّب تاني.' }, { status: error.code === '23505' ? 409 : 500 });
+    return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
+  }
   const owner = await phoneOwner(phone).catch(() => undefined);
   if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
   if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
@@ -60,6 +78,7 @@ export async function POST(req: Request) {
   if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
   const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
   if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
+  await releaseGuestPhone(profilePhone(phone), me.id);
   const { error } = await db.from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
   if (error) {
     // unique phone: someone else holds it unverified — the verified owner wins, never a merge

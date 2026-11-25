@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
-import { isE164, phoneLogin } from '@/lib/phone';
+import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, checkCode, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
-import { phoneOwner, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { phoneOwner, releaseGuestPhone, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 
 /**
  * «نسيت كلمة السر»: the code sent to the phone (SMS / WhatsApp) + a new password → signed in.
@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
 
   const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password);   // old sessions end
   if (s === 'failed') { console.error('reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
+  await releaseGuestPhone(profilePhone(phone), uid);
   await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
   if (!s) return Response.json({ changed: true });
   return Response.json(s, { headers: tokenHeaders });

@@ -10,7 +10,22 @@ import { admin } from './otp';
 export async function phoneOwner(e164: string): Promise<string | null> {
   const { data, error } = await admin().rpc('phone_owner', { p_login: phoneLogin(e164), p_local: profilePhone(e164) });
   if (error) throw new Error('db');
-  return (data as string | null) ?? null;
+  const id = (data as string | null) ?? null;
+  if (!id) return null;
+  // «دخول سريع» (a guest on one device, no account) may confirm its number, but never owns it:
+  // the number stays free for a real account, and «نسيت كلمة السر» never targets a guest
+  const { data: u } = await admin().auth.admin.getUserById(id);
+  return u.user?.is_anonymous ? null : id;
+}
+
+/** A real account just proved this number: guests (quick entry) holding it as confirmed lose the mark. */
+export async function releaseGuestPhone(local: string, keep: string): Promise<void> {
+  const db = admin();
+  const { data } = await db.from('profiles').select('id').eq('phone', local).eq('phone_verified', true).neq('id', keep);
+  for (const p of data ?? []) {
+    const { data: u } = await db.auth.admin.getUserById(p.id);
+    if (u.user?.is_anonymous) await db.from('profiles').update({ phone_verified: false }).eq('id', p.id);
+  }
 }
 
 /** The account whose sign-in address is this e-mail. */
