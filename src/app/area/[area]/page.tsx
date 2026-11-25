@@ -44,7 +44,8 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
   };
   return (
     <main className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      {/* shop names are typed by barbers: escape «<» so a name like «</script>…» can't close the tag and run code */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <nav className="between"><HomeLogo /><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>
       <header className="area-hero">
         <h1 className="title big">حلاق في {a.name}</h1>

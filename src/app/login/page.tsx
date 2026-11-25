@@ -308,7 +308,6 @@ export default function LoginPage() {
               </button>
             </div>
             <Link href="/explore" className="btn ghost">{t('اتفرج على الحلاقين كضيف')}</Link>
-            <Link href="/admin/login" className="admin-entry"><Icon name="shield" size={16} />{t('دخول فريق الإدارة')}</Link>
           </>
         ) : !full && !linkAfter ? (
           // «دخول سريع»: name + phone, no password; or a full Gmail account
