@@ -21,7 +21,7 @@ export async function GET() {
     // which setting is missing (yes / no only, never a value) so the owner can fix Railway
     setup: {
       mode: phoneCheck(), secret: Boolean(process.env.OTP_SECRET),
-      beonKey: Boolean(process.env.BEON_API_KEY), beonChannel: /^d+$/.test(String(process.env.BEON_CHANNEL_ID ?? '')),
+      beonKey: Boolean(process.env.BEON_API_KEY), beonChannel: /^\d+$/.test(String(process.env.BEON_CHANNEL_ID ?? '')),
     },
   });
 }
