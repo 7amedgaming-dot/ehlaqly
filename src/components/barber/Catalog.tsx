@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { shrink } from './ShopEditor';
 import { money, n, type Item, type Service } from './pos-lib';
+import { useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
@@ -86,6 +87,8 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
 }
 
 function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Service; onDone: () => void; onCancel: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(s.name);
   const [price, setPrice] = useState(String(s.price));
   const [mins, setMins] = useState(String(s.duration_min));
   const [desc, setDesc] = useState(s.description);
@@ -96,27 +99,30 @@ function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Servi
   const save = async () => {
     setErr(null); setBusy(true);
     try {
-      await call('shop_service_save', { p_shop: shopId, p_key: s.key, p_price: Number(price), p_active: active, p_description: desc, p_photo: photo, p_duration: s.custom ? Number(mins) : null });
+      await call('shop_service_configure', { p_shop: shopId, p_key: s.key, p_name: name, p_price: Number(price), p_active: active, p_description: desc, p_photo: photo, p_duration: Number(mins) });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const remove = async () => {
-    if (!confirm(`تشيل «${s.name}» خالص؟ الحجوزات القديمة هتفضل زي ما هي.`)) return;
-    try { await call('custom_service_delete', { p_key: s.key }); onDone(); } catch (e) { setErr((e as Error).message); }
+    if (!confirm(t('تشيل «{name}» من الخدمات؟ الحجوزات اللي اتعملت هتفضل زي ما هي.', { name: s.name }))) return;
+    setBusy(true);
+    try { await call('shop_service_remove', { p_shop: shopId, p_key: s.key }); onDone(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
   };
   return (
     <section className="card grid gap-3 mg-form">
       <div className="between"><b>{s.name}</b><Toggle on={active} onClick={() => setActive(!active)} label="الخدمة شغالة" /></div>
+      <label className="field">{t('اسم الخدمة')}<input className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <div className="two-inputs">
         <label className="field"><span className="small muted">السعر (جنيه)</span><input className="input num" dir="ltr" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value, 5))} /></label>
-        <label className="field"><span className="small muted">المدة (دقيقة)</span><input className="input num" dir="ltr" inputMode="numeric" value={mins} disabled={!s.custom} onChange={(e) => setMins(digits(e.target.value, 3))} /></label>
+        <label className="field"><span className="small muted">المدة (دقيقة)</span><input className="input num" dir="ltr" inputMode="numeric" value={mins} onChange={(e) => setMins(digits(e.target.value, 3))} /></label>
       </div>
-      {!s.custom && <span className="muted small">مدة الخدمات الأساسية ثابتة عشان المواعيد تتحسب صح.</span>}
       <label className="field"><span className="small muted">وصف قصير (اختياري)</span><input className="input" maxLength={200} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="مثلاً: قص بالمكنة والمقص" /></label>
       <PhotoPick shopId={shopId} url={photo} onChange={setPhoto} />
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions two"><button className="btn" disabled={busy} onClick={save}>{busy ? 'بنحفظ...' : 'احفظ'}</button><button className="btn ghost" onClick={onCancel}>رجوع</button></div>
-      {s.custom && <button className="btn ghost danger sm" onClick={remove}><Icon name="trash" size={16} />شيل الخدمة</button>}
+      {s.offered && <button className="btn ghost danger sm" disabled={busy} onClick={remove}><Icon name="trash" size={16} />{t('شيل الخدمة')}</button>}
     </section>
   );
 }
