@@ -37,6 +37,15 @@ export default function SimpleStats({ shopId, refresh = 0 }: { shopId: string; r
       {block('النهارده', today)}
       {block('الشهر ده', month)}
       <span className="muted small">الأرقام من الحجوزات اللي خلصت والزباين اللي سجلتهم.</span>
+      {today && (
+        <a className="btn ghost" target="_blank" rel="noreferrer"
+          href={`https://wa.me/?text=${encodeURIComponent(`ملخص النهارده:
+• ${n(today.customers)} زبون
+• ${n(today.income)} جنيه
+• ${n(today.app_bookings)} حجز من احلقلي
+• ${n(today.no_shows)} مجاش`)}`}>
+          <Icon name="share" size={18} />ابعت ملخص النهارده على واتساب</a>
+      )}
     </div>
   );
 }

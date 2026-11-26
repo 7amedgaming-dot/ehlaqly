@@ -15,6 +15,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
 import WalkIn from '@/components/barber/WalkIn';
+import ShareShop from '@/components/barber/ShareShop';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -55,7 +56,7 @@ type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
-const REASONS = ['المحل زحمة دلوقتي', 'الحلاق مش موجود', 'هنقفل قريب'];
+const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => svcList(k);
 const dayTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -543,7 +544,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
             <>
+              {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+              {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {(simple || !show('home')) && (
                 <section className="card grid gap-2">
                   <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
