@@ -22,7 +22,7 @@ export default function ShopScreen() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     void call<Shop | null>('shop_public', { p_slug: slug }).then(setShop).catch(() => setShop(null));
-    void QRCode.toString(`${SITE}/s/${slug}`, { type: 'svg', margin: 1, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setQr);
+    void QRCode.toString(`${SITE}/s/${slug}?r=1`, { type: 'svg', margin: 1, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setQr);
     const t = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(t);
   }, [slug]);

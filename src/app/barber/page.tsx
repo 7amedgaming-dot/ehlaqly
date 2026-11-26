@@ -17,6 +17,8 @@ import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
 import WalkIn from '@/components/barber/WalkIn';
 import ShareShop from '@/components/barber/ShareShop';
 import BreaksEditor from '@/components/barber/BreaksEditor';
+import ReferralCard from '@/components/barber/ReferralCard';
+import BarberGuide from '@/components/barber/BarberGuide';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -519,6 +521,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'shop' && (
         <div className="grid gap-3">
+          {shop.owner && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
+          <BarberGuide />
           <div className="tool-tabs" role="tablist">
             {(simple
               ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])

@@ -33,6 +33,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
   const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
   const [coupon, setCoupon] = useState<{ code: string; pct: number } | null>(null);   // checked by the database
+  const [refPct, setRefPct] = useState(0);   // QR referrals: % off the next monthly payment (the database applies it)
+  useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct)).catch(() => {}); }, [shopId]);
 
   const load = useCallback(async () => {
     try {
@@ -80,7 +82,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const chosen = plans.find((p) => p.key === pick);
   const q = chosen?.[cycle];
   // the price after the coupon (the database makes the same sum when ordering)
-  const price = q?.egp != null ? Math.round((q.egp * (100 - (coupon?.pct ?? 0))) / 100) : null;
+  const offPct = Math.min(100, (coupon?.pct ?? 0) + (cycle === 'month' ? refPct : 0));
+  const price = q?.egp != null ? Math.round((q.egp * (100 - offPct)) / 100) : null;
 
   return (
     <div className="grid gap-3">
@@ -145,6 +148,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
                   value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
                 <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>طبّق</button>
               </div>
+              {cycle === 'month' && refPct > 0 && <p className="note ok"><Icon name="gift" size={18} /><span>خصم {n(refPct)}٪ من الزباين اللي جم من الـ QR بتاعك.</span></p>}
               {coupon && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>خصم {n(coupon.pct)}٪ بالكوبون <b dir="ltr">{coupon.code}</b>{q.egp != null ? ` · بدل ${n(q.egp)} جنيه` : ''}</span></p>}
               {price === 0 ? (
                 <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? 'لحظة...' : 'فعّل الباقة ببلاش'}</button>

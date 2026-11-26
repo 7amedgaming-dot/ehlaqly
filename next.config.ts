@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/shop', destination: '/barber', permanent: false },
-      { source: '/q/:slug', destination: '/s/:slug', permanent: false },
+      { source: '/q/:slug', destination: '/s/:slug?r=1', permanent: false },   // printed QR posters count as referrals
       { source: '/tv/:slug', destination: '/screen/:slug', permanent: false },
     ];
   },
