@@ -797,6 +797,19 @@ describe('«+ زبون دخل»: a walk-in counts in the numbers, never on the p
   });
 });
 
+describe('default home-visit price (U-1.7)', () => {
+  it('the owner sets it, staff read it, others are refused', async () => {
+    await as(C1);
+    expect(await fails(`select shop_home_price_set($1, 200)`, [shop])).toMatch(/صاحب المحل/);
+    expect(await fails(`select shop_home_price_get($1)`, [shop])).not.toBeNull();
+    await as(OWNER);
+    expect(await fails(`select shop_home_price_set($1, 0)`, [shop])).toMatch(/سعر الحلاقة في البيت/);
+    await db.query(`select shop_home_price_set($1, 250)`, [shop]);
+    expect((await one<{ p: number }>(`select shop_home_price_get($1) as p`, [shop]))!.p).toBe(250);
+    await db.query(`select shop_home_price_set($1, null)`, [shop]);
+  });
+});
+
 describe('security: staff invite codes stay private', () => {
   it('codes are 10 strong characters and only the owner can read them', async () => {
     const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [shop]))!.c;

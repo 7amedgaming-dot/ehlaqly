@@ -33,6 +33,7 @@ export function HomeServiceSetting({ shopId, on, radius, owner, onChange }: { sh
             onFocus={(e) => e.target.select()} onChange={(e) => setR(onlyDigits(e.target.value, 2))}
             onBlur={() => { setR(String(km(r))); save(true, r); }} /></label>
       )}
+      {on && owner && <HomePrice shopId={shopId} />}
       {saved && <span className="small" role="status" style={{ color: 'var(--ok, #0a7)' }}>اتحفظ ✓</span>}
       {err && <p className="err small">{err}</p>}
     </div>
@@ -84,8 +85,28 @@ export default function BarberHomeVisits({ shopId, enabled }: { shopId: string; 
   );
 }
 
+/** «سعرك المعتاد للبيت» (U-1.7): set once, filled into every new offer. */
+function HomePrice({ shopId }: { shopId: string }) {
+  const [v, setV] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { void call<number | null>('shop_home_price_get', { p_shop: shopId }).then((p) => setV(p ? String(p) : '')).catch(() => {}); }, [shopId]);
+  const save = () => call('shop_home_price_set', { p_shop: shopId, p_price: v ? Number(v) : null })
+    .then(() => { setMsg('اتحفظ ✓'); setTimeout(() => setMsg(null), 2000); }).catch((e) => setMsg((e as Error).message));
+  return (
+    <label className="price-row"><span>سعرك المعتاد للبيت (ج)</span>
+      <input className="input num" dir="ltr" inputMode="numeric" value={v} onFocus={(e) => e.target.select()}
+        onChange={(e) => setV(onlyDigits(e.target.value, 5))} onBlur={save} />
+      {msg && <span className="small" role="status">{msg}</span>}</label>
+  );
+}
+
 function OfferCard({ x, shopId, onDone }: { x: HomeReq; shopId: string; onDone: () => void }) {
   const [price, setPrice] = useState(x.my_offer ? String(x.my_offer.price) : '');
+  // a new offer starts from the shop's usual home price
+  useEffect(() => {
+    if (x.my_offer) return;
+    void call<number | null>('shop_home_price_get', { p_shop: shopId }).then((p) => { if (p) setPrice((cur) => cur || String(p)); }).catch(() => {});
+  }, [x.my_offer, shopId]);
   const [note, setNote] = useState(x.my_offer?.note ?? '');
   const [err, setErr] = useState<string | null>(null);
   const [edit, setEdit] = useState(!x.my_offer);
