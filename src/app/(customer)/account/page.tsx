@@ -11,6 +11,7 @@ import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import SupportLinks from '@/components/SupportLinks';
 import FollowUs from '@/components/FollowUs';
+import CustomerGuide from '@/components/CustomerGuide';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import { useT } from '@/components/PrefsProvider';
@@ -80,6 +81,7 @@ export default function AccountPage() {
 
       <LinkedAccounts />
       <LinkWays />
+      <CustomerGuide />
       <MyFavorites />
       <MyLoyalty />
       <NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />

@@ -12,6 +12,7 @@ import { Stamps } from '@/components/LoyaltyCard';
 import { DAY_NAME, WEEK, hoursText, type DayHours } from '@/components/barber/HoursEditor';
 import { flushPush } from '@/lib/push';
 import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
+import { rememberRef } from '@/lib/referral';
 
 type Svc = { key: string; name: string; duration_min: number; price: number };
 type PublicShop = {
@@ -70,6 +71,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   useEffect(() => {
     call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
       setShop(s);
+      if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
       if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s && !s.is_open) setWhen('later');
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});

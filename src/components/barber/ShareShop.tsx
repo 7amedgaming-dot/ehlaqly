@@ -13,7 +13,7 @@ export function shopShareText(info: DeskInfo, slug: string): string {
     `✂️ ${info.name}${info.area ? ` · ${info.area}` : ''}`,
     ...(prices.length ? ['', ...prices] : []),
     ...(info.hours ? ['', `🕒 ${info.hours}`] : []),
-    '', 'احجز دورك من غير ما تستنى:', `${SITE}/s/${slug}`,
+    '', 'احجز دورك من غير ما تستنى:', `${SITE}/s/${slug}?r=1`,
   ].join('\n');
 }
 

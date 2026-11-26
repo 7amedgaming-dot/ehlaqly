@@ -132,7 +132,7 @@ export function ReviewsPanel({ shopId, owner }: { shopId: string; owner: boolean
 /* ============================================================ door QR poster and the shop screen */
 export function QrPanel({ slug, name }: { slug: string; name: string }) {
   const [svg, setSvg] = useState('');
-  const url = `${SITE}/s/${slug}`;
+  const url = `${SITE}/s/${slug}?r=1`;   // ?r=1: customers it brings count for the shop (QR referrals)
   useEffect(() => { void QRCode.toString(url, { type: 'svg', margin: 1, width: 240, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setSvg); }, [url]);
   return (
     <section className="card grid gap-3">

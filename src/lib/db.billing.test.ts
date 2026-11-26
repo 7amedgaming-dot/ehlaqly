@@ -838,6 +838,52 @@ describe('default home-visit price (U-1.7)', () => {
   });
 });
 
+describe('QR referrals: customers a barber brings lower his monthly plan', () => {
+  const R1 = '00000000-0000-0000-0000-0000000003a1';
+  it('a new customer from the shop page counts after a confirmed phone and one finished visit; 10% each on a monthly order', async () => {
+    await db.exec(`alter table auth.users add column if not exists created_at timestamptz default now()`);
+    await db.query('insert into auth.users (id) values ($1)', [R1]);
+    await as(R1); await one(`select ensure_profile('زبون QR', '01055555559')`);
+    expect((await one<{ ok: boolean }>(`select referral_claim($1) as ok`, [shop]))!.ok).toBe(true);
+    expect((await one<{ ok: boolean }>(`select referral_claim($1) as ok`, [shop]))!.ok).toBe(false);   // once
+    await as(OWNER);
+    expect((await one<{ ok: boolean }>(`select referral_claim($1) as ok`, [shop]))!.ok).toBe(false);   // the shop's own people never
+    let r = (await one<{ r: { joined: number; qualified: number; next_pct: number } }>(`select shop_referrals($1) as r`, [shop]))!.r;
+    expect(r).toMatchObject({ joined: 1, qualified: 0, next_pct: 0 });
+    // phone confirmed + one finished visit at the shop
+    await db.query(`update profiles set phone_verified = true where id = $1`, [R1]);
+    await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at)
+                    values ($1, $2, 0, 'زبون QR', 'app', array['hair'], 30, 80, 'done', 0, now())`, [shop, R1]);
+    r = (await one<{ r: { joined: number; qualified: number; next_pct: number; available: number } }>(`select shop_referrals($1) as r`, [shop]))!.r;
+    expect(r).toMatchObject({ qualified: 1, available: 1, next_pct: 10 });
+    const full = (await one<{ q: { egp: number } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [shop]))!.q.egp;
+    const o = (await one<{ o: { egp: number; ref_credits: number; ref_pct: number } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
+    expect(o).toMatchObject({ egp: Math.round(full * 0.9), ref_credits: 1, ref_pct: 10 });
+    expect((await one<{ r: { available: number } }>(`select shop_referrals($1) as r`, [shop]))!.r.available).toBe(0);
+    await db.query(`select plan_order_cancel($1)`, [shop]);   // a cancelled order gives the credit back
+    expect((await one<{ r: { available: number } }>(`select shop_referrals($1) as r`, [shop]))!.r.available).toBe(1);
+    const y = (await one<{ o: { ref_credits: number } }>(`select plan_order($1, 'pro', 'year', 'instapay') as o`, [shop]))!.o;
+    expect(y.ref_credits).toBe(0);   // monthly orders only
+    await db.query(`select plan_order_cancel($1)`, [shop]);
+    await as(C1);
+    expect(await fails(`select shop_referrals($1)`, [shop])).toMatch(/صاحب المحل/);
+  });
+
+  it('the invite code works like the QR, once, for a new account', async () => {
+    await as(OWNER);
+    const code = (await one<{ r: { code: string } }>(`select shop_referrals($1) as r`, [shop]))!.r.code;
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    const R2 = '00000000-0000-0000-0000-0000000003a2';
+    await db.query('insert into auth.users (id) values ($1)', [R2]);
+    await as(R2); await one(`select ensure_profile('زبون كود', '01055555560')`);
+    expect(await fails(`select referral_claim_code('NOPE99')`)).toMatch(/مش صحيح/);
+    expect((await one<{ r: { shop: string } }>(`select referral_claim_code($1) as r`, [code.toLowerCase()]))!.r.shop).toBeTruthy();
+    expect(await fails(`select referral_claim_code($1)`, [code])).toMatch(/مرة واحدة/);
+    await as(OWNER);
+    expect((await one<{ r: { joined: number } }>(`select shop_referrals($1) as r`, [shop]))!.r.joined).toBe(2);
+  });
+});
+
 describe('security: staff invite codes stay private', () => {
   it('codes are 10 strong characters and only the owner can read them', async () => {
     const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [shop]))!.c;
@@ -1172,7 +1218,7 @@ describe('2.0 phase 1: barber profiles, choosing a barber, favorites', () => {
       `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at, preferred_chair_id)
        values ($1, $2, 0, 'عمر', 'app', array[$3], 30, 80, 'requested', 0, now(), $4::timestamptz, $5)`, [shop, C1, svc, at, chair]);
     expect(await ins(all[0].id, 'hair', null)).toMatch(/مش متاح/);            // hidden
-    expect(await ins(all[1].id, 'beard', null)).toMatch(/مش بيعمل/);          // only does hair
+    expect(await ins(all[1].id, 'beard', '2030-01-12 15:00+02')).toMatch(/مش بيعمل/);   // only does hair (a Saturday, not their day off)
     expect(await ins(all[1].id, 'hair', '2030-01-11 15:00+02')).toMatch(/إجازة/);   // Friday off
     expect(await ins(all[1].id, 'hair', '2030-01-12 15:00+02')).toBeNull();        // Saturday fine
     await db.query(`delete from tickets where customer_id = $1 and preferred_chair_id = $2`, [C1, all[1].id]);
@@ -1222,7 +1268,8 @@ describe('custom services: a shop or one barber adds what they do', () => {
     await as(null);
     expect((await one<{ o: boolean }>(`select svc_offered($1, 'hair') as o`, [shop]))!.o).toBe(true);
     expect((await one<{ o: boolean }>(`select svc_offered($1, $2) as o`, [shop, mine]))!.o).toBe(true);
-    const first = (await one<{ b: { services: { key: string }[] }[] }>(`select shop_barbers($1) as b`, [shop]))!.b[0];
+    // the other barber by id (the list order changes with who works today)
+    const first = (await one<{ b: { chair_id: string; services: { key: string }[] }[] }>(`select shop_barbers($1) as b`, [shop]))!.b.find((b) => b.chair_id !== all[1].id)!;
     expect(first.services.some((s) => s.key === mine)).toBe(false);   // not on the other barber
     expect((await one<{ c: { key: string; chair_id: string }[] }>(`select shop_custom_services($1) as c`, [shop]))!.c)
       .toContainEqual(expect.objectContaining({ key: mine, chair_id: all[1].id }));
