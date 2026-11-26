@@ -50,6 +50,8 @@ import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
 import ShopSetup from '@/components/barber/ShopSetup';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
+import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
+import { approvalMessage } from '@/components/barber/shop-approval';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -320,7 +322,7 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   );
 }
 
-function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () => void }) {
+function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; onEdit: () => void }) {
   const native = useNative();
   const t = useT();
   return (
@@ -333,9 +335,9 @@ function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () =>
         {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
       <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
-      {!shop.is_verified && <p className="note warn"><Icon name="clock" size={18} /><span>{shop.mode === 'simple'
-        ? 'المحل لسه بيتراجع. عدّل بياناتك وأسعارك وصورك لحد ما يتفعّل، وبعدها هيظهر للزباين وتبدأ الطلبات.'
-        : 'المحل لسه بيتراجع. عدّل بياناتك وأسعارك، وتقدر تستخدم البيع والفواتير والحسابات من دلوقتي. أول ما يتفعّل هيظهر للزباين.'}</span></p>}
+      {!shop.is_verified && <div className="note warn"><Icon name="clock" size={18} /><span>{t(approvalMessage(identity?.issue))}</span>
+        {shop.owner && identity?.issue !== 'held' && <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>}
+      </div>}
       {shop.state === 'ended' && <span className="note warn"><span>{t('الاشتراك خلص، فالمحل مش ظاهر للزباين.')}</span></span>}
       {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك')}</button>}
     </div>
@@ -409,6 +411,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
+  const [identity, setIdentity] = useState<ShopIdentity | null>(null);
+  const reloadIdentity = useCallback(() => {
+    if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(() => {});
+  }, [shop.id, shop.owner]);
+  useEffect(() => { reloadIdentity(); }, [reloadIdentity, shop.is_verified]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const reloadSetup = useCallback(() => {
     if (shop.owner) void call<SetupStatus>('shop_setup_get', { p_shop: shop.id }).then(setSetup).catch(() => {});
@@ -449,7 +456,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
-      {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
+      {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity}
+        onEdit={() => { setSection('info'); setTab('shop'); }}
+        onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
@@ -555,6 +564,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
             <>
+              {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
@@ -566,7 +576,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               )}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
-              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }}
+              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
                 onAddService={() => setTab('services')} />
             </>
           )}
