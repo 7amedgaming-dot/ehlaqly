@@ -711,6 +711,24 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
   });
 });
 
+describe('the owner previews the customer page before the shop is live (20261212000107_shop_preview.sql)', () => {
+  it('staff see it marked «preview»; customers and visitors see nothing', async () => {
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    await db.query(`update shops set is_verified = false where id = $1`, [shop]);
+    try {
+      await as(C1); expect((await one<{ p: unknown }>(`select shop_public($1) as p`, [slug]))!.p).toBeNull();
+      await as(null); expect((await one<{ p: unknown }>(`select shop_public($1) as p`, [slug]))!.p).toBeNull();
+      await as(OWNER);
+      const p = (await one<{ p: { id: string; preview: boolean } }>(`select shop_public($1) as p`, [slug]))!.p;
+      expect(p).toMatchObject({ id: shop, preview: true });
+    } finally {
+      await db.query(`update shops set is_verified = true where id = $1`, [shop]);
+    }
+    await as(C1);
+    expect((await one<{ p: { preview: boolean } }>(`select shop_public($1) as p`, [slug]))!.p.preview).toBe(false);
+  });
+});
+
 describe('security: staff invite codes stay private', () => {
   it('codes are 10 strong characters and only the owner can read them', async () => {
     const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [shop]))!.c;

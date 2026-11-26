@@ -196,7 +196,7 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
 
       {msg && <p className={msg.ok ? 'note ok' : 'err'}><span>{msg.t}</span></p>}
       <button className="btn" disabled={busy} onClick={() => save()}><Icon name="check" size={18} />{busy ? 'بنحفظ...' : 'احفظ'}</button>
-      <a className="link-btn small" href={`/b/${p.chair_id}`} target="_blank" rel="noreferrer">شوف الصفحة زي الزبون</a>
+      <a className="link-btn small" href={`/b/${p.chair_id}?preview=1`} target="_blank" rel="noreferrer">شوف الصفحة زي الزبون</a>
     </section>
   );
 }
