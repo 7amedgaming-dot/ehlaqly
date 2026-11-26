@@ -141,7 +141,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
       <section className="card grid gap-2">
         <h2 className="desk-h"><Icon name="cash" size={22} />الأسعار (بالجنيه)</h2>
         {info.services.map((s) => (
-          <label key={s.key} className="price-row">
+          <label key={s.key} className="price-row three">
             <span className="row"><Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />{s.name}</span>
             <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''} onFocus={(e) => e.target.select()}
               aria-label={`سعر ${s.name}`} onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />

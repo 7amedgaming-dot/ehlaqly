@@ -1281,3 +1281,4 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .feat-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 420px; margin-top: 10px; }
 .feat-table th, .feat-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; }
 .feat-table th:first-child, .feat-table td:first-child { text-align: start; }
+.price-row.three { grid-template-columns: minmax(0, 1fr) 90px auto; }
