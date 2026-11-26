@@ -125,9 +125,10 @@ async function seed() {
   await check('admin activates Hamed (test)', () => rpc('admin', 'admin_set_verified', { p_shop: H, p_verified: true }));
   await check('admin activates Maher (test)', () => rpc('admin', 'admin_set_verified', { p_shop: M, p_verified: true }));
 
-  // 3. A worker joins Hamed with the shop's invite code.
+  // 3. A worker uses the invite code and Hamed approves the request.
   const code = await rpc('hamed', 'shop_invite_code', { p_shop: H });
-  await check('worker joins Hamed with the invite code', () => rpc('worker', 'join_as_worker', { p_name: USERS.worker.name, p_phone: USERS.worker.phone, p_code: code }));
+  const join = await check('worker requests to join Hamed', () => rpc('worker', 'request_shop_join', { p_name: USERS.worker.name, p_phone: USERS.worker.phone, p_code: code }));
+  if (join?.id) await check('Hamed approves the worker', () => rpc('hamed', 'shop_join_decide', { p_shop: H, p_request: join.id, p_accept: true }));
 
   // 4. Bookings in different states.
   const accept = async (owner, r) => { if (r.status === 'requested') await rpc(owner, 'shop_respond', { p_request: r.request_id, p_accept: true }); };

@@ -1,4 +1,5 @@
 'use client';
+import StaffJoinRequests from './StaffJoinRequests';
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
@@ -68,7 +69,8 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
         <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(invite)}`} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />ابعته واتساب</a>
         <button className="btn ghost" onClick={() => run(() => call('shop_invite_reset', { p_shop: shopId }))}>كود جديد</button>
       </div>
-      <span className="muted small">الحلاق بيعمل حساب ويدخل الكود، فيشوف طلبات المحل والدور. خلّي الكود معاك، ولو اتسرّب اعمل كود جديد.</span>
+      <span className="muted small">الحلاق بيدخل الكود ويبعت طلب انضمام. حسابه بياخد صلاحية فريق المحل لما توافق على الطلب.</span>
+      <StaffJoinRequests shop={shopId} unlinked={team.members.filter((m) => !m.linked)} onChange={load} />
       {team.members.map((m) => (
         <div key={m.chair_id} className="team-row">
           <div className="between">

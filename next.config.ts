@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  experimental: { globalNotFound: true },
   // Old demo pages (removed): send any saved or printed link to the real page.
   async redirects() {
     return [
@@ -16,6 +18,7 @@ const nextConfig: NextConfig = {
       // and only the device features the app uses (location for nearby barbers).
       source: '/:path*',
       headers: [
+        { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

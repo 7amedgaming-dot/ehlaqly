@@ -49,6 +49,7 @@ import { useT } from '@/components/PrefsProvider';
 import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
 import ShopSetup from '@/components/barber/ShopSetup';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
+import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -669,17 +670,36 @@ function LoyaltySetting({ shopId }: { shopId: string }) {
 
 /** No shop yet: register your own shop, or join a shop you work at with its code. */
 function JoinOrRegister({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const [mode, setMode] = useState<'own' | 'join'>('own');
   const [code, setCode] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [result, setResult] = useState<JoinResult | null>(null);
+  const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [busy, setBusy] = useState(false);
+  const previous = useRef<JoinRequest[] | null>(null);
+  const load = useCallback(async () => {
+    const list = await call<JoinRequest[]>('my_shop_join_requests');
+    if (previous.current === null && list.some((r) => r.status === 'pending')) setMode('join');
+    if (list.some((r) => r.status === 'accepted' && previous.current?.some((old) => old.id === r.id && old.status === 'pending'))) onDone();
+    previous.current = list;
+    setRequests(list);
+  }, [onDone]);
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void load().catch(() => {}); };
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => clearInterval(timer);
+  }, [load]);
   const join = async () => {
-    setErr(null); setBusy(true);
+    setErr(null); setResult(null); setBusy(true);
     try {
       const me = await myProfile();
       if (!me?.phone) throw new Error('كمّل بيانات حسابك (الاسم والرقم) الأول.');
-      await call('join_as_worker', { p_name: me.full_name, p_phone: me.phone, p_code: code });
-      onDone();
+      const reply = await call<{ status: JoinResult }>('request_shop_join', { p_name: me.full_name, p_phone: me.phone, p_code: code });
+      setResult(reply.status);
+      if (reply.status === 'member') onDone();
+      if (reply.status === 'pending') { setCode(''); await load(); }
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -692,10 +712,14 @@ function JoinOrRegister({ onDone }: { onDone: () => void }) {
       {mode === 'own' ? <RegisterShop onDone={onDone} /> : (
         <div className="card grid gap-3" style={{ maxWidth: 480 }}>
           <h1 className="h3">انضم لمحل بكود</h1>
-          <span className="muted small">اطلب كود الانضمام من صاحب المحل (هتلاقيه عنده في «المحل» ← «الفريق»).</span>
-          <input className="input num" dir="ltr" placeholder="الكود" value={code} maxLength={12} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-          {err && <p className="err" role="alert">{err}</p>}
-          <button className="btn lg" disabled={busy || code.length < 6} onClick={join}>{busy ? 'بنضيفك...' : 'انضم'}</button>
+          <span className="muted small">{t('اطلب الكود من صاحب المحل. هتدخل الفريق بعد موافقته.')}</span>
+          <input className="input num" dir="ltr" aria-label={t('كود الانضمام')} placeholder={t('كود الانضمام')} value={code} onChange={(e) => setCode(staffInviteInput(e.target.value))} />
+          {err && <p className="err" role="alert">{t(err)}</p>}
+          {result && <p className="note" role="status">{t(JOIN_RESULT[result])}</p>}
+          <button className="btn lg" disabled={busy || ![10, 12].includes(code.length)} onClick={join}>{t(busy ? 'بنبعت الطلب...' : 'ابعت طلب انضمام')}</button>
+          {requests.length > 0 && <ul className="grid gap-2" aria-label={t('طلبات الانضمام')}>
+            {requests.map((r) => <li key={r.id} className="between"><b>{r.shop}</b><span className="small">{t(JOIN_STATUS[r.status])}</span></li>)}
+          </ul>}
         </div>
       )}
     </div>
