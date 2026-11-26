@@ -684,6 +684,22 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect(st.last[0].status).toBe('paid');
   });
 
+  it('the owner can cancel an order before paying; not after sending, not someone else', async () => {
+    await as(OWNER);
+    const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
+    await as(C1);
+    expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    await db.query(`select plan_order_cancel($1)`, [shop]);
+    expect((await one<{ status: string }>(`select status from invoices where id = $1`, [o.id]))!.status).toBe('void');
+    expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/مفيش طلب/);
+    const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
+    await db.query(`select plan_payment_sent($1, 'Ahmed', '')`, [o2.id]);
+    expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/بتتراجع/);
+    expect((await one<{ status: string }>(`select status from invoices where id = $1`, [o2.id]))!.status).toBe('pending');
+    await as(ADMIN); await db.query(`select admin_confirm_payment($1, false, 'تجربة')`, [o2.id]);
+  });
+
   it('a rejected payment tells the owner and leaves the plan as it was', async () => {
     await as(OWNER);
     const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'year', 'instapay') as o`, [shop]))!.o;

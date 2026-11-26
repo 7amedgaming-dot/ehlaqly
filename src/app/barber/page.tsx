@@ -41,6 +41,7 @@ import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyDigits } from '@/lib/format';
+import { deskAllows, type DeskSection } from '@/lib/desk-access';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -326,14 +327,16 @@ function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () =>
       <div className="between">
         <div className="grid">
           <h1 className="h3">{shop.name}</h1>
-          <span className="small muted">{TIER_LABEL[shop.tier]} · {shop.plan_name}{shop.state === 'trial' ? ' · فترة تجربة' : ''}</span>
+          <span className="small muted">{shop.plan_name}{shop.state === 'trial' ? ' · الشهر المجاني' : ''}</span>
         </div>
-        {shop.is_verified ? <OpenSwitch shop={shop} act={act} /> : <span className="pill warn">تحت المراجعة</span>}
+        {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
       <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
-      {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات. تقدر تستخدم الفاتورة والتقرير من دلوقتي.</span>}
+      {!shop.is_verified && <p className="note warn"><Icon name="clock" size={18} /><span>{shop.mode === 'simple'
+        ? 'المحل لسه بيتراجع. عدّل بياناتك وأسعارك وصورك لحد ما يتفعّل، وبعدها هيظهر للزباين وتبدأ الطلبات.'
+        : 'المحل لسه بيتراجع. عدّل بياناتك وأسعارك، وتقدر تستخدم البيع والفواتير والحسابات من دلوقتي. أول ما يتفعّل هيظهر للزباين.'}</span></p>}
       {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
-      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{native ? 'الباقة' : 'اشترك: أول شهر ببلاش'}</button>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك'}</button>}
     </div>
   );
 }
@@ -395,9 +398,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { void call<{ tax_pct: number; service_pct: number; receipt_header: string }>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
   const show = (k: Go) => {
-    if (simple) return k === 'requests' || k === 'shop';
-    if (k === 'custom') return chain;
-    return !(chain && custom.hide.includes(k));
+    // the same rules as the plan comparison table (src/lib/desk-access.ts)
+    if (!deskAllows(shop.mode, shop.tier, k as DeskSection)) return false;
+    return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
   const more = MORE.filter((m) => show(m.k));
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);

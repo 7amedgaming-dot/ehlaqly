@@ -4,8 +4,9 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { TIER_LABEL } from '@/lib/catalog';
 import { latinDigits, onlyPhone } from '@/lib/format';
+import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
-type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; first_month?: boolean };
+type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number };
 type Plan = { key: string; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay';
@@ -28,6 +29,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [pick, setPick] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<'vodafone_cash' | 'instapay' | null>(null);   // the summary step before ordering
+  const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
 
   const load = useCallback(async () => {
     try {
@@ -43,9 +46,21 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const order = async (method: 'vodafone_cash' | 'instapay') => {
     if (!pick) return;
     setBusy(true); setErr(null);
-    try { await call('plan_order', { p_shop: shopId, p_plan: pick, p_cycle: cycle, p_method: method }); await load(); }
+    try { await call('plan_order', { p_shop: shopId, p_plan: pick, p_cycle: cycle, p_method: method }); setConfirm(null); setChanging(false); await load(); }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
+  };
+  const cancelOrder = async () => {
+    setBusy(true); setErr(null);
+    try { await call('plan_order_cancel', { p_shop: shopId }); setChanging(false); await load(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  // «ادفع بـ… بدل كده»: the same order with the other method (plan_order replaces an unpaid order)
+  const switchMethod = async (inv: Invoice) => {
+    setErr(null);
+    try { await call('plan_order', { p_shop: shopId, p_plan: inv.plan, p_cycle: inv.cycle, p_method: inv.provider === 'instapay' ? 'vodafone_cash' : 'instapay' }); await load(); }
+    catch (e) { setErr((e as Error).message); }
   };
 
   const pending = st.pending;
@@ -59,21 +74,29 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
       {pending?.submitted_at ? (
         <div className="note ok"><Icon name="clock" size={20} />
           <span><b>بنراجع دفعتك</b><br />{pending.plan_name} · {n(pending.egp)} جنيه بـ{METHOD[pending.provider]}. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.</span></div>
-      ) : pending ? (
-        <PayNow inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onCancel={async () => { await call('plan_order', { p_shop: shopId, p_plan: pending.plan, p_cycle: pending.cycle, p_method: pending.provider === 'instapay' ? 'vodafone_cash' : 'instapay' }).catch(() => {}); void load(); }} />
+      ) : pending && !changing ? (
+        <>
+          <PayNow inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
+          <div className="row flex-wrap">
+            <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />غيّر الباقة</button>
+            <button className="btn sm danger" disabled={busy} onClick={cancelOrder}><Icon name="x" size={16} />إلغي الطلب</button>
+          </div>
+        </>
       ) : (
         <>
-          <p className="note"><Icon name="gift" size={18} /><span><b>عرض الافتتاح:</b> أول شهر ببلاش، وأول شهر تدفعه بنص السعر، وبعد كده السعر العادي. السنوي بتمن ١٠ شهور.</span></p>
+          <OfferLine st={st} plan={chosen} />
           <div className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr' }}>
-            <button role="tab" aria-selected={cycle === 'month'} className={cycle === 'month' ? 'on' : ''} onClick={() => setCycle('month')}>شهري</button>
-            <button role="tab" aria-selected={cycle === 'year'} className={cycle === 'year' ? 'on' : ''} onClick={() => setCycle('year')}>سنوي (شهرين ببلاش)</button>
+            <button role="tab" aria-selected={cycle === 'month'} className={cycle === 'month' ? 'on' : ''} onClick={() => { setCycle('month'); setConfirm(null); }}>
+              شهري{chosen?.month.egp != null ? <span className="small muted"> · {n(chosen.month.egp_full ?? chosen.month.egp)} ج</span> : null}</button>
+            <button role="tab" aria-selected={cycle === 'year'} className={cycle === 'year' ? 'on' : ''} onClick={() => { setCycle('year'); setConfirm(null); }}>
+              سنوي{chosen && yearSaving(chosen) > 0 ? <span className="small"> · وفّر {n(yearSaving(chosen))} ج</span> : null}</button>
           </div>
           <div className="plan-cards">
             {plans.map((p) => {
               const qq = p[cycle];
               return (
-                <button key={p.key} type="button" className={`plan-card${pick === p.key ? ' on' : ''}`} onClick={() => setPick(p.key)} aria-pressed={pick === p.key}>
-                  {qq.first_month && qq.discount_pct > 0 && qq.egp_full != null && <span className="plan-off">أول شهر مدفوع بنص السعر</span>}
+                <button key={p.key} type="button" className={`plan-card${pick === p.key ? ' on' : ''}`} onClick={() => { setPick(p.key); setConfirm(null); }} aria-pressed={pick === p.key}>
+                  {cycle === 'month' && qq.intro_egp != null && <span className="plan-off">أول شهر مدفوع بـ{n(qq.intro_egp)} ج</span>}
                   <span className="small muted">{TIER_LABEL[p.tier]}</span>
                   <b className="plan-name">{p.name}</b>
                   <span className="plan-price">
@@ -88,16 +111,28 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               );
             })}
           </div>
-          {chosen && q && (
+          <FeatureTable plans={plans} />
+          {chosen && q && confirm ? (
+            <section className="card grid gap-3">
+              <h2 className="desk-h"><Icon name="check" size={22} />راجع طلبك</h2>
+              <p style={{ margin: 0 }}><b>{chosen.name}</b> · {cycle === 'month' ? 'شهري' : 'سنوي'} · <b className="num">{n(q.egp ?? 0)}</b> جنيه بـ{METHOD[confirm]}</p>
+              <OfferLine st={st} plan={chosen} cycle={cycle} small />
+              <div className="row">
+                <button className="btn" disabled={busy} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? 'لحظة...' : 'أكّد'}</button>
+                <button className="btn ghost" disabled={busy} onClick={() => setConfirm(null)}>رجوع</button>
+              </div>
+            </section>
+          ) : chosen && q && (
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="wallet" size={22} />{q.egp != null ? `ادفع ${n(q.egp)} جنيه بـ` : 'طرق الدفع'}</h2>
               <div className="pay-methods">
-                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => order('vodafone_cash')}><Icon name="phone" size={22} /><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
-                <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => order('instapay')}><Icon name="wallet" size={22} /><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
               </div>
               {q.egp == null && <p className="note warn"><span>سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.</span></p>}
             </section>
           )}
+          {changing && <button className="link-btn small" onClick={() => setChanging(false)}>رجوع لطلبي المفتوح</button>}
         </>
       )}
       {err && <p className="err" role="alert">{err}</p>}
@@ -116,14 +151,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
 
 function StateLine({ st, plans }: { st: Status; plans: Plan[] }) {
   const name = plans.find((p) => p.key === st.sub?.plan)?.name ?? '';
-  if (st.state === 'trial' && st.sub?.trial_ends_at) return <p className="note"><Icon name="gift" size={18} /><span>إنت في الشهر المجاني ({name}) لحد {day(st.sub.trial_ends_at)}. اشترك قبل ما يخلص عشان المحل يفضل ظاهر للزباين، وأول شهر تدفعه بنص السعر.</span></p>;
+  if (st.state === 'trial' && st.sub?.trial_ends_at) return <p className="note"><Icon name="gift" size={18} /><span>إنت في الشهر المجاني ({name}) لحد {day(st.sub.trial_ends_at)}. اشترك قبل ما يخلص عشان المحل يفضل ظاهر للزباين.</span></p>;
   if (st.state === 'active' && st.sub?.period_end) return <p className="note ok"><Icon name="check" size={18} /><span>باقتك «{name}» شغالة لحد {day(st.sub.period_end)}. تقدر تجدد من دلوقتي وهتتحسب بعد ما الحالية تخلص.</span></p>;
   if (st.state === 'ended' || st.state === 'none') return <p className="note warn"><Icon name="alert" size={18} /><span>مفيش اشتراك شغال، فالمحل مش ظاهر للزباين. اختار باقة وادفع عشان ترجع.</span></p>;
   return null;
 }
 
 /** Payment instructions for an order: the amount, where to send it, then the sender details. */
-function PayNow({ inv, targets, onSent, onCancel }: { inv: Invoice; targets: Targets; onSent: () => void; onCancel: () => void }) {
+function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Targets; onSent: () => void; onSwitch: () => Promise<void> }) {
   const [payer, setPayer] = useState('');
   const [ref, setRef] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -164,7 +199,50 @@ function PayNow({ inv, targets, onSent, onCancel }: { inv: Invoice; targets: Tar
         <input className="input num" dir="ltr" inputMode="numeric" value={ref} maxLength={80} onChange={(e) => setRef(latinDigits(e.target.value))} /></label>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn lg" disabled={busy} onClick={send}><Icon name="check" size={22} />{busy ? 'بنبعت...' : 'حوّلت، ابعت للمراجعة'}</button>
-      <button className="link-btn small" onClick={onCancel}>عايز أدفع بـ{vf ? 'إنستاباي' : 'فودافون كاش'} بدل كده</button>
+      <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>عايز أدفع بـ{vf ? 'إنستاباي' : 'فودافون كاش'} بدل كده</button>
     </section>
+  );
+}
+
+/** Yearly vs 12 normal months, in pounds (0 if no saving or no price). */
+const yearSaving = (p: Plan) => {
+  const m = p.month.egp_full ?? p.month.egp, y = p.year.egp_full ?? p.year.egp;
+  return m != null && y != null ? Math.max(0, m * 12 - y) : 0;
+};
+
+/** The launch offer in one line, built from the quote and the trial state (never typed in). */
+function OfferLine({ st, plan, cycle = 'month', small }: { st: Status; plan?: Plan; cycle?: 'month' | 'year'; small?: boolean }) {
+  if (!plan) return null;
+  const parts: string[] = [];
+  if (st.state === 'trial') parts.push('أول شهر ببلاش (شغّال دلوقتي)');
+  const intro = plan.month.intro_egp, pct = plan.month.intro_pct ?? 0;
+  if (cycle === 'month' && intro != null && pct > 0) parts.push(pct === 50 ? `أول شهر مدفوع بنص السعر (${n(intro)} ج)` : `أول شهر مدفوع بخصم ${n(pct)}٪ (${n(intro)} ج)`);
+  const m = plan.month.egp_full ?? plan.month.egp, save = yearSaving(plan);
+  if (save > 0 && m) parts.push(`السنوي بتمن ${n(Math.round((m * 12 - save) / m))} شهور بس`);
+  if (!parts.length) return null;
+  return small ? <span className="small muted">{parts.join(' · ')}</span>
+    : <p className="note"><Icon name="gift" size={18} /><span>{parts.join(' · ')}</span></p>;
+}
+
+/** ✓ / — per plan, from the same rules the barber desk follows (src/lib/desk-access.ts). */
+function FeatureTable({ plans }: { plans: Plan[] }) {
+  return (
+    <details className="card">
+      <summary><b>إيه اللي في كل باقة؟</b></summary>
+      <div style={{ overflowX: 'auto' }}>
+        <table className="feat-table">
+          <thead><tr><th>الميزة</th>{plans.map((p) => <th key={p.key}>{p.name}</th>)}</tr></thead>
+          <tbody>
+            <tr><td>العملاء من احلقلي في الشهر</td>{plans.map((p) => <td key={p.key} className="num">{p.monthly_tickets ? n(p.monthly_tickets) : 'من غير حد'}</td>)}</tr>
+            {FEATURE_ROWS.map((r) => (
+              <tr key={r.label}><td>{r.label}</td>{plans.map((p) => {
+                const ok = hasFeature(p.mode, p.tier, r.needs);
+                return <td key={p.key} aria-label={ok ? 'موجود' : 'مش موجود'}>{ok ? <Icon name="check" size={18} /> : <span className="muted">—</span>}</td>;
+              })}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
