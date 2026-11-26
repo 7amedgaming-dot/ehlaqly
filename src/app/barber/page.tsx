@@ -16,6 +16,7 @@ import { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
 import WalkIn from '@/components/barber/WalkIn';
 import ShareShop from '@/components/barber/ShareShop';
+import BreaksEditor from '@/components/barber/BreaksEditor';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -554,6 +555,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 </section>
               )}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
+              {shop.owner && <BreaksEditor shopId={shop.id} />}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }}
                 onAddService={() => { setSection('me'); setTimeout(() => document.getElementById('extra-services')?.scrollIntoView({ behavior: 'smooth' }), 80); }} />
             </>
