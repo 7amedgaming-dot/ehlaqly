@@ -4,7 +4,7 @@ import { emailOk, mailOn, normEmail, sendResetLink } from '@/lib/server/mail';
 import { SITE } from '@/lib/site';
 
 /**
- * «نسيت كلمة المرور» for admin accounts: { email } → a one-time Supabase recovery link by e-mail,
+ * «نسيت كلمة السر» for admin accounts: { email } → a one-time Supabase recovery link by e-mail,
  * only when that address belongs to an admin. The answer is the same either way (no hint whether
  * the address exists), the time taken is padded, and it is rate-limited per IP and per address.
  * The link opens /auth/reset, which checks it with Supabase (valid, not used, not expired).

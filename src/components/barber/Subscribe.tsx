@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { TIER_LABEL } from '@/lib/catalog';
+import { latinDigits, onlyPhone } from '@/lib/format';
 
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; first_month?: boolean };
 type Plan = { key: string; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
@@ -62,7 +63,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         <PayNow inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onCancel={async () => { await call('plan_order', { p_shop: shopId, p_plan: pending.plan, p_cycle: pending.cycle, p_method: pending.provider === 'instapay' ? 'vodafone_cash' : 'instapay' }).catch(() => {}); void load(); }} />
       ) : (
         <>
-          <p className="note"><Icon name="gift" size={18} /><span><b>عرض الافتتاح:</b> أول شهر ببلاش، وأول شهر تدفعه بنص السعر، وبعد كده السعر العادي. السنوي بتمن 10 شهور.</span></p>
+          <p className="note"><Icon name="gift" size={18} /><span><b>عرض الافتتاح:</b> أول شهر ببلاش، وأول شهر تدفعه بنص السعر، وبعد كده السعر العادي. السنوي بتمن ١٠ شهور.</span></p>
           <div className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button role="tab" aria-selected={cycle === 'month'} className={cycle === 'month' ? 'on' : ''} onClick={() => setCycle('month')}>شهري</button>
             <button role="tab" aria-selected={cycle === 'year'} className={cycle === 'year' ? 'on' : ''} onClick={() => setCycle('year')}>سنوي (شهرين ببلاش)</button>
@@ -91,8 +92,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="wallet" size={22} />{q.egp != null ? `ادفع ${n(q.egp)} جنيه بـ` : 'طرق الدفع'}</h2>
               <div className="pay-methods">
-                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => order('vodafone_cash')}><span className="pm-logo vf">VF</span><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
-                <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => order('instapay')}><span className="pm-logo ip">IP</span><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => order('vodafone_cash')}><Icon name="phone" size={22} /><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => order('instapay')}><Icon name="wallet" size={22} /><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
               </div>
               {q.egp == null && <p className="note warn"><span>سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.</span></p>}
             </section>
@@ -157,9 +158,10 @@ function PayNow({ inv, targets, onSent, onCancel }: { inv: Invoice; targets: Tar
         <li>بعد ما تحوّل، اكتب هنا {vf ? 'الرقم اللي حوّلت منه' : 'اسمك أو رقمك في إنستاباي'} ورقم العملية:</li>
       </ol>
       <label className="field"><span className="small muted">{vf ? 'رقم فودافون كاش اللي حوّلت منه' : 'الاسم أو الرقم اللي حوّلت منه'}</span>
-        <input className="input" dir="ltr" value={payer} maxLength={60} onChange={(e) => setPayer(e.target.value)} placeholder={vf ? '01xxxxxxxxx' : ''} /></label>
+        <input className="input num" dir="ltr" inputMode={vf ? 'tel' : 'text'} value={payer} maxLength={60}
+          onChange={(e) => setPayer(vf ? onlyPhone(e.target.value, 16) : latinDigits(e.target.value))} placeholder={vf ? '01xxxxxxxxx' : ''} /></label>
       <label className="field"><span className="small muted">رقم العملية (من رسالة التحويل)</span>
-        <input className="input" dir="ltr" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></label>
+        <input className="input num" dir="ltr" inputMode="numeric" value={ref} maxLength={80} onChange={(e) => setRef(latinDigits(e.target.value))} /></label>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn lg" disabled={busy} onClick={send}><Icon name="check" size={22} />{busy ? 'بنبعت...' : 'حوّلت، ابعت للمراجعة'}</button>
       <button className="link-btn small" onClick={onCancel}>عايز أدفع بـ{vf ? 'إنستاباي' : 'فودافون كاش'} بدل كده</button>

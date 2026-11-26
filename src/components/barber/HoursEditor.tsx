@@ -28,23 +28,29 @@ export default function HoursEditor({ shopId, owner }: { shopId: string; owner: 
   const copyAll = (from: DayHours) => setWeek((w) => w!.map((d) => ({ ...d, opens: from.opens, closes: from.closes, closed: from.closed })));
   const save = async () => {
     setMsg(null);
+    // check here first, so the message names the day
+    for (const dow of WEEK) {
+      const d = week.find((x) => x.dow === dow)!;
+      if (d.closed) continue;
+      if (!d.opens || !d.closes) return setMsg({ ok: false, t: `اكتب ساعة الفتح والقفل يوم ${DAY_NAME[dow]}.` });
+      if (d.opens === d.closes) return setMsg({ ok: false, t: `يوم ${DAY_NAME[dow]}: ساعة الفتح زي ساعة القفل.` });
+    }
     try { await call('shop_hours_set', { p_shop: shopId, p_hours: week }); setMsg({ ok: true, t: 'اتحفظت المواعيد. مواعيد الحجز هتمشي عليها.' }); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   return (
     <section className="card grid gap-2">
       <h2 className="desk-h"><Icon name="clock" size={22} />مواعيد المحل</h2>
-      <span className="muted small">الزباين بيحجزوا مواعيد جوه الساعات دي بس. لو بتقفل بعد نص الليل، اكتب ساعة القفل عادي (مثلًا 02:00).</span>
+      <span className="muted small">الزباين بيحجزوا مواعيد جوه الساعات دي بس. لو بتقفل بعد نص الليل، اكتب ساعة القفل عادي (مثلًا ٢ بالليل).</span>
       {WEEK.map((dow) => {
         const d = week.find((x) => x.dow === dow)!;
         return (
-          <div key={dow} className="hours-row">
+          <div key={dow} className={`hours-row${d.closed ? ' closed' : ''}`}>
             <b>{DAY_NAME[dow]}</b>
-            <label className="row small"><input type="checkbox" checked={!d.closed} disabled={!owner} onChange={(e) => set(dow, { closed: !e.target.checked })} />فاتح</label>
-            {!d.closed && <>
-              <input className="input num" type="time" dir="ltr" value={d.opens} disabled={!owner} onChange={(e) => set(dow, { opens: e.target.value })} aria-label={`فتح ${DAY_NAME[dow]}`} />
-              <input className="input num" type="time" dir="ltr" value={d.closes} disabled={!owner} onChange={(e) => set(dow, { closes: e.target.value })} aria-label={`قفل ${DAY_NAME[dow]}`} />
-            </>}
+            <label className="row small"><input type="checkbox" checked={!d.closed} disabled={!owner} onChange={(e) => set(dow, { closed: !e.target.checked })}
+              aria-label={`${DAY_NAME[dow]} فاتح`} />{d.closed ? 'مقفول' : 'فاتح'}</label>
+            <input className="input num" type="time" dir="ltr" value={d.opens} disabled={!owner || d.closed} onChange={(e) => set(dow, { opens: e.target.value })} aria-label={`فتح ${DAY_NAME[dow]}`} />
+            <input className="input num" type="time" dir="ltr" value={d.closes} disabled={!owner || d.closed} onChange={(e) => set(dow, { closes: e.target.value })} aria-label={`قفل ${DAY_NAME[dow]}`} />
           </div>
         );
       })}

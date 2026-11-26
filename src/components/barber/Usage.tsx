@@ -22,6 +22,7 @@ export default function Usage({ used, limit, owner, onPlan }: { used: number; li
         <span className="small">{limit ? `${n(used)} من ${n(limit)} عميل الشهر ده` : `${n(used)} عميل الشهر ده · من غير حد`}</span>
         {limit ? <span className={`bar${level === 'full' ? ' full' : level === 'warn' ? ' warn' : ''}`}><i style={{ width: `${Math.min(100, pct!)}%` }} /></span> : null}
       </div>
+      {limit && level === 'ok' ? <span className="muted small">بيتحسب هنا بس الزباين اللي حجزوا من احلقلي واتقبلوا. الزبون اللي بيدخل من الشارع مش بيتحسب.</span> : null}
       {(level === 'warn' || level === 'full') && (
         <div className={`note ${level === 'full' ? 'busy' : 'warn'} usage-note`} role="status">
           <Icon name="alert" size={18} />

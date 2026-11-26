@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
-import { PHONE_RE } from '@/lib/format';
+import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
@@ -406,7 +406,7 @@ export default function LiveShop({ slug }: { slug: string }) {
               <div className="grid gap-2">
                 <span className="small">من غير كلمة سر. المحل بيكلمك على الرقم ده.</span>
                 <div className="field"><label htmlFor="bk-name">اسمك</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
-                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" /></div>
+                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} autoComplete="tel" /></div>
               </div>
             )}
             <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'

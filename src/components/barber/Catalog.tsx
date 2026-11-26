@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { shrink } from './ShopEditor';
 import { money, n, type Item, type Service } from './pos-lib';
+import { onlyDigits } from '@/lib/format';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
 async function uploadPhoto(shopId: string, file: File): Promise<string> {
@@ -40,7 +41,7 @@ function PhotoPick({ shopId, url, onChange }: { shopId: string; url: string | nu
   );
 }
 
-const digits = (v: string, len = 6) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, len);
+const digits = (v: string, len = 6) => onlyDigits(v, len);
 
 function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (

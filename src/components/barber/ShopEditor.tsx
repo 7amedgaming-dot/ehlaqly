@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import type { DeskInfo } from './ReceiptDesk';
+import { onlyDigits } from '@/lib/format';
 
 /** Shrinks a photo on the phone (longest side 1280px, JPEG) before uploading. */
 export async function shrink(file: File, side = 1280): Promise<Blob> {
@@ -75,7 +76,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: s
   return (
     <div className="grid gap-3">
       <section className="card grid gap-3">
-        <h2 className="desk-h"><Icon name="image" size={22} />صور المحل ({photos.length}/6)</h2>
+        <h2 className="desk-h"><Icon name="image" size={22} />صور المحل ({photos.length.toLocaleString('ar-EG')} من ٦)</h2>
         <div className="photo-grid">
           {photos.map((u) => (
             <div key={u} className="photo-cell">
@@ -99,7 +100,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: s
         <label className="field"><span className="small muted">اسم المحل</span><input className="input" value={f.name} maxLength={80} onChange={set('name')} /></label>
         <label className="field"><span className="small muted">العنوان</span><input className="input" value={f.area} maxLength={120} onChange={set('area')} /></label>
         <label className="field"><span className="small muted">المواعيد</span><input className="input" value={f.hours} maxLength={80} onChange={set('hours')} /></label>
-        <label className="field"><span className="small muted">عرض (يظهر للزباين)</span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder="مثلاً: الحلاقة العاشرة ببلاش" /></label>
+        <label className="field"><span className="small muted between">عرض (يظهر للزباين)<span className="num" aria-live="polite">{f.offer.length.toLocaleString('ar-EG')}/١٢٠</span></span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder="مثلاً: الحلاقة العاشرة ببلاش" /></label>
       </section>
 
       <section className="card grid gap-2">
@@ -107,8 +108,8 @@ export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: s
         {info.services.map((s) => (
           <label key={s.key} className="price-row">
             <span className="row"><Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />{s.name}</span>
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''}
-              onChange={(e) => setPrices((x) => ({ ...x, [s.key]: e.target.value.replace(/\D/g, '').slice(0, 5) }))} />
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''} onFocus={(e) => e.target.select()}
+              onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />
           </label>
         ))}
         <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>

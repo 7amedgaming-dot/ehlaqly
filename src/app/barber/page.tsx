@@ -40,6 +40,7 @@ import Accounts from '@/components/barber/Accounts';
 import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 import './barber.css';
+import { onlyDigits } from '@/lib/format';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -195,7 +196,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
       <h2 className="step-title"><span className="step-no num">2</span>بيانات المحل</h2>
       <div className="card grid gap-2.5">
         <input className="input" placeholder="اسم المحل" value={f.shop} onChange={set('shop')} aria-label="اسم المحل" />
-        {!me?.phone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: e.target.value.replace(/\D/g, '').slice(0, 11) }))} aria-label="رقم موبايلك" />}
+        {!me?.phone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: onlyDigits(e.target.value, 11) }))} aria-label="رقم موبايلك" />}
         <input className="input" placeholder="العنوان (الشارع والمنطقة)" value={f.area} onChange={set('area')} aria-label="العنوان" />
         <b className="small">مكان المحل</b>
         <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />أنا في المحل دلوقتي</button>
@@ -207,7 +208,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
       <h2 className="step-title"><span className="step-no num">3</span>أسعارك (بالجنيه)</h2>
       <div className="card grid gap-2">
         {SERVICE_KEYS.map((k) => (
-          <label key={k} className="price-row"><span>{SERVICES[k].name}</span><input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[k]} onChange={(e) => setPrices((x) => ({ ...x, [k]: e.target.value.replace(/\D/g, '').slice(0, 4) }))} /></label>
+          <label key={k} className="price-row"><span>{SERVICES[k].name}</span><input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[k]} onChange={(e) => setPrices((x) => ({ ...x, [k]: onlyDigits(e.target.value, 4) }))} /></label>
         ))}
         <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>
       </div>
@@ -357,7 +358,7 @@ function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab:
   const items: { k: Tab; label: string; icon: string }[] = simple ? [
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
     { k: 'stats', label: 'الأرقام', icon: 'chart' },
-    { k: 'shop', label: 'ملفي', icon: 'user' },
+    { k: 'shop', label: 'المحل', icon: 'store' },
   ] : [
     { k: 'dash', label: 'الرئيسية', icon: 'store' },
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
@@ -369,7 +370,7 @@ function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab:
   return (
     <nav className={`desk-nav${simple ? ' three' : ''}`} aria-label="أقسام المحل">
       {items.map((i) => (
-        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined}>
+        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined} aria-label={i.label}>
           <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
           <span>{i.label}</span>
         </button>
@@ -404,7 +405,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
   const setTab = (t: Tab) => { setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
-  const [section, setSection] = useState<string>(shop.owner ? 'plan' : simple ? 'info' : 'reviews');
+  // opens on the shop data (or the sub-tab used last on this device); the plan comes last
+  const [section, setSectionState] = useState<string>(() => {
+    try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
+    return simple ? 'info' : shop.owner ? 'info' : 'me';
+  });
+  const setSection = (k: string) => { setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
@@ -500,9 +506,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         <div className="grid gap-3">
           <div className="tool-tabs" role="tablist">
             {(simple
-              ? (shop.owner ? [['plan', 'الباقة', 'wallet'], ['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
+              ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
               : shop.owner
-              ? [['plan', 'الاشتراك', 'wallet'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+              ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
               : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
             ).map(([k, l, i]) => (
               <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{l}</button>

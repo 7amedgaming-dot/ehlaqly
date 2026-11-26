@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
+import { onlyDigits, onlyPhone } from '@/lib/format';
 
 export type DeskInfo = {
   name: string; area: string; hours: string; offer: string | null; photos: string[];
@@ -123,7 +124,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
         {extra.map((x, i) => (
           <div key={i} className="extra-row">
             <input className="input" placeholder="شغل تاني (مثلاً: زيت)" value={x.name} maxLength={40} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" value={x.price} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, price: e.target.value.replace(/\D/g, '').slice(0, 5) } : y)))} />
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" value={x.price} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, price: onlyDigits(e.target.value, 5) } : y)))} />
             <button type="button" className="icon-btn" aria-label="شيل" onClick={() => setExtra((a) => a.filter((_, j) => j !== i))}><Icon name="x" size={18} /></button>
           </div>
         ))}
@@ -143,7 +144,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
           <label className="field"><span className="small muted">اسم الزبون (اختياري)</span>
             <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="مثلاً: أحمد" /></label>
           <label className="field"><span className="small muted">رقم الموبايل (اختياري)</span>
-            <input className="input num" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, '').slice(0, 16))} placeholder="01xxxxxxxxx" /></label>
+            <input className="input num" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(onlyPhone(e.target.value, 16))} placeholder="01xxxxxxxxx" /></label>
         </div>
         <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'الحلاق وطريقة الدفع والخصم'}</button>
         {more && (
@@ -153,7 +154,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
             )}
             <div className="chips">{PAYS.map((p) => <button key={p.key} type="button" className={`chip${pay === p.key ? ' on' : ''}`} onClick={() => setPay(p.key)}><Icon name={p.icon} size={16} />{p.label}</button>)}</div>
             <label className="field"><span className="small muted">خصم (جنيه)</span>
-              <input className="input num" dir="ltr" inputMode="numeric" value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="0" /></label>
+              <input className="input num" dir="ltr" inputMode="numeric" value={discount} onChange={(e) => setDiscount(onlyDigits(e.target.value, 5))} placeholder="0" /></label>
           </div>
         )}
       </section>

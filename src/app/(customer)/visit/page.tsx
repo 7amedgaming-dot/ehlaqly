@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { call, hasSession, myProfile, sbAvailable } from '@/lib/sb';
 import { CAIRO_AREAS } from '@/lib/areas';
 import { SERVICES, SERVICE_ICON, SERVICE_KEYS, svcLabel } from '@/lib/catalog';
-import { PHONE_RE } from '@/lib/format';
+import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import { useLive } from '@/lib/live';
 import HomeChat from '@/components/HomeChat';
@@ -139,7 +139,7 @@ function VisitForm({ signed, onSent }: { signed: boolean; onSent: () => void }) 
       <input className="input" placeholder="العنوان بالتفصيل (بيظهر للحلاق اللي تختاره بس)" value={address} onChange={(e) => setAddress(e.target.value)} aria-label="العنوان" />
       <textarea className="input" rows={3} placeholder="تفاصيل تانية (مثلًا: سن الطفل، نوع القصة...)" value={notes} onChange={(e) => setNotes(e.target.value)} aria-label="تفاصيل" />
 
-      {needPhone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} aria-label="رقم موبايلك" />}
+      {needPhone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} aria-label="رقم موبايلك" />}
       {!signed && <p className="note warn"><Icon name="user" size={18} /><span>عشان تبعت الطلب لازم تعمل حساب الأول. طلبك هيفضل محفوظ.</span></p>}
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn xl" disabled={busy}>{busy ? 'بنبعت...' : signed ? 'ابعت الطلب للحلاقين' : 'اعمل حساب وابعت الطلب'}</button>

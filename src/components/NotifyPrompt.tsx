@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { hasSession, sbAvailable } from '@/lib/sb';
 import { enablePush as enableWebPush, permission, savePushDevice } from '@/lib/push';
-import { enableNativePush, nativePermission, nativePush } from '@/lib/native';
+import { enableNativePush, nativePermission, nativePush } from '@/lib/native';
 import { useT } from '@/components/PrefsProvider';
 
 // In the Android app notifications go through Firebase; in the browser through Web Push.
@@ -20,6 +20,12 @@ export default function NotifyPrompt({ text: given }: { text?: string }) {
   const [perm, setPerm] = useState<string>('none');
   const [signed, setSigned] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // «اقفل» is remembered on this device for this permission state; a new state shows the card again
+  const DISMISS = 'ehlaqly:notify-dismissed';
+  const dismiss = () => { try { localStorage.setItem(DISMISS, perm); } catch { /* ignore */ } setHidden(true); };
+  useEffect(() => {
+    try { if (perm !== 'none' && localStorage.getItem(DISMISS) === perm) setHidden(true); } catch { /* ignore */ }
+  }, [perm]);
 
   useEffect(() => {
     if (nativePush()) {
@@ -59,7 +65,7 @@ export default function NotifyPrompt({ text: given }: { text?: string }) {
       <div className="notify-card off" role="status">
         <Icon name="bell" size={22} />
         <span className="flex-1 small">{nativePush() ? t('الإشعارات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← احلقلي ← الإشعارات.') : t('الإشعارات مقفولة. افتحها من إعدادات المتصفح ← الموقع ← الإشعارات ← سماح.')}</span>
-        <button className="icon-btn" aria-label={t('اقفل')} onClick={() => setHidden(true)}><Icon name="x" size={18} /></button>
+        <button className="icon-btn" aria-label={t('اقفل')} onClick={dismiss}><Icon name="x" size={18} /></button>
       </div>
     );
   }
@@ -68,6 +74,7 @@ export default function NotifyPrompt({ text: given }: { text?: string }) {
       <span className="notify-ico"><Icon name="bell" size={24} /></span>
       <span className="flex-1 small">{text}</span>
       <button className="btn sm" onClick={() => enablePush().then(setPerm)}>{t('شغّل')}</button>
+      <button className="icon-btn" aria-label={t('اقفل')} onClick={dismiss}><Icon name="x" size={18} /></button>
     </div>
   );
 }

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import PasswordInput from '@/components/PasswordInput';
 import { newPasswordError, passwordStrength } from '@/lib/password';
-import { sb } from '@/lib/sb';
+import { sb } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 
 type Acct = { email: string; hasPassword: boolean } | null;
 
 /**
- * «تغيير كلمة المرور» for the signed-in person (customers and barbers).
+ * «تغيير كلمة السر» for the signed-in person (customers and barbers).
  * The current password is checked by signing in again with the account's own sign-in e-mail,
  * then Supabase saves the new one. Nothing is stored here. Google-only accounts have no password.
  */
@@ -66,7 +66,7 @@ export default function ChangePassword() {
   return (
     <section className="card grid gap-3" aria-labelledby="cp-h">
       <div className="between">
-        <b id="cp-h" className="row"><Icon name="lock" size={20} />{t('تغيير كلمة المرور')}</b>
+        <b id="cp-h" className="row"><Icon name="lock" size={20} />{t('تغيير كلمة السر')}</b>
         {acct.hasPassword && !open && <button type="button" className="btn sm ghost" style={{ width: 'auto' }} onClick={() => { setOpen(true); setMsg(null); }}>{t('غيّرها')}</button>}
       </div>
 

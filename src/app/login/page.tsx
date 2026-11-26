@@ -20,6 +20,7 @@ import {
   type ApiErr, type Role, type Social,
 } from '@/lib/sb';
 import { emailAccountsOn, emailError, resetWays, socialButtons, type ResetWay, type ServerAuth } from '@/lib/sign-in-options';
+import { onlyDigits } from '@/lib/format';
 
 type Mode = 'new' | 'have' | 'forgot';
 type Via = 'phone' | 'email';
@@ -38,7 +39,7 @@ function PhoneField({ country, setCountry, phone, setPhone, id }: {
           {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial} {c.name}</option>)}
         </select>
         <input id={id} className="input big num" inputMode="numeric" placeholder={country.code === 'EG' ? '01xxxxxxxxx' : t('رقمك')}
-          value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d]/g, '').slice(0, 15))} autoComplete="tel-national" />
+          value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 15))} autoComplete="tel-national" />
       </div>
     </div>
   );
@@ -376,7 +377,7 @@ export default function LoginPage() {
                   <p className="note ok"><Icon name={byEmail ? 'mail' : 'phone'} size={18} /><span>{info}{!byEmail && <>{' '}{t('الرقم:')}{' '}<b dir="ltr">{codeSent}</b></>}</span></p>
                   <div className="field"><label htmlFor="lg-code">{t('الكود')}</label>
                     <input id="lg-code" className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                      value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" autoFocus /></div>
+                      value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} placeholder="••••••" autoFocus /></div>
                   {mode === 'forgot' && (
                     <div className="field"><label htmlFor="lg-new">{t('كلمة السر الجديدة')}</label>
                       <PasswordInput id="lg-new" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" /></div>

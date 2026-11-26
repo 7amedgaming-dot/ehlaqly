@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
+import { onlyNumber } from '@/lib/format';
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
@@ -73,7 +74,7 @@ export default function AdminBooks() {
           <b className="row"><Icon name="receipt" size={18} />مصاريف المنصة</b>
           <div className="chips">{Object.entries(CAT).map(([k, v]) => <button key={k} className={`chip${f.category === k ? ' on' : ''}`} onClick={() => setF({ ...f, category: k })}>{v}</button>)}</div>
           <div className="two-inputs">
-            <input className="input num" dir="ltr" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} placeholder="المبلغ بالجنيه" />
+            <input className="input num" dir="ltr" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: onlyNumber(e.target.value) })} placeholder="المبلغ بالجنيه" />
             <input className="input" maxLength={160} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="ملاحظة (مثلاً: Railway نوفمبر)" />
           </div>
           <button className="btn sm" disabled={!f.amount} onClick={add}>سجّل مصروف</button>
