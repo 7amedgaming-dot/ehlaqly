@@ -8,7 +8,7 @@ type R = { customers: number; income: number; app_bookings: number; no_shows: nu
 const n = (x: number) => x.toLocaleString('ar-EG');
 
 /** «محل بسيط»: just the numbers that matter, big — today and this month. */
-export default function SimpleStats({ shopId }: { shopId: string }) {
+export default function SimpleStats({ shopId, refresh = 0 }: { shopId: string; refresh?: number }) {
   const [today, setToday] = useState<R | null>(null);
   const [month, setMonth] = useState<R | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -17,7 +17,7 @@ export default function SimpleStats({ shopId }: { shopId: string }) {
     const from = to.slice(0, 8) + '01';
     call<R>('shop_report', { p_shop: shopId, p_from: to, p_to: to }).then(setToday).catch((e) => setErr((e as Error).message));
     call<R>('shop_report', { p_shop: shopId, p_from: from, p_to: to }).then(setMonth).catch((e) => setErr((e as Error).message));
-  }, [shopId]);
+  }, [shopId, refresh]);
   const block = (title: string, r: R | null) => (
     <section className="grid gap-2">
       <h2 className="desk-h"><Icon name="chart" size={22} />{title}</h2>
@@ -36,7 +36,7 @@ export default function SimpleStats({ shopId }: { shopId: string }) {
       {err && <p className="err">{err}</p>}
       {block('النهارده', today)}
       {block('الشهر ده', month)}
-      <span className="muted small">الأرقام من الحجوزات اللي خلصت.</span>
+      <span className="muted small">الأرقام من الحجوزات اللي خلصت والزباين اللي سجلتهم.</span>
     </div>
   );
 }

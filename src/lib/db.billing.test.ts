@@ -729,6 +729,23 @@ describe('the owner previews the customer page before the shop is live (20261212
   });
 });
 
+describe('«+ زبون دخل»: a walk-in counts in the numbers, never on the plan', () => {
+  it('a street receipt adds a customer and income, the plan usage stays', async () => {
+    await as(OWNER);
+    const d = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date)::text as d`))!.d;
+    const usage = async () => (await one<{ n: number }>(`select coalesce((select tickets from shop_usage where shop_id = $1 and month = month_key(now())), 0) as n`, [shop]))!.n;
+    const before = (await one<{ r: { customers: number; income: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
+    const used = await usage();
+    const r = (await one<{ r: { id: string } }>(`select shop_receipt_create($1, '[{"name":"قص","price":120}]'::jsonb, 'street') as r`, [shop]))!.r;
+    const after = (await one<{ r: { customers: number; income: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
+    expect(after.customers).toBe(before.customers + 1);
+    expect(after.income).toBe(before.income + 120);
+    expect(await usage()).toBe(used);
+    await db.query(`select shop_receipt_delete($1)`, [r.id]);   // «تراجع»
+    expect((await one<{ r: { customers: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r.customers).toBe(before.customers);
+  });
+});
+
 describe('security: staff invite codes stay private', () => {
   it('codes are 10 strong characters and only the owner can read them', async () => {
     const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [shop]))!.c;

@@ -14,6 +14,7 @@ import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
+import WalkIn from '@/components/barber/WalkIn';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -415,6 +416,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const leaveOk = () => !shopUnsaved.current || window.confirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟');
   const setTab = (t: Tab) => { if (t !== tab && !leaveOk()) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
+  const [statsTick, setStatsTick] = useState(0);   // a walk-in was recorded: the numbers reload
   // opens on the shop data (or the sub-tab used last on this device); the plan comes last
   const [section, setSectionState] = useState<string>(() => {
     try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
@@ -443,7 +445,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
-      {tab === 'stats' && <SimpleStats shopId={shop.id} />}
+      {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
+      {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
       {tab === 'accounts' && !simple && <Accounts shopId={shop.id} />}
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
