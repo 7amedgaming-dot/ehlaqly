@@ -119,6 +119,59 @@ describe('database: subscription', () => {
   });
 });
 
+describe('short shop registration and optional setup', () => {
+  const barber = '00000000-0000-0000-0000-000000009701';
+  const customer = '00000000-0000-0000-0000-000000009702';
+  let shortShop: string;
+
+  it('opens a simple shop with just the names, contact and location', async () => {
+    await db.query('insert into auth.users values ($1), ($2)', [barber, customer]);
+    await as(barber);
+    await one(`select ensure_profile('صاحب المحل', '01097010001')`);
+    shortShop = (await one<{ id: string }>(`select register_owner('حسن', '01197010002', 'صالون حسن الجديد', 'الدقي', 30.03, 31.21) as id`))!.id;
+    expect(await one(`select s.contact_phone, p.phone, su.plan, c.barber_name
+      from shops s join profiles p on p.id = s.owner_id join subscriptions su on su.shop_id = s.id
+      join chairs c on c.shop_id = s.id where s.id = $1`, [shortShop]))
+      .toEqual({ contact_phone: '01197010002', phone: '01097010001', plan: 'start', barber_name: 'حسن' });
+    expect((await one(`select shop_setup_get($1) as setup`, [shortShop]))?.setup)
+      .toEqual({ dismissed: false, photos: false, services: false, hours: false, breaks: false, team: false, profile: false });
+    expect(await fails(`select register_owner('حسن', '', 'صالون حسن الجديد', 'الدقي', 30.03, 31.21)`)).toMatch(/رقم تواصل/);
+    expect(await fails(`select register_owner('حسن', '01197010002', 'صالون حسن الجديد', 'الدقي', null, null)`)).toMatch(/الخريطة/);
+  });
+
+  it('takes a no-service booking after approval and keeps a priced booking when the service is removed', async () => {
+    await as(ADMIN);
+    await one(`select admin_set_verified($1, true)`, [shortShop]);
+    // Open around the test clock, independently of the time when the suite runs.
+    await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
+      select $1, d, time '00:00', time '00:00' from generate_series(0, 6) d`, [shortShop]);
+    await as(customer);
+    await one(`select ensure_profile('زبون جديد', '01297010003')`);
+    expect(await one(`select shop_public((select slug from shops where id = $1))->'services' as services`, [shortShop]))
+      .toEqual({ services: [] });
+    const empty = (await one<{ id: string }>(`select book($1, '[[]]'::jsonb)->'ticket_ids'->>0 as id`, [shortShop]))!.id;
+    expect(await one(`select services, price, duration_min from tickets where id = $1`, [empty]))
+      .toEqual({ services: [], price: 0, duration_min: 30 });
+    await one(`select cancel($1)`, [empty]);
+
+    await as(barber);
+    await one(`select shop_service_configure($1, 'hair', 'قصة جديدة', 88, true, '', null, 45)`, [shortShop]);
+    expect(await one(`select shop_public((select slug from shops where id = $1))->'services' as services`, [shortShop]))
+      .toEqual({ services: [{ key: 'hair', name: 'قصة جديدة', price: 88, duration_min: 45 }] });
+    expect(await one(`select shop_setup_get($1)->>'services' as completed`, [shortShop])).toEqual({ completed: 'true' });
+    await as(customer);
+    const priced = (await one<{ id: string }>(`select book($1, '[["hair"]]'::jsonb)->>'request_id' as id`, [shortShop]))!.id;
+    expect(await fails(`select shop_service_remove($1, 'hair')`, [shortShop])).toMatch(/صاحب المحل/);
+    await as(barber);
+    await one(`select shop_service_remove($1, 'hair')`, [shortShop]);
+    expect(await one(`select services, price, duration_min from tickets where group_id = $1`, [priced]))
+      .toEqual({ services: ['hair'], price: 88, duration_min: 45 });
+    expect(await one(`select svc_offered($1, 'hair') as offered`, [shortShop])).toEqual({ offered: false });
+    await one(`select shop_setup_dismiss($1)`, [shortShop]);
+    expect(await one(`select shop_setup_get($1)->>'dismissed' as dismissed`, [shortShop])).toEqual({ dismissed: 'true' });
+  });
+});
+
 /** Book as a customer; returns the request id (the group). */
 async function request(uid: string, members: string, key?: string) {
   await as(uid);

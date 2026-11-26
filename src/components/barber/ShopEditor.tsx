@@ -66,13 +66,18 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
     setAskHigh(false); setBusy(true);
     try {
       const p: Record<string, number> = {};
-      for (const s of info.services) p[s.key] = Number(prices[s.key]) || 0;
+      let pricesChanged = false;
+      for (const s of info.services) {
+        const price = Number(prices[s.key]) || 0;
+        if (price !== (s.offered ? s.price : 0)) pricesChanged = true;
+        p[s.key] = price;
+      }
       if (week) await call('shop_hours_set', { p_shop: shopId, p_hours: week });   // also writes the hours text customers see
-      await call('shop_edit', { p_shop: shopId, p_name: f.name, p_area: f.area, p_hours: f.hours, p_offer: f.offer, p_prices: p });
+      await call('shop_edit', { p_shop: shopId, p_name: f.name, p_area: f.area, p_hours: f.hours, p_offer: f.offer, p_prices: pricesChanged ? p : null });
       // minutes: only offered services whose time changed
       for (const s of info.services) {
         const m = Number(mins[s.key]);
-        if (p[s.key] > 0 && m && m !== s.duration_min) await call('shop_service_minutes', { p_shop: shopId, p_key: s.key, p_minutes: m });
+        if (Number(prices[s.key]) > 0 && m && m !== s.duration_min) await call('shop_service_minutes', { p_shop: shopId, p_key: s.key, p_minutes: m });
       }
       setBase(JSON.stringify([f, prices, week, mins]));
       setMsg({ ok: true, t: 'اتحفظ ✓' }); onSaved();
@@ -109,7 +114,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
 
   return (
     <div className="grid gap-3">
-      <section className="card grid gap-3">
+      <section id="setup-photos" className="card grid gap-3">
         <h2 className="desk-h"><Icon name="image" size={22} />صور المحل ({photos.length.toLocaleString('ar-EG')} من ٦)</h2>
         <div className="photo-grid">
           {photos.map((u) => (
@@ -136,7 +141,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
         <label className="field"><span className="small muted between">عرض (يظهر للزباين)<span className="num" aria-live="polite">{f.offer.length.toLocaleString('ar-EG')}/١٢٠</span></span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder="مثلاً: الحلاقة العاشرة ببلاش" /></label>
       </section>
 
-      <HoursEditor shopId={shopId} owner={owner} value={week} onChange={setWeek} />
+      <div id="setup-hours"><HoursEditor shopId={shopId} owner={owner} value={week} onChange={setWeek} /></div>
 
       <section className="card grid gap-2">
         <h2 className="desk-h"><Icon name="cash" size={22} />الأسعار (بالجنيه)</h2>

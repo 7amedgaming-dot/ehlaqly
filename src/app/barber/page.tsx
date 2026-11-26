@@ -3,13 +3,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
-import { CAIRO_AREAS } from '@/lib/areas';
 import Icon from '@/components/Icon';
 import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
-import { formatPlanEgp, MAIN_KEYS, PLAN_COPY, SERVICES, SERVICE_KEYS, TIER_LABEL, styleName, svcList } from '@/lib/catalog';
+import { formatPlanEgp, PLAN_COPY, TIER_LABEL, styleName, svcList } from '@/lib/catalog';
 import { launchOffer, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
-import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
@@ -45,9 +43,12 @@ import Accounts from '@/components/barber/Accounts';
 import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 import './barber.css';
-import { onlyDigits } from '@/lib/format';
+import { onlyPhone } from '@/lib/format';
 import { deskAllows, type DeskSection } from '@/lib/desk-access';
 import { useT } from '@/components/PrefsProvider';
+import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
+import ShopSetup from '@/components/barber/ShopSetup';
+import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -159,69 +160,60 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
 }
 
 function RegisterShop({ onDone }: { onDone: () => void }) {
-  const [me, setMe] = useState<{ full_name: string; phone: string | null } | null>(null);
-  const [f, setF] = useState({ phone: '', shop: '', area: '', hours: '12 ظ – 12 بالليل', chairs: '' });
-  const [tier, setTier] = useState<PlanKey>('start');
-  const [prices, setPrices] = useState<Record<string, string>>(() => Object.fromEntries(SERVICE_KEYS.map((k) => [k, MAIN_KEYS.includes(k) ? String(SERVICES[k].basePrice) : ''])));
-  const [loc, setLoc] = useState<{ lat: number; lng: number; label: string } | null>(null);
+  const t = useT();
+  const [f, setF] = useState({ shop: '', name: '', phone: '', address: '' });
+  const [point, setPoint] = useState<ShopPoint | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void myProfile().then((p) => { setMe(p); if (p?.phone) setF((x) => ({ ...x, phone: p.phone! })); }); }, []);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const here = () => navigator.geolocation?.getCurrentPosition(
-    (p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'مكان المحل من الموبايل' }),
-    () => setErr('مقدرناش نحدد المكان. اختار المنطقة.'),
-  );
 
+  useEffect(() => {
+    let active = true;
+    void myProfile().then((p) => {
+      if (active && p) setF((cur) => ({ ...cur, name: cur.name || p.full_name, phone: cur.phone || p.phone || '' }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const set = (key: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = key === 'phone' ? onlyPhone(e.target.value) : e.target.value;
+    setF((cur) => ({ ...cur, [key]: value }));
+  };
+  const here = () => {
+    const failed = () => setErr('مقدرناش نحدد مكانك. اختاره على الخريطة.');
+    if (!navigator.geolocation) return failed();
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setErr(null);
+      setPoint({ lat: coords.latitude, lng: coords.longitude });
+    }, failed, { timeout: 10000, enableHighAccuracy: true });
+  };
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setErr(null);
-    if (!isPhone(f.phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
-    if (f.shop.trim().length < 2) return setErr('اكتب اسم المحل.');
-    if (!loc) return setErr('حدد مكان المحل.');
-    const name = me?.full_name || 'صاحب المحل';
-    const barbers = [name, ...f.chairs.split(/[،,\n]/)].map((x) => x.trim()).filter(Boolean);
-    const priced: Record<string, number> = {};
-    for (const k of SERVICE_KEYS) { const v = Number(prices[k]); if (v > 0) priced[k] = Math.round(v); }
-    if (!Object.keys(priced).length) return setErr('حط سعر خدمة واحدة على الأقل.');
+    e.preventDefault();
+    setErr(null);
+    if (!point) return setErr('حدد مكان المحل على الخريطة.');
     setBusy(true);
     try {
-      const sid = await call<string>('register_owner', {
-        p_name: name, p_phone: f.phone, p_shop_name: f.shop, p_area: f.area || loc.label, p_lat: loc.lat, p_lng: loc.lng,
-        p_hours: f.hours, p_barbers: barbers, p_prices: priced,
+      await call('register_owner', {
+        p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: f.address.trim(),
+        p_lat: point.lat, p_lng: point.lng,
       });
-      await call('shop_choose_tier', { p_shop: sid, p_plan: tier });
       onDone();
-    } catch (e2) { setErr((e2 as Error).message); }
+    } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
 
   return (
-    <form className="grid gap-3" onSubmit={submit} noValidate style={{ maxWidth: 640 }}>
-      <h1 className="h3">سجّل محلك على احلقلي{me?.full_name ? `، يا ${me.full_name}` : ''}</h1>
-      <span className="muted small">بعد ما تسجّل، فريق احلقلي بيراجع المحل ويفعّله. أول شهر ببلاش من يوم التفعيل، وأول شهر تدفعه بنص السعر.</span>
-      <h2 className="step-title"><span className="step-no num">1</span>نوع محلك</h2>
-      <TierPick value={tier} onPick={setTier} />
-      <h2 className="step-title"><span className="step-no num">2</span>بيانات المحل</h2>
-      <div className="card grid gap-2.5">
-        <input className="input" placeholder="اسم المحل" value={f.shop} onChange={set('shop')} aria-label="اسم المحل" />
-        {!me?.phone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: onlyDigits(e.target.value, 11) }))} aria-label="رقم موبايلك" />}
-        <input className="input" placeholder="العنوان (الشارع والمنطقة)" value={f.area} onChange={set('area')} aria-label="العنوان" />
-        <b className="small">مكان المحل</b>
-        <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />أنا في المحل دلوقتي</button>
-        <div className="area-picker">{CAIRO_AREAS.map((a) => <button type="button" key={a.name} className={`chip${loc?.label === a.name ? ' on' : ''}`} onClick={() => setLoc({ lat: a.lat, lng: a.lng, label: a.name })}>{a.name}</button>)}</div>
-        {loc && <span className="small">✓ {loc.label}</span>}
-        <input className="input" placeholder="المواعيد" value={f.hours} onChange={set('hours')} aria-label="المواعيد" />
-        {tier !== 'start' && <input className="input" placeholder="أسماء الحلاقين التانيين (افصل بفاصلة)" value={f.chairs} onChange={set('chairs')} aria-label="الحلاقين" />}
+    <form className="card grid gap-3" onSubmit={submit} style={{ maxWidth: 640 }}>
+      <h1 className="h3">{t('افتح محلك على احلقلي')}</h1>
+      <label className="field">{t('اسم المحل')}<input className="input" required maxLength={80} value={f.shop} onChange={set('shop')} /></label>
+      <label className="field">{t('اسم الحلاق')}<input className="input" autoComplete="name" required maxLength={60} value={f.name} onChange={set('name')} /></label>
+      <label className="field">{t('رقم التواصل')}<input className="input num" dir="ltr" type="tel" autoComplete="tel" required value={f.phone} onChange={set('phone')} /></label>
+      <div className="grid gap-2">
+        <label className="field">{t('عنوان المحل ومكانه')}<input className="input" autoComplete="street-address" maxLength={200} value={f.address} onChange={set('address')} /></label>
+        <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />{t('استخدم مكاني')}</button>
+        <ShopLocation point={point} onPick={setPoint} />
+        {point && <p className="small" role="status">✓ {t('مكان المحل اتحدد')}</p>}
       </div>
-      <h2 className="step-title"><span className="step-no num">3</span>أسعارك (بالجنيه)</h2>
-      <div className="card grid gap-2">
-        {SERVICE_KEYS.map((k) => (
-          <label key={k} className="price-row"><span>{SERVICES[k].name}</span><input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[k]} onChange={(e) => setPrices((x) => ({ ...x, [k]: onlyDigits(e.target.value, 4) }))} /></label>
-        ))}
-        <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>
-      </div>
-      {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn lg" disabled={busy}>{busy ? 'بنسجّل...' : 'سجّل المحل'}</button>
+      {err && <p className="err" role="alert">{t(err)}</p>}
+      <button className="btn lg" disabled={busy}>{t(busy ? 'بنفتح محلك...' : 'افتح محلك')}</button>
     </form>
   );
 }
@@ -416,6 +408,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
+  const [setup, setSetup] = useState<SetupStatus | null>(null);
+  const reloadSetup = useCallback(() => {
+    if (shop.owner) void call<SetupStatus>('shop_setup_get', { p_shop: shop.id }).then(setSetup).catch(() => {});
+  }, [shop.id, shop.owner]);
+  useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = () => !shopUnsaved.current || window.confirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟');
   const setTab = (t: Tab) => { if (t !== tab && !leaveOk()) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
@@ -427,6 +424,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
   const setSection = (k: string) => { if (k !== section && !leaveOk()) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
+  const openSetup = (key: SetupKey) => {
+    if (key === 'services') { setTab('services'); return; }
+    setSection(key === 'team' ? 'team' : key === 'profile' ? 'me' : 'info');
+    setTab('shop');
+    window.requestAnimationFrame(() => document.getElementById(`setup-${key}`)?.scrollIntoView({ block: 'start' }));
+  };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
@@ -448,6 +451,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 
+      {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
       {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
@@ -525,7 +529,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           <BarberGuide />
           <div className="tool-tabs" role="tablist">
             {(simple
-              ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
+              ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
               : shop.owner
               ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
               : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
@@ -543,8 +547,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             </>
           )}
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
-          {section === 'team' && shop.owner && !simple && <TeamPanel shopId={shop.id} shopName={shop.name} />}
-          {section === 'me' && <><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /></>}
+          {section === 'services' && shop.owner && simple && <ServicesManager shopId={shop.id} owner onChange={() => void reloadInfo()} />}
+          {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel shopId={shop.id} shopName={shop.name} /></div>}
+          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /></div>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
@@ -559,9 +564,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 </section>
               )}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
-              {shop.owner && <BreaksEditor shopId={shop.id} />}
+              {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }}
-                onAddService={() => { setSection('me'); setTimeout(() => document.getElementById('extra-services')?.scrollIntoView({ behavior: 'smooth' }), 80); }} />
+                onAddService={() => setTab('services')} />
             </>
           )}
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
