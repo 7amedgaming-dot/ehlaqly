@@ -14,6 +14,14 @@ type Prof = {
 };
 type Custom = { key: string; name: string; price: number; duration_min: number; only_me: boolean; mine: boolean; editable: boolean };
 
+/**
+ * After adding or removing an extra service only that list comes from the server; whatever the
+ * barber typed in the rest of the profile and hasn't saved yet stays (T-A3).
+ */
+export function mergeCustom<T extends { chair_id: string; custom: unknown[] }>(local: T | null, server: T): T {
+  return local && local.chair_id === server.chair_id ? { ...local, custom: server.custom } : server;
+}
+
 /** «خدمات زيادة»: things this barber (or the whole shop) does that are not in the fixed list, with price and time. */
 function CustomServices({ p, reload }: { p: Prof; reload: () => void }) {
   const [f, setF] = useState({ name: '', price: '', min: '20', wide: false });
@@ -33,7 +41,7 @@ function CustomServices({ p, reload }: { p: Prof; reload: () => void }) {
     try { await call('custom_service_delete', { p_key: k }); reload(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <div className="field">
+    <div className="field" id="extra-services">
       <span>خدمات زيادة <span className="muted small">(حاجة بتعملها ومش في القايمة)</span></span>
       {p.custom.map((c) => (
         <div key={c.key} className="between small">
@@ -82,12 +90,16 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
     }
   }, [shopId, owner]);
 
-  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!chair) return;
     setMsg(null);
     void call<Prof>('barber_profile_get', { p_chair: chair }).then(setP).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
-  }, [chair, tick]);
+  }, [chair]);
+  // extra services changed: refresh only that list, keep unsaved edits
+  const reloadCustom = () => {
+    if (!chair) return;
+    void call<Prof>('barber_profile_get', { p_chair: chair }).then((r) => setP((cur) => mergeCustom(cur, r))).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
+  };
 
   if (!owner && chair === null) return <section className="card muted">حسابك مش مربوط بكرسي في المحل لسه. اطلب من صاحب المحل يربطه.</section>;
   if (!p) return msg ? <p className="err">{msg.t}</p> : <div className="empty" aria-busy="true">بنفتح الملف...</div>;
@@ -168,7 +180,7 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
         })}</div>
       </div>
 
-      <CustomServices p={p} reload={() => setTick((t) => t + 1)} />
+      <CustomServices p={p} reload={reloadCustom} />
 
       <div className="field"><span>أيام الإجازة</span>
         <div className="row flex-wrap">{WEEK.map((d) => {

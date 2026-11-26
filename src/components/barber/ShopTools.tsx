@@ -189,12 +189,27 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
   const [note, setNote] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);   // the expense waiting for «متأكد؟»
+  const [editing, setEditing] = useState<string | null>(null);  // the expense being edited (the form above fills with it)
+  const [gone, setGone] = useState<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);   // deleted, «تراجع» for 5 s
   const load = useCallback(() => call<typeof list>('shop_expenses_list', { p_shop: shopId, p_from: from, p_to: to }).then(setList).catch(() => {}), [shopId, from, to]);
   useEffect(() => { void load(); }, [load]);
   const add = async () => {
     setErr(null);
-    try { await call('shop_expense_add', { p_shop: shopId, p_category: cat, p_amount: Number(amount), p_note: note }); setAmount(''); setNote(''); await load(); onChange(); }
-    catch (e) { setErr((e as Error).message); }
+    try {
+      if (editing) await call('shop_expense_update', { p_expense: editing, p_category: cat, p_amount: Number(amount), p_note: note });
+      else await call('shop_expense_add', { p_shop: shopId, p_category: cat, p_amount: Number(amount), p_note: note });
+      setAmount(''); setNote(''); setEditing(null); await load(); onChange();
+    } catch (e) { setErr((e as Error).message); }
+  };
+  const startEdit = (e: { id: string; category: string; amount: number; note: string }) => {
+    setEditing(e.id); setCat(e.category); setAmount(String(e.amount)); setNote(e.note); setAsking(null); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  // delete waits 5 seconds so «تراجع» can bring it back without a round trip
+  const remove = (id: string) => {
+    setAsking(null);
+    if (gone) { clearTimeout(gone.timer); void call('shop_expense_delete', { p_expense: gone.id }).then(() => { void load(); onChange(); }); }
+    const timer = setTimeout(() => { setGone(null); void call('shop_expense_delete', { p_expense: id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }, 5000);
+    setGone({ id, timer });
   };
   return (
     <section className="card grid gap-3">
@@ -204,16 +219,22 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
         <input className="input num" dir="ltr" inputMode="numeric" placeholder="المبلغ بالجنيه" value={amount} onFocus={(e) => e.target.select()} onChange={(e) => setAmount(onlyDigits(e.target.value, 7))} />
         <input className="input" placeholder="ملاحظة (اختياري)" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
-      <button className="btn" disabled={!Number(amount)} onClick={add}><Icon name="plus" size={18} />سجّل المصروف</button>
+      <div className="row">
+        <button className="btn" disabled={!Number(amount)} onClick={add}><Icon name={editing ? 'check' : 'plus'} size={18} />{editing ? 'احفظ التعديل' : 'سجّل المصروف'}</button>
+        {editing && <button className="btn ghost" onClick={() => { setEditing(null); setAmount(''); setNote(''); }}>إلغاء</button>}
+      </div>
+      {gone && <p className="note" role="status"><span className="flex-1">اتمسح المصروف.</span><button className="btn sm ghost" onClick={() => { clearTimeout(gone.timer); setGone(null); }}>تراجع</button></p>}
       {err && <p className="err">{err}</p>}
-      {list.map((e) => (
+      {list.filter((e) => e.id !== gone?.id).map((e) => (
         <div key={e.id} className="qitem">
           <div className="qmain"><b>{catLabel(e.category)} · <span className="num">{e.amount.toLocaleString('ar-EG')} ج</span></b>{e.note || '—'} · {fmtDay(e.day)}</div>
           {asking === e.id ? (
             <span className="row small">متأكد؟
-              <button className="btn sm danger" onClick={() => { setAsking(null); void call('shop_expense_delete', { p_expense: e.id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }}>امسح</button>
+              <button className="btn sm danger" onClick={() => remove(e.id)}>امسح</button>
               <button className="btn sm ghost" onClick={() => setAsking(null)}>لأ</button></span>
-          ) : <button className="icon-btn" aria-label={`امسح مصروف ${catLabel(e.category)}`} onClick={() => setAsking(e.id)}><Icon name="trash" size={16} /></button>}
+          ) : <span className="row">
+              <button className="icon-btn" aria-label={`عدّل مصروف ${catLabel(e.category)}`} onClick={() => startEdit(e)}><Icon name="edit" size={16} /></button>
+              <button className="icon-btn" aria-label={`امسح مصروف ${catLabel(e.category)}`} onClick={() => setAsking(e.id)}><Icon name="trash" size={16} /></button></span>}
         </div>
       ))}
     </section>

@@ -13,7 +13,7 @@ import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
-import ShopEditor from '@/components/barber/ShopEditor';
+import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -406,14 +406,16 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
-  const setTab = (t: Tab) => { setTabRaw(t); window.scrollTo({ top: 0 }); };
+  // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
+  const leaveOk = () => !shopUnsaved.current || window.confirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟');
+  const setTab = (t: Tab) => { if (t !== tab && !leaveOk()) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
   // opens on the shop data (or the sub-tab used last on this device); the plan comes last
   const [section, setSectionState] = useState<string>(() => {
     try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
-  const setSection = (k: string) => { setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
+  const setSection = (k: string) => { if (k !== section && !leaveOk()) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
@@ -540,8 +542,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                   <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
                 </section>
               )}
-              <HoursEditor shopId={shop.id} owner={shop.owner} />
-              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
+              {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
+              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }}
+                onAddService={() => { setSection('me'); setTimeout(() => document.getElementById('extra-services')?.scrollIntoView({ behavior: 'smooth' }), 80); }} />
             </>
           )}
           {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}

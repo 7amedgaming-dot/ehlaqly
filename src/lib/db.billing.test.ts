@@ -817,6 +817,21 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     expect(r.by_barber.find((b) => b.barber === 'سيد')!.n).toBeGreaterThanOrEqual(1);
   });
 
+  it('limits with codes: a service price up to 5,000, an expense up to a million; an expense can be edited', async () => {
+    await as(OWNER);
+    expect(await fails(`select shop_expense_add($1, 'bills', 2000000)`, [shop])).toMatch(/مليون/);
+    const id = (await one<{ id: string }>(`select shop_expense_add($1, 'bills', 300, 'ميه') as id`, [shop]))!.id;
+    await as(C1);
+    expect(await fails(`select shop_expense_update($1, 'rent', 400, '')`, [id])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    await db.query(`select shop_expense_update($1, 'rent', 400, 'إيجار')`, [id]);
+    expect(await one(`select category, amount, note from shop_expenses where id = $1`, [id])).toEqual({ category: 'rent', amount: 400, note: 'إيجار' });
+    expect(await fails(`select shop_expense_update($1, 'rent', 2000000, '')`, [id])).toMatch(/مليون/);
+    await db.query(`select shop_expense_delete($1)`, [id]);
+    expect(await fails(`select shop_expense_update($1, 'rent', 10, '')`, [id])).toMatch(/مش موجود/);
+    expect(await fails(`update shop_services set price = 9000 where shop_id = $1 and key = 'hair'`, [shop])).toMatch(/٥٬٠٠٠/);
+  });
+
   it('team: owner sees invite code and members, sets roles; barbers check in and out', async () => {
     await as(OWNER);
     const t = (await one<{ t: { invite_code: string; members: { chair_id: string; linked: boolean; barber: string }[] } }>(`select shop_team($1) as t`, [shop]))!.t;
@@ -969,8 +984,16 @@ describe('2.0 phase 0.5: my bookings and opening hours', () => {
     expect(await fails(
       `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at)
        values ($1, $2, 0, 'x', 'app', array['hair'], 30, 80, 'requested', 0, now(), $3::timestamptz)`, [shop, C3, at('2030-01-07 10:00')])).toMatch(/مقفول/);
+    // the customer-facing hours text follows the per-day hours (one source)
+    expect((await one<{ hours: string }>(`select hours from shops where id = $1`, [shop]))!.hours)
+      .toBe('السبت لـ الخميس: ١٢ الضهر – ٢ بالليل · الجمعة: مقفول');
     await as(OWNER);
     await db.query(`delete from shop_hours where shop_id = $1`, [shop]);   // back to the default for other tests
+  });
+
+  it('hours words: every day the same reads «كل يوم»', async () => {
+    expect((await one<{ t: string }>(`select hour_words('00:00') || ' / ' || hour_words('13:30') || ' / ' || hour_words('09:00') as t`))!.t)
+      .toBe('١٢ بالليل / ١:٣٠ الضهر / ٩ الصبح');
   });
 });
 

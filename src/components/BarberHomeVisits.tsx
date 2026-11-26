@@ -20,8 +20,9 @@ const svcNames = (k: string[]) => k.map((x) => svcLabel(x)).join(' + ');
 export function HomeServiceSetting({ shopId, on, radius, owner, onChange }: { shopId: string; on: boolean; radius: number; owner: boolean; onChange: () => void }) {
   const [r, setR] = useState(String(radius));   // text while typing (may be empty); a number 1..50 on save
   const [err, setErr] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);   // «اتحفظ ✓» after a toggle that saves right away
   const km = (v: string) => Math.min(50, Math.max(1, Number(v) || 1));
-  const save = (next: boolean, raw = r) => call('shop_set_home', { p_shop: shopId, p_on: next, p_radius: km(raw) }).then(onChange).catch((e) => setErr((e as Error).message));
+  const save = (next: boolean, raw = r) => call('shop_set_home', { p_shop: shopId, p_on: next, p_radius: km(raw) }).then(() => { setSaved(true); setTimeout(() => setSaved(false), 2000); onChange(); }).catch((e) => setErr((e as Error).message));
   return (
     <div className="grid gap-2">
       <label className="opt-row"><input type="checkbox" checked={on} disabled={!owner} onChange={(e) => save(e.target.checked)} />
@@ -32,6 +33,7 @@ export function HomeServiceSetting({ shopId, on, radius, owner, onChange }: { sh
             onFocus={(e) => e.target.select()} onChange={(e) => setR(onlyDigits(e.target.value, 2))}
             onBlur={() => { setR(String(km(r))); save(true, r); }} /></label>
       )}
+      {saved && <span className="small" role="status" style={{ color: 'var(--ok, #0a7)' }}>اتحفظ ✓</span>}
       {err && <p className="err small">{err}</p>}
     </div>
   );
