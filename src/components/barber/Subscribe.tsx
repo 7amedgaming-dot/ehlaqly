@@ -9,14 +9,14 @@ import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number };
 type Plan = { key: string; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
-type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay';
-  submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null };
+type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon';
+  submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
 type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null } | null;
   pending: Invoice | null; last: Invoice[] | null; targets: Targets };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString('ar-EG');
-const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' } as const;
+const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون' } as const;
 
 /**
  * الاشتراك: the owner picks a plan (50% off at launch), month or year, and pays احلقلي by
@@ -31,6 +31,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<'vodafone_cash' | 'instapay' | null>(null);   // the summary step before ordering
   const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
+  const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
+  const [coupon, setCoupon] = useState<{ code: string; pct: number } | null>(null);   // checked by the database
 
   const load = useCallback(async () => {
     try {
@@ -43,10 +45,13 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
 
   if (!plans || !st) return <div className="empty">{err ?? 'بنحمّل الباقات...'}</div>;
 
-  const order = async (method: 'vodafone_cash' | 'instapay') => {
+  const order = async (method: 'vodafone_cash' | 'instapay' | 'coupon') => {
     if (!pick) return;
     setBusy(true); setErr(null);
-    try { await call('plan_order', { p_shop: shopId, p_plan: pick, p_cycle: cycle, p_method: method }); setConfirm(null); setChanging(false); await load(); }
+    try {
+      await call('plan_order', { p_shop: shopId, p_plan: pick, p_cycle: cycle, p_method: method, p_coupon: coupon?.code ?? null });
+      setConfirm(null); setChanging(false); await load(); onChange?.();
+    }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -59,14 +64,23 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   // «ادفع بـ… بدل كده»: the same order with the other method (plan_order replaces an unpaid order)
   const switchMethod = async (inv: Invoice) => {
     setErr(null);
-    try { await call('plan_order', { p_shop: shopId, p_plan: inv.plan, p_cycle: inv.cycle, p_method: inv.provider === 'instapay' ? 'vodafone_cash' : 'instapay' }); await load(); }
+    try { await call('plan_order', { p_shop: shopId, p_plan: inv.plan, p_cycle: inv.cycle, p_method: inv.provider === 'instapay' ? 'vodafone_cash' : 'instapay', p_coupon: inv.coupon ?? null }); await load(); }
     catch (e) { setErr((e as Error).message); }
+  };
+
+  const applyCoupon = async () => {
+    setErr(null);
+    if (!code.trim()) { setCoupon(null); return; }
+    try { setCoupon(await call<{ code: string; pct: number }>('coupon_check', { p_shop: shopId, p_code: code })); }
+    catch (e) { setCoupon(null); setErr((e as Error).message); }
   };
 
   const pending = st.pending;
   const t = st.targets ?? {};
   const chosen = plans.find((p) => p.key === pick);
   const q = chosen?.[cycle];
+  // the price after the coupon (the database makes the same sum when ordering)
+  const price = q?.egp != null ? Math.round((q.egp * (100 - (coupon?.pct ?? 0))) / 100) : null;
 
   return (
     <div className="grid gap-3">
@@ -115,7 +129,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           {chosen && q && confirm ? (
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="check" size={22} />راجع طلبك</h2>
-              <p style={{ margin: 0 }}><b>{chosen.name}</b> · {cycle === 'month' ? 'شهري' : 'سنوي'} · <b className="num">{n(q.egp ?? 0)}</b> جنيه بـ{METHOD[confirm]}</p>
+              <p style={{ margin: 0 }}><b>{chosen.name}</b> · {cycle === 'month' ? 'شهري' : 'سنوي'} · <b className="num">{n(price ?? 0)}</b> جنيه بـ{METHOD[confirm]}</p>
+              {coupon && <span className="small">كوبون <b dir="ltr">{coupon.code}</b>: خصم {n(coupon.pct)}٪</span>}
               <OfferLine st={st} plan={chosen} cycle={cycle} small />
               <div className="row">
                 <button className="btn" disabled={busy} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? 'لحظة...' : 'أكّد'}</button>
@@ -124,11 +139,21 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
             </section>
           ) : chosen && q && (
             <section className="card grid gap-3">
-              <h2 className="desk-h"><Icon name="wallet" size={22} />{q.egp != null ? `ادفع ${n(q.egp)} جنيه بـ` : 'طرق الدفع'}</h2>
+              <h2 className="desk-h"><Icon name="wallet" size={22} />{price != null ? (price === 0 ? 'ببلاش بالكوبون' : `ادفع ${n(price)} جنيه بـ`) : 'طرق الدفع'}</h2>
+              <div className="row">
+                <input className="input" dir="ltr" style={{ textTransform: 'uppercase' }} placeholder="كوبون كود" maxLength={20} aria-label="كوبون كود"
+                  value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
+                <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>طبّق</button>
+              </div>
+              {coupon && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>خصم {n(coupon.pct)}٪ بالكوبون <b dir="ltr">{coupon.code}</b>{q.egp != null ? ` · بدل ${n(q.egp)} جنيه` : ''}</span></p>}
+              {price === 0 ? (
+                <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? 'لحظة...' : 'فعّل الباقة ببلاش'}</button>
+              ) : (
               <div className="pay-methods">
                 <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>فودافون كاش</b>{!t.vodafone && <span className="small muted">قريبًا</span>}</button>
                 <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>إنستاباي</b>{!(t.instapay || t.instapay_link) && <span className="small muted">قريبًا</span>}</button>
               </div>
+              )}
               {q.egp == null && <p className="note warn"><span>سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.</span></p>}
             </section>
           )}

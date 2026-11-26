@@ -760,6 +760,34 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect((await one<{ status: string; reject_reason: string }>(`select status, reject_reason from invoices where id = $1`, [o.id]))!).toEqual({ status: 'failed', reject_reason: 'المبلغ ما وصلش' });
     expect((await one<{ plan: string }>(`select plan from subscriptions where shop_id = $1`, [shop]))!.plan).toBe('chain');
   });
+
+  it('coupons: the admin makes them, the owner gets the percent off; 100% starts the plan with no payment', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_coupon_save('MH50', 50)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_coupon_save('M', 50)`)).toMatch(/الكود/);
+    expect(await fails(`select admin_coupon_save('MH0', 0)`)).toMatch(/الخصم/);
+    await db.query(`select admin_coupon_save('mh50', 50)`);                    // saved upper-case
+    await db.query(`select admin_coupon_save('MH100', 100, true, 1)`);           // one use only
+    await db.query(`select admin_coupon_save('OLD', 30, false)`);
+    await as(C1);
+    expect(await fails(`select coupon_check($1, 'MH50')`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    expect((await one<{ c: { pct: number } }>(`select coupon_check($1, ' mh50 ') as c`, [shop]))!.c.pct).toBe(50);
+    expect(await fails(`select coupon_check($1, 'NOPE')`, [shop])).toMatch(/مش صحيح/);
+    expect(await fails(`select coupon_check($1, 'OLD')`, [shop])).toMatch(/مش صحيح/);
+    const full = (await one<{ q: { egp: number } }>(`select plan_quote_for($1, 'chain', 'month') as q`, [shop]))!.q.egp;
+    const half = (await one<{ o: { egp: number; coupon: string; coupon_pct: number } }>(`select plan_order($1, 'chain', 'month', 'instapay', 'MH50') as o`, [shop]))!.o;
+    expect(half).toMatchObject({ egp: Math.round(full / 2), coupon: 'MH50', coupon_pct: 50 });
+    await db.query(`select plan_order_cancel($1)`, [shop]);
+    const free = (await one<{ o: { id: string; egp: number; status: string; provider: string; free: boolean } }>(`select plan_order($1, 'chain', 'month', '', 'MH100') as o`, [shop]))!.o;
+    expect(free).toMatchObject({ egp: 0, status: 'paid', provider: 'coupon', free: true });
+    expect((await one<{ status: string; plan: string }>(`select status, plan from subscriptions where shop_id = $1`, [shop]))!).toEqual({ status: 'active', plan: 'chain' });
+    expect(await fails(`select plan_order($1, 'chain', 'month', 'instapay', 'MH100')`, [shop])).toMatch(/لآخره/);   // one use only
+    await as(ADMIN);
+    const list = (await one<{ l: { code: string; uses: number }[] }>(`select admin_coupons() as l`))!.l;
+    expect(list.find((x) => x.code === 'MH100')!.uses).toBe(1);
+  });
 });
 
 describe('the owner previews the customer page before the shop is live (20261212000107_shop_preview.sql)', () => {
