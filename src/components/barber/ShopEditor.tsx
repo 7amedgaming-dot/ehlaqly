@@ -32,6 +32,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
   const [base, setBase] = useState('');   // what was loaded, to tell unsaved changes
   const [askHigh, setAskHigh] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [mins, setMins] = useState<Record<string, string>>({});   // each service's minutes at this shop (U-2.2)
   const [photos, setPhotos] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,10 +42,11 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
     if (!info) return;
     const nf = { name: info.name, area: info.area, hours: info.hours, offer: info.offer ?? '' };
     const np = Object.fromEntries(info.services.map((s) => [s.key, s.offered ? String(s.price) : '']));
-    setF(nf); setPrices(np); setPhotos(info.photos ?? []);
-    void loadWeek(shopId).then((w) => { setWeek(w); setBase(JSON.stringify([nf, np, w])); });
+    const nm = Object.fromEntries(info.services.map((s) => [s.key, String(s.duration_min)]));
+    setF(nf); setPrices(np); setMins(nm); setPhotos(info.photos ?? []);
+    void loadWeek(shopId).then((w) => { setWeek(w); setBase(JSON.stringify([nf, np, w, nm])); });
   }, [info, shopId]);
-  const dirty = !!base && JSON.stringify([f, prices, week]) !== base;
+  const dirty = !!base && JSON.stringify([f, prices, week, mins]) !== base;
   useEffect(() => {
     shopUnsaved.current = dirty;
     if (!dirty) return;
@@ -67,7 +69,12 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
       for (const s of info.services) p[s.key] = Number(prices[s.key]) || 0;
       if (week) await call('shop_hours_set', { p_shop: shopId, p_hours: week });   // also writes the hours text customers see
       await call('shop_edit', { p_shop: shopId, p_name: f.name, p_area: f.area, p_hours: f.hours, p_offer: f.offer, p_prices: p });
-      setBase(JSON.stringify([f, prices, week]));
+      // minutes: only offered services whose time changed
+      for (const s of info.services) {
+        const m = Number(mins[s.key]);
+        if (p[s.key] > 0 && m && m !== s.duration_min) await call('shop_service_minutes', { p_shop: shopId, p_key: s.key, p_minutes: m });
+      }
+      setBase(JSON.stringify([f, prices, week, mins]));
       setMsg({ ok: true, t: 'اتحفظ ✓' }); onSaved();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setBusy(false); }
@@ -137,10 +144,13 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
           <label key={s.key} className="price-row">
             <span className="row"><Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />{s.name}</span>
             <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''} onFocus={(e) => e.target.select()}
-              onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />
+              aria-label={`سعر ${s.name}`} onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />
+            <span className="row small" style={{ gap: 4 }}>
+              <input className="input num" dir="ltr" inputMode="numeric" style={{ width: 64 }} value={mins[s.key] ?? ''} disabled={!prices[s.key]}
+                onFocus={(e) => e.target.select()} aria-label={`مدة ${s.name} بالدقايق`} onChange={(e) => setMins((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 3) }))} />د</span>
           </label>
         ))}
-        <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>
+        <span className="muted small">سيب السعر فاضي لو مش بتعمل الخدمة دي. «د» = كام دقيقة بتاخد؛ مواعيد الحجز بتمشي عليها (+٥ دقايق بين كل زبون والتاني).</span>
         {onAddService && <button type="button" className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={onAddService}><Icon name="plus" size={16} />خدمة جديدة مش في القايمة</button>}
       </section>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status">{msg.ok && <Icon name="check" size={18} />}<span>{msg.t}</span></p>}

@@ -394,6 +394,32 @@ describe('database: shop tiers', () => {
     await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
   });
 
+  it('the shop sets its own service minutes; appointments follow them', async () => {
+    const A = '00000000-0000-0000-0000-0000000000f6', B = '00000000-0000-0000-0000-0000000000f7';
+    for (const [id, ph] of [[A, '01055555556'], [B, '01055555557']]) {
+      await db.query('insert into auth.users values ($1)', [id]);
+      await as(id); await one(`select ensure_profile('زبون', '${ph}')`);
+    }
+    await as(C1);
+    expect(await fails(`select shop_service_minutes($1, 'hair', 60)`, [small])).toMatch(/صاحب المحل/);
+    await as(T_OWNER);
+    expect(await fails(`select shop_service_minutes($1, 'hair', 500)`, [small])).toMatch(/المدة/);
+    await db.query(`select shop_service_minutes($1, 'hair', 60)`, [small]);
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [small]))!.slug;
+    const pub = (await one<{ p: { services: { key: string; duration_min: number }[] } }>(`select shop_public($1) as p`, [slug]))!.p;
+    expect(pub.services.find((x) => x.key === 'hair')!.duration_min).toBe(60);
+    const at = (hm: string) => `(((now() at time zone 'Africa/Cairo')::date + 5) + time '${hm}') at time zone 'Africa/Cairo'`;
+    await as(A);
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('15:00')}) as r`, [small]))!.r;
+    expect((await one<{ d: number }>(`select duration_min as d from tickets where id = $1`, [r.ticket_ids[0]]))!.d).toBe(60);
+    await as(B);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('15:40')})`, [small])).toMatch(/اتملى/);   // held until 16:05
+    const r2 = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('16:05')}) as r`, [small]))!.r;
+    await db.query(`select cancel($1)`, [r2.ticket_ids[0]]);
+    await as(A); await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
+    await as(T_OWNER); await db.query(`select shop_service_minutes($1, 'hair', null)`, [small]);
+  });
+
   it('an appointment request the barber does not answer closes after an hour', async () => {
     await as(T_C1);
     const r = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(
