@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
-import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
+import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
+
 import { useT } from '@/components/PrefsProvider';
 
-const NAME: Record<string, string> = { google: 'Google', facebook: 'Facebook', apple: 'Apple' };
+const NAME: Record<string, string> = { google: 'جوجل', facebook: 'فيسبوك', apple: 'Apple' };
 
 /**
  * «الحسابات المربوطة» in account settings: link Google / Facebook to this account, or unlink one —
@@ -34,7 +35,7 @@ export default function LinkedAccounts() {
   };
   const unlink = async (p: Social) => {
     setMsg(null); setBusy(p);
-    try { await unlinkSocial(p); await load(); setMsg({ ok: true, t: t('اتفك ربط {name}.', { name: NAME[p] }) }); }
+    try { await unlinkSocial(p); await load(); setMsg({ ok: true, t: t('اتفك ربط {name}.', { name: t(NAME[p]) }) }); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     setBusy(null);
   };
@@ -44,14 +45,14 @@ export default function LinkedAccounts() {
   return (
     <section className="card grid gap-2">
       <b className="row"><Icon name="shield" size={18} />{t('الحسابات المربوطة')}</b>
-      <span className="muted small">{t('اربط Google أو Facebook عشان تدخل أسرع. إيميل Google الموثّق بيوصلك عليه كود لو نسيت كلمة السر.')}</span>
+      <span className="muted small">{t('اربط جوجل أو فيسبوك عشان تدخل أسرع. إيميل جوجل الموثّق بيوصلك عليه كود لو نسيت كلمة السر.')}</span>
       {shown.map((p) => {
         const l = linked.find((x) => x.provider === p);
         const mustKeep = !!l && !canUnlink(methods, p);
         return (
           <div key={p} className="between">
             <span className="row">{p === 'google' ? <GoogleMark size={20} /> : <FacebookMark size={20} />}
-              <span>{NAME[p]}{l?.email ? <span className="muted small" dir="ltr"> · {l.email}</span> : null}</span></span>
+              <span>{t(NAME[p])}{l?.email ? <span className="muted small" dir="ltr"> · {l.email}</span> : null}</span></span>
             {l
               ? <button type="button" className="btn sm ghost" disabled={busy !== null || mustKeep} title={mustKeep ? t('دي الطريقة الوحيدة اللي بتدخل بيها') : undefined}
                   onClick={() => void unlink(p)}>{busy === p ? t('لحظة...') : t('فك الربط')}</button>

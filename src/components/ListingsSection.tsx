@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { type Listing, listingsAvailable, nearbyListings, sendListingRequest, waNumber } from '@/lib/listings';
-import { fmtDist, PHONE_RE } from '@/lib/format';
+import { fmtDist, PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 
 const PAGE = 6;
@@ -113,7 +113,7 @@ function ClaimDialog({ listing, onClose }: { listing: Listing; onClose: () => vo
               <button type="button" className={`chip big${kind === 'remove' ? ' on' : ''}`} onClick={() => setKind('remove')}>شيلوا محلي من القائمة</button>
             </div>
             <div className="field"><label htmlFor="cl-name">اسمك</label><input id="cl-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="field"><label htmlFor="cl-phone">رقم موبايلك</label><input id="cl-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} /></div>
+            <div className="field"><label htmlFor="cl-phone">رقم موبايلك</label><input id="cl-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 11))} /></div>
             {err && <p className="err" role="alert">{err}</p>}
             <button className="btn lg" type="submit" disabled={busy}>{busy ? 'بنبعت...' : 'ابعت الطلب'}</button>
             <span className="muted small">هنكلمك نتأكد إنك صاحب المحل قبل أي تغيير.</span>

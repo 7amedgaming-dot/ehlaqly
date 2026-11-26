@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sbAvailable, whoami } from '@/lib/sb';
@@ -63,7 +64,7 @@ export default function AdminPayments() {
       <section className="grid gap-2">
         <b>أرقام الدفع اللي بتظهر للحلاقين</b>
         <label className="field"><span className="small muted">رقم فودافون كاش</span>
-          <input className="input num" dir="ltr" inputMode="numeric" value={t.vodafone ?? ''} onChange={(e) => setT((x) => ({ ...x, vodafone: e.target.value.replace(/\D/g, '').slice(0, 11) }))} placeholder="01xxxxxxxxx" /></label>
+          <input className="input num" dir="ltr" inputMode="numeric" value={t.vodafone ?? ''} onChange={(e) => setT((x) => ({ ...x, vodafone: onlyDigits(e.target.value).slice(0, 11) }))} placeholder="01xxxxxxxxx" /></label>
         <label className="field"><span className="small muted">عنوان إنستاباي (مثلاً name@instapay)</span>
           <input className="input" dir="ltr" value={t.instapay ?? ''} onChange={(e) => setT((x) => ({ ...x, instapay: e.target.value }))} /></label>
         <label className="field"><span className="small muted">لينك الدفع من إنستاباي (اختياري)</span>

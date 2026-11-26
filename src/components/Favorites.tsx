@@ -51,9 +51,9 @@ export function BarberAvatar({ b, size = 52 }: { b: Pick<Barber, 'photo_url' | '
 }
 
 /** One barber in the shop's list: photo, name, what they are good at, and whether they are free now. */
-export function BarberCard({ b, open }: { b: Barber; open: boolean }) {
+export function BarberCard({ b, open, preview = false }: { b: Barber; open: boolean; preview?: boolean }) {
   return (
-    <Link href={`/b/${b.chair_id}`} className="barber-card">
+    <Link href={(preview ? '/barber/preview/profile/' : '/b/') + b.chair_id} className="barber-card">
       <BarberAvatar b={b} />
       <span className="grid gap-0.5" style={{ flex: 1, minWidth: 0 }}>
         <b>{b.barber}</b>

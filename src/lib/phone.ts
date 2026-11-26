@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/format';
 /**
  * Phone numbers for sign-in: the person picks the country, types their number, and we keep it
  * in international form (E.164, e.g. +201001234567). Egypt is the default.
@@ -34,7 +35,7 @@ export const DEFAULT_COUNTRY = COUNTRIES[0];
 
 /** International form from the picked country and what the person typed, or null if it's not a valid number. */
 export function toE164(c: Country, typed: string): string | null {
-  let n = typed.replace(/\D/g, '');
+  let n = onlyDigits(typed);
   if (n.startsWith('00' + c.dial)) n = n.slice(2 + c.dial.length);
   else if (n.startsWith(c.dial) && n.length > c.max) n = n.slice(c.dial.length);
   n = n.replace(/^0+/, '');
@@ -51,7 +52,7 @@ export const isPhone = (p: string) => /^01[0125]\d{8}$/.test(p) || isE164(p);
 export const profilePhone = (e164: string) => (e164.startsWith('+20') ? '0' + e164.slice(3) : e164);
 
 /** Sign-in name for a phone account (no email is ever sent to it). */
-export const phoneLogin = (e164: string) => `${e164.replace(/\D/g, '')}@phone.ehlaqly.app`;
+export const phoneLogin = (e164: string) => `${onlyDigits(e164)}@phone.ehlaqly.app`;
 
 /** For showing: +20 100 123 4567 → 01001234567 for Egypt, else the international form. */
 export const showPhone = (e164: string) => profilePhone(e164);

@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -123,7 +124,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
         {extra.map((x, i) => (
           <div key={i} className="extra-row">
             <input className="input" placeholder="شغل تاني (مثلاً: زيت)" value={x.name} maxLength={40} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" value={x.price} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, price: e.target.value.replace(/\D/g, '').slice(0, 5) } : y)))} />
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" value={x.price} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, price: onlyDigits(e.target.value).slice(0, 5) } : y)))} />
             <button type="button" className="icon-btn" aria-label="شيل" onClick={() => setExtra((a) => a.filter((_, j) => j !== i))}><Icon name="x" size={18} /></button>
           </div>
         ))}
@@ -153,7 +154,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
             )}
             <div className="chips">{PAYS.map((p) => <button key={p.key} type="button" className={`chip${pay === p.key ? ' on' : ''}`} onClick={() => setPay(p.key)}><Icon name={p.icon} size={16} />{p.label}</button>)}</div>
             <label className="field"><span className="small muted">خصم (جنيه)</span>
-              <input className="input num" dir="ltr" inputMode="numeric" value={discount} onChange={(e) => setDiscount(e.target.value.replace(/\D/g, '').slice(0, 5))} placeholder="0" /></label>
+              <input className="input num" dir="ltr" inputMode="numeric" value={discount} onChange={(e) => setDiscount(onlyDigits(e.target.value).slice(0, 5))} placeholder="0" /></label>
           </div>
         )}
       </section>

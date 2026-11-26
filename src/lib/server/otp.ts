@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/format';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { phoneCheck } from './phone-check';
@@ -53,7 +54,7 @@ async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       messaging_product: 'whatsapp',
-      to: phone.replace(/\D/g, ''),
+      to: onlyDigits(phone),
       type: 'template',
       template: {
         name: process.env.WHATSAPP_TEMPLATE,

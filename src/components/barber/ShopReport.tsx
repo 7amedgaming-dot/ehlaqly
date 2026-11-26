@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -26,6 +27,7 @@ const n = (x: number) => x.toLocaleString('ar-EG');
 
 /** The shop's numbers: customers, income, where customers came from, busiest days and top work. */
 export default function ShopReport({ shopId, owner = false }: { shopId: string; owner?: boolean }) {
+  const translate = useT();
   const [r, setR] = useState<Range>('today');
   const [data, setData] = useState<Report | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -46,13 +48,13 @@ export default function ShopReport({ shopId, owner = false }: { shopId: string; 
         ))}
       </div>
       {err && <p className="err">{err}</p>}
-      {!data ? <div className="empty">بنحسب...</div> : (
+      {!data ? <div className="empty">{translate('بنحسب...')}</div> : (
         <>
           <div className="kpi-grid">
-            <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(data.customers)}</b><span>زبون</span></div>
+            <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(data.customers)}</b><span>{translate('زبون')}</span></div>
             <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(data.income)}</b><span>جنيه دخل</span></div>
             <div className="kpi"><Icon name="receipt" size={22} /><b className="num">{n(avg)}</b><span>متوسط الزبون</span></div>
-            <div className="kpi"><Icon name="phone" size={22} /><b className="num">{n(data.app_bookings)}</b><span>حجز من احلقلي</span></div>
+            <div className="kpi"><Icon name="phone" size={22} /><b className="num">{n(data.app_bookings)}</b><span>{translate('حجز من احلقلي')}</span></div>
             {data.profit != null && <div className={`kpi${data.profit < 0 ? ' warn' : ''}`}><Icon name="chart" size={22} /><b className="num">{n(data.profit)}</b><span>جنيه ربح (بعد المصاريف)</span></div>}
             {data.expenses != null && <div className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(data.expenses)}</b><span>جنيه مصاريف</span></div>}
             <div className={`kpi${data.no_shows ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(data.no_shows)}</b><span>حجز مجاش</span></div>
@@ -67,7 +69,7 @@ export default function ShopReport({ shopId, owner = false }: { shopId: string; 
                 <div key={s.key} className="bar-row">
                   <span className="bar-label"><Icon name={s.icon} size={18} />{s.label}</span>
                   <span className="bar"><i style={{ width: `${pct}%` }} /></span>
-                  <span className="num small">{n(v?.n ?? 0)} · {n(v?.amount ?? 0)} ج</span>
+                  <span className="num small">{n(v?.n ?? 0)} · {n(v?.amount ?? 0)}{' '}{translate('ج')}</span>
                 </div>
               );
             })}
@@ -90,22 +92,22 @@ export default function ShopReport({ shopId, owner = false }: { shopId: string; 
 
           {data.by_barber.length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="users" size={20} />كل حلاق</h2>
-              {data.by_barber.map((b) => <div key={b.barber} className="between"><span>{b.barber}</span><span className="num small">{n(b.n)} زبون · <b>{n(b.amount)} ج</b></span></div>)}
+              <h2 className="desk-h"><Icon name="users" size={20} />{translate('كل حلاق')}</h2>
+              {data.by_barber.map((b) => <div key={b.barber} className="between"><span>{b.barber}</span><span className="num small">{n(b.n)} زبون · <b>{n(b.amount)}{' '}{translate('ج')}</b></span></div>)}
             </section>
           )}
 
           {data.expense_by_category && Object.keys(data.expense_by_category).length > 0 && (
             <section className="card grid gap-2">
               <h2 className="desk-h"><Icon name="wallet" size={20} />المصاريف حسب النوع</h2>
-              {Object.entries(data.expense_by_category).map(([k, v]) => <div key={k} className="between"><span>{catLabel(k)}</span><b className="num">{n(v)} ج</b></div>)}
+              {Object.entries(data.expense_by_category).map(([k, v]) => <div key={k} className="between"><span>{catLabel(k)}</span><b className="num">{n(v)}{' '}{translate('ج')}</b></div>)}
             </section>
           )}
 
           {data.top.length > 0 && (
             <section className="card grid gap-2">
               <h2 className="desk-h"><Icon name="star" size={20} />أكتر شغل اتطلب</h2>
-              {data.top.map((t, i) => <div key={t.name} className="between"><span>{i + 1}. {t.name}</span><b className="num">{n(t.n)} مرة</b></div>)}
+              {data.top.map((t, i) => <div key={t.name} className="between"><span>{i + 1}. {t.name}</span><b className="num">{n(t.n)}{' '}{translate('مرة')}</b></div>)}
             </section>
           )}
           {owner && <ExpensesPanel shopId={shopId} from={range(r).from} to={range(r).to} onChange={() => setTick((x) => x + 1)} />}

@@ -1,3 +1,4 @@
+import { latinDigits } from '@/lib/format';
 /**
  * The POS (كاشير) on the barber desk: shared types and the cart maths.
  * The server (pos_sell) prices every line again; these numbers are only what the barber sees.
@@ -71,7 +72,7 @@ export const count = (cart: Line[]) => cart.reduce((a, l) => a + l.qty, 0);
 
 /** Discount in pounds from what the barber typed: a number, or a percent («10%»). Never more than the bill. */
 export function discountOf(sub: number, typed: string): number {
-  const t = typed.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const t = latinDigits(typed.trim());
   if (!t) return 0;
   const pct = t.endsWith('%');
   const v = Number(pct ? t.slice(0, -1) : t);

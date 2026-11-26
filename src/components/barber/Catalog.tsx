@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
@@ -40,7 +41,7 @@ function PhotoPick({ shopId, url, onChange }: { shopId: string; url: string | nu
   );
 }
 
-const digits = (v: string, len = 6) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, len);
+const digits = (v: string, len = 6) => onlyDigits(v).slice(0, len);
 
 function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
@@ -110,7 +111,6 @@ function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Servi
         <label className="field"><span className="small muted">السعر (جنيه)</span><input className="input num" dir="ltr" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value, 5))} /></label>
         <label className="field"><span className="small muted">المدة (دقيقة)</span><input className="input num" dir="ltr" inputMode="numeric" value={mins} disabled={!s.custom} onChange={(e) => setMins(digits(e.target.value, 3))} /></label>
       </div>
-      {!s.custom && <span className="muted small">مدة الخدمات الأساسية ثابتة عشان المواعيد تتحسب صح.</span>}
       <label className="field"><span className="small muted">وصف قصير (اختياري)</span><input className="input" maxLength={200} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="مثلاً: قص بالمكنة والمقص" /></label>
       <PhotoPick shopId={shopId} url={photo} onChange={setPhoto} />
       {err && <p className="err" role="alert">{err}</p>}

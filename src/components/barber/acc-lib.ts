@@ -1,3 +1,4 @@
+import { latinDigits } from '@/lib/format';
 /** Shared bits for the accounting screens (الحسابات). */
 
 export type Account = { id: string; name: string; kind: string; pay_method: string | null; active: boolean; balance: number | null };
@@ -21,7 +22,7 @@ export const fmt = (x: number | string | null | undefined, decimals = 0) =>
   Number(x ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
 /** Latin digits from what was typed (Arabic digits allowed), as a number or NaN. */
-export const num = (v: string) => Number(v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.]/g, ''));
+export const num = (v: string) => Number(latinDigits(v).replace(/[^\d.]/g, ''));
 
 export const monthNow = () => {
   const c = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));

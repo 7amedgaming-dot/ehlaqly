@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -386,7 +387,7 @@ function ServiceRates({ rates, setRates }: { rates: Record<string, string>; setR
     <div className="acc-rates">
       {list.map((x) => (
         <label key={x.key} className="price-row"><span>{x.name}</span>
-          <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={rates[x.key] ?? ''} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 3); setRates((r) => ({ ...r, [x.key]: v })); }} /></label>
+          <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={rates[x.key] ?? ''} onChange={(e) => { const v = onlyDigits(e.target.value).slice(0, 3); setRates((r) => ({ ...r, [x.key]: v })); }} /></label>
       ))}
     </div>
   );
@@ -472,7 +473,7 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
         <div key={i} className="acc-buy-row">
           <select className="input" value={l.item_id} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, item_id: e.target.value, cost: y.cost || String(products.find((p) => p.id === e.target.value)?.cost ?? '') } : y)))}>
             <option value="">اختار صنف</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          <input className="input num" dir="ltr" inputMode="numeric" placeholder="الكمية" value={l.qty} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value.replace(/\D/g, '').slice(0, 5) } : y)))} />
+          <input className="input num" dir="ltr" inputMode="numeric" placeholder="الكمية" value={l.qty} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, qty: onlyDigits(e.target.value).slice(0, 5) } : y)))} />
           <input className="input num" dir="ltr" inputMode="decimal" placeholder="سعر الواحدة" value={l.cost} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, cost: e.target.value } : y)))} />
           <button className="icon-btn" aria-label="شيل" onClick={() => setLines((x) => x.filter((_, j) => j !== i))}><Icon name="x" size={16} /></button>
         </div>

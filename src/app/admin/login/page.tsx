@@ -8,13 +8,14 @@ import { sb, sbAvailable, signInSocial, whoami } from '@/lib/sb';
 import { GoogleMark } from '@/components/SocialMarks';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
-import PasswordInput from '@/components/PasswordInput';
+import PasswordInput from '@/components/PasswordInput';
+
 import { useT } from '@/components/PrefsProvider';
 
 /**
  * Admin sign-in, separate from customers and barbers. There is no sign-up: admin accounts are
  * created by the platform owner, and the admin role is read from the database after sign-in.
- * «نسيت كلمة المرور؟» e-mails a one-time reset link (only to admin addresses; same answer for any address).
+ * «نسيت كلمة السر؟» e-mails a one-time reset link (only to admin addresses; same answer for any address).
  */
 export default function AdminLogin() {
   const t = useT();
@@ -79,7 +80,7 @@ export default function AdminLogin() {
         <div className="auth-top"><HomeLogo size={38} /><span className="admin-badge"><Icon name="shield" size={16} />{t('لوحة الإدارة')}</span></div>
         <section className="auth-card grid gap-4">
           <div className="grid gap-1">
-            <h1 className="onb-title">{mode === 'in' ? t('دخول الإدارة') : t('نسيت كلمة المرور؟')}</h1>
+            <h1 className="onb-title">{mode === 'in' ? t('دخول الإدارة') : t('نسيت كلمة السر؟')}</h1>
             <p className="muted small" style={{ margin: 0 }}>
               {mode === 'in' ? t('لفريق احلقلي بس. حسابات الإدارة بتتعمل من قاعدة البيانات، ومفيش تسجيل جديد من هنا.')
                 : t('اكتب إيميل حساب الإدارة، وهنبعتلك لينك تختار بيه كلمة سر جديدة.')}</p>
@@ -100,7 +101,7 @@ export default function AdminLogin() {
                 <PasswordInput id="pw" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="current-password" /></div>
               {err && <p className="err" role="alert">{err}</p>}
               <button className="btn lg" type="submit" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" />{t('بندخل...')}</> : t('دخول')}</button>
-              <button type="button" className="link-btn" onClick={() => go('forgot')}>{t('نسيت كلمة المرور؟')}</button>
+              <button type="button" className="link-btn" onClick={() => go('forgot')}>{t('نسيت كلمة السر؟')}</button>
             </form>
           ) : (
             <form className="grid gap-3" onSubmit={askLink} noValidate>

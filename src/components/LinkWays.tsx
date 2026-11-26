@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import RecoveryEmail from '@/components/RecoveryEmail';
@@ -127,7 +128,7 @@ export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
           <span className="muted small">{t('اكتب الكود اللي وصلك على واتساب على')} <b dir="ltr">{sentTo}</b></span>
           <div className="row">
             <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+              value={code} onChange={(e) => setCode(onlyDigits(e.target.value).slice(0, 6))} />
             <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || code.length !== 6} onClick={() => void finish()}>{busy ? '...' : t('تأكيد')}</button>
           </div>
           <button type="button" className="link-btn small" onClick={() => { setSentTo(null); setCode(''); }}>{t('غيّر الرقم أو ابعت تاني')}</button>

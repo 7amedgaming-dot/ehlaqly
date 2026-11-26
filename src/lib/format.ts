@@ -12,3 +12,7 @@ export function clock(ms: number) {
 export const fmtDist = (km: number) => (km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} متر` : `${km} كيلو`);
 
 export const PHONE_RE = /^01[0125]\d{8}$/;
+
+/** Keep mixed-language numeric input intact before validation or filtering. */
+export const latinDigits = (v: string) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+export const onlyDigits = (v: string) => latinDigits(v).replace(/\D/g, '');

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { GoogleMark } from '@/components/SocialMarks';
 import { useT } from '@/components/PrefsProvider';
-import { PHONE_RE } from '@/lib/format';
+import { PHONE_RE, onlyDigits } from '@/lib/format';
 import { guestSignIn, myProfile, signInSocial, socialProviders, type Role } from '@/lib/sb';
 
 /**
@@ -53,7 +53,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
             <input id="ce-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
           <div className="field"><label htmlFor="ce-phone">{t('رقم موبايلك')}</label>
             <input id="ce-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" autoComplete="tel"
-              value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} /></div>
+              value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 11))} /></div>
           <span className="muted small">{barber
             ? t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
             : t('من غير كلمة سر. الحلاق بيكلمك على الرقم ده.')}</span>

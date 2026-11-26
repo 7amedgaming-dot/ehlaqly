@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -30,6 +31,7 @@ type Row = { barber: string; invoices: number; total: number; commission_pct: nu
 
 /** «محل كبير»: choose the sections, the invoice line, and see sales and commission per barber. */
 export default function Customize({ shopId, owner, custom, onSaved }: { shopId: string; owner: boolean; custom: Custom; onSaved: () => void }) {
+  const translate = useT();
   const [hide, setHide] = useState<string[]>(custom.hide);
   const [note, setNote] = useState(custom.receipt_note);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -47,13 +49,13 @@ export default function Customize({ shopId, owner, custom, onSaved }: { shopId: 
     try { await call('shop_custom_set', { p_shop: shopId, p_hide: hide, p_receipt_note: note }); setMsg({ ok: true, t: 'اتحفظ.' }); onSaved(); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
-  if (!owner) return <p className="note"><Icon name="alert" size={18} /><span>صاحب المحل بس اللي يغيّر التخصيص.</span></p>;
+  if (!owner) return <p className="note"><Icon name="alert" size={18} /><span>{translate('صاحب المحل بس اللي يغيّر التخصيص.')}</span></p>;
   return (
     <div className="grid gap-3">
-      <h2 className="desk-h"><Icon name="sliders" size={22} />تخصيص المحل</h2>
+      <h2 className="desk-h"><Icon name="sliders" size={22} />{translate('تخصيص المحل')}</h2>
       <section className="card grid gap-2">
-        <b>الأقسام اللي تظهر</b>
-        <span className="muted small">اخفي اللي مش بتستخدمه عشان الشاشة تبقى أبسط.</span>
+        <b>{translate('الأقسام اللي تظهر')}</b>
+        <span className="muted small">{translate('اخفي اللي مش بتستخدمه عشان الشاشة تبقى أبسط.')}</span>
         <div className="chips">
           {SECTIONS.map((s) => {
             const shown = !hide.includes(s.k);
@@ -63,21 +65,21 @@ export default function Customize({ shopId, owner, custom, onSaved }: { shopId: 
         </div>
       </section>
       <section className="card grid gap-2">
-        <b>سطر آخر الفاتورة</b>
+        <b>{translate('سطر آخر الفاتورة')}</b>
         <input className="input" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثلاً: نورتنا! الحلاقة العاشرة علينا" />
       </section>
       {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
-      <button className="btn" onClick={save}>احفظ التخصيص</button>
+      <button className="btn" onClick={save}>{translate('احفظ التخصيص')}</button>
       <section className="card grid gap-2">
-        <div className="between"><b className="row"><Icon name="users" size={18} />كل حلاق</b>
-          <div className="chips">{(['today', 'month'] as const).map((r) => <button key={r} className={`chip${range === r ? ' on' : ''}`} onClick={() => setRange(r)}>{r === 'today' ? 'النهارده' : 'الشهر ده'}</button>)}</div></div>
-        {!rows ? <div className="empty">بنحسب...</div> : !rows.length ? <span className="muted small">مفيش فواتير في المدة دي. اختار الحلاق في «بيع» عشان يتحسب له.</span> : rows.map((r) => (
+        <div className="between"><b className="row"><Icon name="users" size={18} />{translate('كل حلاق')}</b>
+          <div className="chips">{(['today', 'month'] as const).map((r) => <button key={r} className={`chip${range === r ? ' on' : ''}`} onClick={() => setRange(r)}>{r === 'today' ? translate('النهارده') : translate('الشهر ده')}</button>)}</div></div>
+        {!rows ? <div className="empty">{translate('بنحسب...')}</div> : !rows.length ? <span className="muted small">مفيش فواتير في المدة دي. اختار الحلاق في «بيع» عشان يتحسب له.</span> : rows.map((r) => (
           <div key={r.barber} className="between">
-            <span>{r.barber} <span className="muted small">· {n(r.invoices)} فاتورة</span></span>
+            <span>{r.barber} <span className="muted small">· {n(r.invoices)}{' '}{translate('فاتورة')}</span></span>
             <span className="num small"><b>{money(r.total)}</b>{r.commission != null ? ` · عمولة ${n(r.commission_pct!)}% = ${money(r.commission)}` : ''}</span>
           </div>
         ))}
-        <span className="muted small">نسبة كل حلاق بتتغيّر من «الفريق».</span>
+        <span className="muted small">{translate('نسبة كل حلاق بتتغيّر من «الفريق».')}</span>
       </section>
     </div>
   );

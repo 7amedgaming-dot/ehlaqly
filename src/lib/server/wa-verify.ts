@@ -1,3 +1,4 @@
+import { latinDigits, onlyDigits } from '@/lib/format';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { admin, allow } from './otp';
 import { phoneCheck } from './phone-check';
@@ -20,7 +21,7 @@ const TTL_MIN = 15;
 
 export const reverseOn = () => phoneCheck() === 'wa-reverse' &&
   Boolean(process.env.WHATSAPP_VERIFY_NUMBER && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_VERIFY_TOKEN && process.env.OTP_SECRET);
-export const verifyNumber = () => (process.env.WHATSAPP_VERIFY_NUMBER || '').replace(/\D/g, '');
+export const verifyNumber = () => onlyDigits(process.env.WHATSAPP_VERIFY_NUMBER || '');
 
 export const codeHash = (phone: string, purpose: CheckPurpose, code: string, secret = process.env.OTP_SECRET || '') =>
   createHmac('sha256', secret).update(`wa|${phone}|${purpose}|${code}`).digest('hex');
@@ -30,7 +31,7 @@ export const messageText = (code: string) => `كود تأكيد احلقلي: ${
 
 /** Finds a 6-digit code in a message (Arabic-Indic digits allowed). */
 export function extractCode(text: string): string | null {
-  const latin = String(text || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const latin = latinDigits(String(text || ''));
   const m = latin.match(/(?:^|\D)(\d{6})(?!\d)/);
   return m ? m[1] : null;
 }
@@ -57,7 +58,7 @@ export function incomingMessages(payload: unknown): { phone: string; text: strin
   for (const e of (payload as WaPayload)?.entry ?? []) {
     for (const c of e.changes ?? []) {
       for (const m of c.value?.messages ?? []) {
-        const from = String(m.from ?? '').replace(/\D/g, '');
+        const from = onlyDigits(String(m.from ?? ''));
         const text = m.text?.body ?? m.button?.text ?? '';
         if (from.length >= 8 && text) out.push({ phone: '+' + from, text });
       }
@@ -128,6 +129,6 @@ export async function replyOk(phone: string) {
   await fetch(`https://graph.facebook.com/${version}/${pid}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messaging_product: 'whatsapp', to: phone.replace(/\D/g, ''), type: 'text', text: { body: '✅ اتأكد رقمك. ارجع لاحلقلي وكمّل.' } }),
+    body: JSON.stringify({ messaging_product: 'whatsapp', to: onlyDigits(phone), type: 'text', text: { body: '✅ اتأكد رقمك. ارجع لاحلقلي وكمّل.' } }),
   }).catch(() => null);
 }

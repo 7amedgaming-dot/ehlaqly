@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -376,7 +377,7 @@ export default function LoginPage() {
                   <p className="note ok"><Icon name={byEmail ? 'mail' : 'phone'} size={18} /><span>{info}{!byEmail && <>{' '}{t('الرقم:')}{' '}<b dir="ltr">{codeSent}</b></>}</span></p>
                   <div className="field"><label htmlFor="lg-code">{t('الكود')}</label>
                     <input id="lg-code" className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                      value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" autoFocus /></div>
+                      value={code} onChange={(e) => setCode(onlyDigits(e.target.value).slice(0, 6))} placeholder="••••••" autoFocus /></div>
                   {mode === 'forgot' && (
                     <div className="field"><label htmlFor="lg-new">{t('كلمة السر الجديدة')}</label>
                       <PasswordInput id="lg-new" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" /></div>

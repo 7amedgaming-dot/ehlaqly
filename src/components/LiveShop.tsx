@@ -5,7 +5,11 @@ import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
-import { PHONE_RE } from '@/lib/format';
+import { PHONE_RE, onlyDigits } from '@/lib/format';
+import { usePrefs } from '@/components/PrefsProvider';
+import { fmtNum } from '@/lib/i18n';
+import type { ServiceOffer } from '@/components/barber/StructuredOffer';
+import type { ShopPackage } from '@/components/barber/ServicePackages';
 import Icon from '@/components/Icon';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
@@ -39,7 +43,10 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'n
  * A real shop's page: everything about the shop first (photos, place, hours, chairs, prices, payment),
  * then booking — now, or on a chosen day and time. The barber confirms the request.
  */
-export default function LiveShop({ slug }: { slug: string }) {
+export default function LiveShop({ slug, preview = false }: { slug: string; preview?: boolean }) {
+  const { t, prefs: { lang } } = usePrefs();
+  const [currentOffer, setCurrentOffer] = useState<ServiceOffer | null>(null);
+  const [packages, setPackages] = useState<ShopPackage[]>([]);
   const router = useRouter();
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
   const [g, setG] = useState<Google | null>(null);
@@ -67,16 +74,20 @@ export default function LiveShop({ slug }: { slug: string }) {
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000)), []);
 
   useEffect(() => {
-    call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
-      setShop(s);
-      if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
+    call<PublicShop | null>(preview ? 'shop_public_preview' : 'shop_public', { p_slug: slug }).then(async (s) => {
+      const offer = s ? await call<ServiceOffer | null>('shop_service_offer_get', { p_shop: s.id }).catch(() => null) : null;
+      setCurrentOffer(offer);
+      setShop(s && offer ? { ...s, services: s.services.map((service) => service.key === offer.service_key ? { ...service, price: offer.price } : service) } : s);
+      if (s && !preview) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
+      if (s) void call<ShopPackage[]>('shop_packages_list', { p_shop: s.id }).then(setPackages).catch(() => setPackages([]));
       if (s && !s.is_open) setWhen('later');
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
-      if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
-      if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
+      if (s) call<Barber[]>(preview ? 'shop_barbers_preview' : 'shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
+      if (s && !preview) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
         .then((l) => setOwn(Object.fromEntries(l.filter((c) => c.chair_id).map((c) => [c.key, c.chair_id!])))).catch(() => {});
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));
+    if (preview) return;
     try {
       const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as { people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null; pref?: string | null } | null;
       if (kept) { setPeople(kept.people); setMembers(kept.members); if (kept.when) setWhen(kept.when); if (kept.at) setAt(kept.at); if (kept.pref) setPref(kept.pref); }
@@ -89,21 +100,22 @@ export default function LiveShop({ slug }: { slug: string }) {
       const p = await myProfile();
       if (p) { setName(p.full_name ?? ''); setPhone(p.phone ?? ''); setNeedPhone(!p.phone); }
     }).catch(() => {});
-  }, [slug]);
+  }, [slug, preview]);
 
   useEffect(() => {
+    if (preview) return;
     try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, pref })); } catch { /* ignore */ }
-  }, [slug, people, members, when, at, pref]);
+  }, [slug, people, members, when, at, pref, preview]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
   // the longest person's services: the appointment holds the chair that long (+5 minutes, in the database)
   const minutes = Math.max(0, ...members.slice(0, people).map((m) => m.reduce((a, k) => a + (bySvc.get(k)?.duration_min ?? 0), 0)));
 
   useEffect(() => {
-    if (!shop || when !== 'later') return;
+    if (preview || !shop || when !== 'later') return;
     setSlots(null);
     call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 }).then(setSlots).catch(() => setSlots([]));
-  }, [shop, when, day, days, minutes]);
+  }, [shop, when, day, days, minutes, preview]);
   // the chosen time stopped fitting (other services, or someone booked it): choose again
   useEffect(() => {
     if (at && slots && !slots.some((x) => x.at === at && x.free >= people)) setAt(null);
@@ -127,7 +139,7 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   if (shop === undefined) return <div className="c-pad"><div className="empty">بنفتح المحل...</div></div>;
   if (shop === null) {
-    return <div className="c-pad"><div className="empty">المحل ده مش متاح على احلقلي دلوقتي.<Link className="btn sm" href="/explore">شوف الحلاقين القريبين</Link></div></div>;
+    return <div className="c-pad"><div className="empty">المحل ده مش متاح على احلقلي دلوقتي.<Link className="btn sm" href={preview ? "/barber" : "/explore"}>{t(preview ? "ارجع للوحة المحل" : "شوف الحلاقين القريبين")}</Link></div></div>;
   }
 
   const resize = (n: number) => {
@@ -190,7 +202,7 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   return (
     <div className="c-pad">
-      <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />رجوع</Link>
+      {!preview && <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />رجوع</Link>}
 
       <div className="shop-gallery">
         {shown ? (
@@ -215,23 +227,26 @@ export default function LiveShop({ slug }: { slug: string }) {
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : 'جديد'}</span>
           <span className="muted">({shop.rating_count} تقييم على احلقلي){g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
         </span>
-        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}</span><FavButton shopId={shop.id} /></span>
-        {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
+        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}</span>{!preview && <FavButton shopId={shop.id} />}</span>
+        {currentOffer && <span className="offer"><Icon name="gift" size={17} />
+          {t('عرض {service} بـ {price} جنيه', { service: bySvc.get(currentOffer.service_key)?.name ?? '', price: fmtNum(currentOffer.price, lang) })}
+        </span>}
+        {!currentOffer && shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
-        <a href="#book" className="btn"><Icon name="ticket" size={18} />احجز دورك</a>
+        {!preview && <a href="#book" className="btn"><Icon name="ticket" size={18} />احجز دورك</a>}
         <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />شاهد المكان</a>
       </div>
 
       <section className="card info-grid">
         <div className="info-item"><Icon name="pin" size={20} /><span><b>المكان</b><span className="muted small">{g?.address || shop.area || 'على الخريطة'}</span></span></div>
         <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{week.length === 7
-          ? <span className="week-hours small">{WEEK.map((d) => { const h = week.find((x) => x.dow === d)!; return <span key={d} className={d === new Date().getDay() ? 'today' : ''}><b>{DAY_NAME[d]}</b> {hoursText(h)}</span>; })}</span>
+          ? <span className="week-hours small">{WEEK.map((d) => { const h = week.find((x) => x.dow === d)!; return <span key={d} className={d === cairoDow(new Date()) ? 'today' : ''}><b>{DAY_NAME[d]}</b> {hoursText(h)}</span>; })}</span>
           : <span className="muted small">{shop.hours || 'كلّم المحل'}</span>}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
-        {shop.home_service && <div className="info-item"><Icon name="home" size={20} /><span><b>بيروح البيوت</b><Link className="small underline" href="/visit">اطلب حلاق للبيت</Link></span></div>}
-        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>الحلاقة العاشرة ببلاش</b><span className="muted small">مع احلقلي</span></span></div>}
+        {shop.home_service && <div className="info-item"><Icon name="home" size={20} /><span><b>بيروح البيوت</b>{!preview && <Link className="small underline" href="/visit">اطلب حلاق للبيت</Link>}</span></div>}
+        {shop.loyalty10 && shop.mode !== 'simple' && <div className="info-item"><Icon name="gift" size={20} /><span><b>الحلاقة العاشرة ببلاش</b><span className="muted small">مع احلقلي</span></span></div>}
       </section>
 
       {g?.week && g.week.length > 0 && (
@@ -243,7 +258,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       <section className="card grid gap-2">
         <b>الحلاقين</b>
         {barbers.length
-          ? barbers.map((b) => <BarberCard key={b.chair_id} b={b} open={shop.is_open} />)
+          ? barbers.map((b) => <BarberCard key={b.chair_id} b={b} open={shop.is_open} preview={preview} />)
           : shop.chairs.map((c) => (
             <div key={c.id} className="between small"><span><Icon name="user" size={16} /> {c.barber}</span>
               <span className={`pill ${c.status === 'free' ? 'ok' : c.status === 'busy' ? 'busy' : c.status === 'waiting' ? 'warn' : 'off'}`}>{shop.is_open ? CHAIR_LABEL[c.status] : '—'}</span></div>
@@ -252,6 +267,10 @@ export default function LiveShop({ slug }: { slug: string }) {
 
       <section className="card grid gap-1.5">
         <b>الأسعار</b>
+        {packages.map((p) => <div className="note grid" key={p.key}>
+          <b>{p.name}</b><span>{p.names.join(' + ')}</span>
+          {p.saving > 0 && <span>{t('وفّرت {price} جنيه', { price: fmtNum(p.saving, lang) })}</span>}
+        </div>)}
         {shop.services.map((sv) => (
           <div key={sv.key} className="price-line">
             <span><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={18} /> {sv.name}</span>
@@ -270,7 +289,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         <small className="muted">الخريطة © مساهمو OpenStreetMap</small>
       </section>
 
-      {!shop.bookable ? (
+      {preview ? null : !shop.bookable ? (
         <p className="note warn"><span>المحل ده مش بياخد حجوزات من احلقلي دلوقتي.</span></p>
       ) : (
         <>
@@ -299,7 +318,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                     );
                   })}</div>
                 ) : <div className="muted small">مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.</div>}
-              <span className="muted small">الميعاد بياخد {minutes || 30} دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل: {shop.hours || 'كلّم المحل'}.</span>
+              <span className="muted small">الميعاد بياخد {minutes || 30} دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده.</span>
             </div>
           )}
 
@@ -406,7 +425,7 @@ export default function LiveShop({ slug }: { slug: string }) {
               <div className="grid gap-2">
                 <span className="small">من غير كلمة سر. المحل بيكلمك على الرقم ده.</span>
                 <div className="field"><label htmlFor="bk-name">اسمك</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
-                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" /></div>
+                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 11))} autoComplete="tel" /></div>
               </div>
             )}
             <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'

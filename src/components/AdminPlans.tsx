@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sbAvailable, whoami } from '@/lib/sb';
@@ -7,7 +8,7 @@ type Plan = { key: string; name: string; tier: number; egp_month: number; egp_pe
 type Draft = { egp: string; tickets: string; discount: string };
 
 const draftOf = (p: Plan): Draft => ({ egp: String(p.egp_month), tickets: p.monthly_tickets == null ? '' : String(p.monthly_tickets), discount: String(p.discount_pct) });
-const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
+const digits = (v: string, max: number) => onlyDigits(v).slice(0, max);
 
 /**
  * Admin, real database: each plan's monthly price, monthly customer limit and first-paid-month discount

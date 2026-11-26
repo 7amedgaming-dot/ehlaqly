@@ -63,7 +63,7 @@
 | **More → Services / Products / Drinks** | Prices, on/off, photos, stock | Read only |
 | **Shop settings** | Plan and payment, offers and loyalty, team and commissions, reviews and replies, QR and queue screen (`/screen/<slug>`), shop details | My profile, reviews, QR |
 
-- **3 tiers:** "simple shop" (requests on the phone), "system shop" (chairs and an automatic queue), "big shop" (no monthly limit).
+- **3 tiers:** "simple shop" (requests on the phone), "medium shop" (chairs and an automatic queue), "big shop" (no monthly limit).
 - **Barbers can't delete their own account.** They send a request, and the management deletes it from the dashboard (see below).
 
 ### 🛠️ Management (`/admin`)
@@ -86,7 +86,7 @@
 | Plan | Tier | Ehlaqly customers per month | Current price |
 |---|---|---|---|
 | Simple shop (`start`) | 3 | 500 | 500 EGP / month |
-| System shop (`pro`) | 2 | 2,000 | 1,000 EGP / month |
+| Medium shop (`pro`) | 2 | 2,000 | 1,000 EGP / month |
 | Big shop (`chain`) | 1 | unlimited | 5,000 EGP / month |
 
 - **Launch offer:** first month free from activation, first paid month at half price (`plans.discount_pct`), then the normal price.

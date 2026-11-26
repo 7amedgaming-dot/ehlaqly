@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -25,12 +26,13 @@ function range(r: Range) {
 
 /** التقرير: sales from real invoices (default) or the older view of customers and where they came from. */
 export default function Reports({ shopId, owner }: { shopId: string; owner: boolean }) {
+  const translate = useT();
   const [view, setView] = useState<'sales' | 'people'>('sales');
   return (
     <div className="grid gap-3">
       <div className="seg two">
-        <button className={`seg-btn${view === 'sales' ? ' on' : ''}`} onClick={() => setView('sales')}><Icon name="cash" size={22} />المبيعات</button>
-        <button className={`seg-btn${view === 'people' ? ' on' : ''}`} onClick={() => setView('people')}><Icon name="users" size={22} />الزباين والمصاريف</button>
+        <button className={`seg-btn${view === 'sales' ? ' on' : ''}`} onClick={() => setView('sales')}><Icon name="cash" size={22} />{translate('المبيعات')}</button>
+        <button className={`seg-btn${view === 'people' ? ' on' : ''}`} onClick={() => setView('people')}><Icon name="users" size={22} />{translate('الزباين والمصاريف')}</button>
       </div>
       {view === 'sales' ? <SalesReport shopId={shopId} /> : <ShopReport shopId={shopId} owner={owner} />}
     </div>
@@ -38,6 +40,7 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
 }
 
 function SalesReport({ shopId }: { shopId: string }) {
+  const translate = useT();
   const [r, setR] = useState<Range>('today');
   const [data, setData] = useState<Sales | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -59,16 +62,16 @@ function SalesReport({ shopId }: { shopId: string }) {
         ))}
       </div>
       {err && <p className="err">{err}</p>}
-      {!data ? !err && <div className="empty">بنحسب...</div> : (
+      {!data ? !err && <div className="empty">{translate('بنحسب...')}</div> : (
         <>
           <div className="kpi-grid">
-            <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(data.total)}</b><span>جنيه مبيعات</span></div>
-            <div className="kpi"><Icon name="receipt" size={22} /><b className="num">{n(data.invoices)}</b><span>فاتورة</span></div>
-            <div className="kpi"><Icon name="chart" size={22} /><b className="num">{n(data.average)}</b><span>متوسط الفاتورة</span></div>
-            <div className="kpi"><Icon name="gift" size={22} /><b className="num">{n(data.discount)}</b><span>جنيه خصومات</span></div>
+            <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(data.total)}</b><span>{translate('جنيه مبيعات')}</span></div>
+            <div className="kpi"><Icon name="receipt" size={22} /><b className="num">{n(data.invoices)}</b><span>{translate('فاتورة')}</span></div>
+            <div className="kpi"><Icon name="chart" size={22} /><b className="num">{n(data.average)}</b><span>{translate('متوسط الفاتورة')}</span></div>
+            <div className="kpi"><Icon name="gift" size={22} /><b className="num">{n(data.discount)}</b><span>{translate('جنيه خصومات')}</span></div>
           </div>
           <section className="card grid gap-2">
-            <h2 className="desk-h"><Icon name="chart" size={20} />الدخل من إيه</h2>
+            <h2 className="desk-h"><Icon name="chart" size={20} />{translate('الدخل من إيه')}</h2>
             {kinds.map(([k, l, i]) => {
               const v = data.by_kind[k] ?? 0;
               return (
@@ -82,7 +85,7 @@ function SalesReport({ shopId }: { shopId: string }) {
           </section>
           {Object.keys(data.by_pay).length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="wallet" size={20} />طرق الدفع</h2>
+              <h2 className="desk-h"><Icon name="wallet" size={20} />{translate('طرق الدفع')}</h2>
               {Object.entries(data.by_pay).sort((a, b) => b[1].amount - a[1].amount).map(([k, v]) => (
                 <div key={k} className="between"><span>{payLabel(k)}</span><span className="num small">{n(v.n)} فاتورة · <b>{money(v.amount)}</b></span></div>
               ))}
@@ -90,7 +93,7 @@ function SalesReport({ shopId }: { shopId: string }) {
           )}
           {r !== 'today' && data.by_day.length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="chart" size={20} />كل يوم</h2>
+              <h2 className="desk-h"><Icon name="chart" size={20} />{translate('كل يوم')}</h2>
               <div className="day-bars">
                 {data.by_day.map((d) => (
                   <div key={d.day} className="day-bar" title={`${d.n} فاتورة · ${d.amount} ج`}>
@@ -104,18 +107,18 @@ function SalesReport({ shopId }: { shopId: string }) {
           )}
           {data.top_services.length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="scissors" size={20} />أكتر خدمات</h2>
+              <h2 className="desk-h"><Icon name="scissors" size={20} />{translate('أكتر خدمات')}</h2>
               {data.top_services.map((t, i) => <div key={t.name} className="between"><span>{n(i + 1)}. {t.name}</span><span className="num small">{n(t.n)} مرة · <b>{money(t.amount)}</b></span></div>)}
             </section>
           )}
           {data.top_products.length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="store" size={20} />أكتر منتجات ومشروبات</h2>
+              <h2 className="desk-h"><Icon name="store" size={20} />{translate('أكتر منتجات ومشروبات')}</h2>
               {data.top_products.map((t, i) => <div key={t.name + t.kind} className="between"><span>{n(i + 1)}. {t.name}</span><span className="num small">{n(t.n)} · <b>{money(t.amount)}</b></span></div>)}
             </section>
           )}
           {data.voided > 0 && <span className="muted small">{n(data.voided)} فاتورة اتلغت ومش محسوبة.</span>}
-          {!data.invoices && <div className="empty">مفيش فواتير في المدة دي. كل بيعة من «بيع» بتظهر هنا.</div>}
+          {!data.invoices && <div className="empty">{translate('مفيش فواتير في المدة دي. كل بيعة من «بيع» بتظهر هنا.')}</div>}
         </>
       )}
     </div>

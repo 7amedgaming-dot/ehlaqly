@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
+import { useT } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useLive } from '@/lib/live';
@@ -28,6 +29,9 @@ const ACTIVE = ['queued', 'called', 'serving', 'done'];
  * no ticket number and no wait time before that. After acceptance: numbers and the expected time.
  */
 export default function RequestPage() {
+  const t = useT();
+  const [proposal, setProposal] = useState<string | null>(null);
+  const [replying, setReplying] = useState(false);
   const { id } = useParams<{ id: string }>();
   const [tickets, setTickets] = useState<T[] | null>(null);
   const [shop, setShop] = useState<{ name: string; slug: string } | null>(null);
@@ -47,6 +51,9 @@ export default function RequestPage() {
       if (error) throw error;
       const rows = (data ?? []) as T[];
       setTickets(rows);
+      setProposal(rows[0]?.status === 'requested'
+        ? await call<string | null>('my_booking_time_offer', { p_request: id }).catch(() => null)
+        : null);
       setNow(Date.now());
       if (rows[0]) {
         if (!shop) {
@@ -81,6 +88,17 @@ export default function RequestPage() {
     if (!doneId) return;
     void sb().from('reviews').select('ticket_id').eq('ticket_id', doneId).maybeSingle().then(({ data }) => setRated(!!data));
   }, [doneId]);
+
+  const reply = async (accept: boolean) => {
+    if (!proposal) return;
+    setReplying(true); setErr(null);
+    try {
+      await call('my_booking_time_reply', { p_request: id, p_at: proposal, p_accept: accept });
+      setProposal(null);
+      await load();
+    } catch (e) { setErr((e as Error).message); await load(); }
+    finally { setReplying(false); }
+  };
 
   const cancel = async () => {
     try { await call('cancel', { p_ticket: tickets![0].id }); setAskCancel(false); await load(); }
@@ -119,6 +137,14 @@ export default function RequestPage() {
 
         {status === 'requested' && (
           <>
+            {proposal && <div className="note grid gap-2">
+              <b>{t('المحل اقترح ميعاد تاني')}</b>
+              <span>{new Date(proposal).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span>
+              <div className="row">
+                <button type="button" className="btn sm" disabled={replying} onClick={() => void reply(true)}>{t('وافق على الميعاد')}</button>
+                <button type="button" className="btn sm ghost" disabled={replying} onClick={() => void reply(false)}>{t('ارفض الميعاد')}</button>
+              </div>
+            </div>}
             <div className="pending-mark"><Icon name="clock" size={30} /><b>قيد التأكيد</b></div>
             <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع. {tickets[0].scheduled_at ? 'لو ما ردش خلال ساعة هنبلغك.' : 'لو ما ردش خلال 10 دقايق هنبلغك.'}</p>
           </>

@@ -93,3 +93,16 @@ h.setAttribute('data-style',['classic','simple','pro'].indexOf(p.style)>=0?p.sty
 h.setAttribute('data-text',['sm','lg','xl'].indexOf(p.text)>=0?p.text:'md');
 h.setAttribute('data-motion',p.motion==='reduce'?'reduce':'auto');
 if(p.lang==='en'){h.lang='en';h.dir='ltr';}}catch(e){}})();`;
+
+const NOTIFY_DISMISS_KEY = 'ehlaqly:notify-dismissed';
+
+export function readNotifyDismissal() {
+  try { return localStorage.getItem(NOTIFY_DISMISS_KEY); } catch { return null; }
+}
+
+export function writeNotifyDismissal(perm: string | null) {
+  try {
+    if (perm === null) localStorage.removeItem(NOTIFY_DISMISS_KEY);
+    else localStorage.setItem(NOTIFY_DISMISS_KEY, perm);
+  } catch { /* storage unavailable */ }
+}

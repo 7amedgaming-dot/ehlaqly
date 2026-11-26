@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, recoveryEmailConfirm, recoveryEmailStart } from '@/lib/sb';
@@ -64,7 +65,7 @@ export default function RecoveryEmail({ bare = false, onChange }: { bare?: boole
           ) : (
             <div className="row">
               <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+                value={code} onChange={(e) => setCode(onlyDigits(e.target.value).slice(0, 6))} />
               <button type="button" className="btn sm" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? '...' : t('تأكيد')}</button>
             </div>
           )}
