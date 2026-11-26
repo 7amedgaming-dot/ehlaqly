@@ -5,6 +5,7 @@ import PasswordInput from '@/components/PasswordInput';
 import { newPasswordError } from '@/lib/password';
 import { emailAccountResetFinish, emailAccountResetStart, emailResetCheck, emailResetFinish, emailResetStart } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
+import { onlyDigits } from '@/lib/format';
 
 /**
  * «نسيت كلمة السر» by e-mail → a 6-digit code → a new password (twice). Every other session of the
@@ -81,7 +82,7 @@ export default function EmailReset({ kind = 'phone', getTarget, onDone }: {
           <p className="note ok"><Icon name="check" size={18} /><span>{note}{' '}{t('لو مش لاقيه، بص في الـ Spam.')}</span></p>
           <div className="field"><label htmlFor="er-code">{t('الكود (6 أرقام، شغال 5 دقايق)')}</label>
             <input id="er-code" className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" autoFocus /></div>
+              value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} placeholder="••••••" autoFocus /></div>
           <button type="button" className="btn xl" disabled={busy || code.length !== 6} onClick={check}>{busy ? t('لحظة...') : t('تأكيد الكود')}</button>
           <button type="button" className="btn sm ghost" disabled={busy || wait > 0} onClick={send}>
             {wait > 0 ? t('ابعت الكود تاني بعد {n} ثانية', { n: wait }) : t('ابعت الكود تاني')}</button>

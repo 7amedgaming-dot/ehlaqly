@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
-import { PHONE_RE } from '@/lib/format';
+import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
@@ -18,6 +18,7 @@ type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean;
   services: Svc[]; chairs: { id: string; barber: string; status: string }[]; queue_len: number; free_chairs: number;
+  preview?: boolean;   // the owner looking at a shop customers can't see yet
   google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean; badge?: boolean;
   pay?: { vodafone: boolean; instapay: boolean; card: boolean } | null;
 };
@@ -188,8 +189,14 @@ export default function LiveShop({ slug }: { slug: string }) {
   const osm = `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - d},${shop.lat - d},${shop.lng + d},${shop.lat + d}&layer=mapnik&marker=${shop.lat},${shop.lng}`;
   const shown = gallery[Math.min(photo, gallery.length - 1)];
 
+  const previewing = !!shop.preview || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1');
   return (
     <div className="c-pad">
+      {previewing && (
+        <p className="note warn" role="status"><Icon name="eye" size={18} />
+          <span className="flex-1">دي معاينة: الزبون بيشوف محلك كده.{shop.preview ? ' المحل لسه مش ظاهر للزباين.' : ''} الحجز مقفول هنا.</span>
+          <Link href="/barber" className="btn sm ghost">رجوع للمحل</Link></p>
+      )}
       <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />رجوع</Link>
 
       <div className="shop-gallery">
@@ -270,7 +277,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         <small className="muted">الخريطة © مساهمو OpenStreetMap</small>
       </section>
 
-      {!shop.bookable ? (
+      {!shop.bookable || previewing ? (
         <p className="note warn"><span>المحل ده مش بياخد حجوزات من احلقلي دلوقتي.</span></p>
       ) : (
         <>
@@ -406,7 +413,7 @@ export default function LiveShop({ slug }: { slug: string }) {
               <div className="grid gap-2">
                 <span className="small">من غير كلمة سر. المحل بيكلمك على الرقم ده.</span>
                 <div className="field"><label htmlFor="bk-name">اسمك</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
-                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))} autoComplete="tel" /></div>
+                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} autoComplete="tel" /></div>
               </div>
             )}
             <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'

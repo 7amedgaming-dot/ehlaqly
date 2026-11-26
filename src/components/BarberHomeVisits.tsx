@@ -5,6 +5,7 @@ import { SERVICES, svcLabel } from '@/lib/catalog';
 import Icon from '@/components/Icon';
 import { useLive } from '@/lib/live';
 import HomeChat from '@/components/HomeChat';
+import { onlyDigits } from '@/lib/format';
 
 type HomeReq = {
   id: string; area: string; for_whom: string; people: number; services: string[]; at: string; notes: string; status: string; km: number;
@@ -17,9 +18,11 @@ const svcNames = (k: string[]) => k.map((x) => svcLabel(x)).join(' + ');
 
 /** «بروح البيوت» switch and how far (owner only). */
 export function HomeServiceSetting({ shopId, on, radius, owner, onChange }: { shopId: string; on: boolean; radius: number; owner: boolean; onChange: () => void }) {
-  const [r, setR] = useState(radius);
+  const [r, setR] = useState(String(radius));   // text while typing (may be empty); a number 1..50 on save
   const [err, setErr] = useState<string | null>(null);
-  const save = (next: boolean, km = r) => call('shop_set_home', { p_shop: shopId, p_on: next, p_radius: km }).then(onChange).catch((e) => setErr((e as Error).message));
+  const [saved, setSaved] = useState(false);   // «اتحفظ ✓» after a toggle that saves right away
+  const km = (v: string) => Math.min(50, Math.max(1, Number(v) || 1));
+  const save = (next: boolean, raw = r) => call('shop_set_home', { p_shop: shopId, p_on: next, p_radius: km(raw) }).then(() => { setSaved(true); setTimeout(() => setSaved(false), 2000); onChange(); }).catch((e) => setErr((e as Error).message));
   return (
     <div className="grid gap-2">
       <label className="opt-row"><input type="checkbox" checked={on} disabled={!owner} onChange={(e) => save(e.target.checked)} />
@@ -27,8 +30,11 @@ export function HomeServiceSetting({ shopId, on, radius, owner, onChange }: { sh
       {on && (
         <label className="price-row"><span>لحد كام كيلو؟</span>
           <input className="input num" dir="ltr" inputMode="numeric" value={r} disabled={!owner}
-            onChange={(e) => setR(Number(e.target.value.replace(/\D/g, '').slice(0, 2)) || 1)} onBlur={() => save(true, r)} /></label>
+            onFocus={(e) => e.target.select()} onChange={(e) => setR(onlyDigits(e.target.value, 2))}
+            onBlur={() => { setR(String(km(r))); save(true, r); }} /></label>
       )}
+      {on && owner && <HomePrice shopId={shopId} />}
+      {saved && <span className="small" role="status" style={{ color: 'var(--ok, #0a7)' }}>اتحفظ ✓</span>}
       {err && <p className="err small">{err}</p>}
     </div>
   );
@@ -79,8 +85,28 @@ export default function BarberHomeVisits({ shopId, enabled }: { shopId: string; 
   );
 }
 
+/** «سعرك المعتاد للبيت» (U-1.7): set once, filled into every new offer. */
+function HomePrice({ shopId }: { shopId: string }) {
+  const [v, setV] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { void call<number | null>('shop_home_price_get', { p_shop: shopId }).then((p) => setV(p ? String(p) : '')).catch(() => {}); }, [shopId]);
+  const save = () => call('shop_home_price_set', { p_shop: shopId, p_price: v ? Number(v) : null })
+    .then(() => { setMsg('اتحفظ ✓'); setTimeout(() => setMsg(null), 2000); }).catch((e) => setMsg((e as Error).message));
+  return (
+    <label className="price-row"><span>سعرك المعتاد للبيت (ج)</span>
+      <input className="input num" dir="ltr" inputMode="numeric" value={v} onFocus={(e) => e.target.select()}
+        onChange={(e) => setV(onlyDigits(e.target.value, 5))} onBlur={save} />
+      {msg && <span className="small" role="status">{msg}</span>}</label>
+  );
+}
+
 function OfferCard({ x, shopId, onDone }: { x: HomeReq; shopId: string; onDone: () => void }) {
   const [price, setPrice] = useState(x.my_offer ? String(x.my_offer.price) : '');
+  // a new offer starts from the shop's usual home price
+  useEffect(() => {
+    if (x.my_offer) return;
+    void call<number | null>('shop_home_price_get', { p_shop: shopId }).then((p) => { if (p) setPrice((cur) => cur || String(p)); }).catch(() => {});
+  }, [x.my_offer, shopId]);
   const [note, setNote] = useState(x.my_offer?.note ?? '');
   const [err, setErr] = useState<string | null>(null);
   const [edit, setEdit] = useState(!x.my_offer);
@@ -95,7 +121,7 @@ function OfferCard({ x, shopId, onDone }: { x: HomeReq; shopId: string; onDone: 
       {edit ? (
         <>
           <div className="row">
-            <input className="input num flex-1" dir="ltr" inputMode="numeric" placeholder="سعرك بالجنيه" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, '').slice(0, 5))} aria-label="السعر" />
+            <input className="input num flex-1" dir="ltr" inputMode="numeric" placeholder="سعرك بالجنيه" value={price} onChange={(e) => setPrice(onlyDigits(e.target.value, 5))} aria-label="السعر" />
             <button className="btn" disabled={!Number(price)} onClick={send}>ابعت العرض</button>
           </div>
           <input className="input" placeholder="ملحوظة للزبون (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="ملحوظة" />

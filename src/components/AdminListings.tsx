@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
-import { PHONE_RE } from '@/lib/format';
+import { PHONE_RE, onlyDigits } from '@/lib/format';
 
 type Req = { id: string; listing_id: string; listing: string; kind: 'claim' | 'remove'; name: string; phone: string; note: string; created_at: string };
 type Stats = { total: number; with_phone: number; manual: number; open_requests: number };
@@ -113,8 +113,8 @@ function AddBarber({ onAdded }: { onAdded: (name: string) => void }) {
       <span className="muted small">كلّم الحلاق الأول واستأذنه. هيظهر للزباين بزرار «اتصل» لحد ما يسجّل محله بنفسه.</span>
       <input className="input" placeholder="اسم المحل" value={f.name} onChange={set('name')} aria-label="اسم المحل" />
       <div className="row">
-        <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم التليفون" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: e.target.value.replace(/\D/g, '').slice(0, 11) }))} aria-label="رقم التليفون" />
-        <input className="input num" dir="ltr" inputMode="numeric" placeholder="واتساب (اختياري)" value={f.whatsapp} onChange={(e) => setF((x) => ({ ...x, whatsapp: e.target.value.replace(/\D/g, '').slice(0, 11) }))} aria-label="رقم الواتساب" />
+        <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم التليفون" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: onlyDigits(e.target.value, 11) }))} aria-label="رقم التليفون" />
+        <input className="input num" dir="ltr" inputMode="numeric" placeholder="واتساب (اختياري)" value={f.whatsapp} onChange={(e) => setF((x) => ({ ...x, whatsapp: onlyDigits(e.target.value, 11) }))} aria-label="رقم الواتساب" />
       </div>
       <input className="input" placeholder="العنوان (الشارع والمنطقة)" value={f.address} onChange={set('address')} aria-label="العنوان" />
       <input className="input" placeholder="المواعيد (مثلًا: 12 ظ – 12 بالليل)" value={f.hours} onChange={set('hours')} aria-label="المواعيد" />

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useOptionalSession } from '@/lib/session';
 import { setView, type Area } from '@/lib/auth';
-import { useT } from '@/components/PrefsProvider';
+import { useT, usePrefs } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 
 const VIEWS: { v: Area; href: string; label: string; icon: string }[] = [
@@ -31,11 +31,24 @@ export function RoleSwitch() {
 }
 
 /** Right side of every header: the role switcher (admins) and the Settings gear. */
+/** Light ↔ dark in one tap (the full choice, incl. «زي الموبايل», is in the settings). */
+function ThemeToggle() {
+  const t = useT();
+  const { prefs, setPrefs } = usePrefs();
+  const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  return (
+    <button type="button" className="icon-link" style={{ border: 0, background: 'none', color: 'inherit', cursor: 'pointer' }}
+      aria-label={dark ? t('فاتح') : t('غامق')} title={dark ? t('فاتح') : t('غامق')} onClick={() => setPrefs({ theme: dark ? 'light' : 'dark' })}>
+      <Icon name={dark ? 'sun' : 'moon'} size={22} /></button>
+  );
+}
+
 export default function HeaderTools() {
   const t = useT();
   return (
     <span className="row" style={{ gap: 6 }}>
       <RoleSwitch />
+      <ThemeToggle />
       <Link href="/settings" className="icon-link" aria-label={t('الإعدادات')} title={t('الإعدادات')}><Icon name="gear" size={22} /></Link>
     </span>
   );

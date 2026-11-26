@@ -17,10 +17,21 @@ export class AppError extends Error {
 
 const CODE = /^[a-z][a-z0-9_]{1,40}$/;
 
+/**
+ * Arabic messages from the database show their numbers in Arabic digits («من ٢ لـ ٨٠ حرف»), the way
+ * the rest of the Arabic screens do. One place for every function's messages, so none is missed.
+ * Codes, phone-like runs and anything inside an English message stay as they are.
+ */
+export function arabicDigits(msg: string): string {
+  if (!/[؀-ۿ]/.test(msg)) return msg;
+  return msg.replace(/\d+(?:[.,]\d+)?/g, (n) => (n.length > 7 ? n : n.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]).replace(',', '٬').replace('.', '٫')));
+}
+
 /** A PostgREST/Supabase error (message + hint) as an AppError; the hint is a code only when it looks like one. */
+
 export function toAppError(e: { message?: string | null; hint?: string | null } | null | undefined): AppError {
   const hint = e?.hint?.trim() ?? '';
-  return new AppError(e?.message || 'حصلت مشكلة. جرّب تاني.', CODE.test(hint) ? hint : null);
+  return new AppError(arabicDigits(e?.message || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint : null);
 }
 
 /** The stable code of an error thrown by call(), or null. */

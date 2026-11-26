@@ -13,7 +13,10 @@ import { isPhone } from '@/lib/phone';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
-import ShopEditor from '@/components/barber/ShopEditor';
+import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
+import WalkIn from '@/components/barber/WalkIn';
+import ShareShop from '@/components/barber/ShareShop';
+import BreaksEditor from '@/components/barber/BreaksEditor';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -40,6 +43,9 @@ import Accounts from '@/components/barber/Accounts';
 import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 import './barber.css';
+import { onlyDigits } from '@/lib/format';
+import { deskAllows, type DeskSection } from '@/lib/desk-access';
+import { useT } from '@/components/PrefsProvider';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -51,7 +57,7 @@ type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
-const REASONS = ['المحل زحمة دلوقتي', 'الحلاق مش موجود', 'هنقفل قريب'];
+const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => svcList(k);
 const dayTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -106,12 +112,13 @@ export default function BarberPage() {
 }
 
 function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: boolean }) {
+  const t = useT();
   return (
     <div className="dash">
       <header className="dash-top">
         <div className="dash-inner dash-head">
-          <HomeLogo sub="حساب المحل" />
-          <span className="row">{signedIn && <HeaderTools />}{signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>خروج</button>}</span>
+          <HomeLogo sub={t('حساب المحل')} />
+          <span className="row">{signedIn && <HeaderTools />}{signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>{t('خروج')}</button>}</span>
         </div>
       </header>
       <main className="dash-inner dash-body">{children}</main>
@@ -195,7 +202,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
       <h2 className="step-title"><span className="step-no num">2</span>بيانات المحل</h2>
       <div className="card grid gap-2.5">
         <input className="input" placeholder="اسم المحل" value={f.shop} onChange={set('shop')} aria-label="اسم المحل" />
-        {!me?.phone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: e.target.value.replace(/\D/g, '').slice(0, 11) }))} aria-label="رقم موبايلك" />}
+        {!me?.phone && <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم موبايلك 01xxxxxxxxx" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: onlyDigits(e.target.value, 11) }))} aria-label="رقم موبايلك" />}
         <input className="input" placeholder="العنوان (الشارع والمنطقة)" value={f.area} onChange={set('area')} aria-label="العنوان" />
         <b className="small">مكان المحل</b>
         <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />أنا في المحل دلوقتي</button>
@@ -207,7 +214,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
       <h2 className="step-title"><span className="step-no num">3</span>أسعارك (بالجنيه)</h2>
       <div className="card grid gap-2">
         {SERVICE_KEYS.map((k) => (
-          <label key={k} className="price-row"><span>{SERVICES[k].name}</span><input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[k]} onChange={(e) => setPrices((x) => ({ ...x, [k]: e.target.value.replace(/\D/g, '').slice(0, 4) }))} /></label>
+          <label key={k} className="price-row"><span>{SERVICES[k].name}</span><input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[k]} onChange={(e) => setPrices((x) => ({ ...x, [k]: onlyDigits(e.target.value, 4) }))} /></label>
         ))}
         <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>
       </div>
@@ -320,19 +327,22 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
 
 function ShopHead({ shop, act, onPlan }: { shop: MyShop; act: Act; onPlan: () => void }) {
   const native = useNative();
+  const t = useT();
   return (
     <div className="desk-head">
       <div className="between">
         <div className="grid">
           <h1 className="h3">{shop.name}</h1>
-          <span className="small muted">{TIER_LABEL[shop.tier]} · {shop.plan_name}{shop.state === 'trial' ? ' · فترة تجربة' : ''}</span>
+          <span className="small muted">{shop.plan_name}{shop.state === 'trial' ? ' · ' + t('الشهر المجاني') : ''}</span>
         </div>
-        {shop.is_verified ? <OpenSwitch shop={shop} act={act} /> : <span className="pill warn">تحت المراجعة</span>}
+        {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
       <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
-      {!shop.is_verified && <span className="muted small">فريق احلقلي بيراجع المحل. أول ما يتفعّل هيظهر للزباين ويبدأ ييجيلك طلبات. تقدر تستخدم الفاتورة والتقرير من دلوقتي.</span>}
-      {shop.state === 'ended' && <span className="note warn"><span>الاشتراك خلص، فالمحل مش ظاهر للزباين.</span></span>}
-      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{native ? 'الباقة' : 'اشترك: أول شهر ببلاش'}</button>}
+      {!shop.is_verified && <p className="note warn"><Icon name="clock" size={18} /><span>{shop.mode === 'simple'
+        ? 'المحل لسه بيتراجع. عدّل بياناتك وأسعارك وصورك لحد ما يتفعّل، وبعدها هيظهر للزباين وتبدأ الطلبات.'
+        : 'المحل لسه بيتراجع. عدّل بياناتك وأسعارك، وتقدر تستخدم البيع والفواتير والحسابات من دلوقتي. أول ما يتفعّل هيظهر للزباين.'}</span></p>}
+      {shop.state === 'ended' && <span className="note warn"><span>{t('الاشتراك خلص، فالمحل مش ظاهر للزباين.')}</span></span>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك')}</button>}
     </div>
   );
 }
@@ -353,11 +363,12 @@ const MORE: { k: Go; label: string; icon: string }[] = [
 
 /** Bottom tab bar with big icons, like a phone app. */
 function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number; more: typeof MORE; show: (k: Go) => boolean }) {
+  const t = useT();
   // «محل بسيط»: three big buttons. The system tiers: five, the rest under «المزيد».
   const items: { k: Tab; label: string; icon: string }[] = simple ? [
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
     { k: 'stats', label: 'الأرقام', icon: 'chart' },
-    { k: 'shop', label: 'ملفي', icon: 'user' },
+    { k: 'shop', label: 'المحل', icon: 'store' },
   ] : [
     { k: 'dash', label: 'الرئيسية', icon: 'store' },
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
@@ -367,11 +378,11 @@ function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab:
   ];
   const on = (k: Tab) => tab === k || (k === 'more' && more.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
   return (
-    <nav className={`desk-nav${simple ? ' three' : ''}`} aria-label="أقسام المحل">
+    <nav className={`desk-nav${simple ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
-        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined}>
+        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined} aria-label={t(i.label)}>
           <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
-          <span>{i.label}</span>
+          <span>{t(i.label)}</span>
         </button>
       ))}
     </nav>
@@ -385,6 +396,7 @@ function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab:
  *  المزيد: reports, invoices, customers, services, products, drinks and the shop settings.
  */
 function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
+  const t = useT();
   const simple = shop.mode === 'simple';
   const chain = shop.tier === 1;
   const native = useNative();
@@ -394,17 +406,25 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { void call<{ tax_pct: number; service_pct: number; receipt_header: string }>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
   const show = (k: Go) => {
-    if (simple) return k === 'requests' || k === 'shop';
-    if (k === 'custom') return chain;
-    return !(chain && custom.hide.includes(k));
+    // the same rules as the plan comparison table (src/lib/desk-access.ts)
+    if (!deskAllows(shop.mode, shop.tier, k as DeskSection)) return false;
+    return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
   const more = MORE.filter((m) => show(m.k));
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
-  const setTab = (t: Tab) => { setTabRaw(t); window.scrollTo({ top: 0 }); };
+  // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
+  const leaveOk = () => !shopUnsaved.current || window.confirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟');
+  const setTab = (t: Tab) => { if (t !== tab && !leaveOk()) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
-  const [section, setSection] = useState<string>(shop.owner ? 'plan' : simple ? 'info' : 'reviews');
+  const [statsTick, setStatsTick] = useState(0);   // a walk-in was recorded: the numbers reload
+  // opens on the shop data (or the sub-tab used last on this device); the plan comes last
+  const [section, setSectionState] = useState<string>(() => {
+    try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
+    return simple ? 'info' : shop.owner ? 'info' : 'me';
+  });
+  const setSection = (k: string) => { if (k !== section && !leaveOk()) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
@@ -427,15 +447,16 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
-      {tab === 'stats' && <SimpleStats shopId={shop.id} />}
+      {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
+      {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
       {tab === 'accounts' && !simple && <Accounts shopId={shop.id} />}
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
         <div className="grid gap-3">
-          <h2 className="desk-h"><Icon name="sliders" size={22} />المزيد</h2>
-          <div className="more-grid">{more.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{m.label}</span></button>)}</div>
+          <h2 className="desk-h"><Icon name="sliders" size={22} />{t('المزيد')}</h2>
+          <div className="more-grid">{more.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{t(m.label)}</span></button>)}</div>
         </div>
       )}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
@@ -451,11 +472,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
               <span>{shop.auto_accept ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول.' : 'كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».'}</span></p>
           )}
-          <h2 className="desk-h"><Icon name="bell" size={22} />طلبات جديدة ({reqs.length.toLocaleString('ar-EG')})</h2>
+          <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString('ar-EG')})</h2>
           {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} />)
-            : <div className="empty-ico"><Icon name="bell" size={40} /><span>مستني طلبات... أول ما زبون يطلب هيرن هنا.</span></div>}
+            : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
-          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />اتقبلوا ({accepted.length.toLocaleString('ar-EG')})</h2>}
+          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('اتقبلوا')} ({accepted.length.toLocaleString('ar-EG')})</h2>}
           {accepted.map((a) => (
             <div key={a.id} className="card grid gap-2 acc-card">
               <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
@@ -500,12 +521,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         <div className="grid gap-3">
           <div className="tool-tabs" role="tablist">
             {(simple
-              ? (shop.owner ? [['plan', 'الباقة', 'wallet'], ['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
+              ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
               : shop.owner
-              ? [['plan', 'الاشتراك', 'wallet'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+              ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
               : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
             ).map(([k, l, i]) => (
-              <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{l}</button>
+              <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{t(l)}</button>
             ))}
           </div>
           {section === 'plan' && shop.owner && (
@@ -524,19 +545,23 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
             <>
+              {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+              {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {(simple || !show('home')) && (
                 <section className="card grid gap-2">
                   <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
                   <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
                 </section>
               )}
-              <HoursEditor shopId={shop.id} owner={shop.owner} />
-              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }} />
+              {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
+              {shop.owner && <BreaksEditor shopId={shop.id} />}
+              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reload(); }}
+                onAddService={() => { setSection('me'); setTimeout(() => document.getElementById('extra-services')?.scrollIntoView({ behavior: 'smooth' }), 80); }} />
             </>
           )}
-          {shop.is_verified && <Link href={`/s/${shop.slug}`} className="btn ghost"><Icon name="external" size={18} />شوف صفحة محلك زي الزبون</Link>}
-          <section className="card grid gap-2"><b className="row"><Icon name="chat" size={20} />محتاج مساعدة؟</b><SupportLinks /></section>
+          <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
+          <section className="card grid gap-2"><b className="row"><Icon name="chat" size={20} />{t('محتاج مساعدة؟')}</b><SupportLinks /></section>
           <FollowUs />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>

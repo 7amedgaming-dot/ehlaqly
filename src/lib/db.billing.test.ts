@@ -394,6 +394,57 @@ describe('database: shop tiers', () => {
     await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
   });
 
+  it('the shop sets its own service minutes; appointments follow them', async () => {
+    const A = '00000000-0000-0000-0000-0000000000f6', B = '00000000-0000-0000-0000-0000000000f7';
+    for (const [id, ph] of [[A, '01055555556'], [B, '01055555557']]) {
+      await db.query('insert into auth.users values ($1)', [id]);
+      await as(id); await one(`select ensure_profile('زبون', '${ph}')`);
+    }
+    await as(C1);
+    expect(await fails(`select shop_service_minutes($1, 'hair', 60)`, [small])).toMatch(/صاحب المحل/);
+    await as(T_OWNER);
+    expect(await fails(`select shop_service_minutes($1, 'hair', 500)`, [small])).toMatch(/المدة/);
+    await db.query(`select shop_service_minutes($1, 'hair', 60)`, [small]);
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [small]))!.slug;
+    const pub = (await one<{ p: { services: { key: string; duration_min: number }[] } }>(`select shop_public($1) as p`, [slug]))!.p;
+    expect(pub.services.find((x) => x.key === 'hair')!.duration_min).toBe(60);
+    const at = (hm: string) => `(((now() at time zone 'Africa/Cairo')::date + 5) + time '${hm}') at time zone 'Africa/Cairo'`;
+    await as(A);
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('15:00')}) as r`, [small]))!.r;
+    expect((await one<{ d: number }>(`select duration_min as d from tickets where id = $1`, [r.ticket_ids[0]]))!.d).toBe(60);
+    await as(B);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('15:40')})`, [small])).toMatch(/اتملى/);   // held until 16:05
+    const r2 = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('16:05')}) as r`, [small]))!.r;
+    await db.query(`select cancel($1)`, [r2.ticket_ids[0]]);
+    await as(A); await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
+    await as(T_OWNER); await db.query(`select shop_service_minutes($1, 'hair', null)`, [small]);
+  });
+
+  it('no appointment in a break; the booking screen skips break times', async () => {
+    const A = '00000000-0000-0000-0000-0000000000f8';
+    await db.query('insert into auth.users values ($1)', [A]);
+    await as(A); await one(`select ensure_profile('زبون', '01055555558')`);
+    const day = `((now() at time zone 'Africa/Cairo')::date + 6)`;
+    const dow = (await one<{ d: number }>(`select extract(dow from ${day})::int as d`))!.d;
+    const at = (hm: string) => `(${day} + time '${hm}') at time zone 'Africa/Cairo'`;
+    await as(C1);
+    expect(await fails(`select shop_breaks_set($1, $2::jsonb)`, [small, JSON.stringify([{ dow, starts: '15:00', ends: '16:00' }])])).toMatch(/صاحب المحل/);
+    await as(T_OWNER);
+    expect(await fails(`select shop_breaks_set($1, $2::jsonb)`, [small, JSON.stringify([{ dow, starts: '16:00', ends: '15:00' }])])).toMatch(/يخلص بعد/);
+    await db.query(`select shop_breaks_set($1, $2::jsonb)`, [small, JSON.stringify([{ dow, starts: '15:00', ends: '16:00', label: 'غدا' }])]);
+    await as(A);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('15:30')})`, [small])).toMatch(/راحة/);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('14:45')})`, [small])).toMatch(/راحة/);   // runs into it
+    const slots = (await one<{ s: { at: string }[] }>(`select shop_slots($1, ${day}, 30) as s`, [small]))!.s.map((x) => +new Date(x.at));
+    const t = async (hm: string) => +new Date((await one<{ t: string }>(`select ${at(hm)} as t`))!.t);
+    expect(slots).not.toContain(await t('15:00'));
+    expect(slots).not.toContain(await t('15:30'));
+    expect(slots).toContain(await t('16:00'));
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at('16:00')}) as r`, [small]))!.r;
+    await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
+    await as(T_OWNER); await db.query(`select shop_breaks_set($1, '[]'::jsonb)`, [small]);
+  });
+
   it('an appointment request the barber does not answer closes after an hour', async () => {
     await as(T_C1);
     const r = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(
@@ -684,6 +735,22 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect(st.last[0].status).toBe('paid');
   });
 
+  it('the owner can cancel an order before paying; not after sending, not someone else', async () => {
+    await as(OWNER);
+    const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
+    await as(C1);
+    expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    await db.query(`select plan_order_cancel($1)`, [shop]);
+    expect((await one<{ status: string }>(`select status from invoices where id = $1`, [o.id]))!.status).toBe('void');
+    expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/مفيش طلب/);
+    const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
+    await db.query(`select plan_payment_sent($1, 'Ahmed', '')`, [o2.id]);
+    expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/بتتراجع/);
+    expect((await one<{ status: string }>(`select status from invoices where id = $1`, [o2.id]))!.status).toBe('pending');
+    await as(ADMIN); await db.query(`select admin_confirm_payment($1, false, 'تجربة')`, [o2.id]);
+  });
+
   it('a rejected payment tells the owner and leaves the plan as it was', async () => {
     await as(OWNER);
     const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'year', 'instapay') as o`, [shop]))!.o;
@@ -692,6 +759,54 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     await db.query(`select admin_confirm_payment($1, false, 'المبلغ ما وصلش')`, [o.id]);
     expect((await one<{ status: string; reject_reason: string }>(`select status, reject_reason from invoices where id = $1`, [o.id]))!).toEqual({ status: 'failed', reject_reason: 'المبلغ ما وصلش' });
     expect((await one<{ plan: string }>(`select plan from subscriptions where shop_id = $1`, [shop]))!.plan).toBe('chain');
+  });
+});
+
+describe('the owner previews the customer page before the shop is live (20261212000107_shop_preview.sql)', () => {
+  it('staff see it marked «preview»; customers and visitors see nothing', async () => {
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    await db.query(`update shops set is_verified = false where id = $1`, [shop]);
+    try {
+      await as(C1); expect((await one<{ p: unknown }>(`select shop_public($1) as p`, [slug]))!.p).toBeNull();
+      await as(null); expect((await one<{ p: unknown }>(`select shop_public($1) as p`, [slug]))!.p).toBeNull();
+      await as(OWNER);
+      const p = (await one<{ p: { id: string; preview: boolean } }>(`select shop_public($1) as p`, [slug]))!.p;
+      expect(p).toMatchObject({ id: shop, preview: true });
+    } finally {
+      await db.query(`update shops set is_verified = true where id = $1`, [shop]);
+    }
+    await as(C1);
+    expect((await one<{ p: { preview: boolean } }>(`select shop_public($1) as p`, [slug]))!.p.preview).toBe(false);
+  });
+});
+
+describe('«+ زبون دخل»: a walk-in counts in the numbers, never on the plan', () => {
+  it('a street receipt adds a customer and income, the plan usage stays', async () => {
+    await as(OWNER);
+    const d = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date)::text as d`))!.d;
+    const usage = async () => (await one<{ n: number }>(`select coalesce((select tickets from shop_usage where shop_id = $1 and month = month_key(now())), 0) as n`, [shop]))!.n;
+    const before = (await one<{ r: { customers: number; income: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
+    const used = await usage();
+    const r = (await one<{ r: { id: string } }>(`select shop_receipt_create($1, '[{"name":"قص","price":120}]'::jsonb, 'street') as r`, [shop]))!.r;
+    const after = (await one<{ r: { customers: number; income: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
+    expect(after.customers).toBe(before.customers + 1);
+    expect(after.income).toBe(before.income + 120);
+    expect(await usage()).toBe(used);
+    await db.query(`select shop_receipt_delete($1)`, [r.id]);   // «تراجع»
+    expect((await one<{ r: { customers: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r.customers).toBe(before.customers);
+  });
+});
+
+describe('default home-visit price (U-1.7)', () => {
+  it('the owner sets it, staff read it, others are refused', async () => {
+    await as(C1);
+    expect(await fails(`select shop_home_price_set($1, 200)`, [shop])).toMatch(/صاحب المحل/);
+    expect(await fails(`select shop_home_price_get($1)`, [shop])).not.toBeNull();
+    await as(OWNER);
+    expect(await fails(`select shop_home_price_set($1, 0)`, [shop])).toMatch(/سعر الحلاقة في البيت/);
+    await db.query(`select shop_home_price_set($1, 250)`, [shop]);
+    expect((await one<{ p: number }>(`select shop_home_price_get($1) as p`, [shop]))!.p).toBe(250);
+    await db.query(`select shop_home_price_set($1, null)`, [shop]);
   });
 });
 
@@ -799,6 +914,21 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     expect(r.expenses).toBeGreaterThanOrEqual(150);
     expect(r.profit).toBe(before.profit - 150);
     expect(r.by_barber.find((b) => b.barber === 'سيد')!.n).toBeGreaterThanOrEqual(1);
+  });
+
+  it('limits with codes: a service price up to 5,000, an expense up to a million; an expense can be edited', async () => {
+    await as(OWNER);
+    expect(await fails(`select shop_expense_add($1, 'bills', 2000000)`, [shop])).toMatch(/مليون/);
+    const id = (await one<{ id: string }>(`select shop_expense_add($1, 'bills', 300, 'ميه') as id`, [shop]))!.id;
+    await as(C1);
+    expect(await fails(`select shop_expense_update($1, 'rent', 400, '')`, [id])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    await db.query(`select shop_expense_update($1, 'rent', 400, 'إيجار')`, [id]);
+    expect(await one(`select category, amount, note from shop_expenses where id = $1`, [id])).toEqual({ category: 'rent', amount: 400, note: 'إيجار' });
+    expect(await fails(`select shop_expense_update($1, 'rent', 2000000, '')`, [id])).toMatch(/مليون/);
+    await db.query(`select shop_expense_delete($1)`, [id]);
+    expect(await fails(`select shop_expense_update($1, 'rent', 10, '')`, [id])).toMatch(/مش موجود/);
+    expect(await fails(`update shop_services set price = 9000 where shop_id = $1 and key = 'hair'`, [shop])).toMatch(/٥٬٠٠٠/);
   });
 
   it('team: owner sees invite code and members, sets roles; barbers check in and out', async () => {
@@ -953,8 +1083,16 @@ describe('2.0 phase 0.5: my bookings and opening hours', () => {
     expect(await fails(
       `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at)
        values ($1, $2, 0, 'x', 'app', array['hair'], 30, 80, 'requested', 0, now(), $3::timestamptz)`, [shop, C3, at('2030-01-07 10:00')])).toMatch(/مقفول/);
+    // the customer-facing hours text follows the per-day hours (one source)
+    expect((await one<{ hours: string }>(`select hours from shops where id = $1`, [shop]))!.hours)
+      .toBe('السبت لـ الخميس: ١٢ الضهر – ٢ بالليل · الجمعة: مقفول');
     await as(OWNER);
     await db.query(`delete from shop_hours where shop_id = $1`, [shop]);   // back to the default for other tests
+  });
+
+  it('hours words: every day the same reads «كل يوم»', async () => {
+    expect((await one<{ t: string }>(`select hour_words('00:00') || ' / ' || hour_words('13:30') || ' / ' || hour_words('09:00') as t`))!.t)
+      .toBe('١٢ بالليل / ١:٣٠ الضهر / ٩ الصبح');
   });
 });
 

@@ -5,6 +5,7 @@ import { BarberAvatar } from '@/components/Favorites';
 import { DAY_NAME, WEEK } from '@/components/barber/HoursEditor';
 import { shrink } from '@/components/barber/ShopEditor';
 import { call, sb } from '@/lib/sb';
+import { onlyDigits } from '@/lib/format';
 
 type Prof = {
   chair_id: string; barber: string; bio: string; photo_url: string | null; skills: string[]; experience_years: number | null;
@@ -12,6 +13,14 @@ type Prof = {
   can_shop_wide: boolean; custom: Custom[];
 };
 type Custom = { key: string; name: string; price: number; duration_min: number; only_me: boolean; mine: boolean; editable: boolean };
+
+/**
+ * After adding or removing an extra service only that list comes from the server; whatever the
+ * barber typed in the rest of the profile and hasn't saved yet stays (T-A3).
+ */
+export function mergeCustom<T extends { chair_id: string; custom: unknown[] }>(local: T | null, server: T): T {
+  return local && local.chair_id === server.chair_id ? { ...local, custom: server.custom } : server;
+}
 
 /** «خدمات زيادة»: things this barber (or the whole shop) does that are not in the fixed list, with price and time. */
 function CustomServices({ p, reload }: { p: Prof; reload: () => void }) {
@@ -32,21 +41,23 @@ function CustomServices({ p, reload }: { p: Prof; reload: () => void }) {
     try { await call('custom_service_delete', { p_key: k }); reload(); } catch (e) { setErr((e as Error).message); }
   };
   return (
-    <div className="field">
+    <div className="field" id="extra-services">
       <span>خدمات زيادة <span className="muted small">(حاجة بتعملها ومش في القايمة)</span></span>
       {p.custom.map((c) => (
         <div key={c.key} className="between small">
-          <span><b>{c.name}</b> <span className="muted num">· {c.price} جنيه · {c.duration_min} دقيقة · {c.only_me ? 'معاك إنت بس' : 'كل الحلاقين'}</span></span>
+          <span><b>{c.name}</b> <span className="muted num">· {c.price.toLocaleString('ar-EG')} جنيه · {c.duration_min.toLocaleString('ar-EG')} دقيقة · {c.only_me ? 'معاك إنت بس' : 'كل الحلاقين'}</span></span>
           {c.editable && <button type="button" className="link-btn small" onClick={() => remove(c.key)} aria-label={`شيل ${c.name}`}>شيل</button>}
         </div>
       ))}
       <div className="grid gap-1.5">
         <input className="input" maxLength={40} placeholder="اسم الخدمة (مثلًا: تحديد بالموس، حمام كريم)" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <div className="row">
-          <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" aria-label="السعر بالجنيه" value={f.price}
-            onChange={(e) => setF({ ...f, price: e.target.value.replace(/\D/g, '').slice(0, 5) })} />
-          <input className="input num" dir="ltr" inputMode="numeric" placeholder="دقايق" aria-label="المدة بالدقايق" value={f.min}
-            onChange={(e) => setF({ ...f, min: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
+        <div className="row" style={{ alignItems: 'flex-end' }}>
+          <label className="field" style={{ flex: 1 }}><span className="small muted">السعر (ج)</span>
+            <input className="input num" dir="ltr" inputMode="numeric" value={f.price} onFocus={(e) => e.target.select()}
+              onChange={(e) => setF({ ...f, price: onlyDigits(e.target.value, 5) })} /></label>
+          <label className="field" style={{ flex: 1 }}><span className="small muted">المدة (دقيقة)</span>
+            <input className="input num" dir="ltr" inputMode="numeric" value={f.min} onFocus={(e) => e.target.select()}
+              onChange={(e) => setF({ ...f, min: onlyDigits(e.target.value, 3) })} /></label>
           <button type="button" className="btn sm ghost" disabled={busy || f.name.trim().length < 2 || !f.price} onClick={add}><Icon name="plus" size={16} />ضيف</button>
         </div>
         {p.can_shop_wide && <label className="opt-row small"><input type="checkbox" checked={f.wide} onChange={(e) => setF({ ...f, wide: e.target.checked })} />كل الحلاقين في المحل بيعملوها</label>}
@@ -79,12 +90,16 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
     }
   }, [shopId, owner]);
 
-  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!chair) return;
     setMsg(null);
     void call<Prof>('barber_profile_get', { p_chair: chair }).then(setP).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
-  }, [chair, tick]);
+  }, [chair]);
+  // extra services changed: refresh only that list, keep unsaved edits
+  const reloadCustom = () => {
+    if (!chair) return;
+    void call<Prof>('barber_profile_get', { p_chair: chair }).then((r) => setP((cur) => mergeCustom(cur, r))).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
+  };
 
   if (!owner && chair === null) return <section className="card muted">حسابك مش مربوط بكرسي في المحل لسه. اطلب من صاحب المحل يربطه.</section>;
   if (!p) return msg ? <p className="err">{msg.t}</p> : <div className="empty" aria-busy="true">بنفتح الملف...</div>;
@@ -92,8 +107,10 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
   const set = (x: Partial<Prof>) => setP({ ...p, ...x });
   const addSkill = () => {
     const v = skill.trim().slice(0, 30);
-    if (v && !p.skills.includes(v) && p.skills.length < 10) set({ skills: [...p.skills, v] });
-    setSkill('');
+    if (!v) return;
+    if (p.skills.includes(v)) { setMsg({ ok: false, t: `«${v}» موجودة بالفعل.` }); return; }
+    if (p.skills.length >= 10) { setMsg({ ok: false, t: 'وصلت لـ ١٠ حاجات. شيل واحدة الأول.' }); return; }
+    set({ skills: [...p.skills, v] }); setSkill(''); setMsg(null);
   };
   const save = async (next: Prof = p) => {
     setBusy(true); setMsg(null);
@@ -122,7 +139,7 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
 
   return (
     <section className="card grid gap-3">
-      <h2 className="desk-h"><Icon name="user" size={22} />{owner ? 'ملفات الحلاقين' : 'ملفي'}</h2>
+      <h2 className="desk-h"><Icon name="user" size={22} />{owner && chairs.length > 1 ? 'ملفات الحلاقين' : 'ملفي'}</h2>
       {owner && chairs.length > 1 && (
         <select className="input" value={chair ?? ''} onChange={(e) => setChair(e.target.value)} aria-label="الحلاق">
           {chairs.map((c) => <option key={c.chair_id} value={c.chair_id}>{c.barber}</option>)}
@@ -140,10 +157,10 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
           value={p.bio} onChange={(e) => set({ bio: e.target.value })} /></div>
 
       <div className="field"><label htmlFor="bp-exp">سنين الخبرة</label>
-        <input id="bp-exp" className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={p.experience_years ?? ''}
-          onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 2); set({ experience_years: v ? Number(v) : null }); }} /></div>
+        <input id="bp-exp" className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={p.experience_years ?? ''} onFocus={(e) => e.target.select()}
+          onChange={(e) => { const v = onlyDigits(e.target.value, 2); set({ experience_years: v ? Number(v) : null }); }} /></div>
 
-      <div className="field"><label htmlFor="bp-skill">بتتميّز في إيه؟ <span className="muted small">(لحد 10)</span></label>
+      <div className="field"><label htmlFor="bp-skill">بتتميّز في إيه؟ <span className="muted small">(لحد ١٠)</span></label>
         <div className="row flex-wrap">{p.skills.map((s) => (
           <button type="button" key={s} className="pill app" onClick={() => set({ skills: p.skills.filter((x) => x !== s) })} aria-label={`شيل ${s}`}>{s} ✕</button>
         ))}</div>
@@ -152,20 +169,23 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
           <button type="button" className="btn sm ghost" onClick={addSkill}><Icon name="plus" size={16} />ضيف</button></div>
       </div>
 
-      <div className="field"><span>الخدمات اللي بتعملها <span className="muted small">(سيبها فاضية = كل خدمات المحل)</span></span>
-        <div className="row flex-wrap">{p.shop_services.map((s) => {
+      <div className="field"><span>الخدمات اللي بتعملها</span>
+        <div className="row flex-wrap">
+          <label className={`pill${p.service_keys.length === 0 ? ' app' : ''}`}><input type="checkbox" className="sr-only" checked={p.service_keys.length === 0}
+            onChange={() => set({ service_keys: [] })} aria-label="كل خدمات المحل" />{p.service_keys.length === 0 ? '✓ ' : ''}كل الخدمات</label>
+          {p.shop_services.map((s) => {
           const on = p.service_keys.includes(s.key);
-          return <label key={s.key} className={`pill${on ? ' app' : ''}`}><input type="checkbox" hidden checked={on}
+          return <label key={s.key} className={`pill${on ? ' app' : ''}`}><input type="checkbox" className="sr-only" checked={on} aria-label={s.name}
             onChange={() => set({ service_keys: on ? p.service_keys.filter((k) => k !== s.key) : [...p.service_keys, s.key] })} />{on ? '✓ ' : ''}{s.name}</label>;
         })}</div>
       </div>
 
-      <CustomServices p={p} reload={() => setTick((t) => t + 1)} />
+      <CustomServices p={p} reload={reloadCustom} />
 
       <div className="field"><span>أيام الإجازة</span>
         <div className="row flex-wrap">{WEEK.map((d) => {
           const on = p.days_off.includes(d);
-          return <label key={d} className={`pill${on ? ' off' : ''}`}><input type="checkbox" hidden checked={on}
+          return <label key={d} className={`pill${on ? ' off' : ''}`}><input type="checkbox" className="sr-only" checked={on} aria-label={`إجازة ${DAY_NAME[d]}`}
             onChange={() => set({ days_off: on ? p.days_off.filter((x) => x !== d) : [...p.days_off, d] })} />{DAY_NAME[d]}</label>;
         })}</div>
         <span className="muted small">في أيام الإجازة الزبون مش هيقدر يحجز معاك بالاسم.</span>
@@ -176,7 +196,7 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
 
       {msg && <p className={msg.ok ? 'note ok' : 'err'}><span>{msg.t}</span></p>}
       <button className="btn" disabled={busy} onClick={() => save()}><Icon name="check" size={18} />{busy ? 'بنحفظ...' : 'احفظ'}</button>
-      <a className="link-btn small" href={`/b/${p.chair_id}`} target="_blank" rel="noreferrer">شوف الصفحة زي الزبون</a>
+      <a className="link-btn small" href={`/b/${p.chair_id}?preview=1`} target="_blank" rel="noreferrer">شوف الصفحة زي الزبون</a>
     </section>
   );
 }

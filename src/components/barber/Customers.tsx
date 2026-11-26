@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { InvoiceView } from './Invoice';
 import { fmtTime, money, n, payLabel, type Customer, type Invoice } from './pos-lib';
+import { onlyPhone } from '@/lib/format';
 
 type Detail = { id: string; name: string; phone: string | null; notes: string; created_at: string; visits: number; spent: number;
   top: { name: string; kind: string; n: number }[]; invoices: Invoice[] };
@@ -63,7 +64,7 @@ function CustomerCard({ shopId, id, onBack, onSaved }: { shopId: string; id: str
         <section className="card grid gap-3">
           <b>{id ? 'عدّل بيانات الزبون' : 'زبون جديد'}</b>
           <input className="input" placeholder="الاسم" maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <input className="input num" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/[^\d+]/g, '').slice(0, 16) })} />
+          <input className="input num" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={f.phone} onChange={(e) => setF({ ...f, phone: onlyPhone(e.target.value, 16) })} />
           <label className="field"><span className="small muted">ملاحظات خاصة (محدش يشوفها غير المحل)</span>
             <textarea className="input" rows={3} maxLength={500} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="مثلاً: بيحب الدقن قصيرة، حساس من الصبغة" /></label>
           {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}

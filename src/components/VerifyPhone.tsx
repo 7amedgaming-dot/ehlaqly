@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { linkPhoneFinish, linkPhoneStart } from '@/lib/sb';
 import { DEFAULT_COUNTRY, toE164 } from '@/lib/phone';
+import { onlyDigits } from '@/lib/format';
 
 /**
  * «الرقم مش متأكد» in «حسابي»: tap it → a 6-digit code on WhatsApp to the account's number → type it
@@ -48,7 +49,7 @@ export default function VerifyPhone({ phone, verified, onDone }: { phone: string
             <span className="muted">{t('هنبعتلك كود من 6 أرقام على واتساب على')} <b dir="ltr">{e164}</b></span>
             {sent && (
               <input className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
-                value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus aria-label={t('الكود')} />
+                value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} autoFocus aria-label={t('الكود')} />
             )}
             {msg && <p className={msg.ok ? 'note ok' : 'err-box'} role="status"><span>{msg.t}</span></p>}
             {sent

@@ -22,11 +22,16 @@ export default function RoleGate({ role, children }: { role: Exclude<UserRole, '
   return ok ? <>{children}</> : null;
 }
 
-/** Customer pages: a signed-in barber goes to their own system instead. Guests and the admin may browse. */
+/**
+ * Customer pages: a signed-in barber goes to their own system instead. Guests and the admin may browse.
+ * «?preview=1» lets a barber look at their own shop / profile page as a customer sees it (the database
+ * decides what the page may load; the page shows a «دي معاينة» bar and no booking).
+ */
 export function CustomerOnly({ children }: { children: React.ReactNode }) {
   const { me } = useSession();
   const router = useRouter();
-  const other = !canOpen(me.role, me.loggedIn, 'customer') && me.role;
+  const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1';
+  const other = !preview && !canOpen(me.role, me.loggedIn, 'customer') && me.role;
   useEffect(() => { if (other) router.replace(HOME_OF[other]); }, [other, router]);
   return other ? null : <>{children}</>;
 }

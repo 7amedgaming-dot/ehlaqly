@@ -4,6 +4,13 @@ import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import type { DeskInfo } from './ReceiptDesk';
+import { onlyDigits } from '@/lib/format';
+import HoursEditor, { hoursError, loadWeek, type DayHours } from './HoursEditor';
+
+/** Unsaved changes on «بيانات المحل»: the desk asks before leaving the screen (U-1.3). */
+export const shopUnsaved = { current: false };
+/** Above this a price gets «متأكد؟» before saving; the database refuses over 5,000. */
+const PRICE_SOFT = 1000;
 
 /** Shrinks a photo on the phone (longest side 1280px, JPEG) before uploading. */
 export async function shrink(file: File, side = 1280): Promise<Blob> {
@@ -15,10 +22,17 @@ export async function shrink(file: File, side = 1280): Promise<Blob> {
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('img'))), 'image/jpeg', 0.82));
 }
 
-/** The owner edits the shop: photos, name, address, hours, offer and prices. */
-export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: string; info: DeskInfo | null; owner: boolean; onSaved: () => void }) {
+/**
+ * The owner edits the shop: photos, name, address, hours, offer and prices. One «احفظ» bar saves
+ * the hours and everything else together; leaving with unsaved changes asks first.
+ */
+export default function ShopEditor({ shopId, info, owner, onSaved, onAddService }: { shopId: string; info: DeskInfo | null; owner: boolean; onSaved: () => void; onAddService?: () => void }) {
   const [f, setF] = useState({ name: '', area: '', hours: '', offer: '' });
+  const [week, setWeek] = useState<DayHours[] | null>(null);
+  const [base, setBase] = useState('');   // what was loaded, to tell unsaved changes
+  const [askHigh, setAskHigh] = useState(false);
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [mins, setMins] = useState<Record<string, string>>({});   // each service's minutes at this shop (U-2.2)
   const [photos, setPhotos] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,21 +40,42 @@ export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: s
 
   useEffect(() => {
     if (!info) return;
-    setF({ name: info.name, area: info.area, hours: info.hours, offer: info.offer ?? '' });
-    setPrices(Object.fromEntries(info.services.map((s) => [s.key, s.offered ? String(s.price) : ''])));
-    setPhotos(info.photos ?? []);
-  }, [info]);
+    const nf = { name: info.name, area: info.area, hours: info.hours, offer: info.offer ?? '' };
+    const np = Object.fromEntries(info.services.map((s) => [s.key, s.offered ? String(s.price) : '']));
+    const nm = Object.fromEntries(info.services.map((s) => [s.key, String(s.duration_min)]));
+    setF(nf); setPrices(np); setMins(nm); setPhotos(info.photos ?? []);
+    void loadWeek(shopId).then((w) => { setWeek(w); setBase(JSON.stringify([nf, np, w, nm])); });
+  }, [info, shopId]);
+  const dirty = !!base && JSON.stringify([f, prices, week, mins]) !== base;
+  useEffect(() => {
+    shopUnsaved.current = dirty;
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => { window.removeEventListener('beforeunload', warn); shopUnsaved.current = false; };
+  }, [dirty]);
 
   if (!info) return <div className="empty">بنحمّل بيانات المحل...</div>;
   if (!owner) return <div className="empty">صاحب المحل بس اللي يعدّل البيانات.</div>;
 
-  const save = async () => {
-    setBusy(true); setMsg(null);
+  const save = async (sure = false) => {
+    setMsg(null);
+    const bad = week ? hoursError(week) : null;
+    if (bad) return setMsg({ ok: false, t: bad });
+    if (!sure && info.services.some((s) => Number(prices[s.key]) > PRICE_SOFT)) { setAskHigh(true); return; }
+    setAskHigh(false); setBusy(true);
     try {
       const p: Record<string, number> = {};
       for (const s of info.services) p[s.key] = Number(prices[s.key]) || 0;
+      if (week) await call('shop_hours_set', { p_shop: shopId, p_hours: week });   // also writes the hours text customers see
       await call('shop_edit', { p_shop: shopId, p_name: f.name, p_area: f.area, p_hours: f.hours, p_offer: f.offer, p_prices: p });
-      setMsg({ ok: true, t: 'اتحفظ.' }); onSaved();
+      // minutes: only offered services whose time changed
+      for (const s of info.services) {
+        const m = Number(mins[s.key]);
+        if (p[s.key] > 0 && m && m !== s.duration_min) await call('shop_service_minutes', { p_shop: shopId, p_key: s.key, p_minutes: m });
+      }
+      setBase(JSON.stringify([f, prices, week, mins]));
+      setMsg({ ok: true, t: 'اتحفظ ✓' }); onSaved();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setBusy(false); }
   };
@@ -75,7 +110,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: s
   return (
     <div className="grid gap-3">
       <section className="card grid gap-3">
-        <h2 className="desk-h"><Icon name="image" size={22} />صور المحل ({photos.length}/6)</h2>
+        <h2 className="desk-h"><Icon name="image" size={22} />صور المحل ({photos.length.toLocaleString('ar-EG')} من ٦)</h2>
         <div className="photo-grid">
           {photos.map((u) => (
             <div key={u} className="photo-cell">
@@ -98,23 +133,41 @@ export default function ShopEditor({ shopId, info, owner, onSaved }: { shopId: s
         <h2 className="desk-h"><Icon name="store" size={22} />بيانات المحل</h2>
         <label className="field"><span className="small muted">اسم المحل</span><input className="input" value={f.name} maxLength={80} onChange={set('name')} /></label>
         <label className="field"><span className="small muted">العنوان</span><input className="input" value={f.area} maxLength={120} onChange={set('area')} /></label>
-        <label className="field"><span className="small muted">المواعيد</span><input className="input" value={f.hours} maxLength={80} onChange={set('hours')} /></label>
-        <label className="field"><span className="small muted">عرض (يظهر للزباين)</span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder="مثلاً: الحلاقة العاشرة ببلاش" /></label>
+        <label className="field"><span className="small muted between">عرض (يظهر للزباين)<span className="num" aria-live="polite">{f.offer.length.toLocaleString('ar-EG')}/١٢٠</span></span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder="مثلاً: الحلاقة العاشرة ببلاش" /></label>
       </section>
+
+      <HoursEditor shopId={shopId} owner={owner} value={week} onChange={setWeek} />
 
       <section className="card grid gap-2">
         <h2 className="desk-h"><Icon name="cash" size={22} />الأسعار (بالجنيه)</h2>
         {info.services.map((s) => (
-          <label key={s.key} className="price-row">
+          <label key={s.key} className="price-row three">
             <span className="row"><Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />{s.name}</span>
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''}
-              onChange={(e) => setPrices((x) => ({ ...x, [s.key]: e.target.value.replace(/\D/g, '').slice(0, 5) }))} />
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''} onFocus={(e) => e.target.select()}
+              aria-label={`سعر ${s.name}`} onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />
+            <span className="row small" style={{ gap: 4 }}>
+              <input className="input num" dir="ltr" inputMode="numeric" style={{ width: 64 }} value={mins[s.key] ?? ''} disabled={!prices[s.key]}
+                onFocus={(e) => e.target.select()} aria-label={`مدة ${s.name} بالدقايق`} onChange={(e) => setMins((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 3) }))} />د</span>
           </label>
         ))}
-        <span className="muted small">سيب الخانة فاضية لو مش بتعمل الخدمة دي.</span>
+        <span className="muted small">سيب السعر فاضي لو مش بتعمل الخدمة دي. «د» = كام دقيقة بتاخد؛ مواعيد الحجز بتمشي عليها (+٥ دقايق بين كل زبون والتاني).</span>
+        {onAddService && <button type="button" className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={onAddService}><Icon name="plus" size={16} />خدمة جديدة مش في القايمة</button>}
       </section>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status">{msg.ok && <Icon name="check" size={18} />}<span>{msg.t}</span></p>}
-      <button className="btn lg" disabled={busy} onClick={save}><Icon name="check" size={22} />{busy ? 'بنحفظ...' : 'احفظ'}</button>
+      <div className="save-bar">
+        {askHigh ? (
+          <>
+            <span className="flex-1 small">في سعر أكتر من {PRICE_SOFT.toLocaleString('ar-EG')} جنيه. متأكد إن المبلغ ده صح؟</span>
+            <button className="btn sm" disabled={busy} onClick={() => save(true)}>أيوه، احفظ</button>
+            <button className="btn sm ghost" onClick={() => setAskHigh(false)}>هراجع</button>
+          </>
+        ) : (
+          <>
+            <span className="flex-1 small muted">{dirty ? 'عندك تعديلات لسه متحفظتش.' : 'كل حاجة محفوظة.'}</span>
+            <button className="btn" disabled={busy || !dirty} onClick={() => save()}><Icon name="check" size={20} />{busy ? 'بنحفظ...' : 'احفظ'}</button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { call, hasSession, isAnonymous, linkPhoneFinish, linkPhoneStart, linkSoc
 import { GoogleMark } from '@/components/SocialMarks';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
 import { useT } from '@/components/PrefsProvider';
+import { onlyDigits, onlyPhone } from '@/lib/format';
 
 /**
  * «طرق الدخول» in «حسابي» (customer), «ملفي» (barber) and the admin's settings: link the way in the
@@ -118,7 +119,7 @@ export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
               {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial}</option>)}
             </select>
             <input className="input num" inputMode="numeric" autoComplete="tel-national" placeholder={country.code === 'EG' ? '01xxxxxxxxx' : t('رقمك')}
-              value={typed} onChange={(e) => setTyped(e.target.value.replace(/[^\d+]/g, '').slice(0, 16))} />
+              value={typed} onChange={(e) => setTyped(onlyPhone(e.target.value, 16))} />
             <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || typed.length < 7} onClick={() => void start()}>{busy ? '...' : t('اربط')}</button>
           </div>
         </>
@@ -127,7 +128,7 @@ export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
           <span className="muted small">{t('اكتب الكود اللي وصلك على واتساب على')} <b dir="ltr">{sentTo}</b></span>
           <div className="row">
             <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+              value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} />
             <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || code.length !== 6} onClick={() => void finish()}>{busy ? '...' : t('تأكيد')}</button>
           </div>
           <button type="button" className="link-btn small" onClick={() => { setSentTo(null); setCode(''); }}>{t('غيّر الرقم أو ابعت تاني')}</button>

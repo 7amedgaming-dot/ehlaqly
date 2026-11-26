@@ -2,6 +2,8 @@
  * Phone numbers for sign-in: the person picks the country, types their number, and we keep it
  * in international form (E.164, e.g. +201001234567). Egypt is the default.
  */
+import { latinDigits } from './format';
+
 export type Country = { code: string; dial: string; name: string; flag: string; min: number; max: number };
 
 export const COUNTRIES: Country[] = [
@@ -34,7 +36,7 @@ export const DEFAULT_COUNTRY = COUNTRIES[0];
 
 /** International form from the picked country and what the person typed, or null if it's not a valid number. */
 export function toE164(c: Country, typed: string): string | null {
-  let n = typed.replace(/\D/g, '');
+  let n = latinDigits(typed).replace(/\D/g, '');   // ٠١٠… counts too
   if (n.startsWith('00' + c.dial)) n = n.slice(2 + c.dial.length);
   else if (n.startsWith(c.dial) && n.length > c.max) n = n.slice(c.dial.length);
   n = n.replace(/^0+/, '');

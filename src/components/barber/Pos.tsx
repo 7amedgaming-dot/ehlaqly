@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits, onlyPhone } from '@/lib/format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -15,7 +16,7 @@ import {
 
 type TabK = 'service' | 'product' | 'drink';
 type Src = (typeof SOURCES)[number]['key'];
-const digits = (v: string, len = 5) => v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, len);
+const digits = (v: string, len = 5) => onlyDigits(v, len);
 
 /**
  * الكاشير: tap services, products and drinks into one cart, optional customer, pay → invoice.
@@ -218,7 +219,7 @@ function CustomerPick({ shopId, value, onChange }: { shopId: string; value: { id
           <div className="two-inputs">
             <input className="input" value={value.name} maxLength={60} placeholder="الاسم" onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)} onChange={(e) => onChange({ ...value, name: e.target.value })} />
             <input className="input num" dir="ltr" inputMode="tel" value={value.phone} placeholder="01xxxxxxxxx" onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)}
-              onChange={(e) => onChange({ ...value, phone: e.target.value.replace(/[^\d+]/g, '').slice(0, 16) })} />
+              onChange={(e) => onChange({ ...value, phone: onlyPhone(e.target.value, 16) })} />
           </div>
           {focus && hits.length > 0 && (
             <div className="pos-hits">
