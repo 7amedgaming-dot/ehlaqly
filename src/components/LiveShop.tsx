@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useT } from '@/components/PrefsProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
@@ -42,6 +43,7 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'n
  * then booking — now, or on a chosen day and time. The barber confirms the request.
  */
 export default function LiveShop({ slug }: { slug: string }) {
+  const t = useT();
   const router = useRouter();
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
   const [g, setG] = useState<Google | null>(null);
@@ -423,7 +425,7 @@ export default function LiveShop({ slug }: { slug: string }) {
               : shop.mode === 'simple'
                 ? 'الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.'
                 : 'الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.'}</span></p>
-            {err && <p className="err" role="alert">{err}</p>}
+            {err && <p className="err" role="alert">{t(err)}</p>}
             <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at)}>
               {busy ? 'بنبعت الطلب...' : when === 'later' && !at ? 'اختار الساعة' : when === 'later' ? 'احجز الميعاد' : people > 1 ? `احجز لـ ${people} أفراد` : 'احجز دورك'}
             </button>

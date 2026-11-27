@@ -39,8 +39,11 @@ const clearQueue = async () => {
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role;
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, is_anonymous boolean not null default false);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     -- Supabase's ways in per user. Test users get a linked Google by default (barbers need a Gmail);
@@ -937,15 +940,27 @@ describe('QR referrals: customers a barber brings lower his monthly plan', () =>
   });
 });
 
-describe('security: staff invite codes stay private', () => {
-  it('codes are 10 strong characters and only the owner can read them', async () => {
+describe('security: staff invites', () => {
+  it('does not grant raw request access or the guest guard to browser roles', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_table_privilege($1, 'shop_join_requests', 'SELECT') as can_read,
+        has_table_privilege($1, 'shop_join_requests', 'INSERT') as can_insert,
+        has_function_privilege($1, 'enforce_guest_booking_limits(uuid,text,timestamptz)', 'EXECUTE') as can_guard`, [role]))
+        .toEqual({ can_read: false, can_insert: false, can_guard: false });
+    }
+    expect(await one(`select has_function_privilege('anon', 'request_shop_join(text,text,text)', 'EXECUTE') as anon,
+      has_function_privilege('authenticated', 'request_shop_join(text,text,text)', 'EXECUTE') as authenticated`))
+      .toEqual({ anon: false, authenticated: true });
+  });
+
+  it('new codes are 12 strong characters and only the owner can read them', async () => {
     const code = (await one<{ c: string }>(`select invite_code as c from shops where id = $1`, [shop]))!.c;
-    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{12}$/);
     await as(OWNER);
     expect((await one<{ c: string }>(`select shop_invite_code($1) as c`, [shop]))!.c).toBe(code);
     await as(C1);
     expect(await fails(`select shop_invite_code($1)`, [shop])).toMatch(/صاحب المحل/);
-    expect(await fails(`select join_as_worker('حد', '01077777777', 'ABC123')`)).toMatch(/الكود/);
+    expect(await one(`select request_shop_join('حد', '01077777777', 'ABC123')->>'status' as status`)).toEqual({ status: 'bad_code' });
   });
 
   it('a new shop gets its own strong code', async () => {
@@ -953,8 +968,50 @@ describe('security: staff invite codes stay private', () => {
     const id = (await one<{ id: string }>(
       `select register_owner('مينا', '01033333333', 'صالون مينا', 'شبرا', 30.09, 31.24, '', array['مينا'], '{"hair":70}'::jsonb) as id`))!.id;
     const codes = (await db.query<{ c: string }>(`select invite_code as c from shops where id in ($1, $2)`, [id, shop])).rows.map((r) => r.c);
-    expect(codes[0]).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    expect(codes[0]).toMatch(/^[A-HJ-NP-Z2-9]{12}$/);
     expect(codes[0]).not.toBe(codes[1]);
+  });
+
+  it('requires owner approval before any staff access and supports existing codes', async () => {
+    const applicant = '00000000-0000-0000-0000-000000009501';
+    await db.query('insert into auth.users (id) values ($1)', [applicant]);
+    await as(OWNER);
+    const id = (await one<{ id: string }>(`select register_owner('سيد', '01055555555', 'صالون الأمن', '', 30, 31, '', array['سيد','حسام'], '{}'::jsonb) as id`))!.id;
+    await db.query(`update shops set invite_code = 'GHJKMNPQ23' where id = $1`, [id]);
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and position = 1`, [id]))!.id;
+    await as(applicant);
+    const req = (await one<{ r: string }>(`select join_as_worker('حسام', '01095010000', 'ghjkmnpq23') as r`))!.r;
+    expect(req).toBeTruthy();
+    expect(await one(`select is_shop_staff($1) as staff`, [id])).toEqual({ staff: false });
+    expect(await fails(`select shop_requests($1)`, [id])).toMatch(/مش مسموح/);
+    expect(await fails(`select shop_join_decide($1, $2, true, $3)`, [id, req, chair])).toMatch(/صاحب المحل/);
+    await as(C2);
+    expect(await one(`select my_shop_join_requests() as requests`)).toEqual({ requests: [] });
+    expect(await fails(`select shop_join_pending($1)`, [id])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    expect(await one(`select shop_join_pending($1) as requests`, [id])).toEqual({ requests: [{ id: req, name: 'حسام' }] });
+    await one(`select shop_join_decide($1, $2, true, $3)`, [id, req, chair]);
+    await as(applicant);
+    expect(await one(`select is_shop_staff($1) as staff`, [id])).toEqual({ staff: true });
+    expect(await one(`select profile_id from chairs where id = $1`, [chair])).toEqual({ profile_id: applicant });
+  });
+
+  it('records invalid codes before limiting and releases no permission on rejection', async () => {
+    const applicant = '00000000-0000-0000-0000-000000009502';
+    const limited = '00000000-0000-0000-0000-000000009503';
+    await db.query('insert into auth.users (id) values ($1), ($2)', [applicant, limited]);
+    const code = (await one<{ code: string }>(`select invite_code as code from shops where id = $1`, [shop]))!.code;
+    await as(limited);
+    for (let i = 0; i < 5; i++) {
+      expect(await one(`select request_shop_join('حلاق', '01095020000', 'INVALID')->>'status' as status`)).toEqual({ status: 'bad_code' });
+    }
+    expect(await one(`select request_shop_join('حلاق', '01095020000', $1)->>'status' as status`, [code])).toEqual({ status: 'limited' });
+    await as(applicant);
+    const req = (await one<{ r: string }>(`select request_shop_join('حلاق', '01095020001', $1)->>'id' as r`, [code]))!.r;
+    await as(OWNER); await one(`select shop_join_decide($1, $2, false)`, [shop, req]);
+    await as(applicant);
+    expect(await one(`select is_shop_staff($1) as staff, request_shop_join('حلاق', '01095020001', $2)->>'status' as status`, [shop, code]))
+      .toEqual({ staff: false, status: 'rejected' });
   });
 });
 
@@ -1061,7 +1118,7 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
   it('team: owner sees invite code and members, sets roles; barbers check in and out', async () => {
     await as(OWNER);
     const t = (await one<{ t: { invite_code: string; members: { chair_id: string; linked: boolean; barber: string }[] } }>(`select shop_team($1) as t`, [shop]))!.t;
-    expect(t.invite_code).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    expect(t.invite_code).toMatch(/^[A-HJ-NP-Z2-9]{12}$/);
     const worker = t.members.find((m) => m.linked && m.barber === 'كريم');
     if (worker) await db.query(`select shop_team_set($1, 'manager', 35)`, [worker.chair_id]);
     expect(await fails(`select shop_team_set($1, 'boss', 35)`, [t.members[0].chair_id])).toMatch(/الدور/);
@@ -1830,7 +1887,10 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     shop2 = (await one<{ id: string }>(
       `select register_owner('حسن', '01066666601', 'صالون حسن', 'شبرا', 30.07, 31.24, '', array['حسن','علي'], '{"hair":70}'::jsonb) as id`))!.id;
     code2 = (await one<{ c: string }>(`select shop_invite_code($1) as c`, [shop2]))!.c;
-    await as(W2); await one(`select join_as_worker('علي', '01066666602', $1)`, [code2]);
+    await as(W2);
+    const request2 = (await one<{ id: string }>(`select request_shop_join('علي', '01066666602', $1)->>'id' as id`, [code2]))!.id;
+    await as(O2);
+    await one(`select shop_join_decide($1, $2, true, (select id from chairs where shop_id = $1 and position = 1))`, [shop2, request2]);
     await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop2]);
     await as(ADM2); await one(`select ensure_profile('إدارة تانية', '01066666606')`);
     await db.query(`update profiles set role = 'admin' where id = $1`, [ADM2]);
@@ -1849,7 +1909,9 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     // W3 works in the main test shop
     await as(OWNER);
     const code = (await one<{ c: string }>(`select shop_invite_code($1) as c`, [shop]))!.c;
-    await as(W3); await one(`select join_as_worker('سامح', '01066666605', $1)`, [code]);
+    await as(W3);
+    const request3 = (await one<{ id: string }>(`select request_shop_join('سامح', '01066666605', $1)->>'id' as id`, [code]))!.id;
+    await as(OWNER); await one(`select shop_join_decide($1, $2, true)`, [shop, request3]);
   });
 
   it("only the admin may delete, never their own or another admin's account", async () => {
@@ -1914,7 +1976,7 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     expect(await fails(`select shop_edit($1, 'اسم جديد')`, [shop2])).toMatch(/صاحب المحل/);
     expect(await fails(`select plan_order($1, 'start', 'month', 'vodafone_cash')`, [shop2])).toMatch(/صاحب المحل/);
     await as(W2);
-    expect(await fails(`select join_as_worker('علي', '01066666602', $1)`, [code2])).toMatch(/الكود/);
+    expect(await one(`select request_shop_join('علي', '01066666602', $1)->>'status' as status`, [code2])).toEqual({ status: 'bad_code' });
     await as(ADMIN);
     // admin lists: not waiting for activation, marked in «all shops»
     const pend = (await one<{ p: { id: string }[] }>(`select admin_pending_shops() as p`))!.p;
@@ -2235,11 +2297,50 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
 
   it('the same number on another device waits until its booking ends; no takeover', async () => {
     await asAnon(A2);
-    await one(`select ensure_profile('زبون مستعجل', '01044444444')`);   // types the first customer's number
+    await one(`select ensure_profile('زبون مستعجل', '+201044444444')`);   // same number in international form
     expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [s3])).toMatch(/جهاز تاني/);
     expect(((await one<{ b: unknown[] }>(`select my_bookings() as b`))!.b).length).toBe(0);
     await asAnon(A1);
     expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [s3])).toMatch(/حجز شغال/);   // one at a time still holds
+  });
+
+  it('limits repeated guest bookings after cancellations without counting a network retry twice', async () => {
+    const guest = '00000000-0000-0000-0000-000000009504';
+    await db.query('insert into auth.users (id, is_anonymous) values ($1, true)', [guest]);
+    await asAnon(guest);
+    await one(`select ensure_profile('زبون', '01295040000')`);
+    const ids = ['guest-retry-one', 'guest-retry-two', 'guest-retry-three'];
+    for (const id of ids) {
+      const book = () => one<{ r: { ticket_ids: string[] } }>(`select book($1, '[[]]', p_request_id => $2) as r`, [s3, id]);
+      const first = await book();
+      expect(await book()).toEqual(first);
+      await one(`select cancel($1)`, [first!.r.ticket_ids[0]]);
+    }
+    expect(await fails(`select book($1, '[[]]')`, [s3])).toMatch(/حجوزات كتير/);
+    await asReal(BOSS);
+  });
+
+  it('limits a rush of guest appointment requests including auto-accepted bookings', async () => {
+    const owner = '00000000-0000-0000-0000-000000009505';
+    const guest = '00000000-0000-0000-0000-000000009506';
+    await db.query(`insert into auth.users (id, is_anonymous) values ($1, false), ($2, true)`, [owner, guest]);
+    await asReal(owner);
+    const shopId = (await one<{ id: string }>(`select register_owner('رامي', '01095050000', 'صالون المواعيد', 'الدقي', 30.03, 31.21) as id`))!.id;
+    await asReal(ADMIN);
+    await one(`select admin_set_verified($1, true)`, [shopId]);
+    await asAnon(guest);
+    await one(`select ensure_profile('زبون', '01295060000')`);
+    await db.query(`with accounts as (
+      insert into auth.users (id, is_anonymous) select gen_random_uuid(), true from generate_series(1, 12) returning id
+    ), people as (
+      insert into profiles (id, full_name, phone) select id, 'زبون', '010' || lpad(row_number() over ()::text, 8, '0') from accounts returning id, phone
+    )
+    insert into tickets (shop_id, customer_id, group_id, group_index, name, phone, source, services, duration_min, price, status, requested_at, scheduled_at)
+    select $1, id, gen_random_uuid(), 1, 'زبون', phone, 'app', '{}', 30, 0, 'booked', now(), now() + interval '2 days'
+    from people`, [shopId]);
+    expect(await fails(`select book($1, '[[]]', p_at => now() + interval '3 days')`, [shopId])).toMatch(/مواعيد كتير/);
+    expect(await one(`select book($1, '[[]]')->>'status' as status`, [shopId])).toEqual({ status: 'requested' });
+    await asReal(ADMIN);
   });
 
   it('an anonymous session can never open a shop, join as a worker or become a barber', async () => {

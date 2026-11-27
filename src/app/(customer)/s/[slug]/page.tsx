@@ -1,12 +1,18 @@
-'use client';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import type { Metadata } from 'next';
 import LiveShop from '@/components/LiveShop';
-import { sbAvailable } from '@/lib/sb';
+import { publicShopLink } from '@/lib/server/shop-link';
+import { shopLinkMetadata } from '@/lib/shop-link';
 
-/** Shop page: photos, prices, reviews and booking, all from the database (LiveShop). */
-export default function ShopPage() {
-  const { slug } = useParams<{ slug: string }>();
-  if (!sbAvailable) return <div className="c-pad"><div className="empty">المحل ده مش موجود.<Link className="btn sm" href="/">رجوع للرئيسية</Link></div></div>;
-  return <LiveShop slug={decodeURIComponent(slug)} />;
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  if ((await searchParams).preview === '1') return { robots: { index: false, follow: false } };
+  const shop = await publicShopLink((await params).slug);
+  return shop ? shopLinkMetadata(shop) : {};
+}
+
+export default async function ShopPage({ params }: Props) {
+  const { slug } = await params;
+  // The preview uses the signed-in staff session and is separately authorized by shop_public.
+  return <LiveShop slug={slug} />;
 }
