@@ -67,7 +67,7 @@ beforeAll(async () => {
   chair0 = (await one<{ id: string }>(`select id from chairs where shop_id = $1 order by position limit 1`, [shop]))!.id;
   await db.query(`select shop_choose_tier($1, 'pro')`, [shop]);   // «محل بسيستم»: chairs and queue move by themselves
   await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop]);
-});
+}, 30_000); // Apply the full migration history before timing individual tests.
 
 describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
