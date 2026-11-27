@@ -174,6 +174,73 @@ describe('short shop registration and optional setup', () => {
   });
 });
 
+describe('booking calls and messages', () => {
+  const barber = '00000000-0000-0000-0000-000000009510';
+  const customer = '00000000-0000-0000-0000-000000009511';
+  let shopId: string;
+  let group: string;
+  let ticket: string;
+
+  it('shows private numbers only through the appropriate accepted booking RPC', async () => {
+    await db.query('insert into auth.users (id) values ($1), ($2)', [barber, customer]);
+    await as(barber);
+    shopId = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون الرسايل','الدقي',30.03,31.21) as id`))!.id;
+    await as(customer);
+    await one(`select ensure_profile('رامي','01295110000')`);
+    const booked = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`select book($1, '[[]]') as r`, [shopId]))!.r;
+    group = booked.request_id; ticket = booked.ticket_ids[0];
+    expect(await one(`select booking_ticket_info($1)->>'phone' as phone`, [group])).toEqual({ phone: null });
+    await as(barber);
+    expect(await one(`select (shop_requests($1)->0) ? 'phone' as exposed`, [shopId])).toEqual({ exposed: false });
+    await one(`select shop_respond($1,true)`, [group]);
+    expect(await one(`select shop_accepted($1)->0->>'phone' as phone`, [shopId])).toEqual({ phone: '01295110000' });
+    expect(await one(`select has_column_privilege('authenticated','tickets','phone','select') as exposed`)).toEqual({ exposed: false });
+    await as(customer);
+    expect(await one(`select booking_ticket_info($1)->>'phone' as phone`, [group])).toEqual({ phone: '01095100000' });
+    expect(await fails(`select shop_booking_contact_visible($1,false)`, [shopId])).toMatch(/صاحب المحل/);
+    await as(barber); await one(`select shop_booking_contact_visible($1,false)`, [shopId]);
+    await as(customer);
+    expect(await one(`select booking_ticket_info($1)->>'phone' as phone`, [group])).toEqual({ phone: null });
+    await as(C1);
+    expect(await one(`select booking_ticket_info($1) as info`, [group])).toEqual({ info: null });
+  });
+
+  it('keeps chat between the two sides, tracks unread and honors chat notification settings', async () => {
+    await as(C1);
+    expect(await fails(`select booking_chat_send($1,'رسالة')`, [group])).toMatch(/مش مسموح/);
+    expect(await fails(`select booking_chat_list($1)`, [group])).toMatch(/مش مسموح/);
+    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: {} });
+    await as(customer);
+    expect(await fails(`select booking_chat_send($1, repeat('س', 1001))`, [group])).toMatch(/١٠٠٠/);
+    await one(`select booking_chat_send($1,'أهلًا')`, [group]);
+    expect(await one(`select count(*)::int as n from notifications where user_id=$1 and title='رسالة من الزبون'`, [barber])).toEqual({ n: 1 });
+    await as(barber);
+    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: { [group]: true } });
+    expect(await one(`select booking_chat_list($1)->0->>'body' as body`, [group])).toEqual({ body: 'أهلًا' });
+    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: { [group]: false } });
+    await as(customer); await one(`select settings_save('{"notify":{"chat":false}}'::jsonb)`);
+    await as(barber); await one(`select booking_chat_send($1,'أهلًا بيك')`, [group]);
+    expect(await one(`select count(*)::int as n from notifications where user_id=$1 and title='رسالة من الحلاق'`, [customer])).toEqual({ n: 0 });
+    await as(customer);
+    expect(await one(`select jsonb_array_length(booking_chat_list($1)) as n`, [group])).toEqual({ n: 2 });
+  });
+
+  it('limits each sender and closes the conversation 24 hours after a booking ends', async () => {
+    await as(customer);
+    await db.query(`insert into booking_messages (group_id, sender, staff, body)
+      select $1,$2,false,'رسالة' from generate_series(1,29)`, [group, customer]);
+    expect(await fails(`select booking_chat_send($1,'زيادة')`, [group])).toMatch(/رسايل كتير/);
+    await as(barber); await one(`select shop_close_ticket($1,'done')`, [ticket]);
+    expect(await one(`select booking_ticket_info($1)->>'chat_open' as open`, [group])).toEqual({ open: 'true' });
+    expect(await one(`select shop_recent_booking_chats($1)->0->>'id' as id`, [shopId])).toEqual({ id: group });
+    await db.query(`update tickets set chat_closed_at=now()-interval '25 hours' where id=$1`, [ticket]);
+    expect(await one(`select shop_recent_booking_chats($1) as chats`, [shopId])).toEqual({ chats: [] });
+    expect(await fails(`select booking_chat_list($1)`, [group])).toMatch(/اتقفلت/);
+    await as(customer);
+    expect(await fails(`select booking_chat_send($1,'بعد القفل')`, [group])).toMatch(/اتقفلت/);
+  });
+});
+
 describe('automatic shop approval', () => {
   const owner = '00000000-0000-0000-0000-000000009601';
   const other = '00000000-0000-0000-0000-000000009602';
