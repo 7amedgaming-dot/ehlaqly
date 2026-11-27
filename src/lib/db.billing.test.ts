@@ -67,7 +67,7 @@ beforeAll(async () => {
   chair0 = (await one<{ id: string }>(`select id from chairs where shop_id = $1 order by position limit 1`, [shop]))!.id;
   await db.query(`select shop_choose_tier($1, 'pro')`, [shop]);   // «محل بسيستم»: chairs and queue move by themselves
   await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop]);
-});
+}, 30_000); // Apply the full migration history before timing individual tests.
 
 describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
@@ -143,8 +143,7 @@ describe('short shop registration and optional setup', () => {
   });
 
   it('takes a no-service booking after approval and keeps a priced booking when the service is removed', async () => {
-    await as(ADMIN);
-    await one(`select admin_set_verified($1, true)`, [shortShop]);
+    expect(await one(`select is_verified from shops where id = $1`, [shortShop])).toEqual({ is_verified: true });
     // Open around the test clock, independently of the time when the suite runs.
     await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
       select $1, d, time '00:00', time '00:00' from generate_series(0, 6) d`, [shortShop]);
@@ -172,6 +171,66 @@ describe('short shop registration and optional setup', () => {
     expect(await one(`select svc_offered($1, 'hair') as offered`, [shortShop])).toEqual({ offered: false });
     await one(`select shop_setup_dismiss($1)`, [shortShop]);
     expect(await one(`select shop_setup_get($1)->>'dismissed' as dismissed`, [shortShop])).toEqual({ dismissed: 'true' });
+  });
+});
+
+describe('automatic shop approval', () => {
+  const owner = '00000000-0000-0000-0000-000000009601';
+  const other = '00000000-0000-0000-0000-000000009602';
+  let valid: string;
+  const legacy = async (name: string, phone: string, lat: number, lng: number) =>
+    (await one<{ id: string }>(`select register_owner('سمير', $1, $2, '', $3, $4, '', array['سمير'], '{}'::jsonb) as id`, [phone, name, lat, lng]))!.id;
+  const status = (id: string) => one(`select is_verified, shop_approval_issue(s) as issue from shops s where id = $1`, [id]);
+
+  it('reserves approval internals and the contact RPC for the intended database roles', async () => {
+    expect(await one(`select has_function_privilege('anon', 'shop_approval_info(uuid)', 'execute') as anon_info,
+      has_function_privilege('authenticated', 'shop_approval_info(uuid)', 'execute') as signed_in_info,
+      has_function_privilege('authenticated', 'shop_approval_issue(shops)', 'execute') as internal_issue`))
+      .toEqual({ anon_info: false, signed_in_info: true, internal_issue: false });
+  });
+
+  it('starts one month at automatic approval using just name, location and contact', async () => {
+    await db.query('insert into auth.users values ($1), ($2)', [owner, other]);
+    await as(owner);
+    valid = (await one<{ id: string }>(`select register_owner('سمير', '01096010000', 'صالون سمير', 'المعادي', 29.96, 31.25) as id`))!.id;
+    expect(await status(valid)).toEqual({ is_verified: true, issue: null });
+    expect(await one(`select trial_ends_at >= now() + interval '28 days' as month from subscriptions where shop_id = $1`, [valid])).toEqual({ month: true });
+    expect(await one(`select count(*)::int as n from shop_services where shop_id = $1`, [valid])).toEqual({ n: 0 });
+  });
+
+  it('explains each missing detail and approves after it is corrected', async () => {
+    await as(other);
+    const missingName = await legacy('١٢٣٤', '', 30.03, 31.21);
+    expect(await status(missingName)).toEqual({ is_verified: false, issue: 'name' });
+    await one(`select shop_edit($1, 'صالون في الدقي')`, [missingName]);
+    expect(await status(missingName)).toEqual({ is_verified: false, issue: 'phone' });
+    await one(`select shop_set_contact_location($1, '01196020000', 30.03, 31.21)`, [missingName]);
+    expect(await status(missingName)).toEqual({ is_verified: true, issue: null });
+    const badLocation = await legacy('صالون بره مصر', '01196020001', 35, 40);
+    expect(await status(badLocation)).toEqual({ is_verified: false, issue: 'location' });
+    expect(await fails(`select shop_set_contact_location($1, '01196020001', 35, 40)`, [badLocation])).toMatch(/مصر/);
+  });
+
+  it('rejects a duplicate near the first shop for the same owner only', async () => {
+    await as(owner);
+    expect(await fails(`select register_owner('سمير', '01096010000', 'صالون  سمير', '', 29.9602, 31.2501)`)).toMatch(/عدّل المحل الأول/);
+    expect(await status(await legacy('صالون سمير', '01096010000', 29.97, 31.25))).toEqual({ is_verified: true, issue: null });
+    await as(other);
+    expect(await status(await legacy('صالون سمير', '01196020001', 29.96, 31.25))).toEqual({ is_verified: true, issue: null });
+    expect(await fails(`select shop_approval_info($1)`, [valid])).toMatch(/صاحب المحل/);
+  });
+
+  it('respects the admin suspension and permanently deleted shops', async () => {
+    await as(ADMIN);
+    await one(`select admin_set_verified($1, false)`, [valid]);
+    await as(owner);
+    await one(`select shop_edit($1, 'صالون سمير الجديد')`, [valid]);
+    expect(await status(valid)).toEqual({ is_verified: false, issue: 'held' });
+    await as(ADMIN);
+    await db.query(`update shops set is_verified = false, deleted_at = now() where id = $1`, [valid]);
+    await db.query(`update shops set name = 'صالون سمير' where id = $1`, [valid]);
+    expect((await status(valid))?.is_verified).toBe(false);
+    expect(await fails(`select admin_set_verified($1, true)`, [valid])).toMatch(/اتمسح/);
   });
 });
 
@@ -941,6 +1000,24 @@ describe('QR referrals: customers a barber brings lower his monthly plan', () =>
 });
 
 describe('security: staff invites', () => {
+  it('removes Supabase-style direct anon grants while keeping authenticated RPC access', async () => {
+    const rpcs = [
+      'register_owner(text,text,text,text,double precision,double precision)',
+      'shop_setup_get(uuid)', 'shop_setup_dismiss(uuid)',
+      'shop_service_configure(uuid,text,text,integer,boolean,text,text,integer)', 'shop_service_remove(uuid,text)',
+      'join_as_worker(text,text,text)', 'request_shop_join(text,text,text)', 'my_shop_join_requests()',
+      'shop_join_pending(uuid)', 'shop_join_decide(uuid,uuid,boolean,uuid)',
+    ];
+    await db.exec(`grant execute on function ${rpcs.join(', ')} to anon`);
+    const migration = FILES.find((name) => name.endsWith('_restrict_barber_rpc_grants.sql'))!;
+    await db.exec(fs.readFileSync(path.join(DIR, migration), 'utf8'));
+    for (const rpc of rpcs) {
+      expect(await one(`select has_function_privilege('anon', $1::text, 'execute') as anon,
+        has_function_privilege('authenticated', $1::text, 'execute') as authenticated`, [rpc]))
+        .toEqual({ anon: false, authenticated: true });
+    }
+  });
+
   it('does not grant raw request access or the guest guard to browser roles', async () => {
     for (const role of ['anon', 'authenticated']) {
       expect(await one(`select has_table_privilege($1, 'shop_join_requests', 'SELECT') as can_read,
