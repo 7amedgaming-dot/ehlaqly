@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import ShopLocation, { type ShopPoint } from './ShopLocation';
@@ -18,6 +18,15 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState<boolean | null>(null);
+  const [sharingBusy, setSharingBusy] = useState(false);
+  useEffect(() => { void call<boolean>('shop_booking_contact_visible', { p_shop: shop }).then(setVisible).catch(() => {}); }, [shop]);
+  const share = async (value: boolean) => {
+    setErr(null); setSharingBusy(true);
+    try { setVisible(await call<boolean>('shop_booking_contact_visible', { p_shop: shop, p_visible: value })); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setSharingBusy(false); }
+  };
   const changed = phone !== (identity.phone ?? '') || !!point && (point.lat !== identity.lat || point.lng !== identity.lng);
 
   const here = () => {
@@ -44,6 +53,8 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
     <section id="shop-contact" className="card grid gap-2">
       <h2 className="desk-h"><Icon name="pin" size={20} />{t('التواصل ومكان المحل')}</h2>
       <label className="field">{t('رقم التواصل')}<input className="input num" type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(onlyPhone(e.target.value))} /></label>
+      {visible !== null && <label className="opt-row"><input type="checkbox" checked={visible} disabled={sharingBusy} onChange={(e) => void share(e.target.checked)} />
+        <span>{t('اظهر رقمي للزباين بعد الحجز')}</span></label>}
       <div className="actions two">
         <button type="button" className="btn sm ghost" aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>{t('حدد المكان على الخريطة')}</button>
         <button type="button" className="btn sm ghost" onClick={here}>{t('استخدم مكاني')}</button>

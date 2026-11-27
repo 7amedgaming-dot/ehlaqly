@@ -52,13 +52,14 @@ import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
 import { approvalMessage } from '@/components/barber/shop-approval';
+import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
 };
-type Req = { request_id: string; name: string; phone: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean };
-type Accepted = { id: string; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
+type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean };
+type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
@@ -281,7 +282,7 @@ function History({ r }: { r: Req }) {
   return <span className="pill app">زبون جديد</span>;
 }
 
-function RequestCard({ r, act, big }: { r: Req; act: Act; big?: boolean }) {
+function RequestCard({ r, act, big, unread }: { r: Req; act: Act; big?: boolean; unread: boolean }) {
   const [rejecting, setRejecting] = useState(false);
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
@@ -294,6 +295,7 @@ function RequestCard({ r, act, big }: { r: Req; act: Act; big?: boolean }) {
           {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{m.note}»</span>}</span>
       ))}
       <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال {r.scheduled_at ? 'ساعة' : '10 دقايق'} بيتلغي</span>
+      <BookingChat group={r.request_id} unread={unread} />
       {rejecting ? (
         <div className="grid gap-2">
           <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, 'اترفض الطلب.')}>{x}</button>)}</div>
@@ -411,6 +413,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
+  const chatBadges = useBookingChatBadges(tab === 'requests' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const reloadIdentity = useCallback(() => {
     if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(() => {});
@@ -489,7 +492,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               <span>{shop.auto_accept ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول.' : 'كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».'}</span></p>
           )}
           <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString('ar-EG')})</h2>
-          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} />)
+          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} />)
             : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
           {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('اتقبلوا')} ({accepted.length.toLocaleString('ar-EG')})</h2>}
@@ -499,6 +502,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
               <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{a.note}»</span>}</span>
               {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />ببلاش: الزيارة العاشرة</span>}
+              {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
               <div className="icon-actions">
                 <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>اتصل</span></a>
                 {a.status === 'booked' ? (
@@ -512,6 +516,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               </div>
             </div>
           ))}
+          <RecentBookingChats shop={shop.id} />
           {(!simple || shop.home_service) && (
             <>
               <h2 className="desk-h"><Icon name="home" size={22} />طلبات البيت</h2>

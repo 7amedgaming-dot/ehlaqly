@@ -8,6 +8,8 @@ import Icon from '@/components/Icon';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useLive } from '@/lib/live';
 import { RateForm } from '@/components/RateVisit';
+import BookingChat, { useBookingChatBadges } from '@/components/BookingChat';
+import { useT } from '@/components/PrefsProvider';
 
 /** A calendar file for the appointment (opens in the phone calendar). */
 function icsLink(at: string, shop: string) {
@@ -20,6 +22,7 @@ function icsLink(at: string, shop: string) {
 
 type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null };
 type QueueRow = { id: string; no: number; start_min: number; mine: boolean };
+type TicketShop = { name: string; slug: string; phone: string | null; chat_open: boolean };
 
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
 
@@ -28,9 +31,12 @@ const ACTIVE = ['queued', 'called', 'serving', 'done'];
  * no ticket number and no wait time before that. After acceptance: numbers and the expected time.
  */
 export default function RequestPage() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const [tickets, setTickets] = useState<T[] | null>(null);
   const [shop, setShop] = useState<{ name: string; slug: string } | null>(null);
+  const [ticketShop, setTicketShop] = useState<TicketShop | null>(null);
+  const badges = useBookingChatBadges(ticketShop?.chat_open ? [id] : []);
   const [starts, setStarts] = useState<Record<string, number>>({});
   const [err, setErr] = useState<string | null>(null);
   const [askCancel, setAskCancel] = useState(false);
@@ -41,12 +47,13 @@ export default function RequestPage() {
 
   const load = useCallback(async () => {
     try {
-      if (!(await hasSession())) { setTickets([]); return; }
+      if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
       const { data, error } = await sb().from('tickets')
         .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at').eq('group_id', id).order('group_index');
       if (error) throw error;
       const rows = (data ?? []) as T[];
       setTickets(rows);
+      setTicketShop(rows.length ? await call<TicketShop | null>('booking_ticket_info', { p_group: id }).catch(() => null) : null);
       setNow(Date.now());
       if (rows[0]) {
         if (!shop) {
@@ -155,6 +162,9 @@ export default function RequestPage() {
 
         <div className="sum-row"><span>{tickets.length > 1 ? `${tickets.length} أفراد` : 'الحساب'}</span><b className="num">{total} جنيه</b></div>
       </div>
+
+      {ticketShop?.phone && <a className="btn ghost" href={`tel:${ticketShop.phone}`}><Icon name="phone" size={20} />{t('اتصل بالمحل')}</a>}
+      {ticketShop?.chat_open && <BookingChat key={id} group={id} unread={badges[id] ?? false} />}
 
       {(status === 'requested' || status === 'booked' || status === 'queued') && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>
