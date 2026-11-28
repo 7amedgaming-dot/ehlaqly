@@ -55,6 +55,7 @@ export default function AccountPage() {
         <div className="empty-ico"><Icon name="user" size={40} /><span>{t('ادخل بحسابك عشان تحجز وتتابع حجوزاتك.')}</span>
           <Link className="btn sm" href="/login?as=customer&next=/account">{t('دخول')}</Link></div>
         <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
+          <Link href="/about" className="underline">{t('عن احلقلي')}</Link><span>·</span>
           <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span><Link href="/privacy" className="underline">{t('سياسة الخصوصية')}</Link>
         </nav>
       </div>
@@ -87,6 +88,7 @@ export default function AccountPage() {
       <NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />
 
       <section className="card grid gap-2">
+        <Link href="/about" className="between"><span className="row"><Icon name="info" size={20} />{t('عن احلقلي')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/settings" className="between"><span className="row"><Icon name="gear" size={20} />{t('الإعدادات')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/visit" className="between"><span className="row"><Icon name="home" size={20} />{t('طلبات الحلاقة في البيت')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/bookings" className="between"><span className="row"><Icon name="ticket" size={20} />{t('حجوزاتي')}</span><Icon name="chevron" size={18} /></Link>

@@ -1,7 +1,7 @@
 'use client';
 import { SOCIAL } from '@/lib/support';
 import { useT } from '@/components/PrefsProvider';
-import Icon from '@/components/Icon';
+import ContactIconLink from './ContactIconLink';
 
 /** «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens. */
 export default function FollowUs() {
@@ -9,11 +9,10 @@ export default function FollowUs() {
   if (!SOCIAL.facebook && !SOCIAL.instagram) return null;
   return (
     <section className="card grid gap-2">
-      <b className="row"><Icon name="star" size={20} />{t('تابعنا')}</b>
-      <span className="muted small">{t('آخر الأخبار والعروض على صفحاتنا.')}</span>
+      <b>{t('تابعنا')}</b>
       <div className="row flex-wrap">
-        {SOCIAL.facebook && <a className="btn ghost" style={{ width: 'auto' }} href={SOCIAL.facebook} target="_blank" rel="noreferrer">{t('فيسبوك')}</a>}
-        {SOCIAL.instagram && <a className="btn ghost" style={{ width: 'auto' }} href={SOCIAL.instagram} target="_blank" rel="noreferrer">{t('إنستجرام')}</a>}
+        {SOCIAL.facebook && <ContactIconLink icon="facebook" href={SOCIAL.facebook} label={t('فيسبوك')} external />}
+        {SOCIAL.instagram && <ContactIconLink icon="instagram" href={SOCIAL.instagram} label={t('إنستجرام')} external />}
       </div>
     </section>
   );

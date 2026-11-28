@@ -1282,3 +1282,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .feat-table th, .feat-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: center; }
 .feat-table th:first-child, .feat-table td:first-child { text-align: start; }
 .price-row.three { grid-template-columns: minmax(0, 1fr) 90px auto; }
+
+.contact-icon-link { display: inline-grid; gap: 5px; justify-items: center; text-align: center; min-width: 72px; padding: 4px; font-size: .825rem; }
+.contact-icon-link .icon-btn { min-width: 44px; min-height: 44px; pointer-events: none; }
