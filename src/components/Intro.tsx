@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 import LogoMark from '@/components/Logo';
+import { usePrefs } from '@/components/PrefsProvider';
+import { canSkipIntro } from './intro-state';
 import './intro.css';
 
 /**
@@ -31,7 +33,8 @@ function alreadySeen() {
 }
 
 export default function Intro() {
-  const { me } = useSession();
+  const me = useOptionalSession()?.me;
+  const { prefs, t } = usePrefs();
   const pathname = usePathname();
   const router = useRouter();
   // The shop-door QR page, the shop screen, admin and the legal pages open straight away.
@@ -41,13 +44,19 @@ export default function Intro() {
   const [line, setLine] = useState(0);
   const ctaRef = useRef<HTMLButtonElement>(null);
 
+  const skipScene = () => {
+    if (!canSkipIntro(phase)) return;
+    setSkipped(true);
+    setPhase('up');
+  };
+
   useEffect(() => {
     if (phase !== 'in') return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = prefs.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { setSkipped(true); setPhase('up'); return; }
     const t = setTimeout(() => setPhase('up'), SCENE_MS);
     return () => clearTimeout(t);
-  }, [phase]);
+  }, [phase, prefs.motion]);
 
   useEffect(() => {
     if (phase === 'gone') return;
@@ -71,9 +80,9 @@ export default function Intro() {
   }, [router]);
 
   // Signed in: no buttons needed, the scene ends and their page shows.
-  useEffect(() => { if (phase === 'up' && me.loggedIn) close(); }, [phase, me.loggedIn, close]);
+  useEffect(() => { if (phase === 'up' && me?.loggedIn) close(); }, [phase, me?.loggedIn, close]);
 
-  if (phase === 'gone') return null;
+  if (!me || phase === 'gone') return null;
 
   const isBarber = me.loggedIn && me.role === 'barber';
   const label = isBarber ? 'افتح لوحة المحل' : 'احجز دورك';
@@ -86,8 +95,10 @@ export default function Intro() {
       role="dialog"
       aria-modal="true"
       aria-label="احلقلي"
-      onClick={() => { if (phase === 'in') { setSkipped(true); setPhase('up'); } }}
+      onClick={skipScene}
     >
+      {canSkipIntro(phase) && <button type="button" className="btn ghost intro-skip" aria-label={t('تخطي المقدمة')}
+        onClick={(event) => { event.stopPropagation(); skipScene(); }}>{t('تخطي')}</button>}
       <div className="intro-logo">
         <div className="intro-stage">
           <LogoMark size={190} className="intro-mark" />

@@ -5,6 +5,8 @@
 }
 :root[data-theme="dark"] .intro { --brand-ink: var(--ink); }
 .intro.out { opacity: 0; pointer-events: none; }
+.intro .intro-skip { position: absolute; z-index: 2; inset-block-start: calc(env(safe-area-inset-top, 0px) + 12px);
+  inset-inline-start: 12px; width: auto; min-height: 44px; padding-inline: 16px; }
 
 .intro-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 14px; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
 .intro.up .intro-logo, .intro.out .intro-logo { transform: translate(-50%, calc(-50% - min(20dvh, 170px))) scale(.8); }
