@@ -589,4 +589,11 @@ export const EN: Record<string, string> = {
   "الخميس": "Thursday",
   "الجمعة": "Friday",
   "السبت": "Saturday",
+  "٩ زيارات والعاشرة ببلاش": "9 visits, the 10th free",
+  "ببلاش: الزيارة العاشرة": "Free: 10th visit",
+  "٩ زيارات والعاشرة ببلاش. تقدر تغيّر ده من بيانات المحل.": "9 visits, the 10th free. You can change this in Shop details.",
+  "أول خدمة في الزيارة العاشرة ببلاش.": "The first service in your 10th visit is free.",
+  "أختام الولاء {stamps} من {total}": "Loyalty stamps: {stamps} of {total}",
+  "الحلاقة الجاية ببلاش!": "Your next cut is free!",
+  "{stamps} من {total} · فاضل {left}": "{stamps} of {total} · {left} to go",
 };

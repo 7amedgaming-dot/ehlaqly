@@ -7,7 +7,8 @@ import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
 import LogoMark from '@/components/Logo';
-import { AREA_PAGES } from '@/lib/area-pages';
+import { AREA_PAGES } from '@/lib/area-pages';
+
 import { useT } from '@/components/PrefsProvider';
 
 /** Only things the app really does today. */
@@ -27,7 +28,7 @@ const FEATURES = [
   { i: 'star', t: 'تقييمات حقيقية', d: 'من زباين حلقوا فعلًا.' },
   { i: 'bell', t: 'إشعارات', d: 'تأكيد الحجز وتذكير الدور.' },
   { i: 'wallet', t: 'ادفع للحلاق', d: 'كاش أو فودافون كاش أو إنستاباي.' },
-  { i: 'gift', t: 'بطاقة ولاء', d: 'في المحلات اللي مشغّلاها: العاشرة ببلاش.' },
+  { i: 'gift', t: 'بطاقة ولاء', d: '٩ زيارات والعاشرة ببلاش' },
   { i: 'shield', t: 'بياناتك محمية', d: 'عنوانك ورقمك للحلاق اللي تختاره بس.' },
 ];
 const FOR_BARBERS = ['دور منظم وزبون بييجي في معاده.', 'فواتير وتقرير المحل ونسبة كل صنايعي.', 'بوستر QR على الباب وشاشة للدور.'];

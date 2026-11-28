@@ -1,5 +1,6 @@
 'use client';
 import Icon from '@/components/Icon';
+import { useT } from '@/components/PrefsProvider';
 
 /** «إزاي تستفيد من احلقلي»: everything the barber gets, in short lines (shown in «المحل»). */
 const ITEMS: { icon: string; t: string; d: string }[] = [
@@ -7,20 +8,21 @@ const ITEMS: { icon: string; t: string; d: string }[] = [
   { icon: 'clock', t: 'مواعيد من غير زحمة', d: 'الزبون يحجز ساعة، والميعاد بياخد مدة الخدمة + ٥ دقايق، فمفيش حجزين فوق بعض. وأوقات الراحة مقفولة.' },
   { icon: 'plus', t: 'زبون دخل من الشارع', d: 'سجّله بلمستين في «الأرقام»، يتحسب في دخلك ومش بيتحسب على الباقة.' },
   { icon: 'chart', t: 'أرقامك كل يوم', d: 'عدد الزباين والفلوس النهارده والشهر ده، وابعت الملخص على واتساب.' },
-  { icon: 'gift', t: 'كارت الولاء', d: 'شغّله من «بيانات المحل»: الزبون ياخد ختم مع كل زيارة، والعاشرة ببلاش. ده بيرجّع الزباين ليك.' },
+  { icon: 'gift', t: 'كارت الولاء', d: '٩ زيارات والعاشرة ببلاش. تقدر تغيّر ده من بيانات المحل.' },
   { icon: 'home', t: 'حلاقة في البيت', d: 'استقبل طلبات قريبة منك وابعت سعرك، والعنوان بيوصلك لو الزبون اختارك.' },
   { icon: 'share', t: 'اكسب خصم على باقتك', d: 'كل زبون جديد من الـ QR بتاعك أو كود الدعوة = خصم ١٠٪ على الشهر الجاي، و١٠ زباين = شهر ببلاش.' },
   { icon: 'star', t: 'تقييمات وصفحة لمحلك', d: 'الزباين بيشوفوا صورك وأسعارك وتقييماتك، وتقدر تبعت لينك محلك لأي حد.' },
 ];
 
 export default function BarberGuide() {
+  const t = useT();
   return (
     <details className="card">
       <summary><b className="row"><Icon name="star" size={20} />إزاي تستفيد من احلقلي</b></summary>
       <div className="grid gap-2" style={{ marginTop: 10 }}>
         {ITEMS.map((x) => (
           <div key={x.t} className="row" style={{ alignItems: 'flex-start' }}>
-            <Icon name={x.icon} size={20} /><span className="grid"><b>{x.t}</b><span className="small muted">{x.d}</span></span>
+            <Icon name={x.icon} size={20} /><span className="grid"><b>{x.t}</b><span className="small muted">{t(x.d)}</span></span>
           </div>
         ))}
       </div>

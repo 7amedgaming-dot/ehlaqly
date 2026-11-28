@@ -501,7 +501,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
               {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
               <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{a.note}»</span>}</span>
-              {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />ببلاش: الزيارة العاشرة</span>}
+              {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('ببلاش: الزيارة العاشرة')}</span>}
               {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
               {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
                 <Icon name="bell" size={20} />{t('نادي الزبون')}
@@ -668,6 +668,7 @@ function TierChange({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
 /** Owner turns the loyalty card on/off: every 10th finished visit is free (the first service). */
 function LoyaltySetting({ shopId }: { shopId: string }) {
+  const t = useT();
   const [on, setOn] = useState<boolean | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { void sb().from('shops').select('loyalty10').eq('id', shopId).maybeSingle().then(({ data }) => setOn(!!data?.loyalty10)); }, [shopId]);
@@ -680,7 +681,7 @@ function LoyaltySetting({ shopId }: { shopId: string }) {
     <section className="card grid gap-2">
       <h2 className="desk-h"><Icon name="gift" size={22} />كارت الولاء</h2>
       <label className="opt-row"><input type="checkbox" checked={on} onChange={flip} />
-        <span><b>الحلاقة العاشرة ببلاش</b><span className="muted small">الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.</span></span></label>
+        <span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.</span></span></label>
       {err && <p className="err">{err}</p>}
     </section>
   );
