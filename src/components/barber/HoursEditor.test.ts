@@ -1,3 +1,4 @@
+import { hoursSummary } from './HoursEditor';
 import { describe, expect, it } from 'vitest';
 import { hourWords, hoursError, weekText, type DayHours } from './HoursEditor';
 
@@ -19,4 +20,14 @@ describe('hours in Egyptian words (same as shop_hours_text in SQL)', () => {
     expect(hoursError(week((d) => (d === 4 ? { opens: '10:00', closes: '10:00' } : {})))).toMatch(/الخميس/);
     expect(hoursError(week())).toBeNull();
   });
+});
+
+it('summarizes common, closed, special and varied hours', () => {
+  const regular = Array.from({ length: 7 }, (_, dow) => ({ dow, opens: '12:00', closes: '00:00', closed: false }));
+  expect(hoursSummary(regular)).toBe('متاح كل يوم من ١٢ الضهر لـ ١٢ بالليل');
+  expect(hoursSummary(regular.map((d) => ({ ...d, closed: d.dow === 5 })))).toBe('متاح كل الأيام من ١٢ الضهر لـ ١٢ بالليل ما عدا الجمعة');
+  expect(hoursSummary(regular.map((d) => d.dow === 5 ? { ...d, opens: '14:00' } : d))).toBe('متاح كل الأيام من ١٢ الضهر لـ ١٢ بالليل ما عدا الجمعة من ٢ الضهر');
+  expect(hoursSummary(regular.map((d) => d.dow < 3 ? { ...d, opens: '09:00' } : d))).toContain('الأحد');
+  expect(hoursSummary(regular, 'en')).toBe('Open daily from 12 pm to 12 am');
+  expect(hoursSummary([])).toBe('');
 });
