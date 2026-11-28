@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import Icon from '@/components/Icon';
+import SafetyActions from '@/components/SafetyActions';
 
 type Msg = { id: number; mine: boolean; body: string; at: string };
 
@@ -11,17 +12,15 @@ export default function HomeChat({ requestId, other }: { requestId: string; othe
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const last = useRef(0);
+
   const box = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
-      const more = await call<Msg[]>('home_messages_list', { p_request: requestId, p_after: last.current });
-      if (more.length) {
-        last.current = more[more.length - 1].id;
-        setMsgs((m) => [...m, ...more]);
-        requestAnimationFrame(() => box.current?.scrollTo({ top: box.current.scrollHeight }));
-      }
+      const more = await call<Msg[]>('home_messages_list', { p_request: requestId, p_after: 0 });
+      const atEnd = !box.current || box.current.scrollHeight - box.current.clientHeight - box.current.scrollTop < 56;
+      setMsgs(more);
+      if (atEnd) requestAnimationFrame(() => box.current?.scrollTo({ top: box.current.scrollHeight }));
       setErr(null);
     } catch (e) { setErr((e as Error).message); }
   }, [requestId]);
@@ -44,6 +43,7 @@ export default function HomeChat({ requestId, other }: { requestId: string; othe
           <div key={m.id} className={`bubble${m.mine ? ' mine' : ''}`}>
             <span>{m.body}</span>
             <time className="muted">{new Date(m.at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</time>
+            {!m.mine && <SafetyActions kind="home" id={m.id} onBlock={() => { setMsgs([]); void load(); }} />}
           </div>
         )) : <span className="muted small text-center">ابدأ الكلام: اتفقوا على العنوان والتفاصيل.</span>}
       </div>

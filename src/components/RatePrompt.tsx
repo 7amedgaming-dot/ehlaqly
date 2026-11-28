@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { SOCIAL } from '@/lib/support';
 import { nativeApp } from '@/lib/native';
+import { isEhlaqlyIos } from '@/lib/ios-app';
 import { useT } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 
@@ -35,7 +36,7 @@ export default function RatePrompt() {
   const skip = ['/admin', '/screen/', '/s/', '/r/', '/privacy', '/terms', '/delete-account'].some((p) => path.startsWith(p));
 
   useEffect(() => {
-    if (skip) return;
+    if (skip || isEhlaqlyIos(navigator.userAgent)) return;
     let ask = false;
     try { ask = shouldAsk({ local: localStorage, session: sessionStorage }); } catch { return; }
     const app = nativeApp();

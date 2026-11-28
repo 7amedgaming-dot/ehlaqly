@@ -1,4 +1,6 @@
 'use client';
+import { useIosApp } from '@/lib/useNative';
+import { isEhlaqlyIos } from '@/lib/ios-app';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -51,6 +53,7 @@ function PhoneField({ country, setCountry, phone, setPhone, id }: {
  * Customers may also go in as a guest to look around; booking asks for an account.
  */
 export default function LoginPage() {
+  const ios = useIosApp();
   const t = useT();
   const router = useRouter();
   const { signIn } = useSession();
@@ -97,7 +100,7 @@ export default function LoginPage() {
     if (as === 'barber' || as === 'customer') setRole(as);
     if (p.get('mode') === 'signin') { setMode('have'); setFull(true); }
     const lk = p.get('link');
-    if (lk === 'google' || lk === 'facebook') setLinkAfter(lk);
+    if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook')) setLinkAfter(lk);
     void socialProviders().then(setSocial);
     void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean; channel?: ServerAuth['channel'] }) => {
       setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email);
@@ -337,7 +340,7 @@ export default function LoginPage() {
                 {/* Only sign-in methods that are switched on in Supabase; none → the phone form alone. */}
                 {/* New accounts start with the phone (Google / Facebook can be linked right after);
                     signing in can use a linked Google / Facebook account. */}
-                {!linkAfter && socialButtons(social).length > 0 && (
+                {ios === false && !linkAfter && socialButtons(social).length > 0 && (
                   <>
                     <div className="grid gap-2">
                       {socialButtons(social).map((p) => (

@@ -9,6 +9,7 @@ import HomeLogo from '@/components/HomeLogo';
 import LogoMark from '@/components/Logo';
 import { AREA_PAGES } from '@/lib/area-pages';
 
+import { useIosApp } from '@/lib/useNative';
 import { useT } from '@/components/PrefsProvider';
 
 /** Only things the app really does today. */
@@ -56,6 +57,7 @@ function useReveal() {
 }
 
 export default function Landing() {
+  const ios = useIosApp();
   const t = useT();
   const { setLocation } = useSession();
   const locationAsked = useRef(false);
@@ -150,7 +152,7 @@ export default function Landing() {
           </div>
           <div className="grid gap-2">
             <Link href="/login?as=barber" className="btn lg light">{t('سجّل محلك')}</Link>
-            <Link href="/barbers" className="lp-more">{t('اعرف أكتر والأسعار')}</Link>
+            <Link href="/barbers" className="lp-more">{t(ios === false ? 'اعرف أكتر والأسعار' : 'للحلاقين')}</Link>
           </div>
         </div>
       </section>
@@ -158,7 +160,7 @@ export default function Landing() {
       <section className="lp-sec">
         <div className="lp-wrap lp-faq rv">
           <h2 className="lp-h2">{t('أسئلة سريعة')}</h2>
-          {FAQ.map((x) => (
+          {FAQ.filter((x) => ios === false || x.q !== 'أنا حلاق، بكام الاشتراك؟').map((x) => (
             <details key={x.q}>
               <summary>{t(x.q)}</summary>
               <p>{typeof x.a === 'string' ? t(x.a) : x.a}</p>

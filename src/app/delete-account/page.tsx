@@ -1,16 +1,14 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
-import { sb, sbAvailable } from '@/lib/sb';
-import { SUPPORT, hasSupport } from '@/lib/support';
+import { call, sb, sbAvailable } from '@/lib/sb';
 import DocPage from '@/components/DocPage';
 
 /**
  * Account deletion (Google Play asks for a web link where people can delete their account).
  * - A customer deletes it here, right away (/api/account/delete).
- * - A barber, shop owner or admin can't: their deletion goes through احلقلي's management, because a shop, its
- *   bookings, team and invoices must be handled on purpose. They send a request instead.
+ * - A barber, shop owner or admin can't: they request deletion here and management processes it.
  */
 export default function DeleteAccountPage() {
   const { me, signOut } = useSession();
@@ -19,7 +17,26 @@ export default function DeleteAccountPage() {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const customer = me.loggedIn && me.role === 'customer';
-  const text = `عايز أمسح حسابي في احلقلي.${me.loggedIn ? `\nالاسم: ${me.name}\nالرقم: ${me.phone}` : ''}`;
+  const barber = me.loggedIn && me.role === 'barber';
+  const [requested, setRequested] = useState<string | null>(null);
+  const [requestReady, setRequestReady] = useState(false);
+  useEffect(() => {
+    if (!barber) return;
+    let active = true;
+    void call<string | null>('account_deletion_request').then((value) => {
+      if (active) setRequested(value);
+    }).catch(() => {}).finally(() => { if (active) setRequestReady(true); });
+    return () => { active = false; };
+  }, [barber]);
+
+  const requestDeletion = async () => {
+    setBusy(true); setErr(null);
+    try {
+      setRequested(await call<string>('account_deletion_request', { p_submit: true }));
+      setAsk(false);
+    } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
 
   const erase = async () => {
     setErr(null); setBusy(true);
@@ -63,19 +80,18 @@ export default function DeleteAccountPage() {
         ) : (
           <button className="btn danger" style={{ maxWidth: 320 }} onClick={() => setAsk(true)}>امسح حسابي</button>
         )
-      ) : (
-        <>
-          <p className="note busy"><span>حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي، عشان المحل وحجوزاته وفواتيره تتقفل صح. ابعت الطلب من نفس الرقم (<span dir="ltr" className="num">{me.phone}</span>) وهنكلمك.</span></p>
-          {hasSupport ? (
-            <div className="row flex-wrap">
-              {SUPPORT.whatsapp && <a className="btn danger" style={{ width: 'auto' }} href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">ابعت طلب المسح على واتساب</a>}
-              {SUPPORT.email && <a className="btn ghost" style={{ width: 'auto' }} href={`mailto:${SUPPORT.email}?subject=${encodeURIComponent('مسح حساب احلقلي')}&body=${encodeURIComponent(text)}`}>ابعت الطلب بالإيميل</a>}
+      ) : barber ? (
+        <div className="grid gap-3">
+          <p>بعد مسح حسابك، محلاتك هتتقفل وحجوزاتها الشغالة هتتلغي. هنتواصل مع أصحاب الحجوزات، والسجلات المطلوبة للفواتير هتفضل محفوظة.</p>
+          {requested ? <p className="note ok" role="status">طلب مسح حسابك وصل يوم {new Date(requested).toLocaleDateString('ar-EG')}. الإدارة هتنفّذه خلال ٣٠ يوم.</p>
+            : ask ? <div className="actions two">
+              <button className="btn danger" disabled={busy} onClick={() => void requestDeletion()}>{busy ? 'بنبعت الطلب...' : 'أكّد طلب مسح الحساب'}</button>
+              <button className="btn ghost" disabled={busy} onClick={() => setAsk(false)}>رجوع</button>
             </div>
-          ) : (
-            <p className="note warn"><span>وسيلة التواصل مع الدعم هتتضاف قريب.</span></p>
-          )}
-        </>
-      )}
+            : <button className="btn danger" disabled={!requestReady} onClick={() => setAsk(true)}>اطلب مسح حسابك</button>}
+          {err && <p className="err" role="alert">{err}</p>}
+        </div>
+      ) : <p className="note">حساب الإدارة بيتدار من لوحة الإدارة.</p>}
     </DocPage>
   );
 }

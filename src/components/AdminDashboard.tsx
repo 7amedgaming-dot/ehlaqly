@@ -126,6 +126,7 @@ export function AdminShops() {
 
 /* ============================================================ deleting a barber's or shop owner's account */
 type OwnedShop = { id: string; name: string; is_verified: boolean; live_bookings: number; team: number; pending_invoices: number; paid_invoices: number; receipts: number };
+type DeletionRequest = { id: string; name: string; phone: string | null; requested_at: string };
 type Account = { id: string; name: string; phone: string | null; role: string; created_at: string; owns: OwnedShop[]; works_at: string[] };
 type Deleted = { already: boolean; bookings_cancelled?: number; invoices_voided?: number; team_unlinked?: number; chairs_unlinked?: number; photosLeft?: boolean };
 
@@ -138,6 +139,9 @@ export function AdminAccounts() {
   const ok = useAdmin();
   const [q, setQ] = useState('');
   const [list, setList] = useState<Account[] | null>(null);
+  const [requests, setRequests] = useState<DeletionRequest[]>([]);
+  const loadRequests = useCallback(() => call<DeletionRequest[]>('admin_deletion_requests').then(setRequests)
+    .catch((e) => setMsg({ ok: false, text: (e as Error).message })), []);
   const [ask, setAsk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -146,6 +150,7 @@ export function AdminAccounts() {
     return call<Account[]>('admin_accounts', { p_q: q }).then(setList).catch((e) => setMsg({ ok: false, text: (e as Error).message }));
   }, [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
+  useEffect(() => { if (ok) void loadRequests(); }, [ok, loadRequests]);
   if (!ok) return null;
 
   const erase = async (a: Account) => {
@@ -169,7 +174,7 @@ export function AdminAccounts() {
       ];
       setMsg({ ok: true, text: parts.filter(Boolean).join(' ') });
       setAsk(null);
-      await load();
+      await Promise.all([load(), loadRequests()]);
     } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
     finally { setBusy(false); }
   };
@@ -177,7 +182,13 @@ export function AdminAccounts() {
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="users" size={22} />مسح حساب حلاق أو صاحب محل</h2>
-      <span className="muted small">الحلاق مبيقدرش يمسح حسابه بنفسه. لما يبعت طلب، دوّر عليه هنا بالاسم أو الرقم واتأكد إن الطلب من نفس الرقم.</span>
+      {requests.length > 0 && <section className="grid gap-2" aria-label="طلبات مسح الحساب">
+        <b>طلبات مسح الحساب</b>
+        {requests.map((request) => <div className="between" key={request.id}>
+          <span>{request.name || request.phone || 'حلاق'} · {day(request.requested_at)}</span>
+          <button type="button" className="btn sm ghost" onClick={() => setQ(request.id)}>افتح الحساب</button>
+        </div>)}
+      </section>}
       <input className="input" placeholder="اسم الحلاق أو رقمه" value={q} onChange={(e) => setQ(e.target.value)} />
       {msg && <p className={`note ${msg.ok ? 'ok' : 'warn'}`} role="status"><span>{msg.text}</span></p>}
       {list === null ? null : !list.length ? <span className="muted small">مفيش حلاق بالاسم أو الرقم ده.</span> : list.map((a) => (

@@ -41,7 +41,7 @@ import SimpleStats from '@/components/barber/SimpleStats';
 import Customize, { ReceiptHeader, ReceiptNote, useCustom } from '@/components/barber/Customize';
 import Accounts from '@/components/barber/Accounts';
 import { ExpensesPanel } from '@/components/barber/ShopTools';
-import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
+import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
 import { deskAllows, type DeskSection } from '@/lib/desk-access';
@@ -146,6 +146,7 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
   const own = usePublicPlans(!loaded);
   const { plans, failed } = loaded ?? own;
   const native = useNative();
+  const ios = useIosApp();
   if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? 'مقدرناش نجيب الباقات. جرّب تاني.' : 'بنجيب الباقات...'}</div>;
   return (
     <div className="tier-pick">
@@ -153,8 +154,8 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no">{TIER_LABEL[p.tier]}</span>
           <b>{p.name}</b>
-          {!native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>}
-          {!native && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
+          {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>}
+          {ios === false && !native && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
           <span className="small">{ticketsText(p)}</span>
           <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
         </button>
@@ -326,6 +327,7 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
 
 function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; onEdit: () => void }) {
   const native = useNative();
+  const ios = useIosApp();
   const t = useT();
   return (
     <div className="desk-head">
@@ -341,7 +343,7 @@ function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: 
         {shop.owner && identity?.issue !== 'held' && <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>}
       </div>}
       {shop.state === 'ended' && <span className="note warn"><span>{t('الاشتراك خلص، فالمحل مش ظاهر للزباين.')}</span></span>}
-      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك')}</button>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(ios !== false || native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك')}</button>}
     </div>
   );
 }
@@ -399,6 +401,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const simple = shop.mode === 'simple';
   const chain = shop.tier === 1;
   const native = useNative();
+  const ios = useIosApp();
   const { custom, reload: reloadCustom } = useCustom(shop.id);
   // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
   const [acc, setAcc] = useState<{ tax_pct: number; service_pct: number; receipt_header: string } | null>(null);
@@ -543,7 +546,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'shop' && (
         <div className="grid gap-3">
-          {shop.owner && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
+          {shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
           <BarberGuide />
           <div className="tool-tabs" role="tablist">
             {(simple
@@ -557,17 +560,17 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           </div>
           {section === 'plan' && shop.owner && (
             <>
-              <section id="plan" className="grid gap-3">{native
+              <section id="plan" className="grid gap-3">{ios === null ? null : ios ? <p className="note"><Icon name="wallet" size={18} /><b>{shop.plan_name}</b></p> : native
                 ? <p className="note"><Icon name="wallet" size={18} /><span><b>{shop.plan_name}</b><br />{MANAGE_ON_WEB}</span></p>
                 : <Subscribe shopId={shop.id} onChange={reload} />}</section>
-              {!simple && <ReferralPanel shopId={shop.id} />}
-              {shop.state === 'trial' && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
+              {ios === false && !simple && <ReferralPanel shopId={shop.id} />}
+              {ios === false && shop.state === 'trial' && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
             </>
           )}
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'services' && shop.owner && simple && <ServicesManager shopId={shop.id} owner onChange={() => void reloadInfo()} />}
           {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel shopId={shop.id} shopName={shop.name} /></div>}
-          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /></div>}
+          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

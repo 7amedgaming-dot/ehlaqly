@@ -10,6 +10,7 @@ import { useLive } from '@/lib/live';
 import { RateForm } from '@/components/RateVisit';
 import BookingChat, { useBookingChatBadges } from '@/components/BookingChat';
 import { useT } from '@/components/PrefsProvider';
+import IosBookingActions from '@/components/IosBookingActions';
 import BookingTicketDetails from '@/components/BookingTicketDetails';
 
 /** A calendar file for the appointment (opens in the phone calendar). */
@@ -152,6 +153,7 @@ export default function RequestPage() {
       </div>
 
       {ticketShop?.phone && <a className="btn ghost" href={`tel:${ticketShop.phone}`}><Icon name="phone" size={20} />{t('اتصل بالمحل')}</a>}
+      <IosBookingActions ticket={id} />
       {ticketShop?.chat_open && <BookingChat key={id} group={id} unread={badges[id] ?? false} />}
 
       {(status === 'requested' || status === 'booked' || status === 'queued') && (askCancel ? (

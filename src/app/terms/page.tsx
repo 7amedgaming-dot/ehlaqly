@@ -1,17 +1,20 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import DocPage from '@/components/DocPage';
 import SupportLinks from '@/components/SupportLinks';
 import { formatPlanEgp } from '@/lib/catalog';
 import { ticketsText } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
+import { isEhlaqlyIos } from '@/lib/ios-app';
 
 export const metadata: Metadata = { title: 'شروط الاستخدام والاشتراك · احلقلي' };
 // Prices come from the database (plans_public), refreshed every 5 minutes.
 export const revalidate = 300;
 
 export default async function TermsPage() {
-  const plans = await getPlans();
+  const ios = isEhlaqlyIos((await headers()).get('user-agent') ?? '');
+  const plans = ios ? null : await getPlans();
   const intro = plans?.find((p) => p.month.intro_pct > 0)?.month.intro_pct ?? 0;
   return (
     <DocPage title="شروط الاستخدام والاشتراك">
@@ -30,6 +33,7 @@ export default async function TermsPage() {
         <li>التقييم مسموح بس بعد ما حلاقتك تخلص فعلًا.</li>
       </ul>
 
+      {ios ? <p>لو بتستخدم حساب محل، الحدود والمزايا الحالية بتظهر في لوحة المحل.</p> : <>
       <h2>للمحل: الاشتراك</h2>
       <ul>
         <li>المحل بيدفع اشتراك لاحلقلي، على حسب عدد التذاكر في الشهر{plans
@@ -43,6 +47,10 @@ export default async function TermsPage() {
         <li>المحل الجديد مش بيظهر للزباين غير بعد مراجعة فريق احلقلي.</li>
         <li>احلقلي مش بيحفظ بيانات الكارت. الدفع بيتم في صفحة شركة الدفع.</li>
       </ul>
+      </>}
+
+      <h2>الشات والتقييمات</h2>
+      <p>الشتيمة والتهديد والتحرش والمحتوى الوهمي ممنوع. تقدر تبلّغ عن الرسالة أو التقييم وتحظر الحساب من «الإبلاغ والحظر». الإدارة بتراجع البلاغات وبتخفي المحتوى المخالف.</p>
 
       <h2>الحساب</h2>
       <p>الزبون يقدر يمسح حسابه من صفحة <Link href="/delete-account">مسح الحساب</Link>. حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي بطلب من نفس الصفحة. اقرا كمان <Link href="/privacy">سياسة الخصوصية</Link>.</p>

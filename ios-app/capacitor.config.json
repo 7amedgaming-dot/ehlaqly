@@ -1,0 +1,14 @@
+{
+  "appId": "com.ehlaqly.app",
+  "appName": "احلقلي",
+  "webDir": "www",
+  "server": {
+    "url": "https://ehlaqly.com/explore",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "appendUserAgent": "EhlaqlyIOS",
+    "backgroundColor": "#F5F1EA",
+    "contentInset": "always"
+  }
+}

@@ -10,6 +10,7 @@ import AdminPayments from '@/components/AdminPayments';
 import AdminPlans from '@/components/AdminPlans';
 import AdminCoupons from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
+import AdminSafety from '@/components/AdminSafety';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -69,7 +70,7 @@ function AdminPage() {
         {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /><AdminCoupons /></>)}
         {tab === 'books' && <AdminBooks />}
         {tab === 'accounts' && <AdminAccounts />}
-        {tab === 'reviews' && <AdminReviews />}
+        {tab === 'reviews' && <><AdminSafety /><AdminReviews /></>}
         {tab === 'map' && <AdminListings />}
       </main>
     </div>
