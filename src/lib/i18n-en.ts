@@ -561,4 +561,12 @@ export const EN: Record<string, string> = {
   'رسايل الحجوزات اللي خلصت': 'Messages from completed bookings',
   'مفيش حجوزات خلصت من أقل من ٢٤ ساعة.': 'No bookings ended in the last 24 hours.',
   'مقدرناش نجيب الرسايل. جرّب تاني.': 'Could not load messages. Try again.',
+  'تذكرة الحجز': 'Booking ticket',
+  'دورك رقم #{number}': 'Your turn is #{number}',
+  'افتح الخريطة': 'Open the map',
+  'لينك تذكرة الحجز': 'Booking ticket link',
+  'رمز تذكرة الحجز': 'Booking ticket QR code',
+  'دورك جه!': 'It’s your turn!',
+  'دورك قرّب! اتحرك على المحل دلوقتي.': 'Your turn is close. Head to the shop now.',
+  'نادي الزبون': 'Call the customer’s turn',
 };

@@ -241,6 +241,67 @@ describe('booking calls and messages', () => {
   });
 });
 
+describe('booking turn alerts', () => {
+  const barber = '00000000-0000-0000-0000-000000009520';
+  const first = '00000000-0000-0000-0000-000000009521';
+  const second = '00000000-0000-0000-0000-000000009522';
+  const appointment = '00000000-0000-0000-0000-000000009523';
+  const systemCustomer = '00000000-0000-0000-0000-000000009524';
+  const notices = (user: string, title: string) => one(`select count(*)::int as n from notifications where user_id=$1 and title=$2`, [user, title]);
+
+  beforeAll(async () => {
+    for (const uid of [barber, first, second, appointment, systemCustomer]) {
+      await db.query(`insert into auth.users (id) values ($1)`, [uid]);
+      await as(uid);
+      await one(`select ensure_profile('اسم تجريبي', $1)`, [`01000009${uid.slice(-3)}`]);
+    }
+  });
+
+  const request = async (user: string, id: string, scheduled = false) => {
+    await as(user);
+    const result = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[[]]', p_at =>
+      case when $2 then (date_trunc('day', now() at time zone 'Africa/Cairo') + interval '1 day 12 hours') at time zone 'Africa/Cairo' end) as r`, [id, scheduled]))!.r;
+    await as(barber); await one(`select shop_respond($1,true)`, [result.request_id]);
+    return result.ticket_ids[0];
+  };
+
+  it('calls the simple shop’s next customers and sends the near alert once with one ahead', async () => {
+    await as(barber);
+    const id = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون الدور','الدقي',30.03,31.21) as id`))!.id;
+    const lead = await request(first, id);
+    const next = await request(second, id);
+    expect(await notices(second, 'دورك قرّب')).toEqual({ n: 1 });
+    await one(`select refresh_shop_counts($1)`, [id]);
+    expect(await notices(second, 'دورك قرّب')).toEqual({ n: 1 });
+    await as(first);
+    expect(await fails(`select shop_call_simple($1)`, [lead])).toMatch(/مش مسموح/);
+    await as(barber);
+    await one(`select shop_call_simple($1)`, [lead]);
+    await one(`select shop_call_simple($1)`, [lead]);
+    expect(await notices(first, 'دورك جه!')).toEqual({ n: 1 });
+    await as(second); await one(`select settings_save('{"notify":{"turn":false}}'::jsonb)`);
+    await as(barber); await one(`select shop_call_simple($1)`, [next]);
+    expect(await notices(second, 'دورك جه!')).toEqual({ n: 0 });
+  });
+
+  it('alerts on manual start-next and when a system appointment joins the queue', async () => {
+    await as(barber);
+    const id = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون المواعيد والدور','الدقي',30.03,31.21) as id`))!.id;
+    await one(`select shop_choose_tier($1,'pro')`, [id]);
+    await one(`select shop_update($1,p_auto_advance=>false)`, [id]);
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id=$1`, [id]))!.id;
+    const walk = await request(systemCustomer, id);
+    await one(`select shop_start_next($1)`, [chair]);
+    expect(await notices(systemCustomer, 'دورك جه!')).toEqual({ n: 1 });
+    await one(`select shop_close_ticket($1,'done')`, [walk]);
+    const booked = await request(appointment, id, true);
+    await one(`select shop_update($1,p_auto_advance=>true)`, [id]);
+    await db.query(`update tickets set scheduled_at=now()+interval '10 minutes' where id=$1`, [booked]);
+    await one('select requests_tick()');
+    expect(await notices(appointment, 'دورك جه!')).toEqual({ n: 1 });
+  });
+});
+
 describe('automatic shop approval', () => {
   const owner = '00000000-0000-0000-0000-000000009601';
   const other = '00000000-0000-0000-0000-000000009602';

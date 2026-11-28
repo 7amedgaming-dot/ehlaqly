@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
@@ -10,6 +10,7 @@ import { useLive } from '@/lib/live';
 import { RateForm } from '@/components/RateVisit';
 import BookingChat, { useBookingChatBadges } from '@/components/BookingChat';
 import { useT } from '@/components/PrefsProvider';
+import BookingTicketDetails from '@/components/BookingTicketDetails';
 
 /** A calendar file for the appointment (opens in the phone calendar). */
 function icsLink(at: string, shop: string) {
@@ -22,7 +23,7 @@ function icsLink(at: string, shop: string) {
 
 type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null };
 type QueueRow = { id: string; no: number; start_min: number; mine: boolean };
-type TicketShop = { name: string; slug: string; phone: string | null; chat_open: boolean };
+type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
 
@@ -43,7 +44,6 @@ export default function RequestPage() {
   const [simple, setSimple] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [rated, setRated] = useState<boolean | null>(null);
-  const alerted = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -73,16 +73,8 @@ export default function RequestPage() {
 
   useLive(load, [{ table: 'tickets', filter: `group_id=eq.${id}` }], 30000);
 
-  // «دورك قرّب»: ring once when the turn is close (called, or about 10 minutes left).
-  const near = !!tickets?.some((t) => t.status === 'called' || (t.status === 'queued' && starts[t.id] != null && starts[t.id] <= 10));
-  useEffect(() => {
-    if (!near || alerted.current) return;
-    alerted.current = true;
-    navigator.vibrate?.([300, 120, 300]);
-    if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('دورك قرّب', { body: 'اتحرك على المحل دلوقتي.', icon: '/icons/icon-192.png', tag: 'ehlaqly-turn' }); } catch { /* ignore */ }
-    }
-  }, [near]);
+  const called = tickets?.some((row) => row.status === 'called');
+  const near = tickets?.some((row) => row.status === 'queued' && starts[row.id] != null && starts[row.id] <= 10);
   const doneId = tickets?.find((t) => t.status === 'done' || t.status === 'paid')?.id;
   useEffect(() => {
     if (!doneId) return;
@@ -105,17 +97,13 @@ export default function RequestPage() {
 
   return (
     <div className="c-pad">
-      <h1 className="title">طلب الحجز</h1>
+      <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
-      {near && <div className="turn-alert" role="alert"><Icon name="bell" size={26} />دورك قرّب! اتحرك على المحل دلوقتي.</div>}
+      {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
+      <BookingTicketDetails key={id} id={id} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+        area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets[0].no} />
       {['requested', 'booked', 'queued'].includes(tickets[0].status) && <NotifyPrompt text="شغّل الإشعارات عشان نبلغك لما المحل يرد ولما دورك يقرّب." />}
       <div className="tk">
-        <div><span className="eyebrow">في</span><b style={{ fontSize: 17 }}>{shop?.name ?? '...'}</b></div>
-
-        {tickets[0].scheduled_at && ['requested', 'booked'].includes(status) && (
-          <div className="sum-row"><span>الميعاد</span><b>{new Date(tickets[0].scheduled_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</b></div>
-        )}
-
         {status === 'booked' && (
           <>
             <div className="big-ok"><Icon name="check" size={26} />المحل أكد ميعادك</div>
