@@ -1,11 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import AdminTransferReceipt from '@/components/AdminTransferReceipt';
+import { flushPush } from '@/lib/push';
 import { call, sbAvailable, whoami } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
 
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
-  method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string };
+  method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string; has_receipt: boolean };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' } as const;
 
@@ -19,6 +21,7 @@ export default function AdminPayments() {
   const [t, setT] = useState<Targets>({});
   const [reason, setReason] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -35,7 +38,9 @@ export default function AdminPayments() {
   if (!sbAvailable || ok !== true) return null;
 
   const run = async (fn: () => Promise<unknown>, done: string) => {
+    setBusy(true);
     try { await fn(); setMsg(done); await load(); } catch (e) { setMsg((e as Error).message); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -52,9 +57,11 @@ export default function AdminPayments() {
             <span className="small">حوّل من: <b dir="ltr">{r.payer}</b>{r.ref ? <> · رقم العملية: <b dir="ltr">{r.ref}</b></> : ' · من غير رقم عملية'}</span>
             {r.owner_phone && <a className="small underline num" dir="ltr" href={`tel:${r.owner_phone}`}>{r.owner_phone}</a>}
             <span className="muted small">اتبعت {new Date(r.submitted_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}</span>
+            {r.has_receipt ? <AdminTransferReceipt invoice={r.id} />
+              : <span className="muted small">دفعة قديمة من غير صورة تحويل.</span>}
             <div className="actions two">
-              <button className="btn sm ok" onClick={() => run(() => call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }), `اتأكدت دفعة «${r.shop}» والباقة اشتغلت.`)}>الفلوس وصلت · فعّل</button>
-              <button className="btn sm danger" onClick={() => run(() => call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }), 'اترفضت واتبلغ صاحب المحل.')}>ما وصلتش · ارفض</button>
+              <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); flushPush(); }, `اتأكدت دفعة «${r.shop}» والباقة اشتغلت.`)}>الفلوس وصلت · فعّل</button>
+              <button className="btn sm danger" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); flushPush(); }, 'اترفضت واتبلغ صاحب المحل.')}>ما وصلتش · ارفض</button>
             </div>
             <input className="input" placeholder="سبب الرفض (اختياري)" value={reason[r.id] ?? ''} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
           </div>

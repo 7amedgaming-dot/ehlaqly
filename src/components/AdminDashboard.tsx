@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString('ar-EG');
@@ -261,7 +262,7 @@ export function AdminReviews() {
 }
 
 /* ============================================================ payment history */
-type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string };
+type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean };
 export function AdminPaymentHistory() {
   const ok = useAdmin();
   const [list, setList] = useState<Pay[] | null>(null);
@@ -274,7 +275,7 @@ export function AdminPaymentHistory() {
       {list.map((p) => (
         <div key={p.id} className="qitem">
           <span className={`pill ${p.status === 'paid' ? 'ok' : 'busy'}`}>{p.status === 'paid' ? 'اتأكد' : 'اترفض'}</span>
-          <div className="qmain"><b>{p.shop} · {n(p.egp)} ج</b>{p.plan} · {p.cycle === 'year' ? 'سنة' : 'شهر'} · {p.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}{p.payer ? ` · من ${p.payer}` : ''}{p.reason ? ` · ${p.reason}` : ''}</div>
+          <div className="qmain"><b>{p.shop} · {n(p.egp)} ج</b>{p.plan} · {p.cycle === 'year' ? 'سنة' : 'شهر'} · {p.method === 'instapay' ? 'إنستاباي' : 'فودافون كاش'}{p.payer ? ` · من ${p.payer}` : ''}{p.reason ? ` · ${p.reason}` : ''}{p.has_receipt && <AdminTransferReceipt invoice={p.id} />}</div>
           <span className="small muted">{day(p.at)}</span>
         </div>
       ))}

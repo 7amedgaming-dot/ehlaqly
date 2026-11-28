@@ -3,6 +3,7 @@ import webpush from 'web-push';
 import { admin } from '@/lib/server/otp';
 import { fcmOn, fcmSend } from '@/lib/server/fcm';
 import { SITE } from '@/lib/site';
+import { flushSubscriptionPaymentEmails } from '@/lib/server/subscription-payment-mail';
 
 /**
  * Sends the notifications outbox (rows the database wrote with notify_user) as real push messages
@@ -20,8 +21,11 @@ type Device = { token: string; user_id: string };
 
 let last = 0;
 
-export async function POST() { return flush(); }
-export async function GET() { return flush(); }
+export async function POST() {
+  const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails()]);
+  return response;
+}
+export async function GET() { return POST(); }
 
 async function flush() {
   // values pasted between hosts can carry quotes, spaces or a trailing newline
