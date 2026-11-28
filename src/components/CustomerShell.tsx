@@ -9,6 +9,7 @@ import { CustomerOnly } from '@/components/RoleGate';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { useT } from '@/components/PrefsProvider';
+import { showAccountTools } from './customer-header';
 
 /** How many of my real bookings are coming up or running (for the dot on «حجوزاتي»). */
 function useActiveCount() {
@@ -39,7 +40,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   return (
     <CustomerOnly>
     <div className="c-app">
-      <header className="c-top"><HomeLogo size={30} /><HeaderTools /></header>
+      <header className="c-top"><HomeLogo size={30} />{showAccountTools(path) && <HeaderTools />}</header>
       <main className="c-main">{children}</main>
       <nav className="bottom-nav four" aria-label={t('القائمة')}>
         {tabs.map((tb) => (
