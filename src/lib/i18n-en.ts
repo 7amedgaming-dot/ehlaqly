@@ -569,4 +569,6 @@ export const EN: Record<string, string> = {
   'دورك جه!': 'It’s your turn!',
   'دورك قرّب! اتحرك على المحل دلوقتي.': 'Your turn is close. Head to the shop now.',
   'نادي الزبون': 'Call the customer’s turn',
+  "تخطي": "Skip",
+  "تخطي المقدمة": "Skip the opening animation",
 };
