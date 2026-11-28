@@ -239,6 +239,51 @@ describe('booking calls and messages', () => {
     await as(customer);
     expect(await fails(`select booking_chat_send($1,'بعد القفل')`, [group])).toMatch(/اتقفلت/);
   });
+
+  it('filters abuse, limits reporting to participants, and applies admin removal and blocking', async () => {
+    await db.query('update tickets set chat_closed_at = now() where id = $1', [ticket]);
+    await db.query("update booking_messages set created_at = now() - interval '11 minutes' where group_id = $1", [group]);
+    await as(barber);
+    expect(await fails(`select booking_chat_send($1, 'يا قحبة!')`, [group])).toMatch(/كلام مسيء/);
+    const { id } = (await one<{ id: number }>(`select booking_chat_send($1, 'رسالة محتاجة مراجعة') as id`, [group]))!;
+    await as(C1);
+    expect(await fails(`select safety_action('booking', $1)`, [String(id)])).toMatch(/مش مسموح/);
+    expect(await fails('select admin_safety_reports()')).toMatch(/مش مسموح/);
+    await as(customer);
+    await one(`select safety_action('booking', $1)`, [String(id)]);
+    await one(`select safety_action('booking', $1)`, [String(id)]);
+    await as(ADMIN);
+    const { reports } = (await one<{ reports: { id: number; body: string }[] }>('select admin_safety_reports() as reports'))!;
+    expect(reports).toHaveLength(1);
+    expect(reports[0].body).toBe('رسالة محتاجة مراجعة');
+    await one('select admin_safety_resolve($1, true)', [reports[0].id]);
+    await as(customer);
+    expect((await one<{ messages: { id: number }[] }>('select booking_chat_list($1) as messages', [group]))!.messages
+      .some((message) => String(message.id) === String(id))).toBe(false);
+    await one(`select safety_action('booking', $1, true)`, [String(id)]);
+    expect(await fails(`select booking_chat_send($1, 'اختبار الحظر')`, [group])).toMatch(/المراسلة بين الحسابين متوقفة/);
+    await as(barber);
+    expect(await fails(`select booking_chat_send($1, 'اختبار الحظر')`, [group])).toMatch(/المراسلة بين الحسابين متوقفة/);
+  });
+
+  it('accepts a single deletion request per barber and makes it visible to administration', async () => {
+    await as(customer);
+    expect(await fails('select account_deletion_request(true)')).toMatch(/لحساب الحلاق/);
+    await as(barber);
+    expect(await one('select account_deletion_request() as requested')).toEqual({ requested: null });
+    const submitted = await one('select account_deletion_request(true) as requested');
+    expect(submitted?.requested).toBeTruthy();
+    expect(await one('select account_deletion_request(true) as requested')).toEqual(submitted);
+    expect(await fails('select admin_deletion_requests()')).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await one(`select admin_deletion_requests()->0->>'id' as id`)).toEqual({ id: barber });
+    expect(await one(`select admin_accounts($1)->0->>'id' as id`, [barber])).toEqual({ id: barber });
+    expect(await one(`select has_table_privilege('authenticated','account_deletion_requests','select') as exposed`)).toEqual({ exposed: false });
+    expect(await one(`select has_column_privilege('anon','reviews','comment','select') as comment,
+      has_column_privilege('authenticated','reviews','reply','select') as reply,
+      has_column_privilege('authenticated','reviews','ticket_id','select') as ticket`))
+      .toEqual({ comment: false, reply: false, ticket: true });
+  });
 });
 
 describe('booking turn alerts', () => {

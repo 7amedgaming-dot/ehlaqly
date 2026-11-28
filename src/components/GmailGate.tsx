@@ -5,6 +5,7 @@ import RecoveryEmail from '@/components/RecoveryEmail';
 import LinkWays from '@/components/LinkWays';
 import { GoogleMark } from '@/components/SocialMarks';
 import { useT } from '@/components/PrefsProvider';
+import { useIosApp } from '@/lib/useNative';
 import { linkSocial } from '@/lib/sb';
 
 /**
@@ -14,15 +15,18 @@ import { linkSocial } from '@/lib/sb';
  */
 export default function GmailGate({ onDone }: { onDone: () => void }) {
   const t = useT();
+  const ios = useIosApp();
   const [err, setErr] = useState<string | null>(null);
   return (
     <div className="card grid gap-3" style={{ maxWidth: 520, margin: '0 auto' }}>
-      <b className="row"><Icon name="shield" size={22} />{t('اربط Gmail الأول')}</b>
-      <span className="muted">{t('لازم حساب الحلاق يبقى مربوط بـ Gmail. عليه بيوصلك كود التأكيد ولو نسيت كلمة السر.')}</span>
+      <b className="row"><Icon name="shield" size={22} />{t(ios ? 'أكّد إيميلك الأول' : 'اربط Gmail الأول')}</b>
+      <span className="muted">{t(ios ? 'أكّد إيميلك بكود عشان تفتح محلك أو تنضم لمحل.' : 'لازم حساب الحلاق يبقى مربوط بـ Gmail. عليه بيوصلك كود التأكيد ولو نسيت كلمة السر.')}</span>
+      {ios === false && <>
       <button type="button" className="btn lg ghost social google"
         onClick={() => void linkSocial('google', '/barber').catch((e) => setErr((e as Error).message))}>
         <GoogleMark />{t('اربط حساب Google')}</button>
       <div className="or-line"><span>{t('أو بكود على الإيميل')}</span></div>
+      </>}
       <RecoveryEmail bare onChange={onDone} />
       {err && <p className="err" role="alert">{err}</p>}
     </div>

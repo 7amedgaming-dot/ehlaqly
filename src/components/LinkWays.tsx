@@ -1,4 +1,5 @@
 'use client';
+import { useIosApp } from '@/lib/useNative';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import RecoveryEmail from '@/components/RecoveryEmail';
@@ -20,6 +21,7 @@ import { onlyDigits, onlyPhone } from '@/lib/format';
  */
 export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
   const t = useT();
+  const ios = useIosApp();
   const [ways, setWays] = useState<SignInWays | null>(null);
   const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
   const [typed, setTyped] = useState('');
@@ -40,6 +42,7 @@ export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
 
   // a customer with no account (this device only): Google keeps the bookings on every device
   if (anon) {
+    if (ios !== false) return null;
     return (
       <section className="card grid gap-2" aria-label={t('طرق الدخول')}>
         <b className="row"><Icon name="key" size={20} />{t('احفظ حجوزاتك')}</b>

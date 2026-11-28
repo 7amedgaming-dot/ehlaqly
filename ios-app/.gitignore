@@ -1,0 +1,8 @@
+node_modules/
+**/DerivedData/
+**/xcuserdata/
+**/App/public/
+**/App/capacitor.config.json
+**/App/config.xml
+*.xcarchive
+*.ipa

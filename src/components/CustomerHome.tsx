@@ -1,4 +1,5 @@
 'use client';
+import IosBookingActions from '@/components/IosBookingActions';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
@@ -70,6 +71,7 @@ export default function CustomerHome() {
       </header>
 
       <ActiveBanner />
+      <IosBookingActions />
 
       <nav className="quick-grid" aria-label={t('اختصارات')}>
         {QUICK.map((q) => (

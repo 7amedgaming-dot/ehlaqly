@@ -128,6 +128,7 @@ function Settings() {
       )}
 
       <section className="set-group">
+        {me.loggedIn && role !== 'admin' && <Link href="/delete-account" className="set-row"><span className="row"><Icon name="trash" size={20} />{t('مسح الحساب')}</span><Icon name="chevron" size={18} /></Link>}
         {me.loggedIn && role === 'customer' && <Link href="/account" className="set-row"><span className="row"><Icon name="key" size={20} />{t('كلمة السر والإيميل والحسابات المربوطة')}</span><Icon name="chevron" size={18} /></Link>}
         <button type="button" className="set-row" style={{ border: 0, background: 'none', color: 'inherit', width: '100%', font: 'inherit', textAlign: 'start' }}
           onClick={() => setPrefs({ ...DEFAULT_PREFS, notify: Object.fromEntries(Object.keys(prefs.notify).map((k) => [k, true])) })}>

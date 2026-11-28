@@ -1,6 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { nativeApp } from './native';
+import { isEhlaqlyIos } from './ios-app';
+
+/** null on the server and until hydration, so restricted controls never flash in the native app. */
+export function useIosApp(): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { setOn(isEhlaqlyIos(navigator.userAgent)); }, []);
+  return on;
+}
 
 /**
  * True inside the Android app (after mount, so the server and the first render agree).

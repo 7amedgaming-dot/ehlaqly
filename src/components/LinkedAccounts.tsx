@@ -1,4 +1,5 @@
 'use client';
+import { useIosApp } from '@/lib/useNative';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
@@ -14,6 +15,7 @@ const NAME: Record<string, string> = { google: 'جوجل', facebook: 'فيسبو
  */
 export default function LinkedAccounts() {
   const t = useT();
+  const ios = useIosApp();
   const [ready, setReady] = useState(false);
   const [on, setOn] = useState<Record<Social, boolean> | null>(null);
   const [linked, setLinked] = useState<{ provider: Social; email: string | null }[]>([]);
@@ -27,7 +29,7 @@ export default function LinkedAccounts() {
     setOn(p); setLinked(l); setMethods(m); setReady(true);
   };
   useEffect(() => { void load(); }, []);
-  if (!ready || !on) return null;
+  if (ios !== false || !ready || !on) return null;
 
   const link = async (p: Social) => {
     setMsg(null); setBusy(p);

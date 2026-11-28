@@ -1,4 +1,5 @@
 'use client';
+import { useIosApp } from '@/lib/useNative';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
@@ -19,6 +20,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
   role: Role; next: string; onIn: (name: string, phone: string) => void; onFull: () => void; onHave: () => void; onBack: () => void;
 }) {
   const t = useT();
+  const ios = useIosApp();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [google, setGoogle] = useState(false);
@@ -55,19 +57,19 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
             <input id="ce-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" autoComplete="tel"
               value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} /></div>
           <span className="muted small">{barber
-            ? t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
+            ? ios ? 'افتح حساب كامل برقم موبايلك عشان تدير محلك.' : t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
             : t('من غير كلمة سر. الحلاق بيكلمك على الرقم ده.')}</span>
           {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
           <button className="btn xl" disabled={busy}>{busy ? t('لحظة...') : t('ادخل')}</button>
         </form>
         <div className="or-line"><span>{t('أو حساب كامل')}</span></div>
-        {google && (
+        {ios === false && google && (
           <button type="button" className="btn ghost social google" onClick={() => void signInSocial('google', role, next).catch((e) => setErr((e as Error).message))}>
             <GoogleMark />{t('كمّل بحساب Google')}</button>
         )}
         <button type="button" className="btn ghost" onClick={onFull}><Icon name="phone" size={18} />{t('اعمل حساب برقم الموبايل')}</button>
         <span className="muted small text-center">{barber
-          ? t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
+          ? ios ? 'تقدر تدخل برقم موبايلك وكلمة السر.' : t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
           : t('بالحساب الكامل حجوزاتك بتظهرلك على أي موبايل، ولو نسيت كلمة السر يوصلك كود على واتساب أو الجيميل.')}</span>
         <button type="button" className="link-btn" onClick={onHave}>{t('عندي حساب، ادخل')}</button>
       </section>

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
+import SafetyActions from '@/components/SafetyActions';
 import { usePrefs } from '@/components/PrefsProvider';
 import { call } from '@/lib/sb';
 import { usePoll } from '@/lib/poll';
@@ -55,7 +56,9 @@ export default function BookingChat({ group, unread }: { group: string; unread: 
       const more = await call<BookingMessage[]>('booking_chat_list', { p_group: group, p_before: before ?? null });
       if (before !== undefined || !loaded) setOlder(more.length === 100);
       const atEnd = !box.current || box.current.scrollHeight - box.current.clientHeight - box.current.scrollTop < 56;
-      setMessages((current) => mergeBookingMessages(current, more));
+      setMessages((current) => before === undefined
+        ? [...current.filter((m) => more.length === 100 && m.id < more[0].id), ...more]
+        : mergeBookingMessages(current, more));
       setLoaded(true);
       if (before === undefined && atEnd) requestAnimationFrame(() => box.current?.scrollTo({ top: box.current.scrollHeight }));
     } catch (e) { setErr((e as Error).message); }
@@ -89,6 +92,7 @@ export default function BookingChat({ group, unread }: { group: string; unread: 
           {messages.map((m) => <div className={`bubble${m.mine ? ' mine' : ''}`} key={m.id}>
             <span dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{m.body}</span>
             <time className="muted" dateTime={m.at}>{new Date(m.at).toLocaleTimeString(prefs.lang === 'ar' ? 'ar-EG' : 'en', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</time>
+            {!m.mine && <SafetyActions kind="booking" id={m.id} onBlock={() => { setMessages([]); void load(); }} />}
           </div>)}
         </div>
         {err && <p className="err small" role="alert">{t(err)}</p>}

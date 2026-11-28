@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useOptionalSession } from '@/lib/session';
+import { useIosApp } from '@/lib/useNative';
 import LogoMark from '@/components/Logo';
 import { usePrefs } from '@/components/PrefsProvider';
 import { canSkipIntro } from './intro-state';
@@ -34,6 +35,7 @@ function alreadySeen() {
 
 export default function Intro() {
   const me = useOptionalSession()?.me;
+  const ios = useIosApp();
   const { prefs, t } = usePrefs();
   const pathname = usePathname();
   const router = useRouter();
@@ -43,6 +45,8 @@ export default function Intro() {
   const [skipped, setSkipped] = useState(false);
   const [line, setLine] = useState(0);
   const ctaRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { if (ios) setPhase('gone'); }, [ios]);
 
   const skipScene = () => {
     if (!canSkipIntro(phase)) return;
@@ -82,7 +86,7 @@ export default function Intro() {
   // Signed in: no buttons needed, the scene ends and their page shows.
   useEffect(() => { if (phase === 'up' && me?.loggedIn) close(); }, [phase, me?.loggedIn, close]);
 
-  if (!me || phase === 'gone') return null;
+  if (!me || ios || phase === 'gone') return null;
 
   const isBarber = me.loggedIn && me.role === 'barber';
   const label = isBarber ? 'افتح لوحة المحل' : 'احجز دورك';

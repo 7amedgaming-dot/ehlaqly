@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { publicRoute } from '@/lib/public-route';
+import { iosRoute, isEhlaqlyIos } from '@/lib/ios-app';
 import { publicBarberLink, publicShopLink } from '@/lib/server/shop-link';
 
 export async function proxy(request: NextRequest) {
+  if (isEhlaqlyIos(request.headers.get('user-agent') ?? '')) {
+    const path = iosRoute(request.nextUrl.pathname);
+    if (path) {
+      const result = NextResponse.redirect(new URL(path, request.url));
+      result.headers.set('Cache-Control', 'private, no-store');
+      result.headers.set('Vary', 'User-Agent');
+      return result;
+    }
+  }
   const route = publicRoute(request.nextUrl.pathname, request.nextUrl.searchParams.get('preview') === '1');
   const missing = () => NextResponse.rewrite(new URL('/__ehlaqly/missing', request.url), { status: 404 });
   if (route.kind === 'pass') return NextResponse.next();
@@ -20,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/s/:slug', '/screen/:slug', '/b/:id', '/r/:id', '/:slug(s-[a-f0-9]{10})'],
+  matcher: ['/s/:slug', '/screen/:slug', '/b/:id', '/r/:id', '/:slug(s-[a-f0-9]{10})', '/barbers', '/app', '/admin/:path*', '/auth/connect'],
 };
