@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useT } from '@/components/PrefsProvider';
+import { usePrefs } from '@/components/PrefsProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
@@ -10,7 +10,7 @@ import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
-import { DAY_NAME, WEEK, hoursText, type DayHours } from '@/components/barber/HoursEditor';
+import { hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
 import { flushPush } from '@/lib/push';
 import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
 import { rememberRef } from '@/lib/referral';
@@ -43,7 +43,7 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'n
  * then booking — now, or on a chosen day and time. The barber confirms the request.
  */
 export default function LiveShop({ slug }: { slug: string }) {
-  const t = useT();
+  const { t, prefs } = usePrefs();
   const router = useRouter();
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
   const [g, setG] = useState<Google | null>(null);
@@ -226,7 +226,7 @@ export default function LiveShop({ slug }: { slug: string }) {
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : 'جديد'}</span>
           <span className="muted">({shop.rating_count} تقييم على احلقلي){g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
         </span>
-        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}</span><FavButton shopId={shop.id} /></span>
+        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}</span><FavButton shopId={shop.id} /></span>
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
@@ -236,9 +236,7 @@ export default function LiveShop({ slug }: { slug: string }) {
 
       <section className="card info-grid">
         <div className="info-item"><Icon name="pin" size={20} /><span><b>المكان</b><span className="muted small">{g?.address || shop.area || 'على الخريطة'}</span></span></div>
-        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{week.length === 7
-          ? <span className="week-hours small">{WEEK.map((d) => { const h = week.find((x) => x.dow === d)!; return <span key={d} className={d === new Date().getDay() ? 'today' : ''}><b>{DAY_NAME[d]}</b> {hoursText(h)}</span>; })}</span>
-          : <span className="muted small">{shop.hours || 'كلّم المحل'}</span>}</span></div>
+        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
         {shop.home_service && <div className="info-item"><Icon name="home" size={20} /><span><b>بيروح البيوت</b><Link className="small underline" href="/visit">اطلب حلاق للبيت</Link></span></div>}
@@ -259,17 +257,6 @@ export default function LiveShop({ slug }: { slug: string }) {
             <div key={c.id} className="between small"><span><Icon name="user" size={16} /> {c.barber}</span>
               <span className={`pill ${c.status === 'free' ? 'ok' : c.status === 'busy' ? 'busy' : c.status === 'waiting' ? 'warn' : 'off'}`}>{shop.is_open ? CHAIR_LABEL[c.status] : '—'}</span></div>
           ))}
-      </section>
-
-      <section className="card grid gap-1.5">
-        <b>الأسعار</b>
-        {shop.services.map((sv) => (
-          <div key={sv.key} className="price-line">
-            <span><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={18} /> {sv.name}</span>
-            <span className="muted small">{sv.duration_min} دقيقة</span>
-            <b className="num">{sv.price} جنيه</b>
-          </div>
-        ))}
       </section>
 
       {signedIn && loyalty && <Stamps stamps={loyalty.stamps} freeNext={loyalty.free_next} />}

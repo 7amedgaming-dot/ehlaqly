@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
+import { translate } from '@/lib/i18n';
+import type { Lang } from '@/lib/prefs';
 
 export type DayHours = { dow: number; opens: string; closes: string; closed: boolean };
 // Saturday first, the way people in Egypt read the week
@@ -34,6 +36,49 @@ export function weekText(week: DayHours[]): string {
   if (!parts.length) return `كل يوم ${prev}`;
   flush();
   return parts.join(' · ');
+}
+
+/** Compress a common schedule and keep the grouped week for a more varied one. */
+export function hoursSummary(week: DayHours[], lang: Lang = 'ar'): string {
+  const ordered = WEEK.map((dow) => week.find((day) => day.dow === dow));
+  if (ordered.some((d) => !d)) return '';
+  const days = ordered as DayHours[];
+  const t = (ar: string, vars?: Record<string, string>) => translate(lang, ar, vars);
+  const hour = (time: string) => {
+    if (lang === 'ar') return hourWords(time);
+    const [h, m] = time.split(':').map(Number);
+    return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
+  };
+  const dayName = (d: DayHours) => t(DAY_NAME[d.dow]);
+  const open = days.filter((d) => !d.closed);
+  if (!open.length) return t('المحل مقفول طول الأسبوع');
+  const sorted = [...open].sort((a, b) => open.filter((d) => sameHours(d, b)).length - open.filter((d) => sameHours(d, a)).length);
+  const usual = sorted[0];
+  const different = open.filter((d) => !sameHours(usual, d));
+  const closed = days.filter((d) => d.closed);
+  const vars = { from: hour(usual.opens), to: hour(usual.closes) };
+  if (!closed.length && !different.length) return t('متاح كل يوم من {from} لـ {to}', vars);
+  if (!different.length || different.length + closed.length <= 2) {
+    const exceptions = days.filter((d) => d.closed || !sameHours(usual, d)).map((d) => {
+      if (d.closed) return dayName(d);
+      const data = { day: dayName(d), from: hour(d.opens), to: hour(d.closes) };
+      return t(d.closes === usual.closes ? '{day} من {from}' : d.opens === usual.opens ? '{day} لحد {to}' : '{day} من {from} لـ {to}', data);
+    }).join(t(' و'));
+    return t('متاح كل الأيام من {from} لـ {to} ما عدا {exceptions}', { ...vars, exceptions });
+  }
+  if (lang === 'ar') return weekText(week);
+  const groups: { first: DayHours; last: DayHours }[] = [];
+  for (const day of days) {
+    const group = groups.at(-1);
+    if (group && (group.last.closed && day.closed || !group.last.closed && !day.closed && sameHours(group.last, day))) group.last = day;
+    else groups.push({ first: day, last: day });
+  }
+  return groups.map(({first, last}) => `${first === last ? dayName(first) : `${dayName(first)}–${dayName(last)}`} ${first.closed
+    ? t('مقفول') : `${hour(first.opens)}–${hour(first.closes)}`}`).join(' · ');
+}
+
+function sameHours(a: DayHours, b: DayHours) {
+  return a.opens === b.opens && a.closes === b.closes;
 }
 
 /** A day-named problem with the hours, or null. */
