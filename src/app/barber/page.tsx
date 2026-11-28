@@ -503,6 +503,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{a.note}»</span>}</span>
               {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />ببلاش: الزيارة العاشرة</span>}
               {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
+              {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
+                <Icon name="bell" size={20} />{t('نادي الزبون')}
+              </button>}
               <div className="icon-actions">
                 <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>اتصل</span></a>
                 {a.status === 'booked' ? (
