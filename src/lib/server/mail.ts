@@ -105,11 +105,12 @@ export async function userFromRequest(req: Request): Promise<{ id: string; phone
 }
 
 /** Sends one e-mail through Resend (HTTPS) or SMTP, whichever is set. Throws on failure. */
-async function deliver(to: string, subject: string, text: string, html: string) {
+export async function deliver(to: string, subject: string, text: string, html?: string, idempotencyKey?: string) {
   if (process.env.RESEND_API_KEY) {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY.trim()}`, 'Content-Type': 'application/json',
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
       body: JSON.stringify({ from: process.env.MAIL_FROM || 'احلقلي <no-reply@ehlaqly.com>', to: [to], subject, text, html }),
       signal: AbortSignal.timeout(15_000),
     });

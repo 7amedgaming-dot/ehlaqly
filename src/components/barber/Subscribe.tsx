@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
+import { flushPush } from '@/lib/push';
+import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
+import { shrink } from './ShopEditor';
 import { TIER_LABEL } from '@/lib/catalog';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
@@ -93,7 +96,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           <span><b>بنراجع دفعتك</b><br />{pending.plan_name} · {n(pending.egp)} جنيه بـ{METHOD[pending.provider]}. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.</span></div>
       ) : pending && !changing ? (
         <>
-          <PayNow inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
+          <PayNow key={pending.id} inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
           <div className="row flex-wrap">
             <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />غيّر الباقة</button>
             <button className="btn sm danger" disabled={busy} onClick={cancelOrder}><Icon name="x" size={16} />إلغي الطلب</button>
@@ -190,6 +193,7 @@ function StateLine({ st, plans }: { st: Status; plans: Plan[] }) {
 function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Targets; onSent: () => void; onSwitch: () => Promise<void> }) {
   const [payer, setPayer] = useState('');
   const [ref, setRef] = useState('');
+  const [receipt, setReceipt] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -197,7 +201,25 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   const vf = inv.provider === 'vodafone_cash';
   const send = async () => {
     setBusy(true); setErr(null);
-    try { await call('plan_payment_sent', { p_invoice: inv.id, p_payer: payer, p_ref: ref }); onSent(); }
+    try {
+      const phone = transferPhone(payer);
+      if (!phone) throw new Error('اكتب رقم الموبايل المصري اللي حوّلت منه.');
+      if (!receipt || !isReceiptMime(receipt.type)) throw new Error('اختار صورة التحويل بصيغة JPG أو PNG.');
+      if (receipt.size > 15 * RECEIPT_MAX) throw new Error('الصورة كبيرة. اختار لقطة شاشة أصغر.');
+      const image = await shrink(receipt, 1800).catch(() => { throw new Error('مقدرناش نفتح صورة التحويل. جرّب صورة تانية.'); });
+      if (image.size > RECEIPT_MAX) throw new Error('الصورة كبيرة. اختار لقطة شاشة أصغر.');
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('مقدرناش نقرأ الصورة.'));
+        reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+        reader.readAsDataURL(image);
+      });
+      await call('submit_subscription_transfer', {
+        p_invoice: inv.id, p_payer: phone, p_ref: ref, p_mime: image.type, p_image: base64,
+      });
+      flushPush();
+      onSent();
+    }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -219,15 +241,19 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
             {targets.instapay_link && <a className="btn ghost" href={targets.instapay_link} target="_blank" rel="noreferrer"><Icon name="external" size={18} />افتح إنستاباي وادفع</a>}
           </li>
         )}
-        <li>بعد ما تحوّل، اكتب هنا {vf ? 'الرقم اللي حوّلت منه' : 'اسمك أو رقمك في إنستاباي'} ورقم العملية:</li>
+        <li>بعد ما تحوّل، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.</li>
       </ol>
-      <label className="field"><span className="small muted">{vf ? 'رقم فودافون كاش اللي حوّلت منه' : 'الاسم أو الرقم اللي حوّلت منه'}</span>
-        <input className="input num" dir="ltr" inputMode={vf ? 'tel' : 'text'} value={payer} maxLength={60}
-          onChange={(e) => setPayer(vf ? onlyPhone(e.target.value, 16) : latinDigits(e.target.value))} placeholder={vf ? '01xxxxxxxxx' : ''} /></label>
-      <label className="field"><span className="small muted">رقم العملية (من رسالة التحويل)</span>
+      <label className="field"><span className="small muted">رقم الموبايل اللي حوّلت منه</span>
+        <input className="input num" dir="ltr" type="tel" inputMode="tel" value={payer} maxLength={16}
+          onChange={(e) => setPayer(onlyPhone(e.target.value, 16))} placeholder="01xxxxxxxxx" /></label>
+      <label className="field"><span className="small muted">رقم العملية (اختياري)</span>
         <input className="input num" dir="ltr" inputMode="numeric" value={ref} maxLength={80} onChange={(e) => setRef(latinDigits(e.target.value))} /></label>
+      <label className="field"><span className="small muted">صورة التحويل (مطلوبة)</span>
+        <input className="input" type="file" accept="image/jpeg,image/png" disabled={busy}
+          onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} /></label>
+      <p className="small muted">صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.</p>
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn lg" disabled={busy} onClick={send}><Icon name="check" size={22} />{busy ? 'بنبعت...' : 'حوّلت، ابعت للمراجعة'}</button>
+      <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? 'بنبعت...' : 'حوّلت، ابعت للمراجعة'}</button>
       <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>عايز أدفع بـ{vf ? 'إنستاباي' : 'فودافون كاش'} بدل كده</button>
     </section>
   );

@@ -1046,18 +1046,47 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     const o = (await one<{ o: { id: string; egp: number; provider: string; targets: { vodafone: string } } }>(`select plan_order($1, 'chain', 'month', 'vodafone_cash') as o`, [shop]))!.o;
     expect(o.egp).toBe(5000);
     expect(o.targets.vodafone).toBe('01012345678');
-    expect(await fails(`select plan_payment_sent($1, '', '')`, [o.id])).toMatch(/الرقم أو الاسم/);
-    await db.query(`select plan_payment_sent($1, '01099998888', 'TX123')`, [o.id]);
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=';
+    const submit = `select submit_subscription_transfer($1, $2, 'TX123', 'image/png', $3)`;
+    await as(ADMIN);
+    expect(await fails(`select admin_confirm_payment($1, true)`, [o.id])).toMatch(/لسه ما بعتش/);
+    await as(C1);
+    expect(await fails(submit, [o.id, '01099998888', png])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    expect(await fails(submit, [o.id, 'Ahmed', png])).toMatch(/الموبايل المصري/);
+    expect(await fails(submit, [o.id, '01099998888', 'aGVsbG8='])).toMatch(/الصورة مش مظبوطة|صورة التحويل مش مظبوطة/);
+    await db.query(submit, [o.id, '+٢٠ ١٠ ٩٩٩٩٨٨٨٨', png]);
+    await db.query(submit, [o.id, '01011111111', png]); // A repeated request preserves the submitted evidence.
     expect(await fails(`select plan_order($1, 'pro', 'month', 'instapay')`, [shop])).toMatch(/بتتراجع/);
     await as(OWNER);
     expect(await fails(`select admin_pending_payments()`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_subscription_receipt($1)`, [o.id])).toMatch(/مش مسموح/);
     expect(await fails(`select admin_confirm_payment($1, true)`, [o.id])).toMatch(/مش مسموح/);
     await as(ADMIN);
     const pend = (await one<{ p: { id: string; payer: string; ref: string }[] }>(`select admin_pending_payments() as p`))!.p;
-    expect(pend.find((x) => x.id === o.id)).toMatchObject({ payer: '01099998888', ref: 'TX123' });
+    expect(pend.find((x) => x.id === o.id)).toMatchObject({ payer: '01099998888', ref: 'TX123', has_receipt: true });
+    expect(await one(`select admin_subscription_receipt($1) as receipt`, [o.id])).toEqual({ receipt: { image: png, mime: 'image/png' } });
     expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title like 'دفعة اشتراك%'`, [ADMIN]))!.n).toBeGreaterThanOrEqual(1);
     await db.query(`select admin_confirm_payment($1, true)`, [o.id]);
     expect(await fails(`select admin_confirm_payment($1, true)`, [o.id])).toMatch(/قبل كده/);
+    expect(await one(`select has_function_privilege('authenticated','plan_payment_sent(uuid,text,text)','execute') as legacy,
+      has_table_privilege('anon','subscription_transfer_receipts','select') as public_receipt,
+      has_function_privilege('authenticated','claim_subscription_payment_emails()','execute') as email_queue`))
+      .toEqual({ legacy: false, public_receipt: false, email_queue: false });
+    const claimed = (await one<{ events: { id: string; invoice: string; event: string; attempt: number }[] }>(
+      'select claim_subscription_payment_emails() as events'))!.events.filter((event) => event.invoice === o.id);
+    expect(claimed.map((e) => e.event).sort()).toEqual(['paid', 'submitted']);
+    expect(await one('select claim_subscription_payment_emails() as events')).toEqual({ events: [] });
+    await db.query('select finish_subscription_payment_email($1, $2, true)', [claimed[0].id, claimed[0].attempt]);
+    await db.query('select finish_subscription_payment_email($1, $2, false)', [claimed[1].id, claimed[1].attempt]);
+    expect(await one('select sent_at is not null as sent from subscription_payment_emails where id = $1', [claimed[0].id])).toEqual({ sent: true });
+    expect(await one('select sent_at is null and retry_at > now() as retry from subscription_payment_emails where id = $1', [claimed[1].id])).toEqual({ retry: true });
+    await db.exec('begin');
+    try {
+      await db.query('update shops set deleted_at = now(), is_verified = false where id = $1', [shop]);
+      expect(await one('select admin_subscription_receipt($1) as receipt', [o.id])).toEqual({ receipt: null });
+      expect(await one('select payer, status from invoices where id = $1', [o.id])).toEqual({ payer: null, status: 'paid' });
+    } finally { await db.exec('rollback'); }
     const sub = (await one<{ plan: string; status: string }>(`select plan, status from subscriptions where shop_id = $1`, [shop]))!;
     expect(sub).toEqual({ plan: 'chain', status: 'active' });
     await as(OWNER);
