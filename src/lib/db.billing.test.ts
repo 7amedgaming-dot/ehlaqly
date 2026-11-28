@@ -302,6 +302,50 @@ describe('booking turn alerts', () => {
   });
 });
 
+describe('loyalty starts enabled', () => {
+  it('enables loyalty for a new shop and lets only the owner turn it off', async () => {
+    const owner = '00000000-0000-0000-0000-000000009530';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('رامي','01095300000','صالون الولاء','الدقي',30,31) as id`))!.id;
+    expect(await one(`select loyalty10 as on from shops where id=$1`, [id])).toEqual({ on: true });
+    await as(C1);
+    expect(await fails(`select shop_set_loyalty($1,false)`, [id])).toMatch(/صاحب المحل/);
+    await as(owner);
+    await one(`select shop_set_loyalty($1,false)`, [id]);
+    expect(await one(`select loyalty10 as on from shops where id=$1`, [id])).toEqual({ on: false });
+  });
+
+  it('stamps completed visits before payment and saves the tenth reward through cashier checkout', async () => {
+    const owner = '00000000-0000-0000-0000-000000009531', customer = '00000000-0000-0000-0000-000000009532';
+    await db.query('insert into auth.users (id) values ($1),($2)', [owner, customer]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('رامي','01095310000','صالون أختام الولاء','الدقي',30,31,'',array['رامي'],'{"hair":80}'::jsonb) as id`))!.id;
+    await one(`select shop_choose_tier($1,'pro')`, [id]);
+    await one(`select shop_update($1,p_auto_advance=>false)`, [id]);
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id=$1`, [id]))!.id;
+    await as(customer); await one(`select ensure_profile('زبون الولاء','01095320000')`);
+    await db.query(`insert into tickets(shop_id, customer_id, name, source, services, price, duration_min, status, finished_at)
+      select $1, $2, 'زبون الولاء', 'app', array['hair'], 80, 30, case when i=1 then 'done' else 'paid' end, now()-interval '1 day'
+      from generate_series(1,9) i`, [id, customer]);
+    expect(await one(`select shop_loyalty($1) as status, my_loyalty()->0->>'stamps' as stamps`, [id]))
+      .toEqual({ status: { stamps: 9, free_next: true }, stamps: '9' });
+    await db.query(`update tickets set status='paid' where shop_id=$1 and status='done'`, [id]);
+    const booking = (await one<{ b: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[["hair"]]') as b`, [id]))!.b;
+    await as(owner);
+    await one(`select shop_respond($1,true)`, [booking.request_id]);
+    expect(await one(`select shop_accepted($1)->0->>'free_visit' as free`, [id])).toEqual({ free: 'true' });
+    await one(`select shop_start_next($1)`, [chair]);
+    await one(`select shop_arrived($1)`, [chair]);
+    await one(`select shop_finish($1)`, [chair]);
+    expect(await one(`select status, pay_discount, loyalty_reward from tickets where id=$1`, [booking.ticket_ids[0]]))
+      .toEqual({ status: 'done', pay_discount: 80, loyalty_reward: true });
+    expect(await one(`select (pos_sell($1,'loyalty-test-001','[{"kind":"service","key":"hair"}]',p_ticket=>$2)->>'total')::int as total`, [id, booking.ticket_ids[0]])).toEqual({ total: 0 });
+    await as(customer);
+    expect(await one(`select shop_loyalty($1) as status`, [id])).toEqual({ status: { stamps: 0, free_next: false } });
+  });
+});
+
 describe('automatic shop approval', () => {
   const owner = '00000000-0000-0000-0000-000000009601';
   const other = '00000000-0000-0000-0000-000000009602';

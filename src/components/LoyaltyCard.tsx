@@ -2,15 +2,18 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import { usePrefs } from '@/components/PrefsProvider';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 
 /** A stamp card: 10 circles, filled for each finished visit; the 10th is the free one. */
 export function Stamps({ stamps, freeNext, shop }: { stamps: number; freeNext: boolean; shop?: string }) {
+  const { t, prefs } = usePrefs();
+  const n = (value: number) => value.toLocaleString(prefs.lang === 'ar' ? 'ar-EG' : 'en');
   return (
-    <div className={`loyalty${freeNext ? ' free' : ''}`} role="group" aria-label={`كارت الولاء: ${stamps} من 10`}>
+    <div className={`loyalty${freeNext ? ' free' : ''}`} role="group" aria-label={t('أختام الولاء {stamps} من {total}', { stamps: n(stamps), total: n(10) })}>
       <div className="between">
         <b className="row"><Icon name="gift" size={20} />{shop ? `كارت ${shop}` : 'كارت الولاء'}</b>
-        <span className="small">{freeNext ? 'الحلاقة الجاية ببلاش!' : `${stamps} من 10 · فاضل ${9 - stamps}`}</span>
+        <span className="small">{freeNext ? t('الحلاقة الجاية ببلاش!') : t('{stamps} من {total} · فاضل {left}', { stamps: n(stamps), total: n(10), left: n(9 - stamps) })}</span>
       </div>
       <div className="stamps">
         {Array.from({ length: 10 }, (_, i) => (
@@ -19,7 +22,7 @@ export function Stamps({ stamps, freeNext, shop }: { stamps: number; freeNext: b
           </span>
         ))}
       </div>
-      <span className="muted small">كل حلاقة بتخلص عن طريق احلقلي بختم. العاشرة ببلاش (أول خدمة).</span>
+      <span className="muted small">{t('٩ زيارات والعاشرة ببلاش')} · {t('أول خدمة في الزيارة العاشرة ببلاش.')}</span>
     </div>
   );
 }
