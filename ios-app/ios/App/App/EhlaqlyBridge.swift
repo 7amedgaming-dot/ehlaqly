@@ -13,7 +13,7 @@ final class EhlaqlyBridgeViewController: CAPBridgeViewController {
 final class EhlaqlyActions: CAPPlugin, CAPBridgedPlugin {
     let identifier = "EhlaqlyActions"
     let jsName = "EhlaqlyActions"
-    let pluginMethods = [
+    let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "scanBooking", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareBooking", returnType: CAPPluginReturnPromise)
     ]
