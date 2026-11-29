@@ -1149,6 +1149,21 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     const list = (await one<{ l: { code: string; uses: number }[] }>(`select admin_coupons() as l`))!.l;
     expect(list.find((x) => x.code === 'MH100')!.uses).toBe(1);
   });
+
+  it('coupons: one use per shop, even without a use limit; an unsent order with it can be placed again (20261212000122_review_fixes.sql)', async () => {
+    await as(ADMIN);
+    await db.query(`select admin_coupon_save('MH30', 30)`);       // no use limit
+    await db.query(`select admin_coupon_save('FREEALL', 100)`);   // no use limit
+    await as(OWNER);
+    await db.query(`select plan_order($1, 'chain', 'month', 'instapay', 'MH30')`, [shop]);
+    const again = (await one<{ o: { coupon: string } }>(`select plan_order($1, 'chain', 'month', 'instapay', 'MH30') as o`, [shop]))!.o;
+    expect(again.coupon).toBe('MH30');                             // the first (unsent) order was voided
+    await db.query(`select plan_order_cancel($1)`, [shop]);
+    expect((await one<{ o: { status: string } }>(`select plan_order($1, 'chain', 'month', '', 'FREEALL') as o`, [shop]))!.o.status).toBe('paid');
+    expect(await fails(`select plan_order($1, 'chain', 'month', '', 'FREEALL')`, [shop])).toMatch(/قبل كده/);
+    expect(await fails(`select coupon_check($1, 'FREEALL')`, [shop])).toMatch(/قبل كده/);
+    expect((await one<{ c: { pct: number } }>(`select coupon_check($1, 'MH30') as c`, [shop]))!.c.pct).toBe(30);   // still free to use
+  });
 });
 
 describe('the owner previews the customer page before the shop is live (20261212000107_shop_preview.sql)', () => {
