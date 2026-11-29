@@ -58,7 +58,9 @@ const fake = vi.hoisted(() => ({
   mailIssue: vi.fn(),
   mailCheck: vi.fn(),
   profile: undefined as boolean | undefined,
-  authUser: null as null | { id: string; created_at: string; identities: { provider: string }[] },
+  authUser: null as null | { id: string; created_at: string; identities: { provider: string }[]; email_confirmed_at?: string | null; user_metadata?: Record<string, unknown> },
+  userUpdate: vi.fn(),
+  userCreate: vi.fn(),
   deleted: [] as string[],
   linkedEmail: {} as Record<string, string>,
 }));
@@ -93,6 +95,8 @@ vi.mock('@/lib/server/otp', () => ({
     auth: { admin: {
       getUserById: async () => ({ data: { user: fake.authUser } }),
       deleteUser: async (id: string) => { fake.deleted.push(id); return { error: null }; },
+      updateUserById: async (id: string, v: unknown) => { fake.userUpdate(id, v); return { data: { user: fake.authUser }, error: null }; },
+      createUser: async (v: unknown) => { fake.userCreate(v); return { data: { user: { id: 'u-made' } }, error: null }; },
     } },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: (fake.profile ?? !!fake.me) && fake.me ? { id: fake.me.id, phone: fake.mePhone } : null }) }) }),
@@ -109,6 +113,7 @@ beforeEach(() => {
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
   fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset();
   fake.profile = undefined; fake.authUser = null; fake.mePhone = null; fake.deleted = []; fake.linkedEmail = {};
+  fake.userUpdate.mockReset(); fake.userCreate.mockReset();
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -337,5 +342,47 @@ describe('POST /api/account/discard-social (first Google / Facebook sign-in, but
     fake.authUser = { id: 'u1', created_at: new Date(Date.now() - 3600_000).toISOString(), identities: [{ provider: 'google' }] };
     expect((await POST(req({}))).status).toBe(409);
     expect(fake.deleted).toEqual([]);
+  });
+});
+
+describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/confirm)', () => {
+  it('a second step 1 for a started, unconfirmed sign-up never changes its password', async () => {
+    const { POST } = await import('@/app/api/email-account/route');
+    fake.emails = { 'u-mail': 'owner@gmail.com' };
+    fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: null };
+    fake.mailIssue.mockResolvedValue({});
+    const r = await POST(req({ name: 'غريب', email: 'owner@gmail.com', password: 'stranger-pw', role: 'customer' }));
+    expect(r.status).toBe(200);
+    expect(fake.userCreate).not.toHaveBeenCalled();
+    expect(fake.userUpdate).toHaveBeenCalledTimes(1);
+    expect(fake.userUpdate.mock.calls[0][1]).not.toHaveProperty('password');
+  });
+
+  it('step 2 sets the password typed with the right code, and refuses a short one before checking the code', async () => {
+    const { POST } = await import('@/app/api/email-account/confirm/route');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    try {
+      fake.emails = { 'u-mail': 'owner@gmail.com' };
+      fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], user_metadata: { name: 'محمد' } };
+      expect((await POST(req({ email: 'owner@gmail.com', code: '123456', password: '123' }))).status).toBe(400);
+      expect(fake.mailCheck).not.toHaveBeenCalled();
+
+      fake.mailCheck.mockResolvedValue({ email: 'owner@gmail.com' });
+      fake.grant.mockResolvedValue({ access_token: 'a', refresh_token: 'r' });
+      const r = await POST(req({ email: 'owner@gmail.com', code: '123456', password: 'owner-pw' }));
+      expect(r.status).toBe(200);
+      expect(fake.userUpdate).toHaveBeenCalledWith('u-mail', { email_confirm: true, password: 'owner-pw' });
+      expect(fake.grant).toHaveBeenCalledWith('owner@gmail.com', 'owner-pw');
+    } finally { fetchSpy.mockRestore(); }
+  });
+
+  it('a wrong code changes nothing', async () => {
+    const { POST } = await import('@/app/api/email-account/confirm/route');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+    fake.emails = { 'u-mail': 'owner@gmail.com' };
+    fake.mailCheck.mockResolvedValue({ error: 'الكود مش مظبوط.' });
+    expect((await POST(req({ email: 'owner@gmail.com', code: '000000', password: 'stranger-pw' }))).status).toBe(400);
+    expect(fake.userUpdate).not.toHaveBeenCalled();
   });
 });

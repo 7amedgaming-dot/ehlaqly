@@ -4,8 +4,8 @@ import { emailOwner, passwordGrant, tokenHeaders } from '@/lib/server/accounts';
 
 /**
  * E-mail sign-up, step 2: { email, code, password } → the address is confirmed, the profile made,
- * and this device signed in. A wrong password after a right code still confirms the address
- * (answer { confirmed: true }: sign in with the password).
+ * the password set to the one typed here, and this device signed in. If signing in still fails, the
+ * address stays confirmed (answer { confirmed: true }: sign in with the password).
  */
 export const dynamic = 'force-dynamic';
 
@@ -16,16 +16,20 @@ export async function POST(req: Request) {
   const email = normEmail(String(body.email ?? ''));
   if (!emailOk(email)) return Response.json({ error: 'الإيميل مش مظبوط.' }, { status: 400 });
 
+  const password = String(body.password ?? '');
+  if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
   const c = await checkMailCode(null, 'email_signup', String(body.code ?? ''), email);
   if (c.error || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
   const uid = await emailOwner(email).catch(() => null);
   if (!uid) return Response.json({ error: 'اطلب كود جديد.', code: true }, { status: 400 });
 
+  // The code proves the address, so the password typed with it is the account's password
+  // (step 1 never changes the password of a sign-up someone already started).
   const db = admin();
-  const { data: u, error } = await db.auth.admin.updateUserById(uid, { email_confirm: true });
+  const { data: u, error } = await db.auth.admin.updateUserById(uid, { email_confirm: true, password });
   if (error || !u.user) { console.error('email confirm failed'); return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 }); }
 
-  const s = await passwordGrant(email, String(body.password ?? ''));
+  const s = await passwordGrant(email, password);
   if (typeof s === 'string') return Response.json({ confirmed: true });
 
   // the profile, as the person themself (role stays customer; a barber becomes one by registering a shop)
