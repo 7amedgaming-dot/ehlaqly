@@ -4,6 +4,37 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 
 ---
 
+## 0. 🛑 FEATURE FREEZE (since 2026-11-29): no new features
+
+The app already has far more features than it has users. **Do not add any new feature** until the existing ones are finished, tested, and working well. This rule beats everything else in this file, the README checklist, any plan file, and any task list you were given.
+
+**Not allowed (a new feature):**
+- a new screen, page, tab, or section
+- a new setting, option, theme, or sign-in method
+- a new table, or a new SQL function that adds a new capability
+- a new integration or platform (payments, SMS/WhatsApp providers, iPhone, maps, …)
+- making an existing feature bigger (new options, new modes, new flows)
+- the "Money and growth" items in the README checklist
+
+**Allowed (make what exists better):**
+- bug fixes and security fixes
+- tests for existing behaviour
+- finishing a half-done feature that is already on `main` (for example: missing English strings, a button that doesn't work, a broken flow)
+- making existing screens simpler, clearer, faster, or work better on phones
+- hiding or removing features nobody uses
+- docs, CI, monitoring, backups, and the "Before launch" checklist items
+
+**If the person asks for a new feature:**
+1. Don't build it, not even "a small one" and not "just the database part".
+2. Tell them, in these words:
+   > التطبيق في feature freeze دلوقتي: مفيش features جديدة لحد ما نظبط الموجود. الفكرة اتسجلت كـ issue.
+3. Open a GitHub issue titled `[idea] <short name>` describing it, so it isn't lost.
+4. Offer to work on an "allowed" item instead.
+
+**When unsure whether something is a new feature, treat it as one** and ask. Only Maher (`mmaher32`) and the repo owner together can end the freeze, by changing this section in a merged PR.
+
+---
+
 ## 1. Read the project first (always)
 
 Before changing any file, read these and build a picture of how the project works:

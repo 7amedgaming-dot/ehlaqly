@@ -292,6 +292,9 @@ Example: "a shop can close bookings on a given day".
 - [x] **Upgrade to Next.js 16** (then drop the `postcss` override). (#40)
 
 ### Money and growth
+
+> 🛑 **Frozen** (feature freeze since 2026-11-29, see `AGENTS.md` section 0). Do not start these.
+
 - [ ] **Online payments** (Paymob) instead of manual confirmation.
 - [ ] **A Google Places key** with a monthly spending cap.
 - [ ] **iPhone** (Capacitor on the same code).
