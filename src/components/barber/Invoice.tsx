@@ -5,6 +5,7 @@ import { call } from '@/lib/sb';
 import { sourceLabel } from './ReceiptDesk';
 import { useReceiptHeader, useReceiptNote } from './Customize';
 import { cairoDay, fmtTime, invoiceText, money, n, payLabel, type Invoice } from './pos-lib';
+import { askText } from '@/components/Dialogs';
 
 /** One invoice: shop name, number, time, customer, lines, discount, total and payment. Print, share or cancel it. */
 export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fresh, onVoided }: {
@@ -24,7 +25,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
     window.open(wa, '_blank', 'noopener');
   };
   const voidIt = async () => {
-    const why = prompt('ليه هتلغي الفاتورة؟ (اختياري)', '');
+    const why = await askText('ليه هتلغي الفاتورة؟ (اختياري)', { ok: 'الغي الفاتورة' });
     if (why === null) return;
     try { const v = await call<Invoice>('pos_void', { p_receipt: cur.id, p_reason: why }); const nv = { ...cur, ...v }; setCur(nv); onVoided?.(nv); }
     catch (e) { setErr((e as Error).message); }

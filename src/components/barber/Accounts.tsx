@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useItems } from './Catalog';
 import { cairoDay, fmtTime, payLabel } from './pos-lib';
+import { askConfirm } from '@/components/Dialogs';
 import {
   KIND_NAME, LEDGER_KIND, downloadCsv, fmt, monthNow, num, toCsv,
   type Account, type AccSettings, type Overview, type Shift,
@@ -188,7 +189,7 @@ function Money({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: num
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const voidRow = async (r: LedgerRow) => {
-    if (!confirm('تلغي الحركة دي؟ هتفضل متسجلة إنها اتلغت.')) return;
+    if (!(await askConfirm('تلغي الحركة دي؟ هتفضل متسجلة إنها اتلغت.'))) return;
     try { await call('acc_void', { p_row: r.id, p_reason: 'اتلغت' }); onChange(); void loadRows(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const total = live.reduce((a, x) => a + Number(x.balance ?? 0), 0);
@@ -255,7 +256,7 @@ function Expenses({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: 
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const remove = async (e: Expense) => {
-    if (!confirm('تلغي المصروف ده؟')) return;
+    if (!(await askConfirm('تلغي المصروف ده؟'))) return;
     try { await call('shop_expense_delete', { p_expense: e.id }); onChange(); void load(); } catch (x) { setMsg({ ok: false, t: (x as Error).message }); }
   };
   const toggleRec = async (r: NonNullable<Overview['recurring']>[number]) => {
@@ -350,7 +351,7 @@ function StaffEdit({ s, o, d, month, onChange }: { s: Statement; o: Overview; d:
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const voidMove = async (id: string) => {
-    if (!confirm('تلغي الحركة دي؟')) return;
+    if (!(await askConfirm('تلغي الحركة دي؟'))) return;
     try { await call('acc_staff_move_void', { p_move: id }); onChange(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   return (
@@ -460,7 +461,7 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const voidBuy = async (id: string) => {
-    if (!confirm('تلغي فاتورة الشراء؟ الكمية هتنقص من المخزون.')) return;
+    if (!(await askConfirm('تلغي فاتورة الشراء؟ الكمية هتنقص من المخزون.'))) return;
     try { await call('acc_purchase_void', { p_purchase: id }); onChange(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const tot = lines.reduce((a, l) => a + (Number(l.qty) || 0) * (num(l.cost) || 0), 0);

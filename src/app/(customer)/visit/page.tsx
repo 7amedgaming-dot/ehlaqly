@@ -8,6 +8,7 @@ import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import { useLive } from '@/lib/live';
 import HomeChat from '@/components/HomeChat';
+import { askConfirm } from '@/components/Dialogs';
 
 type Offer = { id: string; shop: string; slug: string; price: number; note: string; status: string; rating_avg: number; rating_count: number; km: number; phone: string | null };
 type HomeReq = { id: string; area: string; address: string; for_whom: string; people: number; services: string[]; at: string; notes: string; status: string; offers: Offer[] };
@@ -187,7 +188,7 @@ function RequestView({ r, reload }: { r: HomeReq; reload: () => void }) {
           <HomeChat requestId={r.id} other={chosen.shop} />
         </>
       )}
-      <button className="btn sm ghost danger" onClick={() => { if (confirm('تلغي الطلب ده؟')) void act('home_cancel', { p_request: r.id }); }}>الغي الطلب</button>
+      <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm('تلغي الطلب ده؟')) void act('home_cancel', { p_request: r.id }); }}>الغي الطلب</button>
     </section>
   );
 }

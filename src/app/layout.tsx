@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { AppProvider } from '@/lib/session';
 import Intro from '@/components/Intro';
 import RatePrompt from '@/components/RatePrompt';
+import DialogHost from '@/components/Dialogs';
 import SessionSync from '@/components/SessionSync';
 import ChunkReload from '@/components/ChunkReload';
 import AppLinks from '@/components/AppLinks';
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChunkReload />
         <AppLinks />
         <PwaSetup />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><Intro />{children}<RatePrompt /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><Intro />{children}<RatePrompt /><DialogHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );

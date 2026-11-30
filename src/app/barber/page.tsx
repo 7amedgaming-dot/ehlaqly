@@ -53,6 +53,7 @@ import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type Join
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
 import { approvalMessage } from '@/components/barber/shop-approval';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
+import { askConfirm } from '@/components/Dialogs';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -428,8 +429,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   }, [shop.id, shop.owner]);
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
-  const leaveOk = () => !shopUnsaved.current || window.confirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟');
-  const setTab = (t: Tab) => { if (t !== tab && !leaveOk()) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
+  const leaveOk = async () => !shopUnsaved.current || askConfirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟', { ok: 'سيبها' });
+  const setTab = async (t: Tab) => { if (t !== tab && !(await leaveOk())) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
   const [prefill, setPrefill] = useState<Prefill>(null);
   const [statsTick, setStatsTick] = useState(0);   // a walk-in was recorded: the numbers reload
   // opens on the shop data (or the sub-tab used last on this device); the plan comes last
@@ -437,7 +438,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
-  const setSection = (k: string) => { if (k !== section && !leaveOk()) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
+  const setSection = async (k: string) => { if (k !== section && !(await leaveOk())) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
   const openSetup = (key: SetupKey) => {
     if (key === 'services') { setTab('services'); return; }
     setSection(key === 'team' ? 'team' : key === 'profile' ? 'me' : 'info');

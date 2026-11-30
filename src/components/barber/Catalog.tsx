@@ -6,6 +6,7 @@ import { shrink } from './ShopEditor';
 import { money, n, type Item, type Service } from './pos-lib';
 import { useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
+import { askConfirm } from '@/components/Dialogs';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
 async function uploadPhoto(shopId: string, file: File): Promise<string> {
@@ -104,7 +105,7 @@ function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Servi
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const remove = async () => {
-    if (!confirm(t('تشيل «{name}» من الخدمات؟ الحجوزات اللي اتعملت هتفضل زي ما هي.', { name: s.name }))) return;
+    if (!(await askConfirm(t('تشيل «{name}» من الخدمات؟ الحجوزات اللي اتعملت هتفضل زي ما هي.', { name: s.name })))) return;
     setBusy(true);
     try { await call('shop_service_remove', { p_shop: shopId, p_key: s.key }); onDone(); }
     catch (e) { setErr((e as Error).message); }

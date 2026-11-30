@@ -1314,3 +1314,8 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 
 .contact-icon-link { display: inline-grid; gap: 5px; justify-items: center; text-align: center; min-width: 72px; padding: 4px; font-size: .825rem; }
 .contact-icon-link .icon-btn { min-width: 44px; min-height: 44px; pointer-events: none; }
+
+/* in-app confirm / question sheet (src/components/Dialogs.tsx) */
+.ask-back { z-index: 90; }
+.ask { gap: 14px; }
+.ask-msg { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.6; }

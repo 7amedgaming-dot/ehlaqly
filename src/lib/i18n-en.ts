@@ -1,5 +1,10 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  // In-app confirm / question sheet
+  'اختياري': 'Optional',
+  'تمام': 'OK',
+  'أيوه': 'Yes',
+  'لأ، رجوع': 'No, go back',
   // Customer discovery and visit reviews
   'ابحث عن منطقتك': 'Find your area',
   'مثال: مدينة نصر': 'For example: مدينة نصر',
