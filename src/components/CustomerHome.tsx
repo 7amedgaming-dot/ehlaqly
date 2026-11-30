@@ -54,41 +54,43 @@ const QUICK = [
  * Customer home: the customer's current booking first, quick actions, then the real barbers near them
  * (احلقلي shops, and nearby barbers from the open map with booking closed).
  */
-export default function CustomerHome() {
+export default function CustomerHome({ explore = false }: { explore?: boolean }) {
   const t = useT();
   const { me } = useSession();
   const hour = new Date().getHours();
   const hello = hour < 12 ? t('صباح الخير') : t('مساء الخير');
 
   return (
-    <div className="c-pad">
+    <div className={explore ? 'c-pad explore-page' : 'c-pad'}>
       <header className="home-hello">
         <div className="grid gap-1">
-          <h1 className="title">{me.loggedIn ? (me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello) : t('احجز دورك عند الحلاق')}</h1>
+          <h1 className="title">{explore ? t('احجز دورك عند الحلاق') : me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello}</h1>
           <span className="muted small">{me.loggedIn ? t('محتاج حلاقة النهارده؟') : t('اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.')}</span>
         </div>
-        {!me.loggedIn && <Link href="/login?as=customer" className="btn sm" style={{ width: 'auto' }}>{t('دخول')}</Link>}
+        {explore && <Link href="/visit" className="btn sm ghost"><Icon name="home" size={18} />{t('حلاق للبيت')}</Link>}
       </header>
 
       <ActiveBanner />
       <IosBookingActions />
 
-      <nav className="quick-grid" aria-label={t('اختصارات')}>
-        {QUICK.map((q) => (
-          <Link key={q.href} href={q.href} className="quick-card">
-            <span className="quick-ico"><Icon name={q.icon} size={24} /></span>
-            <b>{t(q.t)}</b>
-            <span className="muted small">{t(q.d)}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <RateLastVisit />
-      <BookAgain />
-      <NotifyPrompt />
-      <InstallApp compact />
-      <MyLoyalty />
-
+      {!explore && (
+        <>
+          <nav className="quick-grid" aria-label={t('اختصارات')}>
+            {QUICK.map((q) => (
+              <Link key={q.href} href={q.href} className="quick-card">
+                <span className="quick-ico"><Icon name={q.icon} size={24} /></span>
+                <b>{t(q.t)}</b>
+                <span className="muted small">{t(q.d)}</span>
+              </Link>
+            ))}
+          </nav>
+          <RateLastVisit />
+          <BookAgain />
+          <NotifyPrompt />
+          <InstallApp compact />
+          <MyLoyalty />
+        </>
+      )}
       <NearbyBarbers />
     </div>
   );

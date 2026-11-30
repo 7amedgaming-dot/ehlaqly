@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import SafetyActions from '@/components/SafetyActions';
 import { call } from '@/lib/sb';
+import { useT } from './PrefsProvider';
 
 type Review = { id: string; stars: number; comment: string; tags: string[]; at: string; name: string; reply?: string | null };
 const Stars = ({ n }: { n: number }) => (
@@ -10,6 +11,7 @@ const Stars = ({ n }: { n: number }) => (
 
 /** Real reviews from customers who finished a visit through احلقلي. */
 export default function LiveReviews({ shopId, avg, count }: { shopId: string; avg: number; count: number }) {
+  const t = useT();
   const [list, setList] = useState<Review[] | null>(null);
   const [all, setAll] = useState(false);
   const load = useCallback(() => call<Review[]>('shop_reviews', { p_shop: shopId, p_limit: 30 }).then(setList).catch(() => setList([])), [shopId]);
@@ -29,7 +31,7 @@ export default function LiveReviews({ shopId, avg, count }: { shopId: string; av
           {r.reply && <div className="reply"><p><b>رد المحل:</b> {r.reply}</p>
             {r.id && <SafetyActions kind="reply" id={r.id} onBlock={() => void load()} />}
           </div>}
-          {r.tags?.length ? <div className="chips">{r.tags.map((t) => <span key={t} className="pill app">{t}</span>)}</div> : null}
+          {r.tags?.length ? <div className="chips">{r.tags.map((tag) => <span key={tag} className="pill app">{t(tag)}</span>)}</div> : null}
         </article>
       ))}
       {list.length > 3 && <button className="btn ghost" onClick={() => setAll((v) => !v)}>{all ? 'أقل' : `كل التقييمات (${list.length})`}</button>}

@@ -42,35 +42,30 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
     <section className="grid gap-2.5" aria-labelledby="listings-title">
       <div>
         <h2 id="listings-title" className="h3">{first ? 'حلاقين حواليك' : 'حلاقين تانيين حواليك'}</h2>
-        <span className="muted small">لسه مش على احلقلي. الحجز معاهم بالتليفون.</span>
+        <span className="muted small">محلات من الخريطة. التواصل متاح لو المحل ضايف رقم.</span>
       </div>
       {!items && <div className="empty">بنجيب الحلاقين القريبين...</div>}
-      {items?.slice(0, shown).map((l) => (
+      {items && <div className="shop-cards nearby-cards">{items.slice(0, shown).map((l) => (
         <article key={l.id} className="shop-card listing-card">
           <div className="shop-card-top">
             <span className="shop-thumb empty listing-thumb" aria-hidden="true"><Icon name="scissors" size={28} /></span>
             <span className="shop-card-main">
               <b className="shop-card-name">{l.name}</b>
-              <span className="pill off" style={{ justifySelf: 'start' }}>الحجز بالتليفون</span>
+              <span className="pill off" style={{ justifySelf: 'start' }}>{l.phone ? 'تواصل بالتليفون' : l.whatsapp ? 'تواصل بواتساب' : 'المكان على الخريطة'}</span>
             </span>
           </div>
           <div className="shop-card-facts">
             <span><Icon name="pin" size={16} />{l.address ? `${l.address} · ` : ''}{fmtDist(l.distance_km)}</span>
             {l.hours && <span><Icon name="clock" size={16} /><bdi dir="ltr">{l.hours}</bdi></span>}
-            {!l.phone && <span className="muted"><Icon name="phone" size={16} />مفيش رقم متسجل للمحل ده</span>}
           </div>
-          <div className="shop-card-actions">
-            {l.phone
-              ? <a href={`tel:${l.phone}`} className="btn"><Icon name="phone" size={18} />اتصل</a>
-              : <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className="btn"><Icon name="map" size={18} />روح على الخريطة</a>}
-            {l.whatsapp
-              ? <a href={`https://wa.me/${waNumber(l.whatsapp)}`} target="_blank" rel="noreferrer" className="btn ghost">واتساب</a>
-              : <span />}
-            <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className="btn ghost icon-only" aria-label={`مكان ${l.name} على الخريطة`}><Icon name="map" size={20} /></a>
+          <div className="listing-actions">
+            {l.phone && <a href={`tel:${l.phone}`} className="btn"><Icon name="phone" size={18} />اتصل بالمحل</a>}
+            {l.whatsapp && <a href={`https://wa.me/${waNumber(l.whatsapp)}`} target="_blank" rel="noreferrer" className={`btn${l.phone ? ' ghost' : ''}`}>واتساب</a>}
+            <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className={`btn${l.phone || l.whatsapp ? ' ghost' : ''}`}><Icon name="map" size={18} />افتح الخريطة</a>
           </div>
           <button className="listing-claim" onClick={() => setClaim(l)}>ده محلك؟ سجّله على احلقلي أو اطلب نشيله</button>
         </article>
-      ))}
+      ))}</div>}
       {items && shown < items.length && <button className="btn ghost" onClick={() => setShown((n) => n + PAGE)}>وريني حلاقين أكتر</button>}
       <p className="muted small text-center">بيانات المحلات دي من خريطة OpenStreetMap (© OpenStreetMap contributors).</p>
       {claim && <ClaimDialog listing={claim} onClose={() => setClaim(null)} />}

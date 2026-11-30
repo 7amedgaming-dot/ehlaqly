@@ -7,8 +7,7 @@ import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import { CustomerOnly } from '@/components/RoleGate';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
-import { useLive } from '@/lib/live';
-import { useT } from '@/components/PrefsProvider';
+import { useLive } from '@/lib/live';import { useT } from '@/components/PrefsProvider';
 import { showAccountTools } from './customer-header';
 
 /** How many of my real bookings are coming up or running (for the dot on «حجوزاتي»). */
@@ -26,7 +25,7 @@ function useActiveCount() {
   return n;
 }
 
-/** Mobile app frame for customers: content + bottom tab bar + notifications. */
+/** Customer frame with mobile tabs and a desktop header. */
 export default function CustomerShell({ children }: { children: React.ReactNode }) {
   const t = useT();
   const path = usePathname();
@@ -39,19 +38,22 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   ];
   return (
     <CustomerOnly>
-    <div className="c-app">
-      <header className="c-top"><HomeLogo size={30} />{showAccountTools(path) && <HeaderTools />}</header>
-      <main className="c-main">{children}</main>
-      <nav className="bottom-nav four" aria-label={t('القائمة')}>
-        {tabs.map((tb) => (
-          <Link key={tb.href} href={tb.href} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
-            {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
-            <Icon name={tb.icon} />
-            {tb.label}
-          </Link>
-        ))}
-      </nav>
-    </div>
+      <div className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
+        <header className="c-top">
+          <HomeLogo size={30} />
+          <nav className="bottom-nav four" aria-label={t('القائمة')}>
+            {tabs.map((tb) => (
+              <Link key={tb.href} href={tb.href} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
+                {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
+                <Icon name={tb.icon} />
+                {tb.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="c-header-actions">{showAccountTools(path) && <HeaderTools />}</div>
+        </header>
+        <main className="c-main">{children}</main>
+      </div>
     </CustomerOnly>
   );
 }

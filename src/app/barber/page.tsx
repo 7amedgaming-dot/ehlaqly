@@ -362,7 +362,7 @@ const MORE: { k: Go; label: string; icon: string }[] = [
   { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
 ];
 
-/** Bottom tab bar with big icons, like a phone app. */
+/** Bottom tabs on mobile, a section bar at the top on desktop. */
 function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number; more: typeof MORE; show: (k: Go) => boolean }) {
   const t = useT();
   // «محل بسيط»: three big buttons. The system tiers: five, the rest under «المزيد».
@@ -371,7 +371,7 @@ function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab:
     { k: 'stats', label: 'الأرقام', icon: 'chart' },
     { k: 'shop', label: 'المحل', icon: 'store' },
   ] : [
-    { k: 'dash', label: 'الرئيسية', icon: 'store' },
+    { k: 'dash', label: 'النهارده', icon: 'store' },
     { k: 'requests', label: 'الطلبات', icon: 'bell' },
     { k: 'pos', label: 'بيع', icon: 'receipt' },
     show('queue') ? { k: 'queue', label: 'الدور', icon: 'chair' } : { k: 'report', label: 'التقارير', icon: 'chart' },
@@ -449,7 +449,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
   // at its booked prices; paying there marks it paid with the invoice. Left unbilled, it waits on the dashboard.
   const finish = async (a: Accepted) => {
-    if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, 'خلص. اعمل الفاتورة.'))) return;
+    if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, simple ? 'الحجز خلص واتسجّل.' : 'خلص. اعمل الفاتورة.'))) return;
+    if (simple) return;
     const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
     const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
     setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, prices, discount: Math.min(free, a.price) });
@@ -461,6 +462,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
+      <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} more={more} show={show} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity}
         onEdit={() => { setSection('info'); setTab('shop'); }}
@@ -490,6 +492,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'requests' && (
         <>
+          {simple && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
           {!simple && (
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
               <span>{shop.auto_accept ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول.' : 'كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».'}</span></p>
@@ -498,7 +501,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} />)
             : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
-          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('اتقبلوا')} ({accepted.length.toLocaleString('ar-EG')})</h2>}
+          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString('ar-EG')})</h2>}
+          <div className="desk-confirmed">
           {accepted.map((a) => (
             <div key={a.id} className="card grid gap-2 acc-card">
               <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
@@ -515,13 +519,14 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                   <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}><Icon name="x" size={24} /><span>الغي</span></button>
                 ) : (
                   <>
-                    <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>خلص واحسب</span></button>
+                    <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>{t(simple ? 'خلص' : 'خلص واحسب')}</span></button>
                     <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, 'اتسجل إنه مجاش.')}><Icon name="alert" size={24} /><span>مجاش</span></button>
                   </>
                 )}
               </div>
             </div>
           ))}
+          </div>
           <RecentBookingChats shop={shop.id} />
           {(!simple || shop.home_service) && (
             <>
@@ -597,7 +602,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}
-      <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} more={more} show={show} />
     </div>
     </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
@@ -623,8 +627,9 @@ function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: 
 
 function QueueTab({ st, act }: { st: State; act: Act }) {
   return (
-    <>
-      <h2 className="desk-h"><Icon name="chair" size={22} />الكراسي</h2>
+    <div className="desk-queue">
+      <section className="grid gap-3" aria-labelledby="desk-chairs-heading">
+      <h2 className="desk-h" id="desk-chairs-heading"><Icon name="chair" size={22} />الكراسي</h2>
       <div className="bchairs">
         {st.chairs.map((c) => (
           <div key={c.id} className={`bchair ${c.status}`}>
@@ -643,14 +648,17 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
           </div>
         ))}
       </div>
-      <h2 className="desk-h"><Icon name="users" size={22} />الدور ({st.queue.length.toLocaleString('ar-EG')})</h2>
+      </section>
+      <section className="grid gap-3" aria-labelledby="desk-queue-heading">
+      <h2 className="desk-h" id="desk-queue-heading"><Icon name="users" size={22} />الدور ({st.queue.length.toLocaleString('ar-EG')})</h2>
       {st.queue.length ? st.queue.map((q) => (
         <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
           <div className="qmain"><b>{q.name}</b>{q.services ? svcName(q.services) : ''} · يبدأ بعد حوالي {Math.ceil(q.start_min)} دقيقة</div>
           {q.checked_in === false && <span className="pill warn">لسه موصلش</span>}
         </div>
       )) : <div className="empty-ico"><Icon name="users" size={40} /><span>الدور فاضي.</span></div>}
-    </>
+      </section>
+    </div>
   );
 }
 

@@ -10,7 +10,7 @@ import Icon from '@/components/Icon';
 /**
  * On the third time the app is opened (once per device), a small sheet asks people to rate احلقلي on
  * Google Play and to follow its Facebook / Instagram pages. A link that isn't set is simply not shown.
- * The Play button shows only inside the Android app. Never on the shop screen, QR pages or admin.
+ * The invitation appears on Account, away from booking. The Play button is Android-app only.
  */
 const OPENS_KEY = 'ehlaqly:opens';           // how many times this device opened the app
 const COUNTED_KEY = 'ehlaqly:open-counted';  // this open is already counted (sessionStorage)
@@ -33,12 +33,13 @@ export default function RatePrompt() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [inApp, setInApp] = useState(false);
-  const skip = ['/admin', '/screen/', '/s/', '/r/', '/privacy', '/terms', '/delete-account'].some((p) => path.startsWith(p));
+  const skip = path !== '/account';
 
   useEffect(() => {
-    if (skip || isEhlaqlyIos(navigator.userAgent)) return;
+    if (isEhlaqlyIos(navigator.userAgent)) return;
     let ask = false;
     try { ask = shouldAsk({ local: localStorage, session: sessionStorage }); } catch { return; }
+    if (skip) return;
     const app = nativeApp();
     setInApp(app);
     if (!ask || (!app && !SOCIAL.facebook && !SOCIAL.instagram)) return;
@@ -46,7 +47,7 @@ export default function RatePrompt() {
     return () => clearTimeout(timer);
   }, [skip]);
 
-  if (!open) return null;
+  if (!open || skip) return null;
   const done = () => { try { localStorage.setItem(DONE_KEY, '1'); } catch { /* ignore */ } setOpen(false); };
 
   return (
