@@ -2,58 +2,41 @@
 /**
  * Which migration holds the live version of each SQL function.
  * Many functions are redefined in later migrations; the last file (in file-name order) that defines one wins.
+ * Copy THAT version when a new migration changes a function, or you bring back bugs that were already fixed.
  *
  *   node scripts/db-map.cjs              every function → its latest file
- *   node scripts/db-map.cjs book cancel  only these functions
- *   node scripts/db-map.cjs --check      exit 1 if a function named in CLAUDE.md's "Latest versions" line points at the wrong file
+ *   node scripts/db-map.cjs book cancel  only these functions (exit 1 if one is not live)
  *
+ * A function whose last mention is a `drop function` shows as "dropped in <file>".
  * Reads files only; never touches a database.
  */
 const fs = require('fs');
 const path = require('path');
 
-const root = path.join(__dirname, '..');
-const dir = path.join(root, 'supabase', 'migrations');
+const dir = path.join(__dirname, '..', 'supabase', 'migrations');
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
 
 /** Strips SQL comments so a function named in a comment is not counted. */
 const stripComments = (sql) => sql.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '');
 
+// Creates and drops, in the order they appear, so "drop then create again" in one file ends as created.
+const re = /\b(create\s+(?:or\s+replace\s+)?|drop\s+)function\s+(?:if\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s*\(/gi;
+/** name → { file, dropped } */
 const latest = new Map();
-const re = /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s*\(/gi;
 for (const f of files) {
   const sql = stripComments(fs.readFileSync(path.join(dir, f), 'utf8'));
-  for (const m of sql.matchAll(re)) latest.set(m[1].toLowerCase(), f);
-}
-
-/** "20261212000109_shop_breaks.sql" → "shop_breaks" (the short name CLAUDE.md uses). */
-const short = (f) => f.replace(/^\d+_/, '').replace(/\.sql$/, '');
-
-const args = process.argv.slice(2);
-if (args[0] === '--check') {
-  const md = fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8');
-  const line = md.split('\n').find((l) => l.includes('Latest versions'));
-  if (!line) { console.error('CLAUDE.md has no "Latest versions" line.'); process.exit(1); }
-  let bad = 0;
-  // Each group looks like: `a`, `b` → `file`
-  for (const g of line.matchAll(/((?:`[a-z_*]+`(?:,\s*)?)+)\s*→\s*`([a-z_0-9]+)`/g)) {
-    const names = [...g[1].matchAll(/`([a-z_*]+)`/g)].map((x) => x[1]).filter((n) => !n.includes('*'));
-    for (const n of names) {
-      const f = latest.get(n);
-      if (!f) { console.error(`✗ ${n}: no migration defines it`); bad++; continue; }
-      if (short(f) !== g[2]) { console.error(`✗ ${n}: CLAUDE.md says ${g[2]}, latest is ${f}`); bad++; }
-    }
+  for (const m of sql.matchAll(re)) {
+    latest.set(m[2].toLowerCase(), { file: f, dropped: /^drop/i.test(m[1]) });
   }
-  if (bad) { console.error(`${bad} wrong entr${bad === 1 ? 'y' : 'ies'}. Run: node scripts/db-map.cjs <name>`); process.exit(1); }
-  console.log('CLAUDE.md "Latest versions" matches the migrations.');
-  process.exit(0);
 }
 
-const names = args.length ? args.map((a) => a.toLowerCase()) : [...latest.keys()].sort();
+const args = process.argv.slice(2).map((a) => a.toLowerCase());
+const names = args.length ? args : [...latest.keys()].sort();
 let missing = 0;
 for (const n of names) {
-  const f = latest.get(n);
-  if (!f) { console.log(`${n}\t(not defined in any migration)`); missing++; }
-  else console.log(`${n}\t${f}`);
+  const e = latest.get(n);
+  if (!e) { console.log(`${n}\t(not defined in any migration)`); missing++; }
+  else if (e.dropped) { console.log(`${n}\t(dropped in ${e.file})`); missing++; }
+  else console.log(`${n}\t${e.file}`);
 }
 process.exit(missing && args.length ? 1 : 0);
