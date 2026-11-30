@@ -1,6 +1,6 @@
 'use client';
 import { onlyDigits, onlyPhone } from '@/lib/format';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useItems } from './Catalog';
@@ -11,20 +11,19 @@ import {
   type Account, type AccSettings, type Overview, type Shift,
 } from './acc-lib';
 
-type Sub = 'today' | 'money' | 'expenses' | 'staff' | 'suppliers' | 'reports' | 'settings';
+type Sub = 'today' | 'money' | 'expenses' | 'staff' | 'suppliers' | 'settings';
 const SUBS: { k: Sub; label: string; icon: string; owner: boolean }[] = [
   { k: 'today', label: 'اليوم', icon: 'clock', owner: false },
   { k: 'money', label: 'الخزنة', icon: 'wallet', owner: true },
   { k: 'expenses', label: 'المصاريف', icon: 'receipt', owner: true },
   { k: 'staff', label: 'الحلاقين', icon: 'users', owner: true },
   { k: 'suppliers', label: 'الموردين', icon: 'store', owner: true },
-  { k: 'reports', label: 'التقارير', icon: 'chart', owner: true },
   { k: 'settings', label: 'الإعدادات', icon: 'gear', owner: true },
 ];
 
 /**
  * الحسابات (included with the plan): today and the shift, money accounts and transfers, expenses, staff pay,
- * suppliers, reports with CSV and print, and the settings. Zero setup: the accounts and categories exist already.
+ * suppliers and the settings. Its reports (profit and loss, accounts, best customers) live in the one «التقارير» screen. Zero setup: the accounts and categories exist already.
  * A barber sees «اليوم» only (open / close the shift); the rest is the owner's.
  */
 export default function Accounts({ shopId }: { shopId: string }) {
@@ -55,7 +54,6 @@ function AccountsInner({ shopId }: { shopId: string }) {
       {sub === 'expenses' && o.owner && <Expenses shopId={shopId} o={o} d={d} onChange={load} />}
       {sub === 'staff' && o.owner && <Staff shopId={shopId} o={o} d={d} />}
       {sub === 'suppliers' && o.owner && <Suppliers shopId={shopId} o={o} d={d} onChange={load} />}
-      {sub === 'reports' && o.owner && <AccReports shopId={shopId} o={o} d={d} />}
       {sub === 'settings' && o.owner && <AccSettingsBox shopId={shopId} o={o} onChange={load} />}
     </div>
   );
@@ -516,74 +514,60 @@ type Report = {
   by_barber: { barber: string; invoices: number; total: number }[];
   sales: { top_services: { name: string; n: number; amount: number }[]; top_products: { name: string; n: number; amount: number }[] };
 };
-function AccReports({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
-  const [range, setRange] = useState<'month' | 'last' | 'year'>('month');
+/**
+ * The owner's money cards in the one «التقارير» screen (SalesReport.tsx), for the range it picked:
+ * profit and loss (CSV, print), each account's movement, expenses by type, best customers, and every branch
+ * for «محل كبير». Cards hidden in «إعدادات الحسابات» stay hidden. Nothing for a barber who isn't the owner.
+ */
+export function AccReportCards({ shopId, from, to, yearly }: { shopId: string; from: string; to: string; yearly: boolean }) {
+  const [o, setO] = useState<Overview | null>(null);
   const [r, setR] = useState<Report | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const span = useMemo(() => {
-    const t = cairoDay();
-    if (range === 'month') return { from: t.slice(0, 8) + '01', to: t };
-    if (range === 'year') return { from: t.slice(0, 5) + '01-01', to: t };
-    const x = new Date(t.slice(0, 8) + '01T12:00:00'); x.setMonth(x.getMonth() - 1);
-    const from = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-01`;
-    const end = new Date(t.slice(0, 8) + '01T12:00:00'); end.setDate(0);
-    return { from, to: `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}` };
-  }, [range]);
-  useEffect(() => { setR(null); setErr(null); void call<Report>('acc_report', { p_shop: shopId, p_from: span.from, p_to: span.to }).then(setR).catch((e) => setErr((e as Error).message)); }, [shopId, span]);
+  useEffect(() => { void call<Overview>('acc_overview', { p_shop: shopId }).then(setO).catch(() => setO(null)); }, [shopId]);
+  useEffect(() => {
+    if (!o?.owner) return;
+    setR(null); setErr(null);
+    void call<Report>('acc_report', { p_shop: shopId, p_from: from, p_to: to }).then(setR).catch((e) => setErr((e as Error).message));
+  }, [shopId, from, to, o?.owner]);
+  if (!o?.owner) return null;
+  const d = o.settings.decimals;
   const hide = new Set(o.settings.hide_cards);
-  const csvPnl = () => r && downloadCsv(`ehlaqly-pnl-${span.from}-${span.to}.csv`, toCsv(r.pnl.by_day, [{ key: 'day', label: 'اليوم' }, { key: 'income', label: 'المبيعات' }, { key: 'expenses', label: 'المصاريف' }, { key: 'staff', label: 'الحلاقين' }, { key: 'purchases', label: 'المشتريات' }, { key: 'profit', label: 'الربح' }]));
+  const csvPnl = () => r && downloadCsv(`ehlaqly-pnl-${from}-${to}.csv`, toCsv(r.pnl.by_day, [{ key: 'day', label: 'اليوم' }, { key: 'income', label: 'المبيعات' }, { key: 'expenses', label: 'المصاريف' }, { key: 'staff', label: 'الحلاقين' }, { key: 'purchases', label: 'المشتريات' }, { key: 'profit', label: 'الربح' }]));
+  if (err) return <p className="err">{err}</p>;
+  if (!r) return <div className="empty">بنحسب الربح...</div>;
   return (
-    <div className="grid gap-3 acc-report" id="print-report">
-      <div className="range-seg no-print" role="tablist">
-        {([['month', 'الشهر ده'], ['last', 'الشهر اللي فات'], ['year', 'السنة دي']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{l}</button>)}
-      </div>
-      {err && <p className="err">{err}</p>}
-      {!r ? !err && <div className="empty">بنحسب...</div> : (
-        <>
-          {!hide.has('pnl') && (
-            <section className="card grid gap-2">
-              <div className="between"><h3 className="desk-h"><Icon name="chart" size={18} />الربح والخسارة</h3>
-                <span className="row no-print"><button className="btn sm ghost" onClick={csvPnl}>CSV</button><button className="btn sm ghost" onClick={() => window.print()}><Icon name="print" size={16} /></button></span></div>
-              <div className="between"><span>المبيعات</span><b className="num pos-in">{fmt(r.pnl.income, d)}</b></div>
-              <div className="between"><span>المصاريف</span><span className="num pos-out">- {fmt(r.pnl.expenses, d)}</span></div>
-              <div className="between"><span>الحلاقين (قبض وسلف)</span><span className="num pos-out">- {fmt(r.pnl.staff, d)}</span></div>
-              <div className="between"><span>المشتريات</span><span className="num pos-out">- {fmt(r.pnl.purchases, d)}</span></div>
-              <hr />
-              <div className="between receipt-total"><b>الربح</b><b className={`num ${Number(r.pnl.profit) < 0 ? 'pos-out' : ''}`}>{fmt(r.pnl.profit, d)}</b></div>
-              {range === 'year' && r.pnl.by_month.map((m) => <div key={m.month} className="between small"><span>{m.month}</span><span className="num">{fmt(m.income, d)} − {fmt(Number(m.expenses) + Number(m.staff) + Number(m.purchases), d)} = <b>{fmt(m.profit, d)}</b></span></div>)}
-            </section>
-          )}
-          {!hide.has('cashflow') && (
-            <section className="card grid gap-2">
-              <h3 className="desk-h"><Icon name="wallet" size={18} />حركة كل حساب</h3>
-              {r.cashflow.map((c) => <div key={c.id} className="between small"><span>{c.name}</span><span className="num">{fmt(c.opening, d)} + {fmt(c.in, d)} − {fmt(c.out, d)} = <b>{fmt(c.closing, d)}</b></span></div>)}
-            </section>
-          )}
-          {!hide.has('expenses') && r.expenses_by_category.length > 0 && (
-            <section className="card grid gap-2"><h3 className="desk-h"><Icon name="receipt" size={18} />المصاريف حسب النوع</h3>
-              {r.expenses_by_category.map((e) => <div key={e.name} className="between"><span>{e.name}</span><b className="num">{fmt(e.amount, d)}</b></div>)}</section>
-          )}
-          {!hide.has('barbers') && r.by_barber.length > 0 && (
-            <section className="card grid gap-2"><h3 className="desk-h"><Icon name="users" size={18} />مبيعات كل حلاق</h3>
-              {r.by_barber.map((b) => <div key={b.barber} className="between"><span>{b.barber} <span className="muted small">· {fmt(b.invoices)} فاتورة</span></span><b className="num">{fmt(b.total, d)}</b></div>)}</section>
-          )}
-          {!hide.has('services') && r.sales.top_services.length > 0 && (
-            <section className="card grid gap-2"><h3 className="desk-h"><Icon name="scissors" size={18} />الخدمات</h3>
-              {r.sales.top_services.map((x) => <div key={x.name} className="between"><span>{x.name} <span className="muted small">× {fmt(x.n)}</span></span><b className="num">{fmt(x.amount, d)}</b></div>)}</section>
-          )}
-          {!hide.has('products') && r.sales.top_products.length > 0 && (
-            <section className="card grid gap-2"><h3 className="desk-h"><Icon name="store" size={18} />المنتجات والمشروبات</h3>
-              {r.sales.top_products.map((x) => <div key={x.name} className="between"><span>{x.name} <span className="muted small">× {fmt(x.n)}</span></span><b className="num">{fmt(x.amount, d)}</b></div>)}</section>
-          )}
-          {!hide.has('customers') && r.top_customers.length > 0 && (
-            <section className="card grid gap-2"><div className="between"><h3 className="desk-h"><Icon name="heart" size={18} />أحسن الزباين</h3>
-              <button className="btn sm ghost no-print" onClick={() => downloadCsv(`ehlaqly-customers-${span.from}.csv`, toCsv(r.top_customers, [{ key: 'name', label: 'الاسم' }, { key: 'phone', label: 'الموبايل' }, { key: 'visits', label: 'الزيارات' }, { key: 'spent', label: 'صرف' }]))}>CSV</button></div>
-              {r.top_customers.map((c, i) => <div key={i} className="between"><span>{c.name || 'زبون'} <span className="muted small">· {fmt(c.visits)} زيارة</span></span><b className="num">{fmt(c.spent, d)}</b></div>)}</section>
-          )}
-          {o.tier === 1 && <Consolidated from={span.from} to={span.to} d={d} />}
-        </>
+    <>
+      {!hide.has('pnl') && (
+        <section className="card grid gap-2">
+          <div className="between"><h3 className="desk-h"><Icon name="chart" size={18} />الربح والخسارة</h3>
+            <span className="row no-print"><button className="btn sm ghost" onClick={csvPnl}>CSV</button><button className="btn sm ghost" onClick={() => window.print()} aria-label="اطبع"><Icon name="print" size={16} /></button></span></div>
+          <div className="between"><span>المبيعات</span><b className="num pos-in">{fmt(r.pnl.income, d)}</b></div>
+          <div className="between"><span>المصاريف</span><span className="num pos-out">- {fmt(r.pnl.expenses, d)}</span></div>
+          <div className="between"><span>الحلاقين (قبض وسلف)</span><span className="num pos-out">- {fmt(r.pnl.staff, d)}</span></div>
+          <div className="between"><span>المشتريات</span><span className="num pos-out">- {fmt(r.pnl.purchases, d)}</span></div>
+          <hr />
+          <div className="between receipt-total"><b>الربح</b><b className={`num ${Number(r.pnl.profit) < 0 ? 'pos-out' : ''}`}>{fmt(r.pnl.profit, d)}</b></div>
+          <span className="muted small">محسوب من الفواتير والمصاريف المتسجلة في «الحسابات». الحجز اللي خلص من غير فاتورة بيتحسب في الدخل فوق بس.</span>
+          {yearly && r.pnl.by_month.map((m) => <div key={m.month} className="between small"><span>{m.month}</span><span className="num">{fmt(m.income, d)} − {fmt(Number(m.expenses) + Number(m.staff) + Number(m.purchases), d)} = <b>{fmt(m.profit, d)}</b></span></div>)}
+        </section>
       )}
-    </div>
+      {!hide.has('cashflow') && (
+        <section className="card grid gap-2">
+          <h3 className="desk-h"><Icon name="wallet" size={18} />حركة كل حساب</h3>
+          {r.cashflow.map((c) => <div key={c.id} className="between small"><span>{c.name}</span><span className="num">{fmt(c.opening, d)} + {fmt(c.in, d)} − {fmt(c.out, d)} = <b>{fmt(c.closing, d)}</b></span></div>)}
+        </section>
+      )}
+      {!hide.has('expenses') && r.expenses_by_category.length > 0 && (
+        <section className="card grid gap-2"><h3 className="desk-h"><Icon name="receipt" size={18} />المصاريف حسب النوع</h3>
+          {r.expenses_by_category.map((e) => <div key={e.name} className="between"><span>{e.name}</span><b className="num">{fmt(e.amount, d)}</b></div>)}</section>
+      )}
+      {!hide.has('customers') && r.top_customers.length > 0 && (
+        <section className="card grid gap-2"><div className="between"><h3 className="desk-h"><Icon name="heart" size={18} />أحسن الزباين</h3>
+          <button className="btn sm ghost no-print" onClick={() => downloadCsv(`ehlaqly-customers-${from}.csv`, toCsv(r.top_customers, [{ key: 'name', label: 'الاسم' }, { key: 'phone', label: 'الموبايل' }, { key: 'visits', label: 'الزيارات' }, { key: 'spent', label: 'صرف' }]))}>CSV</button></div>
+          {r.top_customers.map((c, i) => <div key={i} className="between"><span>{c.name || 'زبون'} <span className="muted small">· {fmt(c.visits)} زيارة</span></span><b className="num">{fmt(c.spent, d)}</b></div>)}</section>
+      )}
+      {o.tier === 1 && <Consolidated from={from} to={to} d={d} />}
+    </>
   );
 }
 
@@ -609,7 +593,8 @@ function AccSettingsBox({ shopId, o, onChange }: { shopId: string; o: Overview; 
   const chain = o.tier === 1;
   const [st, setSt] = useState<AccSettings>(o.settings);
   const run = async (fn: () => Promise<unknown>, ok = 'اتحفظ.') => { setMsg(null); try { await fn(); setMsg({ ok: true, t: ok }); onChange(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } };
-  const CARDS: [string, string][] = [['pnl', 'الربح والخسارة'], ['cashflow', 'حركة الحسابات'], ['expenses', 'المصاريف'], ['barbers', 'الحلاقين'], ['services', 'الخدمات'], ['products', 'المنتجات'], ['customers', 'الزباين']];
+  // the owner's cards in «التقارير» (AccReportCards); each barber and the services now show there for everyone
+  const CARDS: [string, string][] = [['pnl', 'الربح والخسارة'], ['cashflow', 'حركة الحسابات'], ['expenses', 'المصاريف'], ['customers', 'الزباين']];
   return (
     <div className="grid gap-3">
       {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
