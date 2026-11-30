@@ -11,7 +11,7 @@ export function shopLinkMetadata(shop: PublicLinkShop): Metadata {
   return {
     title, description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, locale: 'ar_EG', type: 'website', images: photo ? [photo] : undefined },
+    openGraph: { title, description, url, locale: 'ar_EG', type: 'website', siteName: 'احلقلي', images: [photo ?? '/brand/logo.png'] },
   };
 }
 
