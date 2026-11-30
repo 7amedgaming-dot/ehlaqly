@@ -112,6 +112,12 @@ async function seed() {
   for (const [k, u] of Object.entries(USERS)) await rpc(k, 'ensure_profile', { p_name: u.name, p_phone: u.phone });
   // Admin accounts are made by the platform owner in the database; there is no sign-up for them.
   await rest('PATCH', `profiles?id=eq.${USERS.admin.id}`, { role: 'admin' });
+  // Barbers and workers need a linked e-mail before they open or join a shop (has_gmail). The app saves it
+  // in recovery_emails after the e-mailed code (/api/email/confirm); here the server saves it directly.
+  // .test never delivers, so no code or mail goes anywhere.
+  for (const k of ['hamed', 'maher', 'worker']) {
+    await rest('POST', 'recovery_emails', { user_id: USERS[k].id, email: `${k}.seed@ehlaqly.test` }, { Prefer: 'resolution=merge-duplicates' });
+  }
 
   // 2. Shops, registered by their owners exactly like the barber sign-up does.
   const H = await rpc('hamed', 'register_owner', { p_name: USERS.hamed.name, p_phone: USERS.hamed.phone, p_shop_name: 'Hamed (test)',
@@ -156,7 +162,10 @@ async function seed() {
 
   // 5. Maher orders a plan and reports the transfer → waits in the admin's payments list.
   const inv = await check('Maher orders a monthly plan (Vodafone Cash)', () => rpc('maher', 'plan_order', { p_shop: M, p_plan: 'start', p_cycle: 'month', p_method: 'vodafone_cash' }));
-  if (inv) await check('Maher reports the transfer', () => rpc('maher', 'plan_payment_sent', { p_invoice: inv.id, p_payer: USERS.maher.phone, p_ref: 'TEST-0001' }));
+  // The app sends the transfer with a photo of it (submit_subscription_transfer); a 1×1 PNG stands in for it.
+  const receiptPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  if (inv) await check('Maher reports the transfer', () => rpc('maher', 'submit_subscription_transfer',
+    { p_invoice: inv.id, p_payer: USERS.maher.phone, p_ref: 'TEST-0001', p_mime: 'image/png', p_image: receiptPng }));
 
   // 6. Who is who, and who may do what (the database rules, not the screens).
   const expected = { admin: 'admin', hamed: 'barber', maher: 'barber', c1: 'customer', c2: 'customer', c3: 'customer' };
