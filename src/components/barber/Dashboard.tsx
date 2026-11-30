@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
+import { useT } from '@/components/PrefsProvider';
 import type { Sales } from './SalesReport';
 import { money, n, type Prefill } from './pos-lib';
 
@@ -20,6 +21,7 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'n
 export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
 }) {
+  const t = useT();
   const [d, setD] = useState<Dash | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => call<Dash>('shop_dashboard', { p_shop: shopId }).then((x) => { setD(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
@@ -45,7 +47,14 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
   return (
     <div className="grid gap-3">
       {err && <p className="err">{err}</p>}
-      <button className="btn lg dash-sell" onClick={() => onGo('pos')}><Icon name="receipt" size={24} />بيعة جديدة</button>
+      <section className="card grid gap-2" aria-labelledby="barber-today-title">
+        <h2 className="h3" id="barber-today-title">{t('النهارده في المحل')}</h2>
+        <div className="desk-today-actions">
+          {show('requests') && <button className="btn" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{d ? ` (${n(d.requests)})` : ''}</button>}
+          {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{d ? ` (${n(d.waiting)})` : ''}</button>}
+          {show('pos') && <button className="btn ghost" onClick={() => onGo('pos')}><Icon name="receipt" size={20} />{t('بيعة جديدة')}</button>}
+        </div>
+      </section>
       {!d ? <div className="empty">بنحمّل النهارده...</div> : (
         <>
           <div className="dash-kpis">

@@ -39,14 +39,14 @@ export default function Intro() {
   const { prefs, t } = usePrefs();
   const pathname = usePathname();
   const router = useRouter();
-  // The shop-door QR page, the shop screen, admin and the legal pages open straight away.
-  const skip = ['/admin', '/about', '/privacy', '/terms', '/delete-account', '/area/', '/s/', '/b/', '/r/', '/barber', '/app', '/screen/'].some((p) => pathname.startsWith(p));
+  // Keep the intro on the landing page so direct app links open immediately.
+  const skip = pathname !== '/';
   const [phase, setPhase] = useState<Phase>(() => (skip || alreadySeen() ? 'gone' : 'in'));
   const [skipped, setSkipped] = useState(false);
   const [line, setLine] = useState(0);
   const ctaRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => { if (ios) setPhase('gone'); }, [ios]);
+  useEffect(() => { if (ios || skip) setPhase('gone'); }, [ios, skip]);
 
   const skipScene = () => {
     if (!canSkipIntro(phase)) return;
@@ -86,12 +86,11 @@ export default function Intro() {
   // Signed in: no buttons needed, the scene ends and their page shows.
   useEffect(() => { if (phase === 'up' && me?.loggedIn) close(); }, [phase, me?.loggedIn, close]);
 
-  if (!me || ios || phase === 'gone') return null;
+  if (!me || ios || skip || phase === 'gone') return null;
 
   const isBarber = me.loggedIn && me.role === 'barber';
   const label = isBarber ? 'افتح لوحة المحل' : 'احجز دورك';
-  // A visitor on the home page goes straight to sign-up; everyone else just continues where they are.
-  const onCta = () => close(!me.loggedIn && pathname === '/' ? '/login?as=customer' : undefined);
+  const onCta = () => close(!me.loggedIn ? '/explore' : undefined);
 
   return (
     <div

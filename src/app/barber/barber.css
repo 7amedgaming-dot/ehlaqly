@@ -8,7 +8,12 @@
 .desk.wide { max-width: 1100px; }
 
 /* ---------- dashboard ---------- */
-.dash-sell { font-size: 19px; min-height: 60px; }
+.desk-today-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 8px; }
+.desk-queue { display: grid; gap: 16px; align-items: start; }
+.desk-queue > section { min-width: 0; }
+.desk-queue .bchairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.desk-confirmed { display: grid; gap: 10px; }
+.desk-confirmed:empty { display: none; }
 .dash-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dash-kpis .kpi { text-align: start; color: var(--ink); font: inherit; }
 .dash-kpis button.kpi { cursor: pointer; }
@@ -122,6 +127,16 @@ textarea.input { min-height: 90px; resize: vertical; }
 .desk-nav.three .ico { width: 52px; height: 38px; }
 .simple-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .simple-stats .kpi b { font-size: 32px; }
+
+@media (min-width: 48rem) {
+  .desk, .desk.wide { max-width: 1100px; padding-bottom: 24px; }
+  .desk .desk-nav { position: static; max-width: none; width: 100%; padding: 4px; border: 1px solid var(--line); border-radius: var(--r); gap: 4px; }
+  .desk .desk-nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 6px; font-size: .9rem; border-radius: 12px; }
+  .desk .desk-nav button.on { background: var(--accent-soft); }
+  .desk .desk-nav button .ico, .desk .desk-nav button.main .ico { width: 32px; height: 32px; margin: 0; border: 0; border-radius: 10px; transform: none; box-shadow: none; }
+  .desk-queue { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .desk-confirmed { grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
+}
 
 /* usage of the plan: amber from 70%, red when full */
 .usage .bar.warn i { background: var(--warn); }

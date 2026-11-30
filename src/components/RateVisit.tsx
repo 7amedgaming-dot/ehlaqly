@@ -1,46 +1,56 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
-
-const TAGS = ['حلاقة نضيفة', 'في الميعاد', 'المحل نضيف', 'أسعار حلوة', 'معاملة كويسة'];
+import { useT } from './PrefsProvider';
+import { chooseStars, REVIEW_STARS, REVIEW_TAGS, toggleReviewTag, type ReviewChoice } from './visit-review';
 
 /** Stars + optional tags and comment for one finished visit. */
 export function RateForm({ ticketId, shop, onDone }: { ticketId: string; shop?: string; onDone?: () => void }) {
-  const [stars, setStars] = useState(0);
-  const [tags, setTags] = useState<string[]>([]);
+  const t = useT();
+  const id = useId();
+  const [choice, setChoice] = useState<ReviewChoice>({ stars: 0, tags: [] });
+  const { stars, tags } = choice;
   const [comment, setComment] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [err, setErr] = useState<string | null>(null);
-  if (state === 'done') return <p className="note ok"><Icon name="check" size={18} /><span>شكرًا! تقييمك اتسجل.</span></p>;
+  if (state === 'done') return <p className="note ok" role="status"><Icon name="check" size={18} /><span>{t('شكرًا! تقييمك اتسجل.')}</span></p>;
   const send = async () => {
-    if (!stars) return setErr('اختار عدد النجوم.');
+    if (!stars || state === 'busy') return;
     setState('busy'); setErr(null);
     try { await call('rate_visit', { p_ticket: ticketId, p_stars: stars, p_comment: comment, p_tags: tags }); setState('done'); onDone?.(); }
     catch (e) { setErr((e as Error).message); setState('idle'); }
   };
   return (
-    <div className="card grid gap-3 rate-card">
-      <b>{shop ? `إيه رأيك في ${shop}؟` : 'إيه رأيك في الحلاقة؟'}</b>
-      <div className="star-pick" role="radiogroup" aria-label="التقييم">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} نجوم`}
-            className={n <= stars ? 'on' : ''} onClick={() => setStars(n)}>★</button>
+    <fieldset className="card grid gap-3 rate-card" disabled={state === 'busy'}>
+      <b id={`${id}-title`}>{shop ? t('إيه رأيك في {name}؟', { name: shop }) : t('إيه رأيك في الحلاقة؟')}</b>
+      <div className="star-pick" role="radiogroup" aria-labelledby={`${id}-title`}>
+        {REVIEW_STARS.map((n) => (
+          <label key={n} className={`rating-star${n <= stars ? ' on' : ''}`}>
+            <input className="sr-only" type="radio" name={id} checked={stars === n}
+              aria-label={n === 1 ? t('نجمة واحدة') : t('نجوم التقييم: {n}', { n })} onChange={() => setChoice((x) => chooseStars(x, n))} />
+            <span aria-hidden="true">★</span>
+          </label>
         ))}
       </div>
-      {stars > 0 && (
+      {stars !== 0 && (
         <>
-          <div className="chips">{TAGS.map((t) => (
-            <button key={t} type="button" className={`chip${tags.includes(t) ? ' on' : ''}`}
-              onClick={() => setTags((x) => (x.includes(t) ? x.filter((y) => y !== t) : [...x, t].slice(0, 5)))}>{t}</button>
-          ))}</div>
-          <textarea className="input" rows={2} maxLength={500} placeholder="اكتب تعليق (لو حابب)" value={comment} onChange={(e) => setComment(e.target.value)} />
+          <div className="grid gap-2">
+            <b className="small" id={`${id}-suggestions`}>{t('تعليقات مقترحة')}</b>
+            <div className="chips" role="group" aria-labelledby={`${id}-suggestions`}>
+              {REVIEW_TAGS[stars].map((tag) => (
+                <button key={tag} type="button" aria-pressed={tags.includes(tag)} className={`chip${tags.includes(tag) ? ' on' : ''}`}
+                  onClick={() => setChoice((x) => toggleReviewTag(x, tag))}>{t(tag)}</button>
+              ))}
+            </div>
+          </div>
+          <textarea className="input" rows={2} maxLength={500} aria-label={t('اكتب تعليق (لو حابب)')} placeholder={t('اكتب تعليق (لو حابب)')} value={comment} onChange={(e) => setComment(e.target.value)} />
         </>
       )}
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn" disabled={state === 'busy'} onClick={send}>{state === 'busy' ? 'بنبعت...' : 'ابعت التقييم'}</button>
-    </div>
+      <button type="button" className="btn" disabled={!stars} onClick={send}>{state === 'busy' ? t('بنبعت...') : t('ابعت التقييم')}</button>
+    </fieldset>
   );
 }
 

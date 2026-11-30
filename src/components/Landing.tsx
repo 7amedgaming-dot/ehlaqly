@@ -94,8 +94,8 @@ export default function Landing() {
             <h1>{t('احجز دورك عند الحلاق،')}{' '}<em>{t('وانزل على معادك.')}</em></h1>
             <p>{t('شوف مين فاضي جنبك، واحجز من موبايلك. ببلاش.')}</p>
             <div className="lp-cta">
-              <Link href="/login?as=customer" className="btn lg">{t('احجز دورك')}<Icon name="chevron" size={20} /></Link>
-              <Link href="/explore" className="btn lg ghost">{t('اتفرج على الحلاقين')}</Link>
+              <Link href="/explore" className="btn lg">{t('احجز دورك')}</Link>
+              <Link href="/visit" className="btn lg ghost">{t('حلاق للبيت')}</Link>
             </div>
             <InstallApp />
           </div>

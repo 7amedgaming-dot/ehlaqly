@@ -2,12 +2,13 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
-import { CAIRO_AREAS } from '@/lib/areas';
+import { AREA_PAGES } from '@/lib/area-pages';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
 import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/components/PrefsProvider';
+import { matchesSearch } from '@/lib/search-text';
 
 type GoogleInfo = {
   address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
@@ -44,8 +45,10 @@ const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com
 export default function NearbyBarbers() {
   const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
+  const [areaQuery, setAreaQuery] = useState('');
+  const [shopQuery, setShopQuery] = useState('');
   const [locMsg, setLocMsg] = useState<string | null>(null);
-  const { prefs } = usePrefs();
+  const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
   useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
   const [data, setData] = useState<Result | null>(null);
@@ -68,16 +71,27 @@ export default function NearbyBarbers() {
     if (!('geolocation' in navigator)) { setLocMsg('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.'); setPicking(true); return; }
     setLocMsg('بنحدد مكانك...');
     navigator.geolocation.getCurrentPosition(
-      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); },
+      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setShopQuery(''); },
       () => { setLocMsg('مقدرناش نعرف مكانك. اختار منطقتك من تحت.'); setPicking(true); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
     );
   };
-  const pickArea = (a: (typeof CAIRO_AREAS)[number]) => { setLocation(a.lat, a.lng, a.name); setPicking(false); setLocMsg(null); setRadius(prefs.radius); };
+  const pickArea = (a: (typeof AREA_PAGES)[number]) => {
+    setLocation(a.lat, a.lng, a.name);
+    setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setShopQuery('');
+  };
+  const areas = AREA_PAGES.filter((a) => matchesSearch(`${a.name} ${a.slug}`, areaQuery));
 
   const areaPicker = (
-    <div className="area-picker" role="group" aria-label="اختار منطقتك">
-      {CAIRO_AREAS.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{a.name}</button>)}
+    <div className="grid gap-2">
+      <label className="field">
+        <span>{t('ابحث عن منطقتك')}</span>
+        <input className="input" type="search" value={areaQuery} onChange={(e) => setAreaQuery(e.target.value)} placeholder={t('مثال: مدينة نصر')} />
+      </label>
+      <div className="area-picker area-results" role="group" aria-label={t('اختار منطقتك')}>
+        {areas.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{a.name}</button>)}
+        {!areas.length && <p className="muted" role="status">{t('مفيش منطقة بالاسم ده.')}</p>}
+      </div>
     </div>
   );
 
@@ -97,7 +111,7 @@ export default function NearbyBarbers() {
   }
 
   const all = data?.shops ?? [];
-  const shops = applyFilter(all, filter);
+  const shops = applyFilter(all.filter((shop) => matchesSearch(shop.name, shopQuery)), filter);
   const nextRadius = RADII.find((r) => r > radius);
 
   return (
@@ -116,12 +130,15 @@ export default function NearbyBarbers() {
         </div>
       )}
       {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
-      {all.length > 1 && (
-        <div className="filter-bar" role="group" aria-label="رتّب وفلتر">
+      {all.length > 0 && (
+        <div className="nearby-controls">
+          <label className="field"><span>{t('ابحث باسم المحل')}</span><input className="input" type="search" value={shopQuery} onChange={(e) => setShopQuery(e.target.value)} placeholder={t('اكتب اسم المحل')} /></label>
+          <div className="filter-bar" role="group" aria-label="رتّب وفلتر">
           {FILTERS.map((f) => <button key={f.k} className={`chip${filter === f.k ? ' on' : ''}`} aria-pressed={filter === f.k} onClick={() => setFilter(f.k)}><Icon name={f.icon} size={16} />{f.label}</button>)}
+          </div>
         </div>
       )}
-      {data && all.length > 0 && !shops.length && <div className="empty">مفيش محلات بالفلتر ده دلوقتي.<button className="btn sm ghost" onClick={() => setFilter('all')}>وريني الكل</button></div>}
+      {data && all.length > 0 && !shops.length && <div className="empty">مفيش محلات مطابقة للبحث دلوقتي.<button className="btn sm ghost" onClick={() => { setFilter('all'); setShopQuery(''); }}>وريني الكل</button></div>}
 
       {!data && !failed && <div className="empty" aria-live="polite">بندوّر على الحلاقين القريبين منك...</div>}
 
@@ -151,7 +168,7 @@ export default function NearbyBarbers() {
         </div>
       )}
 
-      {shops.map((sh) => {
+      {!!shops.length && <div className="shop-cards nearby-cards">{shops.map((sh) => {
         const g = sh.google;
         const photo = g?.photoName ? `/api/places/photo?name=${encodeURIComponent(g.photoName)}` : sh.photo;
         const rating = g?.rating ?? sh.rating;
@@ -196,7 +213,7 @@ export default function NearbyBarbers() {
             )}
           </article>
         );
-      })}
+      })}</div>}
       {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>وريني حلاقين أبعد (لحد {nextRadius} كيلو)</button>}
       {/* Real barbers from the open map who aren't on احلقلي yet: shown with booking closed (call / map / claim). */}
       {data && <ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />}
