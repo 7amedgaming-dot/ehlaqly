@@ -9,7 +9,7 @@ import HomeLogo from '@/components/HomeLogo';
 import LogoMark from '@/components/Logo';
 import { AREA_PAGES } from '@/lib/area-pages';
 
-import { useIosApp } from '@/lib/useNative';
+import { useIosApp, useNative } from '@/lib/useNative';
 import { useT } from '@/components/PrefsProvider';
 
 /** Only things the app really does today. */
@@ -41,6 +41,14 @@ const FAQ = [
   { q: 'أنا حلاق، بكام الاشتراك؟', a: 'اشتراك شهري على حسب نوع محلك، وأول شهر تجربة ببلاش. الأسعار بالجنيه في صفحة «للحلاقين». السنة بتمن 10 شهور بس.' },
 ];
 
+/**
+ * PLACEHOLDER (see AGENTS.md «Placeholders»): «حمّل التطبيق» in the header shows, but does nothing
+ * until this is true. Then it opens the Android download page (/app, which serves /ehlaqly.apk).
+ * Switch it on only when the team says the app is ready, at the end of the current changes.
+ */
+export const APP_DOWNLOAD_READY = false;
+const APP_DOWNLOAD_HREF = '/app';
+
 /** Fades sections in as they scroll into view (only when JS runs and motion is allowed). */
 function useReveal() {
   const ref = useRef<HTMLDivElement>(null);
@@ -58,6 +66,7 @@ function useReveal() {
 
 export default function Landing() {
   const ios = useIosApp();
+  const inApp = useNative();
   const t = useT();
   const { setLocation } = useSession();
   const locationAsked = useRef(false);
@@ -79,9 +88,15 @@ export default function Landing() {
         <div className="lp-wrap lp-top-in">
           <HomeLogo size={36} />
           <nav className="lp-nav" aria-label={t('القائمة')}>
-            <a href="#services" className="lp-link hide-sm">{t('الخدمات')}</a>
-            <a href="#how" className="lp-link hide-sm">{t('إزاي؟')}</a>
+            <a href="#services" className="lp-link">{t('الخدمات')}</a>
+            <a href="#how" className="lp-link">{t('إزاي؟')}</a>
             <Link href="/barbers" className="lp-link">{t('للحلاقين')}</Link>
+            {/* not inside the Android or iPhone app: they already are the app */}
+            {!inApp && ios === false && (APP_DOWNLOAD_READY
+              ? <Link href={APP_DOWNLOAD_HREF} className="lp-link lp-get-app" aria-label={t('حمّل التطبيق')} title={t('حمّل التطبيق')}>
+                  <Icon name="download" size={20} /><span className="lp-get-app-label">{t('حمّل التطبيق')}</span></Link>
+              : <span className="lp-link lp-get-app off" role="link" aria-disabled="true" aria-label={t('حمّل التطبيق (قريب)')} title={t('قريب')}>
+                  <Icon name="download" size={20} /><span className="lp-get-app-label">{t('حمّل التطبيق')}</span></span>)}
             <Link href="/login" className="btn sm lp-login">{t('دخول')}</Link>
           </nav>
         </div>

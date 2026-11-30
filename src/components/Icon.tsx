@@ -49,6 +49,7 @@ const P: Record<string, React.ReactNode> = {
   logout: <><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></>,
   store: <><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4z" /><path d="M9 20v-6h6v6" /></>,
   heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   share: <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5" /></>,
   tv: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></>,
   shield: <path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z" />,

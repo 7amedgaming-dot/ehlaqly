@@ -1154,8 +1154,24 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
   .lp-card { padding: 16px 14px; }
   .lp-card b { font-size: 16px; }
   .lp2 .lp-hero { padding-block: 24px 44px; }
-  .lp2 .lp-phone { display: none; }
+  /* the phone shows the same landing as the computer: the ticket mockup too, under the buttons */
+  .lp2 .lp-phone { width: min(280px, 100%); }
+  /* every header link stays, smaller; «حمّل التطبيق» keeps only its icon */
+  .lp-top .lp-wrap { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  .lp-top-in .home-logo-mark { width: 28px; height: 28px; }
+  .lp-top-in .home-logo-name { font-size: 17px; }
+  .lp-nav { gap: 0; }
+  .lp-nav .lp-link { font-size: 12.5px; padding: 6px 4px; }
+  .lp-nav .lp-login { padding-inline: 10px; margin-inline-start: 2px; }
+  .lp-get-app-label { display: none; }
 }
+@media (max-width: 374px) { .lp-nav .lp-link { font-size: 12px; padding: 6px 3px; } .lp-nav .lp-login { padding-inline: 9px; } }
+/* very narrow phones: the logo keeps its mark, its name moves out of the way */
+@media (max-width: 339px) { .lp-top-in .home-logo-name { display: none; } }
+/* «حمّل التطبيق»: a placeholder until APP_DOWNLOAD_READY (Landing.tsx) is switched on */
+.lp-get-app { display: inline-flex; align-items: center; gap: 6px; }
+.lp-get-app.off { opacity: .5; cursor: not-allowed; }
+.lp-nav .lp-get-app.off:hover { background: none; color: var(--ink); }
 
 /* ==========================================================================
    Settings: polish, motion, text size and the four looks (data-style on <html>)

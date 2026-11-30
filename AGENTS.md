@@ -165,3 +165,14 @@ then **stop** and don't guess. Don't "fix" it by deleting tests, skipping checks
   - The password is `SEED_DEV_PASSWORD` in `.env.local`.
 - **Windows:** if `git clone` fails with `Filename too long`, run `git config --global core.longpaths true`.
 - **The person speaks Egyptian Arabic.** Reply in Arabic, short and plain. Keep code and file names on their own lines, not inside Arabic sentences.
+
+---
+
+## 7. Placeholders (switch on at the end)
+
+Things that are on screen on purpose but do nothing yet. **Don't switch one on, remove it, or "fix" it** unless Maher (`mmaher32`) or the repo owner asks. They get switched on together, after the current round of changes is finished.
+
+- **«حمّل التطبيق» in the landing page header** (added 2026-11-30, Maher's request).
+  - Shows on the website (phone and computer), dimmed, with «قريب» on hover. Hidden inside the Android and iPhone apps.
+  - Switch on: set `APP_DOWNLOAD_READY = true` in `src/components/Landing.tsx`. It then opens `/app`, the Android download page that serves `public/ehlaqly.apk`.
+  - Before switching on: check that `/app` serves the current, signed APK (see `docs/android-app.md`).
