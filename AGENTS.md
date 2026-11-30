@@ -57,6 +57,7 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
 - **Never edit an applied migration.**
   - Create the new file with `node scripts/new-migration.cjs <name>`. It names it `YYYYMMDDHHMMSS_name.sql` with a timestamp that sorts **after every existing file**.
   - Don't just use the current time: older files carry future dates, and a file that sorts before them runs in the wrong order. CI fails on that, and on duplicate timestamps.
+  - Changing an existing SQL function? Run `node scripts/db-map.cjs NAME` to find the migration with its live version, and copy that one. Many functions are redefined several times; an older copy brings back fixed bugs.
 - **Never write a price in the code.**
   - Plan prices live only in the `plans` table.
   - The UI reads them from `plans_public`.
