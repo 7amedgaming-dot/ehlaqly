@@ -1,9 +1,9 @@
 import { mailOn } from '@/lib/server/mail';
 import { NextRequest } from 'next/server';
 import { isE164 } from '@/lib/phone';
-import { clientIp, codeChannel, issueCode, otpOn, type Purpose } from '@/lib/server/otp';
+import { admin, clientIp, codeChannel, issueCode, otpOn, type Purpose } from '@/lib/server/otp';
 import { reverseOn, verifyNumber } from '@/lib/server/wa-verify';
-import { phoneOwner } from '@/lib/server/accounts';
+import { phoneOwner, requestUser } from '@/lib/server/accounts';
 import { phoneCheck } from '@/lib/server/phone-check';
 
 /**
@@ -12,17 +12,26 @@ import { phoneCheck } from '@/lib/server/phone-check';
  *  reset:  answers the same whether or not the number has an account (no way to probe numbers).
  * If no check is on: { otp: false } — sign-up continues without a code, reset by code is unavailable.
  */
+/** The setup details are for the team only: a signed-in admin (Authorization: Bearer <token>). */
+async function isAdmin(req: Request): Promise<boolean> {
+  if (!req.headers.get('authorization')) return false;
+  const me = await requestUser(req).catch(() => null);
+  if (!me || me.anonymous) return false;
+  const { data } = await admin().from('profiles').select('role').eq('id', me.id).maybeSingle();
+  return data?.role === 'admin';
+}
+
 /** Which phone check is on (the sign-in page hides the code step when none is). */
-export async function GET() {
+export async function GET(req: Request) {
   // reverse: the person sends us a WhatsApp message (takes priority); otp: we send them a code
   return Response.json({
     otp: !reverseOn() && otpOn(), channel: codeChannel(),
     reverse: reverseOn(), number: reverseOn() ? verifyNumber() : null, email: mailOn(),
-    // which setting is missing (yes / no only, never a value) so the owner can fix Railway
-    setup: {
+    // which setting is missing (yes / no only, never a value) so the owner can fix Railway: admins only
+    ...((await isAdmin(req)) ? { setup: {
       mode: phoneCheck(), secret: Boolean(process.env.OTP_SECRET),
       beonKey: Boolean(process.env.BEON_API_KEY), beonChannel: /^\d+$/.test(String(process.env.BEON_CHANNEL_ID ?? '')),
-    },
+    } } : {}),
   });
 }
 
