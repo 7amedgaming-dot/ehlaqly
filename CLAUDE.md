@@ -73,7 +73,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 - C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools). Keep `node_modules` lean.
 
 ## Open items
-- **Real users are on the live database** (customers, barbers, shops, as of 2026-11-30). Never delete or edit their data in tests or scripts; check `node scripts/seed-dev.cjs --remove` touches only the `0159999xxxx` / `admin@ehlaqly.test` accounts.
+- **Not launched: in development** (2026-11-30). ehlaqly.com is deployed for testing; the accounts and shops in the database are the team's and testers', not customers. It is built to go to production and be sold, so work to production standards (tests, migrations, security, no shortcuts). Never delete the team's accounts in tests or scripts; `node scripts/seed-dev.cjs --remove` touches only the `0159999xxxx` / `admin@ehlaqly.test` accounts.
 - Phone check is ON: a 6-digit WhatsApp code sent by BeOn (`PHONE_CHECK=beon`, `src/lib/server/beon.ts`); `GET /api/otp/send` shows which channel is live. Other modes (`sms`, `whatsapp`, `wa-reverse`) stay in the code: `src/lib/server/phone-check.ts`, `docs/auth-methods.md`.
 - Supabase sign-in on: Google, e-mail, anonymous («دخول سريع»). Apple and Facebook off. Barbers and workers need a linked e-mail (`has_gmail`) before opening or joining a shop.
 - Google Places key not set (needs Places API (New)). Paymob not connected. Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (src/lib/support.ts).

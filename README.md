@@ -9,7 +9,7 @@
 - **Site:** https://ehlaqly.com
 - **Android app:** https://ehlaqly.com/app (APK), or Google Play package `com.ehlaqly.app`
 - **Customers never pay Ehlaqly.** Shops pay a monthly plan.
-- **Status:** live with its first real customers, barbers and shops (November 2026), under a feature freeze (see `AGENTS.md`). The script test data (see [Running locally](#running-locally)) may be on the live database too; it is removed before launch.
+- **Status:** in development, not launched (November 2026). ehlaqly.com is deployed for testing; the accounts and shops in the database belong to the team and testers. It is being built to go to production and be sold, so every change is made to production standards. Under a feature freeze (see `AGENTS.md`). The script test data (see [Running locally](#running-locally)) may be in the database too; it is removed before launch.
 
 ---
 
