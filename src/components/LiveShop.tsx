@@ -239,7 +239,6 @@ export default function LiveShop({ slug }: { slug: string }) {
         <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
-        {shop.home_service && <div className="info-item"><Icon name="home" size={20} /><span><b>بيروح البيوت</b><Link className="small underline" href="/visit">اطلب حلاق للبيت</Link></span></div>}
         {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">مع احلقلي</span></span></div>}
       </section>
 

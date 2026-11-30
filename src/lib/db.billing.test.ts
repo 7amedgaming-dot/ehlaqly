@@ -2704,3 +2704,31 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     expect(await one(`select register_owner('مصطفى', '01055551234', 'صالون مصطفى', 'x', 30, 31, '', array['مصطفى'], '{}'::jsonb) is not null as ok`)).toEqual({ ok: true });
   });
 });
+
+describe('home visits are off (home_visits_off)', () => {
+  const RPCS = [
+    'home_request_create', 'home_my_requests', 'home_shop_requests', 'home_shops_for', 'home_offer',
+    'home_withdraw', 'home_choose', 'home_cancel', 'home_done', 'home_messages_list', 'home_send',
+    'shop_set_home', 'shop_home_price_get', 'shop_home_price_set',
+  ];
+
+  it('closes every home-visit RPC to browser roles', async () => {
+    const sigs = (await db.query<{ sig: string }>(`select p.oid::regprocedure::text as sig from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = any($1)`, [RPCS])).rows.map((r) => r.sig);
+    expect(sigs.length).toBeGreaterThanOrEqual(RPCS.length);
+    for (const sig of sigs) {
+      expect(await one(`select has_function_privilege('anon', $1, 'execute') as anon,
+        has_function_privilege('authenticated', $1, 'execute') as authenticated`, [sig]))
+        .toEqual({ anon: false, authenticated: false });
+    }
+  });
+
+  it('turns home visits off for every shop and keeps the rows', async () => {
+    const before = (await one<{ n: number }>(`select count(*)::int as n from home_requests`))!.n;
+    await db.query(`update shops set home_service = true where id = $1`, [shop]);
+    const migration = FILES.find((name) => name.endsWith('_home_visits_off.sql'))!;
+    await db.exec(fs.readFileSync(path.join(DIR, migration), 'utf8'));
+    expect(await one(`select count(*)::int as n from shops where home_service`)).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from home_requests`)).toEqual({ n: before });
+  });
+});

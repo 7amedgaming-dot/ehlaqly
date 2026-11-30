@@ -30,6 +30,8 @@ const PAYS = [
   { key: 'instapay', label: 'إنستاباي', icon: 'bank' },
   { key: 'card', label: 'كارت', icon: 'card' },
 ];
+/** The sources a barber can pick now: «في البيت» stays only as a label for old receipts (home visits were removed). */
+export const PICK_SOURCES = SOURCES.filter((s) => s.key !== 'home');
 export const sourceLabel = (k: string) => SOURCES.find((s) => s.key === k)?.label ?? k;
 const payLabel = (k: string) => PAYS.find((p) => p.key === k)?.label ?? k;
 const fmtTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -134,7 +136,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
       <section className="card grid gap-3">
         <h2 className="desk-h"><Icon name="pin" size={22} />الزبون جه منين؟</h2>
         <div className="src-tiles">
-          {SOURCES.map((s) => (
+          {PICK_SOURCES.map((s) => (
             <button key={s.key} type="button" className={`src-tile${source === s.key ? ' on' : ''}`} onClick={() => setSource(s.key)} aria-pressed={source === s.key}>
               <Icon name={s.icon} size={24} /><span>{s.label}</span>
             </button>

@@ -45,7 +45,6 @@ function BookAgain() {
 
 const QUICK = [
   { href: '/explore', icon: 'pin', t: 'احجز دلوقتي', d: 'الحلاقين اللي جنبك' },
-  { href: '/visit', icon: 'home', t: 'حلاق للبيت', d: 'عروض أسعار وإنت تختار' },
   { href: '/bookings', icon: 'ticket', t: 'حجوزاتي', d: 'دورك ومواعيدك' },
   { href: '/account', icon: 'gift', t: 'حسابي', d: 'الولاء والمفضلة' },
 ];
@@ -67,7 +66,6 @@ export default function CustomerHome({ explore = false }: { explore?: boolean })
           <h1 className="title">{explore ? t('احجز دورك عند الحلاق') : me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello}</h1>
           <span className="muted small">{me.loggedIn ? t('محتاج حلاقة النهارده؟') : t('اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.')}</span>
         </div>
-        {explore && <Link href="/visit" className="btn sm ghost"><Icon name="home" size={18} />{t('حلاق للبيت')}</Link>}
       </header>
 
       <ActiveBanner />

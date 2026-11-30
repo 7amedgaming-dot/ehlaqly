@@ -24,7 +24,7 @@ export const useReceiptHeader = () => useContext(ReceiptHeader);
 const SECTIONS: { k: string; label: string }[] = [
   { k: 'products', label: 'المنتجات' }, { k: 'drinks', label: 'المشروبات' }, { k: 'customers', label: 'الزباين' },
   { k: 'invoices', label: 'الفواتير' }, { k: 'services', label: 'الخدمات' }, { k: 'report', label: 'التقارير' },
-  { k: 'queue', label: 'الدور والكراسي' }, { k: 'home', label: 'حلاقة في البيت' },
+  { k: 'queue', label: 'الدور والكراسي' },
 ];
 type Row = { barber: string; invoices: number; total: number; commission_pct: number | null; commission: number | null };
 

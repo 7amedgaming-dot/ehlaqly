@@ -16,7 +16,6 @@ import { useT } from '@/components/PrefsProvider';
 const SERVICES = [
   { i: 'ticket', t: 'دورك دلوقتي', d: 'خد رقم دورك من مكانك.' },
   { i: 'calendar', t: 'ميعاد بالساعة', d: 'اختار اليوم والنص ساعة اللي تناسبك.' },
-  { i: 'home', t: 'حلاق للبيت', d: 'الحلاقين يبعتولك أسعار وإنت تختار.' },
   { i: 'users', t: 'حجز لأكتر من فرد', d: 'لحد 5 أفراد، كل واحد بدوره.' },
 ];
 const STEPS = [
@@ -30,7 +29,7 @@ const FEATURES = [
   { i: 'bell', t: 'إشعارات', d: 'تأكيد الحجز وتذكير الدور.' },
   { i: 'wallet', t: 'ادفع للحلاق', d: 'كاش أو فودافون كاش أو إنستاباي.' },
   { i: 'gift', t: 'بطاقة ولاء', d: '٩ زيارات والعاشرة ببلاش' },
-  { i: 'shield', t: 'بياناتك محمية', d: 'عنوانك ورقمك للحلاق اللي تختاره بس.' },
+  { i: 'shield', t: 'بياناتك محمية', d: 'رقمك للمحل اللي حجزت فيه بس.' },
 ];
 const FOR_BARBERS = ['دور منظم وزبون بييجي في معاده.', 'فواتير وتقرير المحل ونسبة كل صنايعي.', 'بوستر QR على الباب وشاشة للدور.'];
 const FAQ = [
@@ -110,7 +109,7 @@ export default function Landing() {
             <p>{t('شوف مين فاضي جنبك، واحجز من موبايلك. ببلاش.')}</p>
             <div className="lp-cta">
               <Link href="/explore" className="btn lg">{t('احجز دورك')}</Link>
-              <Link href="/visit" className="btn lg ghost">{t('حلاق للبيت')}</Link>
+              <Link href="/login?as=barber" className="btn lg ghost">{t('سجّل محلك')}</Link>
             </div>
             <InstallApp />
           </div>

@@ -35,7 +35,6 @@ const TOPICS: { k: Topic; label: string; hint: string; who: ('customer' | 'barbe
   { k: 'turn', label: 'دورك جه', hint: 'لما دورك ييجي ولما الحلاقة تبدأ', who: ['customer'] },
   { k: 'offers', label: 'العروض', hint: 'عروض المحلات اللي حلقت فيها وتذكير الحلاقة', who: ['customer'] },
   { k: 'chat', label: 'الرسايل', hint: 'رسايل الشات بين الزبون والحلاق', who: ['customer', 'barber'] },
-  { k: 'home', label: 'الحلاقة في البيت', hint: 'عروض الأسعار واختيار العرض', who: ['customer', 'barber'] },
   { k: 'request', label: 'طلب حجز جديد', hint: 'كل طلب أو ميعاد جديد للمحل', who: ['barber'] },
   { k: 'payment', label: 'الدفع', hint: 'لما زبون يقول إنه دفع، والاشتراك', who: ['barber'] },
   { k: 'admin_shop', label: 'محل جديد', hint: 'محل سجّل ومستني التفعيل', who: ['admin'] },

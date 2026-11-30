@@ -3,7 +3,7 @@
 > **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, the README checklist, and who to ask when stuck).
 > **🛑 FEATURE FREEZE since 2026-11-29: do not add any new feature.** Only fix, test, finish and simplify what exists. Details and what to do when asked for a feature: `AGENTS.md` section 0.
 
-Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time, or ask a barber to come home. Barbers pay a monthly plan; customers never pay احلقلي.
+Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
 Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
 
 ## Stack
@@ -30,7 +30,7 @@ node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real
 - `src/lib/sb.ts` — browser Supabase client, `call(rpc)`, phone sign-in/sign-up/reset helpers.
 - `src/lib/server/otp.ts` — WhatsApp OTP (server only). `src/lib/phone.ts` — country picker + E.164.
 - `src/app/api/*` — server routes: `account`, `otp/send`, `password/reset`, `nearby`, `place`, `places/photo`.
-- Customer: `src/app/(customer)/` (`s/[slug]` shop page via `components/LiveShop.tsx`, `r/[id]` request status, `visit` home visits).
+- Customer: `src/app/(customer)/` (`s/[slug]` shop page via `components/LiveShop.tsx`, `r/[id]` request status).
 - Barber: `src/app/barber/page.tsx` (tier 3 «محل بسيط» phone desk / tiers 2–1 system desk). Admin: `src/app/admin`.
 - Device state: `src/lib/session.tsx` (`useSession`): a mirror of the Supabase sign-in (kept in sync by `SessionSync`) and the customer's chosen location. Never trusted for data; the database rules are. The old localStorage demo store was removed (#4); `/shop`, `/q/…`, `/tv/…` redirect to the real pages (`next.config.ts`).
 
@@ -40,7 +40,7 @@ node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real
 - Plans (current values; **the only source is the `plans` table**, read through `plans_public` / `src/lib/plans.ts`; never write a price in UI code): start EGP 500/500 (tier 3, simple), pro EGP 1,000/2000 (tier 2), chain EGP 5,000/unlimited (tier 1). To change a price: admin dashboard «أسعار الباقات» (`admin_set_plan`: EGP multiple of 50 → `plans.usd` × the fixed 50 in `plan_quote`); every screen follows within 5 minutes. Yearly = 10 months. Launch offer: 1-month free trial from admin activation, the shop's FIRST paid month 50% off (`plans.discount_pct`, `plan_quote_for`), then normal price.
 - Paying a plan: Vodafone Cash / InstaPay transfer to احلقلي numbers (`app_settings.pay_targets`, set in admin). Barber sends payer + reference (`plan_payment_sent`); admin confirms (`admin_confirm_payment` → `settle_invoice`). New quotes use a fixed 50 EGP per USD. Existing invoices retain the amount originally quoted.
 - Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app`.
-- Home visits: address and phone are shared only with the chosen barber; chat only after choosing.
+- Home visits («حلاقة في البيت») were REMOVED on 2026-11-30 (owner's decision): no screen, `/visit` redirects to `/bookings`, and migration `home_visits_off` closes every `home_*` RPC to browser roles. Tables and old rows stay. Don't bring it back unless the owner asks.
 - Receipts (فواتير): the barber logs any customer (name/phone optional, source street/regular/app/phone/home). Shop book-keeping only, never counted on the plan. Report = receipts + finished bookings without a receipt.
 - Push: `notify_user` writes `notifications`; `/api/push/flush` sends them to `push_subs` (pg_cron + pg_net call it every minute). Env: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
 - Shop photos: bucket `shop-photos`, uploaded only through `/api/shop-photo` (owner check on the server).

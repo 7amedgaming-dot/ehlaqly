@@ -5,7 +5,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import { flushPush } from '@/lib/push';
-import { SOURCES, type DeskInfo } from './ReceiptDesk';
+import { PICK_SOURCES, SOURCES, type DeskInfo } from './ReceiptDesk';
 import { useItems } from './Catalog';
 import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
@@ -131,7 +131,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
       <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'الزبون جه منين والحلاق'}</button>
       {more && (
         <div className="grid gap-2">
-          <div className="chips">{SOURCES.map((s) => <button key={s.key} className={`chip${source === s.key ? ' on' : ''}`} onClick={() => setSource(source === s.key ? '' : s.key)}><Icon name={s.icon} size={16} />{s.label}</button>)}</div>
+          <div className="chips">{PICK_SOURCES.map((s) => <button key={s.key} className={`chip${source === s.key ? ' on' : ''}`} onClick={() => setSource(source === s.key ? '' : s.key)}><Icon name={s.icon} size={16} />{s.label}</button>)}</div>
           {(info?.barbers.length ?? 0) > 1 && <div className="chips">{info!.barbers.map((b) => <button key={b} className={`chip${barber === b ? ' on' : ''}`} onClick={() => setBarber(barber === b ? '' : b)}>{b}</button>)}</div>}
         </div>
       )}

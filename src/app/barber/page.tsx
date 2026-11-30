@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
-import BarberHomeVisits, { HomeServiceSetting } from '@/components/BarberHomeVisits';
 import { formatPlanEgp, PLAN_COPY, TIER_LABEL, styleName, svcList } from '@/lib/catalog';
 import { launchOffer, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
@@ -358,7 +357,6 @@ const MORE: { k: Go; label: string; icon: string }[] = [
   { k: 'services', label: 'الخدمات', icon: 'scissors' },
   { k: 'products', label: 'المنتجات', icon: 'store' },
   { k: 'drinks', label: 'المشروبات', icon: 'drop' },
-  { k: 'home', label: 'حلاقة في البيت', icon: 'home' },
   { k: 'custom', label: 'تخصيص', icon: 'sliders' },
   { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
 ];
@@ -394,7 +392,7 @@ function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab:
 /**
  * The shop's desk, by tier. «محل بسيط»: الطلبات · الأرقام · ملفي. The system tiers:
  *  الرئيسية (today's numbers, what's next, every section) · الطلبات (accept / reject, call, close)
- *  بيع (the POS: services, products, drinks → invoice) · الدور (system tiers) or البيت (simple)
+ *  بيع (the POS: services, products, drinks → invoice) · الدور (system tiers)
  *  المزيد: reports, invoices, customers, services, products, drinks and the shop settings.
  */
 function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
@@ -529,20 +527,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           ))}
           </div>
           <RecentBookingChats shop={shop.id} />
-          {(!simple || shop.home_service) && (
-            <>
-              <h2 className="desk-h"><Icon name="home" size={22} />طلبات البيت</h2>
-              <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />
-            </>
-          )}
-        </>
-      )}
-
-      {tab === 'home' && (
-        <>
-          <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
-          <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
-          <BarberHomeVisits shopId={shop.id} enabled={shop.home_service} />
         </>
       )}
 
@@ -585,12 +569,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
-              {(simple || !show('home')) && (
-                <section className="card grid gap-2">
-                  <h2 className="desk-h"><Icon name="home" size={22} />حلاقة في البيت</h2>
-                  <HomeServiceSetting shopId={shop.id} on={shop.home_service} radius={shop.home_radius_km} owner={shop.owner} onChange={reload} />
-                </section>
-              )}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}

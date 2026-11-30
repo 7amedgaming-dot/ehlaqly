@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
   const a = areaBySlug((await params).area);
   if (!a) return {};
   const title = `حلاق في ${a.name} · احجز دورك أونلاين | احلقلي`;
-  const description = `أقرب حلاقين في ${a.name}: الأسعار والمواعيد والتقييمات، واحجز دورك أو ميعاد من غير ما تستنى. كمان حلاق يجيلك البيت.`;
+  const description = `أقرب حلاقين في ${a.name}: الأسعار والمواعيد والتقييمات، واحجز دورك أو ميعاد من غير ما تستنى.`;
   return { title, description, alternates: { canonical: `${SITE}/area/${a.slug}` }, openGraph: { title, description, url: `${SITE}/area/${a.slug}`, locale: 'ar_EG', type: 'website' } };
 }
 
@@ -49,7 +49,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
       <nav className="between"><HomeLogo /><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>
       <header className="area-hero">
         <h1 className="title big">حلاق في {a.name}</h1>
-        <p className="muted">احجز دورك عند أقرب حلاق في {a.name} من غير ما تستنى في المحل. شوف الأسعار والمواعيد والتقييمات، واحجز دلوقتي أو اختار ميعاد. ولو مش فاضي تنزل، اطلب حلاق يجيلك البيت.</p>
+        <p className="muted">احجز دورك عند أقرب حلاق في {a.name} من غير ما تستنى في المحل. شوف الأسعار والمواعيد والتقييمات، واحجز دلوقتي أو اختار ميعاد.</p>
       </header>
       {shops.length ? (
         <section className="area-list" aria-label={`حلاقين في ${a.name}`}>

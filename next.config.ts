@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
       { source: '/shop', destination: '/barber', permanent: false },
       { source: '/q/:slug', destination: '/s/:slug?r=1', permanent: false },   // printed QR posters count as referrals
       { source: '/tv/:slug', destination: '/screen/:slug', permanent: false },
+      // home visits were removed (2026-11-30): old links and notifications land on «حجوزاتي»
+      { source: '/visit', destination: '/bookings', permanent: false },
     ];
   },
   // The Android app file downloads as an app (not as a zip or text) from /app.

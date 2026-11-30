@@ -55,7 +55,7 @@ export const PLAN_COPY: Record<PlanKey, { blurb: string; extras: string[] }> = {
     extras: ['كل مميزات «محل بسيستم»', 'تخصيص شكل المحل والفاتورة'] },
 };
 /** Features every plan has. */
-export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'طلبات الحجز على الموبايل', 'حلاقة في البيت لو المحل مشغّلها'];
+export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'طلبات الحجز على الموبايل'];
 export const formatPlanEgp = (amount: number) => `${amount.toLocaleString('ar-EG')} جنيه`;
 /** «الفئة التالتة» / «التانية» / «الأولى». */
 export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' };

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
-import { SOURCES } from './ReceiptDesk';
+import { PICK_SOURCES } from './ReceiptDesk';
 import { ExpensesPanel, catLabel } from './ShopTools';
 
 type Report = {
@@ -60,7 +60,7 @@ export default function ShopReport({ shopId, owner = false }: { shopId: string; 
 
           <section className="card grid gap-2">
             <h2 className="desk-h"><Icon name="pin" size={20} />الزباين جم منين</h2>
-            {SOURCES.map((s) => {
+            {PICK_SOURCES.map((s) => {
               const v = data.by_source[s.key];
               const pct = data.customers ? Math.round(((v?.n ?? 0) / data.customers) * 100) : 0;
               return (

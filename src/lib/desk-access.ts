@@ -5,10 +5,10 @@
  *  - «محل بسيستم» / «محل كبير» (mode system): everything; «تخصيص» only for «محل كبير» (tier 1).
  */
 export type DeskSection = 'requests' | 'shop' | 'stats' | 'pos' | 'queue' | 'accounts' | 'report' | 'invoices'
-  | 'customers' | 'services' | 'products' | 'drinks' | 'home' | 'custom';
+  | 'customers' | 'services' | 'products' | 'drinks' | 'custom';
 
 export function deskAllows(mode: string, tier: number, k: DeskSection): boolean {
-  if (mode === 'simple') return k === 'requests' || k === 'shop' || k === 'stats' || k === 'home';
+  if (mode === 'simple') return k === 'requests' || k === 'shop' || k === 'stats';
   if (k === 'custom') return tier === 1;
   return true;
 }
@@ -17,7 +17,6 @@ export function deskAllows(mode: string, tier: number, k: DeskSection): boolean 
 export const FEATURE_ROWS: { label: string; needs: DeskSection[] }[] = [
   { label: 'الطلبات على موبايلك، تقبل وتكلّم الزبون', needs: ['requests'] },
   { label: 'أرقام اليوم والشهر', needs: ['stats'] },
-  { label: 'الحلاقة في البيت', needs: ['home'] },
   { label: 'بيع وفاتورة للزبون', needs: ['pos', 'invoices'] },
   { label: 'الدور والكراسي على الشاشة', needs: ['queue'] },
   { label: 'الحسابات والتقارير', needs: ['accounts', 'report'] },

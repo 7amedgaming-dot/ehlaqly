@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FEATURE_ROWS, deskAllows, hasFeature } from './desk-access';
 
 describe('desk access per kind of shop', () => {
-  it('«محل بسيط» opens requests, numbers, home visits and the shop page only', () => {
+  it('«محل بسيط» opens requests, numbers and the shop page only', () => {
     expect(deskAllows('simple', 3, 'requests')).toBe(true);
     expect(deskAllows('simple', 3, 'pos')).toBe(false);
     expect(deskAllows('simple', 3, 'queue')).toBe(false);

@@ -68,8 +68,7 @@ async function flush() {
   let sent = 0;
   const urlOf = (n: Row) => {
     const forShop = n.shop_id && ownerOf.get(n.shop_id) === n.user_id;
-    const home = /البيت|عرض|رسالة|اختار عرضك/.test(n.title);
-    return forShop ? '/barber' : home ? '/visit' : '/bookings';
+    return forShop ? '/barber' : '/bookings';
   };
   await Promise.all(todo.flatMap((n) => (devices as Device[] ?? []).filter((d) => d.user_id === n.user_id).map(async (d) => {
     const r = await fcmSend(d.token, { title: n.title, body: n.body, url: urlOf(n), tag: `n${n.id}`, high: n.kind === 'bell' });

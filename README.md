@@ -4,7 +4,7 @@
 >
 > **Working with an AI agent?** It must read [`AGENTS.md`](AGENTS.md) first.
 
-**Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book now, for a time slot, or ask a barber to come home. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
+**Book your turn at the barber without waiting.** Customers see nearby barbers with prices, photos and free chairs, and book now, for a time slot. Shops get a desk on phone or computer with requests, the queue, a cashier, invoices and reports.
 
 - **Site:** https://ehlaqly.com
 - **Android app:** https://ehlaqly.com/app (APK), or Google Play package `com.ehlaqly.app`
@@ -41,7 +41,6 @@
 | **Shop page** (`/s/<slug>`) | Photos, prices, hours, barbers, reviews. **Booking:** now (queue) or a time slot (half-hour slots, up to two weeks ahead), up to 5 people each with their own services, optional barber and haircut style |
 | **Barber page** (`/b/<id>`) | One barber's profile and "book with …" |
 | **My bookings** and status (`/r/<id>`) | Live status of each booking (pending, confirmed, in queue, your turn…), cancel, book again |
-| **Home visit** (`/visit`) | Post a request, barbers send prices, pick one, chat opens. The address is shown only to the chosen barber |
 | **My account** | Profile, favorites, loyalty, change password, recovery e-mail, notifications, **delete account** |
 
 - After a visit: **rate it** (stars and a comment).
@@ -49,14 +48,14 @@
 - Barbers not on Ehlaqly yet appear from the map, with booking turned off.
 
 ### ✂️ Barber and shop owner (`/barber`)
-**Bottom bar:** Home · Requests · Sell · Queue (or Home visits on the simple tier) · More
+**Bottom bar:** Home · Requests · Sell · Queue · More (the simple tier: Requests · Numbers · Shop)
 
 | Screen | Shop owner | Worker barber (joined with the invite code) |
 |---|---|---|
 | **Home** | Today: sales, bookings, waiting, free slots, low stock, bookings without an invoice | Same, plus **check in / check out** |
 | **Requests** | Accept or reject (with the customer's history), done, no-show, auto-accept switch | Same, without changing auto-accept |
 | **Sell (cashier)** | Cart of services, products, drinks and custom items; discount, payment method, invoice, WhatsApp share. A booking is charged **at the price it was booked at** | Same |
-| **Queue / Home visits** | Chairs and the queue, or home-visit requests | Same |
+| **Queue** | Chairs and the queue | Same |
 | **More → Reports** | Sales, **expenses and profit** | Sales only |
 | **More → Invoices** | Search, print, **void** (invoices are never deleted) | Void today's only |
 | **More → Customers** | The shop's private customer book and notes | Same |

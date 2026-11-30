@@ -51,7 +51,6 @@ export function AdminStats() {
         <div className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(s.bookings)}</b><span>طلب حجز · اتقبل {n(acceptRate)}%</span></div>
         <div className="kpi"><Icon name="check" size={22} /><b className="num">{n(s.finished)}</b><span>حلاقة خلصت</span></div>
         <div className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>نسبة الغياب</span></div>
-        <div className="kpi"><Icon name="home" size={22} /><b className="num">{n(s.home_requests)}</b><span>طلب حلاقة في البيت</span></div>
         <div className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>محل جديد</span></div>
       </div>
       {s.by_day.length > 0 && (

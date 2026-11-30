@@ -24,7 +24,7 @@ export default function AppDownload() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" width={96} height={96} style={{ borderRadius: 22 }} />
         <h1 className="title big">أبليكيشن احلقلي</h1>
-        <p className="muted" style={{ margin: 0 }}>احجز دورك عند الحلاق، أو اطلب حلاق للبيت، وتوصلك إشعارات لما المحل يرد ولما دورك يقرّب.</p>
+        <p className="muted" style={{ margin: 0 }}>احجز دورك عند الحلاق، وتوصلك إشعارات لما المحل يرد ولما دورك يقرّب.</p>
         <a className="btn lg" href="/ehlaqly.apk" download="ehlaqly.apk"><Icon name="phone" size={22} />نزّل الأبليكيشن (أندرويد)</a>
         <span className="muted small">حجمه 1.3 ميجا · أندرويد 5 أو أحدث</span>
       </section>
