@@ -59,7 +59,6 @@ Many functions are redefined in later migrations; **the last file that defines a
 - Building in a `.claude/worktrees/*` checkout: it has no `node_modules`; link the main one (`New-Item -ItemType Junction node_modules -Target S:\Repos\ehlaqly\node_modules`). Turbopack refuses the link, so build locally with `npx next build --webpack`; CI runs the normal build.
 - Add DB tests to `src/lib/db.billing.test.ts` (it loads all migrations except cron_and_lock). Run all tests + type-check + build before saying done.
 - Live checks against the real DB go through throwaway scripts that delete everything they create.
-- Test barber «محمد حامد»: `node scripts/seed-test-barber.cjs` (add) / `--remove`. Login in `.env.local` (`TEST_BARBER_*`).
 - Full dev test data: `node scripts/seed-dev.cjs` (shops `Hamed (test)` / `Maher (test)`, admin `admin@ehlaqly.test`, owners, a worker, customers on `0159999xxxx`, bookings, a pending plan payment), all made through the real RPCs as each user; prints a check report. `--remove` deletes exactly that data. Password: `SEED_DEV_PASSWORD` in `.env.local`. Remove before launch.
 - Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Railway/Vercel).
 
@@ -74,5 +73,8 @@ Many functions are redefined in later migrations; **the last file that defines a
 - C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools). Keep `node_modules` lean.
 
 ## Open items
-- Phone check: the person SENDS a WhatsApp message with a 6-digit code to 201055380055; Meta webhook `/api/whatsapp/webhook` (signed with WHATSAPP_APP_SECRET) verifies it (`wa_checks`, `src/lib/server/wa-verify.ts`). Off until WHATSAPP_VERIFY_NUMBER/APP_SECRET/VERIFY_TOKEN/OTP_SECRET are in Railway; Meta developer account needs identity verification first. Steps: `docs/whatsapp-otp.md`. Until then sign-up works without a check.
-- Google Places key invalid (needs Places API (New)). Social sign-in (Google/Apple/Facebook) off in Supabase. Paymob not connected. Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (src/lib/support.ts).
+- **Real users are on the live database** (customers, barbers, shops, as of 2026-11-30). Never delete or edit their data in tests or scripts; check `node scripts/seed-dev.cjs --remove` touches only the `0159999xxxx` / `admin@ehlaqly.test` accounts.
+- Phone check is ON: a 6-digit WhatsApp code sent by BeOn (`PHONE_CHECK=beon`, `src/lib/server/beon.ts`); `GET /api/otp/send` shows which channel is live. Other modes (`sms`, `whatsapp`, `wa-reverse`) stay in the code: `src/lib/server/phone-check.ts`, `docs/auth-methods.md`.
+- Supabase sign-in on: Google, e-mail, anonymous («دخول سريع»). Apple and Facebook off. Barbers and workers need a linked e-mail (`has_gmail`) before opening or joining a shop.
+- Google Places key not set (needs Places API (New)). Paymob not connected. Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (src/lib/support.ts).
+- The live state drifts faster than these docs: before stating what is on or off, check it (`GET /api/otp/send`, Supabase `/auth/v1/settings`, `node scripts/db-migrate.cjs --check`).

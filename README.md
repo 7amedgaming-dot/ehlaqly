@@ -9,7 +9,7 @@
 - **Site:** https://ehlaqly.com
 - **Android app:** https://ehlaqly.com/app (APK), or Google Play package `com.ehlaqly.app`
 - **Customers never pay Ehlaqly.** Shops pay a monthly plan.
-- **Status:** still in development, no real users yet. The database holds test data (see [Running locally](#running-locally)).
+- **Status:** live with its first real customers, barbers and shops (November 2026), under a feature freeze (see `AGENTS.md`). The script test data (see [Running locally](#running-locally)) may be on the live database too; it is removed before launch.
 
 ---
 
@@ -140,7 +140,6 @@ scripts/
   db-migrate.cjs         applies new migrations (from main only)
   new-migration.cjs      creates a new migration file with the right timestamp
   seed-dev.cjs           full test data (--remove deletes it)
-  seed-test-barber.cjs   one test barber
 src/app/
   (customer)/            customer screens: explore · s/[slug] · b/[id] · bookings · r/[id] · visit · account
   barber/                the whole shop desk
@@ -214,7 +213,7 @@ Example: "a shop can close bookings on a given day".
 ---
 
 ## Tests and CI
-- **135 tests.** Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
+- **About 280 tests** (279 on 2026-11-30). Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
 - **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR.
 - **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
 
@@ -253,7 +252,8 @@ Example: "a shop can close bookings on a given day".
 | `POSTGRES_URL_NON_POOLING` | your machine only | `db-migrate.cjs` |
 | `RESEND_API_KEY` | server only | e-mails |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | browser / server | phone notifications |
-| `WHATSAPP_*`, `OTP_SECRET` | server only | WhatsApp phone check ([`docs/whatsapp-otp.md`](docs/whatsapp-otp.md)) |
+| `PHONE_CHECK`, `BEON_*`, `OTP_SECRET` | server only | phone check: a WhatsApp code sent by BeOn (live), or SMS / Meta ([`docs/auth-methods.md`](docs/auth-methods.md)) |
+| `WHATSAPP_*` | server only | the Meta WhatsApp modes, not in use ([`docs/whatsapp-otp.md`](docs/whatsapp-otp.md)) |
 | `GOOGLE_MAPS_API_KEY` | server only | Google photos and ratings (off for now) |
 
 ---
@@ -261,10 +261,10 @@ Example: "a shop can close bookings on a given day".
 ## Other docs
 - [`CLAUDE.md`](CLAUDE.md): short rules for anyone (or any AI) working on the project.
 - [`docs/railway.md`](docs/railway.md): hosting, domain and e-mail.
-- [`docs/roadmap.md`](docs/roadmap.md): roadmap and competitor comparison.
-- [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): WhatsApp phone check.
+- [`docs/auth-methods.md`](docs/auth-methods.md): sign-up, sign-in, the phone check (BeOn) and account recovery.
+- [`docs/roadmap.md`](docs/roadmap.md), [`docs/ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): older plans (November 2026), kept for history.
+- [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): the Meta WhatsApp check (in the code, not in use).
 - [`docs/android-app.md`](docs/android-app.md), [`docs/google-play.md`](docs/google-play.md): the app and Google Play.
-- [`docs/supabase-setup.md`](docs/supabase-setup.md): setting up Supabase.
 
 ---
 
@@ -273,8 +273,8 @@ Example: "a shop can close bookings on a given day".
 ### Before launch (must)
 - [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
 - [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
-- [ ] **WhatsApp phone check:** verify the Meta account and add the variables in Railway. Without it, anyone can sign up with a number that isn't theirs.
-- [x] **Database backups:** nightly encrypted dump with an automatic restore test, GitHub Actions in the maintainer's fork ([docs/backups.md](docs/backups.md)). (#46, #47) Supabase Pro (point-in-time restore) later, when real data grows.
+- [ ] **WhatsApp phone check:** switched on with BeOn (`PHONE_CHECK=beon`; the live site asks for a code). Left open until a real code is confirmed arriving on a phone and `docs/auth-methods.md` matches. Without it, anyone can sign up with a number that isn't theirs.
+- [ ] **Database backups:** the nightly backup job was removed on 2026-11-30 (owner's decision, before production). Decide on backups (e.g. Supabase Pro point-in-time restore) before real launch.
 - [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
 - [ ] **Deploy only after CI passes:** GitHub Actions deploying with a Railway token, or branch protection.
 - [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
