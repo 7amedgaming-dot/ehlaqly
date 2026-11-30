@@ -10,7 +10,8 @@ import { canSkipIntro } from './intro-state';
 import './intro.css';
 
 /**
- * Opening scene, shown every time the app is opened (once per open). Someone already signed in
+ * Opening scene on the landing page: the whole scene the first time on a device, then straight to its
+ * end (logo, taglines and buttons) on later opens, so nobody waits 3 seconds every time. Someone already signed in
  * sees the scene and goes straight on to their page, without the buttons:
  * 1. The barber pole turns in the middle of the screen.
  * 2. It shrinks into the chair's stem; the chair rises, the pin draws around it, the red dot pops.
@@ -28,9 +29,15 @@ const TAGLINES = [
 ];
 type Phase = 'in' | 'up' | 'out' | 'gone';
 
+const PLAYED_KEY = 'ehlaqly:intro-played'; // this device has seen the whole scene once
+
 /** Plays once per app open (sessionStorage is fresh every time the app or tab is opened). */
 function alreadySeen() {
   try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
+}
+/** After the first time on this device, the scene jumps to its end (no 3-second wait on every open). */
+function playedBefore() {
+  try { return localStorage.getItem(PLAYED_KEY) === '1'; } catch { return false; }
 }
 
 export default function Intro() {
@@ -50,6 +57,7 @@ export default function Intro() {
 
   const skipScene = () => {
     if (!canSkipIntro(phase)) return;
+    try { localStorage.setItem(PLAYED_KEY, '1'); } catch { /* ignore */ }
     setSkipped(true);
     setPhase('up');
   };
@@ -57,8 +65,8 @@ export default function Intro() {
   useEffect(() => {
     if (phase !== 'in') return;
     const reduce = prefs.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { setSkipped(true); setPhase('up'); return; }
-    const t = setTimeout(() => setPhase('up'), SCENE_MS);
+    if (reduce || playedBefore()) { setSkipped(true); setPhase('up'); return; }
+    const t = setTimeout(() => { setPhase('up'); try { localStorage.setItem(PLAYED_KEY, '1'); } catch { /* ignore */ } }, SCENE_MS);
     return () => clearTimeout(t);
   }, [phase, prefs.motion]);
 

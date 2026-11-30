@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { AppProvider } from '@/lib/session';
 import Intro from '@/components/Intro';
 import RatePrompt from '@/components/RatePrompt';
+import DialogHost from '@/components/Dialogs';
 import SessionSync from '@/components/SessionSync';
 import ChunkReload from '@/components/ChunkReload';
 import AppLinks from '@/components/AppLinks';
@@ -10,6 +11,7 @@ import ReferralClaim from '@/components/ReferralClaim';
 import { PwaSetup } from '@/components/InstallApp';
 import { PrefsProvider } from '@/components/PrefsProvider';
 import { PREFS_BOOT } from '@/lib/prefs';
+import { SITE } from '@/lib/site';
 import './globals.css';
 
 // Montserrat Arabic (SIL Open Font License, src/fonts): the whole app, text and headings, in its SemiBold cut.
@@ -27,6 +29,15 @@ export const metadata: Metadata = {
   // Opens full-screen like an app when added to the iPhone home screen.
   appleWebApp: { capable: true, title: 'احلقلي', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
+  // link previews (WhatsApp, Facebook...): pages that set their own openGraph replace this one
+  metadataBase: new URL(SITE),
+  openGraph: {
+    siteName: 'احلقلي', locale: 'ar_EG', type: 'website', url: '/',
+    title: 'احلقلي · احجز دورك عند الحلاق',
+    description: 'احجز دورك عند الحلاق من غير ما تستنى: شوف الكراسي الفاضية حواليك، احجز، واتحرك لما دورك يقرّب.',
+    images: [{ url: '/brand/logo.png', width: 1254, height: 1254, alt: 'احلقلي' }],
+  },
+  twitter: { card: 'summary', images: ['/brand/logo.png'] },
 };
 
 export const viewport: Viewport = {
@@ -47,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChunkReload />
         <AppLinks />
         <PwaSetup />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><Intro />{children}<RatePrompt /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><Intro />{children}<RatePrompt /><DialogHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );

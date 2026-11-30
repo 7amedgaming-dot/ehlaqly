@@ -10,3 +10,8 @@ it('includes the public shop and a usable photo in a share preview', () => {
   });
   expect(meta.description).toContain('الدقي');
 });
+
+it('a shop without a photo still gets a preview image (the logo)', () => {
+  const meta = shopLinkMetadata({ slug: 's-xyz', name: 'صالون منى', area: '', photos: [] });
+  expect(meta.openGraph).toMatchObject({ images: ['/brand/logo.png'], siteName: 'احلقلي' });
+});

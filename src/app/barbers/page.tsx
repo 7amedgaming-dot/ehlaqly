@@ -12,9 +12,11 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const from = cheapestMonthly((await getPlans()) ?? []);
+  const title = 'احلقلي للحلاقين · سيستم دور وكراسي وحسابات لمحلك';
+  const description = `نظّم دور محلك، واعرف كل كرسي بيعمل كام، وخلّي الزباين يحجزوا من بيوتهم.${from ? ` من ${formatPlanEgp(from)} في الشهر.` : ''}`;
   return {
-    title: 'احلقلي للحلاقين · سيستم دور وكراسي وحسابات لمحلك',
-    description: `نظّم دور محلك، واعرف كل كرسي بيعمل كام، وخلّي الزباين يحجزوا من بيوتهم.${from ? ` من ${formatPlanEgp(from)} في الشهر.` : ''}`,
+    title, description,
+    openGraph: { title, description, url: '/barbers', siteName: 'احلقلي', locale: 'ar_EG', type: 'website', images: ['/brand/logo.png'] },
   };
 }
 

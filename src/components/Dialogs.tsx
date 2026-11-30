@@ -1,0 +1,65 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { useT } from '@/components/PrefsProvider';
+
+/**
+ * احلقلي's own confirm / question sheet, instead of the browser's confirm() and prompt():
+ * those look out of place and can be blocked inside the Android app (the button then seems dead).
+ *   if (!(await askConfirm('تلغي الفاتورة؟'))) return;
+ *   const why = await askText('ليه هتلغيها؟');   // null when cancelled
+ * The host is mounted once in the root layout.
+ */
+type Req = { id: number; message: string; input: boolean; ok: string; danger: boolean; resolve: (v: string | null) => void };
+let push: ((r: Req) => void) | null = null;
+let seq = 0;
+
+function ask(message: string, input: boolean, ok?: string, danger = false): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!push) { resolve(input ? '' : 'ok'); return; }   // no host yet (should not happen): don't block the action
+    push({ id: ++seq, message, input, ok: ok ?? '', danger, resolve });
+  });
+}
+
+/** true when the person confirms. */
+export const askConfirm = async (message: string, opts: { ok?: string; danger?: boolean } = {}) =>
+  (await ask(message, false, opts.ok, opts.danger ?? true)) !== null;
+
+/** The text typed, or null when cancelled. */
+export const askText = (message: string, opts: { ok?: string } = {}) => ask(message, true, opts.ok, false);
+
+export default function DialogHost() {
+  const t = useT();
+  const [q, setQ] = useState<Req[]>([]);
+  const [text, setText] = useState('');
+  const okRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { push = (r) => setQ((x) => [...x, r]); return () => { push = null; }; }, []);
+  const cur = q[0];
+  useEffect(() => {
+    if (!cur) return;
+    setText('');
+    const f = setTimeout(() => (cur.input ? inputRef.current : okRef.current)?.focus(), 30);
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(null); };
+    window.addEventListener('keydown', key);
+    return () => { clearTimeout(f); window.removeEventListener('keydown', key); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur?.id]);
+  if (!cur) return null;
+  function close(v: string | null) {
+    cur.resolve(v);
+    setQ((x) => x.slice(1));
+  }
+  return (
+    <div className="sheet-back ask-back" onClick={() => close(null)}>
+      <form className="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby={`ask-${cur.id}`}
+        onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); close(cur.input ? text.trim() : 'ok'); }}>
+        <p id={`ask-${cur.id}`} className="ask-msg">{cur.message}</p>
+        {cur.input && <input ref={inputRef} className="input" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('اختياري')} />}
+        <div className="actions two">
+          <button ref={okRef} type="submit" className={`btn${cur.danger ? ' danger' : ''}`}>{cur.ok || t(cur.input ? 'تمام' : 'أيوه')}</button>
+          <button type="button" className="btn ghost" onClick={() => close(null)}>{t('لأ، رجوع')}</button>
+        </div>
+      </form>
+    </div>
+  );
+}

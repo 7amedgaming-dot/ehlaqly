@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { onlyNumber } from '@/lib/format';
+import { askConfirm } from '@/components/Dialogs';
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
@@ -42,7 +43,7 @@ export default function AdminBooks() {
     catch (e) { setErr((e as Error).message); }
   };
   const voidIt = async (id: string) => {
-    if (!confirm('تلغي المصروف ده؟')) return;
+    if (!(await askConfirm('تلغي المصروف ده؟'))) return;
     try { await call('admin_expense_void', { p_id: id }); void load(); } catch (e) { setErr((e as Error).message); }
   };
   return (
