@@ -6,13 +6,17 @@ import { useOptionalSession } from '@/lib/session';
 import { useIosApp } from '@/lib/useNative';
 import LogoMark from '@/components/Logo';
 import { usePrefs } from '@/components/PrefsProvider';
-import { canSkipIntro } from './intro-state';
+import { nativeApp } from '@/lib/native';
+import { canSkipIntro, introEndsOnLanding } from './intro-state';
 import './intro.css';
 
 /**
- * Opening scene on the landing page: the whole scene the first time on a device, then straight to its
- * end (logo, taglines and buttons) on later opens, so nobody waits 3 seconds every time. Someone already signed in
- * sees the scene and goes straight on to their page, without the buttons:
+ * Opening scene on "/".
+ * - Website: plays once per device, then fades into the landing page (which has the booking and sign-in
+ *   buttons). Later opens go straight to the landing page.
+ * - Android app: the whole scene the first time, then straight to its end (logo, taglines and buttons) on
+ *   later opens, so nobody waits 3 seconds every time.
+ * Someone already signed in sees the scene and goes straight on to their page, without the buttons:
  * 1. The barber pole turns in the middle of the screen.
  * 2. It shrinks into the chair's stem; the chair rises, the pin draws around it, the red dot pops.
  * 3. «احلقلي» writes itself under the logo.
@@ -55,20 +59,39 @@ export default function Intro() {
 
   useEffect(() => { if (ios || skip) setPhase('gone'); }, [ios, skip]);
 
+  const close = useCallback((then?: string) => {
+    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
+    if (then) router.push(then);
+    setPhase('out');
+    setTimeout(() => setPhase('gone'), 320);
+  }, [router]);
+
+  /** End of the scene: the landing page on the website, the buttons in the Android app. */
+  const finish = useCallback(() => {
+    try { localStorage.setItem(PLAYED_KEY, '1'); } catch { /* ignore */ }
+    if (introEndsOnLanding(nativeApp())) close();
+    else setPhase('up');
+  }, [close]);
+
   const skipScene = () => {
     if (!canSkipIntro(phase)) return;
-    try { localStorage.setItem(PLAYED_KEY, '1'); } catch { /* ignore */ }
     setSkipped(true);
-    setPhase('up');
+    finish();
   };
 
   useEffect(() => {
     if (phase !== 'in') return;
+    // website, seen before on this device: straight to the landing page, no scene
+    if (introEndsOnLanding(nativeApp()) && playedBefore()) {
+      try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
+      setPhase('gone');
+      return;
+    }
     const reduce = prefs.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || playedBefore()) { setSkipped(true); setPhase('up'); return; }
-    const t = setTimeout(() => { setPhase('up'); try { localStorage.setItem(PLAYED_KEY, '1'); } catch { /* ignore */ } }, SCENE_MS);
+    if (reduce || playedBefore()) { setSkipped(true); finish(); return; }
+    const t = setTimeout(finish, SCENE_MS);
     return () => clearTimeout(t);
-  }, [phase, prefs.motion]);
+  }, [phase, prefs.motion, finish]);
 
   useEffect(() => {
     if (phase === 'gone') return;
@@ -83,13 +106,6 @@ export default function Intro() {
     const i = setInterval(() => setLine((n) => (n + 1) % TAGLINES.length), 2800);
     return () => { clearTimeout(f); clearInterval(i); };
   }, [phase]);
-
-  const close = useCallback((then?: string) => {
-    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* ignore */ }
-    if (then) router.push(then);
-    setPhase('out');
-    setTimeout(() => setPhase('gone'), 320);
-  }, [router]);
 
   // Signed in: no buttons needed, the scene ends and their page shows.
   useEffect(() => { if (phase === 'up' && me?.loggedIn) close(); }, [phase, me?.loggedIn, close]);
