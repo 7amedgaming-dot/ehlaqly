@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: CLAUDE.md database map points at the latest migrations
+        run: node scripts/db-map.cjs --check
       - run: npm ci
       - run: npx tsc --noEmit -p .
       - run: npx vitest run
