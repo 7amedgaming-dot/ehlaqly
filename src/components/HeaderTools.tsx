@@ -30,7 +30,10 @@ export function RoleSwitch() {
   );
 }
 
-/** Right side of every header: the role switcher (admins) and the Settings gear. */
+/**
+ * Right side of every header: the role switcher (admins) and the light / dark toggle. Settings, notifications and
+ * sign-out live in «المزيد» (barber) and «حسابي» (customer), not in the header (owner's master plan R3.3).
+ */
 /** Light ↔ dark in one tap (the full choice, incl. «زي الموبايل», is in the settings). */
 function ThemeToggle() {
   const t = useT();
@@ -49,7 +52,6 @@ export default function HeaderTools() {
     <span className="row" style={{ gap: 6 }}>
       <RoleSwitch />
       <ThemeToggle />
-      <Link href="/settings" className="icon-link" aria-label={t('الإعدادات')} title={t('الإعدادات')}><Icon name="gear" size={22} /></Link>
     </span>
   );
 }
