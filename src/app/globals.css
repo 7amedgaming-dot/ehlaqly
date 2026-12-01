@@ -1265,6 +1265,10 @@ html[data-style="pro"] :is(.card, .quick-card, .lp-card) { padding: 12px 14px; }
 html[data-style="pro"] .quick-card { min-height: 96px; }
 html[data-style="pro"] :is(.quick-ico, .lp-ico) { border-radius: 8px; }
 
+/* ---------- «محتاج مساعدة؟» next to «تابعنا» (R8.9) ---------- */
+.help-btn { width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px; }
+.help-panel { border-top: 1px solid var(--line); padding-top: 10px; }
+
 /* ---------- settings page ---------- */
 .set-wrap { display: grid; gap: 18px; }
 .set-h { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .01em; }

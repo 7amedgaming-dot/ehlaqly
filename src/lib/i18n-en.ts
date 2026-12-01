@@ -710,4 +710,18 @@ export const EN: Record<string, string> = {
   'قريت ووافقت على': 'I have read and agree to the',
   'و': 'and',
   'لازم توافق على الشروط وسياسة الخصوصية الأول.': 'Please accept the terms and privacy policy first.',
+  // «المزيد», sound tone and the help menu (master plan phase 04)
+  'نوع الصوت': 'Sound',
+  'جرس': 'Bell',
+  'نغمة': 'Chime',
+  'تنبيه قصير': 'Short beep',
+  'دوس على أي صوت تسمعه. ده صوت الطلبات والصفحة مفتوحة؛ إشعارات الموبايل بتاخد صوت الموبايل.': "Tap a sound to hear it. It plays for requests while the page is open; phone notifications use the phone's sound.",
+  'دوّر في المزيد': 'Search More',
+  'طلّع {name} لفوق': 'Move {name} up',
+  'نزّل {name} لتحت': 'Move {name} down',
+  'مفيش حاجة بالاسم ده.': 'Nothing matches that name.',
+  'خلاص': 'Done',
+  'رتّب القائمة': 'Reorder the list',
+  'رجّع الترتيب الأصلي': 'Reset the order',
+  'كلمنا على طول، أو اقرا الدليل.': 'Contact us directly, or read the guide.',
 };
