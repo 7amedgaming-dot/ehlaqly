@@ -659,4 +659,16 @@ export const EN: Record<string, string> = {
   "افتح الحجز من حجوزاتي واضغط إلغي لو زر الإلغاء ظاهر. لو دورك بدأ، تواصل مع المحل.": "Open the booking in My bookings and cancel if the button is available. If your turn has started, contact the shop.",
   "رقمك مطلوب للحجز. فريق المحل يقدر يشوفه بعد قبول الحجز عشان يكلمك. تقدر تبدأ مسح حسابك من حسابي.": "A phone number is required to book. Shop staff can see it after accepting so they can reach you. You can start deleting your account in My account.",
   "افتح محلك باسم المحل واسمك ورقم للتواصل ومكان المحل. تقدر تكمّل الخدمات والأسعار والصور بعدين.": "Open your shop with its name, your name, a contact phone and its location. Add services, pricing and photos later.",
+  // Strings that were still Arabic-only (master plan R3.5)
+  'كود الانضمام': 'Join code',
+  'رسالة': 'Message',
+  'اكتب رسالة...': 'Write a message...',
+  'ابعت': 'Send',
+  'الإبلاغ والحظر': 'Report and block',
+  'البلاغ وصل للإدارة.': 'Your report reached the team.',
+  'بلّغ عن المحتوى': 'Report this content',
+  'احظر الحساب': 'Block this account',
+  'الحظر يخفي المحتوى ويوقف الرسايل بينكم.': 'Blocking hides their content and stops messages between you.',
+  'أكّد الحظر': 'Confirm block',
+  'اتحفظ ✓': 'Saved ✓',
 };
