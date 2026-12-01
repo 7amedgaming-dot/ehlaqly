@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { rebookLink } from '@/lib/rebook';
 import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
 import Icon from '@/components/Icon';
@@ -41,7 +42,8 @@ export default function RequestPage() {
   const badges = useBookingChatBadges(ticketShop?.chat_open ? [id] : []);
   const [starts, setStarts] = useState<Record<string, number>>({});
   const [err, setErr] = useState<string | null>(null);
-  const [askCancel, setAskCancel] = useState(false);
+  const [askCancel, setAskCancel] = useState<false | 'cancel' | 'change'>(false);
+  const router = useRouter();
   const [simple, setSimple] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [rated, setRated] = useState<boolean | null>(null);
@@ -82,9 +84,14 @@ export default function RequestPage() {
     void sb().from('reviews').select('ticket_id').eq('ticket_id', doneId).maybeSingle().then(({ data }) => setRated(!!data));
   }, [doneId]);
 
+  // «غيّر الحجز» = cancel this one, then book again on the shop page with the same services (today's prices)
   const cancel = async () => {
-    try { await call('cancel', { p_ticket: tickets![0].id }); setAskCancel(false); await load(); }
-    catch (e) { setErr((e as Error).message); }
+    const change = askCancel === 'change';
+    try {
+      await call('cancel', { p_ticket: tickets![0].id }); setAskCancel(false);
+      if (change && shop) { router.push(rebookLink(shop.slug, tickets!.map((x) => x.services))); return; }
+      await load();
+    } catch (e) { setErr((e as Error).message); }
   };
 
   if (tickets === null) return <div className="c-pad"><div className="empty">بنجيب حالة طلبك...</div></div>;
@@ -94,7 +101,7 @@ export default function RequestPage() {
 
   const status = tickets[0].status;
   const total = tickets.reduce((a, t) => a + t.price, 0);
-  const shopLink = shop ? <Link className="btn ghost" href={`/s/${shop.slug}`}>احجز تاني في {shop.name}</Link> : null;
+  const shopLink = shop ? <Link className="btn ghost" href={rebookLink(shop.slug, tickets.map((x) => x.services))}>احجز تاني في {shop.name}</Link> : null;
 
   return (
     <div className="c-pad">
@@ -127,7 +134,7 @@ export default function RequestPage() {
         {status === 'requested' && !tickets[0].proposed_at && (
           <>
             <div className="pending-mark"><Icon name="clock" size={30} /><b>قيد التأكيد</b></div>
-            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع. لو ما ردش خلال 10 دقايق هنبلغك.</p>
+            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع، ولو ما ردش هنبلغك.</p>
           </>
         )}
 
@@ -169,13 +176,20 @@ export default function RequestPage() {
 
       {(status === 'requested' || status === 'booked' || status === 'queued') && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>
-          <span>متأكد إنك عايز تلغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}؟</span>
+          <span>{askCancel === 'change'
+            ? 'التغيير بيلغي الحجز ده، وبعدين تختار الميعاد أو الخدمات الجديدة وتبعت طلب جديد بأسعار النهارده. نكمل؟'
+            : `متأكد إنك عايز تلغي ${status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}؟`}</span>
           <div className="actions two">
-            <button className="btn danger" onClick={cancel}>أيوه الغي</button>
+            <button className="btn danger" onClick={cancel}>{askCancel === 'change' ? 'أيوه، غيّر' : 'أيوه الغي'}</button>
             <button className="btn ghost" onClick={() => setAskCancel(false)}>لا</button>
           </div>
         </div>
-      ) : <button className="btn ghost" onClick={() => setAskCancel(true)}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}</button>)}
+      ) : (
+        <div className={`actions${status === 'queued' ? '' : ' two'}`}>
+          {status !== 'queued' && shop && <button className="btn ghost" onClick={() => setAskCancel('change')}><Icon name="clock" size={20} />غيّر الحجز</button>}
+          <button className="btn ghost" onClick={() => setAskCancel('cancel')}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}</button>
+        </div>
+      ))}
       {doneId && rated === false && <RateForm ticketId={doneId} shop={shop?.name} onDone={() => setRated(true)} />}
       {['rejected', 'expired', 'cancelled', 'paid'].includes(status) && (
         <div className="actions">

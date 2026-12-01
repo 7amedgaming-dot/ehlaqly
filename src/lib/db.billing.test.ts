@@ -3042,3 +3042,66 @@ describe('the longest wait a shop accepts (shop_max_wait)', () => {
     }
   });
 });
+
+describe('phase 14: customer search, featured shops and opening time', () => {
+  const owner = '00000000-0000-0000-0000-000000014001';
+  let other = '';
+
+  it('a closed shop says when it opens next, from its week hours', async () => {
+    await db.query('insert into auth.users values ($1)', [owner]);
+    await as(owner);
+    await one(`select ensure_profile('صاحب محل البحث', '01014001001')`);
+    other = (await one<{ id: string }>(`select register_owner('حسام', '01114001002', 'صالون البحث', 'الزمالك', 30.06, 31.22) as id`))!.id;
+    const next = async (ts: string) => (await one<{ t: string | null }>(
+      `select to_char(shop_next_open($1, $2::timestamptz) at time zone 'Africa/Cairo', 'YYYY-MM-DD HH24:MI') as t`, [other, `${ts}+02`]))!.t;
+    // no hours set: 9:00 every day
+    expect(await next('2027-01-04 07:00')).toBe('2027-01-04 09:00');
+    expect(await next('2027-01-04 10:00')).toBe('2027-01-05 09:00');
+    // Monday 2027-01-04 (dow 1); Tuesday closed; the rest 14:00–02:00
+    const week = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, opens: '14:00', closes: '02:00', closed: d === 2 }));
+    await db.query(`select shop_hours_set($1, $2::jsonb)`, [other, JSON.stringify(week)]);
+    expect(await next('2027-01-04 10:00')).toBe('2027-01-04 14:00');
+    expect(await next('2027-01-04 15:00')).toBe('2027-01-06 14:00');   // skips the closed Tuesday
+    const allClosed = week.map((d) => ({ ...d, closed: true }));
+    await db.query(`select shop_hours_set($1, $2::jsonb)`, [other, JSON.stringify(allClosed)]);
+    expect(await next('2027-01-04 10:00')).toBeNull();
+    // an internal helper: not callable by app roles
+    expect(await one(`select count(*)::int as n from information_schema.role_routine_grants where routine_name = 'shop_next_open' and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
+  });
+
+  it('only the admin features a shop; the listing and the shop page show it, and it ends on its date', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_set_featured($1, 30)`, [shop])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_set_featured($1, 400)`, [shop])).toMatch(/366/);
+    await db.query(`select admin_set_featured($1, 30)`, [shop]);
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    const listed = (await (db.query<{ id: string }>(`select x->>'id' as id from jsonb_array_elements(admin_shops('')) x where x->>'featured_until' is not null`))).rows.map((r) => r.id);
+    expect(listed).toContain(shop);
+    await as(null);
+    const near = await one<{ featured: boolean; services: string[]; service_names: string[] }>(
+      `select featured, services, service_names from nearby_shops(29.96, 31.25, 5) where id = $1`, [shop]);
+    expect(near?.featured).toBe(true);
+    expect(near?.services).toEqual(expect.arrayContaining(['hair', 'beard']));
+    expect(near?.service_names.length).toBe(near?.services.length);
+    expect((await one<{ p: { featured: boolean } }>(`select shop_public($1) as p`, [slug]))!.p.featured).toBe(true);
+    // the date passes: not featured any more
+    await db.query(`update shops set featured_until = now() - interval '1 minute' where id = $1`, [shop]);
+    expect((await one<{ featured: boolean }>(`select featured from nearby_shops(29.96, 31.25, 5) where id = $1`, [shop]))!.featured).toBe(false);
+    await as(ADMIN);
+    await db.query(`select admin_set_featured($1, 0)`, [shop]);
+    expect((await one<{ f: string | null }>(`select featured_until as f from shops where id = $1`, [shop]))!.f).toBeNull();
+  });
+
+  it('the opening time is given only while the shop is closed', async () => {
+    await as(null);
+    const slug = (await one<{ slug: string; open: boolean }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    const wasOpen = (await one<{ o: boolean }>(`select is_open as o from shops where id = $1`, [shop]))!.o;
+    await db.query(`update shops set is_open = true where id = $1`, [shop]);
+    expect((await one<{ o: string | null }>(`select opens_at as o from nearby_shops(29.96, 31.25, 5) where id = $1`, [shop]))!.o).toBeNull();
+    await db.query(`update shops set is_open = false where id = $1`, [shop]);
+    expect((await one<{ o: string | null }>(`select opens_at as o from nearby_shops(29.96, 31.25, 5) where id = $1`, [shop]))!.o).not.toBeNull();
+    expect((await one<{ p: { opens_at: string | null } }>(`select shop_public($1) as p`, [slug]))!.p.opens_at).not.toBeNull();
+    await db.query(`update shops set is_open = $2 where id = $1`, [shop, wasOpen]);
+  });
+});

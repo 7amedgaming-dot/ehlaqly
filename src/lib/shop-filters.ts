@@ -1,0 +1,67 @@
+import { matchesSearch } from '@/lib/search-text';
+
+/** The fields of a nearby shop the customer's search and filters look at. */
+export type FilterableShop = {
+  name: string; area: string; distanceKm: number; everywhere?: boolean; isOpen: boolean; freeChairs: number;
+  minPrice: number | null; rating: number | null; services?: string[]; serviceNames?: string[];
+};
+
+export type Sort = 'near' | 'top' | 'cheap';
+export type ShopFilters = {
+  q: string;                 // shop name, area or service
+  sort: Sort;
+  openNow: boolean;
+  freeChair: boolean;
+  maxKm: number | null;      // null = the whole search radius
+  maxPrice: number | null;   // the shop's cheapest service costs at most this
+  minRating: number | null;  // 3, 4, 4.5 …; shops without ratings are left out when set
+  service: string | null;    // a service key the shop must offer
+};
+
+export const NO_FILTERS: ShopFilters = { q: '', sort: 'near', openNow: false, freeChair: false, maxKm: null, maxPrice: null, minRating: null, service: null };
+export const DISTANCE_STEPS = [1, 2, 5, 10];
+export const PRICE_STEPS = [50, 100, 150, 200, 300];
+export const RATING_STEPS = [3, 4, 4.5];
+
+/** How many filters (not the search text or the sort) are on: for the «الفلاتر (2)» label. */
+export function activeFilterCount(f: ShopFilters): number {
+  return [f.openNow, f.freeChair, f.maxKm != null, f.maxPrice != null, f.minRating != null, f.service != null].filter(Boolean).length;
+}
+
+/**
+ * Search and filter the nearby list. Open-now and rating come from the caller (Google's when linked, else احلقلي's).
+ * «everywhere» test shops stay first, as in the database order; the rest keep nearest-first unless another sort is chosen.
+ */
+export function filterShops<S extends FilterableShop>(list: S[], f: ShopFilters, view: { open: (s: S) => boolean; rating: (s: S) => number | null }): S[] {
+  const out = list.filter((s) => {
+    if (f.q.trim() && !matchesSearch([s.name, s.area, ...(s.serviceNames ?? [])].join(' '), f.q)) return false;
+    if (f.openNow && !view.open(s)) return false;
+    if (f.freeChair && !(s.isOpen && s.freeChairs > 0)) return false;
+    if (f.maxKm != null && !s.everywhere && s.distanceKm > f.maxKm) return false;
+    if (f.maxPrice != null && (s.minPrice == null || s.minPrice > f.maxPrice)) return false;
+    if (f.minRating != null && (view.rating(s) ?? 0) < f.minRating) return false;
+    if (f.service && !(s.services ?? []).includes(f.service)) return false;
+    return true;
+  });
+  const first = (a: S, b: S) => Number(!!b.everywhere) - Number(!!a.everywhere);
+  if (f.sort === 'top') return out.sort((a, b) => first(a, b) || (view.rating(b) ?? 0) - (view.rating(a) ?? 0) || a.distanceKm - b.distanceKm);
+  if (f.sort === 'cheap') return out.sort((a, b) => first(a, b) || (a.minPrice ?? 1e9) - (b.minPrice ?? 1e9) || a.distanceKm - b.distanceKm);
+  return out;
+}
+
+/** «بيفتح النهارده 10 ص» / «بيفتح بكرة 10 ص» / «بيفتح السبت 10 ص», in Cairo time. */
+export function opensLabel(iso: string | null | undefined, now: Date = new Date(), lang: 'ar' | 'en' = 'ar'): string | null {
+  if (!iso) return null;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const diff = Math.round((Date.parse(day(at)) - Date.parse(day(now))) / 86400000);
+  const locale = lang === 'en' ? 'en-GB' : 'ar-EG';
+  const time = at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  if (lang === 'en') {
+    const when = diff <= 0 ? 'today' : diff === 1 ? 'tomorrow' : at.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Africa/Cairo' });
+    return `Opens ${when} at ${time}`;
+  }
+  const when = diff <= 0 ? 'النهارده' : diff === 1 ? 'بكرة' : at.toLocaleDateString('ar-EG', { weekday: 'long', timeZone: 'Africa/Cairo' });
+  return `بيفتح ${when} الساعة ${time}`;
+}

@@ -9,6 +9,8 @@ import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/components/PrefsProvider';
 import { matchesSearch } from '@/lib/search-text';
+import { DISTANCE_STEPS, NO_FILTERS, PRICE_STEPS, RATING_STEPS, activeFilterCount, filterShops, opensLabel, type ShopFilters, type Sort } from '@/lib/shop-filters';
+import { SERVICES, SERVICE_KEYS } from '@/lib/catalog';
 
 type GoogleInfo = {
   address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
@@ -18,23 +20,17 @@ type NearbyShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean; badge?: boolean;
   isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
   minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
+  services?: string[]; serviceNames?: string[]; featured?: boolean; opensAt?: string | null;
 };
 type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shops: NearbyShop[] };
 
 
-type Filter = 'all' | 'open' | 'free' | 'top' | 'cheap';
-const FILTERS: { k: Filter; label: string; icon: string }[] = [
-  { k: 'all', label: 'الأقرب', icon: 'pin' }, { k: 'open', label: 'مفتوح دلوقتي', icon: 'clock' },
-  { k: 'free', label: 'فيه كرسي فاضي', icon: 'chair' }, { k: 'top', label: 'الأعلى تقييم', icon: 'star' }, { k: 'cheap', label: 'الأرخص', icon: 'cash' },
+const SORTS: { k: Sort; label: string; icon: string }[] = [
+  { k: 'near', label: 'الأقرب', icon: 'pin' }, { k: 'top', label: 'الأعلى تقييم', icon: 'star' }, { k: 'cheap', label: 'الأرخص', icon: 'cash' },
 ];
-function applyFilter(list: NearbyShop[], f: Filter) {
-  const rate = (x: NearbyShop) => x.google?.rating ?? x.rating ?? 0;
-  if (f === 'open') return list.filter((x) => x.google?.openNow ?? x.isOpen);
-  if (f === 'free') return list.filter((x) => x.isOpen && x.freeChairs > 0);
-  if (f === 'top') return [...list].sort((a, b) => Number(!!b.everywhere) - Number(!!a.everywhere) || rate(b) - rate(a));
-  if (f === 'cheap') return [...list].sort((a, b) => Number(!!b.everywhere) - Number(!!a.everywhere) || (a.minPrice ?? 1e9) - (b.minPrice ?? 1e9));
-  return list;
-}
+const shopOpen = (x: NearbyShop) => x.google?.openNow ?? x.isOpen;
+const shopRating = (x: NearbyShop) => x.google?.rating ?? x.rating;
+const num = (v: string) => (v === '' ? null : Number(v));
 const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
 
 /**
@@ -46,15 +42,15 @@ export default function NearbyBarbers() {
   const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
   const [areaQuery, setAreaQuery] = useState('');
-  const [shopQuery, setShopQuery] = useState('');
-  const [locMsg, setLocMsg] = useState<string | null>(null);
+    const [locMsg, setLocMsg] = useState<string | null>(null);
   const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
   useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
   const [data, setData] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filters, setFilters] = useState<ShopFilters>(NO_FILTERS);
+  const set = (patch: Partial<ShopFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
   useEffect(() => {
     if (!located) return;
@@ -71,14 +67,14 @@ export default function NearbyBarbers() {
     if (!('geolocation' in navigator)) { setLocMsg('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.'); setPicking(true); return; }
     setLocMsg('بنحدد مكانك...');
     navigator.geolocation.getCurrentPosition(
-      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setShopQuery(''); },
+      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); },
       () => { setLocMsg('مقدرناش نعرف مكانك. اختار منطقتك من تحت.'); setPicking(true); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
     );
   };
   const pickArea = (a: (typeof AREA_PAGES)[number]) => {
     setLocation(a.lat, a.lng, a.name);
-    setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setShopQuery('');
+    setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS);
   };
   const areas = AREA_PAGES.filter((a) => matchesSearch(`${a.name} ${a.slug}`, areaQuery));
 
@@ -111,7 +107,8 @@ export default function NearbyBarbers() {
   }
 
   const all = data?.shops ?? [];
-  const shops = applyFilter(all.filter((shop) => matchesSearch(shop.name, shopQuery)), filter);
+  const shops = filterShops(all, filters, { open: shopOpen, rating: shopRating });
+  const moreOn = activeFilterCount(filters) - Number(filters.openNow) - Number(filters.freeChair);
   const nextRadius = RADII.find((r) => r > radius);
 
   return (
@@ -132,13 +129,40 @@ export default function NearbyBarbers() {
       {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
       {all.length > 0 && (
         <div className="nearby-controls">
-          <label className="field"><span>{t('ابحث باسم المحل')}</span><input className="input" type="search" value={shopQuery} onChange={(e) => setShopQuery(e.target.value)} placeholder={t('اكتب اسم المحل')} /></label>
-          <div className="filter-bar" role="group" aria-label="رتّب وفلتر">
-          {FILTERS.map((f) => <button key={f.k} className={`chip${filter === f.k ? ' on' : ''}`} aria-pressed={filter === f.k} onClick={() => setFilter(f.k)}><Icon name={f.icon} size={16} />{f.label}</button>)}
+          <label className="field"><span>{t('ابحث باسم المحل أو المنطقة أو الخدمة')}</span><input className="input" type="search" value={filters.q} onChange={(e) => set({ q: e.target.value })} placeholder={t('مثال: دقن، المعادي')} /></label>
+          <div className="filter-bar" role="group" aria-label={t('رتّب وفلتر')}>
+            {SORTS.map((f) => <button key={f.k} className={`chip${filters.sort === f.k ? ' on' : ''}`} aria-pressed={filters.sort === f.k} onClick={() => set({ sort: f.k })}><Icon name={f.icon} size={16} />{t(f.label)}</button>)}
+            <button className={`chip${filters.openNow ? ' on' : ''}`} aria-pressed={filters.openNow} onClick={() => set({ openNow: !filters.openNow })}><Icon name="clock" size={16} />{t('مفتوح دلوقتي')}</button>
+            <button className={`chip${filters.freeChair ? ' on' : ''}`} aria-pressed={filters.freeChair} onClick={() => set({ freeChair: !filters.freeChair })}><Icon name="chair" size={16} />{t('فيه كرسي فاضي')}</button>
           </div>
+          <details className="more-filters">
+            <summary>{t('فلاتر أكتر')}{moreOn > 0 && <span className="num"> ({moreOn.toLocaleString(prefs.lang === 'en' ? 'en' : 'ar-EG')})</span>}</summary>
+            <div className="more-filters-grid">
+              <label className="field"><span>{t('المسافة')}</span>
+                <select className="input" value={filters.maxKm ?? ''} onChange={(e) => set({ maxKm: num(e.target.value) })}>
+                  <option value="">{t('أي مسافة')}</option>
+                  {DISTANCE_STEPS.filter((k) => k < radius).map((k) => <option key={k} value={k}>{t('لحد {n} كيلو', { n: k })}</option>)}
+                </select></label>
+              <label className="field"><span>{t('السعر')}</span>
+                <select className="input" value={filters.maxPrice ?? ''} onChange={(e) => set({ maxPrice: num(e.target.value) })}>
+                  <option value="">{t('أي سعر')}</option>
+                  {PRICE_STEPS.map((k) => <option key={k} value={k}>{t('يبدأ من {n} جنيه أو أقل', { n: k })}</option>)}
+                </select></label>
+              <label className="field"><span>{t('التقييم')}</span>
+                <select className="input" value={filters.minRating ?? ''} onChange={(e) => set({ minRating: num(e.target.value) })}>
+                  <option value="">{t('أي تقييم')}</option>
+                  {RATING_STEPS.map((k) => <option key={k} value={k}>{t('{n} نجوم أو أكتر', { n: k })}</option>)}
+                </select></label>
+              <label className="field"><span>{t('الخدمة')}</span>
+                <select className="input" value={filters.service ?? ''} onChange={(e) => set({ service: e.target.value || null })}>
+                  <option value="">{t('أي خدمة')}</option>
+                  {SERVICE_KEYS.map((k) => <option key={k} value={k}>{t(SERVICES[k].name)}</option>)}
+                </select></label>
+            </div>
+          </details>
         </div>
       )}
-      {data && all.length > 0 && !shops.length && <div className="empty">مفيش محلات مطابقة للبحث دلوقتي.<button className="btn sm ghost" onClick={() => { setFilter('all'); setShopQuery(''); }}>وريني الكل</button></div>}
+      {data && all.length > 0 && !shops.length && <div className="empty">{t('مفيش محلات مطابقة للبحث دلوقتي.')}<button className="btn sm ghost" onClick={() => setFilters(NO_FILTERS)}>{t('وريني الكل')}</button></div>}
 
       {!data && !failed && <div className="empty" aria-live="polite">بندوّر على الحلاقين القريبين منك...</div>}
 
@@ -173,9 +197,10 @@ export default function NearbyBarbers() {
         const photo = g?.photoName ? `/api/places/photo?name=${encodeURIComponent(g.photoName)}` : sh.photo;
         const rating = g?.rating ?? sh.rating;
         const ratingCount = g ? g.ratingCount : sh.ratingCount;
-        const open = g?.openNow ?? sh.isOpen;
+        const open = shopOpen(sh);
+        const opens = !open ? opensLabel(sh.opensAt, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
         return (
-          <article key={sh.id} className="shop-card">
+          <article key={sh.id} className={`shop-card${sh.featured ? ' featured' : ''}`}>
             <Link href={`/s/${sh.slug}`} className="shop-card-link" aria-label={`تفاصيل ${sh.name}`}>
             <div className="shop-card-top">
               <span className={`shop-thumb${photo ? '' : ' empty'}`} aria-hidden="true">
@@ -184,12 +209,13 @@ export default function NearbyBarbers() {
               </span>
               <span className="shop-card-main">
                 <b className="shop-card-name">{sh.name}{sh.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={14} />موثّق</span>}</b>
+                {sh.featured && <span className="featured-mark"><Icon name="star" size={13} />{t('مميّز من احلقلي')}</span>}
                 <span className="market-meta">
                   {rating != null
                     ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString('ar-EG')} تقييم{g?.rating != null ? ' على Google' : ''})</span></>
                     : <span>لسه مفيش تقييمات</span>}
                 </span>
-                <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}</span>
+                <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}{opens ? ` · ${opens}` : ''}</span>
               </span>
             </div>
             <div className="shop-card-facts">

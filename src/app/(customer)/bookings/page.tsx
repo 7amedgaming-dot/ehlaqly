@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { SERVICES, styleName, svcList } from '@/lib/catalog';
+import { rebookLink } from '@/lib/rebook';
 
 type Tab = 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
 type Booking = {
@@ -97,8 +98,10 @@ export default function MyBookings() {
               {b.reject_reason && <span className="small muted">السبب: {b.reject_reason}</span>}
               <div className="actions two">
                 <Link className="btn ghost" href={`/r/${b.request_id}`}><Icon name="ticket" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? 'التفاصيل' : 'تابع الحجز'}</Link>
-                <Link className="btn" href={`/s/${b.slug}#book`}><Icon name="plus" size={18} />{b.tab === 'completed' ? 'احجز تاني' : 'المحل'}</Link>
+                <Link className="btn" href={b.tab === 'completed' || b.tab === 'cancelled' ? rebookLink(b.slug, b.services) : `/s/${b.slug}#book`}>
+                  <Icon name="plus" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? 'احجز تاني' : 'المحل'}</Link>
               </div>
+              {(b.tab === 'completed' || b.tab === 'cancelled') && <span className="muted small">نفس الخدمات بأسعار المحل النهارده.</span>}
             </article>
           );
         })}
