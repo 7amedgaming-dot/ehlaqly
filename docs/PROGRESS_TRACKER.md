@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 112 Done, 108 To do, 0 Blocked.
+Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 114 Done, 106 To do, 0 Blocked.
 
 ## Step 1 — audit and register
 
@@ -36,7 +36,7 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 | 06 | Bookings | In Progress | 10 / 7 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
-| 09 | POS, invoices, accounts | In Progress | 8 / 16 / 0 | direct to `main` | — | returns, invoice edits, PDF, 58 mm, barcode |
+| 09 | POS, invoices, accounts | In Progress | 10 / 14 / 0 | direct to `main` | — | PDF, 58 mm, barcode, tips, line discounts, close periods |
 | 10 | Staff and payroll | Pending | 1 / 8 / 0 | — | — | after 09 |
 | 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | after 10 |
 | 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | after 11 |
@@ -74,3 +74,4 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 | 2026-12-01 | The 13 open PRs merged together; migrations renumbered 139 – 148 | #120, #124 – #135 |
 | 2026-12-02 | Review fixes (trial kept on early payment, staff pay hidden from managers), one receipt per order (R19.5), plan end reminders (R19.6), booking window per shop (R10.4), admin plan limits (R5.10), smaller header logo (R3.2); register as a checklist | direct to `main` |
 | 2026-12-02 | Phase 09: split payment (R14.7), credit and debts with collection (R14.8) | direct to `main` |
+| 2026-12-02 | Phase 09: returns as credit notes with restock and refund (R15.7); edit an invoice keeping the original (R15.6); managers may void older invoices | direct to `main` |

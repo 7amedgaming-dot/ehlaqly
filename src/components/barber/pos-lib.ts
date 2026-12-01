@@ -22,6 +22,7 @@ export type Invoice = {
   source: string; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
   ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
   payments?: { method: string; amount: number }[] | null; credit_paid_at?: string | null;
+  kind?: 'sale' | 'return'; return_of?: string | null; replaces?: string | null;
 };
 export type Customer = { id: string; name: string; phone: string | null; visits?: number; spent?: number; last_at?: string | null };
 /** A booking opened in the POS. `prices`: each booked service at its share of the booked total (see bookedPrices). */

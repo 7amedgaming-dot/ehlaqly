@@ -4076,4 +4076,52 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect((await one<{ d: { total: number } }>(`select shop_debts($1) as d`, [shopT]))!.d.total).toBe(0);
     await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
   });
+
+  it('returns: partial, restock only good items, never more than sold, refund leaves the account; void rules (R15.7)', async () => {
+    await as(PT);
+    const gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل', 60, p_opening_stock => 5) as i`, [shopT]))!.i.id;
+    const stock = async () => (await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [gel]))!.s;
+    const lines = `jsonb_build_array(jsonb_build_object('kind','service','key','hair'), jsonb_build_object('kind','product','item_id',$2::text,'qty',3))`;
+    const sale = (await one<{ r: { id: string; total: number; no: number } }>(`select pos_sell($1, 'ret-sale-0001', ${lines}, 26, 'cash') as r`, [shopT, gel]))!.r;
+    expect(sale.total).toBe(234);   // 80 + 180 - 26 (10 %)
+    expect(await stock()).toBe(2);
+    expect(await fails(`select pos_return($1, '[{"i":1,"qty":1,"restock":true}]'::jsonb, 'cash', '')`, [sale.id])).toMatch(/سبب/);
+    const ret = (await one<{ r: { id: string; kind: string; total: number; return_of: string } }>(
+      `select pos_return($1, '[{"i":1,"qty":2,"restock":true}]'::jsonb, 'cash', 'مقاس غلط') as r`, [sale.id]))!.r;
+    expect(ret).toMatchObject({ kind: 'return', total: -108, return_of: sale.id });   // 2 × 60, less 10 %
+    expect(await stock()).toBe(4);
+    expect(await one(`select kind, amount::int as a from acc_ledger where receipt_id = $1`, [ret.id])).toEqual({ kind: 'refund', a: 108 });
+    // the last one is damaged: refunded, not restocked; a 4th can't come back
+    await db.query(`select pos_return($1, '[{"i":1,"qty":1,"restock":false}]'::jsonb, 'cash', 'مكسور')`, [sale.id]);
+    expect(await stock()).toBe(4);
+    expect(await fails(`select pos_return($1, '[{"i":1,"qty":1,"restock":true}]'::jsonb, 'cash', 'تاني')`, [sale.id])).toMatch(/اترجع منه 3/);
+    // the sale has live returns: it can't be voided; voiding a return takes its stock back out
+    expect(await fails(`select pos_void($1, 'x')`, [sale.id])).toMatch(/عليها مرتجع/);
+    await db.query(`select pos_void($1, 'غلطة')`, [ret.id]);
+    expect(await stock()).toBe(2);
+    expect(await one(`select count(*)::int as n from acc_ledger where receipt_id = $1 and voided_at is null`, [ret.id])).toEqual({ n: 0 });
+  });
+
+  it('editing an invoice voids the original with the reason and links the corrected one (R15.6)', async () => {
+    await as(PT);
+    const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
+    const a = (await one<{ r: { id: string; no: number } }>(`select pos_sell($1, 'edit-sale-0001', ${hair}, 0, 'cash') as r`, [shopT]))!.r;
+    expect(await fails(`select pos_edit($1, 'edit-new-00001', ${hair}, 10, 'cash', '')`, [a.id])).toMatch(/سبب/);
+    const b = (await one<{ r: { id: string; total: number; replaces: string; replaces_no: number } }>(
+      `select pos_edit($1, 'edit-new-00001', ${hair}, 10, 'card', 'نسيت الخصم') as r`, [a.id]))!.r;
+    expect(b).toMatchObject({ total: 70, replaces: a.id, replaces_no: a.no });
+    expect(await one(`select void_reason from receipts where id = $1`, [a.id])).toEqual({ void_reason: 'تعديل: نسيت الخصم' });
+    expect(await one(`select count(*)::int as n from acc_ledger where receipt_id = $1 and voided_at is null`, [a.id])).toEqual({ n: 0 });
+    // a barber can't change yesterday's invoice
+    await db.query(`update receipts set created_at = now() - interval '2 days' where id = $1`, [b.id]);
+    const c = (await one<{ id: string }>(`select shop_team_add($1, 'حلاق الوردية') as id`, [shopT]))!.id;
+    const BB = '00000000-0000-0000-0000-0000000b0904';
+    await db.query('insert into auth.users (id) values ($1)', [BB]);
+    await as(BB); await one(`select ensure_profile('حلاق', '01097140004')`);
+    await as(PT); await db.query(`update chairs set profile_id = $1 where id = $2`, [BB, c]);
+    await as(BB);
+    expect(await fails(`select pos_return($1, '[{"i":0,"qty":1,"restock":false}]'::jsonb, 'cash', 'زعلان')`, [b.id])).toMatch(/يوم فات/);
+    await as(PT);
+    await db.query(`update chairs set profile_id = null where id = $1`, [c]);
+  });
 });

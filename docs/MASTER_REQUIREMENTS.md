@@ -217,8 +217,8 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R15.3 | Logo, name, address, closing message | Partial: header text | ⬜ To do | `acc_settings.receipt_header` |
 | R15.4 | PDF single and batch; WhatsApp; share; reprint logged | Missing (no PDF) | ⬜ To do | grep `pdf` = 0 |
 | R15.5 | No taxes for now; never called a tax invoice | Done: the tax field is gone and POS adds no tax line (the column stays, saved as 0) | ✅ Done | `src/components/barber/Accounts.tsx`, `src/components/barber/Pos.tsx` |
-| R15.6 | Edit an approved invoice keeping the original, reason, who, when | Missing: only void | ⬜ To do | `pos_void` (`20261204000000_pos.sql:420`) |
-| R15.7 | Full or partial return; restock good items only; refunds | Missing | ⬜ To do | grep `refund` = 0 |
+| R15.6 | Edit an approved invoice keeping the original, reason, who, when | Done: «تعديل» voids the invoice with the reason («تعديل: …», who and when kept) and writes the corrected one in the same step, linked by `receipts.replaces`; owner / manager any day, others that day | ✅ Done | `20261212000154_pos_returns_and_edits` (`pos_edit`); DB test «review fixes»; `Invoice.tsx` |
+| R15.7 | Full or partial return; restock good items only; refunds | Done: «مرتجع» full or partial as a return invoice (credit note, negative, own number, linked to the sale); good items back to stock, damaged ones not; never more than sold; the refund leaves the money account of the method picked; reports net it out | ✅ Done | `20261212000154_pos_returns_and_edits` (`pos_return`); DB test «review fixes»; `Invoice.tsx` |
 | R15.8 | Void reverses the money effect; invoices never deleted | Exists | ✅ Done | `receipts_no_delete` trigger (`20261204000000_pos.sql:278`), `pos_void` |
 
 ## 16. Accounts, profit, cash boxes — Phase 09
