@@ -365,7 +365,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R27.1 | Audit for OWASP Top 10 and API Top 10 | Partial: earlier sessions audited parts | Pending | `docs/ehlaqly-2.0-audit.md` |
 | R27.2 | Never trust client prices / totals / permissions | Exists: RPCs read prices from the DB | Implemented | `pos_sell` (`20261204000000_pos.sql:299`), `plan_quote_for` |
 | R27.3 | RLS on every table; no service role in the browser | Exists | Implemented | `CLAUDE.md` security; `src/lib/server/otp.ts:40-44` (server only) |
-| R27.4 | Rate limits and OTP protection; never reveal whether an account exists | **Partial — see S-01, S-02** | Pending | `src/lib/server/otp.ts:78-122`; `src/app/api/password/reset/route.ts` |
+| R27.4 | Rate limits and OTP protection; never reveal whether an account exists | Partial: S-01 … S-03 fixed; account-existence check of every route still to do | Pending | `src/lib/server/otp.ts:78-122`; `src/app/api/password/reset/route.ts` |
 | R27.5 | File type and size checks on upload | Partial — see S-04 | Pending | `src/app/api/shop-photo/route.ts:27-28` |
 | R27.6 | CORS, security headers, HTTPS | Exists (HSTS, X-Frame-Options, CSP frame-ancestors) | Implemented | `next.config.ts:17-28` |
 | R27.7 | Transactions, idempotency, no double bookings / commissions | Partial: `idempotency_key` on invoices; POS retry-safe | Pending | `20261204000000_pos.sql:1-3`; `invoices.idempotency_key` |

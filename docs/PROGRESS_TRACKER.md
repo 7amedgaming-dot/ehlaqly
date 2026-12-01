@@ -15,9 +15,9 @@ Last update: 2026-12-01.
 | Critical security list (S-01 … S-06) | Implemented | `MASTER_REQUIREMENTS.md`, "Security findings" |
 | Owner's decisions on conflicts | Pending | `IMPLEMENTATION_PLAN.md`, "Decisions" |
 | Freeze lifted or plan narrowed (C-00) | Blocked | `AGENTS.md` §0 |
-| Fix S-01 OTP attempts race (with a failing test first) | Pending | `src/lib/server/otp.ts:107-122` |
-| Fix S-02 rate limits on code-check routes | Pending | `src/app/api/password/reset/route.ts`, `src/app/api/phone/link/route.ts` |
-| Fix S-03 failed tries across codes | Pending | `src/lib/server/otp.ts:84-86` |
+| Fix S-01 OTP attempts race (with a failing test first) | Implemented | `src/lib/server/otp-check.test.ts` failed on the old code (10 parallel guesses compared), passes now |
+| Fix S-02 rate limits on code-check routes | Implemented | `src/app/api/password/reset/route.ts`, `src/app/api/phone/link/route.ts` |
+| Fix S-03 failed tries across codes | Implemented | `TRIES_PER_DAY` in `src/lib/server/otp.ts` |
 | Staging environment (S-05) | Pending | needs the owner's Railway / Supabase accounts |
 | Backup and restore check | Pending | needs the owner's Supabase plan details |
 
@@ -45,4 +45,5 @@ Last update: 2026-12-01.
 
 | Date | What | PR |
 |---|---|---|
-| 2026-12-01 | Step 1: audit, register, plan, tracker. Docs only | (this PR) |
+| 2026-12-01 | Step 1: audit, register, plan, tracker. Docs only | #100 |
+| 2026-12-01 | S-01, S-02, S-03: OTP tries taken atomically; per-phone and per-IP limits on code checks; daily try budget per phone | (security PR) |

@@ -1,5 +1,5 @@
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
-import { admin, checkCode, clientIp, issueCode, otpOn } from '@/lib/server/otp';
+import { admin, allow, checkCode, clientIp, issueCode, otpOn } from '@/lib/server/otp';
 import { phoneOwner, releaseGuestPhone, requestUser } from '@/lib/server/accounts';
 
 /**
@@ -20,6 +20,9 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { phone?: string; code?: string };
   const phone = String(body.phone ?? '');
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
+  if (body.code && !(await allow('otp-check-ip:' + clientIp(req.headers), 900, 30))) {
+    return Response.json({ error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' }, { status: 429 });
+  }
 
   if (/@(phone|demo)\.ehlaqly\.app$/i.test(me.email ?? '')) {
     // a phone account confirms its OWN number (made while codes were off); it can't add another one

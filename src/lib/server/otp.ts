@@ -103,18 +103,34 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
   return { error: null, status: 200 };
 }
 
-/** Checks a code; on success it's used up and can't be used again. */
+/** Code checks per phone in 15 minutes, on every route (sign-up, reset, link), whatever the IP. */
+export const CHECKS_PER_15_MIN = 10;
+/** Tries per phone in 24 hours, summed over all its codes, so asking for new codes doesn't buy more guesses. */
+export const TRIES_PER_DAY = 20;
+
+/**
+ * Checks a code; on success it's used up and can't be used again.
+ * Every check first TAKES one try with a compare-and-set on `attempts` (update … where attempts = what we read).
+ * Checks sent at the same moment can't all read the same count and slip past MAX_TRIES: only one of them wins
+ * the try, the others are refused without comparing the code.
+ */
 export async function checkCode(phone: string, purpose: Purpose, code: string): Promise<string | null> {
   if (!/^\d{6}$/.test(code)) return 'الكود 6 أرقام.';
+  if (!(await allow(`otp-check:${phone}`, 900, CHECKS_PER_15_MIN))) return 'محاولات كتير. استنى ربع ساعة وجرّب تاني.';
   const db = admin();
+  const day = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { data: today } = await db.from('otp_codes').select('attempts').eq('phone', phone).gte('created_at', day);
+  if ((today ?? []).reduce((n, r) => n + (r.attempts ?? 0), 0) >= TRIES_PER_DAY) return 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.';
   const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at')
     .eq('phone', phone).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
   if (!row) return 'اطلب كود جديد.';
   if (new Date(row.expires_at).getTime() < Date.now()) return 'الكود خلص. اطلب كود جديد.';
   if (row.attempts >= MAX_TRIES) return 'جربت كتير. اطلب كود جديد.';
+  const { data: took } = await db.from('otp_codes').update({ attempts: row.attempts + 1 })
+    .eq('id', row.id).eq('attempts', row.attempts).is('consumed_at', null).select('id');
+  if (!took?.length) return 'استنى ثانية وجرّب تاني.';   // another check of this code ran at the same moment
   const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone, purpose, code), 'hex');
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    await db.from('otp_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
     return row.attempts + 1 >= MAX_TRIES ? 'جربت كتير. اطلب كود جديد.' : 'الكود مش مظبوط.';
   }
   const { data: used } = await db.from('otp_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
