@@ -1349,3 +1349,8 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 /* «موافق على الشروط» before a new account (R9.8) */
 .terms-check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.6; cursor: pointer; }
 .terms-check input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--brand, currentColor); }
+/* «استيراد من Excel» preview (R9.16) */
+.table-wrap { overflow-x: auto; max-height: 320px; border: 1px solid var(--line, #e5e5e5); border-radius: 10px; }
+.table-wrap table { width: 100%; border-collapse: collapse; }
+.table-wrap th, .table-wrap td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--line, #e5e5e5); white-space: nowrap; }
+.table-wrap th { position: sticky; top: 0; background: var(--surface-2); }

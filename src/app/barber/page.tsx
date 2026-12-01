@@ -60,6 +60,7 @@ import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact'
 import { approvalMessage } from '@/components/barber/shop-approval';
 import ShopReview from '@/components/barber/ShopReview';
 import SpecialDaysEditor from '@/components/barber/SpecialDaysEditor';
+import SheetImport from '@/components/barber/SheetImport';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 
@@ -468,6 +469,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   });
   const chatBadges = useBookingChatBadges(tab === 'requests' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
+  const [imported, setImported] = useState(0);   // a sheet import finished: reload the lists (R9.16)
   const reloadIdentity = useCallback(() => {
     if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(() => {});
   }, [shop.id, shop.owner]);
@@ -539,9 +541,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       )}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
       {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} access={access} />}
-      {tab === 'services' && <ServicesManager shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
-      {tab === 'products' && !simple && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
-      {tab === 'drinks' && !simple && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}
+      {tab === 'services' && <ServicesManager key={`s${imported}`} shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
+      {tab === 'services' && shop.owner && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
+      {tab === 'products' && !simple && <ItemsManager key={`p${imported}`} shopId={shop.id} owner={shop.owner} kind="product" />}
+      {tab === 'products' && !simple && shop.owner && <SheetImport shopId={shop.id} kinds={['product']} onDone={() => setImported((x) => x + 1)} />}
+      {tab === 'drinks' && !simple && <ItemsManager key={`d${imported}`} shopId={shop.id} owner={shop.owner} kind="drink" />}
+      {tab === 'drinks' && !simple && shop.owner && <SheetImport shopId={shop.id} kinds={['drink']} onDone={() => setImported((x) => x + 1)} />}
       {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
       {tab === 'requests' && (
@@ -611,8 +616,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             </>
           )}
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
-          {section === 'services' && shop.owner && simple && <ServicesManager shopId={shop.id} owner onChange={() => void reloadInfo()} />}
-          {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel shopId={shop.id} shopName={shop.name} /></div>}
+          {section === 'services' && shop.owner && simple && <ServicesManager key={`s${imported}`} shopId={shop.id} owner onChange={() => void reloadInfo()} />}
+          {section === 'services' && shop.owner && simple && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
+          {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={shop.name} /></div>}
+          {section === 'team' && shop.owner && <SheetImport shopId={shop.id} kinds={['worker']} onDone={() => setImported((x) => x + 1)} />}
           {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
           {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
