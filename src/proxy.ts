@@ -30,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/s/:slug', '/screen/:slug', '/b/:id', '/r/:id', '/:slug(s-[a-f0-9]{10})', '/barbers', '/app', '/admin/:path*', '/auth/connect'],
+  matcher: ['/s/:slug', '/b/:id', '/r/:id', '/:slug(s-[a-f0-9]{10})', '/barbers', '/app', '/admin/:path*', '/auth/connect'],
 };

@@ -28,9 +28,6 @@ export default function LiveReviews({ shopId, avg, count }: { shopId: string; av
             <div className="flex-1"><b>{r.name}</b><div className="row small"><Stars n={r.stars} /><span className="muted">{new Date(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</span></div></div></div>
           {r.comment && <p style={{ margin: 0 }}>{r.comment}</p>}
           {r.id && <SafetyActions kind="review" id={r.id} onBlock={() => void load()} />}
-          {r.reply && <div className="reply"><p><b>رد المحل:</b> {r.reply}</p>
-            {r.id && <SafetyActions kind="reply" id={r.id} onBlock={() => void load()} />}
-          </div>}
           {r.tags?.length ? <div className="chips">{r.tags.map((tag) => <span key={tag} className="pill app">{t(tag)}</span>)}</div> : null}
         </article>
       ))}

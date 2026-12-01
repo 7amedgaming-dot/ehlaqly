@@ -8,7 +8,9 @@ const nextConfig: NextConfig = {
     return [
       { source: '/shop', destination: '/barber', permanent: false },
       { source: '/q/:slug', destination: '/s/:slug?r=1', permanent: false },   // printed QR posters count as referrals
-      { source: '/tv/:slug', destination: '/screen/:slug', permanent: false },
+      // the shop's TV / tablet queue screen was removed (master plan: no external screen): old links open the shop page
+      { source: '/tv/:slug', destination: '/s/:slug', permanent: false },
+      { source: '/screen/:slug', destination: '/s/:slug', permanent: false },
       // home visits were removed (2026-11-30): old links and notifications land on «حجوزاتي»
       { source: '/visit', destination: '/bookings', permanent: false },
     ];

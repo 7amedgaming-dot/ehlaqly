@@ -169,7 +169,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R11.4 | Appointment priority; drag and drop; skip to end; move chairs; cancel with reason | Partial | Pending | `queue_pos` in `tickets` |
 | R11.5 | Service timer; edit services before invoice; several workers; pay now or later | Partial | Pending | `src/components/barber/Invoice.tsx` |
 | R11.6 | Customer sees number, people ahead, wait; in-app only | Exists | Implemented | `src/app/(customer)/ticket/page.tsx`, `r/[id]/page.tsx` |
-| R11.7 | **No external screen and no public tracking link** | Conflict C-12: the TV screen is live | Blocked | `src/app/screen/[slug]/page.tsx`; `/tv/:slug` redirect in `next.config.ts:11` |
+| R11.7 | **No external screen and no public tracking link** | Done: the TV screen is removed; `/screen/:slug` and `/tv/:slug` open the shop page | Implemented | `next.config.ts` redirects; page deleted |
 | R11.8 | Wait limit and auto close with manual control; queue per branch; warn on open items at close | Missing | Pending | — |
 
 ## 12. Shop system and shifts — Phase 08
@@ -322,7 +322,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R23.1 | Shop rating 1–5 only after a real finished platform service | Exists: one review per ticket | Implemented | `reviews` PK `ticket_id` (`20261115000000_init.sql:134-143`) |
-| R23.2 | **No public reply from the barber** | Conflict C-13: reply is live | Blocked | `shop_review_reply` (`20261126000000_shop_growth.sql:304-325`) |
+| R23.2 | **No public reply from the barber** | Done: reply box and reply display removed; RPC closed to browser roles; old replies kept | Implemented | migration `20261212000124_no_review_replies`; DB test «no public review replies» |
 | R23.3 | Three suggestions per star, multi-select, reset when stars change | Partial: `tags[]` exists; check the per-star list | Pending | `src/components/RateVisit.tsx`, `visit-review.ts` |
 | R23.4 | Edit with date; report; admin hides with a reason; sort newest / highest / lowest | Partial: report and hide exist | Pending | `reviews.hidden`; `safety_reports` (`20261212000120_app_store_safeguards`) |
 | R23.5 | «محل جديد على إحلقلي» when no reviews | Needs a UI check | Pending | `src/components/LiveReviews.tsx` |
