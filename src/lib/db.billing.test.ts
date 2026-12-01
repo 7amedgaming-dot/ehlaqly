@@ -2988,3 +2988,27 @@ describe('queue: skip to the end, cancel with a reason (queue_skip_cancel)', () 
     }
   });
 });
+
+describe('queue: move a waiting customer to a chair (queue_move_chair)', () => {
+  it('sets the preferred chair of this shop only, or any chair', async () => {
+    await clearQueue(); await setUsed(0);
+    await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);
+    try {
+      const a = await request(C1, '[["hair"]]'); await respond(a.request_id, true);
+      const id = (await one<{ id: string }>(`select id from tickets where group_id = $1 limit 1`, [a.request_id]))!.id;
+      const chair = (await one<{ id: string }>(`select id from chairs where shop_id = $1 order by position desc limit 1`, [shop]))!.id;
+      await as(OWNER);
+      await db.query(`select shop_queue_move($1, $2)`, [id, chair]);
+      expect(await one(`select preferred_chair_id as c from tickets where id = $1`, [id])).toEqual({ c: chair });
+      const foreign = (await one<{ id: string }>(`select id from chairs where shop_id <> $1 limit 1`, [shop]))?.id;
+      if (foreign) expect(await fails(`select shop_queue_move($1, $2)`, [id, foreign])).toMatch(/مش في محلك/);
+      await db.query(`select shop_queue_move($1, null)`, [id]);
+      expect(await one(`select preferred_chair_id as c from tickets where id = $1`, [id])).toEqual({ c: null });
+      await as(C3);
+      expect(await fails(`select shop_queue_move($1, null)`, [id])).toMatch(/مسموح/);
+    } finally {
+      await db.query(`update chairs set status = 'free' where shop_id = $1 and status = 'off'`, [shop]);
+      await clearQueue();
+    }
+  });
+});
