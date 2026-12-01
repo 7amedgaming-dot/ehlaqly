@@ -7,7 +7,8 @@ import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import { CustomerOnly } from '@/components/RoleGate';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
-import { useLive } from '@/lib/live';import { useT } from '@/components/PrefsProvider';
+import { useLive } from '@/lib/live';
+import { useT } from '@/components/PrefsProvider';
 import { showAccountTools } from './customer-header';
 
 /** How many of my real bookings are coming up or running (for the dot on «حجوزاتي»). */
@@ -31,8 +32,8 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
   const path = usePathname();
   const active = useActiveCount();
   const tabs = [
-    { href: '/', label: t('الرئيسية'), icon: 'home', on: path === '/' },
-    { href: '/explore', label: t('اكتشف'), icon: 'search', on: path === '/explore' || path.startsWith('/s/') || path.startsWith('/area/') },
+    // three tabs (owner's master plan R22.1): nearby shops and the map are part of «الرئيسية»
+    { href: '/', label: t('الرئيسية'), icon: 'home', on: path === '/' || path === '/explore' || path.startsWith('/s/') || path.startsWith('/area/') },
     { href: '/bookings', label: t('حجوزاتي'), icon: 'ticket', on: path.startsWith('/bookings') || path.startsWith('/r/') || path.startsWith('/ticket') },
     { href: '/account', label: t('حسابي'), icon: 'user', on: path.startsWith('/account') },
   ];
@@ -41,7 +42,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
       <div className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
         <header className="c-top">
           <HomeLogo size={30} />
-          <nav className="bottom-nav four" aria-label={t('القائمة')}>
+          <nav className="bottom-nav three" aria-label={t('القائمة')}>
             {tabs.map((tb) => (
               <Link key={tb.href} href={tb.href} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
                 {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}

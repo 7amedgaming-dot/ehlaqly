@@ -777,11 +777,14 @@ describe('database: shop tiers', () => {
     await as(T_OWNER); await db.query(`select shop_breaks_set($1, '[]'::jsonb)`, [small]);
   });
 
-  it('an appointment request the barber does not answer closes after an hour', async () => {
+  it('an appointment request the barber does not answer closes after 10 minutes, like any request (reply_limit_10_minutes)', async () => {
     await as(T_C1);
     const r = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(
       `select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, (((now() at time zone 'Africa/Cairo')::date + 2) + time '15:00') at time zone 'Africa/Cairo') as r`, [small]))!.r;
-    await db.query(`update tickets set requested_at = now() - interval '61 minutes' where group_id = $1`, [r.request_id]);
+    await db.query(`update tickets set requested_at = now() - interval '9 minutes' where group_id = $1`, [r.request_id]);
+    await db.query(`select requests_tick()`);
+    expect(await one(`select status from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ status: 'requested' });
+    await db.query(`update tickets set requested_at = now() - interval '11 minutes' where group_id = $1`, [r.request_id]);
     await db.query(`select requests_tick()`);
     expect(await one(`select status from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ status: 'expired' });
   });
@@ -2744,5 +2747,31 @@ describe('no public review replies (no_review_replies)', () => {
         .toEqual({ anon: false, authenticated: false });
     }
     expect(await one(`select count(*) > 0 as kept from information_schema.columns where table_name = 'reviews' and column_name = 'reply'`)).toEqual({ kept: true });
+  });
+});
+
+describe('plan usage alerts at 80, 90 and 100 % (usage_alerts_80_90_100)', () => {
+  it('tells the owner once at each step', async () => {
+    const before = await used();
+    const lim = (await one<{ l: number | null }>(`select ticket_limit($1) as l`, [shop]))!.l;
+    const saved = lim == null ? (await one<{ p: string }>(`select plan as p from subscriptions where shop_id = $1`, [shop]))!.p : null;
+    if (lim == null) await db.query(`update subscriptions set plan = 'start' where shop_id = $1`, [shop]);   // a plan with a limit
+    const L = (await one<{ l: number }>(`select ticket_limit($1) as l`, [shop]))!.l;
+    const titles = async () => (await db.query<{ title: string }>(
+      `select title from notifications where shop_id = $1 and title like '%باقتك%' and created_at > now() - interval '1 minute' order by id`, [shop])).rows.map((r) => r.title);
+    const start = (await titles()).length;
+    try {
+      await setUsed(Math.ceil(L * 0.8) - 1);
+      expect(await one(`select take_tickets($1, 1) as r`, [shop])).toEqual({ r: null });
+      await setUsed(Math.ceil(L * 0.9) - 1);
+      expect(await one(`select take_tickets($1, 1) as r`, [shop])).toEqual({ r: null });
+      await setUsed(L - 1);
+      expect(await one(`select take_tickets($1, 1) as r`, [shop])).toEqual({ r: null });
+      expect((await titles()).slice(start)).toEqual(['استخدمت 80% من باقتك', 'استخدمت 90% من باقتك', 'باقتك اتملت الشهر ده']);
+      expect((await one<{ r: string | null }>(`select take_tickets($1, 1) as r`, [shop]))!.r).toMatch(/حد باقتك/);   // at the limit
+    } finally {
+      await setUsed(before);
+      if (saved) await db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, saved]);
+    }
   });
 });
