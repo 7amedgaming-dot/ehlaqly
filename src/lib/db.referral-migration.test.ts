@@ -1,5 +1,5 @@
 /**
- * The data part of 20261212000136_referral_rewards_and_promo_codes.sql: old-rule data is made with the
+ * The data part of 20261212000148_referral_rewards_and_promo_codes.sql: old-rule data is made with the
  * migrations before it, then the migration runs and must keep what shops already earned.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
-const TARGET = '20261212000136_referral_rewards_and_promo_codes.sql';
+const TARGET = '20261212000148_referral_rewards_and_promo_codes.sql';
 const ALL = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock')).sort();
 const BEFORE = ALL.filter((f) => f < TARGET);
 

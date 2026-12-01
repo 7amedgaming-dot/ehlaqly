@@ -3770,7 +3770,7 @@ describe('phase 14: reviews — suggestions, edit with a date, sort, hide with a
   });
 });
 
-describe('phase 13: referral rewards and promo codes (20261212000136_referral_rewards_and_promo_codes.sql)', () => {
+describe('phase 13: referral rewards and promo codes (20261212000148_referral_rewards_and_promo_codes.sql)', () => {
   const PA = '00000000-0000-0000-0000-000000d13001';
   const PB = '00000000-0000-0000-0000-000000d13002';
   let shopA = '';

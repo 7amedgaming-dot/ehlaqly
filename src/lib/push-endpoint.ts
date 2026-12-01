@@ -1,6 +1,6 @@
 /**
  * Web Push endpoints the server may send to: the browser push services only. The database refuses any
- * other address (push_endpoint_ok in 20261212000136_security_audit_fixes.sql); /api/push/flush checks it
+ * other address (push_endpoint_ok in 20261212000139_security_audit_fixes.sql); /api/push/flush checks it
  * again before it sends, so a row that slipped in can never make the server call another host (SSRF).
  * Keep the pattern the same as the SQL one.
  */
