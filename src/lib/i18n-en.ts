@@ -763,4 +763,12 @@ export const EN: Record<string, string> = {
   'دوّر في المحل': 'Search the shop',
   'مفيش نتايج.': 'No results.',
   'فاتورة': 'Invoice',
+  // Shop review: held / refused with a reason, re-submit (R9.12)
+  'بعت المحل للمراجعة. فريق احلقلي هيراجعه ويرد عليك.': 'You sent the shop for review. The Ehlaqly team will review it and get back to you.',
+  'المحل اترفض': 'The shop was not accepted',
+  'المحل اتوقف مؤقتًا': 'The shop is on hold',
+  'السبب:': 'Reason:',
+  'عدّل اللي محتاج، وبعدها ابعت المحل للمراجعة تاني.': 'Fix what is needed, then send the shop for review again.',
+  'ردك على فريق احلقلي (اختياري)': 'Your reply to the Ehlaqly team (optional)',
+  'ابعت المحل للمراجعة تاني': 'Send the shop for review again',
 };

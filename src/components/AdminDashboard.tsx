@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
+import AdminReviewShop from '@/components/AdminReviewShop';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString('ar-EG');
@@ -115,6 +116,7 @@ export function AdminShops() {
             <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? 'ظاهر للزباين' : 'مخفي · فعّله'}</button>
             <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? 'موثّق' : 'علّمه موثّق'}</button>
             <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? 'ظاهر في كل مصر (تجربة)' : 'عادي'}</button>
+            {s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
             {s.is_verified && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />صفحته</Link>}
           </div>}
         </div>

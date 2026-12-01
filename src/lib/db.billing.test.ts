@@ -3367,3 +3367,53 @@ describe('phase 08 part 2: CRM tags and merge, shift re-open, day report, search
     expect(await one(`select desk_favorites_get($1) as f`, [shop])).toEqual({ f: ['pos', 'customers'] });
   });
 });
+
+describe('admin holds or refuses a shop with a reason; the owner re-submits (shop_review_reason)', () => {
+  const O = '00000000-0000-0000-0000-0000000005b1';
+  let s = '';
+  const note = async (uid: string, title: string) =>
+    (await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = $2`, [uid, title]))!.n;
+  it('hold → owner sees the reason → re-submit → admin activates', async () => {
+    await db.query('insert into auth.users values ($1)', [O]);
+    await as(O);
+    await one(`select ensure_profile('صاحب', '01090005052')`);
+    s = (await one<{ id: string }>(`select register_owner('رامي', '01190005053', 'صالون رامي', 'شبرا', 30.07, 31.24) as id`))!.id;
+    expect(await one(`select is_verified as v from shops where id = $1`, [s])).toEqual({ v: true });   // auto-approved
+
+    expect(await fails(`select admin_review_shop($1, 'hold', 'الاسم غلط')`, [s])).toMatch(/مسموح/);   // owner can't
+    await as(ADMIN);
+    expect(await fails(`select admin_review_shop($1, 'hold', 'لأ')`, [s])).toMatch(/السبب/);
+    expect(await fails(`select admin_review_shop($1, 'delete', 'سبب كافي هنا')`, [s])).toMatch(/اختار/);
+    await db.query(`select admin_review_shop($1, 'hold', 'الصور مش للمحل ده')`, [s]);
+    expect(await one(`select is_verified as v, approval_status as st from shops where id = $1`, [s])).toEqual({ v: false, st: 'held' });
+    expect(await note(O, 'المحل اتوقف مؤقتًا')).toBe(1);
+
+    await as(O);
+    const info = (await one<{ i: Record<string, unknown> }>(`select shop_approval_info($1) as i`, [s]))!.i;
+    expect(info).toMatchObject({ issue: 'held', status: 'held', reason: 'الصور مش للمحل ده' });
+    await db.query(`update shops set name = 'صالون رامي الجديد' where id = $1`, [s]);   // a fix doesn't unhide it
+    expect(await one(`select is_verified as v from shops where id = $1`, [s])).toEqual({ v: false });
+    await db.query(`select shop_resubmit($1, 'غيرت الصور')`, [s]);
+    expect(await fails(`select shop_resubmit($1, null)`, [s])).toMatch(/مش مستني/);   // once per review
+    expect(await note(ADMIN, 'محل رجع للمراجعة')).toBe(1);
+
+    await as(C1);
+    expect(await fails(`select shop_resubmit($1, null)`, [s])).not.toBeNull();   // not the owner
+    await as(ADMIN);
+    const list = (await one<{ l: { id: string; approval_status: string; approval_note: string }[] }>(`select admin_pending_shops() as l`))!.l;
+    expect(list[0]).toMatchObject({ id: s, approval_status: 'resubmitted', approval_note: 'غيرت الصور' });
+    await db.query(`select admin_set_verified($1, true)`, [s]);
+    expect(await one(`select is_verified as v, approval_status as st, approval_reason as r from shops where id = $1`, [s]))
+      .toEqual({ v: true, st: null, r: null });
+  });
+
+  it('refuse works the same way, with its own message', async () => {
+    await as(ADMIN);
+    await db.query(`select admin_review_shop($1, 'refuse', 'المكان مش محل حلاقة')`, [s]);
+    expect(await one(`select approval_status as st from shops where id = $1`, [s])).toEqual({ st: 'refused' });
+    expect(await note(O, 'المحل اترفض')).toBe(1);
+    await as(O);
+    await db.query(`select shop_resubmit($1, '')`, [s]);
+    expect(await one(`select approval_status as st, approval_note as n from shops where id = $1`, [s])).toEqual({ st: 'resubmitted', n: null });
+  });
+});
