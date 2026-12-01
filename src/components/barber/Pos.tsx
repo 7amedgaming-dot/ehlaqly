@@ -172,7 +172,12 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
                       onChange={(e) => setLine(lineKey(l), { free_reason: e.target.value })} />
                   )}
                   {workers.length > 1 && (
-                    <div className="chips">{workers.map((w) => <button key={w} type="button" className={`chip${l.worker === w ? ' on' : ''}`} onClick={() => setLine(lineKey(l), { worker: l.worker === w ? undefined : w })}>{w}</button>)}</div>
+                    <div className="chips" aria-label="مين عملها (لحد ٣، والعمولة بتتقسم)">{workers.map((w) => {
+                      const cur = l.worker ? l.worker.split(' + ') : [];
+                      const on = cur.includes(w);
+                      const next = on ? cur.filter((x) => x !== w) : [...cur, w].slice(-3);
+                      return <button key={w} type="button" aria-pressed={on} className={`chip${on ? ' on' : ''}`} onClick={() => setLine(lineKey(l), { worker: next.length ? next.join(' + ') : undefined })}>{w}</button>;
+                    })}</div>
                   )}
                 </div>
               )}

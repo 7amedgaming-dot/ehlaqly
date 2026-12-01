@@ -4245,4 +4245,39 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     const tips = (await one<{ t: Record<string, number> }>(`select acc_staff_tips($1, to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM')) as t`, [shopT]))!.t;
     expect(Number(tips['حلاق الوردية'])).toBeGreaterThanOrEqual(25);
   });
+
+  it('phase 10 part 2: pay versions from a month, daily pay, product %, tiers, split lines, unpaid credit earns nothing (R17.3, R17.4)', async () => {
+    await as(PT);
+    const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;
+    const c2 = (await one<{ id: string }>(`select shop_team_add($1, 'حلاق تاني') as id`, [shopT]))!.id;
+    const mk = (await one<{ m: string }>(`select to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM') as m`))!.m;
+    expect(await fails(`select acc_staff_pay_set($1, '2020-01', '{}'::jsonb)`, [c])).toMatch(/شهر فات/);
+    expect(await fails(`select acc_staff_pay_set($1, $2, '{"tiers":[{"from":500,"pct":20},{"from":100,"pct":30}]}'::jsonb)`, [c, mk])).toMatch(/الشرايح/);
+    const st0 = async () => (await one<{ s: { salary: number; commission: number; sales: number; pay_type: string; days_worked: number } }>(`select acc_staff_statement($1, $2) as s`, [c, mk]))!.s;
+    const before = await st0();
+    // daily 100 / day + 50 % on services, 10 % on products, after the discount
+    await db.query(`select acc_staff_pay_set($1, $2, '{"pay_type":"fixed_pct","salary":0,"service_pct":50,"product_pct":10}'::jsonb)`, [c, mk]);
+    await db.query(`select pos_sell($1, 'pay-split-0001', '[{"kind":"service","key":"hair","worker":"حلاق الوردية + حلاق تاني"}]'::jsonb)`, [shopT]);
+    const after = await st0();
+    expect(after.pay_type).toBe('fixed_pct');
+    expect(Number(after.sales) - Number(before.sales)).toBeCloseTo(40, 1);   // half of 80
+    // unpaid credit earns nothing
+    await db.query(`select acc_set_credit_limit($1, 1000)`, [shopT]);
+    const s1 = Number((await st0()).sales);
+    await db.query(`select pos_sell($1, 'pay-credit-0001', '[{"kind":"service","key":"hair","worker":"حلاق الوردية"}]'::jsonb, 0, 'credit', null, 'دين', '01097148888')`, [shopT]);
+    expect(Number((await st0()).sales)).toBeCloseTo(s1, 1);
+    await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
+    // daily pay: rate × days with an invoice (the worker isn't linked)
+    await db.query(`select acc_staff_pay_set($1, $2, '{"pay_type":"daily","daily":100}'::jsonb)`, [c, mk]);
+    const d = await st0();
+    expect(Number(d.salary)).toBe(100 * d.days_worked);
+    expect(Number(d.commission)).toBe(0);
+    // tiers: past 0 sales → 70 %
+    await db.query(`select acc_staff_pay_set($1, $2, '{"pay_type":"pct","tiers":[{"from":0,"pct":70}]}'::jsonb)`, [c, mk]);
+    const t = await st0();
+    expect(Number(t.salary)).toBe(0);
+    expect(Number(t.commission)).toBeGreaterThan(0);
+    expect(await one(`select acc_staff_statement($1, $2) ->> 'tier_pct' as p`, [c, mk])).toEqual({ p: '70' });
+    expect(c2).toBeTruthy();
+  });
 });

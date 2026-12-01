@@ -386,6 +386,7 @@ function Staff({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
             <b>{s.barber}{(() => { const st = profiles.find((x) => x.chair_id === s.chair_id)?.status; return st && st !== 'active' ? <span className="muted small"> · {STATUS[st]}</span> : null; })()}</b><span className="num">{Number(s.due) >= 0 ? 'ليه' : 'عليه'} <b>{fmt(Math.abs(Number(s.due)), d)}</b></span></button>
           <div className="small muted">مبيعاته {fmt(s.sales, d)} · عمولة {fmt(s.commission, d)} · مرتب {fmt(s.salary, d)}{Number(s.advances) ? ` · سلف ${fmt(s.advances, d)}` : ''}{Number(s.paid) ? ` · قبض ${fmt(s.paid, d)}` : ''}{tips[s.barber] ? ` · بقشيش ${fmt(tips[s.barber], d)}` : ''}</div>
           {open === s.chair_id && <StaffRecord p={profiles.find((x) => x.chair_id === s.chair_id)} chair={s.chair_id} onChange={load} />}
+          {open === s.chair_id && <PayBox s={s} onChange={load} />}
           {open === s.chair_id && <StaffEdit s={s} o={o} d={d} month={month} onChange={load} />}
         </section>
       ))}
@@ -445,6 +446,67 @@ function StaffEdit({ s, o, d, month, onChange }: { s: Statement; o: Overview; d:
         <div key={m.id} className={`between small${m.voided_at ? ' voided' : ''}`}><span>{MOVE[m.kind]} · {fmtTime(m.created_at)}{m.note ? ` · ${m.note}` : ''}</span>
           <span className="row"><b className="num">{m.voided_at ? 'ملغية' : fmt(m.amount, d)}</b>{!m.voided_at && <button className="icon-btn" aria-label="الغي" onClick={() => voidMove(m.id)}><Icon name="x" size={14} /></button>}</span></div>
       ))}
+    </div>
+  );
+}
+
+type Pay = { pay_type: string; cycle: string; salary: number; daily: number; weekly: number; per_service: number; service_pct: number | null;
+  product_pct: number; drink_pct: number; after_discount: boolean; tiers: { from: number; pct: number }[]; from_month: string };
+const PAY_TYPES: [string, string][] = [['fixed_pct', 'مرتب + نسبة'], ['monthly', 'مرتب ثابت'], ['pct', 'نسبة بس'], ['daily', 'باليوم'], ['weekly', 'بالأسبوع'], ['per_service', 'بالخدمة']];
+
+/** «طريقة القبض» (R17.3, R17.4): from a month on; a raise never changes a month already worked. */
+function PayBox({ s, onChange }: { s: Statement & { pay?: Pay | null; days_worked?: number; services_done?: number }; onChange: () => void }) {
+  const p = s.pay;
+  const [f, setF] = useState({
+    pay_type: p?.pay_type ?? 'fixed_pct', cycle: p?.cycle ?? 'month', salary: String(p?.salary ?? s.salary ?? 0), daily: String(p?.daily ?? 0),
+    weekly: String(p?.weekly ?? 0), per_service: String(p?.per_service ?? 0), service_pct: p?.service_pct != null ? String(p.service_pct) : '',
+    product_pct: String(p?.product_pct ?? 0), drink_pct: String(p?.drink_pct ?? 0), after_discount: p?.after_discount ?? true,
+    tiers: (p?.tiers ?? []).map((t) => `${t.from}:${t.pct}`).join(' '), from: monthNow(),
+  });
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const save = async () => {
+    setMsg(null);
+    const tiers = f.tiers.trim() ? f.tiers.trim().split(/\s+/).map((x) => { const [a, b] = x.split(':'); return { from: Number(a), pct: Number(b) }; }) : [];
+    try {
+      await call('acc_staff_pay_set', { p_chair: s.chair_id, p_from_month: f.from, p_pay: {
+        pay_type: f.pay_type, cycle: f.cycle, salary: num(f.salary) || 0, daily: num(f.daily) || 0, weekly: num(f.weekly) || 0, per_service: num(f.per_service) || 0,
+        service_pct: f.service_pct === '' ? null : num(f.service_pct), product_pct: num(f.product_pct) || 0, drink_pct: num(f.drink_pct) || 0,
+        after_discount: f.after_discount, tiers } });
+      setMsg({ ok: true, t: `اتحفظ من شهر ${f.from}.` }); onChange();
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  const input = (k: keyof typeof f, label: string) => (
+    <label className="field"><span className="small muted">{label}</span><input className="input num" dir="ltr" inputMode="decimal" value={String(f[k])} onChange={set(k)} /></label>);
+  const t = f.pay_type;
+  return (
+    <div className="grid gap-2">
+      <b className="small">طريقة القبض{s.days_worked != null ? ` · اشتغل ${s.days_worked} يوم` : ''}{s.services_done ? ` · ${s.services_done} خدمة` : ''}</b>
+      <div className="chips">{PAY_TYPES.map(([k, l]) => <button key={k} type="button" className={`chip${t === k ? ' on' : ''}`} onClick={() => setF({ ...f, pay_type: k })}>{l}</button>)}</div>
+      <div className="two-inputs">
+        {(t === 'monthly' || t === 'fixed_pct') && input('salary', 'المرتب الشهري')}
+        {t === 'daily' && input('daily', 'اليومية')}
+        {t === 'weekly' && input('weekly', 'الأسبوعية')}
+        {t === 'per_service' && input('per_service', 'لكل خدمة (جنيه)')}
+        {(t === 'pct' || t === 'fixed_pct') && input('service_pct', 'نسبة الخدمات % (فاضي = العادية)')}
+      </div>
+      {(t === 'pct' || t === 'fixed_pct') && (
+        <>
+          <div className="two-inputs">{input('product_pct', 'نسبة المنتجات %')}{input('drink_pct', 'نسبة المشروبات %')}</div>
+          <label className="field"><span className="small muted">شرايح (المبيعات:النسبة، مثلاً 0:30 10000:40)</span>
+            <input className="input" dir="ltr" value={f.tiers} onChange={set('tiers')} placeholder="0:30 10000:40" /></label>
+          <label className="opt-row"><input type="checkbox" checked={f.after_discount} onChange={() => setF({ ...f, after_discount: !f.after_discount })} />
+            <span><b>النسبة بعد الخصم</b><span className="muted small">لو شلتها، النسبة بتتحسب على السعر قبل الخصم.</span></span></label>
+        </>
+      )}
+      <div className="two-inputs">
+        <label className="field"><span className="small muted">بيقبض كل</span>
+          <select className="input" value={f.cycle} onChange={(e) => setF({ ...f, cycle: e.target.value })}><option value="month">شهر</option><option value="week">أسبوع</option></select></label>
+        <label className="field"><span className="small muted">يبدأ من شهر</span><input className="input num" type="month" min={monthNow()} value={f.from} onChange={(e) => e.target.value && setF({ ...f, from: e.target.value })} /></label>
+      </div>
+      <button className="btn sm ghost" onClick={() => void save()}>احفظ طريقة القبض</button>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
+      <hr />
     </div>
   );
 }
