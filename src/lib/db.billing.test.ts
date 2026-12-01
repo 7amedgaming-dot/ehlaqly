@@ -2888,3 +2888,49 @@ describe('a shop stops a customer from booking with it (shop_customer_blocks)', 
     await clearQueue();
   });
 });
+
+describe('the shop proposes another time; the customer decides (propose_new_time)', () => {
+  const firstSlot = async () => {
+    await as(OWNER);
+    const s = (await one<{ s: { at: string }[] }>(`select shop_slots($1, ((now() at time zone 'Africa/Cairo')::date + 3), 30) as s`, [shop]))!.s;
+    expect(s.length).toBeGreaterThan(0);
+    return s[0].at;
+  };
+  const status = async (g: string) => (await one<{ s: string; at: string | null; p: string | null }>(
+    `select status as s, scheduled_at as at, proposed_at as p from tickets where group_id = $1 limit 1`, [g]))!;
+
+  it('a yes books the proposed time at once', async () => {
+    await clearQueue(); await setUsed(0);
+    const r = await request(C1, '[["hair"]]');
+    const at = await firstSlot();
+    expect(await fails(`select shop_propose_time($1, now() + interval '1 hour 7 minutes')`, [r.request_id])).toMatch(/مش متاح/);
+    await db.query(`select shop_propose_time($1, $2)`, [r.request_id, at]);
+    expect((await status(r.request_id)).s).toBe('requested');
+    await as(C2);
+    expect(await fails(`select customer_answer_proposal($1, true)`, [r.request_id])).toMatch(/مفيش ميعاد مقترح/);
+    await as(C1);
+    expect((await one<{ r: { status: string } }>(`select customer_answer_proposal($1, true) as r`, [r.request_id]))!.r.status).toBe('accepted');
+    const st = await status(r.request_id);
+    expect(st.s).toBe('booked');
+    expect(+new Date(st.at!)).toBe(+new Date(at));
+    expect(st.p).toBeNull();
+    await clearQueue();
+    await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [r.request_id]);
+  });
+
+  it('a no cancels the request; no answer in 30 minutes closes it', async () => {
+    await clearQueue(); await setUsed(0);
+    const r = await request(C1, '[["hair"]]');
+    await db.query(`select shop_propose_time($1, $2)`, [r.request_id, await firstSlot()]);
+    await as(C1);
+    expect((await one<{ r: { status: string } }>(`select customer_answer_proposal($1, false) as r`, [r.request_id]))!.r.status).toBe('cancelled');
+    const r2 = await request(C1, '[["hair"]]');
+    await db.query(`select shop_propose_time($1, $2)`, [r2.request_id, await firstSlot()]);
+    await db.query(`update tickets set requested_at = now() - interval '20 minutes' where group_id = $1`, [r2.request_id]);
+    await db.query(`select requests_tick()`);
+    expect((await status(r2.request_id)).s).toBe('requested');   // still within its 30 minutes
+    await db.query(`update tickets set requested_at = now() - interval '31 minutes' where group_id = $1`, [r2.request_id]);
+    await db.query(`select requests_tick()`);
+    expect((await status(r2.request_id)).s).toBe('expired');
+  });
+});

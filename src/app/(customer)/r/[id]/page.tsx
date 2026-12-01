@@ -22,7 +22,7 @@ function icsLink(at: string, shop: string) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
 }
 
-type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null };
+type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null };
 type QueueRow = { id: string; no: number; start_min: number; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
@@ -50,7 +50,7 @@ export default function RequestPage() {
     try {
       if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
       const { data, error } = await sb().from('tickets')
-        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at').eq('group_id', id).order('group_index');
+        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at').eq('group_id', id).order('group_index');
       if (error) throw error;
       const rows = (data ?? []) as T[];
       setTickets(rows);
@@ -113,10 +113,21 @@ export default function RequestPage() {
           </>
         )}
 
-        {status === 'requested' && (
+        {status === 'requested' && tickets[0].proposed_at && (
+          <div className="card grid gap-2">
+            <b className="row"><Icon name="clock" size={22} />المحل اقترح ميعاد تاني</b>
+            <span>{new Date(tickets[0].proposed_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span>
+            <span className="muted small">لو وافقت، الحجز بيتأكد على طول. لو ما رديتش خلال 30 دقيقة الطلب بيتقفل.</span>
+            <div className="actions two">
+              <button className="btn" onClick={() => void call('customer_answer_proposal', { p_request: id, p_accept: true }).then(load).catch((e) => setErr((e as Error).message))}><Icon name="check" size={20} />موافق</button>
+              <button className="btn ghost" onClick={() => void call('customer_answer_proposal', { p_request: id, p_accept: false }).then(load).catch((e) => setErr((e as Error).message))}>مش مناسبني</button>
+            </div>
+          </div>
+        )}
+        {status === 'requested' && !tickets[0].proposed_at && (
           <>
             <div className="pending-mark"><Icon name="clock" size={30} /><b>قيد التأكيد</b></div>
-            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع. {tickets[0].scheduled_at ? 'لو ما ردش خلال ساعة هنبلغك.' : 'لو ما ردش خلال 10 دقايق هنبلغك.'}</p>
+            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع. لو ما ردش خلال 10 دقايق هنبلغك.</p>
           </>
         )}
 

@@ -59,7 +59,7 @@ type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
 };
-type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean };
+type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string }[];
@@ -287,8 +287,9 @@ function History({ r }: { r: Req }) {
   return <span className="pill app">زبون جديد</span>;
 }
 
-function RequestCard({ r, act, big, unread }: { r: Req; act: Act; big?: boolean; unread: boolean }) {
+function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: boolean; unread: boolean; shopId: string }) {
   const [rejecting, setRejecting] = useState(false);
+  const [proposing, setProposing] = useState(false);
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{r.name}{r.people > 1 ? ` · ${r.people} أفراد` : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} جنيه</span></div>
@@ -299,9 +300,14 @@ function RequestCard({ r, act, big, unread }: { r: Req; act: Act; big?: boolean;
         <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}
           {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{m.note}»</span>}</span>
       ))}
-      <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال 10 دقايق بيتلغي</span>
+      {r.proposed_at
+        ? <span className="note warn small"><Icon name="clock" size={16} />اقترحت {dayTime(r.proposed_at)}: مستنيين رد الزبون (لحد 30 دقيقة).</span>
+        : <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال 10 دقايق بيتلغي</span>}
       <BookingChat group={r.request_id} unread={unread} />
-      {rejecting ? (
+      {proposing ? (
+        <ProposeTime shopId={shopId} minutes={Math.max(30, Math.round(r.duration_min / Math.max(1, r.people)))} onCancel={() => setProposing(false)}
+          onPick={async (at) => { if (await act('shop_propose_time', { p_request: r.request_id, p_at: at }, 'اتبعت الميعاد للزبون.')) setProposing(false); }} />
+      ) : rejecting ? (
         <div className="grid gap-2">
           <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, 'اترفض الطلب.')}>{x}</button>)}</div>
           <button className="btn sm ghost" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: '' }, 'اترفض الطلب.')}>ارفض من غير سبب</button>
@@ -309,6 +315,7 @@ function RequestCard({ r, act, big, unread }: { r: Req; act: Act; big?: boolean;
             if (await askConfirm(`ترفض ${r.name} وتمنعه يحجز عندك تاني على احلقلي؟ تقدر ترجّعه من «سجل الطلبات».`, { ok: 'ارفض وامنعه' }))
               await act('shop_block_request', { p_request: r.request_id }, 'اترفض، ومش هيقدر يحجز عندك تاني.');
           }}><Icon name="lock" size={16} />ارفض وامنعه يحجز عندك</button>
+          <button className="btn sm ghost" onClick={() => { setRejecting(false); setProposing(true); }}><Icon name="clock" size={16} />اقترح ميعاد تاني بدل الرفض</button>
           <button className="btn sm ghost" onClick={() => setRejecting(false)}>رجوع</button>
         </div>
       ) : (
@@ -317,6 +324,29 @@ function RequestCard({ r, act, big, unread }: { r: Req; act: Act; big?: boolean;
           <button className={`btn big-no${big ? ' xl' : ''}`} onClick={() => setRejecting(true)}><Icon name="x" size={24} />ارفض</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** «اقترح ميعاد تاني»: the shop's free slots for the next 7 days; the customer has to agree (master plan R10.9). */
+function ProposeTime({ shopId, minutes, onPick, onCancel }: { shopId: string; minutes: number; onPick: (at: string) => void; onCancel: () => void }) {
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
+  const [day, setDay] = useState(days[0]);
+  const [slots, setSlots] = useState<{ at: string }[] | null>(null);
+  useEffect(() => {
+    setSlots(null);
+    void call<{ at: string }[]>('shop_slots', { p_shop: shopId, p_day: day, p_minutes: minutes }).then(setSlots).catch(() => setSlots([]));
+  }, [shopId, day, minutes]);
+  return (
+    <div className="grid gap-2">
+      <b className="small">اختار ميعاد تبعته للزبون</b>
+      <div className="chips">{days.map((d) => (
+        <button key={d} className={`chip${d === day ? ' on' : ''}`} onClick={() => setDay(d)}>
+          {new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' })}</button>))}</div>
+      {slots === null ? <span className="muted small">لحظة...</span> : !slots.length ? <span className="muted small">مفيش مواعيد فاضية اليوم ده.</span> : (
+        <div className="chips">{slots.slice(0, 24).map((s) => <button key={s.at} className="chip" onClick={() => onPick(s.at)}>{time(s.at)}</button>)}</div>
+      )}
+      <button className="btn sm ghost" onClick={onCancel}>رجوع</button>
     </div>
   );
 }
@@ -507,7 +537,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               <span>{shop.auto_accept ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول.' : 'كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».'}</span></p>
           )}
           <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString('ar-EG')})</h2>
-          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} />)
+          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} shopId={shop.id} />)
             : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
           {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString('ar-EG')})</h2>}
