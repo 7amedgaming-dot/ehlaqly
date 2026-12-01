@@ -1024,6 +1024,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 
 /* customer: four bottom tabs, bookings */
 .bottom-nav.four { grid-template-columns: repeat(4, 1fr); }
+.bottom-nav.three { grid-template-columns: repeat(3, 1fr); }
 .tk-mini { font-weight: 800; color: var(--accent); }
 .booking-card { border-inline-start: 4px solid var(--accent); }
 .hours-row { display: grid; grid-template-columns: 64px auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }

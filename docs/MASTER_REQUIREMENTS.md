@@ -147,7 +147,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R10.4 | Booking window set by the shop | Partial: fixed 30 min – 14 days | Pending | `20261212000114_launch_booking_and_staff_guards.sql:221` |
 | R10.5 | Capacity from chairs, no overlap | Exists | Implemented | `20261212000109_shop_breaks.sql:67-76` |
 | R10.6 | Basic manual only; Pro / Business manual or auto; System internal manual | Partial: simple = manual; system = choice; no System tier | Blocked | C-03 |
-| R10.7 | 10-minute reply limit, then cancel and tell the customer | Partial: 10 min for "now", **60 min** for appointments | Pending | `requests_tick` (`20261119000000_appointments.sql:208-209`) |
+| R10.7 | 10-minute reply limit, then cancel and tell the customer | Done: 10 minutes for every request (and an appointment request still closes 15 min before its time) | Implemented | `requests_tick` (`20261212000125_reply_limit_10_minutes`); DB test |
 | R10.8 | Reject without a required reason | Partial: reason fields exist; must check they are optional | Pending | migration `20261212000117_booking_calls_chat`, `src/lib/errors.ts` |
 | R10.9 | Barber proposes a new time; customer must accept | Missing | Pending | grep `propose` = 0 |
 | R10.10 | Barber cancels with a reason; customer cancels before service; call and WhatsApp | Partial: calls and chat exist | Pending | migration `20261212000117_booking_calls_chat`, `src/components/BookingChat.tsx` |
@@ -157,7 +157,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R10.14 | Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive | Partial: lists; no calendar | Pending | `src/app/barber/page.tsx` (requests tab) |
 | R10.15 | Notifications: accept, reject, reminder, «one person before you», rate after done | Exists (reminder, near alert, rate prompt) | Implemented | `booking_near_alerts`; `20261121000000_shop_tools.sql:301`; `src/components/RatePrompt.tsx` |
 | R10.16 | Each accepted platform request counts once, even if cancelled; manual ones never count | Exists: counted at acceptance; receipts never counted | Implemented | `shop_usage`; `20261204000000_pos.sql:5` |
-| R10.17 | Alerts at 80 / 90 / 100 %; stop new requests at the limit; reset monthly even on yearly plans; no carry-over | Partial: alerts at 80 / 95 % | Pending | `20261116000000_billing.sql:7`; `src/components/barber/Usage.tsx` |
+| R10.17 | Alerts at 80 / 90 / 100 %; stop new requests at the limit; reset monthly even on yearly plans; no carry-over | Done: notifications at 80 / 90 / 100 %, screen warning from 80 %, refused at the limit, monthly `shop_usage` | Implemented | `take_tickets` (`20261212000126_usage_alerts_80_90_100`); `src/components/barber/Usage.tsx`; DB test |
 
 ## 11. Queue and chairs — Phase 07
 
@@ -304,7 +304,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R22.1 | Bottom bar «الرئيسية — حجوزاتي — حسابي» (3 tabs); favourites inside «حسابي» | Conflict-light C-10: 4 tabs today (also «اكتشف») | Blocked | `src/components/CustomerShell.tsx:34-37` |
+| R22.1 | Bottom bar «الرئيسية — حجوزاتي — حسابي» (3 tabs); favourites inside «حسابي» | Done: 3 tabs; nearby and the map open from «الرئيسية»; favourites in «حسابي» | Implemented | `src/components/CustomerShell.tsx` |
 | R22.2 | Browse without an account; sign up when booking | Exists | Implemented | `src/components/CustomerEntry.tsx` |
 | R22.3 | GPS with permission or an area; list and map; nearest first | Exists | Implemented | `src/components/NearbyBarbers.tsx`, `/api/nearby` |
 | R22.4 | Search by shop / area / service; filters (distance, price, rating, time, open) | Partial | Pending | `src/lib/search-text.ts`, `src/app/(customer)/explore/page.tsx` |

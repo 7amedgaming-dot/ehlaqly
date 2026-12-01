@@ -8,14 +8,14 @@ const n = (x: number) => x.toLocaleString('ar-EG');
 export const usagePct = (used: number, limit: number | null) => (limit ? Math.round((used / limit) * 100) : null);
 
 /**
- * «X من Y عميل الشهر ده» with a bar. From 70% a warning with an upgrade button; at 100% a stronger note
+ * «X من Y عميل الشهر ده» with a bar. From 80% a warning with an upgrade button; at 100% a stronger note
  * (new bookings wait for the barber and can't be accepted until the plan is upgraded or the month changes).
  * The limit comes from the plan in the database (my_shops). No limit («محل كبير»): the count only.
  */
 export default function Usage({ used, limit, owner, onPlan }: { used: number; limit: number | null; owner: boolean; onPlan: () => void }) {
   const native = useNative();
   const pct = usagePct(used, limit);
-  const level = pct == null ? 'none' : pct >= 100 ? 'full' : pct >= 70 ? 'warn' : 'ok';
+  const level = pct == null ? 'none' : pct >= 100 ? 'full' : pct >= 80 ? 'warn' : 'ok';   // alerts at 80 / 90 / 100 % (R10.17)
   return (
     <div className="grid gap-2">
       <div className="usage" title="عملاء احلقلي الشهر ده">
