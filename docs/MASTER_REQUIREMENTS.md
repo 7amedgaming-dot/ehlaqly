@@ -135,7 +135,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Done: on top of the weekly hours and breaks, the owner adds a holiday or other hours for a day or a range (up to 60 days); `shop_open_at` follows them, so the booking screen and the appointment guard do; a «now» request on a holiday is refused; the shop page shows the next ones | Implemented | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks`, `shop_special_days`; `src/components/barber/SpecialDaysEditor.tsx` |
 | R9.15 | Ready product and drink lists | Partial | Pending | `src/components/barber/Catalog.tsx` |
 | R9.16 | Excel import for services, products and workers, with a preview | Done: «استيراد من Excel» on services, products, drinks and the team: an .xlsx or CSV (read in the browser, no new dependency), a preview with every bad row marked and skipped, then each good row is saved through the same RPC as the screen (all database rules apply); a starter file per list | Implemented | `src/lib/sheet-import.ts` (+ test), `src/components/barber/SheetImport.tsx` |
-| R9.17 | Skippable, repeatable guided tour | Partial: guides exist | Pending | `src/components/barber/BarberGuide.tsx` |
+| R9.17 | Skippable, repeatable guided tour | Done: «جولة سريعة» opens each part of the desk in turn (only the parts the plan shows); it starts once per device for the owner, «تخطّي الجولة» ends it, and «ابدأ الجولة» in «المحل» runs it again | Implemented | `src/components/barber/GuidedTour.tsx`, `src/components/barber/BarberGuide.tsx` |
 
 ## 10. Requests and bookings — Phase 06
 

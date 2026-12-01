@@ -1354,3 +1354,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .table-wrap table { width: 100%; border-collapse: collapse; }
 .table-wrap th, .table-wrap td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--line, #e5e5e5); white-space: nowrap; }
 .table-wrap th { position: sticky; top: 0; background: var(--surface-2); }
+/* «جولة سريعة» (R9.17): a card fixed above the bottom bar; the desk stays visible behind it */
+.tour-card { position: fixed; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60;
+  max-width: 460px; margin-inline: auto; box-shadow: var(--sh-2, 0 8px 30px rgba(0,0,0,.18)); border: 2px solid var(--brand); }
