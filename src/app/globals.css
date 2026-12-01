@@ -1324,6 +1324,11 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .area-results .chip { min-height: 44px; text-align: start; }
 .nearby-controls { display: grid; gap: 8px; min-width: 0; }
 .nearby-controls .filter-bar { flex-wrap: wrap; }
+.more-filters { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 8px 12px; }
+.more-filters > summary { cursor: pointer; font-weight: 700; }
+.more-filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.featured-mark { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 1px 8px; border-radius: 99px; background: var(--warn-soft); color: var(--warn); font-size: 12px; font-weight: 700; }
+.shop-card.featured { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .nearby-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .nearby-cards > * { min-width: 0; overflow-wrap: anywhere; }
 .listing-actions { display: flex; flex-wrap: wrap; gap: 8px; }

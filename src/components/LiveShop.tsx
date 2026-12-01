@@ -16,6 +16,8 @@ import { dayWords, type SpecialDay } from '@/components/barber/SpecialDaysEditor
 import { flushPush } from '@/lib/push';
 import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
 import { rememberRef } from '@/lib/referral';
+import { parseAgain } from '@/lib/rebook';
+import { opensLabel } from '@/lib/shop-filters';
 
 type Svc = { key: string; name: string; duration_min: number; price: number };
 type PublicShop = {
@@ -24,6 +26,7 @@ type PublicShop = {
   services: Svc[]; chairs: { id: string; barber: string; status: string }[]; queue_len: number; free_chairs: number;
   preview?: boolean;   // the owner looking at a shop customers can't see yet
   google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean; badge?: boolean;
+  featured?: boolean; opens_at?: string | null;   // opens_at: when a closed shop opens next
   pay?: { vodafone: boolean; instapay: boolean; card: boolean } | null;
 };
 type Google = {
@@ -121,12 +124,25 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   // the shop's basic service is chosen already, so booking can be one tap
   useEffect(() => {
-    const first = shop?.services.find((s) => s.key === 'hair')?.key ?? shop?.services[0]?.key;
+    if (!shop) return;
+    // «احجز تاني»: the same people and services as the old booking, at today's prices (from shop_public)
+    let again: string[][] | null = null;
+    try { again = parseAgain(new URLSearchParams(location.search).get('again'), shop.services.map((s) => s.key)); } catch { /* no URL */ }
+    if (again) {
+      const n = again.length;
+      setPeople(n); setMembers(again);
+      setLooks((cur) => Array.from({ length: n }, (_, i) => cur[i] ?? { style: '', note: '' }));
+      return;
+    }
+    const first = shop.services.find((s) => s.key === 'hair')?.key ?? shop.services[0]?.key;
     if (first) setMembers((cur) => cur.map((m) => (m.length ? m : [first])));
   }, [shop]);
   const orders = members.slice(0, people);
   const totals = orders.map((m) => m.reduce((a, k) => ({ price: a.price + (bySvc.get(k)?.price ?? 0), min: a.min + (bySvc.get(k)?.duration_min ?? 0) }), { price: 0, min: 0 }));
   const total = totals.reduce((a, t) => a + t.price, 0);
+  // the visit's length: people are served side by side when chairs are free, so the longest person sets it
+  const visitMin = Math.max(0, ...totals.map((x) => x.min));
+  const endsAt = when === 'later' && at && visitMin ? new Date(new Date(at).getTime() + visitMin * 60000).toISOString() : null;
   // barbers who do every chosen service and work that day (Cairo weekday of the visit)
   const visitDow = cairoDow(when === 'later' && at ? new Date(at) : new Date());
   const wanted = [...new Set(orders.flat())];
@@ -195,6 +211,7 @@ export default function LiveShop({ slug }: { slug: string }) {
     ...(g?.photos ?? []).map((p) => ({ src: `/api/places/photo?name=${encodeURIComponent(p.name)}`, credit: { author: p.author, authorUri: p.authorUri } }))];
   const freeNow = shop.chairs.filter((c) => c.status === 'free').length;
   const open = g?.openNow ?? shop.is_open;
+  const opens = !open ? opensLabel(shop.opens_at, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
   const d = 0.004;
   const osm = `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - d},${shop.lat - d},${shop.lng + d},${shop.lat + d}&layer=mapnik&marker=${shop.lat},${shop.lng}`;
   const shown = gallery[Math.min(photo, gallery.length - 1)];
@@ -228,11 +245,12 @@ export default function LiveShop({ slug }: { slug: string }) {
 
       <div className="grid gap-1.5">
         <h1 className="title big">{shop.name}{shop.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={16} />موثّق</span>}</h1>
+        {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small">
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : 'جديد'}</span>
           <span className="muted">({shop.rating_count} تقييم على احلقلي){g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
         </span>
-        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}</span><FavButton shopId={shop.id} /></span>
+        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span><FavButton shopId={shop.id} /></span>
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
@@ -281,7 +299,7 @@ export default function LiveShop({ slug }: { slug: string }) {
           <h2 id="book" className="step-title"><span className="step-no num">1</span>عايز تروح امتى؟</h2>
           <div className="seg two">
             <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!shop.is_open} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
-              <Icon name="walk" size={24} />دلوقتي<span className="muted small">{shop.is_open ? 'أول دور' : 'المحل مقفول'}</span></button>
+              <Icon name="walk" size={24} />دلوقتي<span className="muted small">{shop.is_open ? 'أول دور' : opens ?? 'المحل مقفول'}</span></button>
             <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
               <Icon name="clock" size={24} />اختار يوم وساعة<span className="muted small">ميعاد</span></button>
           </div>
@@ -405,6 +423,9 @@ export default function LiveShop({ slug }: { slug: string }) {
                 <b className="num">{totals[i].price} جنيه</b>
               </div>
             ))}
+            <div className="sum-row"><span>{t('المدة')}</span><b className="num">{visitMin
+              ? (endsAt && at ? t('{min} دقيقة · من {from} لحد {to}', { min: visitMin, from: hm(at), to: hm(endsAt) }) : t('حوالي {min} دقيقة', { min: visitMin }))
+              : t('بتتحدد مع الحلاق')}</b></div>
             <div className="sum-row"><span>الحساب كله</span><b className="num">{total} جنيه</b></div>
             {(!signedIn || needPhone) && (
               <div className="grid gap-2">

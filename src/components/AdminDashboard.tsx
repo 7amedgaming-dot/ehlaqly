@@ -81,7 +81,7 @@ export function AdminStats() {
 /* ============================================================ all shops */
 type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
   state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
-  used?: number; limit?: number | null; usage_pct?: number | null };
+  used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 export function AdminShops() {
   const ok = useAdmin();
@@ -115,13 +115,15 @@ export function AdminShops() {
           {!s.deleted_at && <div className="chips">
             <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? 'ظاهر للزباين' : 'مخفي · فعّله'}</button>
             <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? 'موثّق' : 'علّمه موثّق'}</button>
+            <button className={`chip${s.featured_until ? ' on' : ''}`} onClick={() => run('admin_set_featured', { p_shop: s.id, p_days: s.featured_until ? 0 : 30 })}>
+              <Icon name="star" size={14} />{s.featured_until ? `مميّز لحد ${day(s.featured_until)}` : 'ميّزه 30 يوم'}</button>
             <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? 'ظاهر في كل مصر (تجربة)' : 'عادي'}</button>
             {s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
             {s.is_verified && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />صفحته</Link>}
           </div>}
         </div>
       ))}
-      <span className="muted small">«موثّق» = فريق احلقلي زار المحل أو كلّمه واتأكد منه، والعلامة بتظهر للزباين.</span>
+      <span className="muted small">«موثّق» = فريق احلقلي زار المحل أو كلّمه واتأكد منه، والعلامة بتظهر للزباين. «مميّز» = علامة «مميّز من احلقلي» للزباين لحد التاريخ، والترتيب يفضل بالأقرب.</span>
     </section>
   );
 }

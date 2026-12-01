@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { NO_FILTERS, activeFilterCount, filterShops, opensLabel, type FilterableShop } from './shop-filters';
+
+const shop = (o: Partial<FilterableShop> & { name: string }): FilterableShop => ({
+  area: '', distanceKm: 1, isOpen: true, freeChairs: 1, minPrice: 80, rating: 4, services: ['hair'], serviceNames: ['قص شعر'], ...o,
+});
+const view = { open: (s: FilterableShop) => s.isOpen, rating: (s: FilterableShop) => s.rating };
+const names = (l: FilterableShop[]) => l.map((s) => s.name);
+
+const list = [
+  shop({ name: 'صالون أحمد', area: 'المعادي', distanceKm: 0.5, minPrice: 120, rating: 4.8, services: ['hair', 'beard'], serviceNames: ['قص شعر', 'دقن'] }),
+  shop({ name: 'حلاق كريم', area: 'الدقي', distanceKm: 3, minPrice: 50, rating: 3.5, isOpen: false, freeChairs: 0 }),
+  shop({ name: 'Barber Max', area: 'Zamalek', distanceKm: 8, minPrice: null, rating: null, services: ['kids'], serviceNames: ['حلاقة أطفال'] }),
+];
+
+describe('customer shop search and filters', () => {
+  it('keeps nearest first with no filters', () => {
+    expect(names(filterShops(list, NO_FILTERS, view))).toEqual(['صالون أحمد', 'حلاق كريم', 'Barber Max']);
+  });
+
+  it('searches the shop name, the area and the service names', () => {
+    expect(names(filterShops(list, { ...NO_FILTERS, q: 'احمد' }, view))).toEqual(['صالون أحمد']);
+    expect(names(filterShops(list, { ...NO_FILTERS, q: 'الدقى' }, view))).toEqual(['حلاق كريم']);
+    expect(names(filterShops(list, { ...NO_FILTERS, q: 'اطفال' }, view))).toEqual(['Barber Max']);
+    expect(names(filterShops(list, { ...NO_FILTERS, q: 'max' }, view))).toEqual(['Barber Max']);
+  });
+
+  it('filters by open now, distance, price, rating and service', () => {
+    expect(names(filterShops(list, { ...NO_FILTERS, openNow: true }, view))).toEqual(['صالون أحمد', 'Barber Max']);
+    expect(names(filterShops(list, { ...NO_FILTERS, maxKm: 5 }, view))).toEqual(['صالون أحمد', 'حلاق كريم']);
+    // a shop without prices is left out once a price limit is set
+    expect(names(filterShops(list, { ...NO_FILTERS, maxPrice: 100 }, view))).toEqual(['حلاق كريم']);
+    expect(names(filterShops(list, { ...NO_FILTERS, minRating: 4 }, view))).toEqual(['صالون أحمد']);
+    expect(names(filterShops(list, { ...NO_FILTERS, service: 'beard' }, view))).toEqual(['صالون أحمد']);
+    expect(names(filterShops(list, { ...NO_FILTERS, freeChair: true }, view))).toEqual(['صالون أحمد', 'Barber Max']);
+  });
+
+  it('sorts by rating or price, keeping «everywhere» test shops first', () => {
+    const all = [...list, shop({ name: 'تجربة', everywhere: true, distanceKm: 300, rating: 1, minPrice: 999 })];
+    expect(names(filterShops(all, { ...NO_FILTERS, sort: 'top' }, view))).toEqual(['تجربة', 'صالون أحمد', 'حلاق كريم', 'Barber Max']);
+    expect(names(filterShops(all, { ...NO_FILTERS, sort: 'cheap' }, view))).toEqual(['تجربة', 'حلاق كريم', 'صالون أحمد', 'Barber Max']);
+    // the distance limit never hides an «everywhere» shop
+    expect(names(filterShops(all, { ...NO_FILTERS, maxKm: 1 }, view))).toEqual(['صالون أحمد', 'تجربة']);
+  });
+
+  it('counts the filters that are on', () => {
+    expect(activeFilterCount(NO_FILTERS)).toBe(0);
+    expect(activeFilterCount({ ...NO_FILTERS, q: 'x', sort: 'top', openNow: true, service: 'hair', maxPrice: 100 })).toBe(3);
+  });
+});
+
+describe('closed shop opening time', () => {
+  // 2026-12-01 is a Tuesday. 08:00 UTC = 10:00 in Cairo.
+  const now = new Date('2026-12-01T08:00:00Z');
+  it('says today, tomorrow or the weekday', () => {
+    expect(opensLabel('2026-12-01T16:00:00Z', now)).toMatch(/^بيفتح النهارده الساعة/);
+    expect(opensLabel('2026-12-02T08:00:00Z', now)).toMatch(/^بيفتح بكرة الساعة/);
+    expect(opensLabel('2026-12-04T08:00:00Z', now)).toMatch(/^بيفتح الجمعة الساعة/);
+    expect(opensLabel('2026-12-02T08:00:00Z', now, 'en')).toMatch(/^Opens tomorrow at/);
+  });
+  it('is empty without a time', () => {
+    expect(opensLabel(null, now)).toBeNull();
+    expect(opensLabel('nope', now)).toBeNull();
+  });
+});
