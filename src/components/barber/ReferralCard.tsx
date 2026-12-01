@@ -5,13 +5,19 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SITE } from '@/lib/site';
 
-export type Referrals = { code: string; joined: number; qualified: number; used: number; available: number; next_pct: number };
+export type Reward = { kind: 'customers' | 'invite' | 'invited'; months: number; status: 'pending' | 'applied' | 'refused'; note: string; at: string };
+export type Referrals = { code: string; rewards_on: boolean; joined: number; qualified: number; counted: number; toward: number; months: number;
+  used: number; available: number; next_pct: number; rewards: Reward[] };
 const n = (x: number) => x.toLocaleString('ar-EG');
+const day = (iso: string) => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
+const KIND = { customers: '١٠ زباين جداد', invite: 'دعيت محل', invited: 'اشتركت بكود دعوة' } as const;
+const STATUS = { pending: 'هتتضاف مع اشتراكك الجاي', applied: 'اتضافت', refused: 'اترفضت' } as const;
 
 /**
- * «اكسب خصم على باقتك» (QR referrals): the shop's QR and invite code, how many customers it brought,
- * how many count, and the discount on the next monthly payment. The rules are the database's
- * (migration qr_referrals): a new account, a confirmed phone, one finished visit at this shop.
+ * «اكسب شهور ببلاش» (QR referrals): the shop's QR and invite code, how many new customers it brought,
+ * how far it is from the next free month, and the log of its rewards. The rules are the database's
+ * (migration referral_rewards_and_promo_codes): every 10 new customers with a confirmed phone and one
+ * finished visit at this shop = one free month. Old 10 % credits a shop earned before stay usable.
  */
 export default function ReferralCard({ shopId, slug, name }: { shopId: string; slug: string; name: string }) {
   const [r, setR] = useState<Referrals | null>(null);
@@ -20,11 +26,12 @@ export default function ReferralCard({ shopId, slug, name }: { shopId: string; s
   useEffect(() => { void call<Referrals>('shop_referrals', { p_shop: shopId }).then(setR).catch(() => {}); }, [shopId]);
   useEffect(() => { void QRCode.toString(url, { type: 'svg', margin: 1, width: 200, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setSvg); }, [url]);
   if (!r) return null;
-  const toFree = Math.max(0, 10 - r.available);
   return (
     <section className="card grid gap-3">
-      <h2 className="desk-h"><Icon name="gift" size={22} />اكسب خصم على باقتك</h2>
-      <p style={{ margin: 0 }}>كل زبون جديد يدخل احلقلي من الـ QR بتاعك أو بكود الدعوة = <b>خصم ١٠٪</b> على الشهر الجاي. <b>١٠ زباين = شهر ببلاش.</b></p>
+      <h2 className="desk-h"><Icon name="gift" size={22} />اكسب شهور ببلاش</h2>
+      {r.rewards_on
+        ? <p style={{ margin: 0 }}>كل <b>١٠ زباين جداد</b> يدخلوا احلقلي من الـ QR بتاعك أو بكود الدعوة ويخلصوا أول خدمة عندك = <b>شهر ببلاش</b> على باقتك.</p>
+        : <p className="note warn" style={{ margin: 0 }}><span>باقة سيستم مالهاش مكافآت دعوة.</span></p>}
       <div className="row flex-wrap" style={{ alignItems: 'center' }}>
         {svg && <div className="qr-img" style={{ width: 140, background: '#fff', borderRadius: 8, padding: 6 }} dangerouslySetInnerHTML={{ __html: svg }} />}
         <div className="grid gap-1">
@@ -37,17 +44,26 @@ export default function ReferralCard({ shopId, slug, name }: { shopId: string; s
       </div>
       <div className="kpi-row">
         <div className="kpi"><b className="num">{n(r.joined)}</b><span>زبون دخل من عندك</span></div>
-        <div className="kpi"><b className="num">{n(r.qualified)}</b><span>اتحسبوا</span></div>
-        <div className="kpi"><b className="num">{n(r.next_pct)}٪</b><span>خصم الشهر الجاي</span></div>
+        <div className="kpi"><b className="num">{n(r.toward)} / ١٠</b><span>للشهر الببلاش الجاي</span></div>
+        <div className="kpi"><b className="num">{n(r.months)}</b><span>شهر ببلاش كسبته</span></div>
       </div>
-      <span className="small">{r.available >= 10 ? 'معاك شهر ببلاش! هيتخصم أوتوماتيك لما تشترك شهري.' : `فاضل ${n(toFree)} زبون وتاخد شهر ببلاش.`}</span>
+      {r.rewards_on && <span className="small">فاضل {n(10 - r.toward)} زبون وتاخد شهر ببلاش.</span>}
+      {r.available > 0 && <p className="note ok" style={{ margin: 0 }}><Icon name="gift" size={18} /><span>معاك رصيد قديم: خصم {n(r.next_pct)}٪ على الاشتراك الشهري الجاي.</span></p>}
+      {r.rewards.length > 0 && (
+        <details>
+          <summary className="small"><b>سجل المكافآت</b></summary>
+          <ul className="small muted" style={{ margin: '6px 0 0', paddingInlineStart: 18, display: 'grid', gap: 4 }}>
+            {r.rewards.map((w, i) => <li key={i}>{day(w.at)} · {KIND[w.kind]} · {n(w.months)} شهر · {STATUS[w.status]}</li>)}
+          </ul>
+        </details>
+      )}
       <details>
         <summary className="small"><b>الزبون بيتحسب إمتى؟</b></summary>
         <ul className="small muted" style={{ margin: '6px 0 0', paddingInlineStart: 18, display: 'grid', gap: 4 }}>
           <li>يكون أول مرة يعمل حساب على احلقلي، ويدخل من الـ QR بتاعك أو يكتب كود الدعوة بتاعك.</li>
           <li>يأكد رقم موبايله بكود على واتساب.</li>
-          <li>يخلص زيارة واحدة عندك في المحل (حجز اتعمل وخلص).</li>
-          <li>كل زبون بيتحسب لمحل واحد بس، ومرة واحدة. والخصم على الاشتراك الشهري، ولحد ١٠٠٪.</li>
+          <li>يخلص أول خدمة عندك في المحل (حجز اتعمل وخلص).</li>
+          <li>كل زبون بيتحسب لمحل واحد بس، ومرة واحدة. الشهر الببلاش بيتضاف لوحده كل ما تكمّل ١٠.</li>
         </ul>
       </details>
     </section>

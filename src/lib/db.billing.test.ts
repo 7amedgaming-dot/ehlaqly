@@ -1126,19 +1126,22 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect((await one<{ plan: string }>(`select plan from subscriptions where shop_id = $1`, [shop]))!.plan).toBe('chain');
   });
 
-  it('coupons: the admin makes them, the owner gets the percent off; 100% starts the plan with no payment', async () => {
+  it('coupons: the admin makes them with an expiry, the owner gets the discount; 100% starts the plan with no payment', async () => {
+    const until = `now() + interval '30 days'`;
     await as(OWNER);
-    expect(await fails(`select admin_coupon_save('MH50', 50)`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_coupon_save('MH50', 'pct', 50, ${until})`)).toMatch(/مش مسموح/);
     await as(ADMIN);
-    expect(await fails(`select admin_coupon_save('M', 50)`)).toMatch(/الكود/);
-    expect(await fails(`select admin_coupon_save('MH0', 0)`)).toMatch(/الخصم/);
-    await db.query(`select admin_coupon_save('mh50', 50)`);                    // saved upper-case
-    await db.query(`select admin_coupon_save('MH100', 100, true, 1)`);           // one use only
-    await db.query(`select admin_coupon_save('OLD', 30, false)`);
+    expect(await fails(`select admin_coupon_save('M', 'pct', 50, ${until})`)).toMatch(/الكود/);
+    expect(await fails(`select admin_coupon_save('MH0', 'pct', 0, ${until})`)).toMatch(/الخصم/);
+    expect(await fails(`select admin_coupon_save('MH50', 'pct', 50, null)`)).toMatch(/آخر يوم/);             // expiry required
+    expect(await fails(`select admin_coupon_save('MH50', 'pct', 50, now() - interval '1 day')`)).toMatch(/بعد النهارده/);
+    await db.query(`select admin_coupon_save('mh50', 'pct', 50, ${until})`);                                  // saved upper-case
+    await db.query(`select admin_coupon_save('MH100', 'pct', 100, ${until})`);
+    await db.query(`select admin_coupon_save('OLD', 'pct', 30, ${until}, null, null, '', false)`);
     await as(C1);
     expect(await fails(`select coupon_check($1, 'MH50')`, [shop])).toMatch(/صاحب المحل/);
     await as(OWNER);
-    expect((await one<{ c: { pct: number } }>(`select coupon_check($1, ' mh50 ') as c`, [shop]))!.c.pct).toBe(50);
+    expect((await one<{ c: { pct: number; kind: string } }>(`select coupon_check($1, ' mh50 ') as c`, [shop]))!.c).toMatchObject({ pct: 50, kind: 'pct' });
     expect(await fails(`select coupon_check($1, 'NOPE')`, [shop])).toMatch(/مش صحيح/);
     expect(await fails(`select coupon_check($1, 'OLD')`, [shop])).toMatch(/مش صحيح/);
     const full = (await one<{ q: { egp: number } }>(`select plan_quote_for($1, 'chain', 'month') as q`, [shop]))!.q.egp;
@@ -1148,16 +1151,18 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     const free = (await one<{ o: { id: string; egp: number; status: string; provider: string; free: boolean } }>(`select plan_order($1, 'chain', 'month', '', 'MH100') as o`, [shop]))!.o;
     expect(free).toMatchObject({ egp: 0, status: 'paid', provider: 'coupon', free: true });
     expect((await one<{ status: string; plan: string }>(`select status, plan from subscriptions where shop_id = $1`, [shop]))!).toEqual({ status: 'active', plan: 'chain' });
-    expect(await fails(`select plan_order($1, 'chain', 'month', 'instapay', 'MH100')`, [shop])).toMatch(/لآخره/);   // one use only
+    expect(await fails(`select plan_order($1, 'chain', 'month', 'instapay', 'MH100')`, [shop])).toMatch(/قبل كده/);   // one use only
     await as(ADMIN);
-    const list = (await one<{ l: { code: string; uses: number }[] }>(`select admin_coupons() as l`))!.l;
-    expect(list.find((x) => x.code === 'MH100')!.uses).toBe(1);
+    const list = (await one<{ l: { code: string; uses: number; used_by: string }[] }>(`select admin_coupons() as l`))!.l;
+    expect(list.find((x) => x.code === 'MH100')).toMatchObject({ uses: 1, used_by: expect.stringMatching(/صالون التجربة/) });
+    expect(await fails(`select admin_coupon_save('MH100', 'pct', 90, ${until})`)).toMatch(/اتستخدم/);   // a used code can only be stopped
+    await db.query(`select admin_coupon_set_active('MH100', false)`);
   });
 
-  it('coupons: one use per shop, even without a use limit; an unsent order with it can be placed again (20261212000122_review_fixes.sql)', async () => {
+  it('coupons: an unsent order with a code can be placed again; once used, the code is spent (20261212000136)', async () => {
     await as(ADMIN);
-    await db.query(`select admin_coupon_save('MH30', 30)`);       // no use limit
-    await db.query(`select admin_coupon_save('FREEALL', 100)`);   // no use limit
+    await db.query(`select admin_coupon_save('MH30', 'pct', 30, now() + interval '30 days')`);
+    await db.query(`select admin_coupon_save('FREEALL', 'pct', 100, now() + interval '30 days')`);
     await as(OWNER);
     await db.query(`select plan_order($1, 'chain', 'month', 'instapay', 'MH30')`, [shop]);
     const again = (await one<{ o: { coupon: string } }>(`select plan_order($1, 'chain', 'month', 'instapay', 'MH30') as o`, [shop]))!.o;
@@ -1166,7 +1171,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect((await one<{ o: { status: string } }>(`select plan_order($1, 'chain', 'month', '', 'FREEALL') as o`, [shop]))!.o.status).toBe('paid');
     expect(await fails(`select plan_order($1, 'chain', 'month', '', 'FREEALL')`, [shop])).toMatch(/قبل كده/);
     expect(await fails(`select coupon_check($1, 'FREEALL')`, [shop])).toMatch(/قبل كده/);
-    expect((await one<{ c: { pct: number } }>(`select coupon_check($1, 'MH30') as c`, [shop]))!.c.pct).toBe(30);   // still free to use
+    expect((await one<{ c: { pct: number } }>(`select coupon_check($1, 'MH30') as c`, [shop]))!.c.pct).toBe(30);   // cancelled: still free to use
   });
 });
 
@@ -1218,9 +1223,9 @@ describe('default home-visit price (U-1.7)', () => {
   });
 });
 
-describe('QR referrals: customers a barber brings lower his monthly plan', () => {
+describe('QR referrals: customers a barber brings count towards free months', () => {
   const R1 = '00000000-0000-0000-0000-0000000003a1';
-  it('a new customer from the shop page counts after a confirmed phone and one finished visit; 10% each on a monthly order', async () => {
+  it('a new customer from the shop page counts after a confirmed phone and one finished visit; no partial discount', async () => {
     await db.exec(`alter table auth.users add column if not exists created_at timestamptz default now()`);
     await db.query('insert into auth.users (id) values ($1)', [R1]);
     await as(R1); await one(`select ensure_profile('زبون QR', '01055555559')`);
@@ -1234,16 +1239,11 @@ describe('QR referrals: customers a barber brings lower his monthly plan', () =>
     await db.query(`update profiles set phone_verified = true where id = $1`, [R1]);
     await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at)
                     values ($1, $2, 0, 'زبون QR', 'app', array['hair'], 30, 80, 'done', 0, now())`, [shop, R1]);
-    r = (await one<{ r: { joined: number; qualified: number; next_pct: number; available: number } }>(`select shop_referrals($1) as r`, [shop]))!.r;
-    expect(r).toMatchObject({ qualified: 1, available: 1, next_pct: 10 });
+    r = (await one<{ r: { joined: number; qualified: number; next_pct: number; available: number; toward: number; months: number } }>(`select shop_referrals($1) as r`, [shop]))!.r;
+    expect(r).toMatchObject({ qualified: 1, toward: 1, months: 0, available: 0, next_pct: 0 });   // 1 of 10, no 10 % any more
     const full = (await one<{ q: { egp: number } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [shop]))!.q.egp;
     const o = (await one<{ o: { egp: number; ref_credits: number; ref_pct: number } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
-    expect(o).toMatchObject({ egp: Math.round(full * 0.9), ref_credits: 1, ref_pct: 10 });
-    expect((await one<{ r: { available: number } }>(`select shop_referrals($1) as r`, [shop]))!.r.available).toBe(0);
-    await db.query(`select plan_order_cancel($1)`, [shop]);   // a cancelled order gives the credit back
-    expect((await one<{ r: { available: number } }>(`select shop_referrals($1) as r`, [shop]))!.r.available).toBe(1);
-    const y = (await one<{ o: { ref_credits: number } }>(`select plan_order($1, 'pro', 'year', 'instapay') as o`, [shop]))!.o;
-    expect(y.ref_credits).toBe(0);   // monthly orders only
+    expect(o).toMatchObject({ egp: full, ref_credits: 0, ref_pct: 0 });
     await db.query(`select plan_order_cancel($1)`, [shop]);
     await as(C1);
     expect(await fails(`select shop_referrals($1)`, [shop])).toMatch(/صاحب المحل/);
@@ -1514,7 +1514,7 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     expect((await one<{ r: unknown[] }>(`select shop_reviews($1) as r`, [shop]))!.r.length).toBe(before - 1);
   });
 
-  it('referral: the new shop adds a code before paying; both get a free month on its first payment', async () => {
+  it('referral: the new shop adds a code before paying; the inviter gets a free month on its first real payment (20261212000136)', async () => {
     await as(OWNER);
     const code = (await one<{ c: string }>(`select shop_referral_code($1) as c`, [shop]))!.c;
     await as(C1);
@@ -1523,11 +1523,14 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     expect(await fails(`select shop_apply_referral($1, 'NOPE1234')`, [mine])).toMatch(/مش مظبوط/);
     expect((await one<{ n: string }>(`select shop_apply_referral($1, $2) as n`, [mine, code]))!.n).toBeTruthy();
     expect(await fails(`select shop_apply_referral($1, $2)`, [mine, code])).toMatch(/قبل كده/);
+    await as(OWNER);
     const refEnd = (await one<{ e: string }>(`select period_end as e from subscriptions where shop_id = $1`, [shop]))!.e;
-    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending')`, [mine]);
-    await db.query(`update invoices set status = 'paid' where shop_id = $1`, [mine]);
+    const inv = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending') returning id`, [mine]))!.id;
+    await db.query(`select settle_invoice($1, true)`, [inv]);
     const after = (await one<{ e: string }>(`select period_end as e from subscriptions where shop_id = $1`, [shop]))!.e;
     expect(new Date(after).getTime() - new Date(refEnd).getTime()).toBeGreaterThan(27 * 86400000);
+    expect(await one(`select kind, months, status from shop_rewards where shop_id = $1 and ref = $2`, [shop, mine])).toEqual({ kind: 'invite', months: 1, status: 'applied' });
+    expect(await one(`select count(*)::int as n from shop_rewards where shop_id = $1`, [mine])).toEqual({ n: 0 });   // the admin set nothing for the invited shop
   });
 });
 
@@ -3764,5 +3767,182 @@ describe('phase 14: reviews — suggestions, edit with a date, sort, hide with a
     await db.query(`delete from reviews where ticket_id = any($1::uuid[])`, [tickets]);
     await db.query(`update tickets set status = 'cancelled' where id = any($1::uuid[])`, [tickets]);
     await db.query(`select shop_rating_recount($1)`, [shop]);
+  });
+});
+
+describe('phase 13: referral rewards and promo codes (20261212000136_referral_rewards_and_promo_codes.sql)', () => {
+  const PA = '00000000-0000-0000-0000-000000d13001';
+  const PB = '00000000-0000-0000-0000-000000d13002';
+  let shopA = '';
+  let shopB = '';
+  const until = `now() + interval '30 days'`;
+  const sub = async (id: string) => (await one<{ status: string; plan: string; trial_ends_at: string | null; period_end: string | null }>(
+    `select status, plan, trial_ends_at, period_end from subscriptions where shop_id = $1`, [id]))!;
+  const days = (iso: string | null) => (new Date(iso!).getTime() - Date.now()) / 86400000;
+
+  beforeAll(async () => {
+    for (const id of [PA, PB]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(PA);
+    shopA = (await one<{ id: string }>(`select register_owner('عادل', '01097130001', 'صالون عادل', 'الدقي', 30.03, 31.21, '', array['عادل'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(PB);
+    shopB = (await one<{ id: string }>(`select register_owner('بهاء', '01097130002', 'صالون بهاء', 'الدقي', 30.04, 31.22, '', array['بهاء'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(ADMIN);
+    for (const id of [shopA, shopB]) await db.query(`select admin_set_verified($1, true)`, [id]);
+  });
+
+  it('10 new customers who finish a first service give the shop one free month; 9 give nothing', async () => {
+    const trialEnd = (await sub(shopA)).trial_ends_at;
+    for (let i = 1; i <= 10; i++) {
+      const id = `00000000-0000-0000-0000-000000d131${String(i).padStart(2, '0')}`;
+      await db.query('insert into auth.users (id) values ($1)', [id]);
+      await as(id); await one(`select ensure_profile('زبون', $1)`, [`010971310${String(i).padStart(2, '0')}`]);
+      expect((await one<{ ok: boolean }>(`select referral_claim($1) as ok`, [shopA]))!.ok).toBe(true);
+      await db.query(`update profiles set phone_verified = true where id = $1`, [id]);
+      await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at)
+                      values ($1, $2, 0, 'زبون', 'app', array['hair'], 30, 80, 'done', 0, now())`, [shopA, id]);
+      if (i === 9) {
+        await as(PA);
+        expect((await one<{ r: { toward: number; months: number } }>(`select shop_referrals($1) as r`, [shopA]))!.r).toMatchObject({ toward: 9, months: 0 });
+        expect(new Date((await sub(shopA)).trial_ends_at!).getTime()).toBe(new Date(trialEnd!).getTime());
+      }
+    }
+    await as(PA);
+    const r = (await one<{ r: { counted: number; toward: number; months: number; rewards: { kind: string; status: string }[] } }>(`select shop_referrals($1) as r`, [shopA]))!.r;
+    expect(r).toMatchObject({ counted: 10, toward: 0, months: 1 });
+    expect(r.rewards[0]).toMatchObject({ kind: 'customers', status: 'applied' });
+    expect(new Date((await sub(shopA)).trial_ends_at!).getTime() - new Date(trialEnd!).getTime()).toBeGreaterThan(27 * 86400000);
+    // the same block never pays twice
+    await db.query(`select referral_milestones($1)`, [shopA]);
+    expect(await one(`select count(*)::int as n from shop_rewards where shop_id = $1 and kind = 'customers'`, [shopA])).toEqual({ n: 1 });
+  });
+
+  it('promo codes: an amount off, for chosen plans and cycles', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_coupon_save('AMT100', 'amount', 0, ${until})`)).toMatch(/المبلغ|مبلغ/);
+    expect(await fails(`select admin_coupon_save('AMT100', 'amount', 100, ${until}, array['nope'])`)).toMatch(/باقة/);
+    await db.query(`select admin_coupon_save('AMT100', 'amount', 100, ${until}, array['pro'], array['month'])`);
+    await as(PA);
+    expect(await fails(`select coupon_check($1, 'AMT100', 'chain', 'month')`, [shopA])).toMatch(/للباقة دي/);
+    expect(await fails(`select coupon_check($1, 'AMT100', 'pro', 'year')`, [shopA])).toMatch(/الشهري بس/);
+    expect(await fails(`select plan_order($1, 'chain', 'month', 'instapay', 'AMT100')`, [shopA])).toMatch(/للباقة دي/);
+    expect((await one<{ c: { kind: string; amount: number } }>(`select coupon_check($1, 'AMT100', 'pro', 'month') as c`, [shopA]))!.c).toMatchObject({ kind: 'amount', amount: 100 });
+    const full = (await one<{ q: { egp: number } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [shopA]))!.q.egp;
+    const o = (await one<{ o: { egp: number; coupon_amount: number } }>(`select plan_order($1, 'pro', 'month', 'instapay', 'AMT100') as o`, [shopA]))!.o;
+    expect(o).toMatchObject({ egp: full - 100, coupon_amount: 100 });
+  });
+
+  it('promo codes: one use in total; an order that holds the code blocks every other shop until it is cancelled', async () => {
+    await as(PB);
+    expect(await fails(`select coupon_check($1, 'AMT100', 'pro', 'month')`, [shopB])).toMatch(/اتستخدم قبل كده/);
+    await as(PA); await db.query(`select plan_order_cancel($1)`, [shopA]);
+    await as(PB);
+    expect((await one<{ c: { code: string } }>(`select coupon_check($1, 'AMT100', 'pro', 'month') as c`, [shopB]))!.c.code).toBe('AMT100');
+  });
+
+  it('shop invites: no self-invites and no swapping codes', async () => {
+    await as(PA);
+    expect(await fails(`select admin_set_invitee_reward(1)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_set_invitee_reward(5)`)).toMatch(/٣ شهور/);
+    await db.query(`select admin_set_invitee_reward(2)`);
+    await as(PA);
+    const codeA = (await one<{ c: string }>(`select shop_referral_code($1) as c`, [shopA]))!.c;
+    expect(await fails(`select shop_apply_referral($1, $2)`, [shopA, codeA])).toMatch(/مش مظبوط/);   // its own code
+    await as(PB);
+    const codeB = (await one<{ c: string }>(`select shop_referral_code($1) as c`, [shopB]))!.c;
+    await db.query(`select shop_apply_referral($1, $2)`, [shopB, codeA]);
+    await as(PA);
+    expect(await fails(`select shop_apply_referral($1, $2)`, [shopA, codeB])).toMatch(/دعيته/);
+  });
+
+  it('promo codes: a free period activates the plan by itself; off or expired codes are refused', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_coupon_save('FREE3', 'period', 13, ${until})`)).toMatch(/المدة/);
+    await db.query(`select admin_coupon_save('FREE3', 'period', 3, ${until})`);
+    await db.query(`select admin_coupon_save('OFF10', 'pct', 10, ${until})`);
+    await db.query(`select admin_coupon_set_active('OFF10', false)`);
+    await db.query(`select admin_coupon_save('LATE10', 'pct', 10, ${until})`);
+    await db.query(`update coupons set expires_at = now() - interval '1 minute' where code = 'LATE10'`);
+    await as(PA);
+    expect(await fails(`select coupon_check($1, 'OFF10')`, [shopA])).toMatch(/مش صحيح/);
+    expect(await fails(`select coupon_check($1, 'LATE10')`, [shopA])).toMatch(/مش صحيح/);
+    expect(await fails(`select plan_order($1, 'pro', 'year', '', 'FREE3')`, [shopA])).toMatch(/الشهري بس/);
+    const o = (await one<{ o: { status: string; egp: number; free_months: number; free: boolean } }>(`select plan_order($1, 'pro', 'month', '', 'FREE3') as o`, [shopA]))!.o;
+    expect(o).toMatchObject({ status: 'paid', egp: 0, free_months: 3, free: true });
+    const s = await sub(shopA);
+    expect(s).toMatchObject({ status: 'active', plan: 'pro' });
+    expect(days(s.period_end)).toBeGreaterThan(85);
+    expect(days(s.period_end)).toBeLessThan(95);
+    await as(ADMIN);
+    await db.query(`select admin_coupon_set_active('OFF10', true)`);
+    await as(PA);
+    expect((await one<{ c: { pct: number } }>(`select coupon_check($1, 'OFF10') as c`, [shopA]))!.c.pct).toBe(10);
+  });
+
+  it('shop invites: the admin sets the invited shop reward; the inviter gets a month on the first real payment only', async () => {
+    await as(PA);
+    const codeA = (await one<{ i: { code: string; invitee_months: number } }>(`select shop_invite_info($1) as i`, [shopA]))!.i;
+    expect(codeA.invitee_months).toBe(2);
+    await as(PB);
+    expect((await one<{ i: { referred_by: string; my_months: number } }>(`select shop_invite_info($1) as i`, [shopB]))!.i).toMatchObject({ referred_by: 'صالون عادل', my_months: 2 });
+    await as(ADMIN); await db.query(`select admin_set_invitee_reward(0)`);   // a later change keeps the promise already made
+    const endA = (await sub(shopA)).period_end;
+    const trialB = (await sub(shopB)).trial_ends_at;
+    // a free activation by a code is not a payment
+    await as(ADMIN); await db.query(`select admin_coupon_save('B100', 'pct', 100, ${until})`);
+    await as(PB);
+    await db.query(`select plan_order($1, 'pro', 'month', '', 'B100')`, [shopB]);
+    expect(await one(`select count(*)::int as n from shop_rewards where ref = $1 and kind = 'invite'`, [shopB])).toEqual({ n: 0 });
+    expect(trialB).not.toBeNull();
+    // the first real payment
+    const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', 'AMT100') as o`, [shopB]))!.o;
+    const endB = (await sub(shopB)).period_end;
+    await db.query(`select settle_invoice($1, true)`, [o.id]);
+    expect(new Date((await sub(shopA)).period_end!).getTime() - new Date(endA!).getTime()).toBeGreaterThan(27 * 86400000);
+    // B: its paid month starts after the free one, then the 2 months it was promised
+    expect(new Date((await sub(shopB)).period_end!).getTime() - new Date(endB!).getTime()).toBeGreaterThan(85 * 86400000);
+    expect(await one(`select months, status from shop_rewards where shop_id = $1 and kind = 'invited'`, [shopB])).toEqual({ months: 2, status: 'applied' });
+    // paying again gives nothing more
+    await db.query(`select shop_invite_reward(i) from invoices i where i.id = $1`, [o.id]);
+    expect(await one(`select count(*)::int as n from shop_rewards where kind in ('invite', 'invited') and (shop_id = $1 or shop_id = $2)`, [shopA, shopB])).toEqual({ n: 2 });
+  });
+
+  it('a reward waits while the shop has no running plan and is added on its next paid plan; System gets none', async () => {
+    await db.query(`update subscriptions set status = 'canceled' where shop_id = $1`, [shopB]);
+    await db.query(`select shop_reward_grant($1, 'customers', '1', 1, 'test')`, [shopB]);
+    expect(await one(`select status from shop_rewards where shop_id = $1 and kind = 'customers'`, [shopB])).toEqual({ status: 'pending' });
+    await as(ADMIN);
+    const list = (await one<{ s: { invitee_months: number; rewards: { id: string; status: string }[] } }>(`select admin_referral_settings() as s`))!.s;
+    expect(list.invitee_months).toBe(0);
+    expect(list.rewards.some((x) => x.status === 'pending')).toBe(true);
+    const inv = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending') returning id`, [shopB]))!.id;
+    await db.query(`select settle_invoice($1, true)`, [inv]);
+    expect(await one(`select status from shop_rewards where shop_id = $1 and kind = 'customers'`, [shopB])).toEqual({ status: 'applied' });
+    expect(days((await sub(shopB)).period_end)).toBeGreaterThan(55);
+    // a waiting one can be refused by the admin; System plans get nothing
+    await db.query(`update subscriptions set plan = 'system' where shop_id = $1`, [shopA]);
+    try {
+      await db.query(`select shop_reward_grant($1, 'customers', '99', 1, 'test')`, [shopA]);
+      expect(await one(`select status from shop_rewards where shop_id = $1 and ref = '99'`, [shopA])).toEqual({ status: 'refused' });
+      await as(PA);
+      expect((await one<{ r: { rewards_on: boolean } }>(`select shop_referrals($1) as r`, [shopA]))!.r.rewards_on).toBe(false);
+    } finally { await db.query(`update subscriptions set plan = 'pro' where shop_id = $1`, [shopA]); }
+    await db.query(`update subscriptions set status = 'canceled' where shop_id = $1`, [shopB]);
+    await db.query(`select shop_reward_grant($1, 'customers', '2', 1, 'test')`, [shopB]);
+    const pending = (await one<{ id: string }>(`select id from shop_rewards where shop_id = $1 and ref = '2'`, [shopB]))!.id;
+    await as(PA);
+    expect(await fails(`select admin_reward_refuse($1)`, [pending])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    await db.query(`select admin_reward_refuse($1, 'مشكوك فيه')`, [pending]);
+    expect(await one(`select status from shop_rewards where id = $1`, [pending])).toEqual({ status: 'refused' });
+    expect(await fails(`select admin_reward_refuse($1)`, [pending])).toMatch(/مش مستنية/);
+  });
+
+  it('internal helpers are not callable from the browser', async () => {
+    for (const f of ['shop_reward_grant(uuid,text,text,integer,text)', 'shop_rewards_apply(uuid)', 'referral_milestones(uuid)',
+      'coupon_for(text,uuid,text,text,boolean)', 'shop_invite_reward(invoices)', 'settle_invoice(uuid,boolean,text)']) {
+      expect(await one(`select has_function_privilege('authenticated', $1, 'execute') as ok`, [f])).toEqual({ ok: false });
+    }
+    expect(await one(`select has_function_privilege('anon', 'admin_coupon_save(text,text,integer,timestamptz,text[],text[],text,boolean)', 'execute') as ok`)).toEqual({ ok: false });
   });
 });

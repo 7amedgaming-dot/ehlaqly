@@ -8,7 +8,7 @@ import AdminListings from '@/components/AdminListings';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
 import AdminPlans from '@/components/AdminPlans';
-import AdminCoupons from '@/components/AdminCoupons';
+import AdminCoupons, { AdminReferrals } from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
 import AdminSafety from '@/components/AdminSafety';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
@@ -67,7 +67,7 @@ function AdminPage() {
         </nav>
         {tab === 'home' && (<><AdminStats /><AdminPayments /><AdminPendingShops /></>)}
         {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
-        {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /><AdminCoupons /></>)}
+        {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /><AdminCoupons /><AdminReferrals /></>)}
         {tab === 'books' && <AdminBooks />}
         {tab === 'accounts' && <AdminAccounts />}
         {tab === 'reviews' && <><AdminSafety /><AdminReviews /><AdminReviewSuggestions /></>}

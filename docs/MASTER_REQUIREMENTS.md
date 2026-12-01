@@ -289,16 +289,16 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R21.1 | Shop invites shop: one free month for the inviter after the invitee's first confirmed payment | Partial: **both** shops get a free month today | Pending | C-05; `20261126000000_shop_growth.sql:351-380` |
-| R21.2 | Reward for the invited shop set by admin | Missing (fixed free month) | Pending | same |
-| R21.3 | System plan gets no rewards | Done: `plans.referral_rewards` is false for System; QR and shop rewards check it | Implemented | `20261212000127_plans_v2_system_tier` |
-| R21.4 | 10 new customers who finish a real first service = one free month; no reward for the customer | Conflict C-04: 10 % per customer today (10 = a free month) | Pending | `20261212000112_qr_referrals.sql:1-5` |
-| R21.5 | Code, link, QR, image, PDF, print; log of accepted / pending / refused | Partial: code, link, QR | Pending | `src/components/barber/ReferralCard.tsx`, `shop_referrals` |
-| R21.6 | Promo code as %, amount or free period; per plan and cycle | Partial: % only | Pending | `coupons.pct` (`20261212000111_plan_coupons`) |
-| R21.7 | **One use in total per code**, and once per shop; must expire | Conflict C-05b: `max_uses` is any number or unlimited; `expires_at` optional | Pending | `coupon_pct_for` (`20261212000122_review_fixes.sql:12-30`) |
-| R21.8 | 100 % code activates on its own | Exists | Implemented | `20261212000111_plan_coupons.sql:3` |
+| R21.1 | Shop invites shop: one free month for the inviter after the invitee's first confirmed payment | Done: the inviter gets one month after the invited shop's first real payment (a code-free activation doesn't count); the invited shop's own month was dropped | Implemented | `shop_invite_reward`, `settle_invoice` (`20261212000136_referral_rewards_and_promo_codes`); DB test |
+| R21.2 | Reward for the invited shop set by admin | Done: admin sets 0–3 months («مكافآت الدعوات»); the value is fixed on the shop when it types the code | Implemented | `admin_set_invitee_reward`, `shops.referral_invitee_months` (`20261212000136_referral_rewards_and_promo_codes`); DB test |
+| R21.3 | System plan gets no rewards | Done: every reward to a plan without `referral_rewards` is written «refused» | Implemented | `shop_reward_grant`, `shop_rewards_apply` (`20261212000136_referral_rewards_and_promo_codes`); DB test |
+| R21.4 | 10 new customers who finish a real first service = one free month; no reward for the customer | Done: each full 10 counted customers = one month, no partial credit. Old 10 % credits already earned stay usable (C-04: kept, not converted) | Implemented | `referral_milestones`, `shop_rewards` (`20261212000136_referral_rewards_and_promo_codes`); DB tests incl. data migration |
+| R21.5 | Code, link, QR, image, PDF, print; log of accepted / pending / refused | Partial: code, link, QR, WhatsApp share, rewards log (applied / waiting / refused) for the owner and the admin. No image or PDF export | Pending | `src/components/barber/ReferralCard.tsx`, `admin_referral_settings` |
+| R21.6 | Promo code as %, amount or free period; per plan and cycle | Done: `kind` pct / amount (EGP) / period (months), `plans`, `cycles` | Implemented | `coupons`, `coupon_for`, `plan_order` (`20261212000136_referral_rewards_and_promo_codes`); DB test |
+| R21.7 | **One use in total per code**, and once per shop; must expire | Done: one use in total (an open or paid order holds it), expiry required; old codes made one-use (old limit kept in `legacy_max_uses`), codes without expiry got 30 days | Implemented | `coupons_one_use`, `admin_coupon_save` (`20261212000136_referral_rewards_and_promo_codes`); DB tests incl. data migration |
+| R21.8 | 100 % code activates on its own | Done: any code that leaves nothing to pay (100 %, amount ≥ price, free period) starts the plan; admin switches codes on / off | Implemented | `plan_order`, `admin_coupon_set_active` (`20261212000136_referral_rewards_and_promo_codes`) |
 | R21.9 | Campaigns with budget and stats | Missing | Pending | — |
-| R21.10 | Stop self-referral, duplicates and fakes; review suspicious ones | Partial: self and staff blocked; 30-day new-account rule | Pending | `referral_claim` (`20261212000112_qr_referrals.sql:19-33`) |
+| R21.10 | Stop self-referral, duplicates and fakes; review suspicious ones | Partial: self, staff, same owner, swapped shop codes and duplicate rewards blocked (unique ledger); only a real payment rewards an invite; the admin can refuse a waiting reward. No automatic fake detection | Pending | `shop_apply_referral`, `admin_reward_refuse` (`20261212000136_referral_rewards_and_promo_codes`) |
 
 ## 22. Customer app — Phase 14
 
