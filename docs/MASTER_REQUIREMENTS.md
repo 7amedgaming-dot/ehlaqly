@@ -313,7 +313,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R22.7 | One-page booking; several people; notes; price / length / time summary | Partial | Pending | `src/components/LiveShop.tsx` |
 | R22.8 | Wait for acceptance **without a visible countdown** | Needs a UI check | Pending | `src/app/(customer)/r/[id]/page.tsx` |
 | R22.9 | Re-book at today's prices; change = cancel + new; upcoming / done / cancelled | Partial | Pending | `src/app/(customer)/bookings/page.tsx` |
-| R22.10 | **Customer signs in by phone only** | Conflict C-09: Google and anonymous «دخول سريع» exist | Blocked | `src/components/CustomerEntry.tsx:12,66-67` |
+| R22.10 | **Customer signs in by phone only** | Partial (owner's decision 2026-12-01): new customer accounts by phone only; Google still signs in an existing account and can be linked after a phone sign-up; «دخول سريع» stays | Implemented | `src/app/auth/callback/page.tsx`, `src/components/CustomerEntry.tsx` |
 | R22.11 | Name + phone on first booking; optional photo; notification choices; delete account | Exists mostly | Implemented | `CustomerEntry.tsx`; `delete_my_account` |
 | R22.12 | No external ads, no home visits, no System shops | Partial (System on C-03) | Pending | — |
 

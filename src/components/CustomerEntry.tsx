@@ -65,7 +65,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
         <div className="or-line"><span>{t('أو حساب كامل')}</span></div>
         {ios === false && google && (
           <button type="button" className="btn ghost social google" onClick={() => void signInSocial('google', role, next).catch((e) => setErr((e as Error).message))}>
-            <GoogleMark />{t('كمّل بحساب Google')}</button>
+            <GoogleMark />{barber ? t('كمّل بحساب Google') : t('عندك حساب بـ Google؟ ادخل بيه')}</button>
         )}
         <button type="button" className="btn ghost" onClick={onFull}><Icon name="phone" size={18} />{t('اعمل حساب برقم الموبايل')}</button>
         <span className="muted small text-center">{barber

@@ -99,6 +99,7 @@ export default function LoginPage() {
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
     if (p.get('mode') === 'signin') { setMode('have'); setFull(true); }
+    if (p.get('mode') === 'signup') { setMode('new'); setFull(true); }   // a customer sent here from Google: sign up by phone
     const lk = p.get('link');
     if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook')) setLinkAfter(lk);
     void socialProviders().then(setSocial);
