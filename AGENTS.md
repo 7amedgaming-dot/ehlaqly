@@ -7,7 +7,7 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 ## 0. 🛑 FEATURE FREEZE (since 2026-11-29): no new features
 
 > **Exception (in force since 2026-12-01: #105, approved by Maher):** the owner's master plan
-> (`docs/MASTER_REQUIREMENTS.md`, `docs/IMPLEMENTATION_PLAN.md`, phases 01–15) is allowed, one phase per PR, in the plan's order.
+> (`docs/MASTER_REQUIREMENTS.md`, `docs/IMPLEMENTATION_PLAN.md`, phases 01–15) is allowed, one phase (or less) per commit, in the plan's order.
 > For each conflict C-01 … C-16, the plan wins (the owner's instruction: «نفذ كل اللي في ملف ال md»).
 > The rest of this section still applies to anything outside that plan.
 
@@ -82,19 +82,21 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
 
 ## 3. How to work (every task)
 
-1. **Open a GitHub issue** that describes the problem or feature.
-2. **Create a branch** from an up-to-date `main` (`feat/…`, `fix/…`, `docs/…`).
-3. **Make the change:** database first (migration + test), then the UI.
-4. **Run the 3 checks.** All three must pass.
+Work goes **straight to `main`, no pull requests** (owner's decision, 2026-12-02). Railway deploys every push to `main` at once, so the checks below are the only gate: never push before all of them pass.
+
+1. **Start from an up-to-date `main`** (`git fetch` and work on top of `origin/main`).
+2. **Make the change:** database first (migration + test), then the UI. Update the requirement's row in `docs/MASTER_REQUIREMENTS.md` (✅ / ⬜) in the same commit.
+3. **Run the 4 checks.** All four must pass.
    ```bash
    npx tsc --noEmit -p .
    npx vitest run
    NEXT_TELEMETRY_DISABLED=1 npx next build
+   node scripts/migration-order.cjs check origin/main
    ```
-5. **Open a pull request** that closes the issue (`Closes #N`). Wait for CI to be green.
-6. **Merge only green PRs.** ⚠️ Railway deploys every merge to `main`, **even if CI failed**.
-7. **After merge:** approve the deploy in Railway if it asks. For docs-only changes, skip it.
-8. **If you added a migration, apply it to the database after merge**, from `main`. Otherwise the live code calls a function that doesn't exist. Use one of:
+4. **Commit and push to `main`:** one phase or less per commit, a clear message, no AI signature.
+5. **Watch CI** on that commit (it runs on every push to `main`). If it fails, fix it at once with a new commit.
+6. **Approve the deploy in Railway** if it asks. For docs-only changes, skip it.
+7. **If you added a migration, apply it to the database right after the push**, from an up-to-date `main`. Otherwise the live code calls a function that doesn't exist. Use one of:
    ```bash
    node scripts/db-migrate.cjs
    ```
@@ -105,9 +107,11 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
    insert into public._migrations(name) values ('the_file.sql');
    commit;
    ```
-9. **Tell the person** what changed, what you verified, and anything you could **not** verify.
+8. **Tell the person** what changed, what you verified, and anything you could **not** verify.
 
-No AI signature lines in commits or PRs: no `Co-Authored-By: Claude` or similar.
+Staging, backups and the rollback plan are the **last item of every plan** (owner's decision, 2026-12-02): don't wait for them.
+
+No AI signature lines in commits: no `Co-Authored-By: Claude` or similar.
 
 ---
 
@@ -117,15 +121,15 @@ The bottom of `README.md` (and `README.ar.md`) has **"✅ What's next"**. Use it
 
 - **Pick items in order**, "Before launch" first. Ask the person before starting one that needs their accounts or money (Meta, Sentry, Supabase Pro, Paymob, Google…). You can't do those alone.
 - **Mark an item done only when it's really done:**
-  - merged to `main`
+  - pushed to `main`
   - CI green
   - deployed
   - migration applied (if any)
   - checked on https://ehlaqly.com when possible
 - **To mark it done:**
   - Change `- [ ]` to `- [x]` **in both `README.md` and `README.ar.md`**.
-  - Add the PR number, e.g. `- [x] … (#42)`.
-  - Do it in the same PR as the work, or in a small follow-up PR.
+  - Add the commit, e.g. `- [x] … (9adca9a)`, or the PR number for older items.
+  - Do it in the same commit as the work, or in a small follow-up commit.
 - **Never tick an item you only partly did.** Split it into a done part and an open part instead.
 - **Test data:**
   - The old hand-made test shops and accounts were removed on 2026-11-23 after review. **Never delete the team's real accounts.**
