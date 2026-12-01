@@ -362,7 +362,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R27.1 | Audit for OWASP Top 10 and API Top 10 | Partial: earlier sessions audited parts | Pending | `docs/ehlaqly-2.0-audit.md` |
+| R27.1 | Audit for OWASP Top 10 and API Top 10 | Done: grants, RLS, IDOR probe of every browser RPC, roles, races, routes. F-01 (push SSRF) and F-02 (shop payment numbers public) fixed with tests; F-03 = S-06 | Implemented | `docs/SECURITY_AUDIT.md`; `20261212000136_security_audit_fixes` |
 | R27.2 | Never trust client prices / totals / permissions | Exists: RPCs read prices from the DB | Implemented | `pos_sell` (`20261204000000_pos.sql:299`), `plan_quote_for` |
 | R27.3 | RLS on every table; no service role in the browser | Exists | Implemented | `CLAUDE.md` security; `src/lib/server/otp.ts:40-44` (server only) |
 | R27.4 | Rate limits and OTP protection; never reveal whether an account exists | Partial: S-01 … S-03 fixed; account-existence check of every route still to do | Pending | `src/lib/server/otp.ts:78-122`; `src/app/api/password/reset/route.ts` |

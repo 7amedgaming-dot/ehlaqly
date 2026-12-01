@@ -988,9 +988,9 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
 
   it('push subscriptions belong to the signed-in person; reminders fire once before the appointment', async () => {
     await as(null);
-    expect(await fails(`select push_subscribe('https://push.example/1', 'k', 'a')`)).toMatch(/تسجل دخول/);
+    expect(await fails(`select push_subscribe('https://fcm.googleapis.com/fcm/send/1', 'k', 'a')`)).toMatch(/تسجل دخول/);
     await as(C1);
-    await db.query(`select push_subscribe('https://push.example/1', 'k', 'a')`);
+    await db.query(`select push_subscribe('https://fcm.googleapis.com/fcm/send/1', 'k', 'a')`);
     expect(await fails(`select push_subscribe('http://insecure/1', 'k', 'a')`)).not.toBeNull();
     expect((await one<{ n: number }>(`select count(*)::int as n from push_subs where user_id = $1`, [C1]))!.n).toBe(1);
     await db.query(
@@ -3091,6 +3091,61 @@ describe('shop logo (R8.5)', () => {
       expect(await one(`select logo_url from shops where id = $1`, [shop])).toEqual({ logo_url: null });
     } finally {
       await db.query(`update shops set logo_url = null where id = $1`, [shop]);
+    }
+  });
+});
+
+describe('security audit fixes (docs/SECURITY_AUDIT.md)', () => {
+  const OUTSIDER = '00000000-0000-0000-0000-00000000ac01';
+  const PAYER = '00000000-0000-0000-0000-00000000ac02';
+
+  beforeAll(async () => {
+    for (const id of [OUTSIDER, PAYER]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(OUTSIDER); await one(`select ensure_profile('غريب', '01099990001')`);
+    await as(PAYER); await one(`select ensure_profile('زبون', '01099990002')`);
+  });
+
+  it('F-01: a push device must be a browser push service (no server calls to any other host)', async () => {
+    await as(OUTSIDER);
+    for (const bad of ['https://169.254.169.254/latest/meta-data/', 'https://postgres.railway.internal/x', 'https://fcm.googleapis.com.evil.example/x']) {
+      expect(await fails(`select push_subscribe($1, 'k', 'a')`, [bad])).toMatch(/الإشعارات/);
+    }
+    await db.query(`select push_subscribe('https://fcm.googleapis.com/fcm/send/ac01', 'k', 'a')`);
+    expect(await one(`select count(*)::int as n from push_subs where user_id = $1`, [OUTSIDER])).toEqual({ n: 1 });
+    // a row written around the function is refused by the table itself
+    expect(await fails(`insert into push_subs (endpoint, user_id, p256dh, auth) values ('https://evil.example/', $1, 'k', 'a')`, [OUTSIDER])).toMatch(/push_subs_endpoint_service/);
+    await db.query(`delete from push_subs where user_id = $1`, [OUTSIDER]);
+  });
+
+  it('F-02: shop payment numbers are hidden from strangers, shown to the team and to a customer with a booking', async () => {
+    await as(OWNER);
+    await db.query(`insert into shop_pay_settings (shop_id, vodafone) values ($1, '01012345678')
+                    on conflict (shop_id) do update set vodafone = '01012345678'`, [shop]);
+    await db.exec(`
+      do $$ begin if not exists (select 1 from pg_roles where rolname = 'app_user') then create role app_user; end if; end $$;
+      grant usage on schema public, auth to app_user;
+      grant select on all tables in schema public to app_user;
+      grant execute on function auth.uid() to app_user;
+    `);
+    const seen = async (uid: string) => {
+      await as(uid);
+      await db.exec('set role app_user');
+      try { return (await db.query(`select vodafone from shop_pay_settings where shop_id = $1`, [shop])).rows.length; }
+      finally { await db.exec('reset role'); }
+    };
+    try {
+      expect(await seen(OUTSIDER)).toBe(0);
+      expect(await seen(OWNER)).toBe(1);
+      expect(await seen(WORKER)).toBe(1);
+      await clearQueue(); await setUsed(0);
+      const r = await request(PAYER, '[["hair"]]');
+      expect(await seen(PAYER)).toBe(0);            // a request the shop has not taken yet: still hidden
+      await respond(r.request_id, true);
+      expect(await seen(PAYER)).toBe(1);            // an accepted booking at this shop: the customer may pay
+    } finally {
+      await db.exec('reset role');
+      await clearQueue();
+      await db.query(`update shop_pay_settings set vodafone = null where shop_id = $1`, [shop]);
     }
   });
 });
