@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import { usePrefs } from '@/components/PrefsProvider';
 import { findMore, moveMore, orderMore } from '@/lib/more-order';
@@ -12,8 +12,10 @@ export type MoreItem = { k: string; label: string; icon: string };
  * every section this plan opens, in the person's own order («رتّب»). The order is a setting, so it is
  * saved on the account and follows the person to other devices.
  */
-export default function MoreList({ items, shopName, planName, photo, onOpen }: {
+export default function MoreList({ items, shopName, planName, photo, onOpen, found }: {
   items: MoreItem[]; shopName: string; planName: string; photo?: string | null; onOpen: (k: string) => void;
+  /** Extra results for the same search box (the desk-wide search, R12.2). */
+  found?: (q: string) => ReactNode;
 }) {
   const { prefs, setPrefs, t } = usePrefs();
   const [q, setQ] = useState('');
@@ -32,9 +34,10 @@ export default function MoreList({ items, shopName, planName, photo, onOpen }: {
       {!sorting && (
         <label className="more-search">
           <Icon name="search" size={18} />
-          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر في المزيد')} aria-label={t('دوّر في المزيد')} />
+          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(found ? 'دوّر على زبون، خدمة، منتج، فاتورة أو قسم' : 'دوّر في المزيد')} aria-label={t('دوّر في المزيد')} />
         </label>
       )}
+      {!sorting && found?.(q)}
 
       <div className="set-group more-list">
         {shown.map((m, i) => sorting ? (

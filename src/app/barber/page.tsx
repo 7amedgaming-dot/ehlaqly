@@ -33,6 +33,7 @@ import Pos from '@/components/barber/Pos';
 import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
 import Customers from '@/components/barber/Customers';
 import AuditLog from '@/components/barber/AuditLog';
+import DeskSearch from '@/components/barber/DeskSearch';
 import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
 import Reports from '@/components/barber/SalesReport';
 import { Invoices } from '@/components/barber/Invoice';
@@ -530,10 +531,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <MoreList items={more} shopName={shop.name} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)} />
+        <MoreList items={more} shopName={shop.name} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+          found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
-      {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} />}
+      {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} access={access} />}
       {tab === 'services' && <ServicesManager shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
       {tab === 'products' && !simple && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
       {tab === 'drinks' && !simple && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}

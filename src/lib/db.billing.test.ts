@@ -3253,3 +3253,117 @@ describe('shop roles and the audit log (phase 08: R26.1, R26.4, R26.5)', () => {
     expect(await one(`select count(*)::int as n from information_schema.role_routine_grants where routine_name in ('audit_write','shop_role','require_shop_perm') and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
   });
 });
+
+describe('phase 08 part 2: CRM tags and merge, shift re-open, day report, search, favourites', () => {
+  const BARB2 = '00000000-0000-0000-0000-0000000a0812';
+  let barbChair = '';
+  beforeAll(async () => {
+    for (const id of [BARB2]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(BARB2); await one(`select ensure_profile('حلاق الجزء التاني', '01097081200')`);
+    await as(OWNER);
+    barbChair = (await one<{ id: string }>(`select shop_team_add($1, 'حلاق الجزء التاني') as id`, [shop]))!.id;
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [BARB2, barbChair]);
+  });
+  afterAll(async () => { await db.query(`update chairs set profile_id = null where id = $1`, [barbChair]); });
+
+  it('tags: vip and the shop\'s own words are stored; new / regular come from the visits; search filters by tag', async () => {
+    await as(OWNER);
+    const c = (await one<{ c: { id: string } }>(`select shop_customer_save($1, null, 'زبون التاجات', '01097081101', '') as c`, [shop]))!.c.id;
+    const r = (await one<{ r: { tags: string[] } }>(`select shop_customer_tags_set($1, array[' VIP ', 'بيحب الهدوء', 'vip', 'new']) as r`, [c]))!.r;
+    expect(r.tags).toEqual(['vip', 'بيحب الهدوء']);
+    expect(await fails(`select shop_customer_tags_set($1, array['x'])`, [c])).toMatch(/2/);
+    const g = (await one<{ g: { auto_tag: string; tags: string[]; reviews: unknown[]; bookings: { done: number } } }>(`select shop_customer_get($1) as g`, [c]))!.g;
+    expect(g.auto_tag).toBe('new');
+    expect(g.bookings.done).toBe(0);
+    const vip = (await one<{ l: { id: string }[] }>(`select shop_customer_search($1, '', 'vip') as l`, [shop]))!.l;
+    expect(vip.map((x) => x.id)).toContain(c);
+    const reg = (await one<{ l: { id: string }[] }>(`select shop_customer_search($1, '', 'regular') as l`, [shop]))!.l;
+    expect(reg.map((x) => x.id)).not.toContain(c);
+    await as(BARB2);
+    expect(await fails(`select shop_customer_tags_set($1, array['vip'])`, [c])).toMatch(/دورك/);
+  });
+
+  it('merge: preview first, only the owner, needs the confirmation; invoices move and the log keeps both cards', async () => {
+    await as(OWNER);
+    const a = (await one<{ c: { id: string } }>(`select shop_customer_save($1, null, 'محمود دمج', null, 'بيحب الدقن') as c`, [shop]))!.c.id;
+    const b = (await one<{ c: { id: string } }>(`select shop_customer_save($1, null, 'محمود  دمج', '01097081102', 'حساس من الصبغة') as c`, [shop]))!.c.id;
+    await db.query(`select shop_customer_tags_set($1, array['vip'])`, [b]);
+    await db.query(`select shop_receipt_create($1, '[{"name":"قص","price":50}]'::jsonb, 'regular', 'محمود', '01097081102')`, [shop]);
+    await db.query(`update receipts set customer_id = $1 where shop_id = $2 and customer_phone = '01097081102'`, [b, shop]);
+    const dup = (await one<{ d: { cards: { id: string }[] }[] }>(`select shop_customer_duplicates($1) as d`, [shop]))!.d;
+    expect(dup.some((g) => g.cards.some((x) => x.id === a) && g.cards.some((x) => x.id === b))).toBe(true);
+    const pv = (await one<{ p: { result: { name: string; phone: string; notes: string; tags: string[] }; invoices_moving: number } }>(
+      `select shop_customer_merge_preview($1, $2) as p`, [a, b]))!.p;
+    expect(pv.result).toEqual({ name: 'محمود دمج', phone: '01097081102', notes: 'بيحب الدقن\nحساس من الصبغة', tags: ['vip'] });
+    expect(pv.invoices_moving).toBe(1);
+    expect(await fails(`select shop_customer_merge($1, $2)`, [a, b])).toMatch(/أكده/);
+    expect(await fails(`select shop_customer_merge($1, $1, true)`, [a])).toMatch(/مختلفين/);
+    await db.query(`update chairs set role = 'manager' where profile_id = $1`, [BARB2]);
+    await as(BARB2);
+    expect(await fails(`select shop_customer_merge_preview($1, $2)`, [a, b])).toMatch(/دورك/);   // managers don't merge
+    await db.query(`update chairs set role = 'barber' where profile_id = $1`, [BARB2]);
+    await as(OWNER);
+    const m = (await one<{ m: { id: string; phone: string; visits: number } }>(`select shop_customer_merge($1, $2, true) as m`, [a, b]))!.m;
+    expect(m).toMatchObject({ id: a, phone: '01097081102', visits: 1 });
+    expect(await one(`select count(*)::int as n from shop_customers where id = $1`, [b])).toEqual({ n: 0 });
+    const log = await one<{ before: { drop: { id: string } }; reason: string }>(`select before, reason from audit_log where action = 'customer.merge' and entity_id = $1`, [a]);
+    expect(log!.before.drop.id).toBe(b);
+  });
+
+  it('shift re-open: owner only, with a reason, latest shift only; the old difference is voided and closing again counts again', async () => {
+    await as(OWNER);
+    await db.query(`update chairs set role = 'cashier' where profile_id = $1`, [BARB2]);
+    if ((await one<{ o: { shift: unknown } }>(`select acc_overview($1) as o`, [shop]))!.o.shift) await db.query(`select acc_shift_close($1, 0, 'قفل قبل الاختبار')`, [shop]).catch(() => {});
+    await as(BARB2);
+    const open = (await one<{ s: { id: string; opening_cash: number } }>(`select acc_shift_open($1, 100) as s`, [shop]))!.s;
+    const z = (await one<{ z: { expected_cash: number } }>(`select acc_shift_close($1, 0, 'الدرج ناقص للتجربة') as z`, [shop]))!.z;
+    const adj = await one<{ n: number }>(`select count(*)::int as n from acc_ledger where ref_id = $1 and kind = 'adjust' and voided_at is null`, [open.id]);
+    expect(adj!.n).toBe(Number(z.expected_cash) === 0 ? 0 : 1);
+    expect(await fails(`select acc_shift_reopen($1, 'غلط في العد')`, [open.id])).toMatch(/دورك/);
+    await as(OWNER);
+    expect(await fails(`select acc_shift_reopen($1, ' ')`, [open.id])).toMatch(/سبب/);
+    const re = (await one<{ r: { closed_at: string | null; reopen_count: number; reopen_reason: string } }>(`select acc_shift_reopen($1, 'غلط في العد') as r`, [open.id]))!.r;
+    expect(re).toMatchObject({ closed_at: null, reopen_count: 1, reopen_reason: 'غلط في العد' });
+    expect(await one(`select count(*)::int as n from acc_ledger where ref_id = $1 and kind = 'adjust' and voided_at is null`, [open.id])).toEqual({ n: 0 });
+    expect(await fails(`select acc_shift_reopen($1, 'تاني')`, [open.id])).toMatch(/لسه مفتوحة/);
+    const z2 = (await one<{ z: { closed_at: string } }>(`select acc_shift_close($1, 100, 'عدّينا تاني') as z`, [shop]))!.z;
+    expect(z2.closed_at).toBeTruthy();
+    expect((await one<{ n: number }>(`select count(*)::int as n from audit_log where entity = 'acc_shifts' and entity_id = $1`, [open.id]))!.n).toBeGreaterThanOrEqual(3);
+    await db.query(`update chairs set role = 'barber' where profile_id = $1`, [BARB2]);
+  });
+
+  it('day report: sales, shifts, bookings and open items; expenses only with «money»; a barber may not read it', async () => {
+    await as(OWNER);
+    const r = (await one<{ r: { sales: number; shifts: unknown[]; expenses: number | null; open_items: { live: number } } }>(`select acc_day_report($1) as r`, [shop]))!.r;
+    expect(r.shifts.length).toBeGreaterThan(0);
+    expect(r.expenses).not.toBeNull();
+    expect(typeof r.open_items.live).toBe('number');
+    await db.query(`update chairs set role = 'cashier' where profile_id = $1`, [BARB2]);
+    await as(BARB2);
+    expect((await one<{ r: { expenses: number | null } }>(`select acc_day_report($1) as r`, [shop]))!.r.expenses).toBeNull();
+    await as(OWNER); await db.query(`update chairs set role = 'barber' where profile_id = $1`, [BARB2]);
+    await as(BARB2);
+    expect(await fails(`select acc_day_report($1)`, [shop])).toMatch(/دورك/);
+    await as(OWNER);
+    expect(await fails(`select acc_day_report($1, (now() + interval '3 days')::date)`, [shop])).toMatch(/السنة/);
+  });
+
+  it('search: parts by role; wildcards are plain letters; favourites are my own', async () => {
+    await as(OWNER);
+    const s = (await one<{ s: { customers: { name: string }[]; services: unknown[]; invoices: unknown[] } }>(`select shop_search($1, 'محمود') as s`, [shop]))!.s;
+    expect(s.customers.some((c) => c.name === 'محمود دمج')).toBe(true);
+    expect((await one<{ s: { services: { key: string }[] } }>(`select shop_search($1, 'دقن') as s`, [shop]))!.s.services.length).toBeGreaterThan(0);
+    expect((await one<{ s: { customers: unknown[] } }>(`select shop_search($1, '%%') as s`, [shop]))!.s.customers).toEqual([]);
+    await as(BARB2);
+    expect((await one<{ s: { invoices: unknown[] } }>(`select shop_search($1, 'محمود') as s`, [shop]))!.s.invoices).toBeDefined();
+    await as(C3);
+    expect(await fails(`select shop_search($1, 'محمود')`, [shop])).toMatch(/مسموح/);
+    await as(BARB2);
+    expect(await one(`select desk_favorites_set($1, array['pos', 'customers', 'pos']) as f`, [shop])).toEqual({ f: ['pos', 'customers'] });
+    expect(await fails(`select desk_favorites_set($1, array['DROP TABLE'])`, [shop])).toMatch(/اختصار/);
+    await as(OWNER);
+    expect(await one(`select desk_favorites_get($1) as f`, [shop])).toEqual({ f: [] });
+    await as(BARB2);
+    expect(await one(`select desk_favorites_get($1) as f`, [shop])).toEqual({ f: ['pos', 'customers'] });
+  });
+});

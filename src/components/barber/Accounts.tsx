@@ -5,7 +5,8 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useItems } from './Catalog';
 import { cairoDay, fmtTime, payLabel } from './pos-lib';
-import { askConfirm } from '@/components/Dialogs';
+import { askConfirm, askText } from '@/components/Dialogs';
+import { dayReportText, type DayReport } from '@/lib/day-report';
 import {
   KIND_NAME, LEDGER_KIND, downloadCsv, fmt, monthNow, num, toCsv,
   type Account, type AccSettings, type Overview, type Shift,
@@ -120,7 +121,8 @@ function Today({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: num
           {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
         </section>
       )}
-      {o.owner && <ShiftHistory shopId={shopId} d={d} key={shift?.id ?? 'none'} />}
+      <DayReportCard shopId={shopId} key={`day-${shift?.id ?? 'none'}`} />
+      {o.owner && <ShiftHistory shopId={shopId} d={d} key={shift?.id ?? 'none'} canReopen={!shift} onChange={onChange} />}
     </div>
   );
 }
@@ -148,20 +150,62 @@ function ZReport({ z, d, onClose }: { z: Record<string, unknown>; d: number; onC
   );
 }
 
-function ShiftHistory({ shopId, d }: { shopId: string; d: number }) {
-  const [list, setList] = useState<(Shift & { closed_by_name: string | null })[] | null>(null);
-  useEffect(() => { void call<(Shift & { closed_by_name: string | null })[]>('acc_shifts_list', { p_shop: shopId, p_limit: 14 }).then(setList).catch(() => setList([])); }, [shopId]);
+type ShiftRow = Shift & { closed_by_name: string | null; reopen_count?: number; reopen_reason?: string };
+/** The owner's last shifts; the newest closed one can be opened again with a reason (R12.4), when none is open. */
+function ShiftHistory({ shopId, d, canReopen, onChange }: { shopId: string; d: number; canReopen: boolean; onChange: () => void }) {
+  const [list, setList] = useState<ShiftRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void call<ShiftRow[]>('acc_shifts_list', { p_shop: shopId, p_limit: 14 }).then(setList).catch(() => setList([])); }, [shopId]);
   const closed = (list ?? []).filter((s) => s.closed_at);
   if (!closed.length) return null;
+  const reopen = async (s: ShiftRow) => {
+    const why = await askText('ليه هتفتح الوردية دي تاني؟ السبب بيتسجل في سجل العمليات.', { ok: 'افتحها' });
+    if (why == null) return;
+    setErr(null);
+    try { await call('acc_shift_reopen', { p_shift: s.id, p_reason: why }); onChange(); } catch (e) { setErr((e as Error).message); }
+  };
   return (
     <section className="grid gap-2">
       <h3 className="desk-h"><Icon name="ticket" size={18} />آخر اليوميات</h3>
-      {closed.map((s) => (
+      {err && <p className="err" role="alert">{err}</p>}
+      {closed.map((s, i) => (
         <div key={s.id} className="qitem">
-          <div className="qmain"><b>{fmtTime(s.closed_at!)}</b>المفروض {fmt(s.expected_cash, d)} · اتعد {fmt(s.counted_cash, d)}{s.closed_by_name ? ` · ${s.closed_by_name}` : ''}</div>
+          <div className="qmain"><b>{fmtTime(s.closed_at!)}</b>المفروض {fmt(s.expected_cash, d)} · اتعد {fmt(s.counted_cash, d)}{s.closed_by_name ? ` · ${s.closed_by_name}` : ''}
+            {s.reopen_count ? <span className="small muted"> · اتفتحت تاني: {s.reopen_reason}</span> : null}</div>
           <span className={`pill ${Number(s.diff) === 0 ? 'ok' : 'warn'}`}>{Number(s.diff) === 0 ? 'مظبوط' : `فرق ${fmt(s.diff, d)}`}</span>
+          {i === 0 && canReopen && list![0]?.id === s.id && <button className="btn sm ghost" onClick={() => void reopen(s)}>افتحها تاني</button>}
         </div>
       ))}
+    </section>
+  );
+}
+
+/** تقرير آخر اليوم (R12.4): today's sales, shifts, bookings and what is still open; print it or send it. */
+function DayReportCard({ shopId }: { shopId: string }) {
+  const [r, setR] = useState<DayReport | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const load = async () => {
+    setOpen(true); setErr(null);
+    try { setR(await call<DayReport>('acc_day_report', { p_shop: shopId })); } catch (e) { setErr((e as Error).message); }
+  };
+  if (!open) return <button className="btn ghost" onClick={() => void load()}><Icon name="chart" size={18} />تقرير آخر اليوم</button>;
+  if (err) return <p className="err" role="alert">{err}</p>;
+  if (!r) return <div className="empty">بنحمّل...</div>;
+  const text = dayReportText(r);
+  const share = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) { try { await navigator.share({ text }); return; } catch { /* cancelled: fall back */ } }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  };
+  return (
+    <section className="card grid gap-2 receipt" id="print-receipt">
+      <header><b>تقرير آخر اليوم</b><span className="small muted">{r.day}</span></header>
+      <pre className="small" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{text}</pre>
+      <div className="actions two no-print">
+        <button className="btn" onClick={() => void share()}><Icon name="share" size={18} />ابعته</button>
+        <button className="btn ghost" onClick={() => window.print()}><Icon name="print" size={18} />اطبع</button>
+      </div>
+      <button className="btn ghost sm no-print" onClick={() => setOpen(false)}>اقفل</button>
     </section>
   );
 }
