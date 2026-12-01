@@ -3,7 +3,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last update: 2026-12-01.
+Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 71 Implemented, 149 Pending, 0 Blocked.
 
 ## Step 1 — audit and register
 
@@ -13,33 +13,40 @@ Last update: 2026-12-01.
 | Audit the code against every section | Implemented | `MASTER_REQUIREMENTS.md` |
 | Conflicts list for the owner (C-00 … C-16) | Implemented | `MASTER_REQUIREMENTS.md`, "Conflicts" |
 | Critical security list (S-01 … S-06) | Implemented | `MASTER_REQUIREMENTS.md`, "Security findings" |
-| Owner's decisions on conflicts | Pending | `IMPLEMENTATION_PLAN.md`, "Decisions" |
-| Freeze lifted or plan narrowed (C-00) | Blocked | `AGENTS.md` §0 |
+| Owner's decisions on conflicts | Implemented | "the plan wins" (#105); C-09 narrowed by the owner. `IMPLEMENTATION_PLAN.md`, "Decisions" |
+| Freeze lifted or plan narrowed (C-00) | Implemented | #105, `AGENTS.md` §0 exception |
 | Fix S-01 OTP attempts race (with a failing test first) | Implemented | `src/lib/server/otp-check.test.ts` failed on the old code (10 parallel guesses compared), passes now |
 | Fix S-02 rate limits on code-check routes | Implemented | `src/app/api/password/reset/route.ts`, `src/app/api/phone/link/route.ts` |
-| Fix S-03 failed tries across codes | Implemented | `TRIES_PER_DAY` in `src/lib/server/otp.ts` |
+| Fix S-03 failed tries across codes | Implemented | `TRIES_PER_DAY` in `src/lib/server/otp.ts`; 3 a day (#106) |
+| Fix S-04 upload type from the bytes | Implemented | #102, `src/app/api/shop-photo/route.ts` |
 | Staging environment (S-05) | Pending | needs the owner's Railway / Supabase accounts |
 | Backup and restore check | Pending | needs the owner's Supabase plan details |
 
 ## Phases
 
-| Phase | Name | Status | Waiting on | Requirements |
-|---|---|---|---|---|
-| 01 | Design and identity | Blocked | C-00 | R3.*, R4.* |
-| 02 | Navigation and plans | Blocked | C-00, C-02, C-03 | R5.*, R6.* |
-| 03 | Home and dashboard | Blocked | C-00, phase 02 | R7.* |
-| 04 | More and settings | Blocked | C-00, C-11 | R8.* |
-| 05 | Auth and onboarding | Blocked | C-00, S-01, S-02 | R9.* |
-| 06 | Bookings | Blocked | C-00, C-16, phase 02 | R10.* |
-| 07 | Queue and chairs | Blocked | C-00, C-12, phase 02 | R11.* |
-| 08 | Shop system and roles | Blocked | C-00 | R12.*, R13.*, R26.* |
-| 09 | POS, invoices, accounts | Blocked | C-00, C-14, staging | R14.*, R15.*, R16.* |
-| 10 | Staff and payroll | Blocked | C-00, staging | R17.* |
-| 11 | Stock and suppliers | Blocked | C-00, staging | R18.* |
-| 12 | Subscriptions and branches | Blocked | C-00, C-06, C-07, C-08, C-15, staging | R19.*, R20.* |
-| 13 | Referrals and promo codes | Blocked | C-00, C-03, C-04, C-05, C-05b | R21.* |
-| 14 | Customer, reviews, FAQ | Blocked | C-00, C-09, C-10, C-13 | R22.*, R23.*, R24.* |
-| 15 | Admin, security, performance, release | Blocked | C-00 (the security parts are allowed now) | R25.*, R27.*–R31.* |
+| Phase | Name | Status | Done / Pending / Blocked | Merged | Open PRs | Waiting on |
+|---|---|---|---|---|---|---|
+| 01 | Design and identity | In Progress | 7 / 7 / 0 | #104, #107, #109 | — | design tokens, layout audit, R4.4 leftovers |
+| 02 | Navigation and plans | In Progress | 7 / 9 / 0 | #111, #112 | — | central entitlements, sidebar, plan limits screen |
+| 03 | Home and dashboard | In Progress | 3 / 6 / 0 | — | #124 | review and merge #124 |
+| 04 | More and settings | In Progress | 6 / 6 / 0 | #121, #123 | #129 | R8.12 self-delete (C-11) |
+| 05 | Auth and onboarding | In Progress | 8 / 9 / 0 | #110, #122 | #125, #130, #133, #135 | review and merge |
+| 06 | Bookings | In Progress | 10 / 7 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
+| 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
+| 08 | Shop system and roles | In Progress | 3 / 13 / 0 | — | #126, #132 | review and merge |
+| 09 | POS, invoices, accounts | Pending | 6 / 18 / 0 | — | — | staging (S-05) |
+| 10 | Staff and payroll | Pending | 1 / 8 / 0 | — | — | staging (S-05) |
+| 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | staging (S-05) |
+| 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | staging (S-05), backup |
+| 13 | Referrals and promo codes | In Progress | 2 / 8 / 0 | — | #128 | backup before it changes live credits and coupons |
+| 14 | Customer, reviews, FAQ | In Progress | 8 / 12 / 0 | #108, #110 | #127, #134 | FAQ bot |
+| 15 | Admin, security, performance, release | In Progress | 4 / 20 / 0 | #101, #102, #106 | #131, #120 | 2FA, E2E tests, staging |
+
+Eleven of the 13 open PRs had merge conflicts with `main` on 2026-12-01. Ten of them add a migration, so the timestamps must be renumbered on rebase (`node scripts/new-migration.cjs`).
+
+### Live database
+
+On 2026-12-01 three migrations were merged and deployed but **not applied** to the live database: `20261212000136_settings_tone_more_order`, `20261212000137_terms_consent`, `20261212000138_shop_logo`. The deployed sign-up code writes `profiles.terms_version`, which exists only after `…137`. Apply them from an up-to-date `main`: `node scripts/db-migrate.cjs`. Run `--check` after every merge that adds a migration.
 
 ## Log
 
@@ -47,3 +54,18 @@ Last update: 2026-12-01.
 |---|---|---|
 | 2026-12-01 | Step 1: audit, register, plan, tracker. Docs only | #100 |
 | 2026-12-01 | S-01, S-02, S-03: OTP tries taken atomically; per-phone and per-IP limits on code checks; daily try budget per phone | (security PR) |
+| 2026-12-01 | S-04: upload type from the file's bytes | #102 |
+| 2026-12-01 | C-12, C-13: TV screen and public review replies removed | #104 |
+| 2026-12-01 | Freeze lifted for the master plan (C-00) | #105 |
+| 2026-12-01 | S-03: 3 code tries a day per phone | #106 |
+| 2026-12-01 | R3.3, C-14: settings out of the header; no tax line | #107 |
+| 2026-12-01 | C-16, R10: 10-minute reply limit; usage alerts 80 / 90 / 100 %; C-10: 3 customer tabs | #108 |
+| 2026-12-01 | R3.5: English for the last Arabic-only strings | #109 |
+| 2026-12-01 | C-09: new customer accounts by phone only | #110 |
+| 2026-12-01 | Phase 02: four plans with limits and the System tier | #111 |
+| 2026-12-01 | Phase 02: navigation and start page per plan; «سجل الطلبات» | #112 |
+| 2026-12-01 | Phase 06: block a customer (R10.12), propose a time (R10.9), late grace (R10.11), calendar (R10.14) | #113 – #116 |
+| 2026-12-01 | Phase 07: skip / cancel with a reason, move chair (R11.4), max wait (R11.8) | #117 – #119 |
+| 2026-12-01 | Phase 04: «المزيد» list, sound tone, help menu, one plan picker (R8.1, R8.7 – R8.9) | #121 |
+| 2026-12-01 | Phase 05: no account probing at sign-up; terms consent (R9.2, R9.8) | #122 |
+| 2026-12-01 | Phase 04: shop logo (R8.5) | #123 |
