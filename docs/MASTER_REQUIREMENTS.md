@@ -237,12 +237,12 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R17.1 | Worker record (name, phone, photo, job, hire date, code); status active / leave / stopped / left; no documents | Partial | ⬜ To do | `acc_staff` (`20261212000000_accounting.sql`), `barber_profiles` (`20261130000000_barber_profiles`) |
+| R17.1 | Worker record (name, phone, photo, job, hire date, code); status active / leave / stopped / left; no documents | Done: phone, job, hire date, staff code, status active / on leave / stopped / left (with the day it changed); no documents; a worker who left keeps the history | ✅ Done | `20261212000156_staff_record_instalments` (`acc_staff_profile_set`, `acc_staff_profiles`); «بيانات الحلاق» in `Accounts.tsx`; DB test «review fixes» |
 | R17.2 | Worker without an account | Exists (chair with `barber_name`) | ✅ Done | `chairs.barber_name` |
 | R17.3 | Pay types: fixed, %, daily, weekly, fixed + %, per service; own pay cycle; change from a date | Partial: monthly salary + commission % | ⬜ To do | `acc_staff.salary_monthly`, `rates` (`20261212000000_accounting.sql:531-532`) |
 | R17.4 | Commissions per worker / service / product / drink; before or after discount; due on approval; split; tiers | Partial: per service % only | ⬜ To do | `chairs.commission_pct`, `acc_staff.rates` |
 | R17.5 | Attendance in / out, schedules, lateness, overtime, leave | Partial: `attendance` table | ⬜ To do | `20261126000000_shop_growth` |
-| R17.6 | Advances, instalments, bonuses, deductions, tips | Partial: advance / deduction / bonus / payout | ⬜ To do | `acc_staff_moves.kind` (`20261212000000_accounting.sql:541`) |
+| R17.6 | Advances, instalments, bonuses, deductions, tips | Done: advance (also in 2 – 24 monthly instalments, deducted month by month), bonus, deduction, payout; tips per worker for the month (kept apart from revenue, R14.9) | ✅ Done | `20261212000156_staff_record_instalments` (`acc_staff_advance_plan`, `acc_staff_tips`); DB test «review fixes» |
 | R17.7 | Pay slip PDF, approval, pay from a cash box, final settlement | Partial: payout from a money account | ⬜ To do | `acc_staff_moves` |
 | R17.8 | Worker's own account sees only their data; requests advance / leave | Partial: staff join a shop; no self-service screens | ⬜ To do | `shop_join_requests`, `src/components/barber/StaffJoinRequests.tsx` |
 | R17.9 | No per-worker rating (shop rating only) | Exists: `reviews.chair_id` is stored but no screen shows a score per worker; the shop has one rating | ✅ Done | no per-chair rating in `src/app/(customer)` or `LiveShop.tsx` (grep) |

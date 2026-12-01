@@ -368,7 +368,13 @@ function Staff({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
   const [month, setMonth] = useState(monthNow());
   const [list, setList] = useState<Statement[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const load = useCallback(() => call<Statement[]>('acc_staff_list', { p_shop: shopId, p_month: month }).then(setList).catch(() => setList([])), [shopId, month]);
+  const [profiles, setProfiles] = useState<StaffProfile[]>([]);
+  const [tips, setTips] = useState<Record<string, number>>({});
+  const load = useCallback(() => {
+    void call<StaffProfile[]>('acc_staff_profiles', { p_shop: shopId }).then(setProfiles).catch(() => setProfiles([]));
+    void call<Record<string, number>>('acc_staff_tips', { p_shop: shopId, p_month: month }).then(setTips).catch(() => setTips({}));
+    return call<Statement[]>('acc_staff_list', { p_shop: shopId, p_month: month }).then(setList).catch(() => setList([]));
+  }, [shopId, month]);
   useEffect(() => { void load(); }, [load]);
   return (
     <div className="grid gap-3">
@@ -377,8 +383,9 @@ function Staff({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
       {!list ? <div className="empty">بنحسب...</div> : list.map((s) => (
         <section key={s.chair_id} className="card grid gap-2">
           <button className="between acc-staff-head" onClick={() => setOpen(open === s.chair_id ? null : s.chair_id)}>
-            <b>{s.barber}</b><span className="num">{Number(s.due) >= 0 ? 'ليه' : 'عليه'} <b>{fmt(Math.abs(Number(s.due)), d)}</b></span></button>
-          <div className="small muted">مبيعاته {fmt(s.sales, d)} · عمولة {fmt(s.commission, d)} · مرتب {fmt(s.salary, d)}{Number(s.advances) ? ` · سلف ${fmt(s.advances, d)}` : ''}{Number(s.paid) ? ` · قبض ${fmt(s.paid, d)}` : ''}</div>
+            <b>{s.barber}{(() => { const st = profiles.find((x) => x.chair_id === s.chair_id)?.status; return st && st !== 'active' ? <span className="muted small"> · {STATUS[st]}</span> : null; })()}</b><span className="num">{Number(s.due) >= 0 ? 'ليه' : 'عليه'} <b>{fmt(Math.abs(Number(s.due)), d)}</b></span></button>
+          <div className="small muted">مبيعاته {fmt(s.sales, d)} · عمولة {fmt(s.commission, d)} · مرتب {fmt(s.salary, d)}{Number(s.advances) ? ` · سلف ${fmt(s.advances, d)}` : ''}{Number(s.paid) ? ` · قبض ${fmt(s.paid, d)}` : ''}{tips[s.barber] ? ` · بقشيش ${fmt(tips[s.barber], d)}` : ''}</div>
+          {open === s.chair_id && <StaffRecord p={profiles.find((x) => x.chair_id === s.chair_id)} chair={s.chair_id} onChange={load} />}
           {open === s.chair_id && <StaffEdit s={s} o={o} d={d} month={month} onChange={load} />}
         </section>
       ))}
@@ -393,6 +400,7 @@ function StaffEdit({ s, o, d, month, onChange }: { s: Statement; o: Overview; d:
   const [amount, setAmount] = useState('');
   const [account, setAccount] = useState(cashId(o));
   const [note, setNote] = useState('');
+  const [months, setMonths] = useState('1');   // an advance paid back over this many months (R17.6)
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const saveRates = async () => {
     setMsg(null);
@@ -403,7 +411,11 @@ function StaffEdit({ s, o, d, month, onChange }: { s: Statement; o: Overview; d:
   };
   const move = async () => {
     setMsg(null);
-    try { await call('acc_staff_move', { p_chair: s.chair_id, p_kind: kind, p_amount: num(amount), p_month: month, p_account: kind === 'advance' || kind === 'payout' ? account : null, p_note: note }); setAmount(''); setNote(''); onChange(); }
+    try {
+      if (kind === 'advance' && Number(months) > 1) await call('acc_staff_advance_plan', { p_chair: s.chair_id, p_amount: num(amount), p_months: Number(months), p_account: account, p_note: note });
+      else await call('acc_staff_move', { p_chair: s.chair_id, p_kind: kind, p_amount: num(amount), p_month: month, p_account: kind === 'advance' || kind === 'payout' ? account : null, p_note: note });
+      setAmount(''); setNote(''); setMonths('1'); onChange();
+    }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const voidMove = async (id: string) => {
@@ -425,12 +437,48 @@ function StaffEdit({ s, o, d, month, onChange }: { s: Statement; o: Overview; d:
         <input className="input num" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="المبلغ" />
         {(kind === 'advance' || kind === 'payout') ? <AccountPick accounts={o.accounts} value={account} onChange={setAccount} /> : <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="السبب" />}
       </div>
+      {kind === 'advance' && <label className="between small"><span>تتقسط على كام شهر</span>
+        <select className="input" style={{ maxWidth: 110 }} value={months} onChange={(e) => setMonths(e.target.value)}>{[1, 2, 3, 4, 6, 9, 12].map((m) => <option key={m} value={m}>{m === 1 ? 'مرة واحدة' : `${m} شهور`}</option>)}</select></label>}
       <button className="btn sm" disabled={!amount} onClick={move}>سجّل {MOVE[kind]}</button>
       {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
       {s.moves.map((m) => (
         <div key={m.id} className={`between small${m.voided_at ? ' voided' : ''}`}><span>{MOVE[m.kind]} · {fmtTime(m.created_at)}{m.note ? ` · ${m.note}` : ''}</span>
           <span className="row"><b className="num">{m.voided_at ? 'ملغية' : fmt(m.amount, d)}</b>{!m.voided_at && <button className="icon-btn" aria-label="الغي" onClick={() => voidMove(m.id)}><Icon name="x" size={14} /></button>}</span></div>
       ))}
+    </div>
+  );
+}
+
+type StaffProfile = { chair_id: string; barber: string; linked: boolean; phone: string | null; job: string; hire_date: string | null;
+  code: string | null; photo_url: string | null; status: 'active' | 'leave' | 'stopped' | 'left'; status_since: string | null };
+const STATUS: Record<string, string> = { active: 'شغّال', leave: 'إجازة', stopped: 'موقوف', left: 'ساب الشغل' };
+
+/** «بيانات الحلاق» (R17.1): phone, job, hire date, staff code and status. No documents. */
+function StaffRecord({ p, chair, onChange }: { p?: StaffProfile; chair: string; onChange: () => void }) {
+  const [f, setF] = useState({ phone: p?.phone ?? '', job: p?.job ?? '', hire: p?.hire_date ?? '', code: p?.code ?? '', status: p?.status ?? 'active' });
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const save = async () => {
+    setMsg(null);
+    try { await call('acc_staff_profile_set', { p_chair: chair, p_phone: f.phone || null, p_job: f.job, p_hire: f.hire || null, p_code: f.code || null, p_photo: p?.photo_url ?? null, p_status: f.status }); setMsg({ ok: true, t: 'اتحفظ.' }); onChange(); }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  return (
+    <div className="grid gap-2">
+      <div className="two-inputs">
+        <input className="input num" dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: onlyPhone(e.target.value) })} placeholder="الموبايل" aria-label="الموبايل" />
+        <input className="input" maxLength={40} value={f.job} onChange={(e) => setF({ ...f, job: e.target.value })} placeholder="الشغلانة (حلاق، كاشير…)" aria-label="الشغلانة" />
+      </div>
+      <div className="two-inputs">
+        <label className="field"><span className="small muted">اتعيّن يوم</span><input className="input num" type="date" value={f.hire} max={cairoDay()} onChange={(e) => setF({ ...f, hire: e.target.value })} /></label>
+        <label className="field"><span className="small muted">كود الموظف</span><input className="input" dir="ltr" maxLength={12} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/[^A-Za-z0-9-]/g, '') })} /></label>
+      </div>
+      <div className="chips" role="radiogroup" aria-label="الحالة">
+        {(['active', 'leave', 'stopped', 'left'] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={f.status === k} className={`chip${f.status === k ? ' on' : ''}`} onClick={() => setF({ ...f, status: k })}>{STATUS[k]}</button>)}
+      </div>
+      {p?.status_since && <span className="small muted">الحالة من {p.status_since}</span>}
+      <button className="btn sm ghost" onClick={() => void save()}>احفظ بيانات الحلاق</button>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
+      <hr />
     </div>
   );
 }

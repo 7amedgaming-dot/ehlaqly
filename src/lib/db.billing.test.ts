@@ -4222,4 +4222,27 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(sm.cogs).toBeGreaterThanOrEqual(50);
     expect(sm.gross).toBe(sm.sales - sm.cogs);
   });
+
+  it('phase 10 part 1: worker record and status, advance in instalments, tips per worker (R17.1, R17.6)', async () => {
+    await as(PT);
+    const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;
+    expect(await fails(`select acc_staff_profile_set($1, '0109', 'حلاق', null, 'B1', null, 'active')`, [c])).toMatch(/الموبايل/);
+    const p = (await one<{ p: { status: string; code: string; job: string } }>(
+      `select acc_staff_profile_set($1, '01097140009', 'حلاق أول', '2026-01-10', 'B1', null, 'leave') as p`, [c]))!.p;
+    expect(p).toMatchObject({ status: 'leave', code: 'B1', job: 'حلاق أول' });
+    const list = (await one<{ l: { chair_id: string; status: string }[] }>(`select acc_staff_profiles($1) as l`, [shopT]))!.l;
+    expect(list.find((x) => x.chair_id === c)!.status).toBe('leave');
+    await as(MG);
+    expect(await fails(`select acc_staff_profiles($1)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    // an advance of 1000 over 3 months: paid now, then 333.33 + 333.33 + 333.34
+    await as(PT);
+    await db.query(`select acc_staff_advance_plan($1, 1000, 3)`, [c]);
+    const ded = (await one<{ a: number[] }>(`select array_agg(amount::float order by month) as a from acc_staff_moves where chair_id = $1 and kind = 'deduction' and note like 'قسط%'`, [c]))!.a;
+    expect(ded).toEqual([333.33, 333.33, 333.34]);
+    expect(await one(`select count(*)::int as n from acc_staff_moves where chair_id = $1 and kind = 'advance'`, [c])).toEqual({ n: 1 });
+    // tips by worker
+    await db.query(`select pos_sell($1, 'tips-w-000001', '[{"kind":"service","key":"hair","worker":"حلاق الوردية"}]'::jsonb, 0, 'cash', p_tip => 25)`, [shopT]);
+    const tips = (await one<{ t: Record<string, number> }>(`select acc_staff_tips($1, to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM')) as t`, [shopT]))!.t;
+    expect(Number(tips['حلاق الوردية'])).toBeGreaterThanOrEqual(25);
+  });
 });
