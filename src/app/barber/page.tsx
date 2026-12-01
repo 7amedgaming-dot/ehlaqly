@@ -29,6 +29,7 @@ import SupportLinks from '@/components/SupportLinks';
 import FollowUs from '@/components/FollowUs';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 import Dashboard, { type Go } from '@/components/barber/Dashboard';
+import RequestLog from '@/components/barber/RequestLog';
 import Pos from '@/components/barber/Pos';
 import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
 import Customers from '@/components/barber/Customers';
@@ -43,7 +44,7 @@ import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
-import { deskAllows, type DeskSection } from '@/lib/desk-access';
+import { deskAllows, deskNav, deskStart, type DeskSection } from '@/lib/desk-access';
 import { useT } from '@/components/PrefsProvider';
 import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
 import ShopSetup from '@/components/barber/ShopSetup';
@@ -351,8 +352,10 @@ function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: 
   );
 }
 
-type Tab = 'dash' | 'more' | 'stats' | Go;
-const MORE: { k: Go; label: string; icon: string }[] = [
+type Tab = 'dash' | 'more' | 'stats' | 'log' | Go;
+const MORE: { k: Go | 'stats' | 'log'; label: string; icon: string }[] = [
+  { k: 'queue', label: 'الدور', icon: 'chair' },
+  { k: 'stats', label: 'الأرقام', icon: 'chart' },
   { k: 'accounts', label: 'الحسابات', icon: 'wallet' },
   { k: 'report', label: 'التقارير', icon: 'chart' },
   { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
@@ -364,24 +367,13 @@ const MORE: { k: Go; label: string; icon: string }[] = [
   { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
 ];
 
-/** Bottom tabs on mobile, a section bar at the top on desktop. */
-function DeskNav({ tab, setTab, simple, badge, more, show }: { tab: Tab; setTab: (t: Tab) => void; simple: boolean; badge: number; more: typeof MORE; show: (k: Go) => boolean }) {
+/** Bottom tabs on mobile, a section bar at the top on desktop: per plan (deskNav, master plan §6). */
+function DeskNav({ tab, setTab, plan, simple, badge, more, show }: { tab: Tab; setTab: (t: Tab) => void; plan: string; simple: boolean; badge: number; more: typeof MORE; show: (k: Go) => boolean }) {
   const t = useT();
-  // «محل بسيط»: three big buttons. The system tiers: five, the rest under «المزيد».
-  const items: { k: Tab; label: string; icon: string }[] = simple ? [
-    { k: 'requests', label: 'الطلبات', icon: 'bell' },
-    { k: 'stats', label: 'الأرقام', icon: 'chart' },
-    { k: 'shop', label: 'المحل', icon: 'store' },
-  ] : [
-    { k: 'dash', label: 'النهارده', icon: 'store' },
-    { k: 'requests', label: 'الطلبات', icon: 'bell' },
-    { k: 'pos', label: 'بيع', icon: 'receipt' },
-    show('queue') ? { k: 'queue', label: 'الدور', icon: 'chair' } : { k: 'report', label: 'التقارير', icon: 'chart' },
-    { k: 'more', label: 'المزيد', icon: 'sliders' },
-  ];
+  const items = deskNav(plan, simple ? 'simple' : 'system', show('queue'));
   const on = (k: Tab) => tab === k || (k === 'more' && more.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
   return (
-    <nav className={`desk-nav${simple ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
+    <nav className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
         <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined} aria-label={t(i.label)}>
           <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
@@ -414,10 +406,16 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     if (!deskAllows(shop.mode, shop.tier, k as DeskSection)) return false;
     return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
-  const more = MORE.filter((m) => show(m.k));
+  const bar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue')).map((i) => i.k as string);
+  const more = MORE.filter((m) => !bar.includes(m.k) && (m.k === 'stats' ? simple : show(m.k as Go)));
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
-  const [tab, setTabRaw] = useState<Tab>(simple ? 'requests' : 'dash');
+  const lastKey = `ehlaqly:desk-tab:${shop.id}`;
+  const [tab, setTabRaw] = useState<Tab>(() => {
+    let last: string | null = null;
+    try { last = localStorage.getItem(lastKey); } catch { /* private mode */ }
+    return deskStart(shop.plan, simple ? 'simple' : 'system', last, (k) => k === 'dash' || k === 'log' || show(k as Go)) as Tab;
+  });
   const chatBadges = useBookingChatBadges(tab === 'requests' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const reloadIdentity = useCallback(() => {
@@ -431,7 +429,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟', { ok: 'سيبها' });
-  const setTab = async (t: Tab) => { if (t !== tab && !(await leaveOk())) return; setTabRaw(t); window.scrollTo({ top: 0 }); };
+  const setTab = async (t: Tab) => {
+    if (t !== tab && !(await leaveOk())) return;
+    setTabRaw(t); window.scrollTo({ top: 0 });
+    try { localStorage.setItem(lastKey, t); } catch { /* private mode */ }   // Pro / Business reopen here (deskStart)
+  };
   const [prefill, setPrefill] = useState<Prefill>(null);
   const [statsTick, setStatsTick] = useState(0);   // a walk-in was recorded: the numbers reload
   // opens on the shop data (or the sub-tab used last on this device); the plan comes last
@@ -464,7 +466,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
-      <DeskNav tab={tab} setTab={setTab} simple={simple} badge={reqs.length} more={more} show={show} />
+      <DeskNav tab={tab} setTab={setTab} plan={shop.plan} simple={simple} badge={reqs.length} more={more} show={show} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity}
         onEdit={() => { setSection('info'); setTab('shop'); }}
@@ -473,6 +475,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
+      {tab === 'log' && <RequestLog shopId={shop.id} />}
       {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
