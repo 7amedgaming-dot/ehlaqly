@@ -5,7 +5,7 @@ import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInW
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY, TIER_LABEL, styleName, svcList } from '@/lib/catalog';
-import { launchOffer, ticketsText, type PublicPlan } from '@/lib/plans';
+import { launchOffer, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
@@ -151,13 +151,15 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
   if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? 'مقدرناش نجيب الباقات. جرّب تاني.' : 'بنجيب الباقات...'}</div>;
   return (
     <div className="tier-pick">
-      {[...plans].reverse().map((p) => (
+      {/* the free trial picks among the plans in the public offer (not System, which is bought) */}
+      {[...plans].filter((p) => p.public_offer !== false).reverse().map((p) => (
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
-          <span className="tier-no">{TIER_LABEL[p.tier]}</span>
+          <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
           <b>{p.name}</b>
           {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>}
-          {ios === false && !native && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
+          {ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
           <span className="small">{ticketsText(p)}</span>
+          {staffText(p) && <span className="small">{staffText(p)}</span>}
           <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
         </button>
       ))}

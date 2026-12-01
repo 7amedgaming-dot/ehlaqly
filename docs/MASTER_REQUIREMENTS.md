@@ -62,17 +62,17 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R5.1 | Four plans: System 150 / Basic 500 / Pro 1,000 / Business 5,000 EGP a month | Conflict C-02: three plans today, `start` / `pro` / `chain` | Blocked | `20261118000000_tiers.sql:12-16`; prices set by `admin_set_plan` (`20261208000000_admin_plan_prices`) |
+| R5.1 | Four plans: System 150 / Basic 500 / Pro 1,000 / Business 5,000 EGP a month | Done: `system` row added; `start` / `pro` / `chain` renamed الأساسي / الاحترافي / بيزنس (keys kept) | Implemented | migration `20261212000127_plans_v2_system_tier`; DB test «phase 02» |
 | R5.2 | Yearly = 10 × monthly | Exists | Implemented | `plan_quote` (`20261204000000_fixed_plan_prices.sql:9`) |
-| R5.3 | Limits per plan: workers, chairs, accepted platform requests a month | Partial: only `monthly_tickets` exists; no worker or chair limit | Pending | `plans.monthly_tickets` (`20261116000000_billing`); no `max_chairs` / `max_staff` anywhere (grep) |
-| R5.4 | New «System» tier: internal desk only, hidden from customers, no platform requests, no referral rewards, no public offer | Conflict C-03: no such tier | Blocked | `tiers.sql` defines only modes `simple` / `system` |
+| R5.3 | Limits per plan: workers, chairs, accepted platform requests a month | Done: `plans.max_staff`, `max_chairs` (5 / – / 15 / 50) enforced by trigger `chairs_plan_limits` (hint `plan_limit`); `monthly_tickets` as before | Implemented | `20261212000127_plans_v2_system_tier`; DB test |
+| R5.4 | New «System» tier: internal desk only, hidden from customers, no platform requests, no referral rewards, no public offer | Done: `public_listing`, `referral_rewards`, `public_offer` are false; `shop_listed()` hides it from `nearby_shops` and `shop_public`, `shop_bookable()` refuses bookings, and it can't be picked on the trial | Implemented | `20261212000127_plans_v2_system_tier`; DB test |
 | R5.5 | Basic: platform visibility and manual accept only; no money system, staff, stock or chairs | Conflict C-02: today's tier 3 «محل بسيط» is close but has stats and simple income / expenses | Blocked | `src/app/barber/page.tsx:368-372`; `20261212000000_accounting.sql:9` |
 | R5.6 | Pro: full system, manual or auto accept | Exists as tier 2 `pro` | Implemented | `shops.auto_accept` (`20261118000000_tiers`) |
 | R5.7 | Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each | Partial: `chain` gives consolidated reports across an owner's shops; no branch billing | Pending | `20261212000000_accounting.sql:9-10`; `20261211100000_tier_desks` |
-| R5.8 | One server-side entitlements system (not just hidden buttons) | Partial: each RPC checks the tier itself; no central table | Pending | `shop_tier` / `shop_mode` (`20261211100000_tier_desks`, `20261118000000_tiers`); `src/lib/desk-access.ts` |
-| R5.9 | Keep old plan ids and subscriptions; rename everywhere | Pending, waits on C-02 | Blocked | `plans.key` is the FK of `subscriptions.plan` and `invoices.plan` |
-| R5.10 | Prices, limits and features managed without code changes | Partial: prices, ticket limit and discount yes; features no | Pending | `admin_set_plan` (`20261208000000_admin_plan_prices`) |
-| R5.11 | Lucide icons and colours per plan | Missing: plan copy lives in `PLAN_COPY` | Pending | `src/lib/catalog.ts` |
+| R5.8 | One server-side entitlements system (not just hidden buttons) | Partial: plan limits and switches live in `plans` and are checked in the DB (`shop_plan`, `shop_listed`, trigger); per-feature gates are still checked per RPC through `shop_tier` | Pending | `20261212000127_plans_v2_system_tier` |
+| R5.9 | Keep old plan ids and subscriptions; rename everywhere | Done for keys, plan cards and the admin list; some code comments still use the old names | Implemented | `src/lib/catalog.ts`, `src/lib/plans.ts` |
+| R5.10 | Prices, limits and features managed without code changes | Partial: prices, ticket limit and discount (`admin_set_plan`), staff and chair limits (`admin_set_plan_limits`, no screen yet) | Pending | `20261212000127_plans_v2_system_tier` |
+| R5.11 | Lucide icons and colours per plan | Partial: an icon per plan from `plans.icon` (Monitor, Store, Rocket, Building-2); plan colours not yet | Pending | `src/components/Icon.tsx` |
 
 ## 6. Navigation — Phase 02
 

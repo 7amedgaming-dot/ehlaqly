@@ -9,11 +9,14 @@ import type { PlanKey } from './types';
 export type PlanQuote = { egp: number; intro_egp: number | null; intro_pct: number };
 export type PublicPlan = {
   key: PlanKey; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null;
+  name_en?: string | null; icon?: string | null; max_staff?: number | null; max_chairs?: number | null;
+  public_listing?: boolean; public_offer?: boolean; referral_rewards?: boolean;
   month: PlanQuote; year: PlanQuote;
 };
 
-/** The launch offer line, from the plan's own first-paid-month discount. */
+/** The launch offer line, from the plan's own first-paid-month discount. Empty for a plan outside the public offer (System). */
 export function launchOffer(p: PublicPlan): string {
+  if (p.public_offer === false) return '';
   const pct = p.month.intro_pct;
   if (!pct) return 'أول شهر ببلاش';
   return `أول شهر ببلاش، والتاني ${pct === 50 ? 'بنص السعر' : `بخصم ${pct}%`}`;
@@ -25,3 +28,13 @@ export const ticketsText = (p: PublicPlan, unit = 'عميل') =>
 
 /** The cheapest monthly price, for «من … في الشهر». */
 export const cheapestMonthly = (plans: PublicPlan[]) => (plans.length ? Math.min(...plans.map((p) => p.month.egp)) : null);
+
+/** «Ehlaqly Pro» and the like, from the database; the old tier words if a screen still has an old answer. */
+export const planLabel = (p: Pick<PublicPlan, 'name_en' | 'tier'>) =>
+  p.name_en || ({ 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' } as const)[p.tier];
+
+/** «5 عمال · 5 كراسي» (System / Pro / Business); empty when the plan has no staff or chair limit. */
+export const staffText = (p: Pick<PublicPlan, 'max_staff' | 'max_chairs'>) =>
+  p.max_staff != null && p.max_chairs != null
+    ? `${p.max_staff.toLocaleString('ar-EG')} عامل · ${p.max_chairs.toLocaleString('ar-EG')} كرسي`
+    : '';

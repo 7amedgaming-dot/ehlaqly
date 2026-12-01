@@ -1016,7 +1016,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect(y).toMatchObject({ usd: 100, usd_full: 100 });
     await as(null);
     const list = (await one<{ p: { key: string }[] }>(`select plans_public() as p`))!.p;
-    expect(list.map((x) => x.key)).toEqual(['start', 'pro', 'chain']);
+    expect(list.map((x) => x.key)).toEqual(['system', 'start', 'pro', 'chain']);
   });
 
   it('a shop that never paid gets its first month at half price, then the normal price', async () => {
@@ -2093,10 +2093,10 @@ describe('plan prices: one source (the plans table)', () => {
     type P = { key: string; monthly_tickets: number | null; month: { egp: number; intro_egp: number | null; intro_pct: number }; year: { egp: number } };
     const read = async () => (await one<{ p: P[] }>(`select plans_public() as p`))!.p;
     const before = await read();
-    expect(before.map((p) => p.key)).toEqual(['start', 'pro', 'chain']);
-    expect(before[0]).toMatchObject({ monthly_tickets: 500, month: { egp: 500, intro_egp: 250, intro_pct: 50 }, year: { egp: 5000 } });
+    expect(before.map((p) => p.key)).toEqual(['system', 'start', 'pro', 'chain']);
+    expect(before.find((p) => p.key === 'start')).toMatchObject({ monthly_tickets: 500, month: { egp: 500, intro_egp: 250, intro_pct: 50 }, year: { egp: 5000 } });
     await db.query(`update plans set usd = 12 where key = 'start'`);   // the owner raises «محل بسيط»
-    const after = (await read())[0];
+    const after = (await read()).find((p) => p.key === 'start');
     expect(after).toMatchObject({ month: { egp: 600, intro_egp: 300 }, year: { egp: 6000 } });
     await db.query(`update plans set usd = 10 where key = 'start'`);
   });
@@ -2146,7 +2146,7 @@ describe('admin edits plan prices from the dashboard (20261208000000_admin_plan_
     expect(list.find((p) => p.key === 'start')).toMatchObject({ egp_month: 500, egp_per_usd: 50, monthly_tickets: 500, discount_pct: 50 });
     const r = (await one<{ r: A }>(`select admin_set_plan('start', 650, 800, 25) as r`))!.r;
     expect(r).toMatchObject({ key: 'start', egp_month: 650, monthly_tickets: 800, discount_pct: 25 });
-    const pub = (await one<{ p: { key: string; monthly_tickets: number | null; month: { egp: number; intro_pct: number }; year: { egp: number } }[] }>(`select plans_public() as p`))!.p[0];
+    const pub = (await one<{ p: { key: string; monthly_tickets: number | null; month: { egp: number; intro_pct: number }; year: { egp: number } }[] }>(`select plans_public() as p`))!.p.find((x) => x.key === 'start');
     expect(pub).toMatchObject({ monthly_tickets: 800, month: { egp: 650, intro_pct: 25 }, year: { egp: 6500 } });
     await one(`select admin_set_plan('start', 500, null, 50)`);
     expect((await one<{ t: number | null }>(`select monthly_tickets as t from plans where key = 'start'`))!.t).toBeNull();
@@ -2773,5 +2773,84 @@ describe('plan usage alerts at 80, 90 and 100 % (usage_alerts_80_90_100)', () =>
       await setUsed(before);
       if (saved) await db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, saved]);
     }
+  });
+});
+
+describe('phase 02: the four plans and their limits (plans_v2_system_tier)', () => {
+  const setPlan = (p: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, p]);
+  const planOf = async () => (await one<{ p: string }>(`select plan as p from subscriptions where shop_id = $1`, [shop]))!.p;
+
+  it('has System, Basic, Pro and Business with their limits and switches', async () => {
+    const rows = (await db.query<Record<string, unknown>>(
+      `select key, name_en, max_staff, max_chairs, public_listing, referral_rewards, public_offer
+       from plans where active order by sort`)).rows;
+    expect(rows).toEqual([
+      { key: 'system', name_en: 'Ehlaqly System', max_staff: 5, max_chairs: 5, public_listing: false, referral_rewards: false, public_offer: false },
+      { key: 'start', name_en: 'Ehlaqly Basic', max_staff: null, max_chairs: null, public_listing: true, referral_rewards: true, public_offer: true },
+      { key: 'pro', name_en: 'Ehlaqly Pro', max_staff: 15, max_chairs: 15, public_listing: true, referral_rewards: true, public_offer: true },
+      { key: 'chain', name_en: 'Ehlaqly Business', max_staff: 50, max_chairs: 50, public_listing: true, referral_rewards: true, public_offer: true },
+    ]);
+    expect(await one(`select (plan_quote('system', 'month')->>'egp')::int as egp, (plan_quote('system', 'year')->>'egp')::int as year`))
+      .toEqual({ egp: 150, year: 1500 });
+    const pub = (await one<{ p: { key: string; icon: string }[] }>(`select plans_public() as p`))!.p;
+    expect(pub.map((x) => x.key)).toEqual(['system', 'start', 'pro', 'chain']);
+  });
+
+  it('a System shop is hidden from customers and takes no platform bookings', async () => {
+    const before = await planOf();
+    const slug = (await one<{ s: string }>(`select slug as s from shops where id = $1`, [shop]))!.s;
+    try {
+      await setPlan('system');
+      expect(await one(`select count(*)::int as n from nearby_shops(29.96, 31.25, 5) where id = $1`, [shop])).toEqual({ n: 0 });
+      expect(await one(`select shop_bookable($1) as b`, [shop])).toEqual({ b: false });
+      await as(C3);
+      expect(await one(`select shop_public($1) is null as hidden`, [slug])).toEqual({ hidden: true });
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/مش بياخد حجوزات/);
+      await as(OWNER);
+      expect(await one(`select (shop_public($1)->>'preview')::boolean as preview`, [slug])).toEqual({ preview: true });
+      expect(await one(`select referral_available($1) as n`, [shop])).toEqual({ n: 0 });
+    } finally { await setPlan(before); }
+    expect(await one(`select shop_bookable($1) as b`, [shop])).toEqual({ b: true });
+  });
+
+  it('refuses a chair or a linked worker beyond the plan limit (hint plan_limit)', async () => {
+    const before = await planOf();
+    const added: string[] = [];
+    try {
+      await setPlan('system');
+      let n = (await one<{ n: number }>(`select count(*)::int as n from chairs where shop_id = $1`, [shop]))!.n;
+      while (n < 5) {
+        added.push((await one<{ id: string }>(`insert into chairs (shop_id, position, barber_name) values ($1, $2, 'حد') returning id`, [shop, 100 + n]))!.id);
+        n++;
+      }
+      const err = await db.query(`insert into chairs (shop_id, position, barber_name) values ($1, 200, 'زيادة')`, [shop]).then(() => null, (e: { message: string; hint?: string }) => e);
+      expect(err?.message).toMatch(/5 كرسي بس/);
+      expect(err?.hint).toBe('plan_limit');
+      await setPlan('pro');   // 15 chairs: room again
+      added.push((await one<{ id: string }>(`insert into chairs (shop_id, position, barber_name) values ($1, 201, 'تاني') returning id`, [shop]))!.id);
+    } finally {
+      if (added.length) await db.query(`delete from chairs where id = any($1::uuid[])`, [added]);
+      await setPlan(before);
+    }
+  });
+
+  it('System is not part of the free trial', async () => {
+    const before = await planOf();
+    const st = (await one<{ s: string }>(`select status as s from subscriptions where shop_id = $1`, [shop]))!.s;
+    try {
+      await db.query(`update subscriptions set status = 'trial' where shop_id = $1`, [shop]);
+      await as(OWNER);
+      expect(await fails(`select shop_choose_tier($1, 'system')`, [shop])).toMatch(/مش ضمن التجربة المجانية/);
+    } finally {
+      await db.query(`update subscriptions set status = $2, plan = $3 where shop_id = $1`, [shop, st, before]);
+    }
+  });
+
+  it('only the admin changes plan limits', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_set_plan_limits('pro', 20, 20)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await one(`select (admin_set_plan_limits('pro', 20, 20)->>'max_chairs')::int as c`)).toEqual({ c: 20 });
+    await db.query(`select admin_set_plan_limits('pro', 15, 15)`);
   });
 });
