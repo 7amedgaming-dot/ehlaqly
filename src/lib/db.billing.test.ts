@@ -2934,3 +2934,10 @@ describe('the shop proposes another time; the customer decides (propose_new_time
     expect((await status(r2.request_id)).s).toBe('expired');
   });
 });
+
+describe('late grace is 10 minutes by default (late_grace_10_minutes)', () => {
+  it('a new shop waits 10 minutes for a called customer', async () => {
+    expect(await one(`select column_default as d from information_schema.columns where table_name = 'shops' and column_name = 'grace_minutes'`))
+      .toEqual({ d: '10' });
+  });
+});
