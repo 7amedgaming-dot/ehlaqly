@@ -25,7 +25,6 @@ import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
-import SupportLinks from '@/components/SupportLinks';
 import FollowUs from '@/components/FollowUs';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
 import Dashboard, { type Go } from '@/components/barber/Dashboard';
@@ -45,11 +44,13 @@ import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
 import { deskAllows, deskNav, deskStart, type DeskSection } from '@/lib/desk-access';
-import { useT } from '@/components/PrefsProvider';
+import { usePrefs, useT } from '@/components/PrefsProvider';
+import { playTone } from '@/lib/sound';
 import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
 import ShopSetup from '@/components/barber/ShopSetup';
 import LogoEditor from '@/components/barber/LogoEditor';
 import { ShopLogo, useShopLogo, useShopLogoUrl } from '@/components/barber/shop-logo';
+import MoreList from '@/components/barber/MoreList';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
@@ -232,20 +233,17 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
 /** Rings, vibrates and shows a system notification when new requests arrive (while the screen is open). */
 function useNewRequestAlert(ids: string[]) {
   const seen = useRef<Set<string> | null>(null);
+  const { prefs } = usePrefs();
+  const opts = useRef(prefs);
+  opts.current = prefs;
   useEffect(() => {
     const fresh = seen.current ? ids.filter((x) => !seen.current!.has(x)) : [];
     seen.current = new Set(ids);
     document.title = ids.length ? `(${ids.length}) طلبات · احلقلي` : 'احلقلي';
     if (!fresh.length) return;
-    try {
-      const ctx = new AudioContext();
-      [0, 0.25, 0.5].forEach((t) => {
-        const o = ctx.createOscillator(); const g = ctx.createGain();
-        o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
-        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.15);
-      });
-    } catch { /* sound blocked until the page is tapped once */ }
-    navigator.vibrate?.([200, 100, 200]);
+    // «الإعدادات» → sound on / off, its tone, and vibration (master plan R8.8)
+    if (opts.current.sound) playTone(opts.current.tone);
+    if (opts.current.vibrate) navigator.vibrate?.([200, 100, 200]);
     if ('Notification' in window && Notification.permission === 'granted') {
       try { new Notification('طلب حجز جديد', { body: 'افتح احلقلي واقبل أو ارفض.', icon: '/icon.svg', tag: 'ehlaqly-request' }); } catch { /* ignore */ }
     }
@@ -526,10 +524,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <div className="grid gap-3">
-          <h2 className="desk-h"><Icon name="sliders" size={22} />{t('المزيد')}</h2>
-          <div className="more-grid">{more.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{t(m.label)}</span></button>)}</div>
-        </div>
+        <MoreList items={more} shopName={shop.name} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)} />
       )}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
       {tab === 'customers' && !simple && <Customers shopId={shop.id} />}
@@ -586,7 +581,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'shop' && (
         <div className="grid gap-3">
           {shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
-          <BarberGuide />
           <div className="tool-tabs" role="tablist">
             {(simple
               ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
@@ -603,7 +597,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 ? <p className="note"><Icon name="wallet" size={18} /><span><b>{shop.plan_name}</b><br />{MANAGE_ON_WEB}</span></p>
                 : <Subscribe shopId={shop.id} onChange={reload} />}</section>
               {ios === false && !simple && <ReferralPanel shopId={shop.id} />}
-              {ios === false && shop.state === 'trial' && <section className="card"><TierChange shop={shop} reload={reload} /></section>}
             </>
           )}
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
@@ -628,8 +621,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
           <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
-          <section className="card grid gap-2"><b className="row"><Icon name="chat" size={20} />{t('محتاج مساعدة؟')}</b><SupportLinks /></section>
-          <FollowUs />
+          <FollowUs guide={<BarberGuide />} />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}
@@ -723,21 +715,6 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
         </div>
       )) : <div className="empty-ico"><Icon name="users" size={40} /><span>الدور فاضي.</span></div>}
       </section>
-    </div>
-  );
-}
-
-/** During the free trial the owner can switch tier freely. */
-function TierChange({ shop, reload }: { shop: MyShop; reload: () => void }) {
-  const [pick, setPick] = useState<PlanKey>(shop.plan);
-  const [err, setErr] = useState<string | null>(null);
-  const loaded = usePublicPlans();
-  return (
-    <div className="grid gap-2">
-      <b>غيّر نوع محلك (ببلاش في فترة التجربة)</b>
-      <TierPick value={pick} onPick={setPick} loaded={loaded} />
-      {err && <p className="err">{err}</p>}
-      {pick !== shop.plan && <button className="btn" onClick={() => call('shop_choose_tier', { p_shop: shop.id, p_plan: pick }).then(reload).catch((e) => setErr((e as Error).message))}>غيّر لـ {loaded.plans?.find((p) => p.key === pick)?.name ?? 'الفئة دي'}</button>}
     </div>
   );
 }

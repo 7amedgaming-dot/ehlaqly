@@ -1270,6 +1270,10 @@ html[data-style="pro"] :is(.card, .quick-card, .lp-card) { padding: 12px 14px; }
 html[data-style="pro"] .quick-card { min-height: 96px; }
 html[data-style="pro"] :is(.quick-ico, .lp-ico) { border-radius: 8px; }
 
+/* ---------- «محتاج مساعدة؟» next to «تابعنا» (R8.9) ---------- */
+.help-btn { width: auto; min-height: 36px; padding: 4px 10px; font-size: 13px; }
+.help-panel { border-top: 1px solid var(--line); padding-top: 10px; }
+
 /* ---------- settings page ---------- */
 .set-wrap { display: grid; gap: 18px; }
 .set-h { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .01em; }
@@ -1341,3 +1345,7 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .ask-back { z-index: 90; }
 .ask { gap: 14px; }
 .ask-msg { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.6; }
+
+/* «موافق على الشروط» before a new account (R9.8) */
+.terms-check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.6; cursor: pointer; }
+.terms-check input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--brand, currentColor); }

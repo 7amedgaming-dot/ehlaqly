@@ -3043,6 +3043,40 @@ describe('the longest wait a shop accepts (shop_max_wait)', () => {
   });
 });
 
+describe('settings: sound tone and the «المزيد» order follow the person (R8.1, R8.8)', () => {
+  it('keeps a known tone and a clean order; drops anything else', async () => {
+    await as(C2);
+    try {
+      const ok = (await one<{ p: Record<string, unknown> }>(`select settings_save('{"sound":true,"tone":"chime","more":["shop","report"]}'::jsonb) as p`))!.p;
+      expect(ok).toEqual({ sound: true, tone: 'chime', more: ['shop', 'report'] });
+      const bad = (await one<{ p: Record<string, unknown> }>(`select settings_save('{"tone":"siren","more":["shop","<b>"]}'::jsonb) as p`))!.p;
+      expect(bad).toEqual({});
+      const notList = (await one<{ p: Record<string, unknown> }>(`select settings_save('{"more":"shop","tone":"beep"}'::jsonb) as p`))!.p;
+      expect(notList).toEqual({ tone: 'beep' });
+    } finally {
+      await db.query(`delete from user_settings where user_id = $1`, [C2]);
+    }
+  });
+});
+
+describe('policy consent is recorded on the account (terms_consent)', () => {
+  const T1 = '00000000-0000-0000-0000-0000000005a1';
+  it('accept_terms stores the version and time for the signed-in person only', async () => {
+    await db.query('insert into auth.users values ($1)', [T1]);
+    await as(null);
+    expect(await fails(`select accept_terms('2026-11')`)).toMatch(/تسجل دخول/);
+    await as(T1);
+    expect(await fails(`select accept_terms('2026-11')`)).toMatch(/كمّل بياناتك/);   // no profile yet
+    await one(`select ensure_profile('تامر', '01090005051')`);
+    expect(await fails(`select accept_terms('latest')`)).toMatch(/نسخة/);
+    await db.query(`select accept_terms('2026-11')`);
+    const r = await one<{ v: string; ok: boolean }>(`select terms_version as v, terms_accepted_at is not null as ok from profiles where id = $1`, [T1]);
+    expect(r).toEqual({ v: '2026-11', ok: true });
+    const other = await one<{ v: string | null }>(`select terms_version as v from profiles where id = $1`, [C1]);
+    expect(other!.v).toBeNull();
+  });
+});
+
 describe('shop logo (R8.5)', () => {
   it('only the owner sets it, only from the photo bucket, and anyone may read it', async () => {
     const url = 'https://x.supabase.co/storage/v1/object/public/shop-photos/a/logo.png';

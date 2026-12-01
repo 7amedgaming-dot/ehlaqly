@@ -6,6 +6,8 @@ import { useSession } from '@/lib/session';
 import { discardNewSocial, myProfile, sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
+import TermsCheck from '@/components/TermsCheck';
+import { TERMS_VERSION } from '@/lib/terms';
 
 type Intent = { role?: string; next?: string; link?: boolean; provider?: string };
 const safe = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
@@ -27,6 +29,7 @@ export default function AuthCallbackPage() {
   const [fresh, setFresh] = useState(false);
   const [phoneOnly, setPhoneOnly] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
   const intent = useRef<Intent>({});
   const user = useRef<{ name: string; provider: string }>({ name: '', provider: '' });
 
@@ -99,6 +102,7 @@ export default function AuthCallbackPage() {
     const name = user.current.name;
     const { error } = await sb().rpc('ensure_profile', { p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' });
     if (error) { setBusy(false); setMessage('ماقدرناش نجهز حسابك. جرّب تاني.'); return; }
+    await sb().rpc('accept_terms', { p_version: TERMS_VERSION });   // ticked on this screen (R9.8)
     await go(await myProfile(), true);
   };
 
@@ -134,7 +138,8 @@ export default function AuthCallbackPage() {
               <p className="muted small">عندك حساب في احلقلي برقم موبايل؟ ادخل بيه واربط {label} من غير ما يتعمل حساب تاني.</p>
             </div>
             <button type="button" className="btn xl" disabled={busy} onClick={() => void haveAccount()}>عندي حساب برقم موبايل</button>
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => void newAccount()}>لأ، اعملي حساب جديد</button>
+            <TermsCheck id="cb-terms" checked={agree} onChange={setAgree} />
+            <button type="button" className="btn ghost" disabled={busy || !agree} onClick={() => void newAccount()}>لأ، اعملي حساب جديد</button>
           </div>
         ) : (
           <>

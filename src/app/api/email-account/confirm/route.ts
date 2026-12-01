@@ -38,5 +38,8 @@ export async function POST(req: Request) {
     method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: String((u.user.user_metadata as { phone?: string })?.phone ?? '') }),
   }).catch(() => null);
+  // the terms accepted in step 1 (R9.8)
+  const terms = String((u.user.user_metadata as { terms_version?: string })?.terms_version ?? '');
+  if (/^\d{4}-\d{2}$/.test(terms)) await db.from('profiles').update({ terms_version: terms, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
   return Response.json(s, { headers: tokenHeaders });
 }

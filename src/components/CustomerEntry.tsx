@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { GoogleMark } from '@/components/SocialMarks';
+import TermsCheck from '@/components/TermsCheck';
 import { useT } from '@/components/PrefsProvider';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
 import { guestSignIn, myProfile, signInSocial, socialProviders, type Role } from '@/lib/sb';
@@ -25,6 +26,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
   const [phone, setPhone] = useState('');
   const [google, setGoogle] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);   // R9.8: before this device's account is made
   const [err, setErr] = useState<string | null>(null);
   const barber = role === 'barber';
 
@@ -37,6 +39,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
     e.preventDefault(); setErr(null);
     if (name.trim().length < 2) return setErr(t('اكتب اسمك.'));
     if (!PHONE_RE.test(phone)) return setErr(t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'));
+    if (!agree) return setErr(t('لازم توافق على الشروط وسياسة الخصوصية الأول.'));
     setBusy(true);
     try { await guestSignIn(name, phone); onIn(name.trim(), phone); }
     catch (e2) { setErr((e2 as Error).message); setBusy(false); }
@@ -59,6 +62,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
           <span className="muted small">{barber
             ? ios ? 'افتح حساب كامل برقم موبايلك عشان تدير محلك.' : t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
             : t('من غير كلمة سر. الحلاق بيكلمك على الرقم ده.')}</span>
+          <TermsCheck id="ce-terms" checked={agree} onChange={setAgree} />
           {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
           <button className="btn xl" disabled={busy}>{busy ? t('لحظة...') : t('ادخل')}</button>
         </form>
