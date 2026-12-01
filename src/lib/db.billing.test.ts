@@ -2867,3 +2867,24 @@ describe('«سجل الطلبات» (shop_request_log)', () => {
     expect(await fails(`select shop_request_log($1)`, [shop])).toMatch(/مسموح/);
   });
 });
+
+describe('a shop stops a customer from booking with it (shop_customer_blocks)', () => {
+  it('blocks the customer of a request, rejects it, refuses their next booking here, and can undo', async () => {
+    await clearQueue(); await setUsed(0);
+    const r = await request(C3, '[["hair"]]');
+    await as(C2);
+    expect(await fails(`select shop_block_request($1)`, [r.request_id])).toMatch(/مسموح/);   // not this shop's staff
+    await as(OWNER);
+    await db.query(`select shop_block_request($1)`, [r.request_id]);
+    expect(await one(`select status from tickets where group_id = $1 limit 1`, [r.request_id])).toEqual({ status: 'rejected' });
+    const list = (await one<{ l: { customer_id: string }[] }>(`select shop_blocked_customers($1) as l`, [shop]))!.l;
+    expect(list.map((x) => x.customer_id)).toEqual([C3]);
+    await as(C3);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/مش بياخد حجوزات منك/);
+    await as(OWNER);
+    await db.query(`select shop_unblock_customer($1, $2)`, [shop, C3]);
+    const again = await request(C3, '[["hair"]]');
+    expect(again.status).toBe('requested');
+    await clearQueue();
+  });
+});
