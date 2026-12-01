@@ -2732,3 +2732,17 @@ describe('home visits are off (home_visits_off)', () => {
     expect(await one(`select count(*)::int as n from home_requests`)).toEqual({ n: before });
   });
 });
+
+describe('no public review replies (no_review_replies)', () => {
+  it('closes shop_review_reply to browser roles and keeps old replies', async () => {
+    const sigs = (await db.query<{ sig: string }>(`select p.oid::regprocedure::text as sig from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'shop_review_reply'`)).rows.map((r) => r.sig);
+    expect(sigs.length).toBeGreaterThanOrEqual(1);
+    for (const sig of sigs) {
+      expect(await one(`select has_function_privilege('anon', $1, 'execute') as anon,
+        has_function_privilege('authenticated', $1, 'execute') as authenticated`, [sig]))
+        .toEqual({ anon: false, authenticated: false });
+    }
+    expect(await one(`select count(*) > 0 as kept from information_schema.columns where table_name = 'reviews' and column_name = 'reply'`)).toEqual({ kept: true });
+  });
+});

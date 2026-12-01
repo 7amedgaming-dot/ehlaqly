@@ -99,12 +99,10 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
   );
 }
 
-/* ============================================================ reviews and replies */
+/* ============================================================ reviews (the shop can't reply in public: master plan R23.2) */
 type Rev = { ticket_id: string; stars: number; comment: string; tags: string[]; at: string; reply: string | null; hidden: boolean; name: string };
-export function ReviewsPanel({ shopId, owner }: { shopId: string; owner: boolean }) {
+export function ReviewsPanel({ shopId }: { shopId: string; owner?: boolean }) {
   const [list, setList] = useState<Rev[] | null>(null);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => call<Rev[]>('shop_review_list', { p_shop: shopId }).then(setList).catch(() => setList([])), [shopId]);
   useEffect(() => { void load(); }, [load]);
   if (!list) return null;
@@ -117,21 +115,13 @@ export function ReviewsPanel({ shopId, owner }: { shopId: string; owner: boolean
           <div className="between"><b>{r.name}</b><span className="stars-row">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= r.stars ? 'on' : ''}>★</i>)}</span></div>
           {r.comment && <p>{r.comment}</p>}
           {r.hidden && <span className="pill off">مخفي بقرار الإدارة</span>}
-          {r.reply ? <p className="reply"><b>ردك:</b> {r.reply}</p> : owner && (
-            <div className="row">
-              <input className="input" maxLength={300} placeholder="رد على الزبون (بيظهر للكل)" value={draft[r.ticket_id] ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [r.ticket_id]: e.target.value }))} />
-              <button className="btn sm" style={{ flex: 'none' }} disabled={!(draft[r.ticket_id] ?? '').trim()}
-                onClick={() => call('shop_review_reply', { p_ticket: r.ticket_id, p_reply: draft[r.ticket_id] }).then(load).catch((e) => setErr((e as Error).message))}>رد</button>
-            </div>
-          )}
         </article>
       ))}
-      {err && <p className="err">{err}</p>}
     </section>
   );
 }
 
-/* ============================================================ door QR poster and the shop screen */
+/* ============================================================ door QR poster */
 export function QrPanel({ slug, name }: { slug: string; name: string }) {
   const [svg, setSvg] = useState('');
   const url = `${SITE}/s/${slug}?r=1`;   // ?r=1: customers it brings count for the shop (QR referrals)
@@ -150,9 +140,6 @@ export function QrPanel({ slug, name }: { slug: string; name: string }) {
         <button className="btn ghost" onClick={() => window.print()}><Icon name="print" size={18} />اطبعه</button>
         <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(`احجز دورك في ${name} من غير انتظار: ${url}`)}`} target="_blank" rel="noreferrer"><Icon name="share" size={18} />شارك اللينك</a>
       </div>
-      <h2 className="desk-h"><Icon name="tv" size={22} />شاشة الدور في المحل</h2>
-      <span className="muted small">افتح اللينك ده على تلفزيون أو تابلت في المحل: بيعرض الكراسي والدور والـ QR طول اليوم.</span>
-      <a className="btn ghost" href={`/screen/${slug}`} target="_blank" rel="noreferrer"><Icon name="external" size={18} />افتح شاشة الدور</a>
     </section>
   );
 }
