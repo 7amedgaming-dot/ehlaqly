@@ -323,9 +323,9 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 |---|---|---|---|---|
 | R23.1 | Shop rating 1–5 only after a real finished platform service | Exists: one review per ticket | Implemented | `reviews` PK `ticket_id` (`20261115000000_init.sql:134-143`) |
 | R23.2 | **No public reply from the barber** | Done: reply box and reply display removed; RPC closed to browser roles; old replies kept | Implemented | migration `20261212000124_no_review_replies`; DB test «no public review replies» |
-| R23.3 | Three suggestions per star, multi-select, reset when stars change | Partial: `tags[]` exists; check the per-star list | Pending | `src/components/RateVisit.tsx`, `visit-review.ts` |
-| R23.4 | Edit with date; report; admin hides with a reason; sort newest / highest / lowest | Partial: report and hide exist | Pending | `reviews.hidden`; `safety_reports` (`20261212000120_app_store_safeguards`) |
-| R23.5 | «محل جديد على إحلقلي» when no reviews | Needs a UI check | Pending | `src/components/LiveReviews.tsx` |
+| R23.3 | Three suggestions per star, multi-select, reset when stars change | Done: `review_suggestions` (3 per star, Arabic + English) seeded with the plan's §23 texts; the admin edits them («اقتراحات التقييم»); several can be picked; changing the stars clears them; `rate_visit` keeps only the chosen star's current suggestions | Implemented | `20261212000137_review_suggestions_edit_sort`; `src/components/RateVisit.tsx`, `visit-review.ts` (+ test); DB test «phase 14: reviews» |
+| R23.4 | Edit with date; report; admin hides with a reason; sort newest / highest / lowest | Done: the customer edits their review within 30 days (`edited_at`, «اتعدّل في …» shown); report stays (`safety_reports`); the admin must give a reason to hide (`hidden_reason`), the rating is recounted; the shop page sorts newest / highest / lowest | Implemented | `rate_visit`, `my_review`, `admin_review_hide(ticket, hidden, reason)`, `shop_reviews(shop, limit, sort)`; `src/components/LiveReviews.tsx`, `AdminDashboard.tsx` |
+| R23.5 | «محل جديد على إحلقلي» when no reviews | Done: the shop page header and the reviews card say «محل جديد على إحلقلي» when there are none | Implemented | `src/components/LiveReviews.tsx`, `src/components/LiveShop.tsx` |
 
 ## 24. FAQ chatbot and support — Phase 14
 

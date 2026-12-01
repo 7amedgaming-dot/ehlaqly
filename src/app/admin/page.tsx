@@ -11,7 +11,7 @@ import AdminPlans from '@/components/AdminPlans';
 import AdminCoupons from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
 import AdminSafety from '@/components/AdminSafety';
-import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminShops, AdminStats } from '@/components/AdminDashboard';
+import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
@@ -70,7 +70,7 @@ function AdminPage() {
         {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /><AdminCoupons /></>)}
         {tab === 'books' && <AdminBooks />}
         {tab === 'accounts' && <AdminAccounts />}
-        {tab === 'reviews' && <><AdminSafety /><AdminReviews /></>}
+        {tab === 'reviews' && <><AdminSafety /><AdminReviews /><AdminReviewSuggestions /></>}
         {tab === 'map' && <AdminListings />}
       </main>
     </div>

@@ -240,26 +240,96 @@ export function AdminAccounts() {
 }
 
 /* ============================================================ reviews */
-type Rev = { ticket_id: string; shop: string; stars: number; comment: string; reply: string | null; hidden: boolean; at: string; name: string };
+type Rev = { ticket_id: string; shop: string; stars: number; comment: string; reply: string | null; hidden: boolean; hidden_reason?: string | null; at: string; edited_at?: string | null; name: string };
 export function AdminReviews() {
   const ok = useAdmin();
   const [list, setList] = useState<Rev[] | null>(null);
+  const [hiding, setHiding] = useState<string | null>(null);
+  const [why, setWhy] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
   const load = useCallback(() => call<Rev[]>('admin_reviews', { p_limit: 50 }).then(setList).catch(() => setList([])), []);
   useEffect(() => { if (ok) void load(); }, [ok, load]);
   if (!ok || !list) return null;
+  const hide = async (ticket: string, hidden: boolean, reason?: string) => {
+    setMsg(null);
+    try { await call('admin_review_hide', { p_ticket: ticket, p_hidden: hidden, p_reason: reason ?? null }); setHiding(null); setWhy(''); await load(); }
+    catch (e) { setMsg((e as Error).message); }
+  };
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="star" size={22} />التقييمات ({n(list.length)})</h2>
       {!list.length && <span className="muted small">لسه مفيش تقييمات.</span>}
+      {msg && <p className="err">{msg}</p>}
       {list.map((r) => (
         <article key={r.ticket_id} className={`review${r.hidden ? ' is-hidden' : ''}`}>
           <div className="between"><b>{r.name} · {r.shop}</b><span className="stars-row">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= r.stars ? 'on' : ''}>★</i>)}</span></div>
           {r.comment && <p>{r.comment}</p>}
           {r.reply && <p className="reply"><b>رد المحل:</b> {r.reply}</p>}
-          <div className="between"><span className="small muted">{day(r.at)}</span>
-            <button className={`btn sm ${r.hidden ? '' : 'ghost danger'}`} onClick={() => call('admin_review_hide', { p_ticket: r.ticket_id, p_hidden: !r.hidden }).then(load)}>{r.hidden ? 'رجّعه' : 'اخفيه (مسيء أو وهمي)'}</button></div>
+          {r.hidden && r.hidden_reason && <span className="small muted">اتخفى: {r.hidden_reason}</span>}
+          <div className="between"><span className="small muted">{day(r.at)}{r.edited_at ? ` · اتعدّل ${day(r.edited_at)}` : ''}</span>
+            {r.hidden
+              ? <button className="btn sm" onClick={() => void hide(r.ticket_id, false)}>رجّعه</button>
+              : <button className="btn sm ghost danger" onClick={() => { setHiding(r.ticket_id); setWhy(''); }}>اخفيه (مسيء أو وهمي)</button>}
+          </div>
+          {hiding === r.ticket_id && (
+            <div className="grid gap-2">
+              <input className="input" maxLength={200} placeholder="سبب الإخفاء (مثلاً: شتيمة، تقييم وهمي)" value={why} onChange={(e) => setWhy(e.target.value)} />
+              <div className="actions two">
+                <button className="btn sm danger" disabled={why.trim().length < 3} onClick={() => void hide(r.ticket_id, true, why)}>اخفيه</button>
+                <button className="btn sm ghost" onClick={() => setHiding(null)}>رجوع</button>
+              </div>
+            </div>
+          )}
         </article>
       ))}
+    </section>
+  );
+}
+
+/* ============================================================ review suggestions (three per star, Arabic + English) */
+type SugRow = { stars: number; pos: number; text_ar: string; text_en: string };
+export function AdminReviewSuggestions() {
+  const ok = useAdmin();
+  const [rows, setRows] = useState<SugRow[] | null>(null);
+  const [edit, setEdit] = useState<{ stars: number; ar: string[]; en: string[] } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = useCallback(() => {
+    void sb().from('review_suggestions').select('stars,pos,text_ar,text_en').order('stars').order('pos')
+      .then(({ data, error }) => { if (error) setMsg(error.message); else setRows((data ?? []) as SugRow[]); });
+  }, []);
+  useEffect(() => { if (ok) load(); }, [ok, load]);
+  if (!ok || !rows) return null;
+  const save = async () => {
+    if (!edit) return;
+    setMsg(null);
+    try { await call('admin_set_review_suggestions', { p_stars: edit.stars, p_ar: edit.ar, p_en: edit.en }); setEdit(null); load(); }
+    catch (e) { setMsg((e as Error).message); }
+  };
+  return (
+    <section className="card grid gap-3">
+      <h2 className="h3 row"><Icon name="edit" size={22} />اقتراحات التقييم</h2>
+      <span className="muted small">3 اقتراحات لكل نجمة، بالعربي والإنجليزي. الزبون يختار منهم واحد أو أكتر. التقييمات القديمة بتفضل بكلامها.</span>
+      {msg && <p className="err">{msg}</p>}
+      {[1, 2, 3, 4, 5].map((st) => {
+        const mine = rows.filter((r) => r.stars === st);
+        return edit?.stars === st ? (
+          <div key={st} className="grid gap-2">
+            <b>{'★'.repeat(st)}</b>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="actions two">
+                <input className="input" maxLength={80} aria-label={`اقتراح ${i + 1} بالعربي`} value={edit.ar[i]} onChange={(e) => setEdit({ ...edit, ar: edit.ar.map((x, j) => (j === i ? e.target.value : x)) })} />
+                <input className="input" dir="ltr" maxLength={80} aria-label={`Suggestion ${i + 1} in English`} value={edit.en[i]} onChange={(e) => setEdit({ ...edit, en: edit.en.map((x, j) => (j === i ? e.target.value : x)) })} />
+              </div>
+            ))}
+            <div className="actions two"><button className="btn sm" onClick={() => void save()}>احفظ</button><button className="btn sm ghost" onClick={() => setEdit(null)}>رجوع</button></div>
+          </div>
+        ) : (
+          <div key={st} className="between">
+            <span><b>{'★'.repeat(st)}</b> <span className="small">{mine.map((r) => r.text_ar).join(' · ') || '—'}</span></span>
+            <button className="btn sm ghost" onClick={() => setEdit({ stars: st, ar: [0, 1, 2].map((i) => mine[i]?.text_ar ?? ''), en: [0, 1, 2].map((i) => mine[i]?.text_en ?? '') })}>عدّل</button>
+          </div>
+        );
+      })}
     </section>
   );
 }

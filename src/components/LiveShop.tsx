@@ -247,8 +247,8 @@ export default function LiveShop({ slug }: { slug: string }) {
         <h1 className="title big">{shop.name}{shop.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={16} />موثّق</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small">
-          <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : 'جديد'}</span>
-          <span className="muted">({shop.rating_count} تقييم على احلقلي){g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
+          <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
+          <span className="muted">{shop.rating_count ? `(${shop.rating_count} تقييم على احلقلي)` : ''}{g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
         </span>
         <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span><FavButton shopId={shop.id} /></span>
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
