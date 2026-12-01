@@ -1336,3 +1336,7 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .ask-back { z-index: 90; }
 .ask { gap: 14px; }
 .ask-msg { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.6; }
+
+/* «موافق على الشروط» before a new account (R9.8) */
+.terms-check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.6; cursor: pointer; }
+.terms-check input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--brand, currentColor); }

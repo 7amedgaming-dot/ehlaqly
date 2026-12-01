@@ -3042,3 +3042,21 @@ describe('the longest wait a shop accepts (shop_max_wait)', () => {
     }
   });
 });
+
+describe('policy consent is recorded on the account (terms_consent)', () => {
+  const T1 = '00000000-0000-0000-0000-0000000005a1';
+  it('accept_terms stores the version and time for the signed-in person only', async () => {
+    await db.query('insert into auth.users values ($1)', [T1]);
+    await as(null);
+    expect(await fails(`select accept_terms('2026-11')`)).toMatch(/تسجل دخول/);
+    await as(T1);
+    expect(await fails(`select accept_terms('2026-11')`)).toMatch(/كمّل بياناتك/);   // no profile yet
+    await one(`select ensure_profile('تامر', '01090005051')`);
+    expect(await fails(`select accept_terms('latest')`)).toMatch(/نسخة/);
+    await db.query(`select accept_terms('2026-11')`);
+    const r = await one<{ v: string; ok: boolean }>(`select terms_version as v, terms_accepted_at is not null as ok from profiles where id = $1`, [T1]);
+    expect(r).toEqual({ v: '2026-11', ok: true });
+    const other = await one<{ v: string | null }>(`select terms_version as v from profiles where id = $1`, [C1]);
+    expect(other!.v).toBeNull();
+  });
+});

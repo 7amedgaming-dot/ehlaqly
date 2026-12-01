@@ -171,7 +171,7 @@ describe('POST /api/account (phone sign-up)', () => {
     const { POST } = await import('@/app/api/account/route');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     fake.owner = 'u-existing';
-    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer' }) as never);
+    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', accept: true }) as never);
     expect(r.status).toBe(409);
     expect((await r.json()).exists).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ describe('POST /api/account (phone sign-up)', () => {
       if (s.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status: 200 });
       return new Response('{}', { status: 200 });
     });
-    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer' }) as never);
+    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', accept: true }) as never);
     expect(r.status).toBe(200);
     expect(fake.cleared).toEqual(['u-squat']);
     fetchSpy.mockRestore();
@@ -202,7 +202,7 @@ describe('POST /api/account (phone sign-up)', () => {
       if (s.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status: 200 });
       return new Response('{}', { status: 200 });
     });
-    await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'admin' }) as never);
+    await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'admin', accept: true }) as never);
     expect(sent.user_metadata?.role).toBe('customer');
     fetchSpy.mockRestore();
   });
@@ -351,7 +351,7 @@ describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/c
     fake.emails = { 'u-mail': 'owner@gmail.com' };
     fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: null };
     fake.mailIssue.mockResolvedValue({});
-    const r = await POST(req({ name: 'غريب', email: 'owner@gmail.com', password: 'stranger-pw', role: 'customer' }));
+    const r = await POST(req({ name: 'غريب', email: 'owner@gmail.com', password: 'stranger-pw', role: 'customer', accept: true }));
     expect(r.status).toBe(200);
     expect(fake.userCreate).not.toHaveBeenCalled();
     expect(fake.userUpdate).toHaveBeenCalledTimes(1);
@@ -384,5 +384,63 @@ describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/c
     fake.mailCheck.mockResolvedValue({ error: 'الكود مش مظبوط.' });
     expect((await POST(req({ email: 'owner@gmail.com', code: '000000', password: 'stranger-pw' }))).status).toBe(400);
     expect(fake.userUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe('sign-up never tells a stranger whether an account exists (R9.2), and needs the terms (R9.8)', () => {
+  it('a sign-up code goes out for a number that already has an account, same answer as a new one', async () => {
+    const { POST } = await import('@/app/api/otp/send/route');
+    fake.issue.mockResolvedValue({ error: null, status: 200 });
+    fake.owner = 'u-existing';
+    const a = await POST(req({ phone: '+201001234567', purpose: 'signup' }) as never);
+    fake.owner = null;
+    const b = await POST(req({ phone: '+201001234568', purpose: 'signup' }) as never);
+    expect(a.status).toBe(200);
+    expect(await a.json()).toEqual(await b.json());
+    expect(fake.issue).toHaveBeenCalledTimes(2);
+  });
+
+  it('with codes on, «already has an account» comes only after the right code', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon'); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service');
+    const { POST } = await import('@/app/api/account/route');
+    fake.owner = 'u-existing';
+    fake.check.mockResolvedValueOnce('الكود مش مظبوط.');
+    const wrong = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', code: '000000', accept: true }) as never);
+    expect(wrong.status).toBe(400);
+    expect((await wrong.json()).exists).toBeUndefined();
+    fake.check.mockResolvedValueOnce(null);
+    const right = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', code: '123456', accept: true }) as never);
+    expect(right.status).toBe(409);
+  });
+
+  it('a phone sign-up without accepting the terms is refused before anything is made', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon'); vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service');
+    fake.otpOn = false;
+    const { POST } = await import('@/app/api/account/route');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer' }) as never);
+      expect(r.status).toBe(400);
+      expect((await r.json()).terms).toBe(true);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally { fetchSpy.mockRestore(); }
+  });
+
+  it('an e-mail sign-up for an address that has an account answers like a new one and makes nothing', async () => {
+    const { POST } = await import('@/app/api/email-account/route');
+    fake.mailIssue.mockResolvedValue({ error: null, status: 200 });
+    fake.emails = { 'u-mail': 'owner@gmail.com' };
+    fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: new Date().toISOString() };
+    const a = await POST(req({ name: 'غريب', email: 'owner@gmail.com', password: 'stranger-pw', role: 'customer', accept: true }));
+    expect(a.status).toBe(200);
+    expect(await a.json()).toEqual({ sent: true, email: 'o***@gmail.com' });
+    expect(fake.userCreate).not.toHaveBeenCalled();
+    expect(fake.userUpdate).not.toHaveBeenCalled();
+    fake.emails = {}; fake.authUser = null;
+    const b = await POST(req({ name: 'جديد', email: 'new@gmail.com', password: 'new-pw1', role: 'customer', accept: true }));
+    expect(await b.json()).toEqual({ sent: true, email: 'n***@gmail.com' });
+    expect(fake.userCreate.mock.calls[0][0].user_metadata.terms_version).toMatch(/^\d{4}-\d{2}$/);
+    const c = await POST(req({ name: 'جديد', email: 'new2@gmail.com', password: 'new-pw1', role: 'customer' }));
+    expect(c.status).toBe(400);
   });
 });
