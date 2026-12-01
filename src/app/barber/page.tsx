@@ -24,6 +24,7 @@ import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import LinkWays from '@/components/LinkWays';
 import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
+import { ExportMyData, MyDevices } from '@/components/MyDevices';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import FollowUs from '@/components/FollowUs';
@@ -650,7 +651,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'services' && shop.owner && simple && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
           {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={shop.name} /></div>}
           {section === 'team' && shop.owner && <SheetImport shopId={shop.id} kinds={['worker']} onDone={() => setImported((x) => x + 1)} />}
-          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
+          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><MyDevices /><ExportMyData /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
           {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}

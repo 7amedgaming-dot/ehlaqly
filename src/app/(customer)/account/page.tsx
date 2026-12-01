@@ -10,6 +10,7 @@ import LinkWays from '@/components/LinkWays';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import FollowUs from '@/components/FollowUs';
+import { ExportMyData, MyDevices } from '@/components/MyDevices';
 import CustomerGuide from '@/components/CustomerGuide';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
@@ -81,6 +82,8 @@ export default function AccountPage() {
 
       <LinkedAccounts />
       <LinkWays />
+      <MyDevices />
+      <ExportMyData />
       <CustomerGuide />
       <MyFavorites />
       <MyLoyalty />
