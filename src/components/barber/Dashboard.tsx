@@ -1,12 +1,13 @@
 'use client';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
 import { useT } from '@/components/PrefsProvider';
 import type { Sales } from './SalesReport';
-import { money, n, type Prefill } from './pos-lib';
+import { cairoDay, money, n, type Prefill } from './pos-lib';
+import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, type HomeNumbers, type HomeRange } from './home-lib';
 
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
@@ -18,8 +19,9 @@ export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'custome
 const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
-export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false }: {
+export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
+  owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
 }) {
   const t = useT();
   const [d, setD] = useState<Dash | null>(null);
@@ -51,18 +53,15 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
         <div className="desk-today-actions">
           {show('requests') && <button className="btn" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{d ? ` (${n(d.requests)})` : ''}</button>}
           {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{d ? ` (${n(d.waiting)})` : ''}</button>}
-          {show('pos') && <button className="btn ghost" onClick={() => onGo('pos')}><Icon name="receipt" size={20} />{t('بيعة جديدة')}</button>}
+          {show('pos') && <button className="btn ghost" onClick={() => onGo('pos')}><Icon name="receipt" size={20} />{t('فاتورة جديدة')}</button>}
+          {owner && onExpense && show('accounts') && <button className="btn ghost" onClick={onExpense}><Icon name="wallet" size={20} />{t('مصروف جديد')}</button>}
         </div>
       </section>
+      <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} onReport={show('report') ? () => onGo('report') : undefined} />
       {!d ? <div className="empty">بنحمّل النهارده...</div> : (
         <>
           <div className="dash-kpis">
-            <button className="kpi big" onClick={() => onGo('report')}><Icon name="cash" size={22} /><b className="num">{n(s!.total)}</b><span>جنيه مبيعات النهارده</span></button>
-            <button className="kpi" onClick={() => onGo('invoices')}><Icon name="users" size={22} /><b className="num">{n(d.served)}</b><span>زبون خلص</span></button>
             <button className="kpi" onClick={() => onGo('requests')}><Icon name="calendar" size={22} /><b className="num">{n(d.bookings)}</b><span>حجز النهارده</span></button>
-            <div className="kpi"><Icon name="scissors" size={22} /><b className="num">{n(s!.by_kind.service)}</b><span>جنيه خدمات</span></div>
-            <div className="kpi"><Icon name="store" size={22} /><b className="num">{n(s!.by_kind.product)}</b><span>جنيه منتجات</span></div>
-            <div className="kpi"><Icon name="drop" size={22} /><b className="num">{n(s!.by_kind.drink)}</b><span>جنيه مشروبات</span></div>
             <div className="kpi"><Icon name="clock" size={22} /><b className="num">{n(d.free_slots)}</b><span>{d.next_free ? `مكان فاضي · أقربهم ${hm(d.next_free)}` : 'مكان فاضي النهارده'}</span></div>
             {d.requests > 0 && <button className="kpi warn" onClick={() => onGo('requests')}><Icon name="bell" size={22} /><b className="num">{n(d.requests)}</b><span>طلب مستني ردك</span></button>}
           </div>
@@ -106,5 +105,86 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
       </section>
       {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} فاتورة النهارده · متوسط {money(s.average)}</span>}
     </div>
+  );
+}
+
+/**
+ * «الأرقام» (master plan R7.2–R7.5): numbers only, for a period, each next to the period before it.
+ * Expenses and profit come back only for the owner. Each person hides the cards they don't want (shop_home_cards_set).
+ */
+function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; hide: string[] | null; onHide: (h: string[]) => void; onReport?: () => void }) {
+  const t = useT();
+  const [r, setR] = useState<HomeRange>('day');
+  const today = cairoDay();
+  const [custom, setCustom] = useState({ from: today.slice(0, 8) + '01', to: today });
+  const [d, setD] = useState<HomeNumbers | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const { from, to } = homeSpan(r, today, custom);
+  const ok = r !== 'custom' || customOk(from, to);
+  useEffect(() => {
+    if (!ok) return;
+    let live = true;
+    setD(null); setErr(null);
+    call<HomeNumbers>('shop_home_numbers', { p_shop: shopId, p_from: from, p_to: to })
+      .then((x) => { if (live) setD(x); }).catch((e) => { if (live) setErr((e as Error).message); });
+    return () => { live = false; };
+  }, [shopId, from, to, ok]);
+  const hidden = new Set(hide ?? []);
+  const cards = HOME_CARDS.filter((c) => d && d.cur[c.k] != null);
+  const toggle = async (k: string) => {
+    const next = hidden.has(k) ? [...hidden].filter((x) => x !== k) : [...hidden, k];
+    try { onHide(await call<string[]>('shop_home_cards_set', { p_shop: shopId, p_hide: next })); } catch (e) { setErr((e as Error).message); }
+  };
+  const fmtDay = (x: string) => new Date(x + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
+  return (
+    <section className="card grid gap-2" aria-labelledby="home-numbers-title">
+      <div className="between">
+        <h2 className="h3" id="home-numbers-title">{t('الأرقام')}</h2>
+        <span className="row">
+          {onReport && <button type="button" className="btn sm ghost" onClick={onReport}>{t('التقارير')}</button>}
+          <button type="button" className="btn sm ghost" aria-pressed={editing} onClick={() => setEditing(!editing)}><Icon name="sliders" size={16} />{t('الكروت')}</button>
+        </span>
+      </div>
+      <div className="range-seg home-range" role="tablist">
+        {HOME_RANGES.map(([k, l]) => <button key={k} role="tab" aria-selected={r === k} className={r === k ? 'on' : ''} onClick={() => setR(k)}>{t(l)}</button>)}
+      </div>
+      {r === 'custom' && (
+        <div className="two-inputs">
+          <label className="field"><span className="small muted">{t('من')}</span><input className="input" type="date" value={custom.from} max={today} onChange={(e) => setCustom({ ...custom, from: e.target.value })} /></label>
+          <label className="field"><span className="small muted">{t('لحد')}</span><input className="input" type="date" value={custom.to} max={today} onChange={(e) => setCustom({ ...custom, to: e.target.value })} /></label>
+        </div>
+      )}
+      {!ok && <p className="err">{t('اختار مدة صح، سنة على الأكتر.')}</p>}
+      {editing && d && (
+        <div className="grid gap-1">
+          <span className="small muted">{t('الكروت اللي تظهر لك إنت بس:')}</span>
+          <div className="chips">{cards.map((c) => (
+            <button key={c.k} type="button" className={`chip${hidden.has(c.k) ? '' : ' on'}`} aria-pressed={!hidden.has(c.k)} onClick={() => void toggle(c.k)}>{t(c.label)}</button>))}</div>
+        </div>
+      )}
+      {err && <p className="err">{err}</p>}
+      {ok && !d && !err && <div className="empty">{t('بنحسب...')}</div>}
+      {d && (
+        <>
+          <div className="kpi-grid">
+            {cards.filter((c) => !hidden.has(c.k)).map((c) => {
+              const cur = d.cur[c.k] ?? 0, prev = d.prev[c.k] ?? 0;
+              const ch = homeDelta(cur, prev);
+              return (
+                <div key={c.k} className={`kpi${c.k === 'profit' && cur < 0 ? ' warn' : ''}`}>
+                  <Icon name={c.icon} size={22} /><b className="num">{c.k === 'customers' ? n(cur) : money(cur)}</b><span>{t(c.label)}</span>
+                  <span className={`kpi-delta ${ch.dir}`}>
+                    {ch.dir === 'same' ? t('زي اللي قبلها') : `${ch.dir === 'up' ? '▲' : '▼'} ${ch.pct == null ? t('جديد') : `${n(ch.pct)}٪`}`}
+                    <span className="muted"> · {t('قبلها')} {c.k === 'customers' ? n(prev) : money(prev)}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <span className="muted small">{t('مقارنة بـ')} {d.prev_from === d.prev_to ? fmtDay(d.prev_from) : `${fmtDay(d.prev_from)} – ${fmtDay(d.prev_to)}`} · {n(d.cur.invoices)} {t('فاتورة')}</span>
+        </>
+      )}
+    </section>
   );
 }

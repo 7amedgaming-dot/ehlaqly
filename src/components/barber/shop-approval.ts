@@ -10,3 +10,20 @@ const MESSAGES: Record<ApprovalIssue, string> = {
 export function approvalMessage(issue: ApprovalIssue | null | undefined) {
   return issue ? MESSAGES[issue] : 'المحل لسه مش ظاهر للزباين. راجع بيانات المحل.';
 }
+
+/**
+ * Why customers can't find the shop, one reason each (shop_home_status.hidden_reasons, master plan R7.9).
+ * The subscription is one reason among the others, never mixed with them.
+ */
+export type HiddenReason = ApprovalIssue | 'review' | 'subscription' | 'plan' | 'deleted';
+const HIDDEN: Record<Exclude<HiddenReason, ApprovalIssue | 'review'>, string> = {
+  subscription: 'الاشتراك خلص. جدّد عشان المحل يرجع يظهر للزباين.',
+  plan: 'باقتك للشغل جوه المحل بس، فالمحل مش بيظهر للزباين.',
+  deleted: 'المحل ده اتمسح.',
+};
+export function hiddenMessage(reason: string) {
+  if (reason in HIDDEN) return HIDDEN[reason as keyof typeof HIDDEN];
+  return approvalMessage(reason === 'review' ? null : (reason as ApprovalIssue));
+}
+/** Reasons the owner fixes from «بيانات المحل». */
+export const fixInShopData = (reason: string) => ['name', 'location', 'phone', 'review'].includes(reason);
