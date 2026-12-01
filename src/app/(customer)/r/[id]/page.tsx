@@ -7,7 +7,7 @@ import { clock } from '@/lib/format';
 import Icon from '@/components/Icon';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useLive } from '@/lib/live';
-import { RateForm } from '@/components/RateVisit';
+import { MyVisitReview, RateForm } from '@/components/RateVisit';
 import BookingChat, { useBookingChatBadges } from '@/components/BookingChat';
 import { useT } from '@/components/PrefsProvider';
 import IosBookingActions from '@/components/IosBookingActions';
@@ -177,6 +177,7 @@ export default function RequestPage() {
         </div>
       ) : <button className="btn ghost" onClick={() => setAskCancel(true)}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}</button>)}
       {doneId && rated === false && <RateForm ticketId={doneId} shop={shop?.name} onDone={() => setRated(true)} />}
+      {doneId && rated === true && <MyVisitReview ticketId={doneId} />}
       {['rejected', 'expired', 'cancelled', 'paid'].includes(status) && (
         <div className="actions">
           <Link className="btn" href="/explore">شوف حلاقين تانيين قريبين</Link>

@@ -966,7 +966,8 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
     expect(await fails(`select rate_visit($1, 9)`, [tk])).toMatch(/نجوم/);
     const before = (await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n;
     await db.query(`select rate_visit($1, 4, 'حلاقة حلوة')`, [tk]);
-    expect(await fails(`select rate_visit($1, 5)`, [tk])).toMatch(/قبل كده/);
+    // a second call edits the same review (phase 14): still one review on the shop
+    await db.query(`select rate_visit($1, 4, 'حلاقة حلوة')`, [tk]);
     expect((await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n).toBe(before + 1);
     expect((await one<{ u: unknown }>(`select my_unrated() as u`))!.u).toBeNull();
     await as(null);
@@ -1501,7 +1502,8 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     expect(list.length).toBeGreaterThanOrEqual(1);
     await db.query(`select shop_review_reply($1, 'شكرًا يا كريم، نورتنا')`, [list[0].ticket_id]);
     await as(null);
-    expect((await one<{ r: { reply: string }[] }>(`select shop_reviews($1) as r`, [shop]))!.r[0].reply).toBe('شكرًا يا كريم، نورتنا');
+    // no public reply from the barber (R23.2): the public list never carries it
+    expect((await one<{ r: { reply?: string }[] }>(`select shop_reviews($1) as r`, [shop]))!.r[0].reply).toBeUndefined();
     await as(OWNER);
     expect(await fails(`select admin_review_hide($1, true)`, [list[0].ticket_id])).toMatch(/مش مسموح/);
     await as(ADMIN);
@@ -3040,5 +3042,89 @@ describe('the longest wait a shop accepts (shop_max_wait)', () => {
       await db.query(`update chairs set status = 'free' where shop_id = $1 and status = 'off'`, [shop]);
       await clearQueue();
     }
+  });
+});
+
+describe('phase 14: reviews — suggestions, edit with a date, sort, hide with a reason', () => {
+  const cust = '00000000-0000-0000-0000-000000014101';
+  const cust2 = '00000000-0000-0000-0000-000000014102';
+  const tickets: string[] = [];
+  const finished = async (who: string, n: number) => (await one<{ id: string }>(
+    `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, finished_at)
+     values ($1, $2, $3, 'زبون', 'app', array['hair'], 30, 80, 'done', $4, now()) returning id`, [shop, who, n, n]))!.id;
+
+  it('has three suggestions per star from the plan, readable by guests; only the admin edits them', async () => {
+    await as(null);
+    const rows = (await db.query<{ stars: number; n: number }>(`select stars, count(*)::int as n from review_suggestions group by stars order by stars`)).rows;
+    expect(rows).toEqual([1, 2, 3, 4, 5].map((s) => ({ stars: s, n: 3 })));
+    expect(await one(`select text_ar from review_suggestions where stars = 5 and pos = 3`)).toEqual({ text_ar: 'هكرر الزيارة' });
+    await as(C1);
+    expect(await fails(`select admin_set_review_suggestions(5, array['أ','ب','ج'], array['a','b','c'])`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_set_review_suggestions(5, array['أأ','بب'], array['aa','bb'])`)).toMatch(/3 اقتراحات/);
+    expect(await fails(`select admin_set_review_suggestions(5, array['أأ','أأ','جج'], array['aa','bb','cc'])`)).toMatch(/مختلفة/);
+    await db.query(`select admin_set_review_suggestions(5, array['حلاقة ممتازة','احترافية عالية','هرجع تاني أكيد'], array['An excellent haircut','Very professional','I will surely come back'])`);
+    expect(await one(`select text_ar, text_en from review_suggestions where stars = 5 and pos = 3`)).toEqual({ text_ar: 'هرجع تاني أكيد', text_en: 'I will surely come back' });
+  });
+
+  it('keeps only the chosen star\'s suggestions; the customer edits within 30 days and the date shows', async () => {
+    await db.query('insert into auth.users values ($1), ($2)', [cust, cust2]);
+    for (const [id, name, phone] of [[cust, 'سامح', '01014101001'], [cust2, 'هاني', '01014102002']]) { await as(id); await one(`select ensure_profile($1, $2)`, [name, phone]); }
+    tickets.push(await finished(cust, 14101), await finished(cust2, 14102));
+    await as(cust);
+    // a 1-star suggestion sent with 5 stars, and a made-up tag, are dropped
+    await db.query(`select rate_visit($1, 5, '', array['هرجع تاني أكيد','عدم احترام الموعد','كلام من عندي','حلاقة ممتازة'])`, [tickets[0]]);
+    const r1 = (await one<{ r: { stars: number; tags: string[]; edited_at: string | null; can_edit: boolean } }>(`select my_review($1) as r`, [tickets[0]]))!.r;
+    expect(r1).toMatchObject({ stars: 5, tags: ['حلاقة ممتازة', 'هرجع تاني أكيد'], edited_at: null, can_edit: true });
+    const count = (await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n;
+    // edit: new stars, the old star's suggestions go away
+    await db.query(`select rate_visit($1, 2, 'استنيت كتير', array['انتظار طويل','حلاقة ممتازة'])`, [tickets[0]]);
+    const r2 = (await one<{ r: { stars: number; tags: string[]; comment: string; edited_at: string | null } }>(`select my_review($1) as r`, [tickets[0]]))!.r;
+    expect(r2).toMatchObject({ stars: 2, tags: ['انتظار طويل'], comment: 'استنيت كتير' });
+    expect(r2.edited_at).not.toBeNull();
+    expect((await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n).toBe(count);   // an edit is not a new review
+    // nobody else reads or edits it
+    await as(cust2);
+    expect((await one<{ r: unknown }>(`select my_review($1) as r`, [tickets[0]]))!.r).toBeNull();
+    expect(await fails(`select rate_visit($1, 5)`, [tickets[0]])).toMatch(/مش بتاعك/);
+    // after 30 days it can't be edited
+    await db.query(`update reviews set created_at = now() - interval '31 days' where ticket_id = $1`, [tickets[0]]);
+    await as(cust);
+    expect(await fails(`select rate_visit($1, 5)`, [tickets[0]])).toMatch(/30 يوم/);
+    expect((await one<{ r: { can_edit: boolean } }>(`select my_review($1) as r`, [tickets[0]]))!.r.can_edit).toBe(false);
+  });
+
+  it('sorts the public list newest / highest / lowest, with English tags and no reply', async () => {
+    await as(cust2);
+    await db.query(`select rate_visit($1, 5, 'ممتاز', array['احترافية عالية'])`, [tickets[1]]);
+    await as(null);
+    type R = { stars: number; at: string; tags: string[]; tags_en: string[]; reply?: string; edited_at: string | null };
+    const list = async (sort: string) => (await one<{ r: R[] }>(`select shop_reviews($1, 50, $2) as r`, [shop, sort]))!.r;
+    const newest = await list('new');
+    expect(newest.map((r) => r.at)).toEqual([...newest.map((r) => r.at)].sort().reverse());
+    const high = (await list('high')).map((r) => r.stars);
+    expect(high).toEqual([...high].sort((a, b) => b - a));
+    const low = (await list('low')).map((r) => r.stars);
+    expect(low).toEqual([...low].sort((a, b) => a - b));
+    const five = newest.find((r) => r.tags.includes('احترافية عالية'))!;
+    expect(five.tags_en).toEqual(['Very professional']);
+    expect(newest.every((r) => r.reply === undefined)).toBe(true);
+    expect(newest.some((r) => r.edited_at)).toBe(true);
+  });
+
+  it('the admin hides a review only with a reason; the reason is kept and the rating recounted', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_review_hide($1, true, '  ')`, [tickets[1]])).toMatch(/سبب/);
+    const before = (await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n;
+    await db.query(`select admin_review_hide($1, true, 'تقييم وهمي')`, [tickets[1]]);
+    expect((await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n).toBe(before - 1);
+    const adm = (await one<{ r: { ticket_id: string; hidden_reason: string }[] }>(`select admin_reviews(200) as r`))!.r.find((x) => x.ticket_id === tickets[1]);
+    expect(adm?.hidden_reason).toBe('تقييم وهمي');
+    await db.query(`select admin_review_hide($1, false)`, [tickets[1]]);
+    expect((await one<{ n: number }>(`select rating_count as n from shops where id = $1`, [shop]))!.n).toBe(before);
+    // leave the shop's reviews as they were before this block
+    await db.query(`delete from reviews where ticket_id = any($1::uuid[])`, [tickets]);
+    await db.query(`update tickets set status = 'cancelled' where id = any($1::uuid[])`, [tickets]);
+    await db.query(`select shop_rating_recount($1)`, [shop]);
   });
 });
