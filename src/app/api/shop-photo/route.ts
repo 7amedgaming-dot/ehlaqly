@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { admin, allow } from '@/lib/server/otp';
+import { sniffImage } from '@/lib/image-type';
 
 /**
  * The shop owner uploads a photo of the shop (already shrunk on the phone to a JPEG).
@@ -25,7 +26,10 @@ export async function POST(req: Request) {
   const file = form?.get('file');
   if (!/^[0-9a-f-]{36}$/.test(shop) || !(file instanceof Blob)) return NextResponse.json({ error: 'الصورة مش مظبوطة.' }, { status: 400 });
   if (file.size > MAX) return NextResponse.json({ error: 'الصورة كبيرة أوي.' }, { status: 413 });
-  if (!['image/jpeg', 'image/webp', 'image/png'].includes(file.type)) return NextResponse.json({ error: 'ارفع صورة JPG أو PNG.' }, { status: 415 });
+  // the type comes from the file's own bytes; the browser's file.type is whatever the sender wrote
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImage(bytes);
+  if (!type) return NextResponse.json({ error: 'ارفع صورة JPG أو PNG.' }, { status: 415 });
 
   const db = admin();
   const { data: s } = await db.from('shops').select('id, owner_id').eq('id', shop).maybeSingle();
@@ -37,9 +41,9 @@ export async function POST(req: Request) {
     allowed = !!c;
   }
   if (!allowed) return NextResponse.json({ error: 'صاحب المحل بس اللي يرفع صور.' }, { status: 403 });
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
   const path = `${shop}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
-  const up = await db.storage.from('shop-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' });
+  const up = await db.storage.from('shop-photos').upload(path, bytes, { contentType: type, upsert: false, cacheControl: '31536000' });
   if (up.error) return NextResponse.json({ error: 'مقدرناش نرفع الصورة. جرّب تاني.' }, { status: 500 });
   return NextResponse.json({ url: db.storage.from('shop-photos').getPublicUrl(path).data.publicUrl });
 }
