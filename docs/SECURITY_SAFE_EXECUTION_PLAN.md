@@ -1,5 +1,7 @@
 # Ehlaqly — Safe Security Execution Plan (2026-12-01)
 
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
+
 Scope: read-only review of existing security controls and a safe implementation plan. This document is on `audit/security-safe-execution-20261201` only. No production database access, deployment, or merge is authorized.
 
 ## Baseline and evidence
@@ -20,25 +22,25 @@ Scope: read-only review of existing security controls and a safe implementation 
 6. Check upload validation by file signatures, size limits and access policy; check secrets exposure and dependency advisories.
 7. Document findings with severity, evidence, reproduction in test environment, and proposed remediation. Do not publish exploit details.
 
-## Priority 1 — prepare isolated staging
+## Priority 1 — changes, only after verification
+- One issue and one branch/PR per fix. Tests first, smallest patch, then typecheck/tests/build and security review.
+- SQL migrations only as new files, with DB tests (PGlite); prepare rollback and validate historical data compatibility. (A dry run on staging comes once staging exists: the last item.)
+- Require explicit owner approval for merge, deployment, production secrets, migrations or live database access.
+
+## Last — isolated staging and backups (after everything else)
 - Obtain owner approval for a separate Railway staging service and separate Supabase project, isolated credentials and test-only data.
 - Establish backup policy, retention, access controls and a restore drill in staging before any risky migration.
 - Review branch protection, required checks, deployment gates and approvals for `main`.
 - Never copy live customer data into staging without a separately approved sanitization plan.
 
-## Priority 2 — changes, only after verification
-- One issue and one branch/PR per fix. Tests first, smallest patch, then typecheck/tests/build and security review.
-- SQL migrations only as new files, dry-run on staging; prepare rollback and validate historical data compatibility.
-- Require explicit owner approval for merge, deployment, production secrets, migrations or live database access.
-
 ## Stop/go checklist
 - [ ] CI green for the exact proposed commit
 - [ ] Security tests against isolated PostgreSQL pass
 - [ ] Critical and high findings addressed or explicitly accepted by owner
-- [ ] Staging isolated and operational
-- [ ] Backup and restore validated
 - [ ] Rollback documented
 - [ ] Owner approval before merge or production changes
+- [ ] Last: staging isolated and operational
+- [ ] Last: backup and restore validated
 
 ## Current verification limitations
 This initial audit reviewed selected GitHub files and documentation only. Tests were not executed, production configuration was not inspected, and no live security assessment was performed. Treat documentation claims as unverified until checked.
@@ -61,10 +63,10 @@ This initial audit reviewed selected GitHub files and documentation only. Tests 
 | 4 | Audit account recovery, alternate verification and authorization | Pending | Endpoint-by-endpoint findings |
 | 5 | Audit RLS, SECURITY DEFINER, service-role exposure | Pending | Least-privilege test matrix |
 | 6 | Review file upload validation, secrets and dependencies | Pending | Evidence and remediation PRs |
-| 7 | Create isolated Railway/Supabase staging | Awaiting owner access/approval | Separate project and test data |
-| 8 | Backup and restoration drill in staging | Pending | Successful restore record |
-| 9 | Review branch protection and release gates | Pending | Required checks and approval rules |
-| 10 | Approve merge or production release | **Not authorized** | Explicit owner approval |
+| 7 | Review branch protection and release gates | Pending | Required checks and approval rules |
+| 8 | Approve merge or production release | Owner merges to `main` directly (2026-12-02) | Owner's instruction |
+| 9 | **Last:** create isolated Railway/Supabase staging | After everything else; needs the owner's accounts | Separate project and test data |
+| 10 | **Last:** backup and restoration drill in staging | After staging | Successful restore record |
 
 ### Release rule
 Opening or updating this PR is **not** approval to merge, deploy, apply migrations, access production secrets, or modify the live Supabase database. These require separate explicit approval.

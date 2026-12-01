@@ -1,6 +1,8 @@
 # Implementation plan
 
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
+
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
 Status on 2026-12-01 (evening): step 1 is done; phases 02, 06 and 07 are mostly merged; 01, 03, 04 and 05 are partly merged; 08, 13, 14 and 15 have open PRs; 09, 10, 11 and 12 have not started. Per-phase detail: [`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md).
 
 ## Gate 0: what must happen before any feature phase
@@ -15,7 +17,7 @@ Status on 2026-12-01 (evening): step 1 is done; phases 02, 06 and 07 are mostly 
 
 These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 
-- One branch and one PR per phase, or smaller. Never push to `main`: Railway deploys every merge.
+- Straight to `main`, one phase or less per commit (owner's decision, 2026-12-02: no PRs). Railway deploys every push, so run `tsc`, `vitest`, `next build` and `node scripts/migration-order.cjs check origin/main` first, then apply the migrations from an up-to-date `main`.
 - Business rules go in SQL migrations made with `node scripts/new-migration.cjs`. Before changing a function, copy its live version: `node scripts/db-map.cjs NAME`.
 - Apply migrations only from an up-to-date `main` after merge.
 - Keep plan keys, subscription ids and historical invoices. Rename; don't re-key.
@@ -58,7 +60,7 @@ The size is a rough count of requirements still Pending or Blocked in the regist
 | 12 | Subscriptions and branches | manual payment with proof, admin confirm, coupons | 7-day temporary activation, 7-day grace, upgrade / downgrade, bank transfer, branch billing | XL |
 | 13 | Referrals and promo codes | QR referrals, shop referrals, % coupons | new reward rules (C-04, C-05), one-use codes, amount / free-period codes, campaigns | L |
 | 14 | Customer, reviews, FAQ | nearby, shop page, booking, reviews, favourites | 3 tabs, phone-only sign-in (C-09), no reply (C-13), FAQ bot | L |
-| 15 | Admin, security, performance, release | admin pages, RLS, headers, rate limits | platform roles, 2FA, audit log, feature flags, tickets, staging, E2E tests | XL |
+| 15 | Admin, security, performance, release | admin pages, RLS, headers, rate limits | platform roles, 2FA, audit log, feature flags, tickets, E2E tests (staging: step 9, last) | XL |
 
 ## Data migrations that need a backup and a rollback plan first
 

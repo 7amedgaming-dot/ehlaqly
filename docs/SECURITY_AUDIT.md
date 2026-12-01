@@ -54,7 +54,7 @@ No other finding. In particular:
 | A01 | Broken access control | RLS on every table, functions check permission. F-02, F-03. |
 | A02 | Cryptographic failures | Supabase Auth handles passwords; HTTPS only (HSTS). OTP codes stored hashed. |
 | A03 | Injection | SQL in functions uses parameters; dynamic SQL only on fixed names. React escapes output. |
-| A04 | Insecure design | Business rules live in SQL. No staging environment yet (S-05, R27.8). |
+| A04 | Insecure design | Business rules live in SQL. No staging environment yet (S-05, R27.8): the last item of the plan. |
 | A05 | Security misconfiguration | See API8. |
 | A06 | Vulnerable components | `npm audit` in CI is a follow-up (not part of this PR). |
 | A07 | Identification and authentication failures | See API2. |

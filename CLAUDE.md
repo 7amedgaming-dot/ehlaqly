@@ -1,7 +1,14 @@
 # احلقلي (Ehlaqly)
 
 > **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, the README checklist, and who to ask when stuck).
-> **Work follows the owner's master plan** (15 phases): [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md) (every requirement and its state), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) (order and decisions), [`docs/PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md). One phase (or less) per PR; update the register row in the same PR. On a conflict with a live rule the plan wins (#105).
+> **Work follows the owner's master plan** (15 phases). The plan files, all in `docs/`:
+> - [`MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), the conflicts C-00 … C-16 and the security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work.
+> - [`IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): the order of work (steps 1 – 9) and the owner's decisions.
+> - [`PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md): one line per phase, and the log of what was done.
+> - [`SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) and [`SECURITY_SAFE_EXECUTION_PLAN.md`](docs/SECURITY_SAFE_EXECUTION_PLAN.md): the security findings and the security work order.
+> - [`roadmap.md`](docs/roadmap.md) and [`ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): the older plans, kept for history; `roadmap.md` marks what became of each item.
+>
+> On a conflict with a live rule the plan wins (#105). Work goes straight to `main` (no PRs) after `tsc`, `vitest`, `next build` and the migration order check pass; then apply the migrations. **Staging, backups and the rollback plan are the very last item of every plan**, after all other work.
 
 Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
 Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.

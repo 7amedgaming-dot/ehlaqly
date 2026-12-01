@@ -273,7 +273,6 @@ Example: "a shop can close bookings on a given day".
 - [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
 - [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
 - [ ] **WhatsApp phone check:** switched on with BeOn (`PHONE_CHECK=beon`; the live site asks for a code). Left open until a real code is confirmed arriving on a phone and `docs/auth-methods.md` matches. Without it, anyone can sign up with a number that isn't theirs.
-- [ ] **Database backups:** the nightly backup job was removed on 2026-11-30 (owner's decision, before production). Decide on backups (e.g. Supabase Pro point-in-time restore) before real launch.
 - [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
 - [ ] **Deploy only after CI passes:** GitHub Actions deploying with a Railway token, or branch protection.
 - [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
@@ -286,15 +285,18 @@ Example: "a shop can close bookings on a given day".
 - [x] **Scheduled cleanup:** old verification codes and old notifications, nightly `housekeeping()` on pg_cron. (#39)
 - [ ] **A booking event log** (`ticket_events`): who changed a status and when, for debugging.
 - [x] **Stable error codes** from the database instead of matching Arabic messages. (#39)
-- [ ] **A separate staging database.**
 - [ ] **The APK out of git** (Google Play link or Supabase Storage).
 - [x] **Upgrade to Next.js 16** (then drop the `postcss` override). (#40)
 
 ### Money and growth
 
-> 🛑 **Frozen** (feature freeze since 2026-11-29, see `AGENTS.md` section 0). Do not start these.
+> The master plan decides these (`docs/MASTER_REQUIREMENTS.md`): payments stay manual (no Paymob).
 
-- [ ] **Online payments** (Paymob) instead of manual confirmation.
+- [ ] ~~**Online payments** (Paymob)~~: not in the master plan; payments stay manual.
 - [ ] **A Google Places key** with a monthly spending cap.
 - [ ] **iPhone** (Capacitor on the same code).
 - [ ] **Commercial registration and tax card** (needed for Paymob and a company Google Play account).
+
+### Last, after everything else (owner's decision, 2026-12-02)
+- [ ] **A staging environment:** a Railway staging service and a separate Supabase project with test data only.
+- [ ] **Database backups** with a tested restore (e.g. Supabase Pro point-in-time restore), and the rollback plan.

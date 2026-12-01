@@ -4,6 +4,8 @@ Source: the owner's master plan `Ehlaqly_Master_Plan.md` (15 phases, sections 3�
 This file is step 1 of the plan's «القسم الرابع»: an audit of the code as it is on `main` at `f4b84d4`, and a numbered register.
 No app code, database or migration was changed for this step.
 
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
+
 Read it together with:
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the order of work, and what the owner must decide first.
 - [`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md): one line per phase.
@@ -368,7 +370,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R27.5 | File type and size checks on upload | Done: shop photos and the logo go through `/api/shop-photo` (size limit, type from the bytes); transfer receipts are checked by their bytes in SQL | ✅ Done | `src/app/api/shop-photo/route.ts`, `src/lib/image-type.ts`, `20261212000121_transfer_receipts` |
 | R27.6 | CORS, security headers, HTTPS | Exists (HSTS, X-Frame-Options, CSP frame-ancestors) | ✅ Done | `next.config.ts:17-28` |
 | R27.7 | Transactions, idempotency, no double bookings / commissions | Partial: `idempotency_key` on invoices; POS retry-safe | ⬜ To do | `20261204000000_pos.sql:1-3`; `invoices.idempotency_key` |
-| R27.8 | Tests only on staging; no destructive tests on production | Missing: no staging environment | ⬜ To do | `docs/railway.md` (one environment) |
+| R27.8 | Tests only on staging; no destructive tests on production | Missing: no staging environment. **Last item** (step 9): until then tests run on PGlite, and live checks only through throwaway scripts that delete what they make | ⬜ To do | `docs/railway.md` (one environment) |
 
 ## 28–31. Cleanup, performance, database, tests — Phase 15
 
@@ -381,7 +383,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R30.1 | Daily backups; tested restore; rollback plan | Unknown: depends on the Supabase plan; not checked | ⬜ To do | `docs/railway.md` |
 | R30.2 | Staged migrations that keep ids; no orphans | Exists: ordered migrations, CI order check | ✅ Done | `scripts/new-migration.cjs`, `src/lib/migrations.test.ts` |
 | R31.1 | Unit / integration / E2E / security / money tests on separate data, per plan | Partial: Vitest + PGlite DB tests; no E2E | ⬜ To do | `src/lib/db.billing.test.ts`, `src/lib/*.test.ts` (21 files) |
-| R31.2 | No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes | Process rule | ⬜ To do | — |
+| R31.2 | No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes | Process rule. **Last item** (step 9), with staging | ⬜ To do | — |
 
 ---
 
@@ -422,5 +424,5 @@ These come before any phase. Fixes are allowed under the freeze. Each one needs 
 | S-02 | **High** | **No rate limit on the code-check routes.** `/api/password/reset` and `/api/phone/link` call `checkCode` with no `allow()` per IP or per phone. `/api/signin` and `/api/account` have limits. With S-01, nothing slows guessing | `src/app/api/password/reset/route.ts:11-20`; `src/app/api/phone/link/route.ts:33,51,77` | Add `allow('otp-check-ip:'+ip, …)` and `allow('otp-check-phone:'+phone, …)` on every route that calls `checkCode` or `consume` |
 | S-03 | Medium | **Many guesses a day per phone.** Each new code resets the tries: 10 codes a day × 5 tries = 50 guesses a day per number, with no lock-out across codes | `src/lib/server/otp.ts:84-86,114` | Count failed checks per phone across codes (for example 10 a day), then block until the next day |
 | S-04 | Low | Upload type check trusts the browser's MIME type (`file.type`), not the file's bytes | `src/app/api/shop-photo/route.ts:28` | Check the magic bytes (JPEG / PNG / WebP) on the server |
-| S-05 | Process | No staging environment: every push to `main` deploys to the live site, and tests against real data run on production | `CLAUDE.md` (Railway auto-deploy); `docs/railway.md` | Make a Railway staging environment and a separate Supabase project before the money phases (09–12) |
+| S-05 | Process | No staging environment: every push to `main` deploys to the live site, and tests against real data run on production | `CLAUDE.md` (Railway auto-deploy); `docs/railway.md` | Make a Railway staging environment and a separate Supabase project before the money phases (09–12) **Moved to the last item of the plan** (owner, 2026-12-02) |
 | S-06 | Process | No admin 2FA and no protected audit log. Needed before the admin can change plans, money and accounts more widely | R26.3, R26.4 | Phase 15, but before any new admin power ships |
