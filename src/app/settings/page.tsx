@@ -11,6 +11,7 @@ import { DEFAULT_PREFS, RADII, notifyOn, type Prefs, type Topic } from '@/lib/pr
 import { HOME_OF } from '@/lib/auth';
 import LinkWays from '@/components/LinkWays';
 import FollowUs from '@/components/FollowUs';
+import { playTone } from '@/lib/sound';
 
 const THEMES = [
   { v: 'system', label: 'زي الموبايل', icon: 'phone' },
@@ -25,6 +26,9 @@ const STYLES = [
 ] as const;
 const TEXTS = [
   { v: 'sm', label: 'صغير' }, { v: 'md', label: 'عادي' }, { v: 'lg', label: 'كبير' }, { v: 'xl', label: 'كبير جدًا' },
+] as const;
+const TONE_OPTS = [
+  { v: 'bell', label: 'جرس' }, { v: 'chime', label: 'نغمة' }, { v: 'beep', label: 'تنبيه قصير' },
 ] as const;
 const STARTS = [
   { v: 'home', label: 'الرئيسية' }, { v: 'explore', label: 'اكتشف' }, { v: 'bookings', label: 'حجوزاتي' },
@@ -104,6 +108,13 @@ function Settings() {
           ))}
           <div className="set-row"><div><b>{t('صوت')}</b><span className="muted">{t('صوت مع الإشعار وطلبات المحل')}</span></div>
             <Toggle label={t('صوت')} on={prefs.sound} onChange={(v) => set({ sound: v })} /></div>
+          {prefs.sound && (
+            <div className="set-row col"><b>{t('نوع الصوت')}</b>
+              <div className="set-opts">{TONE_OPTS.map((x) => (
+                <button key={x.v} type="button" className="set-opt" aria-pressed={prefs.tone === x.v} onClick={() => { set({ tone: x.v }); playTone(x.v); }}><Icon name="bell" size={18} />{t(x.label)}</button>
+              ))}</div>
+              <span className="muted small">{t('دوس على أي صوت تسمعه. ده صوت الطلبات والصفحة مفتوحة؛ إشعارات الموبايل بتاخد صوت الموبايل.')}</span></div>
+          )}
           <div className="set-row"><div><b>{t('اهتزاز')}</b><span className="muted">{t('الموبايل يهتز مع الإشعار')}</span></div>
             <Toggle label={t('اهتزاز')} on={prefs.vibrate} onChange={(v) => set({ vibrate: v })} /></div>
         </div>

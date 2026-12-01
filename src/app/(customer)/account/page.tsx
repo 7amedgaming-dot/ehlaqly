@@ -9,7 +9,6 @@ import { MyFavorites } from '@/components/Favorites';
 import LinkWays from '@/components/LinkWays';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
-import SupportLinks from '@/components/SupportLinks';
 import FollowUs from '@/components/FollowUs';
 import CustomerGuide from '@/components/CustomerGuide';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
@@ -91,11 +90,6 @@ export default function AccountPage() {
         <Link href="/about" className="between"><span className="row"><Icon name="info" size={20} />{t('عن احلقلي')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/settings" className="between"><span className="row"><Icon name="gear" size={20} />{t('الإعدادات')}</span><Icon name="chevron" size={18} /></Link>
         <Link href="/bookings" className="between"><span className="row"><Icon name="ticket" size={20} />{t('حجوزاتي')}</span><Icon name="chevron" size={18} /></Link>
-      </section>
-
-      <section className="card grid gap-2">
-        <b className="row"><Icon name="chat" size={20} />{t('محتاج مساعدة؟')}</b>
-        <SupportLinks />
       </section>
 
       <FollowUs />
