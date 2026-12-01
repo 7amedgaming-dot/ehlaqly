@@ -352,11 +352,11 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R26.1 | Shop roles: owner, manager, cashier, barber, accountant, custom | Partial: owner and staff (chair) only | Pending | `require_owner`, `require_staff` |
+| R26.1 | Shop roles: owner, manager, cashier, barber, accountant, custom | Exists except «custom»: `chairs.role` manager / cashier / accountant / barber; `shop_role`, `shop_role_perms`, `require_shop_perm`; desk hides by `shop_my_access`. A custom role with its own permission list is not built | In Progress | `20261212000136_shop_roles_audit_log.sql`; `src/lib/shop-roles.ts`; test «shop roles and the audit log» |
 | R26.2 | Platform roles: super admin, admin, support, accountant, marketing, custom | Missing: one `admin` role | Pending | `is_admin()` (`20261115000000_init.sql:168-171`) |
 | R26.3 | Admin 2FA required; re-check for sensitive actions | Missing | Pending | grep `mfa`, `aal2` = 0 |
-| R26.4 | Protected audit log (who, when, action, before / after) | Missing: rows carry `created_by` / `voided_by` only | Pending | grep `audit_log` = 0 |
-| R26.5 | Each worker sees only their own data | Partial | Pending | `chairs.profile_id` not readable by browser roles |
+| R26.4 | Protected audit log (who, when, action, before / after) | Exists for the shop side: `audit_log` written by triggers (team, shifts, customers, voided invoices / ledger rows, staff pay, shop fields); no browser grants; updates refused; read with `shop_audit_log`. Admin actions (phase 15) not logged yet | In Progress | `20261212000136_shop_roles_audit_log.sql`; `src/components/barber/AuditLog.tsx` |
+| R26.5 | Each worker sees only their own data | Exists: without «reports», `shop_report` / `shop_sales_report` show only the caller's chair; accounts and shifts need «shift»; the customer book needs «crm» | Implemented | `20261212000136_shop_roles_audit_log.sql`; test «a barber sees only their own numbers» |
 
 ## 27. Security — Phase 15 (critical items first)
 

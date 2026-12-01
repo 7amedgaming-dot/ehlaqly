@@ -1867,6 +1867,10 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
 });
 
 describe('POS: services, products, drinks, one-call sale, customers and sales report', () => {
+  // since phase 08 the till, the customer book, shifts and shop-wide reports need a role: the worker is a manager here
+  const workerRole = (r: string) => db.query(`update chairs set role = $2 where shop_id = $1 and profile_id = $3`, [shop, r, WORKER]);
+  beforeAll(() => workerRole('manager'));
+  afterAll(() => workerRole('barber'));
   const day = `(now() at time zone 'Africa/Cairo')::date`;
   const sell = async (key: string, lines: unknown[], extra: Record<string, unknown> = {}) =>
     (await one<{ r: Record<string, unknown> }>(
@@ -2458,6 +2462,10 @@ describe('tier desks: each plan keeps its own features, on the server too', () =
 });
 
 describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, reports, tiers', () => {
+  // since phase 08 the till, the customer book, shifts and shop-wide reports need a role: the worker is a manager here
+  const workerRole = (r: string) => db.query(`update chairs set role = $2 where shop_id = $1 and profile_id = $3`, [shop, r, WORKER]);
+  beforeAll(() => workerRole('manager'));
+  afterAll(() => workerRole('barber'));
   const setPlan = (plan: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, plan]);
   type Acc = { id: string; name: string; kind: string; pay_method: string | null; balance: number | null };
   const overview = async () => (await one<{ o: { accounts: Acc[]; categories: { key: string }[]; shift: { id: string } | null; owner: boolean } }>(`select acc_overview($1) as o`, [shop]))!.o;
@@ -2495,7 +2503,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
   });
 
   it('shift: open, close with the count, the difference needs a reason and adjusts the drawer', async () => {
-    await as(WORKER);   // a barber can open and close the day
+    await as(WORKER);   // a manager (or cashier) can open and close the day
     const s = (await one<{ s: { id: string } }>(`select acc_shift_open($1, 100) as s`, [shop]))!.s;
     expect(await fails(`select acc_shift_open($1, 100)`, [shop])).toMatch(/مفتوحة/);
     await one(`select pos_sell($1, 'acc-shift-001', '[{"kind":"service","key":"hair"}]'::jsonb, p_pay => 'cash')`, [shop]);
@@ -3147,5 +3155,101 @@ describe('security audit fixes (docs/SECURITY_AUDIT.md)', () => {
       await clearQueue();
       await db.query(`update shop_pay_settings set vodafone = null where shop_id = $1`, [shop]);
     }
+  });
+});
+
+describe('shop roles and the audit log (phase 08: R26.1, R26.4, R26.5)', () => {
+  const MGR = '00000000-0000-0000-0000-0000000a0801';
+  const CASH = '00000000-0000-0000-0000-0000000a0802';
+  const ACCT = '00000000-0000-0000-0000-0000000a0803';
+  const BARB = '00000000-0000-0000-0000-0000000a0804';
+  const chairs: string[] = [];
+
+  beforeAll(async () => {
+    for (const id of [MGR, CASH, ACCT, BARB]) await db.query('insert into auth.users values ($1)', [id]);
+    let i = 0;
+    for (const [id, role] of [[MGR, 'manager'], [CASH, 'cashier'], [ACCT, 'accountant'], [BARB, 'barber']]) {
+      await as(id); await one(`select ensure_profile($1, $2)`, [`دور ${role}`, `0109708000${i}`]);
+      await as(OWNER);
+      const c = (await one<{ id: string }>(`select shop_team_add($1, $2) as id`, [shop, `حلاق ${role}`]))!.id;
+      await db.query(`update chairs set profile_id = $1 where id = $2`, [id, c]);
+      await db.query(`select shop_team_set($1, $2, 40)`, [c, role]);
+      chairs.push(c); i++;
+    }
+  });
+  afterAll(async () => {
+    await as(OWNER);
+    for (const c of chairs) await db.query(`update chairs set profile_id = null where id = $1`, [c]);
+    // the added chairs stay (no delete path for a chair with history); they are 'off' and unlinked
+  });
+
+  it('each role gets its permissions; owner-only rights stay with the owner', async () => {
+    const access = async (uid: string) => { await as(uid); return (await one<{ a: { role: string; perms: string[] } }>(`select shop_my_access($1) as a`, [shop]))!.a; };
+    expect((await access(OWNER)).role).toBe('owner');
+    expect((await access(MGR)).perms).toEqual(expect.arrayContaining(['crm', 'reports', 'audit']));
+    expect((await access(MGR)).perms).not.toContain('crm_merge');
+    expect((await access(CASH)).perms).toEqual(expect.arrayContaining(['pos', 'shift', 'crm']));
+    expect((await access(ACCT)).perms).toEqual(expect.arrayContaining(['reports', 'money', 'audit']));
+    expect((await access(BARB)).perms.sort()).toEqual(['pos', 'queue', 'search']);
+    await as(C3);
+    expect(await fails(`select shop_my_access($1)`, [shop])).toMatch(/مسموح/);
+    await as(OWNER);
+    expect(await fails(`select shop_team_set($1, 'boss', 40)`, [chairs[0]])).toMatch(/الدور/);
+    await as(MGR);
+    expect(await fails(`select shop_team_set($1, 'manager', 40)`, [chairs[3]])).toMatch(/صاحب المحل/);
+  });
+
+  it('the server checks the role: a barber cannot open the customer book, shifts or the log', async () => {
+    await as(BARB);
+    const e = await fails(`select shop_customer_save($1, null, 'زبون الدور', null, '')`, [shop]);
+    expect(e).toMatch(/دورك/);
+    expect(await fails(`select acc_overview($1)`, [shop])).toMatch(/دورك/);
+    expect(await fails(`select shop_audit_log($1)`, [shop])).toMatch(/دورك/);
+    expect(await fails(`select shop_customer_search($1, '')`, [shop])).toBeNull();   // the till still picks a customer
+    await as(CASH);
+    expect(await fails(`select shop_customer_search($1, '')`, [shop])).toBeNull();
+    expect(await fails(`select shop_audit_log($1)`, [shop])).toMatch(/دورك/);
+    await as(ACCT);
+    expect(await fails(`select shop_audit_log($1)`, [shop])).toBeNull();
+    expect(await fails(`select shop_customer_save($1, null, 'زبون المحاسب', null, '')`, [shop])).toMatch(/دورك/);   // no «crm»
+  });
+
+  it('a barber sees only their own numbers; the owner and the accountant see the shop', async () => {
+    const day = (await one<{ d: string }>(`select (now() at time zone 'Africa/Cairo')::date::text as d`))!.d;
+    await as(OWNER);
+    await db.query(`select shop_receipt_create($1, '[{"name":"قص الدور","price":77}]'::jsonb, 'street', '', null, 0, 'cash', 'حلاق barber')`, [shop]);
+    const rep = async (uid: string) => { await as(uid); return (await one<{ r: { income: number; expenses: number | null } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, day]))!.r; };
+    const all = await rep(OWNER);
+    const mine = await rep(BARB);
+    expect(mine.income).toBe(77);
+    expect(all.income).toBeGreaterThanOrEqual(77);
+    expect(mine.expenses).toBeNull();
+    expect((await rep(ACCT)).expenses).not.toBeNull();   // «money»
+    expect((await rep(ACCT)).income).toBe(all.income);
+    await as(BARB);
+    expect((await one<{ r: { total: number } }>(`select shop_sales_report($1, $2::date, $2::date) as r`, [shop, day]))!.r.total).toBe(77);
+  });
+
+  it('logs team, customer and shop changes with who and before / after; nobody edits or deletes the log', async () => {
+    await as(OWNER);
+    await db.query(`select shop_team_set($1, 'cashier', 35)`, [chairs[0]]);
+    await db.query(`select shop_team_set($1, 'manager', 40)`, [chairs[0]]);
+    const row = (await one<{ a: { actor_role: string; action: string; before: { role: string }; after: { role: string; linked: boolean } }[] }>(
+      `select shop_audit_log($1, null, 5) as a`, [shop]))!.a.find((x) => x.action === 'chairs.update' && x.after.role === 'cashier')!;
+    expect(row.actor_role).toBe('owner');
+    expect(row.before.role).toBe('manager');
+    expect(row.after.linked).toBe(true);
+    expect(JSON.stringify(row)).not.toMatch(/profile_id|invite_code/);
+    // the same values again: nothing new is logged
+    const n = async () => (await one<{ n: number }>(`select count(*)::int as n from audit_log where shop_id = $1`, [shop]))!.n;
+    const before = await n();
+    await db.query(`select shop_team_set($1, 'manager', 40)`, [chairs[0]]);
+    expect(await n()).toBe(before);
+    await as(MGR);
+    expect((await one<{ a: unknown[] }>(`select shop_audit_log($1) as a`, [shop]))!.a.length).toBeGreaterThan(0);
+    expect(await fails(`update audit_log set reason = 'x' where shop_id = $1`, [shop])).toMatch(/مبيتعدلش/);
+    expect(await fails(`delete from audit_log where shop_id = $1`, [shop])).toMatch(/مبيتمسحش/);
+    expect(await one(`select count(*)::int as n from information_schema.role_table_grants where table_name = 'audit_log' and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from information_schema.role_routine_grants where routine_name in ('audit_write','shop_role','require_shop_perm') and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
   });
 });
