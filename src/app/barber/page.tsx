@@ -52,6 +52,7 @@ import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
 import { approvalMessage } from '@/components/barber/shop-approval';
+import ShopReview from '@/components/barber/ShopReview';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 
@@ -363,7 +364,7 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   );
 }
 
-function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; onEdit: () => void }) {
+function ShopHead({ shop, act, onPlan, identity, onEdit, onReview }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; onEdit: () => void; onReview: () => void }) {
   const native = useNative();
   const ios = useIosApp();
   const t = useT();
@@ -377,7 +378,8 @@ function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: 
         {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
       <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
-      {!shop.is_verified && <div className="note warn"><Icon name="clock" size={18} /><span>{t(approvalMessage(identity?.issue))}</span>
+      {!shop.is_verified && shop.owner && identity?.status && <ShopReview shop={shop.id} identity={identity} onEdit={onEdit} onSent={onReview} />}
+      {!shop.is_verified && !(shop.owner && identity?.status) && <div className="note warn"><Icon name="clock" size={18} /><span>{t(approvalMessage(identity?.issue))}</span>
         {shop.owner && identity?.issue !== 'held' && <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>}
       </div>}
       {shop.state === 'ended' && <span className="note warn"><span>{t('الاشتراك خلص، فالمحل مش ظاهر للزباين.')}</span></span>}
@@ -503,7 +505,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       <DeskNav tab={tab} setTab={setTab} plan={shop.plan} simple={simple} badge={reqs.length} more={more} show={show} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity}
-        onEdit={() => { setSection('info'); setTab('shop'); }}
+        onEdit={() => { setSection('info'); setTab('shop'); }} onReview={reloadIdentity}
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 

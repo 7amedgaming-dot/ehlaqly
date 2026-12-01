@@ -8,7 +8,11 @@ import type { ApprovalIssue } from './shop-approval';
 import { onlyPhone } from '@/lib/format';
 import { call } from '@/lib/sb';
 
-export type ShopIdentity = { issue: ApprovalIssue | null; lat: number | null; lng: number | null; phone: string | null };
+export type ShopIdentity = {
+  issue: ApprovalIssue | null; lat: number | null; lng: number | null; phone: string | null;
+  // the team's review (R9.12): held / refused with a reason, or sent back by the owner
+  status?: 'held' | 'refused' | 'resubmitted' | null; reason?: string | null; note?: string | null;
+};
 
 export default function ShopContact({ shop, identity, onSaved }: { shop: string; identity: ShopIdentity; onSaved: () => void }) {
   const t = useT();
