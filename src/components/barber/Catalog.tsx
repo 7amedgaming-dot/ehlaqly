@@ -200,6 +200,7 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
   const [f, setF] = useState({
     name: item?.name ?? '', price: item ? String(item.price) : '', cost: item?.cost != null ? String(item.cost) : '',
     description: item?.description ?? '', category: item?.category ?? '', low: String(item?.low_stock ?? 3), opening: '',
+    barcode: item?.barcode ?? '',
   });
   const [photo, setPhoto] = useState<string | null>(item?.photo_url ?? null);
   const [track, setTrack] = useState(item?.track_stock ?? kind === 'product');
@@ -212,11 +213,13 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
     if (f.price === '') return setErr('اكتب السعر.');
     setBusy(true);
     try {
-      await call('shop_item_save', {
+      const saved = await call<{ id: string }>('shop_item_save', {
         p_shop: shopId, p_id: item?.id ?? null, p_kind: kind, p_name: f.name, p_price: Number(f.price), p_cost: f.cost === '' ? null : Number(f.cost),
         p_description: f.description, p_category: f.category, p_photo: photo, p_track_stock: track, p_low_stock: Number(f.low) || 0,
         p_active: active, p_opening_stock: Number(f.opening) || 0,
       });
+      // R14.2 the barcode on the pack (a reader or the camera finds it at the till)
+      if (f.barcode.trim() !== (item?.barcode ?? '')) await call('shop_item_set_barcode', { p_item: saved?.id ?? item?.id, p_code: f.barcode.trim() || null });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -230,6 +233,7 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
       </div>
       {kind === 'product' && <input className="input" placeholder="التصنيف (اختياري، مثلاً: شعر، دقن)" maxLength={30} value={f.category} onChange={set('category')} />}
       <input className="input" placeholder="وصف قصير (اختياري)" maxLength={200} value={f.description} onChange={set('description')} />
+      <input className="input" dir="ltr" placeholder="الباركود (اختياري)" maxLength={32} value={f.barcode} onChange={(e) => setF((x) => ({ ...x, barcode: e.target.value.replace(/[^0-9A-Za-z-]/g, '') }))} aria-label="الباركود" />
       <label className="opt-row"><input type="checkbox" checked={track} onChange={() => setTrack(!track)} />
         <span><b>تابع المخزون</b><span className="muted small">كل بيعة بتنقص من الكمية، وبننبهك لما يقرب يخلص.</span></span></label>
       {track && (
@@ -247,7 +251,7 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
 }
 
 type Move = { id: string; delta: number; reason: string; note: string; stock_after: number; created_at: string; receipt_no: number | null };
-const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت' };
+const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت', return: 'مرتجع' };
 
 /** Stock in (a delivery) or a count correction, and the last moves. */
 function StockBox({ item, onDone }: { item: Item; onDone: () => void }) {

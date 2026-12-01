@@ -42,7 +42,7 @@ import { Invoices } from '@/components/barber/Invoice';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Usage from '@/components/barber/Usage';
 import SimpleStats from '@/components/barber/SimpleStats';
-import Customize, { ReceiptHeader, ReceiptNote, useCustom } from '@/components/barber/Customize';
+import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
 import Accounts from '@/components/barber/Accounts';
 import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
@@ -419,6 +419,9 @@ function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }: { sho
 }
 
 type Tab = 'dash' | 'more' | 'stats' | 'log' | Go;
+/** acc_settings_get: what the desk needs from «إعدادات الحسابات» and the receipt settings. */
+type AccSettings = { tax_pct: number; service_pct: number; receipt_header: string; receipt_address: string; receipt_footer: string;
+  paper: '58' | '80' | 'a4'; free_hand: boolean; max_discount_pct: number; closed_until: string | null };
 const MORE: { k: Go | 'stats' | 'log'; label: string; icon: string }[] = [
   { k: 'queue', label: 'الدور', icon: 'chair' },
   { k: 'stats', label: 'الأرقام', icon: 'chart' },
@@ -465,8 +468,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const { custom, reload: reloadCustom } = useCustom(shop.id);
   const { logo, reload: reloadLogo } = useShopLogo(shop.id);
   // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
-  const [acc, setAcc] = useState<{ tax_pct: number; service_pct: number; receipt_header: string } | null>(null);
-  useEffect(() => { void call<{ tax_pct: number; service_pct: number; receipt_header: string }>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
+  const [acc, setAcc] = useState<AccSettings | null>(null);
+  useEffect(() => { void call<AccSettings>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
   // the caller's role in this shop (owner, manager, cashier, accountant, barber): hides what it can't open (R26.1)
   const [access, setAccess] = useState<ShopAccess | null>(null);
@@ -548,6 +551,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ShopLogo.Provider value={logo}>
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
+    <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} plan={shop.plan} simple={simple} badge={reqs.length} more={more} show={show} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
@@ -681,6 +685,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         </div>
       )}
     </div>
+    </ReceiptSettings.Provider>
     </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
     </ShopLogo.Provider>

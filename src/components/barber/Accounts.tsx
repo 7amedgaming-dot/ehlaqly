@@ -6,6 +6,7 @@ import { call } from '@/lib/sb';
 import { useItems } from './Catalog';
 import { cairoDay, fmtTime, payLabel } from './pos-lib';
 import { askConfirm, askText } from '@/components/Dialogs';
+import { DiscountBox, PeriodsBox, ReceiptLookBox, SummaryCard, attachExpensePhoto, downloadXls, type Summary } from './AccExtras';
 import { dayReportText, type DayReport } from '@/lib/day-report';
 import {
   KIND_NAME, LEDGER_KIND, downloadCsv, fmt, monthNow, num, toCsv,
@@ -274,7 +275,8 @@ function Money({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: num
 }
 
 // ============================================================ المصاريف
-type Expense = { id: string; day: string; category: string; category_name: string; amount: number; note: string; account_name: string | null };
+type Expense = { id: string; day: string; category: string; category_name: string; amount: number; note: string; account_name: string | null;
+  review_pending?: boolean; attachment_url?: string | null };
 function Expenses({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: number; onChange: () => void }) {
   const cats = o.categories.filter((c) => c.active);
   const [cat, setCat] = useState(cats[0]?.key ?? 'other');
@@ -304,6 +306,15 @@ function Expenses({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: 
   const toggleRec = async (r: NonNullable<Overview['recurring']>[number]) => {
     try { await call('acc_recurring_save', { p_shop: shopId, p_id: r.id, p_category: r.category, p_amount: r.amount, p_day: r.day, p_account: r.account_id, p_note: r.note, p_active: !r.active }); onChange(); }
     catch (x) { setMsg({ ok: false, t: (x as Error).message }); }
+  };
+  const review = async (e: Expense) => {
+    const v = await askText(`راجع «${e.category_name}»: المبلغ ${e.amount}. سيبه فاضي لو صح، أو اكتب المبلغ الصح.`, { ok: 'أكّد' });
+    if (v === null) return;
+    try { await call('acc_expense_review', { p_expense: e.id, p_amount: Math.round(num(v)) || null }); onChange(); void load(); } catch (x) { setMsg({ ok: false, t: (x as Error).message }); }
+  };
+  const attach = async (e: Expense, f: File | undefined) => {
+    if (!f) return;
+    try { await attachExpensePhoto(shopId, e.id, f); setMsg({ ok: true, t: 'صورة الفاتورة اتحفظت.' }); void load(); } catch (x) { setMsg({ ok: false, t: (x as Error).message }); }
   };
   const sum = (list ?? []).reduce((a, e) => a + Number(e.amount), 0);
   const catName = (k: string) => o.categories.find((c) => c.key === k)?.name ?? k;
@@ -336,7 +347,10 @@ function Expenses({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: 
       <div className="between"><h3 className="desk-h"><Icon name="receipt" size={18} />مصاريف الشهر ده</h3><b className="num">{fmt(sum, d)}</b></div>
       {!list ? <div className="empty">بنحمّل...</div> : !list.length ? <div className="empty">مفيش مصاريف الشهر ده.</div> : list.map((e) => (
         <div key={e.id} className="qitem">
-          <div className="qmain"><b>{e.category_name}{e.note ? ` · ${e.note}` : ''}</b>{e.day}{e.account_name ? ` · ${e.account_name}` : ''}</div>
+          <div className="qmain"><b>{e.category_name}{e.note ? ` · ${e.note}` : ''}</b>{e.day}{e.account_name ? ` · ${e.account_name}` : ''}
+            {e.review_pending && <button className="chip on" onClick={() => void review(e)}>مستني مراجعتك</button>}
+            {e.attachment_url ? <a className="link-btn small" href={e.attachment_url} target="_blank" rel="noopener noreferrer">صورة الفاتورة</a>
+              : <label className="link-btn small">ضيف صورة الفاتورة<input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(x) => void attach(e, x.target.files?.[0])} /></label>}</div>
           <b className="num pos-out">{fmt(e.amount, d)}</b>
           <button className="icon-btn" aria-label="الغي" onClick={() => remove(e)}><Icon name="x" size={16} /></button>
         </div>
@@ -557,6 +571,7 @@ type Report = {
   top_customers: { name: string; phone: string | null; visits: number; spent: number }[];
   by_barber: { barber: string; invoices: number; total: number }[];
   sales: { top_services: { name: string; n: number; amount: number }[]; top_products: { name: string; n: number; amount: number }[] };
+  summary?: Summary;
 };
 /**
  * The owner's money cards in the one «التقارير» screen (SalesReport.tsx), for the range it picked:
@@ -577,14 +592,16 @@ export function AccReportCards({ shopId, from, to, yearly }: { shopId: string; f
   const d = o.settings.decimals;
   const hide = new Set(o.settings.hide_cards);
   const csvPnl = () => r && downloadCsv(`ehlaqly-pnl-${from}-${to}.csv`, toCsv(r.pnl.by_day, [{ key: 'day', label: 'اليوم' }, { key: 'income', label: 'المبيعات' }, { key: 'expenses', label: 'المصاريف' }, { key: 'staff', label: 'الحلاقين' }, { key: 'purchases', label: 'المشتريات' }, { key: 'profit', label: 'الربح' }]));
+  const pnlCols = [{ key: 'day', label: 'اليوم' }, { key: 'income', label: 'المبيعات' }, { key: 'expenses', label: 'المصاريف' }, { key: 'staff', label: 'الحلاقين' }, { key: 'purchases', label: 'المشتريات' }, { key: 'profit', label: 'الربح' }];
   if (err) return <p className="err">{err}</p>;
   if (!r) return <div className="empty">بنحسب الربح...</div>;
   return (
     <>
+      {r.summary && <SummaryCard s={r.summary} d={d} />}
       {!hide.has('pnl') && (
         <section className="card grid gap-2">
           <div className="between"><h3 className="desk-h"><Icon name="chart" size={18} />الربح والخسارة</h3>
-            <span className="row no-print"><button className="btn sm ghost" onClick={csvPnl}>CSV</button><button className="btn sm ghost" onClick={() => window.print()} aria-label="اطبع"><Icon name="print" size={16} /></button></span></div>
+            <span className="row no-print"><button className="btn sm ghost" onClick={csvPnl}>CSV</button><button className="btn sm ghost" onClick={() => downloadXls(`ehlaqly-pnl-${from}-${to}`, r.pnl.by_day, pnlCols)}>Excel</button><button className="btn sm ghost" onClick={() => window.print()} aria-label="اطبع"><Icon name="print" size={16} /></button></span></div>
           <div className="between"><span>المبيعات</span><b className="num pos-in">{fmt(r.pnl.income, d)}</b></div>
           <div className="between"><span>المصاريف</span><span className="num pos-out">- {fmt(r.pnl.expenses, d)}</span></div>
           <div className="between"><span>الحلاقين (قبض وسلف)</span><span className="num pos-out">- {fmt(r.pnl.staff, d)}</span></div>
@@ -681,6 +698,9 @@ function AccSettingsBox({ shopId, o, onChange }: { shopId: string; o: Overview; 
           <button className="btn sm" onClick={() => run(() => call('acc_settings_set', { p_shop: shopId, p_tax: 0,   /* no taxes for now: these aren't tax invoices (owner's master plan, C-14) */ p_service: st.service_pct, p_decimals: st.decimals, p_header: st.receipt_header, p_hide_cards: st.hide_cards }))}>احفظ</button>
         </fieldset>
       </section>
+      <ReceiptLookBox shopId={shopId} />
+      <DiscountBox shopId={shopId} />
+      <PeriodsBox shopId={shopId} />
     </div>
   );
 }

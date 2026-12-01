@@ -199,23 +199,23 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R14.1 | Grid or list, photos, search by name | Exists | ✅ Done | `src/components/barber/Pos.tsx` |
-| R14.2 | Barcode, external reader, camera | Missing | ⬜ To do | grep `barcode` = 0 |
-| R14.3 | Worker per service, quantities, several held invoices | Partial | ⬜ To do | `pos_sell` (`20261204000000_pos.sql:299`), `pos-lib.ts` |
-| R14.4 | Custom price by permission, logged | Missing | ⬜ To do | — |
-| R14.5 | Discount amount or % per line or invoice; staff limits; offers; coupons; free service with reason | Partial: invoice discount (amount) only | ⬜ To do | `receipts.discount` (`20261121000000_shop_tools.sql:19`) |
-| R14.6 | Cash, card, InstaPay, wallets, credit, custom methods | Partial: cash, card, wallet, other, split and credit in «بيع» (InstaPay and Vodafone Cash accepted by the server); no shop-defined custom methods yet | ⬜ To do | `PAYS` in `src/components/barber/pos-lib.ts` |
+| R14.2 | Barcode, external reader, camera | Done: a barcode per product / drink (unique per shop); a reader types it into «باركود» + Enter, or the camera reads it (BarcodeDetector, where the browser has it) | ✅ Done | `20261212000155_pos_lines_print_periods` (`shop_item_set_barcode`, `shop_item_by_barcode`); `Pos.tsx`, `Catalog.tsx`; DB test «review fixes» |
+| R14.3 | Worker per service, quantities, several held invoices | Done: a worker per line (one of the shop's barbers); quantities; «علّق الفاتورة» sets carts aside on the device and picks them up again | ✅ Done | `20261212000155_pos_lines_print_periods`; `heldList` in `pos-lib.ts`; `Pos.tsx`; DB test «review fixes» |
+| R14.4 | Custom price by permission, logged | Done: owner / manager may sell a line at another price; a barber or cashier is refused (hint `role_denied`); each change goes to the activity log (`receipt.price`) with the list price | ✅ Done | `20261212000155_pos_lines_print_periods`; DB test «review fixes» |
+| R14.5 | Discount amount or % per line or invoice; staff limits; offers; coupons; free service with reason | Done: discount per line (amount or %) and per invoice (amount or %); a line given away needs a reason; staff cap per shop (`max_discount_pct`, owner / manager not capped); shop promo codes (% or amount, expiry, use limit, on / off); loyalty free visit as before | ✅ Done | `20261212000155_pos_lines_print_periods` (`shop_promo_save`, `acc_set_discount_limit`); `AccExtras.tsx`; DB test «review fixes» |
+| R14.6 | Cash, card, InstaPay, wallets, credit, custom methods | Done: cash, card, wallet, InstaPay / Vodafone Cash (server), split, credit, and «تاني» paid into one of the shop's own accounts (bank / custom), shown by its name on the invoice | ✅ Done | `20261212000155_pos_lines_print_periods` (`pos_accounts`, `receipts.account_id`); DB test «review fixes» |
 | R14.7 | Split payment across methods (full total only) | Done: «تقسيم» splits the full total across 2–4 methods (cash, card, wallet, other); the parts must equal the total; each part enters its own money account | ✅ Done | `20261212000153_pos_split_and_credit` (`pos_sell`, `acc_on_receipt`); DB test «review fixes»; `Pos.tsx` |
 | R14.8 | Credit (آجل) for the full invoice, registered customer, owner limit; collect in full only | Done: «آجل» for the whole invoice, for a customer in the book, within the owner's limit per customer (0 = off); no money enters an account until it is collected in full («الآجل» → «حصّل», `pos_collect`) | ✅ Done | `20261212000153_pos_split_and_credit`; `src/components/barber/Debts.tsx`; DB test «review fixes» |
-| R14.9 | Change due; tip kept apart from revenue | Partial: needs a check of `tip` usage | ⬜ To do | grep `tip` in `src/components/barber/` |
+| R14.9 | Change due; tip kept apart from revenue | Done: «الزبون دفع» shows the change for cash; the tip is kept out of the total and the reports, and enters the drawer as a `tip` ledger row | ✅ Done | `20261212000155_pos_lines_print_periods`; DB test «review fixes» |
 
 ## 15. Invoices, printing, returns — Phase 09
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R15.1 | One number sequence per business (all its branches), safe under concurrency | Partial: per shop, row-locked counter | ⬜ To do | `shops.next_receipt_no` (`20261204000000_pos.sql:394`); `unique (shop_id, no)` |
-| R15.2 | A4, 58 mm, 80 mm | Partial | ⬜ To do | print CSS in `src/app/globals.css`; `src/components/barber/Invoice.tsx` |
-| R15.3 | Logo, name, address, closing message | Partial: header text | ⬜ To do | `acc_settings.receipt_header` |
-| R15.4 | PDF single and batch; WhatsApp; share; reprint logged | Missing (no PDF) | ⬜ To do | grep `pdf` = 0 |
+| R15.1 | One number sequence per business (all its branches), safe under concurrency | Done: one number sequence per business (all the owner's shops) under a row lock (`business_counters`, trigger on receipts), starting after the highest number in use | ✅ Done | `20261212000155_pos_lines_print_periods`; DB test «review fixes» |
+| R15.2 | A4, 58 mm, 80 mm | Done: paper 58 mm / 80 mm / A4 per shop; the invoice prints at that width | ✅ Done | `20261212000155_pos_lines_print_periods` (`acc_receipt_set`); print CSS in `globals.css` |
+| R15.3 | Logo, name, address, closing message | Done: logo, name, first line, address and closing message on every invoice | ✅ Done | `20261212000155_pos_lines_print_periods`; «شكل الفاتورة» in `AccExtras.tsx`; `Invoice.tsx` |
+| R15.4 | PDF single and batch; WhatsApp; share; reprint logged | Done: print, PDF (the print screen's «Save as PDF», file named after the invoice), all of a day's invoices at once, WhatsApp and share; every print / PDF is logged and a reprint says «نسخة رقم …» | ✅ Done | `20261212000155_pos_lines_print_periods` (`pos_print_log`); `Invoice.tsx`; DB test «review fixes» |
 | R15.5 | No taxes for now; never called a tax invoice | Done: the tax field is gone and POS adds no tax line (the column stays, saved as 0) | ✅ Done | `src/components/barber/Accounts.tsx`, `src/components/barber/Pos.tsx` |
 | R15.6 | Edit an approved invoice keeping the original, reason, who, when | Done: «تعديل» voids the invoice with the reason («تعديل: …», who and when kept) and writes the corrected one in the same step, linked by `receipts.replaces`; owner / manager any day, others that day | ✅ Done | `20261212000154_pos_returns_and_edits` (`pos_edit`); DB test «review fixes»; `Invoice.tsx` |
 | R15.7 | Full or partial return; restock good items only; refunds | Done: «مرتجع» full or partial as a return invoice (credit note, negative, own number, linked to the sale); good items back to stock, damaged ones not; never more than sold; the refund leaves the money account of the method picked; reports net it out | ✅ Done | `20261212000154_pos_returns_and_edits` (`pos_return`); DB test «review fixes»; `Invoice.tsx` |
@@ -226,11 +226,11 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R16.1 | Revenue by services / products / drinks / other | Exists | ✅ Done | `line_kind` (`20261204000000_pos.sql:517`) |
-| R16.2 | Expenses with ready and custom categories, note, optional attachment; recurring with review | Partial: no attachment | ⬜ To do | `acc_categories`, `acc_recurring` (`20261212000000_accounting`) |
-| R16.3 | Profit after goods, services, staff and due expenses; profit vs. cash vs. debts | Partial: P&L report exists | ⬜ To do | `20261212000000_accounting.sql:7` |
+| R16.2 | Expenses with ready and custom categories, note, optional attachment; recurring with review | Done: ready and custom categories, note, a photo of the bill; recurring expenses arrive «مستني مراجعتك» and the owner confirms or corrects the amount | ✅ Done | `20261212000155_pos_lines_print_periods` (`acc_expense_attach`, `acc_expense_review`); `Accounts.tsx`; DB test «review fixes» |
+| R16.3 | Profit after goods, services, staff and due expenses; profit vs. cash vs. debts | Done: «الربح الصافي»: sales after discounts and returns, cost of goods sold, gross profit, expenses (and those awaiting review), staff, net profit; next to it the money received and the credit still owed | ✅ Done | `20261212000155_pos_lines_print_periods` (`acc_report` → `summary`); `SummaryCard` in `AccExtras.tsx`; DB test «review fixes» |
 | R16.4 | Several cash boxes per branch; deposit / withdraw with reason; transfer; differences | Exists: money accounts with a ledger | ✅ Done | `acc_accounts`, `acc_ledger` (`20261212000000_accounting.sql:26-38`) |
-| R16.5 | Reports by worker, service, product, branch, method, period; PDF / Excel / print | Partial: CSV yes, PDF / Excel no | ⬜ To do | `src/components/barber/acc-lib.ts` (CSV) |
-| R16.6 | Close periods; logged corrections | Missing | ⬜ To do | — |
+| R16.5 | Reports by worker, service, product, branch, method, period; PDF / Excel / print | Done: by worker, service, product, method and period (branches: phase 12); CSV, Excel and print / PDF | ✅ Done | `Accounts.tsx` (`downloadXls`), `SalesReport.tsx` |
+| R16.6 | Close periods; logged corrections | Done: the owner closes every day up to a past day; nothing dated in it can be added, voided or changed (receipts, expenses, ledger, purchases, staff pay); corrections are new entries dated today; reopening needs a reason; both logged | ✅ Done | `20261212000155_pos_lines_print_periods` (`acc_close_period`, `acc_reopen_period`, trigger `acc_period_guard`); «قفل الفترات»; DB test «review fixes» |
 | R16.7 | Money in decimal or integer units, never floating point | Exists: `numeric(12,2)` and `int` EGP | ✅ Done | `20261212000000_accounting.sql:8`; `receipts.total int` |
 
 ## 17. Staff and pay — Phase 10

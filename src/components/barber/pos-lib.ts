@@ -10,19 +10,27 @@ export const SPLIT_PAYS = ['cash', 'card', 'wallet', 'other'] as const;
 export type Item = {
   id: string; kind: 'product' | 'drink'; name: string; description: string; category: string; photo_url: string | null;
   cost: number | null; price: number; track_stock: boolean; stock: number; low_stock: number; active: boolean; low: boolean;
+  barcode?: string | null;
 };
 export type Service = {
   key: string; name: string; duration_min: number; price: number; custom: boolean; chair_id: string | null;
   listed: boolean; active: boolean; offered: boolean; description: string; photo_url: string | null;
 };
-export type Line = { kind: Kind; key?: string; item_id?: string; name: string; price: number; qty: number; max?: number | null };
-export type InvoiceLine = { kind?: Kind; key?: string | null; item_id?: string; name: string; price: number; qty?: number; total?: number };
+export type Line = {
+  kind: Kind; key?: string; item_id?: string; name: string; price: number; qty: number; max?: number | null;
+  /** R14.4 the price sold at, when the owner / manager changes it */ own?: number;
+  /** R14.5 discount on this line (EGP) */ disc?: number; free_reason?: string;
+  /** R14.3 the worker who did it */ worker?: string;
+};
+export type InvoiceLine = { kind?: Kind; key?: string | null; item_id?: string; name: string; price: number; qty?: number; total?: number;
+  disc?: number; free_reason?: string; worker?: string; list_price?: number };
 export type Invoice = {
   id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; customer_id: string | null;
   source: string; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
   ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
   payments?: { method: string; amount: number }[] | null; credit_paid_at?: string | null;
   kind?: 'sale' | 'return'; return_of?: string | null; replaces?: string | null;
+  tip?: number; pay_label?: string; promo?: string | null;
 };
 export type Customer = { id: string; name: string; phone: string | null; visits?: number; spent?: number; last_at?: string | null };
 /** A booking opened in the POS. `prices`: each booked service at its share of the booked total (see bookedPrices). */
@@ -72,7 +80,10 @@ export function addLine(cart: Line[], l: Omit<Line, 'qty'>, by = 1): Line[] {
 }
 
 export const qtyOf = (cart: Line[], k: string) => cart.find((x) => lineKey(x) === k)?.qty ?? 0;
-export const subtotal = (cart: Line[]) => cart.reduce((a, l) => a + l.price * l.qty, 0);
+export const unitPrice = (l: Line) => l.own ?? l.price;
+export const subtotal = (cart: Line[]) => cart.reduce((a, l) => a + unitPrice(l) * l.qty, 0);
+/** The line discounts together (R14.5). */
+export const lineDiscounts = (cart: Line[]) => cart.reduce((a, l) => a + Math.min(l.disc ?? 0, unitPrice(l) * l.qty), 0);
 export const count = (cart: Line[]) => cart.reduce((a, l) => a + l.qty, 0);
 
 /** Discount in pounds from what the barber typed: a number, or a percent («10%»). Never more than the bill. */
@@ -93,10 +104,28 @@ export function saleKey(): string {
 }
 
 /** What goes to pos_sell: the server prices services and items itself. */
-export const toServer = (cart: Line[]) => cart.map((l) =>
-  l.kind === 'service' ? { kind: 'service', key: l.key, qty: l.qty }
+export const toServer = (cart: Line[]) => cart.map((l) => {
+  const base = l.kind === 'service' ? { kind: 'service', key: l.key, qty: l.qty }
     : l.kind === 'custom' ? { kind: 'custom', name: l.name, price: l.price, qty: l.qty }
-      : { kind: l.kind, item_id: l.item_id, qty: l.qty });
+      : { kind: l.kind, item_id: l.item_id, qty: l.qty };
+  return {
+    ...base,
+    ...(l.kind !== 'custom' && l.own != null && l.own !== l.price ? { price: l.own } : {}),
+    ...(l.disc ? { disc: Math.min(l.disc, unitPrice(l) * l.qty) } : {}),
+    ...(l.free_reason ? { free_reason: l.free_reason } : {}),
+    ...(l.worker ? { worker: l.worker } : {}),
+  };
+});
+
+/** Held invoices (R14.3): carts set aside on this device, to finish later. */
+export type Held = { id: string; at: string; cart: Line[]; disc: string; name: string; phone: string };
+const heldKey = (shop: string) => `ehlaqly:held:${shop}`;
+export function heldList(shop: string): Held[] {
+  try { const x = JSON.parse(localStorage.getItem(heldKey(shop)) ?? '[]'); return Array.isArray(x) ? x.slice(0, 20) : []; } catch { return []; }
+}
+export function heldSave(shop: string, list: Held[]) {
+  try { localStorage.setItem(heldKey(shop), JSON.stringify(list.slice(0, 20))); } catch { /* private mode */ }
+}
 
 export const n = (x: number) => x.toLocaleString('ar-EG');
 export const money = (x: number) => `${n(x)} ج`;

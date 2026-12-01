@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { sourceLabel } from './ReceiptDesk';
-import { useReceiptHeader, useReceiptNote } from './Customize';
+import { useReceiptHeader, useReceiptNote, useReceiptSettings } from './Customize';
 import { useShopLogoUrl } from './shop-logo';
 import { SPLIT_PAYS, cairoDay, fmtTime, invoiceText, money, n, payLabel, saleKey, type Invoice, type InvoiceLine } from './pos-lib';
 import { askText } from '@/components/Dialogs';
@@ -16,6 +16,16 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
   const note = useReceiptNote();
   const head = useReceiptHeader();
   const logo = useShopLogoUrl();   // the shop's logo on top of the invoice (R8.5)
+  const look = useReceiptSettings();
+  const [prints, setPrints] = useState<number | null>(null);
+  // R15.4 every print or PDF is logged; the second one on says it is a copy
+  const printIt = async (as: 'print' | 'pdf') => {
+    try { setPrints(await call<number>('pos_print_log', { p_receipt: cur.id, p_kind: as })); } catch { /* print anyway */ }
+    const t = document.title;
+    if (as === 'pdf') document.title = `فاتورة-${cur.no}`;   // the browser's «Save as PDF» file name
+    window.print();
+    document.title = t;
+  };
   const [cur, setCur] = useState(r);
   const [mode, setMode] = useState<'view' | 'return' | 'edit'>('view');
   useEffect(() => { setCur(r); setMode('view'); }, [r]);
@@ -37,9 +47,9 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
     <div className="grid gap-3">
       {fresh && !cur.voided_at && <p className="note ok"><Icon name="check" size={18} /><span>{cur.repeat ? 'البيعة دي اتسجلت قبل كده.' : 'اتدفع واتسجلت الفاتورة.'}</span></p>}
       {cur.voided_at && <p className="note busy"><Icon name="x" size={18} /><span>الفاتورة دي اتلغت{cur.void_reason ? `: ${cur.void_reason}` : ''}.</span></p>}
-      <article className={`receipt${cur.voided_at ? ' voided' : ''}`} id="print-receipt">
+      <article className={`receipt paper-${look.paper}${cur.voided_at ? ' voided' : ''}`} id="print-receipt">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <header>{logo && <img src={logo} alt="" className="receipt-logo" />}<b>{cur.shop_name ?? 'فاتورة'}</b>{cur.shop_area && <span className="small muted">{cur.shop_area}</span>}{head && <span className="small">{head}</span>}</header>
+        <header>{logo && <img src={logo} alt="" className="receipt-logo" />}<b>{cur.shop_name ?? 'فاتورة'}</b>{(look.address || cur.shop_area) && <span className="small muted">{look.address || cur.shop_area}</span>}{head && <span className="small">{head}</span>}</header>
         <div className="between small"><span>{cur.kind === 'return' ? 'مرتجع رقم' : 'فاتورة رقم'} <b className="num">#{cur.no}</b></span><span className="muted">{fmtTime(cur.created_at)}</span></div>
         {(cur.kind === 'return' || cur.replaces) && cur.note && <div className="small">{cur.note}</div>}
         {(cur.customer_name || cur.customer_phone) && <div className="small">الزبون: {cur.customer_name || '—'} {cur.customer_phone && <span className="num" dir="ltr">{cur.customer_phone}</span>}</div>}
@@ -49,7 +59,9 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
           const q = i.qty ?? 1;
           return (
             <div key={k} className="inv-line">
-              <span>{i.name}{q > 1 && <span className="muted num"> × {n(q)}</span>}</span>
+              <span>{i.name}{q > 1 && <span className="muted num"> × {n(q)}</span>}
+                {i.worker && <span className="muted small"> · {i.worker}</span>}
+                {i.disc ? <span className="muted small"> · خصم {money(i.disc)}{i.free_reason ? ` (${i.free_reason})` : ''}</span> : null}</span>
               <span className="num">{money(i.total ?? i.price * q)}</span>
             </div>
           );
@@ -58,16 +70,20 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
           <div className="between muted"><span>خصم</span><span className="num">- {money(cur.discount)}</span></div></>}
         <hr />
         <div className="between receipt-total"><b>الإجمالي</b><b className="num">{n(cur.total)} جنيه</b></div>
-        <div className="between small"><span>الدفع</span><b>{payLabel(cur.pay_method)}</b></div>
+        <div className="between small"><span>الدفع</span><b>{cur.pay_label || payLabel(cur.pay_method)}</b></div>
+        {cur.promo && <div className="between small muted"><span>كود الخصم</span><span dir="ltr">{cur.promo}</span></div>}
+        {(cur.tip ?? 0) > 0 && <div className="between small muted"><span>بقشيش (برا الحساب)</span><span className="num">{money(cur.tip ?? 0)}</span></div>}
         {cur.payments?.map((x) => <div key={x.method} className="between small muted"><span>{payLabel(x.method)}</span><span className="num">{money(x.amount)}</span></div>)}
         {cur.pay_method === 'credit' && <div className="between small"><span>الآجل</span><b>{cur.credit_paid_at ? 'اتحصّل' : 'لسه عليه'}</b></div>}
-        <footer className="small muted">{note || 'شكرًا لزيارتك'} · احلقلي</footer>
+        {prints != null && prints > 1 && <div className="small muted">نسخة رقم {n(prints)}</div>}
+        <footer className="small muted">{note || look.footer || 'شكرًا لزيارتك'} · احلقلي</footer>
       </article>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions two">
         <button className="btn ghost" onClick={share}><Icon name="share" size={20} />ابعتها</button>
-        <button className="btn ghost" onClick={() => window.print()}><Icon name="print" size={20} />اطبع</button>
+        <button className="btn ghost" onClick={() => void printIt('print')}><Icon name="print" size={20} />اطبع</button>
       </div>
+      <button className="btn ghost sm" onClick={() => void printIt('pdf')}><Icon name="external" size={16} />PDF (احفظها من شاشة الطباعة)</button>
       <button className="btn lg" onClick={onClose}><Icon name={closeLabel === 'بيعة جديدة' ? 'plus' : 'arrowBack'} size={22} />{closeLabel}</button>
       {!cur.voided_at && cur.kind !== 'return' && mode === 'view' && (
         <div className="actions two">
@@ -184,6 +200,7 @@ export function Invoices({ shopId }: { shopId: string }) {
   const [list, setList] = useState<Invoice[] | null>(null);
   const [open, setOpen] = useState<Invoice | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [batch, setBatch] = useState(false);
   const load = useCallback(() => {
     setErr(null);
     return call<Invoice[]>('shop_invoices', { p_shop: shopId, p_from: day, p_to: day, p_q: q }).then(setList).catch((e) => setErr((e as Error).message));
@@ -200,6 +217,8 @@ export function Invoices({ shopId }: { shopId: string }) {
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر: اسم، رقم موبايل، أو رقم فاتورة" />
       </div>
       {err && <p className="err">{err}</p>}
+      {list && list.length > 0 && <button className="btn ghost sm no-print" onClick={() => setBatch(true)}><Icon name="print" size={16} />اطبع أو PDF لفواتير اليوم كلها</button>}
+      {batch && list && <BatchPrint list={list} onDone={() => setBatch(false)} />}
       {list && <div className="kpi-row">
         <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(live.length)}</b><span>فاتورة</span></div>
         <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(live.reduce((a, r) => a + r.total, 0))}</b><span>جنيه</span></div>
@@ -210,6 +229,30 @@ export function Invoices({ shopId }: { shopId: string }) {
           <div className="qmain"><b>{r.customer_name || 'زبون'}</b>{r.items.map((i) => i.name + ((i.qty ?? 1) > 1 ? ` ×${i.qty}` : '')).join(' + ')} · {payLabel(r.pay_method)}</div>
           <b className="num">{r.voided_at ? 'ملغية' : money(r.total)}</b>
         </button>
+      ))}
+    </div>
+  );
+}
+
+/** R15.4 all the day's invoices in one print (or PDF from the print screen), one per page. */
+function BatchPrint({ list, onDone }: { list: Invoice[]; onDone: () => void }) {
+  const look = useReceiptSettings();
+  useEffect(() => {
+    const t = document.title; document.title = 'فواتير';
+    const h = setTimeout(() => { window.print(); document.title = t; onDone(); }, 100);
+    return () => clearTimeout(h);
+  }, [onDone]);
+  return (
+    <div id="print-batch" aria-hidden="true">
+      {list.map((r) => (
+        <article key={r.id} className={`receipt paper-${look.paper}${r.voided_at ? ' voided' : ''}`}>
+          <header><b>{r.shop_name ?? 'فاتورة'}</b>{look.address && <span className="small">{look.address}</span>}</header>
+          <div className="between small"><span>{r.kind === 'return' ? 'مرتجع' : 'فاتورة'} #{r.no}</span><span>{fmtTime(r.created_at)}</span></div>
+          {r.items.map((i, k) => <div key={k} className="inv-line"><span>{i.name}{(i.qty ?? 1) !== 1 ? ` × ${i.qty}` : ''}</span><span className="num">{money(i.total ?? i.price)}</span></div>)}
+          <div className="between receipt-total"><b>الإجمالي</b><b className="num">{n(r.total)}</b></div>
+          {r.voided_at && <div className="small">ملغية</div>}
+          <footer className="small">{look.footer || 'شكرًا لزيارتك'}</footer>
+        </article>
       ))}
     </div>
   );

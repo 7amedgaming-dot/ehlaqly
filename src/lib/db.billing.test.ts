@@ -1931,7 +1931,7 @@ describe('POS: services, products, drinks, one-call sale, customers and sales re
   it('a sale is one call: priced on the server, stock taken once, a retry returns the same invoice', async () => {
     await as(WORKER);
     const usedBefore = await used();
-    const lines = [{ kind: 'service', key: 'hair', qty: 1 }, { kind: 'product', item_id: gel, qty: 2, price: 1 }, { kind: 'drink', item_id: tea, qty: 2 }];
+    const lines = [{ kind: 'service', key: 'hair', qty: 1 }, { kind: 'product', item_id: gel, qty: 2 }, { kind: 'drink', item_id: tea, qty: 2 }];
     const r = await sell('sale-0000001', lines, { discount: 10, pay: 'wallet', name: 'حسن', phone: '01077777777' });
     expect(r).toMatchObject({ total: 80 + 120 + 20 - 10, discount: 10, pay_method: 'wallet', source: 'regular', shop_name: expect.stringContaining('صالون') });
     const again = await sell('sale-0000001', lines, { discount: 10, pay: 'wallet' });
@@ -4123,5 +4123,103 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select pos_return($1, '[{"i":0,"qty":1,"restock":false}]'::jsonb, 'cash', 'زعلان')`, [b.id])).toMatch(/يوم فات/);
     await as(PT);
     await db.query(`update chairs set profile_id = null where id = $1`, [c]);
+  });
+
+  it('sale lines: own price (owner / manager, logged), line discount, free with a reason, worker, staff cap, promo code (R14.3–R14.5)', async () => {
+    const BB = '00000000-0000-0000-0000-0000000b0904';
+    await as(PT);
+    const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [BB, c]);
+    const L = (x: unknown[]) => JSON.stringify(x);
+    // a barber can't change the price; the owner can, and it is logged
+    await as(BB);
+    expect(await fails(`select pos_sell($1, 'line-bb-00001', $2::jsonb)`, [shopT, L([{ kind: 'service', key: 'hair', price: 50 }])])).toMatch(/صاحب المحل أو المدير/);
+    await as(PT);
+    const a = (await one<{ r: { id: string; total: number; items: { price: number; list_price: number; worker: string }[] } }>(
+      `select pos_sell($1, 'line-own-0001', $2::jsonb) as r`, [shopT, L([{ kind: 'service', key: 'hair', price: 50, worker: 'حلاق الوردية' }])]))!.r;
+    expect(a.total).toBe(50);
+    expect(a.items[0]).toMatchObject({ price: 50, list_price: 80, worker: 'حلاق الوردية' });
+    expect(await one(`select count(*)::int as n from audit_log where action = 'receipt.price' and entity_id = $1`, [a.id])).toEqual({ n: 1 });
+    expect(await fails(`select pos_sell($1, 'line-wk-00001', $2::jsonb)`, [shopT, L([{ kind: 'service', key: 'hair', worker: 'مش موجود' }])])).toMatch(/مش في المحل/);
+    // a line discount; a line given away needs a reason
+    const b = (await one<{ r: { total: number; discount: number } }>(`select pos_sell($1, 'line-disc-001', $2::jsonb, 5) as r`, [shopT, L([{ kind: 'service', key: 'hair', disc: 20 }])]))!.r;
+    expect(b).toMatchObject({ total: 55, discount: 25 });
+    expect(await fails(`select pos_sell($1, 'line-free-001', $2::jsonb)`, [shopT, L([{ kind: 'service', key: 'hair', disc: 80 }])])).toMatch(/ببلاش/);
+    expect(await fails(`select pos_sell($1, 'line-free-001', $2::jsonb)`, [shopT, L([{ kind: 'service', key: 'hair', disc: 80, free_reason: 'زبون قديم' }])])).toBeNull();
+    // the staff cap: 10 % for the barber; the owner isn't capped
+    await db.query(`select acc_set_discount_limit($1, 10)`, [shopT]);
+    await as(BB);
+    expect(await fails(`select pos_sell($1, 'line-cap-0001', $2::jsonb, 20)`, [shopT, L([{ kind: 'service', key: 'hair' }])])).toMatch(/أقصى خصم/);
+    expect(await fails(`select pos_sell($1, 'line-cap-0002', $2::jsonb, 8)`, [shopT, L([{ kind: 'service', key: 'hair' }])])).toBeNull();
+    // a promo code: once, then used up; it isn't capped
+    await as(PT);
+    await db.query(`select shop_promo_save($1, 'eid20', 'pct', 20, now() + interval '3 days', 1)`, [shopT]);
+    await as(BB);
+    const p = (await one<{ r: { total: number; promo: string } }>(`select pos_sell($1, 'line-promo-01', $2::jsonb, p_promo => 'EID20') as r`, [shopT, L([{ kind: 'service', key: 'hair' }])]))!.r;
+    expect(p).toMatchObject({ total: 64, promo: 'EID20' });
+    expect(await fails(`select pos_sell($1, 'line-promo-02', $2::jsonb, p_promo => 'EID20')`, [shopT, L([{ kind: 'service', key: 'hair' }])])).toMatch(/مش شغال/);
+    await as(PT);
+    await db.query(`select acc_set_discount_limit($1, 100)`, [shopT]);
+    await db.query(`update chairs set profile_id = null where id = $1`, [c]);
+  });
+
+  it('tips stay out of revenue; a named account takes the money; one number sequence per business (R14.6, R14.9, R15.1)', async () => {
+    await as(PT);
+    const L = (x: unknown[]) => JSON.stringify(x);
+    const bank = (await one<{ id: string }>(`insert into acc_accounts (shop_id, name, kind) values ($1, 'بنك مصر', 'bank') returning id`, [shopT]))!.id;
+    const r = (await one<{ r: { id: string; total: number; tip: number; pay_label: string; no: number } }>(
+      `select pos_sell($1, 'tip-acc-00001', $2::jsonb, 0, 'other', p_tip => 15, p_account => $3) as r`, [shopT, L([{ kind: 'service', key: 'hair' }]), bank]))!.r;
+    expect(r).toMatchObject({ total: 80, tip: 15, pay_label: 'بنك مصر' });
+    expect(await one(`select coalesce(sum(amount), 0)::int as s from acc_ledger where to_account = $1 and receipt_id = $2 and voided_at is null`, [bank, r.id])).toEqual({ s: 95 });
+    expect(await one(`select kind from acc_ledger where receipt_id = $1 and kind = 'tip'`, [r.id])).toEqual({ kind: 'tip' });
+    // a second shop of the same owner continues the same numbers
+    const shop2 = (await one<{ id: string }>(`select register_owner('تامر', '01097140001', 'صالون تامر ٢', 'الدقي', 30.07, 31.25, '', array['تامر'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop2]);
+    await db.query(`update subscriptions set status = 'active', plan = 'pro', period_end = now() + interval '30 days' where shop_id = $1`, [shop2]);
+    await as(PT);
+    const r2 = (await one<{ r: { no: number } }>(`select pos_sell($1, 'tip-acc-00002', $2::jsonb) as r`, [shop2, L([{ kind: 'service', key: 'hair' }])]))!.r;
+    expect(r2.no).toBe(r.no + 1);
+  });
+
+  it('closed periods: nothing in them changes; reopening needs a reason; both are logged (R16.6)', async () => {
+    await as(PT);
+    const L = (x: unknown[]) => JSON.stringify(x);
+    const r = (await one<{ r: { id: string } }>(`select pos_sell($1, 'period-0000001', $2::jsonb) as r`, [shopT, L([{ kind: 'service', key: 'hair' }])]))!.r;
+    await db.query(`update receipts set created_at = now() - interval '3 days' where id = $1`, [r.id]);
+    expect(await fails(`select acc_close_period($1, (now() at time zone 'Africa/Cairo')::date)`, [shopT])).toMatch(/إمبارح/);
+    await db.query(`select acc_close_period($1, (now() at time zone 'Africa/Cairo')::date - 1, 'نوفمبر')`, [shopT]);
+    expect(await fails(`select pos_void($1, 'x')`, [r.id])).toMatch(/اتقفلت/);
+    expect(await fails(`select acc_expense_add($1, 'rent', 100, null, '', (now() at time zone 'Africa/Cairo')::date - 2)`, [shopT])).toMatch(/اتقفلت/);
+    expect(await fails(`select acc_reopen_period($1, '')`, [shopT])).toMatch(/سبب/);
+    await db.query(`select acc_reopen_period($1, 'غلطة في فاتورة')`, [shopT]);
+    expect(await fails(`select pos_void($1, 'x')`, [r.id])).toBeNull();
+    expect(await one(`select count(*)::int as n from audit_log where shop_id = $1 and action in ('period.close', 'period.reopen')`, [shopT])).toEqual({ n: 2 });
+  });
+
+  it('print log, receipt settings, recurring expense review, barcode and the profit summary (R15.2–R15.4, R16.2, R16.3, R14.2)', async () => {
+    await as(PT);
+    const L = (x: unknown[]) => JSON.stringify(x);
+    const r = (await one<{ r: { id: string } }>(`select pos_sell($1, 'print-0000001', $2::jsonb) as r`, [shopT, L([{ kind: 'service', key: 'hair' }])]))!.r;
+    await db.query(`select pos_print_log($1)`, [r.id]);
+    expect(await one(`select pos_print_log($1, 'pdf') as n`, [r.id])).toEqual({ n: 2 });
+    expect(await fails(`select acc_receipt_set($1, 'سجل 1', 'شارع التحرير', 'نورتنا', 'b5')`, [shopT])).toMatch(/مقاس/);
+    const st = (await one<{ s: Record<string, unknown> }>(`select acc_receipt_set($1, 'سجل 1', 'شارع التحرير', 'نورتنا', '58') as s`, [shopT]))!.s;
+    expect(st).toMatchObject({ receipt_address: 'شارع التحرير', receipt_footer: 'نورتنا', paper: '58' });
+    // a recurring expense waits for review
+    await db.query(`insert into acc_recurring (shop_id, category, amount, day, created_by) values ($1, 'rent', 3000, 1, $2)`, [shopT, PT]);
+    await db.query(`select acc_run_recurring($1)`, [shopT]);
+    const e = (await one<{ id: string; review_pending: boolean }>(`select id, review_pending from shop_expenses where shop_id = $1 and recurring_id is not null`, [shopT]))!;
+    expect(e.review_pending).toBe(true);
+    await db.query(`select acc_expense_review($1, 3200)`, [e.id]);
+    expect(await one(`select amount, review_pending from shop_expenses where id = $1`, [e.id])).toEqual({ amount: 3200, review_pending: false });
+    // barcode
+    const gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل بالباركود', 40, p_cost => 25, p_opening_stock => 4) as i`, [shopT]))!.i.id;
+    await db.query(`select shop_item_set_barcode($1, '6221234567890')`, [gel]);
+    expect((await one<{ i: { id: string } }>(`select shop_item_by_barcode($1, '6221234567890') as i`, [shopT]))!.i.id).toBe(gel);
+    await db.query(`select pos_sell($1, 'print-0000002', $2::jsonb)`, [shopT, L([{ kind: 'product', item_id: gel, qty: 2 }])]);
+    const day = `(now() at time zone 'Africa/Cairo')::date`;
+    const sm = (await one<{ s: { sales: number; cogs: number; gross: number; net: number; debts: number } }>(`select acc_report($1, ${day}, ${day}) -> 'summary' as s`, [shopT]))!.s;
+    expect(sm.cogs).toBeGreaterThanOrEqual(50);
+    expect(sm.gross).toBe(sm.sales - sm.cogs);
   });
 });

@@ -10,7 +10,8 @@ import { useItems } from './Catalog';
 import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
 import {
-  PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, lineKey, money, n, payLabel, qtyOf, saleKey, subtotal, toServer,
+  PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, heldList, heldSave, lineDiscounts, lineKey, money, n, payLabel, qtyOf, saleKey,
+  subtotal, toServer, unitPrice, type Held,
   type Customer, type Invoice, type Line, type Pay, type Prefill,
 } from './pos-lib';
 
@@ -23,7 +24,7 @@ const digits = (v: string, len = 5) => onlyDigits(v, len);
  * One call (pos_sell) does it all on the server; the sale key makes a retry or a double tap safe.
  */
 export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc }: {
-  acc?: { tax_pct: number; service_pct: number } | null;
+  acc?: { tax_pct: number; service_pct: number; free_hand?: boolean; max_discount_pct?: number } | null;
   shopId: string; info: DeskInfo | null; prefill: Prefill; onClearPrefill: () => void; onSold?: () => void;
 }) {
   const { items, reload: reloadItems } = useItems(shopId);
@@ -33,6 +34,14 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const [disc, setDisc] = useState('');
   const [pay, setPay] = useState<Pay>('cash');
   const [parts, setParts] = useState<Record<string, string>>({});   // split payment: method → amount (R14.7)
+  const [promo, setPromo] = useState('');            // a shop promo code (R14.5)
+  const [tip, setTip] = useState('');                // kept apart from the total (R14.9)
+  const [given, setGiven] = useState('');            // cash handed over: the change (R14.9)
+  const [account, setAccount] = useState<string | null>(null);   // «تاني»: one of the shop's own accounts (R14.6)
+  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);   // the cart line opened for price / discount / worker
+  const [held, setHeld] = useState<Held[]>([]);
+  const [scan, setScan] = useState(false);
   const [cust, setCust] = useState<{ id: string | null; name: string; phone: string }>({ id: null, name: '', phone: '' });
   const [source, setSource] = useState<Src | ''>('');
   const [barber, setBarber] = useState('');
@@ -44,6 +53,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const [done, setDone] = useState<Invoice | null>(null);
   const key = useRef(saleKey());
 
+  useEffect(() => { setHeld(heldList(shopId)); void call<{ id: string; name: string }[]>('pos_accounts', { p_shop: shopId }).then(setAccounts).catch(() => setAccounts([])); }, [shopId]);
   const services = useMemo(() => (info?.services ?? []).filter((s) => s.offered), [info]);
   const priceOf = (k: string) => info?.services.find((s) => s.key === k);
 
@@ -64,9 +74,11 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   }, [prefill, info]);
 
   const sub = subtotal(cart);
-  const d = discountOf(sub, disc);
+  const ld = lineDiscounts(cart);
+  const d = discountOf(sub - ld, disc);
   const extra = charges(sub - d, Number(acc?.service_pct ?? 0), 0);   // no taxes for now (owner's master plan, C-14)
-  const total = sub - d + extra.service + extra.tax;
+  const total = sub - ld - d + extra.service + extra.tax;
+  const change = Number(given || 0) - total - Number(tip || 0);
   const list = useMemo(() => {
     const t = q.trim();
     if (tab === 'service') return services.filter((s) => !t || s.name.includes(t)).map((s) => ({ k: `s:${s.key}`, line: { kind: 'service' as const, key: s.key, name: s.name, price: s.price }, icon: SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors', photo: null as string | null, left: null as number | null, sub: '' }));
@@ -78,7 +90,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const counts = { service: services.length, product: (items ?? []).filter((i) => i.kind === 'product' && i.active).length, drink: (items ?? []).filter((i) => i.kind === 'drink' && i.active).length };
 
   const reset = () => {
-    setCart([]); setDisc(''); setPay('cash'); setParts({}); setCust({ id: null, name: '', phone: '' }); setSource(''); setBarber(''); setMore(false); setSheet(false);
+    setCart([]); setDisc(''); setPay('cash'); setParts({}); setPromo(''); setTip(''); setGiven(''); setAccount(null); setEditing(null); setCust({ id: null, name: '', phone: '' }); setSource(''); setBarber(''); setMore(false); setSheet(false);
     key.current = saleKey();
   };
   const sell = async () => {
@@ -95,11 +107,37 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
           ...(extra.tax ? [{ kind: 'custom', name: `ضريبة ${Number(acc!.tax_pct)}%`, price: extra.tax, qty: 1 }] : [])], p_discount: d, p_pay: pay,
         p_customer: cust.id, p_name: cust.name, p_phone: cust.phone || null, p_source: source || null,
         p_ticket: prefill?.ticketId ?? null, p_barber: barber, p_note: '', p_payments: pay === 'split' ? payments : null,
+        p_tip: Number(tip || 0), p_account: pay === 'other' ? account : null, p_promo: promo.trim() || null,
       });
       setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.(); flushPush();
     } catch (e) { setErr((e as Error).message); void reloadItems(); }
     finally { setBusy(false); }
   };
+
+  // R14.3 set this cart aside (this device) and pick another one up
+  const hold = () => {
+    if (!cart.length) return;
+    const next = [{ id: saleKey(), at: new Date().toISOString(), cart, disc, name: cust.name, phone: cust.phone }, ...held];
+    setHeld(next); heldSave(shopId, next); reset();
+  };
+  const resume = (h: Held) => {
+    if (cart.length) hold();
+    const rest = heldList(shopId).filter((x) => x.id !== h.id);
+    setHeld(rest); heldSave(shopId, rest);
+    setCart(h.cart); setDisc(h.disc); setCust({ id: null, name: h.name, phone: h.phone }); key.current = saleKey();
+  };
+  // R14.2 a barcode: a reader types it and presses Enter, or the camera reads it
+  const byBarcode = async (code: string) => {
+    const c = code.trim();
+    if (!/^[0-9A-Za-z-]{4,32}$/.test(c)) return false;
+    const it = await call<{ id: string; kind: 'product' | 'drink'; name: string; price: number; track_stock: boolean; stock: number } | null>('shop_item_by_barcode', { p_shop: shopId, p_code: c }).catch(() => null);
+    if (!it) { setErr(`مفيش صنف بالباركود ${c}.`); return false; }
+    setCart((x) => addLine(x, { kind: it.kind, item_id: it.id, name: it.name, price: it.price, max: it.track_stock ? it.stock : null }));
+    setErr(null); setQ('');
+    return true;
+  };
+  const setLine = (k: string, patch: Partial<Line>) => setCart((c) => c.map((l) => (lineKey(l) === k ? { ...l, ...patch } : l)));
+  const workers = info?.barbers ?? [];
 
   if (done) return <InvoiceView r={done} fresh onClose={() => setDone(null)} />;
 
@@ -111,20 +149,47 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         <div className="pos-lines">
           {cart.map((l) => (
             <div key={lineKey(l)} className="pos-line">
-              <span className="pos-line-name"><b>{l.name}</b><span className="small muted num">{money(l.price)}</span></span>
+              <button type="button" className="pos-line-name link-btn" onClick={() => setEditing(editing === lineKey(l) ? null : lineKey(l))} aria-expanded={editing === lineKey(l)}>
+                <b>{l.name}</b><span className="small muted num">{money(unitPrice(l))}{l.own != null && l.own !== l.price ? ` (بدل ${money(l.price)})` : ''}{l.disc ? ` · خصم ${money(l.disc)}` : ''}{l.worker ? ` · ${l.worker}` : ''}</span></button>
               <span className="qty">
                 <button aria-label="أقل" onClick={() => setCart((c) => addLine(c, l, -1))}><Icon name="minus" size={16} /></button>
                 <b className="num">{n(l.qty)}</b>
                 <button aria-label="زيادة" disabled={l.max != null && l.qty >= l.max} onClick={() => setCart((c) => addLine(c, l, 1))}><Icon name="plus" size={16} /></button>
               </span>
-              <b className="num pos-line-total">{money(l.price * l.qty)}</b>
+              <b className="num pos-line-total">{money(unitPrice(l) * l.qty - Math.min(l.disc ?? 0, unitPrice(l) * l.qty))}</b>
+              {editing === lineKey(l) && (
+                <div className="pos-line-edit grid gap-2">
+                  {acc?.free_hand && l.kind !== 'custom' && (
+                    <label className="between small"><span>السعر</span>
+                      <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 110 }} value={l.own ?? l.price} aria-label={`سعر ${l.name}`}
+                        onChange={(e) => setLine(lineKey(l), { own: Number(e.target.value.replace(/[^\d]/g, '').slice(0, 6) || 0) })} /></label>
+                  )}
+                  <label className="between small"><span>خصم السطر (جنيه أو %)</span>
+                    <input className="input num" dir="ltr" style={{ maxWidth: 110 }} defaultValue={l.disc ? String(l.disc) : ''} aria-label={`خصم ${l.name}`}
+                      onChange={(e) => setLine(lineKey(l), { disc: discountOf(unitPrice(l) * l.qty, e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6)) })} /></label>
+                  {(l.disc ?? 0) >= unitPrice(l) * l.qty && unitPrice(l) > 0 && (
+                    <input className="input small" maxLength={80} value={l.free_reason ?? ''} placeholder="ببلاش ليه؟" aria-label="سبب إنه ببلاش"
+                      onChange={(e) => setLine(lineKey(l), { free_reason: e.target.value })} />
+                  )}
+                  {workers.length > 1 && (
+                    <div className="chips">{workers.map((w) => <button key={w} type="button" className={`chip${l.worker === w ? ' on' : ''}`} onClick={() => setLine(lineKey(l), { worker: l.worker === w ? undefined : w })}>{w}</button>)}</div>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
       )}
       <div className="pos-sums">
         <label className="pos-disc"><span>خصم</span><input className="input num" dir="ltr" value={disc} onChange={(e) => setDisc(e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6))} placeholder="0 أو 10%" aria-label="خصم بالجنيه أو بالنسبة" /></label>
-        {d > 0 && <div className="between small muted"><span>قبل الخصم {money(sub)}</span><span className="num">- {money(d)}</span></div>}
+        {ld > 0 && <div className="between small muted"><span>خصم على السطور</span><span className="num">- {money(ld)}</span></div>}
+        {d > 0 && <div className="between small muted"><span>قبل الخصم {money(sub - ld)}</span><span className="num">- {money(d)}</span></div>}
+        <label className="pos-disc"><span>كود خصم</span><input className="input" dir="ltr" value={promo} maxLength={20} onChange={(e) => setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} placeholder="EID20" aria-label="كود خصم" /></label>
+        <label className="pos-disc"><span>بقشيش</span><input className="input num" dir="ltr" inputMode="numeric" value={tip} onChange={(e) => setTip(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="0" aria-label="بقشيش (برا الحساب)" /></label>
+        {pay === 'cash' && (
+          <label className="pos-disc"><span>الزبون دفع</span><input className="input num" dir="ltr" inputMode="numeric" value={given} onChange={(e) => setGiven(e.target.value.replace(/[^\d]/g, '').slice(0, 7))} placeholder={String(total)} aria-label="المبلغ اللي الزبون دفعه" /></label>
+        )}
+        {pay === 'cash' && given !== '' && <div className="between small"><span>{change >= 0 ? 'الباقي للزبون' : 'لسه ناقص'}</span><b className="num">{money(Math.abs(change))}</b></div>}
         {extra.service > 0 && <div className="between small muted"><span>خدمة {n(Number(acc!.service_pct))}%</span><span className="num">+ {money(extra.service)}</span></div>}
         {extra.tax > 0 && <div className="between small muted"><span>ضريبة {n(Number(acc!.tax_pct))}%</span><span className="num">+ {money(extra.tax)}</span></div>}
       </div>
@@ -142,6 +207,11 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
           <span className="small muted num">{`المتقسّم ${n(SPLIT_PAYS.reduce((a, m) => a + Number(parts[m] || 0), 0))} من ${n(total)}`}</span>
         </div>
       )}
+      {pay === 'other' && accounts.length > 0 && (
+        <div className="chips" role="radiogroup" aria-label="الحساب">
+          {accounts.map((a) => <button key={a.id} type="button" role="radio" aria-checked={account === a.id} className={`chip${account === a.id ? ' on' : ''}`} onClick={() => setAccount(account === a.id ? null : a.id)}>{a.name}</button>)}
+        </div>
+      )}
       {pay === 'credit' && <p className="note small"><Icon name="clock" size={16} /><span>الفاتورة كلها على الزبون، وبتتحصّل مرة واحدة من «الفواتير» ← «الآجل».</span></p>}
       <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'الزبون جه منين والحلاق'}</button>
       {more && (
@@ -151,6 +221,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         </div>
       )}
       {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn ghost sm" disabled={!cart.length} onClick={hold}><Icon name="clock" size={16} />علّق الفاتورة وابدأ واحدة تانية</button>
       <button className="btn lg pos-paybtn" disabled={busy || !cart.length} onClick={sell}>
         <Icon name="check" size={22} />{busy ? 'بنسجّل...' : `ادفع ${n(total)} جنيه`}
       </button>
@@ -165,6 +236,19 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
             <span className="grid"><b>حساب حجز: {prefill.name || 'زبون'}</b><span className="small">الحجز اتقفل. ضيف أي حاجة زيادة وبعدين ادفع عشان تطلع الفاتورة. لو سبته، هتلاقيه في الرئيسية تحت «من غير فاتورة».</span>
               <span className="row flex-wrap"><button className="link-btn small" onClick={() => { onClearPrefill(); reset(); }}>من غير فاتورة</button></span></span></div>
         )}
+        {held.length > 0 && (
+          <div className="chips" aria-label="فواتير معلّقة">
+            {held.map((h) => <button key={h.id} type="button" className="chip" onClick={() => resume(h)}><Icon name="clock" size={14} />{h.name || 'معلّقة'} · {n(h.cart.reduce((a, l) => a + l.qty, 0))}</button>)}
+          </div>
+        )}
+        <div className="row">
+          <input className="input" dir="ltr" placeholder="باركود" aria-label="باركود" inputMode="numeric"
+            onKeyDown={(e) => { if (e.key === 'Enter') { const el = e.currentTarget; void byBarcode(el.value).then((ok) => { if (ok) el.value = ''; }); } }} />
+          {typeof window !== 'undefined' && 'BarcodeDetector' in window && (
+            <button type="button" className="icon-btn" aria-label="اقرا الباركود بالكاميرا" onClick={() => setScan(true)}><Icon name="camera" size={20} /></button>
+          )}
+        </div>
+        {scan && <CameraScan onCode={(c) => { setScan(false); void byBarcode(c); }} onClose={() => setScan(false)} />}
         <div className="pos-tabs" role="tablist">
           {([['service', 'خدمات', 'scissors'], ['product', 'منتجات', 'store'], ['drink', 'مشروبات', 'drop']] as const).map(([k, l, i]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setQ(''); }}>
@@ -247,6 +331,38 @@ function CustomerPick({ shopId, value, onChange }: { shopId: string; value: { id
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** R14.2 reads a barcode with the camera (BarcodeDetector, where the browser has it). */
+function CameraScan({ onCode, onClose }: { onCode: (c: string) => void; onClose: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let stream: MediaStream | null = null; let stop = false;
+    type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+    const D = (window as unknown as { BarcodeDetector: new (o: { formats: string[] }) => Detector }).BarcodeDetector;
+    const det = new D({ formats: ['ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e', 'qr_code'] });
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (!ref.current) return;
+        ref.current.srcObject = stream; await ref.current.play();
+        while (!stop) {
+          const r = await det.detect(ref.current).catch(() => []);
+          if (r[0]?.rawValue) { onCode(r[0].rawValue); return; }
+          await new Promise((ok) => setTimeout(ok, 250));
+        }
+      } catch { setErr('مش قادرين نفتح الكاميرا.'); }
+    })();
+    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
+  }, [onCode]);
+  return (
+    <div className="card grid gap-2">
+      <video ref={ref} muted playsInline style={{ width: '100%', borderRadius: 12 }} />
+      {err && <p className="err">{err}</p>}
+      <button className="btn ghost sm" onClick={onClose}>اقفل الكاميرا</button>
     </div>
   );
 }

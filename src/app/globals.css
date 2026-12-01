@@ -700,7 +700,17 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 @media print {
   #print-receipt, #print-receipt * { visibility: visible; }
   #print-receipt { position: absolute; top: 0; left: 0; border: 0; max-width: 80mm; }
+  /* the shop's paper (R15.2) */
+  #print-receipt.paper-58 { max-width: 58mm; font-size: 11px; }
+  #print-receipt.paper-a4 { max-width: 190mm; font-size: 14px; }
+  /* all of a day's invoices, one per page (R15.4) */
+  #print-batch, #print-batch * { visibility: visible; }
+  #print-batch { position: absolute; top: 0; left: 0; display: block !important; }
+  #print-batch .receipt { break-after: page; border: 0; max-width: 80mm; }
+  #print-batch .receipt.paper-58 { max-width: 58mm; }
+  #print-batch .receipt.paper-a4 { max-width: 190mm; }
 }
+#print-batch { display: none; }
 
 /* report */
 .range-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; }
