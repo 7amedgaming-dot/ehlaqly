@@ -660,7 +660,7 @@ describe('database: shop tiers', () => {
     const slots = (await one<{ s: { at: string; free: number }[] }>(`select shop_slots($1, (now() + interval '1 day')::date) as s`, [small]))!.s;
     expect(slots.length).toBeGreaterThan(0);
     await as(A);
-    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, now() + interval '5 minutes')`, [small])).toMatch(/نص ساعة/);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, now() + interval '5 minutes')`, [small])).toMatch(/بعد 30 دقيقة/);
     const r = (await one<{ r: { request_id: string; ticket_ids: string[]; status: string } }>(
       `select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${tomorrow}) as r`, [small]))!.r;
     expect(r.status).toBe('requested');
@@ -4007,5 +4007,35 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await as(ADMIN); await db.query(`select admin_confirm_payment($1, false, 'مش واصل')`, [o1.id]);
     await as(P2);
     expect(await fails(`select submit_subscription_transfer($1, '01033334444', 'TX-1', 'image/png', $2)`, [o2.id, png])).toBeNull();
+  });
+
+  it('plan end reminders at 7, 3 and 1 days, each once; a late one sends only the nearest (R19.6)', async () => {
+    const n = async () => (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title like '%قرب يخلص%'`, [shopT]))!.n;
+    await db.query(`delete from invoices where shop_id = $1 and status = 'pending'`, [shopT]);
+    await db.query(`update subscriptions set status = 'active', period_end = now() + interval '2 days' where shop_id = $1`, [shopT]);
+    const before = await n();
+    await db.query(`select plan_end_reminders_tick()`);
+    expect(await n()).toBe(before + 1);   // 2 days left: only the 3-day one, not the 7-day one too
+    await db.query(`select plan_end_reminders_tick()`);
+    expect(await n()).toBe(before + 1);   // once
+    await db.query(`update subscription_reminders set sent_at = sent_at where shop_id = $1`, [shopT]);
+    await db.query(`update subscriptions set period_end = period_end - interval '1 day 12 hours' where shop_id = $1`, [shopT]);
+    await db.query(`select plan_end_reminders_tick()`);
+    expect(await n()).toBe(before + 2);   // a new end date: a new series (the 1-day one)
+    expect(await one(`select body like '%يوم واحد%' as last from notifications where shop_id = $1 order by created_at desc, id desc limit 1`, [shopT])).toEqual({ last: true });
+  });
+
+  it('each shop sets its booking window; the slots and the booking follow it (R10.4)', async () => {
+    expect((await one<{ w: unknown }>(`select shop_book_window($1) as w`, [shopT]))!.w).toEqual({ lead_min: 30, ahead_days: 14 });
+    await as(MG);
+    expect(await fails(`select shop_set_book_window($1, 60, 3)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    await as(PT);
+    expect(await fails(`select shop_set_book_window($1, 5, 3)`, [shopT])).toMatch(/ربع ساعة/);
+    expect(await fails(`select shop_set_book_window($1, 60, 90)`, [shopT])).toMatch(/٦٠ يوم/);
+    await db.query(`select shop_set_book_window($1, 60, 3)`, [shopT]);
+    const day = (n: number) => `(now() at time zone 'Africa/Cairo')::date + ${n}`;
+    const far = (await one<{ s: unknown[] }>(`select shop_slots($1, ${day(5)}) as s`, [shopT]))!.s;
+    expect(far).toEqual([]);   // 5 days ahead: past the shop's 3
+    await db.query(`select shop_set_book_window($1, 30, 14)`, [shopT]);
   });
 });

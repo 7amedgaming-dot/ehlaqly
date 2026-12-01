@@ -75,13 +75,16 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [pref, setPref] = useState<string | null>(null);
   const [own, setOwn] = useState<Record<string, string>>({});   // service key → the one barber who does it   // chosen barber (chair id), null = whoever is free
 
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000)), []);
+  // the days a customer may pick: the shop's own booking window (R10.4), 14 days by default, 30 at most on screen
+  const [ahead, setAhead] = useState(14);
+  const days = useMemo(() => Array.from({ length: Math.min(Math.max(ahead, 1), 30) }, (_, i) => new Date(Date.now() + i * 86400000)), [ahead]);
 
   useEffect(() => {
     call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
       setShop(s);
       if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
       if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
+      if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).then((w) => { if (w) setAhead(w.ahead_days); }).catch(() => {});
       if (s && !s.is_open) setWhen('later');
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s) call<SpecialDay[]>('shop_special_days_get', { p_shop: s.id }).then((l) => setSpecial(l.slice(0, 3))).catch(() => {});

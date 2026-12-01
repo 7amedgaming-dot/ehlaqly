@@ -7,7 +7,7 @@ import LogoMark from '@/components/Logo';
  * The احلقلي logo, always a link to the home page ("/"). Signed-in barbers and admins are sent
  * on from "/" to their own screens, so this is the right target for everyone.
  */
-export default function HomeLogo({ size = 34, sub, className = '' }: { size?: number; sub?: string; className?: string }) {
+export default function HomeLogo({ size = 30, sub, className = '' }: { size?: number; sub?: string; className?: string }) {
   const t = useT();
   return (
     <Link href="/" className={`home-logo ${className}`} aria-label={t('احلقلي، الصفحة الرئيسية')}>

@@ -38,7 +38,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R3.1 | Keep the logo and the blue / navy / white identity | Exists | ✅ Done | `src/components/Logo.tsx`, colour tokens on `:root` in `src/app/globals.css` |
-| R3.2 | Keep the header height, but make the logo and name smaller | Partial: the header exists, the sizes are unchanged | ⬜ To do | `src/components/customer-header.ts`, `src/components/HomeLogo.tsx` |
+| R3.2 | Keep the header height, but make the logo and name smaller | Done: same header height (44 px touch area); the logo mark 30 px (was 34) and the name 22 px (was 26) | ✅ Done | `src/components/HomeLogo.tsx`, `.home-logo-*` in `src/app/globals.css` |
 | R3.3 | Remove the settings icon from the header; move sign-out and notifications to «المزيد» | Done: no gear in the header; «الإعدادات والإشعارات» and «خروج» in the barber «المزيد», settings in the customer «حسابي» | ✅ Done | `src/components/HeaderTools.tsx`, `src/app/barber/page.tsx` |
 | R3.4 | One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing) | Partial: tokens on `:root`, one icon set; no shared component library | ⬜ To do | `src/app/globals.css:1-40`, `src/components/Icon.tsx` |
 | R3.5 | Arabic and English, RTL / LTR | Partial: English strings exist but do not cover every screen | ⬜ To do | `src/lib/i18n.ts`, `src/lib/i18n-en.ts` (661 lines) |
@@ -70,7 +70,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R5.7 | Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each | Partial: `chain` gives consolidated reports across an owner's shops; no branch billing | ⬜ To do | `20261212000000_accounting.sql:9-10`; `20261211100000_tier_desks` |
 | R5.8 | One server-side entitlements system (not just hidden buttons) | Partial: plan limits and switches live in `plans` and are checked in the DB (`shop_plan`, `shop_listed`, trigger); per-feature gates are still checked per RPC through `shop_tier` | ⬜ To do | `20261212000127_plans_v2_system_tier` |
 | R5.9 | Keep old plan ids and subscriptions; rename everywhere | Done for keys, plan cards and the admin list; some code comments still use the old names | ✅ Done | `src/lib/catalog.ts`, `src/lib/plans.ts` |
-| R5.10 | Prices, limits and features managed without code changes | Partial: prices, ticket limit and discount (`admin_set_plan`), staff and chair limits (`admin_set_plan_limits`, no screen yet) | ⬜ To do | `20261212000127_plans_v2_system_tier` |
+| R5.10 | Prices, limits and features managed without code changes | Done: the admin edits price, monthly customers, first-month discount, and worker / chair limits per plan in «أسعار وحدود الباقات»; no code change needed | ✅ Done | `src/components/AdminPlans.tsx` (`admin_set_plan`, `admin_set_plan_limits`) |
 | R5.11 | Lucide icons and colours per plan | Partial: an icon per plan from `plans.icon` (Monitor, Store, Rocket, Building-2); plan colours not yet | ⬜ To do | `src/components/Icon.tsx` |
 
 ## 6. Navigation — Phase 02
@@ -143,7 +143,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R10.1 | Book a set time or the nearest turn / slot | Exists | ✅ Done | migrations `20261119000000_appointments`, `20261212000103_appointment_length` |
 | R10.2 | A chosen barber or any free one | Exists (`preferred_chair_id`) | ✅ Done | `20261116000000_billing.sql:243` |
 | R10.3 | Several people and services; a service and barber per person | Partial: groups exist (`group_id`, all-or-nothing) | ⬜ To do | `CLAUDE.md` domain rules; `tickets.group_id` |
-| R10.4 | Booking window set by the shop | Partial: fixed 30 min – 14 days | ⬜ To do | `20261212000114_launch_booking_and_staff_guards.sql:221` |
+| R10.4 | Booking window set by the shop | Done: each shop sets the earliest booking (15 min – 12 h ahead) and how far ahead (1 – 60 days); `book` and `shop_slots` follow it, the day picker shows the shop's days | ✅ Done | `20261212000152_shop_booking_window`; `BookWindowEditor.tsx`; DB test «review fixes» |
 | R10.5 | Capacity from chairs, no overlap | Exists | ✅ Done | `20261212000109_shop_breaks.sql:67-76` |
 | R10.6 | Basic manual only; Pro / Business manual or auto; System internal manual | Partial: simple = manual; Pro / Business = choice; System takes no platform requests (`shop_bookable`) | ⬜ To do | `20261212000127_plans_v2_system_tier` |
 | R10.7 | 10-minute reply limit, then cancel and tell the customer | Done: 10 minutes for every request (and an appointment request still closes 15 min before its time) | ✅ Done | `requests_tick` (`20261212000125_reply_limit_10_minutes`); DB test |
@@ -269,7 +269,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R19.3 | **7-day temporary activation on proof**, once only, locked if not confirmed | Conflict C-07: no temporary activation | ⬜ To do | `admin_confirm_payment` (`20261212000121_transfer_receipts`) |
 | R19.4 | Admin approves (starts the paid period) or refuses with a reason; can re-submit | Exists: `admin_confirm_payment` confirms (settle_invoice starts the period) or refuses with a reason (`invoices.reject_reason`, notified); the owner sends a new order | ✅ Done | `20261212000121_transfer_receipts` |
 | R19.5 | One receipt can't be reused | Done: the same receipt picture (SHA-256) or transfer reference can't be sent for a second order while the first is waiting or paid; a refused order frees it (hint `receipt_used`) | ✅ Done | `20261212000150_payment_receipt_once`; DB test «review fixes» |
-| R19.6 | Manual renewal; alerts 7 / 3 / 1 days before end | Partial: manual renewal yes; no 7 / 3 / 1-day alerts found | ⬜ To do | `src/components/barber/Subscribe.tsx` |
+| R19.6 | Manual renewal; alerts 7 / 3 / 1 days before end | Done: manual renewal; a notification 7, 3 and 1 days before the free month or the paid period ends, once each (`plan_end_reminders_tick` in the hourly `billing_tick`), plus the home banner (R7.8) | ✅ Done | `20261212000151_plan_end_reminders`; DB test «review fixes» |
 | R19.7 | 7-day grace after a paid period; then lock all but renewal and support; data kept | Conflict C-08: today 3 days, and only for failing auto-renewal | ⬜ To do | `sub_state` (`20261116000000_billing.sql:139-146`) |
 | R19.8 | Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings | Conflict C-06: today 1-month trial from activation + 50 % on the first paid month | ⬜ To do | `begin_shop_approval_trial` (`20261212000115_auto_approve_shops.sql:46-50`); `plans.discount_pct` (`20261125000000_launch_pricing`) |
 | R19.9 | Upgrade now at the price difference; downgrade at period end; keep locked data readable | Missing | ⬜ To do | — |

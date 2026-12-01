@@ -1065,9 +1065,9 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .home-logo { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; border-radius: 14px; padding: 4px 6px 4px 10px; margin-inline-start: -6px; min-height: 44px; transition: background-color .2s ease, transform .18s var(--ease-out); -webkit-tap-highlight-color: transparent; }
 .home-logo-mark { flex: none; border-radius: 50%; box-shadow: 0 4px 12px -6px rgb(2 63 204 / .6); transition: transform .25s var(--ease-spring); }
 .home-logo-text { display: grid; line-height: 1.05; }
-.home-logo-name { font-family: var(--f-display); font-size: 26px; }
-.home-logo-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
-.home-logo.small .home-logo-name { font-size: 21px; }
+.home-logo-name { font-family: var(--f-display); font-size: 22px; }   /* smaller logo and name, same header height (R3.2) */
+.home-logo-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+.home-logo.small .home-logo-name { font-size: 19px; }
 .home-logo:active { transform: scale(.97); background: var(--accent-soft); }
 @media (hover: hover) {
   .home-logo:hover { background: var(--accent-soft); }

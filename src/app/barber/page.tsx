@@ -63,6 +63,7 @@ import { fixInShopData, hiddenMessage } from '@/components/barber/shop-approval'
 import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/home-lib';
 import ShopReview from '@/components/barber/ShopReview';
 import SpecialDaysEditor from '@/components/barber/SpecialDaysEditor';
+import BookWindowEditor from '@/components/barber/BookWindowEditor';
 import SheetImport from '@/components/barber/SheetImport';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
@@ -666,6 +667,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
               {shop.owner && <LogoEditor shopId={shop.id} logo={logo} onChange={() => void reloadLogo()} />}
               {shop.owner && <SpecialDaysEditor shopId={shop.id} />}
+              {shop.owner && <BookWindowEditor shopId={shop.id} />}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
                 onAddService={() => setTab('services')} />
             </>

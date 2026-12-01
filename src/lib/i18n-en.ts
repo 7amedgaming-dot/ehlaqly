@@ -882,4 +882,15 @@ export const EN: Record<string, string> = {
   'جهاز': 'Device',
   'ده الجهاز اللي إنت عليه. استخدم «خروج».': 'This is the device you are on. Use «Sign out».',
   'الجهاز ده مش موجود أو خرج خلاص.': 'That device is gone or already signed out.',
+  // Booking window per shop (R10.4)
+  'الحجز بميعاد': 'Appointments',
+  'أقرب ميعاد الزبون يقدر يحجزه بعد': 'Earliest booking from now',
+  'الزبون يقدر يحجز لحد': 'Customers can book up to',
+  '{n} دقيقة': '{n} minutes',
+  '{n} ساعة': '{n} hours',
+  '{n} يوم قدّام': '{n} days ahead',
+  // Admin plan limits (R5.10)
+  'أسعار وحدود الباقات': 'Plan prices and limits',
+  'أقصى عدد عمال (فاضي = من غير حد)': 'Most workers (empty = no limit)',
+  'أقصى عدد كراسي (فاضي = من غير حد)': 'Most chairs (empty = no limit)',
 };

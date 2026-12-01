@@ -3,7 +3,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 97 Implemented, 123 Pending, 0 Blocked.
+Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 110 Done, 110 To do, 0 Blocked.
 
 ## Step 1 — audit and register
 
@@ -70,3 +70,4 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 | 2026-12-01 | Phase 05: no account probing at sign-up; terms consent (R9.2, R9.8) | #122 |
 | 2026-12-01 | Phase 04: shop logo (R8.5) | #123 |
 | 2026-12-01 | The 13 open PRs merged together; migrations renumbered 139 – 148 | #120, #124 – #135 |
+| 2026-12-02 | Review fixes (trial kept on early payment, staff pay hidden from managers), one receipt per order (R19.5), plan end reminders (R19.6), booking window per shop (R10.4), admin plan limits (R5.10), smaller header logo (R3.2); register as a checklist | direct to `main` |

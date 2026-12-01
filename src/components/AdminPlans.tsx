@@ -4,15 +4,18 @@ import Icon from '@/components/Icon';
 import { call, sbAvailable, whoami } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
 
-type Plan = { key: string; name: string; tier: number; egp_month: number; egp_per_usd: number; monthly_tickets: number | null; discount_pct: number };
-type Draft = { egp: string; tickets: string; discount: string };
+type Plan = { key: string; name: string; tier: number; egp_month: number; egp_per_usd: number; monthly_tickets: number | null; discount_pct: number;
+  max_staff: number | null; max_chairs: number | null };
+type Draft = { egp: string; tickets: string; discount: string; staff: string; chairs: string };
 
-const draftOf = (p: Plan): Draft => ({ egp: String(p.egp_month), tickets: p.monthly_tickets == null ? '' : String(p.monthly_tickets), discount: String(p.discount_pct) });
+const opt = (n: number | null) => (n == null ? '' : String(n));
+const draftOf = (p: Plan): Draft => ({ egp: String(p.egp_month), tickets: opt(p.monthly_tickets), discount: String(p.discount_pct), staff: opt(p.max_staff), chairs: opt(p.max_chairs) });
+const num = (v: string) => (v === '' ? null : Number(v));
 const digits = (v: string, max: number) => onlyDigits(v, max);
 
 /**
- * Admin, real database: each plan's monthly price, monthly customer limit and first-paid-month discount
- * (admin_plans / admin_set_plan). The database checks every value; new quotes follow at once,
+ * Admin, real database: each plan's monthly price, monthly customer limit, first-paid-month discount
+ * (admin_plans / admin_set_plan) and its worker and chair limits (admin_set_plan_limits, master plan R5.10). The database checks every value; new quotes follow at once,
  * public screens within 5 minutes, and existing invoices keep their amount.
  */
 export default function AdminPlans() {
@@ -39,9 +42,13 @@ export default function AdminPlans() {
     const d = draft[p.key];
     setBusy(p.key); setMsg(null);
     try {
-      await call('admin_set_plan', {
-        p_plan: p.key, p_egp_month: Number(d.egp), p_monthly_tickets: d.tickets === '' ? null : Number(d.tickets), p_discount_pct: Number(d.discount || 0),
-      });
+      const o = draftOf(p);
+      if (d.egp !== o.egp || d.tickets !== o.tickets || d.discount !== o.discount) {
+        await call('admin_set_plan', { p_plan: p.key, p_egp_month: Number(d.egp), p_monthly_tickets: num(d.tickets), p_discount_pct: Number(d.discount || 0) });
+      }
+      if (d.staff !== o.staff || d.chairs !== o.chairs) {
+        await call('admin_set_plan_limits', { p_plan: p.key, p_max_staff: num(d.staff), p_max_chairs: num(d.chairs) });
+      }
       setMsg(`اتحفظت باقة «${p.name}». الشاشات هتتحدث في خلال ٥ دقايق.`);
       await load();
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
@@ -49,7 +56,7 @@ export default function AdminPlans() {
 
   return (
     <div className="card grid gap-3">
-      <h2 className="h4"><Icon name="sliders" size={20} /> أسعار الباقات</h2>
+      <h2 className="h4"><Icon name="sliders" size={20} /> أسعار وحدود الباقات</h2>
       <p className="muted small">السعر بالجنيه في الشهر (السنة = ١٠ شهور). الفواتير القديمة بتفضل بسعرها.</p>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
       {plans.map((p) => {
@@ -65,6 +72,12 @@ export default function AdminPlans() {
               <input className="input num" dir="ltr" inputMode="numeric" value={d.tickets} onChange={(e) => set('tickets', digits(e.target.value, 7))} /></label>
             <label className="field"><span className="small muted">خصم أول شهر مدفوع (٪)</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={d.discount} onChange={(e) => set('discount', digits(e.target.value, 2))} /></label>
+            <div className="row">
+              <label className="field"><span className="small muted">أقصى عدد عمال (فاضي = من غير حد)</span>
+                <input className="input num" dir="ltr" inputMode="numeric" value={d.staff} onChange={(e) => set('staff', digits(e.target.value, 5))} /></label>
+              <label className="field"><span className="small muted">أقصى عدد كراسي (فاضي = من غير حد)</span>
+                <input className="input num" dir="ltr" inputMode="numeric" value={d.chairs} onChange={(e) => set('chairs', digits(e.target.value, 5))} /></label>
+            </div>
             <button className="btn sm" disabled={!changed || busy === p.key} onClick={() => save(p)}>{busy === p.key ? '...' : 'احفظ الباقة'}</button>
           </section>
         );
