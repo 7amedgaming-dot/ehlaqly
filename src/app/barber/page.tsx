@@ -676,6 +676,14 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
           <div className="qmain"><b>{q.name}</b>{q.services ? svcName(q.services) : ''} · يبدأ بعد حوالي {Math.ceil(q.start_min)} دقيقة</div>
           {q.checked_in === false && <span className="pill warn">لسه موصلش</span>}
           <span className="row" style={{ gap: 4 }}>
+            {st.chairs.length > 1 && (
+              <select className="input sm" aria-label="انقله لكرسي" value="" style={{ width: 'auto' }}
+                onChange={(e) => { const v = e.target.value; if (v) void act('shop_queue_move', { p_ticket: q.id, p_chair: v === 'any' ? null : v }, 'اتنقل.'); }}>
+                <option value="">انقله لكرسي</option>
+                <option value="any">أي كرسي فاضي</option>
+                {st.chairs.map((c) => <option key={c.id} value={c.id}>{c.barber}</option>)}
+              </select>
+            )}
             <button className="btn sm ghost" onClick={() => act('shop_queue_skip', { p_ticket: q.id }, 'رجع لآخر الدور.')} title="آخر الدور">آخر الدور</button>
             <button className="btn sm ghost danger" onClick={async () => {
               const why = await askText('سبب إلغاء دور ' + q.name + ' (الزبون هيشوفه)');
