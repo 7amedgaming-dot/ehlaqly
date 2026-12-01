@@ -1336,3 +1336,9 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .ask-back { z-index: 90; }
 .ask { gap: 14px; }
 .ask-msg { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.6; }
+
+/* «استيراد من Excel» preview (R9.16) */
+.table-wrap { overflow-x: auto; max-height: 320px; border: 1px solid var(--line, #e5e5e5); border-radius: 10px; }
+.table-wrap table { width: 100%; border-collapse: collapse; }
+.table-wrap th, .table-wrap td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--line, #e5e5e5); white-space: nowrap; }
+.table-wrap th { position: sticky; top: 0; background: var(--surface-2); }
