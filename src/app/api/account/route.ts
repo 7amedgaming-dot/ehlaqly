@@ -3,6 +3,7 @@ import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
 import { clearUnfinished, phoneOwner, releaseGuestPhone } from '@/lib/server/accounts';
+import { NEED_TERMS, TERMS_VERSION, acceptedTerms } from '@/lib/terms';
 
 /**
  * New account: name + phone (any country) + password, customer or barber.
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (!url || !anon || !service) return Response.json({ error: 'إنشاء الحسابات مش متاح دلوقتي. جرّب بعد شوية.' }, { status: 503 });
   if (!(await allow('account:' + clientIp(req.headers), 3600, 8))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
 
-  let body: { name?: string; phone?: string; password?: string; role?: string; code?: string; verify?: string };
+  let body: { name?: string; phone?: string; password?: string; role?: string; code?: string; verify?: string; accept?: boolean };
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }
   const name = String(body.name ?? '').trim().slice(0, 60);
   const phone = String(body.phone ?? '');
@@ -27,6 +28,7 @@ export async function POST(req: NextRequest) {
   if (name.length < 2) return Response.json({ error: 'اكتب اسمك.' }, { status: 400 });
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
   if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (!acceptedTerms(body)) return Response.json({ error: NEED_TERMS, terms: true }, { status: 400 });   // R9.8: before the account exists
 
   // 1. The phone check (when connected): a WhatsApp message from the number, or a code sent to it.
   const verified = reverseOn() || otpOn();
@@ -40,6 +42,7 @@ export async function POST(req: NextRequest) {
 
   // 2. One account per number: a phone account, or the number linked and verified on another account.
   //    A sign-up for this number that someone started outside the app and never finished is cleared.
+  //    Only answered after the code check (when codes are on), so a stranger can't probe numbers (R9.2).
   const owner = await phoneOwner(phone).catch(() => null);
   if (owner && !(await clearUnfinished(owner))) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
 
@@ -70,6 +73,7 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify({ p_name: name, p_phone: profilePhone(phone) }),
   });
   if (!prof.ok) { console.error('account: profile failed', prof.status); return Response.json({ error: 'مقدرناش نحفظ بياناتك. جرّب تاني.' }, { status: 502 }); }
+  await admin().from('profiles').update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
   if (verified) { await releaseGuestPhone(profilePhone(phone), uid); await admin().from('profiles').update({ phone_verified: true }).eq('id', uid); }
 
   return Response.json({ access_token: session.access_token, refresh_token: session.refresh_token, verified }, { headers: { 'Cache-Control': 'no-store' } });

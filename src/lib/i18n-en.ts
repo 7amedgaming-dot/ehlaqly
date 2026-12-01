@@ -706,6 +706,10 @@ export const EN: Record<string, string> = {
   'اللي بعد': 'Next',
   'مفيش مواعيد.': 'No appointments.',
   'مفيش مواعيد في الشهر ده.': 'No appointments this month.',
+  // Policy consent before a new account (R9.8)
+  'قريت ووافقت على': 'I have read and agree to the',
+  'و': 'and',
+  'لازم توافق على الشروط وسياسة الخصوصية الأول.': 'Please accept the terms and privacy policy first.',
   // «المزيد», sound tone and the help menu (master plan phase 04)
   'نوع الصوت': 'Sound',
   'جرس': 'Bell',

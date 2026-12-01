@@ -14,6 +14,7 @@ import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
 import { newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
+import TermsCheck from '@/components/TermsCheck';
 
 import { useT } from '@/components/PrefsProvider';
 import {
@@ -65,6 +66,7 @@ export default function LoginPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');   // «تأكيد كلمة السر» on a new account
+  const [agree, setAgree] = useState(false);   // «موافق على الشروط» before a new account is made (R9.8)
   const [linkAfter, setLinkAfter] = useState<string | null>(null);   // came to sign in so Google / Facebook can be linked
   const [show, setShow] = useState(false);
   const [code, setCode] = useState('');
@@ -198,6 +200,7 @@ export default function LoginPage() {
         }
         if (!codeSent) {
           if (name.trim().length < 2) throw new Error(t('اكتب اسمك بالكامل.'));
+          if (!agree) throw new Error(t('لازم توافق على الشروط وسياسة الخصوصية الأول.'));
           const badPw = newPasswordError(password, again); if (badPw) throw new Error(badPw);
           const ph = e164();
           if (!ph) throw new Error(country.code === 'EG' ? t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.') : t('رقم الموبايل مش مظبوط.'));
@@ -220,6 +223,7 @@ export default function LoginPage() {
       }
       if (mode === 'new') {
         if (name.trim().length < 2) throw new Error(t('اكتب اسمك بالكامل.'));
+        if (!agree) throw new Error(t('لازم توافق على الشروط وسياسة الخصوصية الأول.'));
         if (!codeSent) { const bad = newPasswordError(password, again); if (bad) throw new Error(bad); }
         if (reverse) {   // check by a WhatsApp message from the number
           const p = e164();
@@ -446,6 +450,7 @@ export default function LoginPage() {
                       {again && again !== password && <span className="err small">{t('كلمتين السر مش زي بعض.')}</span>}
                     </div>
                   )}
+                  {mode === 'new' && <TermsCheck id="lg-terms" checked={agree} onChange={setAgree} />}
                   {mode === 'forgot' && way && way !== 'email' && (
                     <p className="muted small">{reverse ? t('هتبعتلنا رسالة على واتساب من الرقم ده نتأكد بيها، وبعدها تختار كلمة سر جديدة.')
                       : way === 'whatsapp' ? t('هنبعتلك كود على واتساب على الرقم ده، وبعدها تختار كلمة سر جديدة.')

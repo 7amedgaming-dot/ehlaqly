@@ -8,7 +8,8 @@ import { phoneCheck } from '@/lib/server/phone-check';
 
 /**
  * Sends a 6-digit code by SMS or WhatsApp (whichever PHONE_CHECK switches on).
- *  signup: only if the number has no account yet.
+ *  signup: always sends; whether the number already has an account is said only after the code is
+ *          checked (/api/account), so nobody can probe numbers from the sign-up page (R9.2).
  *  reset:  answers the same whether or not the number has an account (no way to probe numbers).
  * If no check is on: { otp: false } — sign-up continues without a code, reset by code is unavailable.
  */
@@ -46,10 +47,8 @@ export async function POST(req: NextRequest) {
       { status: purpose === 'signup' ? 200 : 503 });
   }
 
-  // a phone account, or a phone linked and verified on another account
-  const exists = Boolean(await phoneOwner(phone).catch(() => null));
-  if (purpose === 'signup' && exists) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
-  if (purpose === 'reset' && !exists) return Response.json({ otp: true, sent: true, channel: codeChannel() });   // same answer, nothing sent
+  // reset: a phone account, or a phone linked and verified on another account; none → same answer, nothing sent
+  if (purpose === 'reset' && !(await phoneOwner(phone).catch(() => null))) return Response.json({ otp: true, sent: true, channel: codeChannel() });   // same answer, nothing sent
 
   const r = await issueCode(phone, purpose as Purpose, clientIp(req.headers));
   if (r.error) return Response.json({ error: r.error }, { status: r.status });

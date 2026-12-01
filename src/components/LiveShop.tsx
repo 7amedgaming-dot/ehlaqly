@@ -8,6 +8,7 @@ import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
+import TermsCheck from '@/components/TermsCheck';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
 import { hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
@@ -62,6 +63,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [phone, setPhone] = useState('');
   const [signedIn, setSignedIn] = useState(false);
   const [needPhone, setNeedPhone] = useState(false);
+  const [agree, setAgree] = useState(false);   // a new account on this device needs the terms first (R9.8)
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [barbers, setBarbers] = useState<Barber[]>([]);
@@ -158,6 +160,7 @@ export default function LiveShop({ slug }: { slug: string }) {
     if (!signedIn || needPhone) {
       if (name.trim().length < 2) return setErr('اكتب اسمك.');
       if (!PHONE_RE.test(phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
+      if (!signedIn && !agree) return setErr('لازم توافق على الشروط وسياسة الخصوصية الأول.');
     }
     setBusy(true);
     try {
@@ -404,6 +407,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                 <span className="small">من غير كلمة سر. المحل بيكلمك على الرقم ده.</span>
                 <div className="field"><label htmlFor="bk-name">اسمك</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
                 <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} autoComplete="tel" /></div>
+                {!signedIn && <TermsCheck id="bk-terms" checked={agree} onChange={setAgree} />}
               </div>
             )}
             <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'

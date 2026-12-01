@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { phoneLogin } from './phone';
 import { toAppError } from './errors';
+import { TERMS_VERSION } from './terms';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -74,7 +75,8 @@ export async function checkStatus(id: string) {
 
 /** New account: name + phone (international) + password (+ the WhatsApp code or check), then this device is signed in. */
 export async function signUpPhone(a: { name: string; phone: string; password: string; role: Role; code?: string; verify?: string }) {
-  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/account', a));
+  // only called after the person ticked «موافق على الشروط» (R9.8); the server refuses without it
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/account', { ...a, accept: true }));
 }
 
 /** «نسيت كلمة السر»: code + new password, then signed in. */
@@ -155,7 +157,7 @@ export const recoveryEmailConfirm = (code: string) => authed<{ email: string }>(
 
 /** E-mail account, step 1: name + e-mail + password → a code is e-mailed (shown masked). */
 export const emailSignUp = (a: { name: string; email: string; password: string; role: Role; phone?: string }) =>
-  post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', a);
+  post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', { ...a, accept: true });
 /** A new code for an e-mail sign-up that isn't confirmed yet. */
 export const emailResend = (email: string) =>
   post<{ sent: boolean; email: string; devCode?: string }>('/api/email-account', { email, resend: true });
@@ -192,11 +194,14 @@ export async function isAnonymous() {
  * Already signed in → only the name / phone are saved.
  */
 export async function guestSignIn(name: string, phone: string) {
-  if (!(await hasSession())) {
+  const fresh = !(await hasSession());
+  if (fresh) {
     const { error } = await sb().auth.signInAnonymously();
     if (error) throw new Error(/anonymous/i.test(error.message) ? 'الحجز من غير حساب لسه مش متفعّل. ادخل بحساب Google.' : 'مقدرناش نكمل دلوقتي. جرّب تاني.');
   }
   await call('ensure_profile', { p_name: name.trim(), p_phone: phone });
+  // a new account on this device: the person ticked «موافق على الشروط» first (R9.8; every caller shows it)
+  if (fresh) await call('accept_terms', { p_version: TERMS_VERSION });
 }
 
 /** «حسابي»: how this account signs in, its linked e-mail (masked) and its phone. */
