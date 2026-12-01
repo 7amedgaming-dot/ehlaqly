@@ -1,16 +1,15 @@
 # Implementation plan
 
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
-Status on 2026-12-01: step 1 (audit + register) is done. Nothing else has started.
+Status on 2026-12-01 (evening): step 1 is done; phases 02, 06 and 07 are mostly merged; 01, 03, 04 and 05 are partly merged; 08, 13, 14 and 15 have open PRs; 09, 10, 11 and 12 have not started. Per-phase detail: [`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md).
 
 ## Gate 0: what must happen before any feature phase
 
-1. **The feature freeze** (`AGENTS.md` §0, conflict C-00). Maher (`mmaher32`) and the owner must do one of these, in a merged PR:
-   - lift the freeze for this plan, or
-   - narrow the plan to "allowed" work: fixes, tests, finishing half-done features, simplifying, hiding unused features.
-2. **The owner answers conflicts C-01 … C-16.** Each answer is one line: "follow the plan" or "keep today's rule". Record each answer in this file under "Decisions".
-3. **Critical security fixes S-01 and S-02** are merged and tested. They are allowed under the freeze, so they can start now.
-4. **A staging environment** (S-05): a Railway staging service and a separate Supabase project. Phases 09–12 touch money and subscriptions. Today every push to `main` deploys to ehlaqly.com, and there is only one database.
+1. ✅ **The feature freeze** (C-00): lifted for this plan by #105 (merged 2026-12-01, approved by Maher). Work outside the plan still follows `AGENTS.md` §0.
+2. ✅ **Conflicts C-01 … C-16**: the owner's instruction in #105 is "the plan wins" for every conflict («نفذ كل اللي في ملف ال md»). C-09 has a narrower owner decision. See "Decisions" below.
+3. ✅ **Critical security fixes S-01 and S-02** are merged and tested (#101), with S-03 (#101, #106) and S-04 (#102).
+4. ❌ **A staging environment** (S-05): a Railway staging service and a separate Supabase project. Still missing. Phases 09–12, and the data changes of phase 13 (#128), touch money and subscriptions. Today every push to `main` deploys to ehlaqly.com, and there is only one database.
+5. ❌ **A backup and restore check** before the first data migration in the list below.
 
 ## Rules for every phase
 
@@ -27,16 +26,16 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 
 ## Order of work (the plan's «القسم الرابع»)
 
-| Step | Content | Phases (prompts) | Depends on | Main risks |
+| Step | Content | Phases (prompts) | Depends on | Status (2026-12-01) |
 |---|---|---|---|---|
-| 1 | Audit, security, backups, critical fixes | — | — | ✅ Audit done. Still open: S-01, S-02, S-03, a backup / restore check |
-| 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Re-pricing live shops; the new System tier touches every tier check |
-| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 (navigation depends on the plan) | Many screens change at once; keep the PRs small |
-| 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Concurrency in the queue; C-12, C-16 |
-| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4; staging | Money correctness; returns and edits of approved invoices; payroll |
-| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | Live shop trials and credits change |
-| 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6; C-09, C-10, C-13 | Customers signed up with Google or anonymously |
-| 8 | Independent review, security, performance, tests, launch and rollback plan | 15 | Everything | — |
+| 1 | Audit, security, backups, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. ❌ Backup / restore check, staging |
+| 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles in open PR #126 |
+| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard in open PR #124; devices / export in #129. Design tokens, sidebar not started |
+| 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
+| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4; staging | 08 in open PRs #126, #132. 09, 10, 11 not started (wait for staging) |
+| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 in open PR #128 (changes live credits and coupons: needs a backup first). 12 not started |
+| 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews in open PRs #127, #134. FAQ bot not started |
+| 8 | Independent review, security, performance, tests, launch and rollback plan | 15 | Everything | Security audit in open PR #131 |
 
 ## Phase by phase: what is new versus what exists
 
@@ -64,15 +63,33 @@ The size is a rough count of requirements still Pending or Blocked in the regist
 
 Each is a separate PR with a dry run on staging:
 
-1. Plans re-price and rename (C-02), and the new System row (C-03).
+1. ~~Plans re-price and rename (C-02), and the new System row (C-03).~~ Done in #111 without a re-price: keys kept, names changed, prices were already the plan's, the System row added.
 2. Trial / launch-offer change for current shops (C-06).
 3. Referral credits conversion (C-04), if the owner chooses to convert.
 4. Coupon rule change (C-05b), for shared codes already in use.
 5. Subscription states for temporary activation and the 7-day grace (C-07, C-08).
 
-## Decisions (owner fills in)
+## Decisions
 
-| # | Decision | Date |
-|---|---|---|
-| C-00 | | |
-| C-01 … C-16 | | |
+#105 (merged 2026-12-01, approved by Maher) lifts the freeze for this plan and sets "the plan wins" for every conflict. Narrower owner decisions are noted per row.
+
+| # | Decision | State | Date |
+|---|---|---|---|
+| C-00 | Freeze lifted for the master plan, one phase per PR, in the plan's order | Done (#105) | 2026-12-01 |
+| C-01 | Plan: home visits off everywhere; history kept | Done 2026-11-30; leftovers R4.4 still Pending | 2026-11-30 |
+| C-02 | Plan: four plans; keys `start` / `pro` / `chain` kept and renamed | Done (#111) | 2026-12-01 |
+| C-03 | Plan: new «System» tier, EGP 150, hidden from customers | Done (#111) | 2026-12-01 |
+| C-04 | Plan: 10 finished first services = 1 free month | Open PR #128 | 2026-12-01 |
+| C-05 | Plan: shop invite rewards the inviter only | Open PR #128 | 2026-12-01 |
+| C-05b | Plan: promo codes one use in total, must expire | Open PR #128 | 2026-12-01 |
+| C-06 | Plan: date-based launch offer | Not started (phase 12) | 2026-12-01 |
+| C-07 | Plan: 7-day temporary activation on proof | Not started (phase 12) | 2026-12-01 |
+| C-08 | Plan: 7-day grace after a paid period | Not started (phase 12) | 2026-12-01 |
+| C-09 | Owner: new customer accounts by phone only; Google still signs in existing accounts and can be linked; «دخول سريع» stays | Done (#110) | 2026-12-01 |
+| C-10 | Plan: customer tabs الرئيسية · حجوزاتي · حسابي | Done (#108) | 2026-12-01 |
+| C-11 | Plan: barber self-delete with confirmation and a recovery period | Not started (R8.12) | 2026-12-01 |
+| C-12 | Plan: no external queue screen | Done (#104) | 2026-12-01 |
+| C-13 | Plan: no public review replies | Done (#104) | 2026-12-01 |
+| C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |
+| C-15 | Plan: bank transfer as a payment method | Not started (phase 12) | 2026-12-01 |
+| C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |

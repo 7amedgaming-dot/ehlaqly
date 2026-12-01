@@ -6,7 +6,7 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 
 ## 0. 🛑 FEATURE FREEZE (since 2026-11-29): no new features
 
-> **Exception (proposed 2026-12-01, takes effect only when this PR is merged with Maher's approval):** the owner's master plan
+> **Exception (in force since 2026-12-01: #105, approved by Maher):** the owner's master plan
 > (`docs/MASTER_REQUIREMENTS.md`, `docs/IMPLEMENTATION_PLAN.md`, phases 01–15) is allowed, one phase per PR, in the plan's order.
 > For each conflict C-01 … C-16, the plan wins (the owner's instruction: «نفذ كل اللي في ملف ال md»).
 > The rest of this section still applies to anything outside that plan.

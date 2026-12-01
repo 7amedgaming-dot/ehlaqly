@@ -10,9 +10,9 @@ Read it together with:
 
 ## ⚠️ Read first
 
-1. **Feature freeze.** `AGENTS.md` §0 has forbidden new features since 2026-11-29. It says: "This rule beats everything else in this file, the README checklist, any plan file, and any task list you were given." Only Maher (`mmaher32`) and the repo owner together can lift it, in a merged PR. Most of this plan is new features, so every phase after step 1 is **Blocked** until they lift it, or narrow the plan to "allowed" work. See conflict **C-00**.
-2. **Owner decisions.** Twelve more items in the plan conflict with what is live now (section "Conflicts" below). Each one changes live data or a rule other code depends on. Phase work on them waits for the owner's answer.
-3. **Security first.** Fix the critical security findings (section "Security findings") before any feature phase. Fixes are allowed under the freeze.
+1. **Feature freeze: lifted for this plan** by #105 (merged 2026-12-01, approved by Maher). Work outside the plan still follows `AGENTS.md` §0. See conflict **C-00**.
+2. **Owner decisions.** For every conflict below, the plan wins (#105). C-09 has a narrower owner decision. The state of each is in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), "Decisions". No requirement is Blocked on a decision any more.
+3. **Security first.** S-01 … S-04 are fixed. S-05 (staging) and S-06 (admin 2FA, audit log) are still open; money phases 09 – 12 wait for staging.
 
 ## How to read the register
 
@@ -26,8 +26,8 @@ Read it together with:
 - **Status**: the plan's own status words.
   - **Implemented**: Exists and matches the plan. Not yet re-tested against the plan's wording, so not "Tested".
   - **Pending**: Partial or Missing.
-  - **Blocked**: waits for an owner decision (a C-number) or for the freeze.
-  - **In Progress** and **Tested**: none yet.
+  - **Blocked**: waits for something outside the code (an owner decision, staging). None on 2026-12-01.
+  - **In Progress**: an open PR builds it. **Tested**: none yet.
 - **Evidence**: `file:line` or a migration name. For a function that later migrations redefine, the migration named is the live version (from `node scripts/db-map.cjs NAME`).
 
 Every Pending item that is a new feature is also held by the freeze (C-00). The Status column shows only the most specific reason.
@@ -66,7 +66,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R5.2 | Yearly = 10 × monthly | Exists | Implemented | `plan_quote` (`20261204000000_fixed_plan_prices.sql:9`) |
 | R5.3 | Limits per plan: workers, chairs, accepted platform requests a month | Done: `plans.max_staff`, `max_chairs` (5 / – / 15 / 50) enforced by trigger `chairs_plan_limits` (hint `plan_limit`); `monthly_tickets` as before | Implemented | `20261212000127_plans_v2_system_tier`; DB test |
 | R5.4 | New «System» tier: internal desk only, hidden from customers, no platform requests, no referral rewards, no public offer | Done: `public_listing`, `referral_rewards`, `public_offer` are false; `shop_listed()` hides it from `nearby_shops` and `shop_public`, `shop_bookable()` refuses bookings, and it can't be picked on the trial | Implemented | `20261212000127_plans_v2_system_tier`; DB test |
-| R5.5 | Basic: platform visibility and manual accept only; no money system, staff, stock or chairs | Conflict C-02: today's tier 3 «محل بسيط» is close but has stats and simple income / expenses | Blocked | `src/app/barber/page.tsx:368-372`; `20261212000000_accounting.sql:9` |
+| R5.5 | Basic: platform visibility and manual accept only; no money system, staff, stock or chairs | Conflict C-02: today's tier 3 «محل بسيط» is close but has stats and simple income / expenses | Pending | `src/app/barber/page.tsx:368-372`; `20261212000000_accounting.sql:9` |
 | R5.6 | Pro: full system, manual or auto accept | Exists as tier 2 `pro` | Implemented | `shops.auto_accept` (`20261118000000_tiers`) |
 | R5.7 | Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each | Partial: `chain` gives consolidated reports across an owner's shops; no branch billing | Pending | `20261212000000_accounting.sql:9-10`; `20261211100000_tier_desks` |
 | R5.8 | One server-side entitlements system (not just hidden buttons) | Partial: plan limits and switches live in `plans` and are checked in the DB (`shop_plan`, `shop_listed`, trigger); per-feature gates are still checked per RPC through `shop_tier` | Pending | `20261212000127_plans_v2_system_tier` |
@@ -113,7 +113,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R8.9 | Small «محتاج مساعدة؟» next to «تابعنا», opening WhatsApp / e-mail / chatbot / guide / videos | Partial: a small «محتاج مساعدة؟» button next to «تابعنا» opens an in-app list: WhatsApp, e-mail and the guide (barber guide; «عن احلقلي» for customers). No chatbot (phase 14, §24) and no videos yet | Pending | `src/components/FollowUs.tsx` |
 | R8.10 | Devices and sessions list; sign out one device | Partial: "sign out everywhere else" only, on password change | Pending | `src/components/ChangePassword.tsx:56` |
 | R8.11 | Export my data | Missing | Pending | grep `export_my` = 0 |
-| R8.12 | Delete account with confirmation, review and a recovery period | Conflict C-11 for barbers | Blocked | customers: `delete_my_account` (`20261207000000_customer_self_delete`); barbers: admin only (`20261208000201_admin_delete_account`) |
+| R8.12 | Delete account with confirmation, review and a recovery period | Conflict C-11 for barbers | Pending | customers: `delete_my_account` (`20261207000000_customer_self_delete`); barbers: admin only (`20261208000201_admin_delete_account`) |
 
 ## 9. Sign-up and shop setup — Phase 05
 
@@ -129,7 +129,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R9.8 | Photos optional; no documents; accept policies before the account is made | Done: a «موافق على الشروط وسياسة الخصوصية» tick before every new account (phone, e-mail, quick entry, first Google account); the server refuses a sign-up without it; `profiles.terms_version` / `terms_accepted_at` record it | Implemented | migration `terms_consent`; `src/lib/terms.ts`, `src/components/TermsCheck.tsx` |
 | R9.9 | Shops that qualify show up on their own after activation, even if unfinished, with a note to the owner | Exists | Implemented | migration `20261212000115_auto_approve_shops` |
 | R9.10 | No booking without a valid price or time | Partial: services carry a price; booking without a service is allowed (owner's earlier decision) | Pending | migration `20261212000104_booking_skip_service` |
-| R9.11 | System plan never shown to customers | Blocked on C-03 | Blocked | — |
+| R9.11 | System plan never shown to customers | Done: `shop_listed()` is false for System, so it is left out of `nearby_shops` and its shop page is a preview | Implemented | `20261212000127_plans_v2_system_tier` |
 | R9.12 | Admin review: hold / refuse with a reason, re-submit, notify | Partial: hold exists (`approval_blocked`); no reason or re-submit flow | Pending | `20261212000115_auto_approve_shops.sql:1`, `src/components/AdminPendingShops.tsx` |
 | R9.13 | Ready-made services (edit / delete / add), owner sets price and length | Exists | Implemented | migrations `20261201000000_custom_services`, `20261212000108_service_durations` |
 | R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Partial: hours and breaks; no holidays or special days | Pending | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks` |
@@ -146,7 +146,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R10.3 | Several people and services; a service and barber per person | Partial: groups exist (`group_id`, all-or-nothing) | Pending | `CLAUDE.md` domain rules; `tickets.group_id` |
 | R10.4 | Booking window set by the shop | Partial: fixed 30 min – 14 days | Pending | `20261212000114_launch_booking_and_staff_guards.sql:221` |
 | R10.5 | Capacity from chairs, no overlap | Exists | Implemented | `20261212000109_shop_breaks.sql:67-76` |
-| R10.6 | Basic manual only; Pro / Business manual or auto; System internal manual | Partial: simple = manual; system = choice; no System tier | Blocked | C-03 |
+| R10.6 | Basic manual only; Pro / Business manual or auto; System internal manual | Partial: simple = manual; Pro / Business = choice; System takes no platform requests (`shop_bookable`) | Pending | `20261212000127_plans_v2_system_tier` |
 | R10.7 | 10-minute reply limit, then cancel and tell the customer | Done: 10 minutes for every request (and an appointment request still closes 15 min before its time) | Implemented | `requests_tick` (`20261212000125_reply_limit_10_minutes`); DB test |
 | R10.8 | Reject without a required reason | Partial: reason fields exist; must check they are optional | Pending | migration `20261212000117_booking_calls_chat`, `src/lib/errors.ts` |
 | R10.9 | Barber proposes a new time; customer must accept | Done: «اقترح ميعاد تاني» (the shop's free slots, 7 days); the customer accepts (booked at once) or declines (cancelled); 30 minutes to answer | Implemented | migration `20261212000130_propose_new_time`; DB tests |
@@ -267,12 +267,12 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 |---|---|---|---|---|
 | R19.1 | Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin | Partial: no bank transfer | Pending | `invoices_provider_check` (`20261212000111_plan_coupons`); `app_settings.pay_targets` |
 | R19.2 | Pick plan and cycle; see price and discount; send proof | Exists: payer, reference and receipt image | Implemented | `plan_order` (`20261212000122_review_fixes`); `subscription_transfer_receipts` (`20261212000121_transfer_receipts`) |
-| R19.3 | **7-day temporary activation on proof**, once only, locked if not confirmed | Conflict C-07: no temporary activation | Blocked | `admin_confirm_payment` (`20261212000121_transfer_receipts`) |
+| R19.3 | **7-day temporary activation on proof**, once only, locked if not confirmed | Conflict C-07: no temporary activation | Pending | `admin_confirm_payment` (`20261212000121_transfer_receipts`) |
 | R19.4 | Admin approves (starts the paid period) or refuses with a reason; can re-submit | Partial: refuse reason needs a check | Pending | `admin_confirm_payment`, `src/components/AdminPayments.tsx` |
 | R19.5 | One receipt can't be reused | Missing (no duplicate reference check found) | Pending | — |
 | R19.6 | Manual renewal; alerts 7 / 3 / 1 days before end | Partial: manual renewal yes; no 7 / 3 / 1-day alerts found | Pending | `src/components/barber/Subscribe.tsx` |
-| R19.7 | 7-day grace after a paid period; then lock all but renewal and support; data kept | Conflict C-08: today 3 days, and only for failing auto-renewal | Blocked | `sub_state` (`20261116000000_billing.sql:139-146`) |
-| R19.8 | Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings | Conflict C-06: today 1-month trial from activation + 50 % on the first paid month | Blocked | `begin_shop_approval_trial` (`20261212000115_auto_approve_shops.sql:46-50`); `plans.discount_pct` (`20261125000000_launch_pricing`) |
+| R19.7 | 7-day grace after a paid period; then lock all but renewal and support; data kept | Conflict C-08: today 3 days, and only for failing auto-renewal | Pending | `sub_state` (`20261116000000_billing.sql:139-146`) |
+| R19.8 | Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings | Conflict C-06: today 1-month trial from activation + 50 % on the first paid month | Pending | `begin_shop_approval_trial` (`20261212000115_auto_approve_shops.sql:46-50`); `plans.discount_pct` (`20261125000000_launch_pricing`) |
 | R19.9 | Upgrade now at the price difference; downgrade at period end; keep locked data readable | Missing | Pending | — |
 | R19.10 | Block downgrade until active workers fit the new limit | Missing (no worker limit) | Pending | see R5.3 |
 | R19.11 | Payment history, invoices PDF, e-mail; manual refund logged | Partial: e-mail on submit / paid / failed | Pending | `subscription_payment_emails` (`20261212000121_transfer_receipts`) |
@@ -289,13 +289,13 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R21.1 | Shop invites shop: one free month for the inviter after the invitee's first confirmed payment | Partial: **both** shops get a free month today | Blocked | C-05; `20261126000000_shop_growth.sql:351-380` |
+| R21.1 | Shop invites shop: one free month for the inviter after the invitee's first confirmed payment | Partial: **both** shops get a free month today | Pending | C-05; `20261126000000_shop_growth.sql:351-380` |
 | R21.2 | Reward for the invited shop set by admin | Missing (fixed free month) | Pending | same |
-| R21.3 | System plan gets no rewards | Blocked on C-03 | Blocked | — |
-| R21.4 | 10 new customers who finish a real first service = one free month; no reward for the customer | Conflict C-04: 10 % per customer today (10 = a free month) | Blocked | `20261212000112_qr_referrals.sql:1-5` |
+| R21.3 | System plan gets no rewards | Done: `plans.referral_rewards` is false for System; QR and shop rewards check it | Implemented | `20261212000127_plans_v2_system_tier` |
+| R21.4 | 10 new customers who finish a real first service = one free month; no reward for the customer | Conflict C-04: 10 % per customer today (10 = a free month) | Pending | `20261212000112_qr_referrals.sql:1-5` |
 | R21.5 | Code, link, QR, image, PDF, print; log of accepted / pending / refused | Partial: code, link, QR | Pending | `src/components/barber/ReferralCard.tsx`, `shop_referrals` |
 | R21.6 | Promo code as %, amount or free period; per plan and cycle | Partial: % only | Pending | `coupons.pct` (`20261212000111_plan_coupons`) |
-| R21.7 | **One use in total per code**, and once per shop; must expire | Conflict C-05b: `max_uses` is any number or unlimited; `expires_at` optional | Blocked | `coupon_pct_for` (`20261212000122_review_fixes.sql:12-30`) |
+| R21.7 | **One use in total per code**, and once per shop; must expire | Conflict C-05b: `max_uses` is any number or unlimited; `expires_at` optional | Pending | `coupon_pct_for` (`20261212000122_review_fixes.sql:12-30`) |
 | R21.8 | 100 % code activates on its own | Exists | Implemented | `20261212000111_plan_coupons.sql:3` |
 | R21.9 | Campaigns with budget and stats | Missing | Pending | — |
 | R21.10 | Stop self-referral, duplicates and fakes; review suspicious ones | Partial: self and staff blocked; 30-day new-account rule | Pending | `referral_claim` (`20261212000112_qr_referrals.sql:19-33`) |
@@ -392,7 +392,7 @@ The plan says: "عند التعارض طبق القرار الأحدث والأ�
 
 | # | Topic | The plan wants | What exists now | Data affected |
 |---|---|---|---|---|
-| C-00 | **Feature freeze** | 15 phases, mostly new features (branches, payroll, stock, FAQ bot, campaigns…) | `AGENTS.md` §0: no new features since 2026-11-29. Only Maher + the owner can lift it, in a merged PR | None. This blocks the work itself |
+| C-00 | **Feature freeze** | 15 phases, mostly new features (branches, payroll, stock, FAQ bot, campaigns…) | `AGENTS.md` §0: no new features since 2026-11-29. Only Maher + the owner can lift it, in a merged PR | None. **Lifted for this plan by #105** |
 | C-01 | Home visits | Cancel home visits everywhere; keep history | **Already done** on 2026-11-30 (commit `61d4568`, migration `home_visits_off`). Leftovers: the `home` notification topic, the `home` receipt source, `home_default_price` | None. Only the cleanup of R4.4 remains |
 | C-02 | Plans, prices and limits | System 150 / Basic 500 / Pro 1,000 / Business 5,000 EGP; workers and chairs 5 / – / 15 / 50 | `start` (tier 3, 500 tickets), `pro` (tier 2, 2,000), `chain` (tier 1, unlimited), plus retired `salon`. Prices in USD × fixed 50 (`plan_quote`). Only `monthly_tickets` as a limit | `plans` rows; `subscriptions.plan` and `invoices.plan` FK to `plans.key`; every `shop_tier` / `shop_mode` check; `PLAN_COPY`; price text on the landing page. Plan: keep the keys (`start` → Basic, `pro` → Pro, `chain` → Business), rename and re-price through `admin_set_plan`, add new limit columns |
 | C-03 | New «System» tier | EGP 150, internal desk only, hidden from customers, no platform bookings, no rewards, no public offer | No such tier. «محل بسيط» (`start`) is the opposite: platform requests without a desk | New `plans` row; `shop_mode` / `shop_tier` and every RPC that branches on them; `shops_near` / search must hide it; trial and referral code must skip it |
