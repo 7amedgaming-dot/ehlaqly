@@ -3,6 +3,7 @@ import webpush from 'web-push';
 import { admin } from '@/lib/server/otp';
 import { fcmOn, fcmSend } from '@/lib/server/fcm';
 import { SITE } from '@/lib/site';
+import { pushEndpointOk } from '@/lib/push-endpoint';
 import { flushSubscriptionPaymentEmails } from '@/lib/server/subscription-payment-mail';
 
 /**
@@ -75,7 +76,7 @@ async function flush() {
     if (r === 'ok') sent++;
     else if (r === 'gone') deadTokens.push(d.token);
   })));
-  await Promise.all(todo.flatMap((n) => (subs as Sub[] ?? []).filter((s) => s.user_id === n.user_id).map(async (s) => {
+  await Promise.all(todo.flatMap((n) => (subs as Sub[] ?? []).filter((s) => s.user_id === n.user_id && pushEndpointOk(s.endpoint)).map(async (s) => {
     const url = urlOf(n);
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },

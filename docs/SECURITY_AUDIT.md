@@ -1,0 +1,69 @@
+# Security audit: database functions, RLS and API routes
+
+Date: 2026-12-01. Scope: requirement R27.1 (phase 15). Covers every migration up to `20261212000135`, the server routes in `src/app/api/*`, and the OWASP Top 10 (2021) and OWASP API Security Top 10 (2023).
+
+## How it was checked
+
+1. **Effective grants as on Supabase.** All migrations were loaded into PGlite with Supabase's default privileges (`alter default privileges … grant all on tables / functions to anon, authenticated`). Then the catalog was read: which functions and tables the browser roles can reach, which functions are `SECURITY DEFINER`, which policies exist.
+   - 363 functions. 246 can be called from the browser (not counting trigger functions). The rest are revoked.
+   - Every `SECURITY DEFINER` function sets `search_path`: none is missing it.
+   - Every one of the 63 tables has RLS on. Only 20 policies exist, all `select` except `push_tokens` (own rows). Every write goes through a function.
+2. **IDOR probe.** Two shops (A, B), a customer of shop A, and an unrelated customer. As the owner of shop B and as the unrelated customer, every browser-callable function was called with shop A's ids (shop, chair, ticket, booking group, receipt), each inside a rolled-back transaction. Every call that did not raise an error was read by hand.
+3. **Privilege escalation.** Every place that writes `profiles.role`, `chairs.role`, `shops.owner_id` or a staff link was read.
+4. **Race conditions.** Every function that touches money, numbering, coupons, referrals or capacity was checked for row locks (`for update`), advisory locks, unique indexes, or `on conflict`.
+5. **Routes.** Each `src/app/api/*/route.ts` was read for: who is signed in, rate limit, what the database decides, and what is sent to other hosts.
+
+The probe scripts are not in the repository. The findings below each have a test in `src/lib/db.billing.test.ts` or `src/lib/push-endpoint.test.ts`.
+
+## Findings
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| F-01 | Medium | **Server-side request forgery through push devices.** `push_subscribe` accepted any `https://` address as a push endpoint. `/api/push/flush` then sent a POST to that address from the server. Anyone signed in, also through «دخول سريع», could make the server call any host it can reach (for example `*.railway.internal` or a cloud metadata address) by booking and getting a notification. | **Fixed** in `20261212000136_security_audit_fixes`: only the browser push services are accepted (FCM, Mozilla, Apple, Windows), a table check refuses other rows, old rows are removed. `/api/push/flush` checks again before it sends (`src/lib/push-endpoint.ts`). |
+| F-02 | Medium | **Shop owners' payment numbers readable by anyone.** The policy `pay_read` on `shop_pay_settings` was `using (true)`. Anyone with the public key could list every shop's Vodafone Cash number and InstaPay handle through `/rest/v1/shop_pay_settings`, also for hidden and deleted shops. No screen reads the table directly: the shop page shows only which methods exist (`shop_public`). | **Fixed** in the same migration: the shop's team, the platform admin, and a customer with an accepted booking at that shop. |
+| F-03 | Medium (process) | **Admin: one role, no 2FA, no audit log** (S-06). Any account with `profiles.role = 'admin'` can do everything (delete accounts, change prices, confirm payments) with a password alone, and nothing records who did what. | Fixed by the phase 15 roles / 2FA / audit-log PR. See `docs/PERMISSIONS_MATRIX.md`. |
+| F-04 | Low | `sub_state`, `ticket_limit`, `shop_mode`, `shop_tier`, `shop_plan`-based answers are callable for any shop id. They show whether a shop is in trial or paying, and its tier. | Accepted: the shop page needs the mode, and the plan state is not personal data. Revisit if plan state becomes sensitive. |
+| F-05 | Low | `push_subscribe` moves an existing endpoint to the caller (`on conflict (endpoint) do update set user_id = …`). Someone who knows another person's endpoint URL could take over that device's notifications. | Accepted: endpoint URLs are long random secrets that only the browser knows. |
+| F-06 | Low | `shop_apply_referral` has no row lock. Two calls at the same moment both pass the "no code yet" check; the last one wins. | Accepted: the result is the same as one call; no reward is paid twice (`referral_rewarded_at`). |
+
+No other finding. In particular:
+
+- **IDOR:** none. Every shop-scoped function refuses an outsider (`require_staff`, `require_owner`, `staff_chair`, `my_ticket_locked`, `can_edit_barber`, `can_edit_custom`) or returns only the caller's own data (`shop_loyalty`, `favorite_set`, `referral_claim`). Public answers (`shop_state`, `shop_slots`, `shop_barbers`, `barber_public`, `shop_reviews`, `nearby_shops`) are the shop page and carry no phone numbers or customer names.
+- **Privilege escalation:** `profiles.role` is written only by `shop_join_decide` (customer → barber, decided by the shop owner) and by hand in the database. No function lets a user set their own role, become admin, or link themselves to a chair without the owner's code and approval. `admin_delete_account` refuses admin accounts.
+- **Race conditions:** booking (`book` locks the shop row), plan checkout (`for update` + `idempotency_key`), `settle_invoice` (locks, `on conflict`), POS sale and void (`for update`, `receipts_idem`, `receipts_ticket_live`), one pending invoice per shop (`invoices_one_pending`), one review per ticket (primary key), one referral per customer (primary key), coupon use (`coupon_pct_for` locks), one live booking per phone (`one_active_per_phone`, advisory lock). The OTP race (S-01) was fixed in #101.
+
+## OWASP API Security Top 10 (2023)
+
+| # | Risk | Where it stands |
+|---|---|---|
+| API1 | Broken object level authorization | Probe found none. All writes go through functions that check the shop or ticket. |
+| API2 | Broken authentication | OTP race, rate limits and daily cap fixed (S-01 … S-03, #101, #106). Admin 2FA: F-03. |
+| API3 | Broken object property level authorization | Column grants hide `shops.invite_code`, `chairs.profile_id` / `commission_pct`, `reviews.customer_id`, `tickets.phone`. F-02 fixed. |
+| API4 | Unrestricted resource consumption | `rate_take` on sign-in, OTP, booking; guest booking limits; settings size cap (4 KB); 5 push devices per person; upload size and type checks (S-04, #102). |
+| API5 | Broken function level authorization | Every `admin_*` function checks `is_admin()`; internal functions are revoked from `anon` / `authenticated`. One admin role: F-03. |
+| API6 | Unrestricted access to sensitive business flows | One live booking per phone, guest limits, no-show pause, shop customer blocks. |
+| API7 | Server-side request forgery | F-01 fixed. Other outgoing calls use fixed hosts (Supabase, Google Places, BeOn, Resend, FCM). |
+| API8 | Security misconfiguration | HSTS, `X-Frame-Options`, CSP `frame-ancestors` (`next.config.ts`). `search_path` set on every `SECURITY DEFINER` function. |
+| API9 | Improper inventory management | `node scripts/db-map.cjs` lists the live version of each function. 246 browser-callable functions; this audit is the inventory. |
+| API10 | Unsafe consumption of APIs | Google data is fetched per view and not stored. Webhook (`/api/whatsapp/webhook`) checks its secret. |
+
+## OWASP Top 10 (2021)
+
+| # | Risk | Where it stands |
+|---|---|---|
+| A01 | Broken access control | RLS on every table, functions check permission. F-02, F-03. |
+| A02 | Cryptographic failures | Supabase Auth handles passwords; HTTPS only (HSTS). OTP codes stored hashed. |
+| A03 | Injection | SQL in functions uses parameters; dynamic SQL only on fixed names. React escapes output. |
+| A04 | Insecure design | Business rules live in SQL. No staging environment yet (S-05, R27.8). |
+| A05 | Security misconfiguration | See API8. |
+| A06 | Vulnerable components | `npm audit` in CI is a follow-up (not part of this PR). |
+| A07 | Identification and authentication failures | See API2. |
+| A08 | Software and data integrity failures | Migrations ordered and checked in CI; Railway deploys only `main`. |
+| A09 | Logging and monitoring failures | No platform audit log yet: F-03. |
+| A10 | SSRF | F-01. |
+
+## Settings the owner must check (nothing was switched on by this audit)
+
+- Supabase → Authentication → Multi-Factor: TOTP must be **enabled** (it is on by default). Needed by the admin 2FA PR.
+- Supabase → Authentication → Rate limits: keep the defaults or lower.
+- Railway: no other change.
