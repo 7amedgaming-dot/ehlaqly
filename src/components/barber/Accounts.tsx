@@ -6,6 +6,7 @@ import { call } from '@/lib/sb';
 import { useItems } from './Catalog';
 import { cairoDay, fmtTime, payLabel } from './pos-lib';
 import { askConfirm, askText } from '@/components/Dialogs';
+import StaffAttendance from './StaffAttendance';
 import { DiscountBox, PeriodsBox, ReceiptLookBox, SummaryCard, attachExpensePhoto, downloadXls, type Summary } from './AccExtras';
 import { dayReportText, type DayReport } from '@/lib/day-report';
 import {
@@ -380,6 +381,7 @@ function Staff({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
     <div className="grid gap-3">
       <div className="between"><h3 className="desk-h"><Icon name="users" size={18} />حساب كل حلاق</h3>
         <input className="input num" style={{ width: 150 }} type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="الشهر" /></div>
+      <StaffAttendance shopId={shopId} month={month} />
       {!list ? <div className="empty">بنحسب...</div> : list.map((s) => (
         <section key={s.chair_id} className="card grid gap-2">
           <button className="between acc-staff-head" onClick={() => setOpen(open === s.chair_id ? null : s.chair_id)}>

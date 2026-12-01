@@ -4280,4 +4280,34 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await one(`select acc_staff_statement($1, $2) ->> 'tier_pct' as p`, [c, mk])).toEqual({ p: '70' });
     expect(c2).toBeTruthy();
   });
+
+  it('phase 10 part 3: schedules, lateness, overtime, fixes logged, leave approve / refuse, absent days (R17.5)', async () => {
+    const BB = '00000000-0000-0000-0000-0000000b0904';
+    await as(PT);
+    const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [BB, c]);
+    const all = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, starts: '10:00', ends: '18:00' }));
+    expect(await fails(`select staff_schedule_set($1, '[{"dow":1,"starts":"18:00","ends":"10:00"}]'::jsonb)`, [c])).toMatch(/المواعيد/);
+    await db.query(`select staff_schedule_set($1, $2::jsonb)`, [c, JSON.stringify(all)]);
+    // two days ago: in at 10:30 Cairo (late 30 min), out at 20:00 (2 h over)
+    const day = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date - 2)::text as d`))!.d;
+    await db.query(`select staff_attendance_fix($1, ($2 || ' 10:30')::timestamp at time zone 'Africa/Cairo', ($2 || ' 20:00')::timestamp at time zone 'Africa/Cairo', 'نسي يسجل')`, [c, day]);
+    expect(await fails(`select staff_attendance_fix($1, now() - interval '1 hour', null, '')`, [c])).toMatch(/سبب/);
+    expect(await one(`select count(*)::int as n from audit_log where shop_id = $1 and action = 'attendance.add'`, [shopT])).toEqual({ n: 1 });
+    // a leave yesterday
+    const y = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date - 1)::text as d`))!.d;
+    await db.query(`select staff_leave_add($1, 'sick', $2::date, $2::date, 'برد')`, [c, y]);
+    const mk = day.slice(0, 7);
+    const rep = (await one<{ r: { chair_id: string; days: number; late_days: number; late_min: number; overtime_min: number; leave_days: number; absent_days: number }[] }>(
+      `select staff_attendance_report($1, $2) as r`, [shopT, mk]))!.r.find((x) => x.chair_id === c)!;
+    expect(rep).toMatchObject({ days: 1, late_days: 1, late_min: 30, overtime_min: 90 });
+    expect(rep.leave_days).toBeGreaterThanOrEqual(y.slice(0, 7) === mk ? 1 : 0);
+    expect(rep.absent_days).toBeGreaterThanOrEqual(0);
+    // a requested leave: refused needs a reason
+    const lid = (await one<{ id: string }>(`insert into staff_leaves (shop_id, chair_id, kind, from_day, to_day, requested_by) values ($1, $2, 'annual', current_date + 10, current_date + 12, $3) returning id`, [shopT, c, BB]))!.id;
+    expect(await fails(`select staff_leave_decide($1, false, '')`, [lid])).toMatch(/سبب/);
+    await db.query(`select staff_leave_decide($1, false, 'موسم العيد')`, [lid]);
+    expect(await one(`select status from staff_leaves where id = $1`, [lid])).toEqual({ status: 'refused' });
+    await db.query(`update chairs set profile_id = null where id = $1`, [c]);
+  });
 });

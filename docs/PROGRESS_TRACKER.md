@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 132 Done, 88 To do, 0 Blocked.
+Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 133 Done, 87 To do, 0 Blocked.
 
 ## Step 1 — audit and register
 
@@ -37,7 +37,7 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 | 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
-| 10 | Staff and payroll | In Progress | 6 / 3 / 0 | direct to `main` | — | next quarter |
+| 10 | Staff and payroll | In Progress | 7 / 2 / 0 | direct to `main` | — | next quarter |
 | 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | after 10 |
 | 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
@@ -78,3 +78,4 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 | 2026-12-02 | Phase 09 finished: line price / discount / worker, promo codes, staff cap, tips, own accounts, held carts, barcodes, one number sequence per business, paper sizes, address and closing message, PDF and batch print with a reprint log, expense photos and review, net profit summary, Excel, closed periods | direct to `main` |
 | 2026-12-02 | Phase 10 part 1: worker record and status (R17.1), advance in instalments and tips per worker (R17.6) | direct to `main` |
 | 2026-12-02 | Phase 10 part 2: pay types, cycles and versions from a month (R17.3); commissions by kind, before / after discount, tiers, split lines, paid invoices only (R17.4) | direct to `main` |
+| 2026-12-02 | Phase 10 part 3: schedules, lateness, overtime, absent days, leave with approval, logged attendance fixes (R17.5) | direct to `main` |
