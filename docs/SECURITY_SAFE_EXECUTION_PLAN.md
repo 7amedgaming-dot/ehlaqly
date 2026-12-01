@@ -42,3 +42,32 @@ Scope: read-only review of existing security controls and a safe implementation 
 
 ## Current verification limitations
 This initial audit reviewed selected GitHub files and documentation only. Tests were not executed, production configuration was not inspected, and no live security assessment was performed. Treat documentation claims as unverified until checked.
+
+## GitHub PR status — 2026-12-01
+- PR: https://github.com/mediazone2025-web/ehlaqly/pull/120
+- Head: `audit/security-safe-execution-20261201`; base: `main`.
+- Opened as **draft** for review; not merged, not deployed.
+- This update is documentation-only; no code fix or live database change was made.
+- The PR's current CI and mergeability must be checked in GitHub before requesting approval.
+
+## Detailed execution queue
+
+| Order | Task | Current status | Acceptance evidence |
+|---|---|---|---|
+| 0 | Preserve isolated branch and draft PR | Done | PR #120 |
+| 1 | Confirm S-01/S-02/S-03 fixes against current `main` and PR #101 | Code present; verification pending | Diff and test results |
+| 2 | Typecheck, unit tests, production build | Not run in this review | CI logs for exact SHA |
+| 3 | OTP concurrency and replay tests against isolated Postgres | Pending | Parallel-request test report |
+| 4 | Audit account recovery, alternate verification and authorization | Pending | Endpoint-by-endpoint findings |
+| 5 | Audit RLS, SECURITY DEFINER, service-role exposure | Pending | Least-privilege test matrix |
+| 6 | Review file upload validation, secrets and dependencies | Pending | Evidence and remediation PRs |
+| 7 | Create isolated Railway/Supabase staging | Awaiting owner access/approval | Separate project and test data |
+| 8 | Backup and restoration drill in staging | Pending | Successful restore record |
+| 9 | Review branch protection and release gates | Pending | Required checks and approval rules |
+| 10 | Approve merge or production release | **Not authorized** | Explicit owner approval |
+
+### Release rule
+Opening or updating this PR is **not** approval to merge, deploy, apply migrations, access production secrets, or modify the live Supabase database. These require separate explicit approval.
+
+### Important distinction
+`Implemented` in the repository's progress tracker means the code was reported as written. It does not mean the current audit independently executed tests or verified production security.
