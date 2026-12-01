@@ -19,7 +19,7 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 | Fix S-02 rate limits on code-check routes | Implemented | `src/app/api/password/reset/route.ts`, `src/app/api/phone/link/route.ts` |
 | Fix S-03 failed tries across codes | Implemented | `TRIES_PER_DAY` in `src/lib/server/otp.ts`; 3 a day (#106) |
 | Fix S-04 upload type from the bytes | Implemented | #102, `src/app/api/shop-photo/route.ts` |
-| Staging environment (S-05) | Pending | needs the owner's Railway / Supabase accounts |
+| Staging environment (S-05) | Moved to the end | last step before launch (owner's decision, 2026-12-02); needs the owner's Railway / Supabase accounts |
 | Backup and restore check | Pending | needs the owner's Supabase plan details |
 
 ## Phases
@@ -34,13 +34,13 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 | 06 | Bookings | In Progress | 10 / 7 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
-| 09 | POS, invoices, accounts | Pending | 6 / 18 / 0 | — | — | staging (S-05) |
-| 10 | Staff and payroll | Pending | 1 / 8 / 0 | — | — | staging (S-05) |
-| 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | staging (S-05) |
-| 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | staging (S-05), backup |
+| 09 | POS, invoices, accounts | Pending | 6 / 18 / 0 | — | — | next |
+| 10 | Staff and payroll | Pending | 1 / 8 / 0 | — | — | after 09 |
+| 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | after 10 |
+| 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | In Progress | 16 / 4 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
-| 15 | Admin, security, performance, release | In Progress | 5 / 19 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests, staging |
+| 15 | Admin, security, performance, release | In Progress | 5 / 19 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
 
 On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
 

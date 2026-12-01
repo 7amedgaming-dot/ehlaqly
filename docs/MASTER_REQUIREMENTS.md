@@ -12,7 +12,7 @@ Read it together with:
 
 1. **Feature freeze: lifted for this plan** by #105 (merged 2026-12-01, approved by Maher). Work outside the plan still follows `AGENTS.md` §0. See conflict **C-00**.
 2. **Owner decisions.** For every conflict below, the plan wins (#105). C-09 has a narrower owner decision. The state of each is in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), "Decisions". No requirement is Blocked on a decision any more.
-3. **Security first.** S-01 … S-04 are fixed. S-05 (staging) and S-06 (admin 2FA, audit log) are still open; money phases 09 – 12 wait for staging.
+3. **Security first.** S-01 … S-04 are fixed. S-06 (admin 2FA, audit log) is still open. S-05 (staging) is moved to the very end, before launch (owner's decision, 2026-12-02): phases 09 – 12 go on without it.
 
 ## How to read the register
 

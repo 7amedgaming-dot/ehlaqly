@@ -8,8 +8,8 @@ Status on 2026-12-01 (evening): step 1 is done; phases 02, 06 and 07 are mostly 
 1. ✅ **The feature freeze** (C-00): lifted for this plan by #105 (merged 2026-12-01, approved by Maher). Work outside the plan still follows `AGENTS.md` §0.
 2. ✅ **Conflicts C-01 … C-16**: the owner's instruction in #105 is "the plan wins" for every conflict («نفذ كل اللي في ملف ال md»). C-09 has a narrower owner decision. See "Decisions" below.
 3. ✅ **Critical security fixes S-01 and S-02** are merged and tested (#101), with S-03 (#101, #106) and S-04 (#102).
-4. ❌ **A staging environment** (S-05): a Railway staging service and a separate Supabase project. Still missing. Phases 09–12, and the data changes of phase 13 (#128), touch money and subscriptions. Today every push to `main` deploys to ehlaqly.com, and there is only one database.
-5. ❌ **A backup and restore check** before the first data migration in the list below.
+4. ⏭️ **A staging environment** (S-05): moved to the very end (owner's decision, 2026-12-02). The phases go on without it, on the one database, which holds only the team's and testers' data (the app is not launched). Each money change still comes as a new migration with DB tests. Staging is step 9, before launch.
+5. ⏭️ **A backup and restore check**: with staging, in step 9.
 
 ## Rules for every phase
 
@@ -28,14 +28,15 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 
 | Step | Content | Phases (prompts) | Depends on | Status (2026-12-01) |
 |---|---|---|---|---|
-| 1 | Audit, security, backups, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. ❌ Backup / restore check, staging |
+| 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles in open PR #126 |
 | 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard in open PR #124; devices / export in #129. Design tokens, sidebar not started |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
-| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4; staging | 08 in open PRs #126, #132. 09, 10, 11 not started (wait for staging) |
+| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). 09, 10, 11 next, without staging |
 | 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 in open PR #128 (changes live credits and coupons: needs a backup first). 12 not started |
 | 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews in open PRs #127, #134. FAQ bot not started |
-| 8 | Independent review, security, performance, tests, launch and rollback plan | 15 | Everything | Security audit in open PR #131 |
+| 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit in open PR #131 |
+| 9 | **Staging, backups, launch** (last) | S-05, R27.8, R30.1, R31.2 | Everything | ⬜ A Railway staging service and a separate Supabase project with test data only; daily backups and a tested restore; the rollback plan; then launch with the owner's yes. Needs the owner's accounts |
 
 ## Phase by phase: what is new versus what exists
 
@@ -61,7 +62,7 @@ The size is a rough count of requirements still Pending or Blocked in the regist
 
 ## Data migrations that need a backup and a rollback plan first
 
-Each is a separate PR with a dry run on staging:
+Each is a separate change with DB tests (staging comes at the end, step 9; until then the database holds only test data):
 
 1. ~~Plans re-price and rename (C-02), and the new System row (C-03).~~ Done in #111 without a re-price: keys kept, names changed, prices were already the plan's, the System row added.
 2. Trial / launch-offer change for current shops (C-06).
