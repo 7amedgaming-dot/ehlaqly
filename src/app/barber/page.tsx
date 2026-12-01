@@ -23,6 +23,7 @@ import BarberProfileEditor from '@/components/barber/BarberProfileEditor';
 import LinkWays from '@/components/LinkWays';
 import ChangePassword from '@/components/ChangePassword';
 import LinkedAccounts from '@/components/LinkedAccounts';
+import { ExportMyData, MyDevices } from '@/components/MyDevices';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import SupportLinks from '@/components/SupportLinks';
@@ -600,7 +601,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'services' && shop.owner && simple && <ServicesManager shopId={shop.id} owner onChange={() => void reloadInfo()} />}
           {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel shopId={shop.id} shopName={shop.name} /></div>}
-          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
+          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><MyDevices /><ExportMyData /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (

@@ -3042,3 +3042,49 @@ describe('the longest wait a shop accepts (shop_max_wait)', () => {
     }
   });
 });
+
+describe('devices and sessions; export my data (R8.10, R8.11)', () => {
+  const S1 = '5e550000-0000-0000-0000-000000000001', S2 = '5e550000-0000-0000-0000-000000000002', S3 = '5e550000-0000-0000-0000-000000000003';
+  const claims = (sid: string) => db.query(`select set_config('request.jwt.claims', $1, false)`, [sid ? JSON.stringify({ session_id: sid }) : '']);
+
+  it('lists only my devices, marks this one, and signs out another one', async () => {
+    // the parts of Supabase's auth.sessions these functions read
+    await db.exec(`create table if not exists auth.sessions (id uuid primary key, user_id uuid, created_at timestamptz default now(),
+      updated_at timestamptz default now(), refreshed_at timestamp, user_agent text, ip inet)`);
+    await db.query(`insert into auth.sessions (id, user_id, user_agent, ip, updated_at) values
+      ($1, $4, 'Mozilla/5.0 (Linux; Android 14)', '41.1.1.1', now()), ($2, $4, 'Mozilla/5.0 (iPhone)', '41.2.2.2', now() - interval '2 days'),
+      ($3, $5, 'Other person', '41.3.3.3', now())`, [S1, S2, S3, C3, C1]);
+    try {
+      await as(C3); await claims(S1);
+      const list = (await one<{ s: { id: string; current: boolean; ip: string }[] }>(`select my_sessions() as s`))!.s;
+      expect(list.map((x) => [x.id, x.current])).toEqual([[S1, true], [S2, false]]);
+      expect(list[0].ip).toBe('41.1.1.1');
+      expect(await fails(`select sign_out_session($1)`, [S1])).toMatch(/خروج/);
+      expect(await fails(`select sign_out_session($1)`, [S3])).toMatch(/مش موجود/);   // someone else's device
+      await db.query(`select sign_out_session($1)`, [S2]);
+      expect(await one(`select count(*)::int as n from auth.sessions where user_id = $1`, [C3])).toEqual({ n: 1 });
+      expect(await one(`select count(*)::int as n from auth.sessions where id = $1`, [S3])).toEqual({ n: 1 });
+      await as(null);
+      expect(await fails(`select my_sessions()`)).toBeTruthy();
+    } finally {
+      await claims('');
+      await db.query(`delete from auth.sessions where id in ($1, $2, $3)`, [S1, S2, S3]);
+    }
+  });
+
+  it('exports only my own data', async () => {
+    await as(OWNER);
+    const mine = (await one<{ d: Record<string, unknown> }>(`select export_my_data() as d`))!.d as {
+      profile: { id: string }; shops: { name: string; plan_invoices: unknown[] }[]; bookings: unknown[] };
+    expect(mine.profile.id).toBe(OWNER);
+    const name = (await one<{ name: string }>(`select name from shops where id = $1`, [shop]))!.name;
+    expect(mine.shops.map((s) => s.name)).toContain(name);
+    expect(Array.isArray(mine.shops[0].plan_invoices)).toBe(true);
+    await as(C2);
+    const other = (await one<{ d: { profile: { id: string }; shops: unknown[] } }>(`select export_my_data() as d`))!.d;
+    expect(other.profile.id).toBe(C2);
+    expect(other.shops).toEqual([]);
+    await as(null);
+    expect(await fails(`select export_my_data()`)).toBeTruthy();
+  });
+});
