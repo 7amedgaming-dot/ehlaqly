@@ -91,13 +91,13 @@ describe('checkCode (S-01: tries taken atomically)', () => {
     expect(db.otp_codes[0].attempts).toBe(compared);
   });
 
-  it('the right code hidden in a parallel burst is refused once 5 tries are used', async () => {
-    addCode('123456', PHONE, 4);
+  it('the right code hidden in a parallel burst: only one check takes the last try of the day', async () => {
+    addCode('123456', PHONE, TRIES_PER_DAY - 1);
     const burst = ['000001', '000002', '000003', '123456'];
     const answers = await Promise.all(burst.map((g) => checkCode(PHONE, 'reset', g)));
-    // only one check can take the 5th try; the 4 checks can't all be compared
+    // only one check can take the last try; the 4 checks can't all be compared
     expect(answers.filter((a) => a === null).length + answers.filter((a) => a === 'الكود مش مظبوط.' || a === 'جربت كتير. اطلب كود جديد.').length).toBe(1);
-    expect(db.otp_codes[0].attempts).toBe(5);
+    expect(db.otp_codes[0].attempts).toBe(TRIES_PER_DAY);
   });
 });
 
@@ -112,13 +112,21 @@ describe('checkCode limits (S-02, S-03)', () => {
   });
 
   it(`a new code does not reset the daily budget of ${TRIES_PER_DAY} tries`, async () => {
-    for (let i = 0; i < 4; i++) addCode('111111', PHONE, 5);   // 4 used-up codes = 20 tries today
+    addCode('111111', PHONE, TRIES_PER_DAY);   // today's tries used on an older code
     addCode('123456');
     expect(await checkCode(PHONE, 'reset', '123456')).toMatch(/النهارده/);
   });
 
+  it(`after ${TRIES_PER_DAY} wrong tries in a day even the right code is refused, and a new code doesn't help`, async () => {
+    addCode('123456');
+    for (let i = 0; i < TRIES_PER_DAY; i++) expect(await checkCode(PHONE, 'reset', '000000')).not.toBeNull();
+    expect(await checkCode(PHONE, 'reset', '123456')).toMatch(/النهارده/);
+    addCode('654321');
+    expect(await checkCode(PHONE, 'reset', '654321')).toMatch(/النهارده/);
+  });
+
   it('another phone is not affected', async () => {
-    for (let i = 0; i < 4; i++) addCode('111111', PHONE, 5);
+    addCode('111111', PHONE, TRIES_PER_DAY);
     addCode('654321', '+201000000002');
     expect(await checkCode('+201000000002', 'reset', '654321')).toBeNull();
   });

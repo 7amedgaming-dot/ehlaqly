@@ -105,8 +105,8 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
 
 /** Code checks per phone in 15 minutes, on every route (sign-up, reset, link), whatever the IP. */
 export const CHECKS_PER_15_MIN = 10;
-/** Tries per phone in 24 hours, summed over all its codes, so asking for new codes doesn't buy more guesses. */
-export const TRIES_PER_DAY = 20;
+/** Tries per phone in 24 hours, summed over all its codes, so asking for new codes doesn't buy more guesses (owner: 3). */
+export const TRIES_PER_DAY = 3;
 
 /**
  * Checks a code; on success it's used up and can't be used again.
