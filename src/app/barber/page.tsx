@@ -299,12 +299,16 @@ function RequestCard({ r, act, big, unread }: { r: Req; act: Act; big?: boolean;
         <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}
           {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{m.note}»</span>}</span>
       ))}
-      <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال {r.scheduled_at ? 'ساعة' : '10 دقايق'} بيتلغي</span>
+      <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال 10 دقايق بيتلغي</span>
       <BookingChat group={r.request_id} unread={unread} />
       {rejecting ? (
         <div className="grid gap-2">
           <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, 'اترفض الطلب.')}>{x}</button>)}</div>
           <button className="btn sm ghost" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: '' }, 'اترفض الطلب.')}>ارفض من غير سبب</button>
+          <button className="btn sm ghost danger" onClick={async () => {
+            if (await askConfirm(`ترفض ${r.name} وتمنعه يحجز عندك تاني على احلقلي؟ تقدر ترجّعه من «سجل الطلبات».`, { ok: 'ارفض وامنعه' }))
+              await act('shop_block_request', { p_request: r.request_id }, 'اترفض، ومش هيقدر يحجز عندك تاني.');
+          }}><Icon name="lock" size={16} />ارفض وامنعه يحجز عندك</button>
           <button className="btn sm ghost" onClick={() => setRejecting(false)}>رجوع</button>
         </div>
       ) : (

@@ -152,7 +152,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R10.9 | Barber proposes a new time; customer must accept | Missing | Pending | grep `propose` = 0 |
 | R10.10 | Barber cancels with a reason; customer cancels before service; call and WhatsApp | Partial: calls and chat exist | Pending | migration `20261212000117_booking_calls_chat`, `src/components/BookingChat.tsx` |
 | R10.11 | Manual arrival; 10-minute late grace then wait / cancel / move | Partial: check-in exists; no grace rule | Pending | `CheckIn` in `src/app/barber/page.tsx:465` |
-| R10.12 | No-show record; warn on repeats; block in this shop | Partial: `no_show` status and safety blocks exist | Pending | `safety_blocks` (`20261212000120_app_store_safeguards`) |
+| R10.12 | No-show record; warn on repeats; block in this shop | Done: the no-show count shows on each request; «ارفض وامنعه يحجز عندك» blocks the customer at this shop only (trigger on tickets, hint `shop_blocked`); the list and undo are in «سجل الطلبات» | Implemented | migration `20261212000129_shop_customer_blocks`; DB test |
 | R10.13 | Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later | Partial | Pending | `src/components/barber/Invoice.tsx` |
 | R10.14 | Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive | Partial: lists; no calendar | Pending | `src/app/barber/page.tsx` (requests tab) |
 | R10.15 | Notifications: accept, reject, reminder, «one person before you», rate after done | Exists (reminder, near alert, rate prompt) | Implemented | `booking_near_alerts`; `20261121000000_shop_tools.sql:301`; `src/components/RatePrompt.tsx` |

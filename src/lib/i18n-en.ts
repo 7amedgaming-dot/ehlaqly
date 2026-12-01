@@ -687,4 +687,7 @@ export const EN: Record<string, string> = {
   'اتلغى': 'Cancelled',
   'مجاش': 'No-show',
   'السيستم': 'System',
+  'زباين ممنوعين يحجزوا عندك': 'Customers you stopped from booking',
+  'مجاش {n} مرة': 'no-show {n} times',
+  'رجّعه': 'Allow again',
 };

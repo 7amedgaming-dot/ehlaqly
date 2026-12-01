@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
@@ -50,6 +50,29 @@ export default function RequestLog({ shopId }: { shopId: string }) {
           </article>
         );
       })}
+      <BlockedCustomers shopId={shopId} />
     </section>
+  );
+}
+
+type Blocked = { customer_id: string; name: string; no_shows: number; at: string };
+
+/** Customers this shop stopped from booking with it (from a request's «ارفض وامنعه»), with an undo. */
+function BlockedCustomers({ shopId }: { shopId: string }) {
+  const t = useT();
+  const [list, setList] = useState<Blocked[]>([]);
+  const load = useCallback(() => { void call<Blocked[]>('shop_blocked_customers', { p_shop: shopId }).then(setList).catch(() => setList([])); }, [shopId]);
+  useEffect(() => { load(); }, [load]);
+  if (!list.length) return null;
+  return (
+    <div className="grid gap-2" style={{ marginTop: 8 }}>
+      <b className="row"><Icon name="lock" size={18} />{t('زباين ممنوعين يحجزوا عندك')}</b>
+      {list.map((b) => (
+        <div key={b.customer_id} className="between">
+          <span>{b.name}{b.no_shows > 0 ? <span className="muted small"> · {t('مجاش {n} مرة', { n: b.no_shows.toLocaleString('ar-EG') })}</span> : null}</span>
+          <button className="btn sm ghost" onClick={() => void call('shop_unblock_customer', { p_shop: shopId, p_customer: b.customer_id }).then(load)}>{t('رجّعه')}</button>
+        </div>
+      ))}
+    </div>
   );
 }
