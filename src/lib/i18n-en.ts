@@ -671,4 +671,5 @@ export const EN: Record<string, string> = {
   'الحظر يخفي المحتوى ويوقف الرسايل بينكم.': 'Blocking hides their content and stops messages between you.',
   'أكّد الحظر': 'Confirm block',
   'اتحفظ ✓': 'Saved ✓',
+  'عندك حساب بـ Google؟ ادخل بيه': 'Have a Google account here? Sign in with it',
 };
