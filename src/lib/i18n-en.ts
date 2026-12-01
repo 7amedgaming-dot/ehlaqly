@@ -771,4 +771,6 @@ export const EN: Record<string, string> = {
   'عدّل اللي محتاج، وبعدها ابعت المحل للمراجعة تاني.': 'Fix what is needed, then send the shop for review again.',
   'ردك على فريق احلقلي (اختياري)': 'Your reply to the Ehlaqly team (optional)',
   'ابعت المحل للمراجعة تاني': 'Send the shop for review again',
+  // Shop holidays (R9.14)
+  'أجازة': 'Closed (holiday)',
 };

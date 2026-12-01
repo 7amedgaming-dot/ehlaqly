@@ -3417,3 +3417,57 @@ describe('admin holds or refuses a shop with a reason; the owner re-submits (sho
     expect(await one(`select approval_status as st, approval_note as n from shops where id = $1`, [s])).toEqual({ st: 'resubmitted', n: null });
   });
 });
+
+describe('holidays and special days on top of the weekly hours (shop_special_days)', () => {
+  const O = '00000000-0000-0000-0000-0000000005c1';
+  let s = '';
+  // a Cairo-local moment N days from today, as timestamptz
+  const at = (days: number, hm: string) => `((((now() at time zone 'Africa/Cairo')::date + ${days}) + time '${hm}') at time zone 'Africa/Cairo')`;
+  const open = async (days: number, hm: string) => (await one<{ o: boolean }>(`select shop_open_at($1, ${at(days, hm)}) as o`, [s]))!.o;
+  it('a holiday closes the day, other hours replace it, and yesterday\'s late hours stop at a holiday', async () => {
+    await db.query('insert into auth.users values ($1)', [O]);
+    await as(O);
+    await one(`select ensure_profile('صاحب', '01090005054')`);
+    s = (await one<{ id: string }>(`select register_owner('وليد', '01190005055', 'صالون وليد', 'الهرم', 29.99, 31.15, '', array['وليد'], '{"hair":80}'::jsonb) as id`))!.id;
+    // every day 20:00 → 02:00 (past midnight)
+    await db.query(`select shop_hours_set($1, (select jsonb_agg(jsonb_build_object('dow', d, 'opens', '20:00', 'closes', '02:00', 'closed', false)) from generate_series(0, 6) d))`, [s]);
+    expect(await open(3, '21:00')).toBe(true);
+    expect(await open(4, '01:00')).toBe(true);
+
+    await as(C1);
+    expect(await fails(`select shop_special_days_set($1, current_date + 3, current_date + 3, true)`, [s])).not.toBeNull();   // not the owner
+    await as(O);
+    expect(await fails(`select shop_special_days_set($1, current_date - 1, current_date, true)`, [s])).toMatch(/النهارده/);
+    expect(await fails(`select shop_special_days_set($1, current_date + 1, current_date + 70, true)`, [s])).toMatch(/٦٠/);
+    expect(await fails(`select shop_special_days_set($1, current_date + 3, current_date + 3, false, '18:00', '14:00')`, [s])).toMatch(/القفل/);
+
+    await db.query(`select shop_special_days_set($1, ((now() at time zone 'Africa/Cairo')::date + 3), ((now() at time zone 'Africa/Cairo')::date + 3), true, null, null, 'العيد')`, [s]);
+    expect(await open(3, '21:00')).toBe(false);
+    expect(await open(4, '01:00')).toBe(false);   // no spill from a holiday
+    await db.query(`select shop_special_days_set($1, ((now() at time zone 'Africa/Cairo')::date + 3), ((now() at time zone 'Africa/Cairo')::date + 3), false, '14:00', '18:00', 'نص يوم')`, [s]);
+    expect(await open(3, '13:00')).toBe(false);
+    expect(await open(3, '15:00')).toBe(true);
+    expect(await open(3, '21:00')).toBe(false);
+    const list = (await one<{ l: { label: string; closed: boolean; opens: string }[] }>(`select shop_special_days_get($1) as l`, [s]))!.l;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ label: 'نص يوم', closed: false, opens: '14:00' });
+
+    // an appointment on a holiday is refused by the hours guard
+    await db.query(`select shop_special_days_set($1, ((now() at time zone 'Africa/Cairo')::date + 3), ((now() at time zone 'Africa/Cairo')::date + 3), true)`, [s]);
+    await as(C2);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at(3, '21:00')})`, [s])).toMatch(/مقفول/);
+
+    await as(O);
+    await db.query(`select shop_special_days_clear($1, ((now() at time zone 'Africa/Cairo')::date + 3), null)`, [s]);
+    expect(await open(3, '21:00')).toBe(true);
+  });
+
+  it('a «now» request on a holiday today is refused', async () => {
+    await as(O);
+    await db.query(`select shop_special_days_set($1, (now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date, true)`, [s]);
+    await as(C3);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [s])).toMatch(/أجازة/);
+    await as(O);
+    await db.query(`select shop_special_days_clear($1, (now() at time zone 'Africa/Cairo')::date, null)`, [s]);
+  });
+});

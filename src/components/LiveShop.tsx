@@ -11,7 +11,8 @@ import Icon from '@/components/Icon';
 import TermsCheck from '@/components/TermsCheck';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps } from '@/components/LoyaltyCard';
-import { hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
+import { hourWords, hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
+import { dayWords, type SpecialDay } from '@/components/barber/SpecialDaysEditor';
 import { flushPush } from '@/lib/push';
 import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
 import { rememberRef } from '@/lib/referral';
@@ -49,6 +50,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
   const [g, setG] = useState<Google | null>(null);
   const [week, setWeek] = useState<DayHours[]>([]);
+  const [special, setSpecial] = useState<SpecialDay[]>([]);   // holidays / other hours coming up (R9.14)
   const [photo, setPhoto] = useState(0);
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
@@ -79,6 +81,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s && !s.is_open) setWhen('later');
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
+      if (s) call<SpecialDay[]>('shop_special_days_get', { p_shop: s.id }).then((l) => setSpecial(l.slice(0, 3))).catch(() => {});
       if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
       if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
         .then((l) => setOwn(Object.fromEntries(l.filter((c) => c.chair_id).map((c) => [c.key, c.chair_id!])))).catch(() => {});
@@ -239,7 +242,8 @@ export default function LiveShop({ slug }: { slug: string }) {
 
       <section className="card info-grid">
         <div className="info-item"><Icon name="pin" size={20} /><span><b>المكان</b><span className="muted small">{g?.address || shop.area || 'على الخريطة'}</span></span></div>
-        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}</span></div>
+        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}
+          {special.map((d) => <span key={d.day} className="small">{dayWords(d.day, prefs.lang)}: {d.closed ? t('أجازة') : `${hourWords(d.opens ?? '')} – ${hourWords(d.closes ?? '')}`}{d.label ? ` (${d.label})` : ''}</span>)}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
         {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">مع احلقلي</span></span></div>}

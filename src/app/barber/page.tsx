@@ -59,6 +59,7 @@ import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type Join
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
 import { approvalMessage } from '@/components/barber/shop-approval';
 import ShopReview from '@/components/barber/ShopReview';
+import SpecialDaysEditor from '@/components/barber/SpecialDaysEditor';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 
@@ -626,6 +627,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
               {shop.owner && <LogoEditor shopId={shop.id} logo={logo} onChange={() => void reloadLogo()} />}
+              {shop.owner && <SpecialDaysEditor shopId={shop.id} />}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
                 onAddService={() => setTab('services')} />
             </>
