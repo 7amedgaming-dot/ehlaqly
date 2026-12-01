@@ -2941,3 +2941,23 @@ describe('late grace is 10 minutes by default (late_grace_10_minutes)', () => {
       .toEqual({ d: '10' });
   });
 });
+
+describe('the shop calendar (shop_calendar)', () => {
+  it('lists the bookings with a time in the chosen dates; staff only; at most two months', async () => {
+    await clearQueue(); await setUsed(0);
+    const r = await request(C1, '[["hair"]]');
+    await as(OWNER);
+    const at = (await one<{ s: { at: string }[] }>(`select shop_slots($1, ((now() at time zone 'Africa/Cairo')::date + 5), 30) as s`, [shop]))!.s[0].at;
+    await db.query(`update tickets set scheduled_at = $2 where group_id = $1`, [r.request_id, at]);
+    const day = `((now() at time zone 'Africa/Cairo')::date + 5)`;
+    const cal = (await one<{ c: { request_id: string; status: string }[] }>(`select shop_calendar($1, ${day}, ${day}) as c`, [shop]))!.c;
+    expect(cal.map((x) => x.request_id)).toContain(r.request_id);
+    const other = (await one<{ c: unknown[] }>(`select shop_calendar($1, ${day} + 1, ${day} + 2) as c`, [shop]))!.c;
+    expect(other.some((x) => (x as { request_id: string }).request_id === r.request_id)).toBe(false);
+    expect(await fails(`select shop_calendar($1, current_date, current_date + 90)`, [shop])).toMatch(/شهرين/);
+    await as(C3);
+    expect(await fails(`select shop_calendar($1, current_date, current_date)`, [shop])).toMatch(/مسموح/);
+    await clearQueue();
+    await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [r.request_id]);
+  });
+});

@@ -23,35 +23,120 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 
 const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** «سجل الطلبات»: the shop's platform booking requests of the last 30 days and how each one ended. */
+/** Groups of statuses for the filter. */
+const GROUPS: { k: string; label: string; has: string[] }[] = [
+  { k: 'all', label: 'الكل', has: [] },
+  { k: 'new', label: 'جديدة', has: ['requested'] },
+  { k: 'ok', label: 'مؤكدة', has: ['booked', 'queued', 'called', 'serving'] },
+  { k: 'done', label: 'مكتملة', has: ['done', 'paid'] },
+  { k: 'off', label: 'ملغاة', has: ['rejected', 'expired', 'cancelled', 'no_show'] },
+];
+const matches = (q: string, name: string, phone: string | null) => {
+  const x = q.trim();
+  return !x || name.includes(x) || (phone ?? '').replace(/\D/g, '').includes(x.replace(/\D/g, '') || '\u0000');
+};
+
+/**
+ * «سجل الطلبات»: the shop's platform booking requests of the last 30 days and how each one ended (list, with
+ * search and a status filter), and the calendar of timed bookings by day, week or month (master plan R10.14).
+ */
 export default function RequestLog({ shopId }: { shopId: string }) {
   const t = useT();
+  const [view, setView] = useState<'list' | 'cal'>('list');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [group, setGroup] = useState('all');
   useEffect(() => {
     void call<Row[]>('shop_request_log', { p_shop: shopId, p_days: 30 }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
   }, [shopId]);
+  const g = GROUPS.find((x) => x.k === group)!;
+  const shown = (rows ?? []).filter((r) => (!g.has.length || g.has.includes(r.status)) && matches(q, r.name, r.phone));
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="clock" size={22} />{t('سجل الطلبات')}</h2>
-      <span className="muted small">{t('طلبات الحجز اللي جاتلك من احلقلي في آخر 30 يوم.')}</span>
-      {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
-      {err && <p className="err">{err}</p>}
-      {rows && !rows.length && !err && <div className="empty small">{t('لسه مفيش طلبات.')}</div>}
-      {rows?.map((r) => {
-        const s = STATUS[r.status] ?? { label: r.status, cls: '' };
-        return (
-          <article key={r.request_id} className="between" style={{ gap: 8 }}>
-            <span className="grid" style={{ gap: 2 }}>
-              <b>{r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</b>
-              <span className="muted small">{when(r.requested_at)}{r.scheduled_at ? ` · ${t('ميعاد')} ${when(r.scheduled_at)}` : ''}</span>
-            </span>
-            <span className={`pill ${s.cls}`}>{t(s.label)}</span>
-          </article>
-        );
-      })}
+      <div className="chips" role="tablist">
+        <button role="tab" aria-selected={view === 'list'} className={`chip${view === 'list' ? ' on' : ''}`} onClick={() => setView('list')}>{t('قائمة')}</button>
+        <button role="tab" aria-selected={view === 'cal'} className={`chip${view === 'cal' ? ' on' : ''}`} onClick={() => setView('cal')}>{t('تقويم')}</button>
+      </div>
+      {view === 'cal' ? <Calendar shopId={shopId} /> : (
+        <>
+          <span className="muted small">{t('طلبات الحجز اللي جاتلك من احلقلي في آخر 30 يوم.')}</span>
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر بالاسم أو الرقم')} aria-label={t('دوّر بالاسم أو الرقم')} />
+          <div className="chips">{GROUPS.map((x) => <button key={x.k} className={`chip${group === x.k ? ' on' : ''}`} onClick={() => setGroup(x.k)}>{t(x.label)}</button>)}</div>
+          {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
+          {err && <p className="err">{err}</p>}
+          {rows && !shown.length && !err && <div className="empty small">{t('مفيش طلبات هنا.')}</div>}
+          {shown.map((r) => {
+            const s = STATUS[r.status] ?? { label: r.status, cls: '' };
+            return (
+              <article key={r.request_id} className="between" style={{ gap: 8 }}>
+                <span className="grid" style={{ gap: 2 }}>
+                  <b>{r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</b>
+                  <span className="muted small">{when(r.requested_at)}{r.scheduled_at ? ` · ${t('ميعاد')} ${when(r.scheduled_at)}` : ''}</span>
+                </span>
+                <span className={`pill ${s.cls}`}>{t(s.label)}</span>
+              </article>
+            );
+          })}
+        </>
+      )}
       <BlockedCustomers shopId={shopId} />
     </section>
+  );
+}
+
+type CalRow = { request_id: string; at: string; name: string; people: number; price: number; status: string };
+const cairoDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const addDays = (day: string, n: number) => cairoDay(new Date(new Date(day + 'T12:00:00Z').getTime() + n * 86400000));
+
+/** Timed bookings by day, week or month; arrows move by one period. */
+function Calendar({ shopId }: { shopId: string }) {
+  const t = useT();
+  const [span, setSpan] = useState<'day' | 'week' | 'month'>('week');
+  const [from, setFrom] = useState(() => cairoDay(new Date()));
+  const [rows, setRows] = useState<CalRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const len = span === 'day' ? 1 : span === 'week' ? 7 : 30;
+  const to = addDays(from, len - 1);
+  useEffect(() => {
+    setRows(null); setErr(null);
+    void call<CalRow[]>('shop_calendar', { p_shop: shopId, p_from: from, p_to: to }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
+  }, [shopId, from, to]);
+  const days = Array.from({ length: len }, (_, i) => addDays(from, i));
+  const label = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
+  const hour = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  return (
+    <div className="grid gap-2">
+      <div className="chips">{(['day', 'week', 'month'] as const).map((k) => (
+        <button key={k} className={`chip${span === k ? ' on' : ''}`} onClick={() => setSpan(k)}>{t(k === 'day' ? 'يوم' : k === 'week' ? 'أسبوع' : 'شهر')}</button>))}</div>
+      <div className="between">
+        <button className="btn sm ghost" onClick={() => setFrom(addDays(from, -len))} aria-label={t('اللي قبل')}><Icon name="chevron" size={18} /></button>
+        <b className="small">{label(from)}{len > 1 ? ` – ${label(to)}` : ''}</b>
+        <button className="btn sm ghost" onClick={() => setFrom(addDays(from, len))} aria-label={t('اللي بعد')}><Icon name="chevron" size={18} className="flip" /></button>
+      </div>
+      {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
+      {err && <p className="err">{err}</p>}
+      {rows && days.map((d) => {
+        const list = rows.filter((r) => cairoDay(new Date(r.at)) === d);
+        if (!list.length && len > 7) return null;   // a month shows only the days with bookings
+        return (
+          <div key={d} className="grid gap-1">
+            <b className="small">{label(d)}</b>
+            {!list.length ? <span className="muted small">{t('مفيش مواعيد.')}</span> : list.map((r) => {
+              const s = STATUS[r.status] ?? { label: r.status, cls: '' };
+              return (
+                <div key={r.request_id} className="between small">
+                  <span><b className="num">{hour(r.at)}</b> · {r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</span>
+                  <span className={`pill ${s.cls}`}>{t(s.label)}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      {rows && !rows.length && len > 7 && <div className="empty small">{t('مفيش مواعيد في الشهر ده.')}</div>}
+    </div>
   );
 }
 
