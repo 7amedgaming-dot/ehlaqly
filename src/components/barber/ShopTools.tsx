@@ -3,6 +3,7 @@ import StaffJoinRequests from './StaffJoinRequests';
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
+import { ROLE_LABEL, TEAM_ROLES } from '@/lib/shop-roles';
 import { call } from '@/lib/sb';
 
 import { SITE } from '@/lib/site';
@@ -70,6 +71,7 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
         <button className="btn ghost" onClick={() => run(() => call('shop_invite_reset', { p_shop: shopId }))}>كود جديد</button>
       </div>
       <span className="muted small">الحلاق بيدخل الكود ويبعت طلب انضمام. حسابه بياخد صلاحية فريق المحل لما توافق على الطلب.</span>
+      <span className="muted small">مدير: الدور والكاشير والزباين والتقارير والسجل. كاشير: الدور والكاشير والزباين والوردية. محاسب: الحسابات والتقارير والسجل. حلاق: الدور والكاشير وأرقامه هو بس.</span>
       <StaffJoinRequests shop={shopId} unlinked={team.members.filter((m) => !m.linked)} onChange={load} />
       {team.members.map((m) => (
         <div key={m.chair_id} className="team-row">
@@ -81,8 +83,8 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
           <span className="small muted">{m.phone ? <span dir="ltr" className="num">{m.phone}</span> : 'لسه ما دخلش بالكود'}{m.today_min ? ` · النهارده ${Math.floor(m.today_min / 60)}س ${m.today_min % 60}د` : ''}</span>
           <div className="row flex-wrap">
             <div className="chips">
-              {(['barber', 'manager'] as const).map((r) => (
-                <button key={r} className={`chip${m.role === r ? ' on' : ''}`} onClick={() => run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: r, p_commission: m.commission_pct }))}>{r === 'barber' ? 'حلاق' : 'مدير'}</button>
+              {TEAM_ROLES.map((r) => (
+                <button key={r} className={`chip${m.role === r ? ' on' : ''}`} onClick={() => run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: r, p_commission: m.commission_pct }))}>{ROLE_LABEL[r]}</button>
               ))}
             </div>
             <label className="row small">نسبته

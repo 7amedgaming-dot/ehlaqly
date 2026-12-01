@@ -33,6 +33,8 @@ import RequestLog from '@/components/barber/RequestLog';
 import Pos from '@/components/barber/Pos';
 import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
 import Customers from '@/components/barber/Customers';
+import AuditLog from '@/components/barber/AuditLog';
+import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
 import Reports from '@/components/barber/SalesReport';
 import { Invoices } from '@/components/barber/Invoice';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
@@ -435,9 +437,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [acc, setAcc] = useState<{ tax_pct: number; service_pct: number; receipt_header: string } | null>(null);
   useEffect(() => { void call<{ tax_pct: number; service_pct: number; receipt_header: string }>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
+  // the caller's role in this shop (owner, manager, cashier, accountant, barber): hides what it can't open (R26.1)
+  const [access, setAccess] = useState<ShopAccess | null>(null);
+  useEffect(() => { void call<ShopAccess>('shop_my_access', { p_shop: shop.id }).then(setAccess).catch(() => setAccess(null)); }, [shop.id]);
   const show = (k: Go) => {
     // the same rules as the plan comparison table (src/lib/desk-access.ts)
     if (!deskAllows(shop.mode, shop.tier, k as DeskSection)) return false;
+    if (!roleAllows(access, k)) return false;
     return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
   const bar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue')).map((i) => i.k as string);
@@ -513,7 +519,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
-      {tab === 'accounts' && !simple && <Accounts shopId={shop.id} />}
+      {tab === 'accounts' && !simple && show('accounts') && <Accounts shopId={shop.id} />}
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
@@ -523,7 +529,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         </div>
       )}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
-      {tab === 'customers' && !simple && <Customers shopId={shop.id} />}
+      {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} />}
       {tab === 'services' && <ServicesManager shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
       {tab === 'products' && !simple && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
       {tab === 'drinks' && !simple && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}
@@ -584,7 +590,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               : shop.owner
               ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
               : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
-            ).map(([k, l, i]) => (
+            ).concat(!simple && can(access, 'audit') ? [['audit', 'سجل العمليات', 'shield']] : []).map(([k, l, i]) => (
               <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{t(l)}</button>
             ))}
           </div>
@@ -601,6 +607,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'services' && shop.owner && simple && <ServicesManager shopId={shop.id} owner onChange={() => void reloadInfo()} />}
           {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel shopId={shop.id} shopName={shop.name} /></div>}
           {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
+          {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
