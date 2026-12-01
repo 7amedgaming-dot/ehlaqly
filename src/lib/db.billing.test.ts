@@ -2854,3 +2854,16 @@ describe('phase 02: the four plans and their limits (plans_v2_system_tier)', () 
     await db.query(`select admin_set_plan_limits('pro', 15, 15)`);
   });
 });
+
+describe('«سجل الطلبات» (shop_request_log)', () => {
+  it('shows the shop its past platform requests, newest first; strangers get nothing', async () => {
+    await as(OWNER);
+    const log = (await one<{ l: { request_id: string; status: string; people: number }[] }>(`select shop_request_log($1, 365) as l`, [shop]))!.l;
+    const groups = (await one<{ n: number }>(
+      `select count(distinct group_id)::int as n from tickets where shop_id = $1 and source = 'app' and group_id is not null and requested_at >= now() - interval '365 days'`, [shop]))!.n;
+    expect(log.length).toBe(Math.min(groups, 300));
+    expect(log.every((x) => typeof x.status === 'string' && x.people >= 1)).toBe(true);
+    await as(C3);
+    expect(await fails(`select shop_request_log($1)`, [shop])).toMatch(/مسموح/);
+  });
+});

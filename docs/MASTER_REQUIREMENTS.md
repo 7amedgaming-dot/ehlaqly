@@ -78,17 +78,17 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R6.1 | Barber navigation per plan (System / Basic / Pro & Business) as the plan lists | Partial: two layouts (simple: الطلبات / الأرقام / المحل; system: النهارده / الطلبات / بيع / الدور / المزيد) | Pending | `src/app/barber/page.tsx:365-377` |
+| R6.1 | Barber navigation per plan (System / Basic / Pro & Business) as the plan lists | Done: System السيستم · بيع · المزيد; Basic الطلبات · سجل الطلبات · المزيد; Pro / Business الطلبات · الدور · بيع · سيستم المحل · المزيد | Implemented | `deskNav` in `src/lib/desk-access.ts`; unit tests |
 | R6.2 | Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count | Partial: request badge and bigger «بيع» icon exist | Pending | `src/app/barber/page.tsx:384` |
 | R6.3 | Sidebar on computers | Missing | Pending | no sidebar layout in `src/app/barber/` (grep) |
-| R6.4 | Remember the last page, scroll position and drafts | Partial: last sub-tab per device; no scroll or drafts | Pending | `src/app/barber/page.tsx:434` |
+| R6.4 | Remember the last page, scroll position and drafts | Partial: the last page per shop on this device (Pro / Business reopen there); no scroll position or drafts | Pending | `src/app/barber/page.tsx` (`ehlaqly:desk-tab:<shop>`) |
 | R6.5 | Branch management only inside the system | Missing (no branches) | Pending | see R20 |
 
 ## 7. Barber home and dashboard — Phase 03
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R7.1 | Start page per plan (Basic: requests; Pro: last page; Business: last branch; System: system) | Partial: simple opens «الطلبات», system opens «النهارده» | Pending | `src/app/barber/page.tsx:417` |
+| R7.1 | Start page per plan (Basic: requests; Pro: last page; Business: last branch; System: system) | Done except «last branch» (branches are phase 12) | Implemented | `deskStart` in `src/lib/desk-access.ts`; unit tests |
 | R7.2 | Numbers only, no charts, for day / week / month / year / custom, with the previous period | Partial: «التقارير» screen with periods; no previous-period comparison found | Pending | `src/components/barber/SalesReport.tsx`, `src/components/barber/Dashboard.tsx` |
 | R7.3 | Sales of services, products and drinks; expenses, profit, debts, cash | Partial: no debts (no credit sales exist) | Pending | `src/components/barber/Accounts.tsx`; grep `debt` = 0 hits |
 | R7.4 | Shortcuts: add invoice, expense, booking | Partial | Pending | `Dashboard.tsx` (`onBill`) |

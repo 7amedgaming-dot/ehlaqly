@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_ROWS, deskAllows, hasFeature } from './desk-access';
+import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature } from './desk-access';
 
 describe('desk access per kind of shop', () => {
   it('«محل بسيط» opens requests, numbers and the shop page only', () => {
@@ -16,5 +16,28 @@ describe('desk access per kind of shop', () => {
     expect(hasFeature('simple', 3, row.needs)).toBe(false);
     expect(hasFeature('system', 2, row.needs)).toBe(true);
     expect(FEATURE_ROWS.length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('desk bottom bar and start page per plan (master plan §6–§7)', () => {
+  const keys = (plan: string, mode: string, queue = true) => deskNav(plan, mode, queue).map((i) => i.label);
+  it('System: السيستم — بيع — المزيد (right to left)', () => {
+    expect(keys('system', 'system')).toEqual(['السيستم', 'بيع', 'المزيد']);
+  });
+  it('Basic: الطلبات — سجل الطلبات — المزيد', () => {
+    expect(keys('start', 'simple')).toEqual(['الطلبات', 'سجل الطلبات', 'المزيد']);
+  });
+  it('Pro and Business: الطلبات — الدور — بيع — سيستم المحل — المزيد', () => {
+    expect(keys('pro', 'system')).toEqual(['الطلبات', 'الدور', 'بيع', 'سيستم المحل', 'المزيد']);
+    expect(keys('chain', 'system')).toEqual(['الطلبات', 'الدور', 'بيع', 'سيستم المحل', 'المزيد']);
+  });
+  it('opens Basic on requests, System on the system, Pro / Business on the last allowed page', () => {
+    const all = () => true;
+    expect(deskStart('start', 'simple', 'pos', all)).toBe('requests');
+    expect(deskStart('system', 'system', 'pos', all)).toBe('dash');
+    expect(deskStart('pro', 'system', 'pos', all)).toBe('pos');
+    expect(deskStart('chain', 'system', null, all)).toBe('dash');
+    expect(deskStart('pro', 'system', 'custom', (k) => k !== 'custom')).toBe('dash');
+    expect(deskStart('pro', 'system', 'more', all)).toBe('dash');
   });
 });

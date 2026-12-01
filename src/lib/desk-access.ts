@@ -4,11 +4,11 @@
  *  - «محل بسيط» (mode simple): requests on the phone, the numbers, the shop page.
  *  - «محل بسيستم» / «محل كبير» (mode system): everything; «تخصيص» only for «محل كبير» (tier 1).
  */
-export type DeskSection = 'requests' | 'shop' | 'stats' | 'pos' | 'queue' | 'accounts' | 'report' | 'invoices'
+export type DeskSection = 'requests' | 'log' | 'shop' | 'stats' | 'pos' | 'queue' | 'accounts' | 'report' | 'invoices'
   | 'customers' | 'services' | 'products' | 'drinks' | 'custom';
 
 export function deskAllows(mode: string, tier: number, k: DeskSection): boolean {
-  if (mode === 'simple') return k === 'requests' || k === 'shop' || k === 'stats';
+  if (mode === 'simple') return k === 'requests' || k === 'log' || k === 'shop' || k === 'stats';
   if (k === 'custom') return tier === 1;
   return true;
 }
@@ -25,3 +25,36 @@ export const FEATURE_ROWS: { label: string; needs: DeskSection[] }[] = [
 ];
 
 export const hasFeature = (mode: string, tier: number, needs: DeskSection[]) => needs.every((k) => deskAllows(mode, tier, k));
+
+/** A button of the desk's bottom bar. */
+export type NavItem = { k: 'dash' | 'more' | 'requests' | 'log' | 'pos' | 'queue' | 'report'; label: string; icon: string };
+
+/**
+ * The desk's bottom bar per plan (owner's master plan §6), in screen order: the first item is on the right (Arabic).
+ * The plan lists them left to right:
+ *   System:          المزيد — بيع — السيستم (the queue is inside the system)
+ *   Basic:           المزيد — سجل الطلبات — الطلبات
+ *   Pro / Business:  المزيد — سيستم المحل — بيع — الدور — الطلبات
+ */
+export function deskNav(plan: string, mode: string, queue: boolean): NavItem[] {
+  const more: NavItem = { k: 'more', label: 'المزيد', icon: 'sliders' };
+  if (plan === 'system') return [{ k: 'dash', label: 'السيستم', icon: 'store' }, { k: 'pos', label: 'بيع', icon: 'receipt' }, more];
+  if (mode === 'simple') return [{ k: 'requests', label: 'الطلبات', icon: 'bell' }, { k: 'log', label: 'سجل الطلبات', icon: 'clock' }, more];
+  return [
+    { k: 'requests', label: 'الطلبات', icon: 'bell' },
+    queue ? { k: 'queue', label: 'الدور', icon: 'chair' } : { k: 'report', label: 'التقارير', icon: 'chart' },
+    { k: 'pos', label: 'بيع', icon: 'receipt' },
+    { k: 'dash', label: 'سيستم المحل', icon: 'store' },
+    more,
+  ];
+}
+
+/**
+ * The page the desk opens on (master plan §7): Basic on its requests, System on the system, Pro and Business on the
+ * last page used on this device (if it is still allowed), else the system.
+ */
+export function deskStart(plan: string, mode: string, last: string | null, allowed: (k: string) => boolean): string {
+  if (mode === 'simple') return 'requests';
+  if (plan === 'system') return 'dash';
+  return last && last !== 'more' && allowed(last) ? last : 'dash';
+}
