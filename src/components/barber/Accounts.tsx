@@ -26,14 +26,14 @@ const SUBS: { k: Sub; label: string; icon: string; owner: boolean }[] = [
  * suppliers and the settings. Its reports (profit and loss, accounts, best customers) live in the one «التقارير» screen. Zero setup: the accounts and categories exist already.
  * A barber sees «اليوم» only (open / close the shift); the rest is the owner's.
  */
-export default function Accounts({ shopId }: { shopId: string }) {
-  return <ShopCtx.Provider value={shopId}><AccountsInner shopId={shopId} /></ShopCtx.Provider>;
+export default function Accounts({ shopId, start = 'today' }: { shopId: string; start?: Sub }) {
+  return <ShopCtx.Provider value={shopId}><AccountsInner shopId={shopId} start={start} /></ShopCtx.Provider>;
 }
 
-function AccountsInner({ shopId }: { shopId: string }) {
+function AccountsInner({ shopId, start }: { shopId: string; start: Sub }) {
   const [o, setO] = useState<Overview | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [sub, setSub] = useState<Sub>('today');
+  const [sub, setSub] = useState<Sub>(start);   // «مصروف جديد» on the home opens on «المصاريف»
   const load = useCallback(() => call<Overview>('acc_overview', { p_shop: shopId }).then((x) => { setO(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
   useEffect(() => { void load(); }, [load]);
   if (err && !o) return <p className="note warn"><Icon name="alert" size={18} /><span>{err}</span></p>;

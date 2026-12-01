@@ -3042,3 +3042,103 @@ describe('the longest wait a shop accepts (shop_max_wait)', () => {
     }
   });
 });
+
+describe('the barber home: numbers, cards, visibility, subscription end (barber_home_numbers)', () => {
+  const H_OWNER = '00000000-0000-0000-0000-000000000731';
+  const H_WORKER = '00000000-0000-0000-0000-000000000732';
+  const today = `(now() at time zone 'Africa/Cairo')::date`;
+  let hs = '';
+  type Nums = { sales: number; services: number; products: number; drinks: number; cash: number; customers: number; invoices: number; expenses: number | null; profit: number | null };
+  const nums = async () => (await one<{ r: { cur: Nums; prev: Nums; prev_from: string; prev_to: string; owner: boolean } }>(
+    `select shop_home_numbers($1, ${today}, ${today}) as r`, [hs]))!.r;
+  const status = async () => (await one<{ r: { visible: boolean; hidden_reasons: string[]; sub: { state: string; days_left: number | null } | null; hide: string[] } }>(
+    `select shop_home_status($1) as r`, [hs]))!.r;
+
+  beforeAll(async () => {
+    for (const id of [H_OWNER, H_WORKER]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(H_OWNER);
+    hs = (await one<{ id: string }>(
+      `select register_owner('هادي', '01077777731', 'صالون الرئيسية', 'الدقي', 30.03, 31.21, '10 ص – 12', array['هادي','وليد'], '{"hair":80,"beard":40}'::jsonb) as id`,
+    ))!.id;
+    await db.query(`select shop_choose_tier($1, 'pro')`, [hs]);
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [hs]);
+    await as(H_WORKER); await one(`select ensure_profile('وليد', '01077777732')`);
+    await db.query(`update chairs set profile_id = $1 where shop_id = $2 and position = (select max(position) from chairs where shop_id = $2)`, [H_WORKER, hs]);
+  });
+
+  it('compares with the period before: the same days of the last month, the whole last month, or the days right before', async () => {
+    const prev = async (f: string, t: string) => one<{ f: string; t: string }>(
+      `select prev_from::text as f, prev_to::text as t from home_prev_period($1::date, $2::date)`, [f, t]);
+    expect(await prev('2026-12-01', '2026-12-15')).toEqual({ f: '2026-11-01', t: '2026-11-15' });
+    expect(await prev('2026-11-01', '2026-11-30')).toEqual({ f: '2026-10-01', t: '2026-10-31' });
+    expect(await prev('2026-03-01', '2026-03-31')).toEqual({ f: '2026-02-01', t: '2026-02-28' });
+    expect(await prev('2027-01-01', '2027-03-10')).toEqual({ f: '2026-01-01', t: '2026-03-10' });
+    expect(await prev('2026-12-10', '2026-12-16')).toEqual({ f: '2026-12-03', t: '2026-12-09' });
+    expect(await prev('2026-12-01', '2026-12-01')).toEqual({ f: '2026-11-30', t: '2026-11-30' });
+  });
+
+  it('counts sales by kind, cash, customers; expenses and profit for the owner only; and yesterday next to today', async () => {
+    await as(H_OWNER);
+    await db.query(`select pos_sell($1, 'home-sale-0001', '[{"kind":"service","key":"hair"}]'::jsonb, 0, 'cash')`, [hs]);
+    await db.query(`select pos_sell($1, 'home-sale-0002', '[{"kind":"service","key":"beard"}]'::jsonb, 0, 'wallet')`, [hs]);
+    await db.query(`select pos_sell($1, 'home-sale-0003', '[{"kind":"service","key":"hair"}]'::jsonb, 0, 'cash')`, [hs]);
+    await db.query(`update receipts set created_at = created_at - interval '1 day' where shop_id = $1 and idem_key = 'home-sale-0003'`, [hs]);
+    await one(`select acc_overview($1)`, [hs]);   // makes the default accounts and categories
+    const cat = (await one<{ k: string }>(`select key as k from acc_categories where shop_id = $1 and active order by key limit 1`, [hs]))!.k;
+    await db.query(`select acc_expense_add($1, $2, 30)`, [hs, cat]);
+    const r = await nums();
+    expect(r.owner).toBe(true);
+    expect(r.cur).toMatchObject({ sales: 120, services: 120, products: 0, drinks: 0, cash: 80, customers: 2, invoices: 2, expenses: 30, profit: 90 });
+    expect(r.prev).toMatchObject({ sales: 80, cash: 80, customers: 1, expenses: 0, profit: 80 });
+    await as(H_WORKER);
+    const w = await nums();
+    expect(w.owner).toBe(false);
+    expect(w.cur).toMatchObject({ sales: 120, expenses: null, profit: null });
+    await as(C3);
+    expect(await fails(`select shop_home_numbers($1, current_date, current_date)`, [hs])).toMatch(/مسموح/);
+    await as(H_OWNER);
+    expect(await fails(`select shop_home_numbers($1, current_date, current_date - 1)`, [hs])).toMatch(/المدة/);
+    expect(await fails(`select shop_home_numbers($1, current_date - 400, current_date)`, [hs])).toMatch(/المدة/);
+  });
+
+  it('each person hides their own cards; only known cards', async () => {
+    await as(H_WORKER);
+    expect(await one(`select shop_home_cards_set($1, array['profit','cash','cash']) as h`, [hs])).toEqual({ h: ['profit', 'cash'] });
+    expect((await status()).hide).toEqual(['profit', 'cash']);
+    expect(await fails(`select shop_home_cards_set($1, array['moon'])`, [hs])).toMatch(/الكارت/);
+    await as(H_OWNER);
+    expect((await status()).hide).toEqual([]);
+    await as(C3);
+    expect(await fails(`select shop_home_cards_set($1, array['cash'])`, [hs])).toMatch(/مسموح/);
+  });
+
+  it('says why the shop is hidden, apart from the subscription, and the days left for the owner only', async () => {
+    await as(H_OWNER);
+    let s = await status();
+    expect(s).toMatchObject({ visible: true, hidden_reasons: [] });
+    expect(s.sub!.state).toBe('trial');
+    await db.query(`update subscriptions set trial_ends_at = now() + interval '2 days 20 hours' where shop_id = $1`, [hs]);
+    expect((await status()).sub!.days_left).toBe(3);
+    await db.query(`update subscriptions set trial_ends_at = now() - interval '1 hour' where shop_id = $1`, [hs]);
+    s = await status();
+    expect(s).toMatchObject({ visible: false, hidden_reasons: ['subscription'] });
+    expect(s.sub).toMatchObject({ state: 'ended', days_left: null });
+    await as(ADMIN); await db.query(`select admin_set_verified($1, false)`, [hs]);
+    await as(H_OWNER);
+    expect((await status()).hidden_reasons).toEqual(['held', 'subscription']);
+    await as(H_WORKER);
+    expect((await status()).sub).toBeNull();
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [hs]);   // activating again starts a new free month
+    expect(await status()).toMatchObject({ visible: true, hidden_reasons: [] });
+    await as(C3);
+    expect(await fails(`select shop_home_status($1)`, [hs])).toMatch(/مسموح/);
+  });
+
+  it('only signed-in users can call the home functions; the helpers stay internal', async () => {
+    const can = async (role: string, fn: string) => (await one<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [role, fn]))!.ok;
+    expect(await can('authenticated', 'shop_home_numbers(uuid, date, date)')).toBe(true);
+    expect(await can('anon', 'shop_home_status(uuid)')).toBe(false);
+    expect(await can('authenticated', 'home_period_numbers(uuid, date, date, boolean)')).toBe(false);
+    expect(await can('authenticated', 'home_prev_period(date, date)')).toBe(false);
+  });
+});

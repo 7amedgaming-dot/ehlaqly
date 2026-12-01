@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { customOk, subBannerText, homeDelta, homeSpan, subBanner } from './home-lib';
+
+describe('barber home helpers', () => {
+  it('builds each period ending today', () => {
+    expect(homeSpan('day', '2026-12-15')).toEqual({ from: '2026-12-15', to: '2026-12-15' });
+    expect(homeSpan('week', '2026-12-03')).toEqual({ from: '2026-11-27', to: '2026-12-03' });
+    expect(homeSpan('month', '2026-12-15')).toEqual({ from: '2026-12-01', to: '2026-12-15' });
+    expect(homeSpan('year', '2026-12-15')).toEqual({ from: '2026-01-01', to: '2026-12-15' });
+    expect(homeSpan('custom', '2026-12-15', { from: '2026-10-01', to: '2026-10-10' })).toEqual({ from: '2026-10-01', to: '2026-10-10' });
+  });
+
+  it('accepts only a custom period the database accepts', () => {
+    expect(customOk('2026-10-01', '2026-10-10')).toBe(true);
+    expect(customOk('2026-10-10', '2026-10-01')).toBe(false);
+    expect(customOk('2025-01-01', '2026-12-01')).toBe(false);
+    expect(customOk('', '2026-12-01')).toBe(false);
+  });
+
+  it('shows the change from the period before', () => {
+    expect(homeDelta(120, 100)).toEqual({ dir: 'up', pct: 20 });
+    expect(homeDelta(50, 100)).toEqual({ dir: 'down', pct: 50 });
+    expect(homeDelta(0, 0)).toEqual({ dir: 'same', pct: 0 });
+    expect(homeDelta(80, 0)).toEqual({ dir: 'up', pct: null });
+    expect(homeDelta(-20, -10)).toEqual({ dir: 'down', pct: 100 });
+  });
+
+  it('warns from 7 days before the end, stronger at 3 and on the last day', () => {
+    const sub = (state: string, days_left: number | null) => ({ state, days_left, ends_at: null, auto_renew: false });
+    expect(subBanner(sub('active', 8))).toBeNull();
+    expect(subBanner(sub('active', 7))).toEqual({ level: 'soon', days: 7, trial: false });
+    expect(subBanner(sub('trial', 3))).toEqual({ level: 'close', days: 3, trial: true });
+    expect(subBanner(sub('grace', 1))).toEqual({ level: 'last', days: 1, trial: false });
+    expect(subBanner(sub('ended', null))).toBeNull();
+    expect(subBanner(null)).toBeNull();
+    expect(subBannerText({ days: 0, trial: false })).toEqual(['الاشتراك بيخلص النهارده.', undefined]);
+    expect(subBannerText({ days: 1, trial: true })).toEqual(['الشهر المجاني بيخلص بكرة.', undefined]);
+    expect(subBannerText({ days: 2, trial: false })).toEqual(['الاشتراك بيخلص بعد يومين.', undefined]);
+    expect(subBannerText({ days: 5, trial: false })).toEqual(['الاشتراك بيخلص بعد {n} أيام.', { n: '٥' }]);
+  });
+});

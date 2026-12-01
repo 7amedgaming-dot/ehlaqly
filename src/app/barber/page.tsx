@@ -51,7 +51,8 @@ import ShopSetup from '@/components/barber/ShopSetup';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
-import { approvalMessage } from '@/components/barber/shop-approval';
+import { fixInShopData, hiddenMessage } from '@/components/barber/shop-approval';
+import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/home-lib';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 
@@ -363,10 +364,12 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   );
 }
 
-function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; onEdit: () => void }) {
+function ShopHead({ shop, act, onPlan, home, onEdit }: { shop: MyShop; act: Act; onPlan: () => void; home: HomeStatus | null; onEdit: () => void }) {
   const native = useNative();
   const ios = useIosApp();
   const t = useT();
+  const banner = shop.owner ? subBanner(home?.sub ?? null) : null;
+  const reasons = home?.hidden_reasons ?? [];
   return (
     <div className="desk-head">
       <div className="between">
@@ -377,10 +380,21 @@ function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: 
         {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
       <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
-      {!shop.is_verified && <div className="note warn"><Icon name="clock" size={18} /><span>{t(approvalMessage(identity?.issue))}</span>
-        {shop.owner && identity?.issue !== 'held' && <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>}
-      </div>}
-      {shop.state === 'ended' && <span className="note warn"><span>{t('الاشتراك خلص، فالمحل مش ظاهر للزباين.')}</span></span>}
+      {/* why customers can't find the shop, each reason on its own line; the subscription is only one of them (R7.9) */}
+      {home && !home.visible && (
+        <div className="note warn" role="status"><Icon name="eyeOff" size={18} />
+          <span className="grid gap-1"><b>{t('المحل مش ظاهر للزباين دلوقتي:')}</b>
+            {reasons.map((r) => <span key={r}>• {t(hiddenMessage(r))}</span>)}</span>
+          {shop.owner && reasons.some(fixInShopData) && <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>}
+        </div>
+      )}
+      {/* a small banner 7 / 3 / 1 days before the plan or the free month ends (R7.8) */}
+      {banner && (
+        <div className={`note sub-banner ${banner.level}`} role="status"><Icon name={banner.level === 'soon' ? 'clock' : 'alert'} size={18} />
+          <span>{t(...subBannerText(banner))}</span>
+          {ios === false && !native && <button type="button" className="link-btn" onClick={onPlan}>{t('جدّد')}</button>}
+        </div>
+      )}
       {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(ios !== false || native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك')}</button>}
     </div>
   );
@@ -455,6 +469,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const reloadIdentity = useCallback(() => {
     if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(() => {});
   }, [shop.id, shop.owner]);
+  // the home's status: why the shop is hidden, days left in the plan, and the cards this person hid
+  const [home, setHome] = useState<HomeStatus | null>(null);
+  const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(() => {}); }, [shop.id]);
+  useEffect(() => { reloadHome(); }, [reloadHome, shop.is_verified, shop.state, identity]);
+  const [accStart, setAccStart] = useState<'today' | 'expenses'>('today');
+  useEffect(() => { if (tab !== 'accounts') setAccStart('today'); }, [tab]);
   useEffect(() => { reloadIdentity(); }, [reloadIdentity, shop.is_verified]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const reloadSetup = useCallback(() => {
@@ -502,18 +522,20 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} plan={shop.plan} simple={simple} badge={reqs.length} more={more} show={show} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
-      {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity}
+      {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }}
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
 
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
-      {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} />}
+      {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
+        owner={shop.owner} onExpense={() => { setAccStart('expenses'); void setTab('accounts'); }}
+        hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))} />}
       {tab === 'log' && <RequestLog shopId={shop.id} />}
       {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
-      {tab === 'accounts' && !simple && <Accounts shopId={shop.id} />}
+      {tab === 'accounts' && !simple && <Accounts key={accStart} shopId={shop.id} start={accStart} />}
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (

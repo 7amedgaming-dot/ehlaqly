@@ -89,14 +89,14 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R7.1 | Start page per plan (Basic: requests; Pro: last page; Business: last branch; System: system) | Done except «last branch» (branches are phase 12) | Implemented | `deskStart` in `src/lib/desk-access.ts`; unit tests |
-| R7.2 | Numbers only, no charts, for day / week / month / year / custom, with the previous period | Partial: «التقارير» screen with periods; no previous-period comparison found | Pending | `src/components/barber/SalesReport.tsx`, `src/components/barber/Dashboard.tsx` |
-| R7.3 | Sales of services, products and drinks; expenses, profit, debts, cash | Partial: no debts (no credit sales exist) | Pending | `src/components/barber/Accounts.tsx`; grep `debt` = 0 hits |
-| R7.4 | Shortcuts: add invoice, expense, booking | Partial | Pending | `Dashboard.tsx` (`onBill`) |
-| R7.5 | Reorder / hide cards per user and permission | Partial: `acc_settings.hide_cards` per shop, not per user | Pending | `20261212000000_accounting.sql:20` |
+| R7.2 | Numbers only, no charts, for day / week / month / year / custom, with the previous period | Done: «الأرقام» on the home: النهارده / آخر 7 أيام / الشهر ده / السنة دي / مدة تختارها, each card with the change from the period before (same days of the last month / year, else the same number of days right before) | Implemented | `shop_home_numbers`, `home_prev_period` (`20261212000136_barber_home_numbers`); `HomeNumbersCard` in `src/components/barber/Dashboard.tsx`; DB + unit tests |
+| R7.3 | Sales of services, products and drinks; expenses, profit, debts, cash | Done except debts: sales, services, products, drinks, customers, cash; expenses and profit for the owner only. Debts need credit sales (POS money, phase 09) | Pending | `home_period_numbers` (`20261212000136_barber_home_numbers`) |
+| R7.4 | Shortcuts: add invoice, expense, booking | Partial: «فاتورة جديدة» (POS) and «مصروف جديد» (owner, opens «الحسابات ← المصاريف»). No «حجز جديد»: there is no staff-side booking form, and `shop_add_walk_in` counts on the plan (against R10.16) | Pending | `src/components/barber/Dashboard.tsx` |
+| R7.5 | Reorder / hide cards per user and permission | Partial: each person hides their own home cards per shop (`shop_home_prefs`, «الكروت»); expenses / profit only reach the owner. No reordering yet | Pending | `shop_home_cards_set`, `shop_home_status` (`20261212000136_barber_home_numbers`) |
 | R7.6 | Auto refresh | Exists: polling | Implemented | `src/lib/poll.ts` |
 | R7.7 | Foldable setup steps that save progress and disappear when done | Exists | Implemented | `src/components/barber/ShopSetup.tsx`, `shop-setup.ts` |
-| R7.8 | Small warning near subscription end | Partial: shown on the plan screen, not as a small banner on the home | Pending | `src/components/barber/Subscribe.tsx` |
-| R7.9 | Show why the shop is hidden; keep visibility separate from the subscription | Partial: approval issue codes exist | Pending | `shop_approval_issue` (`20261212000115_auto_approve_shops`); `src/components/barber/shop-approval.ts` |
+| R7.8 | Small warning near subscription end | Done: a small banner on the desk head from 7 days left, stronger at 3 and on the last day (plan or free month), with «جدّد» | Implemented | `shop_home_status.sub` (`20261212000136_barber_home_numbers`); `subBanner` in `src/components/barber/home-lib.ts` |
+| R7.9 | Show why the shop is hidden; keep visibility separate from the subscription | Done: «المحل مش ظاهر للزباين» lists each reason on its own line (held / name / location / phone / review / subscription / plan / deleted) | Implemented | `shop_home_status.hidden_reasons` (`20261212000136_barber_home_numbers`); `hiddenMessage` in `src/components/barber/shop-approval.ts` |
 
 ## 8. More and settings — Phase 04
 
