@@ -166,7 +166,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R11.1 | Queue only on System / Pro / Business; chairs up to 5 / 15 / 50 | Partial: no chair limit per plan | Pending | `chairs` (`20261115000000_init.sql:85`); see R5.3 |
 | R11.2 | Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service | Partial: status `free / busy / waiting / off` | Pending | `20261115000000_init.sql:85` |
 | R11.3 | Walk-ins without a name or service; groups; bookings join the queue on arrival | Exists | Implemented | `src/components/barber/WalkIn.tsx`; migration `20261212000118_booking_ticket_turns` |
-| R11.4 | Appointment priority; drag and drop; skip to end; move chairs; cancel with reason | Partial | Pending | `queue_pos` in `tickets` |
+| R11.4 | Appointment priority; drag and drop; skip to end; move chairs; cancel with reason | Partial: appointment priority (existing), «آخر الدور» and «الغي» with a required reason the customer sees; no drag and drop or moving between chairs yet | Pending | migration `20261212000133_queue_skip_cancel`; DB test |
 | R11.5 | Service timer; edit services before invoice; several workers; pay now or later | Partial | Pending | `src/components/barber/Invoice.tsx` |
 | R11.6 | Customer sees number, people ahead, wait; in-app only | Exists | Implemented | `src/app/(customer)/ticket/page.tsx`, `r/[id]/page.tsx` |
 | R11.7 | **No external screen and no public tracking link** | Done: the TV screen is removed; `/screen/:slug` and `/tv/:slug` open the shop page | Implemented | `next.config.ts` redirects; page deleted |

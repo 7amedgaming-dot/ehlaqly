@@ -53,7 +53,7 @@ import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type Join
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
 import { approvalMessage } from '@/components/barber/shop-approval';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
-import { askConfirm } from '@/components/Dialogs';
+import { askConfirm, askText } from '@/components/Dialogs';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -675,6 +675,13 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
         <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
           <div className="qmain"><b>{q.name}</b>{q.services ? svcName(q.services) : ''} · يبدأ بعد حوالي {Math.ceil(q.start_min)} دقيقة</div>
           {q.checked_in === false && <span className="pill warn">لسه موصلش</span>}
+          <span className="row" style={{ gap: 4 }}>
+            <button className="btn sm ghost" onClick={() => act('shop_queue_skip', { p_ticket: q.id }, 'رجع لآخر الدور.')} title="آخر الدور">آخر الدور</button>
+            <button className="btn sm ghost danger" onClick={async () => {
+              const why = await askText('سبب إلغاء دور ' + q.name + ' (الزبون هيشوفه)');
+              if (why?.trim()) await act('shop_queue_cancel', { p_ticket: q.id, p_reason: why }, 'اتلغى الدور.');
+            }}>الغي</button>
+          </span>
         </div>
       )) : <div className="empty-ico"><Icon name="users" size={40} /><span>الدور فاضي.</span></div>}
       </section>

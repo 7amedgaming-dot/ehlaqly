@@ -2961,3 +2961,30 @@ describe('the shop calendar (shop_calendar)', () => {
     await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [r.request_id]);
   });
 });
+
+describe('queue: skip to the end, cancel with a reason (queue_skip_cancel)', () => {
+  it('moves a waiting customer to the end and cancels a turn only with a reason', async () => {
+    await clearQueue(); await setUsed(0);
+    await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);   // nobody gets a chair: both wait
+    try {
+      const a = await request(C1, '[["hair"]]'); await respond(a.request_id, true);
+      const b = await request(C2, '[["hair"]]'); await respond(b.request_id, true);
+      const tk = async (g: string) => (await one<{ id: string; pos: number; status: string }>(
+        `select id, queue_pos as pos, status from tickets where group_id = $1 limit 1`, [g]))!;
+      const first = await tk(a.request_id);
+      expect(first.status).toBe('queued');
+      await as(C3);
+      expect(await fails(`select shop_queue_skip($1)`, [first.id])).toMatch(/مسموح/);
+      await as(OWNER);
+      await db.query(`select shop_queue_skip($1)`, [first.id]);
+      expect((await tk(a.request_id)).pos).toBeGreaterThan((await tk(b.request_id)).pos);
+      expect(await fails(`select shop_queue_cancel($1, '  ')`, [first.id])).toMatch(/سبب/);
+      await db.query(`select shop_queue_cancel($1, 'المحل هيقفل بدري')`, [first.id]);
+      expect((await tk(a.request_id)).status).toBe('cancelled');
+      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'المحل لغى دورك'`, [C1]))!.n).toBeGreaterThan(0);
+    } finally {
+      await db.query(`update chairs set status = 'free' where shop_id = $1 and status = 'off'`, [shop]);
+      await clearQueue();
+    }
+  });
+});
