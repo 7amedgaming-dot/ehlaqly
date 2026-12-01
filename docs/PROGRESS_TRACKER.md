@@ -3,7 +3,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 71 Implemented, 149 Pending, 0 Blocked.
+Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 97 Implemented, 123 Pending, 0 Blocked.
 
 ## Step 1 — audit and register
 
@@ -28,25 +28,25 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 |---|---|---|---|---|---|---|
 | 01 | Design and identity | In Progress | 7 / 7 / 0 | #104, #107, #109 | — | design tokens, layout audit, R4.4 leftovers |
 | 02 | Navigation and plans | In Progress | 7 / 9 / 0 | #111, #112 | — | central entitlements, sidebar, plan limits screen |
-| 03 | Home and dashboard | In Progress | 3 / 6 / 0 | — | #124 | review and merge #124 |
-| 04 | More and settings | In Progress | 6 / 6 / 0 | #121, #123 | #129 | R8.12 self-delete (C-11) |
-| 05 | Auth and onboarding | In Progress | 8 / 9 / 0 | #110, #122 | #125, #130, #133, #135 | review and merge |
+| 03 | Home and dashboard | In Progress | 6 / 3 / 0 | #124 | — | shortcuts, debts (phase 09) |
+| 04 | More and settings | In Progress | 8 / 4 / 0 | #121, #123, #129 | — | R8.12 self-delete (C-11) |
+| 05 | Auth and onboarding | In Progress | 12 / 5 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
 | 06 | Bookings | In Progress | 10 / 7 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
-| 08 | Shop system and roles | In Progress | 3 / 13 / 0 | — | #126, #132 | review and merge |
+| 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | Pending | 6 / 18 / 0 | — | — | staging (S-05) |
 | 10 | Staff and payroll | Pending | 1 / 8 / 0 | — | — | staging (S-05) |
 | 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | staging (S-05) |
 | 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | staging (S-05), backup |
-| 13 | Referrals and promo codes | In Progress | 2 / 8 / 0 | — | #128 | backup before it changes live credits and coupons |
-| 14 | Customer, reviews, FAQ | In Progress | 8 / 12 / 0 | #108, #110 | #127, #134 | FAQ bot |
-| 15 | Admin, security, performance, release | In Progress | 4 / 20 / 0 | #101, #102, #106 | #131, #120 | 2FA, E2E tests, staging |
+| 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
+| 14 | Customer, reviews, FAQ | In Progress | 16 / 4 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
+| 15 | Admin, security, performance, release | In Progress | 5 / 19 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests, staging |
 
-Eleven of the 13 open PRs had merge conflicts with `main` on 2026-12-01. Ten of them add a migration, so the timestamps must be renumbered on rebase (`node scripts/new-migration.cjs`).
+On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
 
 ### Live database
 
-On 2026-12-01 three migrations were merged and deployed but **not applied** to the live database: `20261212000136_settings_tone_more_order`, `20261212000137_terms_consent`, `20261212000138_shop_logo`. The deployed sign-up code writes `profiles.terms_version`, which exists only after `…137`. Apply them from an up-to-date `main`: `node scripts/db-migrate.cjs`. Run `--check` after every merge that adds a migration.
+On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and deployed but **not applied** to the live database. The deployed sign-up code writes `profiles.terms_version`, which exists only after `…137`. Apply them from an up-to-date `main`: `node scripts/db-migrate.cjs`. Run `--check` after every merge that adds a migration.
 
 ## Log
 
@@ -69,3 +69,4 @@ On 2026-12-01 three migrations were merged and deployed but **not applied** to t
 | 2026-12-01 | Phase 04: «المزيد» list, sound tone, help menu, one plan picker (R8.1, R8.7 – R8.9) | #121 |
 | 2026-12-01 | Phase 05: no account probing at sign-up; terms consent (R9.2, R9.8) | #122 |
 | 2026-12-01 | Phase 04: shop logo (R8.5) | #123 |
+| 2026-12-01 | The 13 open PRs merged together; migrations renumbered 139 – 148 | #120, #124 – #135 |
