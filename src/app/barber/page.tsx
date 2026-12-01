@@ -48,6 +48,8 @@ import { usePrefs, useT } from '@/components/PrefsProvider';
 import { playTone } from '@/lib/sound';
 import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
 import ShopSetup from '@/components/barber/ShopSetup';
+import LogoEditor from '@/components/barber/LogoEditor';
+import { ShopLogo, useShopLogo, useShopLogoUrl } from '@/components/barber/shop-logo';
 import MoreList from '@/components/barber/MoreList';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
@@ -365,12 +367,17 @@ function ShopHead({ shop, act, onPlan, identity, onEdit }: { shop: MyShop; act: 
   const native = useNative();
   const ios = useIosApp();
   const t = useT();
+  const logo = useShopLogoUrl();
   return (
     <div className="desk-head">
       <div className="between">
-        <div className="grid">
+        <div className="row">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {logo && <img src={logo} alt={t('لوجو المحل')} className="shop-logo" />}
+          <div className="grid">
           <h1 className="h3">{shop.name}</h1>
           <span className="small muted">{shop.plan_name}{shop.state === 'trial' ? ' · ' + t('الشهر المجاني') : ''}</span>
+          </div>
         </div>
         {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
@@ -429,6 +436,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const native = useNative();
   const ios = useIosApp();
   const { custom, reload: reloadCustom } = useCustom(shop.id);
+  const { logo, reload: reloadLogo } = useShopLogo(shop.id);
   // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
   const [acc, setAcc] = useState<{ tax_pct: number; service_pct: number; receipt_header: string } | null>(null);
   useEffect(() => { void call<{ tax_pct: number; service_pct: number; receipt_header: string }>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
@@ -495,6 +503,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
   return (
+    <ShopLogo.Provider value={logo}>
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
@@ -605,6 +614,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
+              {shop.owner && <LogoEditor shopId={shop.id} logo={logo} onChange={() => void reloadLogo()} />}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
                 onAddService={() => setTab('services')} />
             </>
@@ -618,6 +628,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     </div>
     </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
+    </ShopLogo.Provider>
   );
 }
 

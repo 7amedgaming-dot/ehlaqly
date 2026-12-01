@@ -3076,3 +3076,21 @@ describe('policy consent is recorded on the account (terms_consent)', () => {
     expect(other!.v).toBeNull();
   });
 });
+
+describe('shop logo (R8.5)', () => {
+  it('only the owner sets it, only from the photo bucket, and anyone may read it', async () => {
+    const url = 'https://x.supabase.co/storage/v1/object/public/shop-photos/a/logo.png';
+    try {
+      await as(WORKER);
+      expect(await fails(`select shop_set_logo($1, $2)`, [shop, url])).toBeTruthy();
+      await as(OWNER);
+      expect(await fails(`select shop_set_logo($1, 'https://evil.example/x.png')`, [shop])).toMatch(/الصورة/);
+      await db.query(`select shop_set_logo($1, $2)`, [shop, url]);
+      expect(await one(`select logo_url from shops where id = $1`, [shop])).toEqual({ logo_url: url });
+      await db.query(`select shop_set_logo($1, null)`, [shop]);
+      expect(await one(`select logo_url from shops where id = $1`, [shop])).toEqual({ logo_url: null });
+    } finally {
+      await db.query(`update shops set logo_url = null where id = $1`, [shop]);
+    }
+  });
+});
