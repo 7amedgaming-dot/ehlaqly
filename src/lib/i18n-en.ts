@@ -720,4 +720,15 @@ export const EN: Record<string, string> = {
   'رتّب القائمة': 'Reorder the list',
   'رجّع الترتيب الأصلي': 'Reset the order',
   'كلمنا على طول، أو اقرا الدليل.': 'Contact us directly, or read the guide.',
+  // Guided tour of the desk (R9.17)
+  'تخطّي الجولة': 'Skip the tour',
+  'التالي': 'Next',
+  'تمام، خلصت': 'Done',
+  'جولة سريعة': 'Quick tour',
+  'ابدأ الجولة': 'Start the tour',
+  'هنا أرقام النهارده واللي جاي، ولمسة واحدة لكل حاجة في المحل.': "Today's numbers, what is coming up, and one tap to every part of the shop.",
+  'كل حجز جديد بيظهر هنا وبيرن على موبايلك. اقبل أو ارفض أو اقترح ميعاد تاني.': 'Every new booking shows here and rings on your phone. Accept, decline or suggest another time.',
+  'مين على الكرسي ومين مستني. ابدأ الزبون اللي بعده بلمسة.': 'Who is in the chair and who is waiting. Start the next customer with one tap.',
+  'عدّل الأسعار والمدة، أو ضيف القايمة كلها مرة واحدة من ملف Excel.': 'Change prices and durations, or add the whole list at once from an Excel file.',
+  'بيانات المحل، المواعيد والأجازات، الفريق والباقة. وتقدر تعيد الجولة دي من هنا في أي وقت.': 'Shop details, hours and holidays, the team and the plan. You can run this tour again from here at any time.',
 };

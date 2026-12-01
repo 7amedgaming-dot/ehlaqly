@@ -16,6 +16,7 @@ import ShareShop from '@/components/barber/ShareShop';
 import BreaksEditor from '@/components/barber/BreaksEditor';
 import ReferralCard from '@/components/barber/ReferralCard';
 import BarberGuide from '@/components/barber/BarberGuide';
+import GuidedTour, { TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
 import { useLive } from '@/lib/live';
 import Subscribe from '@/components/barber/Subscribe';
 import HoursEditor from '@/components/barber/HoursEditor';
@@ -466,6 +467,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     setTabRaw(t); window.scrollTo({ top: 0 });
     try { localStorage.setItem(lastKey, t); } catch { /* private mode */ }   // Pro / Business reopen here (deskStart)
   };
+  // «جولة سريعة» (R9.17): once per device for the owner, again from «المحل»; only parts this plan shows
+  const [tour, setTour] = useState(false);
+  useEffect(() => { if (shop.owner && !tourSeen(shop.id)) setTour(true); }, [shop.id, shop.owner]);
+  const tourSteps = TOUR_STEPS.filter((s) => !s.tab || s.tab === 'dash' || s.tab === 'shop' || show(s.tab as Go));
   const [prefill, setPrefill] = useState<Prefill>(null);
   const [statsTick, setStatsTick] = useState(0);   // a walk-in was recorded: the numbers reload
   // opens on the shop data (or the sub-tab used last on this device); the plan comes last
@@ -565,6 +570,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         </>
       )}
 
+      <GuidedTour shopId={shop.id} open={tour} steps={tourSteps} onGo={(k) => void setTab(k as Tab)} onClose={() => setTour(false)} />
       {tab === 'queue' && st && <QueueTab st={st} act={act} />}
 
       {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
@@ -611,7 +617,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
           <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
-          <FollowUs guide={<BarberGuide />} />
+          <FollowUs guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} />} />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
         </div>
       )}

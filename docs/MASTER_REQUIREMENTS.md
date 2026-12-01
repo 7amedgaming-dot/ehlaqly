@@ -135,7 +135,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Partial: hours and breaks; no holidays or special days | Pending | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks` |
 | R9.15 | Ready product and drink lists | Partial | Pending | `src/components/barber/Catalog.tsx` |
 | R9.16 | Excel import for services, products and workers, with a preview | Missing | Pending | grep `xlsx` = 0 |
-| R9.17 | Skippable, repeatable guided tour | Partial: guides exist | Pending | `src/components/barber/BarberGuide.tsx` |
+| R9.17 | Skippable, repeatable guided tour | Done: «جولة سريعة» opens each part of the desk in turn (only the parts the plan shows); it starts once per device for the owner, «تخطّي الجولة» ends it, and «ابدأ الجولة» in «المحل» runs it again | Implemented | `src/components/barber/GuidedTour.tsx`, `src/components/barber/BarberGuide.tsx` |
 
 ## 10. Requests and bookings — Phase 06
 
