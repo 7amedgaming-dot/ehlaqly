@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_BASICS, PLAN_COPY, TIER_LABEL } from '@/lib/catalog';
-import { cheapestMonthly, launchOffer, ticketsText } from '@/lib/plans';
+import { cheapestMonthly, launchOffer, planLabel, staffText, ticketsText } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
 import { SiteFooter } from '@/components/DocPage';
 import HomeLogo from '@/components/HomeLogo';
@@ -72,14 +72,15 @@ export default async function BarbersPage() {
             {plans.map((p) => (
               <div key={p.key} className={`plan${p.key === 'pro' ? ' pop' : ''}`}>
                 {p.key === 'pro' && <span className="plan-tag">الأكتر طلبًا</span>}
-                <span className="tier-no">{TIER_LABEL[p.tier]}</span>
+                <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
                 <b className="plan-name">{p.name}</b>
                 <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
                 <div className="plan-price"><b className="num">{formatPlanEgp(p.month.egp)}</b><span>/ شهر</span></div>
-                <span className="pill ok">{launchOffer(p)}</span>
+                {launchOffer(p) ? <span className="pill ok">{launchOffer(p)}</span> : <span className="pill">عروض خاصة من الإدارة</span>}
                 <span className="small plan-save">أو {formatPlanEgp(p.year.egp)} في السنة (شهرين ببلاش)</span>
                 <ul>
-                  <li><Icon name="users" size={16} />{ticketsText(p)}</li>
+                  <li><Icon name="users" size={16} />{p.public_listing === false ? 'مش بيظهر للزباين ولا بياخد طلبات المنصة' : ticketsText(p)}</li>
+                  {staffText(p) && <li><Icon name="chair" size={16} />{staffText(p)}</li>}
                   {(PLAN_COPY[p.key]?.extras ?? []).map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}
                 </ul>
               </div>

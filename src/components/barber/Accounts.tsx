@@ -622,7 +622,7 @@ function AccSettingsBox({ shopId, o, onChange }: { shopId: string; o: Overview; 
         </div>
       </section>
       <section className="card grid gap-2">
-        <h3 className="desk-h"><Icon name="sliders" size={18} />الفاتورة والتقارير {chain ? '' : '· باقة «محل كبير»'}</h3>
+        <h3 className="desk-h"><Icon name="sliders" size={18} />الفاتورة والتقارير {chain ? '' : '· باقة «بيزنس»'}</h3>
         <fieldset disabled={!chain} className="grid gap-2 acc-fieldset">
           <div className="two-inputs">
             <label className="field"><span className="small muted">رسوم خدمة %</span><input className="input num" dir="ltr" inputMode="decimal" value={String(st.service_pct)} onChange={(e) => setSt({ ...st, service_pct: num(e.target.value) || 0 })} /></label>

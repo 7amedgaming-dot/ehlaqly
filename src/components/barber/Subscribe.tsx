@@ -5,12 +5,12 @@ import { call } from '@/lib/sb';
 import { flushPush } from '@/lib/push';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from './ShopEditor';
-import { TIER_LABEL } from '@/lib/catalog';
+import { planLabel } from '@/lib/plans';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number };
-type Plan = { key: string; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
+type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon';
   submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
@@ -117,7 +117,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               return (
                 <button key={p.key} type="button" className={`plan-card${pick === p.key ? ' on' : ''}`} onClick={() => { setPick(p.key); setConfirm(null); }} aria-pressed={pick === p.key}>
                   {cycle === 'month' && qq.intro_egp != null && <span className="plan-off">أول شهر مدفوع بـ{n(qq.intro_egp)} ج</span>}
-                  <span className="small muted">{TIER_LABEL[p.tier]}</span>
+                  <span className="small muted">{planLabel(p)}</span>
                   <b className="plan-name">{p.name}</b>
                   <span className="plan-price">
                     {qq.egp != null ? <><b className="num">{n(qq.egp)}</b> جنيه</> : 'السعر غير متاح حاليًا'}
