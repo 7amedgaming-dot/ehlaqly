@@ -10,6 +10,9 @@ export type Lang = 'ar' | 'en';
 export type TextSize = 'sm' | 'md' | 'lg' | 'xl';
 export type Topic = 'booking' | 'move' | 'turn' | 'offers' | 'chat' | 'home' | 'request' | 'payment' | 'admin_shop' | 'admin_payment';
 export type Start = 'home' | 'explore' | 'bookings';
+/** The sound new requests and notifications make (master plan R8.8): pick one, or turn sound off. */
+export type Tone = 'bell' | 'chime' | 'beep';
+export const TONES: Tone[] = ['bell', 'chime', 'beep'];
 
 export type Prefs = {
   theme: Theme;
@@ -18,15 +21,18 @@ export type Prefs = {
   text: TextSize;
   motion: 'auto' | 'reduce';
   sound: boolean;
+  tone: Tone;
   vibrate: boolean;
   radius: number;
   start: Start;
   notify: Partial<Record<Topic, boolean>>;
+  /** The person's own order of the «المزيد» list (section keys, first = top); empty = the default order. */
+  more: string[];
 };
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'system', style: 'current', lang: 'ar', text: 'md', motion: 'auto',
-  sound: true, vibrate: true, radius: 5, start: 'home', notify: {},
+  sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [],
 };
 
 export const PREFS_KEY = 'ehlaqly:prefs';
@@ -50,11 +56,21 @@ export function cleanPrefs(raw: unknown): Prefs {
     text: pick(x.text, ['sm', 'md', 'lg', 'xl'] as const, d.text),
     motion: pick(x.motion, ['auto', 'reduce'] as const, d.motion),
     sound: typeof x.sound === 'boolean' ? x.sound : d.sound,
+    tone: pick(x.tone, TONES, d.tone),
     vibrate: typeof x.vibrate === 'boolean' ? x.vibrate : d.vibrate,
     radius: RADII.includes(Number(x.radius)) ? Number(x.radius) : d.radius,
     start: pick(x.start, ['home', 'explore', 'bookings'] as const, d.start),
     notify,
+    more: cleanOrder(x.more),
   };
+}
+
+/** A stored «المزيد» order → short unique section keys only (at most 40). */
+function cleanOrder(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const k of v) if (typeof k === 'string' && /^[a-z_]{1,24}$/.test(k) && !out.includes(k) && out.length < 40) out.push(k);
+  return out;
 }
 
 export function readPrefs(): Prefs {

@@ -1,19 +1,42 @@
 'use client';
+import Link from 'next/link';
+import { useId, useState, type ReactNode } from 'react';
 import { SOCIAL } from '@/lib/support';
 import { useT } from '@/components/PrefsProvider';
+import Icon from '@/components/Icon';
 import ContactIconLink from './ContactIconLink';
+import SupportLinks from './SupportLinks';
 
-/** «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens. */
-export default function FollowUs() {
+/**
+ * «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens, with a small
+ * «محتاج مساعدة؟» button next to it (master plan R8.9). It opens an in-app list: WhatsApp, e-mail and
+ * the guide (`guide`, or «عن احلقلي» when the screen has none).
+ */
+export default function FollowUs({ guide }: { guide?: ReactNode }) {
   const t = useT();
-  if (!SOCIAL.facebook && !SOCIAL.instagram) return null;
+  const [help, setHelp] = useState(false);
+  const panel = useId();
+  const social = !!(SOCIAL.facebook || SOCIAL.instagram);
   return (
     <section className="card grid gap-2">
-      <b>{t('تابعنا')}</b>
-      <div className="row flex-wrap">
-        {SOCIAL.facebook && <ContactIconLink icon="facebook" href={SOCIAL.facebook} label={t('فيسبوك')} external />}
-        {SOCIAL.instagram && <ContactIconLink icon="instagram" href={SOCIAL.instagram} label={t('إنستجرام')} external />}
+      <div className="between">
+        <b>{t(social ? 'تابعنا' : 'احلقلي')}</b>
+        <button type="button" className="btn sm ghost help-btn" aria-expanded={help} aria-controls={panel} onClick={() => setHelp(!help)}>
+          <Icon name="chat" size={16} />{t('محتاج مساعدة؟')}</button>
       </div>
+      {social && (
+        <div className="row flex-wrap">
+          {SOCIAL.facebook && <ContactIconLink icon="facebook" href={SOCIAL.facebook} label={t('فيسبوك')} external />}
+          {SOCIAL.instagram && <ContactIconLink icon="instagram" href={SOCIAL.instagram} label={t('إنستجرام')} external />}
+        </div>
+      )}
+      {help && (
+        <div id={panel} className="help-panel grid gap-2" role="region" aria-label={t('محتاج مساعدة؟')}>
+          <span className="small muted">{t('كلمنا على طول، أو اقرا الدليل.')}</span>
+          <SupportLinks />
+          {guide ?? <Link href="/about" className="between"><span className="row"><Icon name="info" size={20} />{t('عن احلقلي')}</span><Icon name="chevron" size={18} /></Link>}
+        </div>
+      )}
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number };
-type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; month: Quote; year: Quote };
+type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon';
   submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
@@ -73,6 +73,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     catch (e) { setErr((e as Error).message); }
   };
 
+  // in the free trial, switching plans is free (shop_choose_tier): the one place to change the plan (R8.7)
+  const tryPlan = async (key: string) => {
+    setBusy(true); setErr(null);
+    try { await call('shop_choose_tier', { p_shop: shopId, p_plan: key }); await load(); onChange?.(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+
   const applyCoupon = async () => {
     setErr(null);
     if (!code.trim()) { setCoupon(null); return; }
@@ -132,6 +140,12 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
             })}
           </div>
           <FeatureTable plans={plans} />
+          {st.sub?.status === 'trial' && chosen && chosen.key !== st.sub.plan && chosen.public_offer !== false && !confirm && (
+            <section className="card grid gap-2">
+              <span className="small">جرّب «{chosen.name}» ببلاش لحد آخر فترة التجربة، وادفع بعدين.</span>
+              <button className="btn ghost" disabled={busy} onClick={() => void tryPlan(chosen.key)}><Icon name="check" size={18} />جرّب «{chosen.name}» ببلاش</button>
+            </section>
+          )}
           {chosen && q && confirm ? (
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="check" size={22} />راجع طلبك</h2>
