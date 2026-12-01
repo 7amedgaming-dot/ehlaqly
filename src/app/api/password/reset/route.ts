@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
-import { admin, checkCode, otpOn } from '@/lib/server/otp';
+import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
 import { phoneOwner, releaseGuestPhone, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 
@@ -10,6 +10,8 @@ import { phoneOwner, releaseGuestPhone, setPasswordAndSignIn, signInEmailOf, tok
  */
 export async function POST(req: NextRequest) {
   if (!(otpOn() || reverseOn())) return Response.json({ error: 'استرجاع كلمة السر بالكود لسه مش متاح. كلّم الدعم.' }, { status: 503 });
+  // a code check sets a new password: limit guesses per IP (checkCode also limits per phone)
+  if (!(await allow('otp-check-ip:' + clientIp(req.headers), 900, 30))) return Response.json({ error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' }, { status: 429 });
   let body: { phone?: string; code?: string; password?: string; verify?: string };
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }
   const phone = String(body.phone ?? ''), password = String(body.password ?? '');
