@@ -36,8 +36,8 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 | 06 | Bookings | In Progress | 10 / 7 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
-| 09 | POS, invoices, accounts | Implemented | 24 / 0 / 0 | direct to `main` | — | — |
-| 10 | Staff and payroll | Pending | 1 / 8 / 0 | — | — | after 09 |
+| 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
+| 10 | Staff and payroll | In Progress | 1 / 8 / 0 | — | — | after 09 |
 | 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | after 10 |
 | 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
