@@ -608,6 +608,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+              {!simple && <MaxWaitSetting shopId={shop.id} owner={shop.owner} act={act} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
@@ -625,6 +626,24 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     </div>
     </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
+  );
+}
+
+/** The longest wait for a «now» booking; above it new ones are refused (master plan R11.8). */
+function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean; act: Act }) {
+  const [v, setV] = useState<string>('');
+  useEffect(() => { void call<number | null>('shop_max_wait_get', { p_shop: shopId }).then((m) => setV(m == null ? '' : String(m))).catch(() => {}); }, [shopId]);
+  return (
+    <section className="card grid gap-2">
+      <h2 className="desk-h"><Icon name="clock" size={22} />أقصى انتظار</h2>
+      <span className="muted small">لو الدور طوّل أكتر من كده، الحجز «دلوقتي» بيتقفل لوحده والزبون يقدر يحجز ميعاد. سيبه فاضي لو مش عايز حد.</span>
+      <div className="row">
+        <input className="input num" dir="ltr" inputMode="numeric" placeholder="مثلاً 60" value={v} disabled={!owner}
+          onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 3))} style={{ maxWidth: 120 }} aria-label="أقصى انتظار بالدقايق" />
+        <span className="small">دقيقة</span>
+        {owner && <button className="btn sm" onClick={() => act('shop_max_wait_set', { p_shop: shopId, p_min: v ? Number(v) : null }, v ? 'اتحفظ الحد.' : 'مفيش حد للانتظار.')}>احفظ</button>}
+      </div>
+    </section>
   );
 }
 

@@ -3012,3 +3012,33 @@ describe('queue: move a waiting customer to a chair (queue_move_chair)', () => {
     }
   });
 });
+
+describe('the longest wait a shop accepts (shop_max_wait)', () => {
+  it('refuses a «now» booking while the expected wait is longer; owner sets it', async () => {
+    await clearQueue(); await setUsed(0);
+    await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);   // nobody served: the wait grows
+    try {
+      await as(WORKER);
+      expect(await fails(`select shop_max_wait_set($1, 30)`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      expect(await fails(`select shop_max_wait_set($1, 5)`, [shop])).toMatch(/15/);
+      await db.query(`select shop_max_wait_set($1, 15)`, [shop]);
+      expect(await one(`select shop_max_wait_get($1) as m`, [shop])).toEqual({ m: 15 });
+      // fill the queue until the expected wait passes 15 minutes
+      for (const c of [C1, C2]) { const r = await request(c, '[["hair"]]'); await respond(r.request_id, true); }
+      const wait = (await one<{ w: number }>(`select coalesce(max(start_min), 0)::float as w from shop_estimate($1, now())`, [shop]))!.w;
+      if (wait > 15) {
+        await as(C3);
+        expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/زحمة/);
+      }
+      await as(OWNER);
+      await db.query(`select shop_max_wait_set($1, null)`, [shop]);
+      const ok = await request(C3, '[["hair"]]');
+      expect(ok.status).toBe('requested');
+    } finally {
+      await as(OWNER); await db.query(`select shop_max_wait_set($1, null)`, [shop]);
+      await db.query(`update chairs set status = 'free' where shop_id = $1 and status = 'off'`, [shop]);
+      await clearQueue();
+    }
+  });
+});

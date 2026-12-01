@@ -170,7 +170,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R11.5 | Service timer; edit services before invoice; several workers; pay now or later | Partial | Pending | `src/components/barber/Invoice.tsx` |
 | R11.6 | Customer sees number, people ahead, wait; in-app only | Exists | Implemented | `src/app/(customer)/ticket/page.tsx`, `r/[id]/page.tsx` |
 | R11.7 | **No external screen and no public tracking link** | Done: the TV screen is removed; `/screen/:slug` and `/tv/:slug` open the shop page | Implemented | `next.config.ts` redirects; page deleted |
-| R11.8 | Wait limit and auto close with manual control; queue per branch; warn on open items at close | Missing | Pending | — |
+| R11.8 | Wait limit and auto close with manual control; queue per branch; warn on open items at close | Partial: «أقصى انتظار» (15–300 min): while the expected wait is longer, new «now» bookings are refused (hint `shop_busy`); manual open / close exists; no per-branch queue or close warning yet | Pending | migration `20261212000135_shop_max_wait`; DB test |
 
 ## 12. Shop system and shifts — Phase 08
 
