@@ -132,7 +132,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R9.11 | System plan never shown to customers | Blocked on C-03 | Blocked | — |
 | R9.12 | Admin review: hold / refuse with a reason, re-submit, notify | Partial: hold exists (`approval_blocked`); no reason or re-submit flow | Pending | `20261212000115_auto_approve_shops.sql:1`, `src/components/AdminPendingShops.tsx` |
 | R9.13 | Ready-made services (edit / delete / add), owner sets price and length | Exists | Implemented | migrations `20261201000000_custom_services`, `20261212000108_service_durations` |
-| R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Partial: hours and breaks; no holidays or special days | Pending | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks` |
+| R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Done: on top of the weekly hours and breaks, the owner adds a holiday or other hours for a day or a range (up to 60 days); `shop_open_at` follows them, so the booking screen and the appointment guard do; a «now» request on a holiday is refused; the shop page shows the next ones | Implemented | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks`, `shop_special_days`; `src/components/barber/SpecialDaysEditor.tsx` |
 | R9.15 | Ready product and drink lists | Partial | Pending | `src/components/barber/Catalog.tsx` |
 | R9.16 | Excel import for services, products and workers, with a preview | Missing | Pending | grep `xlsx` = 0 |
 | R9.17 | Skippable, repeatable guided tour | Partial: guides exist | Pending | `src/components/barber/BarberGuide.tsx` |

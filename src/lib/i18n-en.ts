@@ -706,4 +706,6 @@ export const EN: Record<string, string> = {
   'اللي بعد': 'Next',
   'مفيش مواعيد.': 'No appointments.',
   'مفيش مواعيد في الشهر ده.': 'No appointments this month.',
+  // Shop holidays (R9.14)
+  'أجازة': 'Closed (holiday)',
 };
