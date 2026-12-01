@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { sourceLabel } from './ReceiptDesk';
 import { useReceiptHeader, useReceiptNote } from './Customize';
+import { useShopLogoUrl } from './shop-logo';
 import { cairoDay, fmtTime, invoiceText, money, n, payLabel, type Invoice } from './pos-lib';
 import { askText } from '@/components/Dialogs';
 
@@ -14,6 +15,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
   const [err, setErr] = useState<string | null>(null);
   const note = useReceiptNote();
   const head = useReceiptHeader();
+  const logo = useShopLogoUrl();   // the shop's logo on top of the invoice (R8.5)
   const [cur, setCur] = useState(r);
   useEffect(() => setCur(r), [r]);
   const text = invoiceText(cur);
@@ -35,7 +37,8 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
       {fresh && !cur.voided_at && <p className="note ok"><Icon name="check" size={18} /><span>{cur.repeat ? 'البيعة دي اتسجلت قبل كده.' : 'اتدفع واتسجلت الفاتورة.'}</span></p>}
       {cur.voided_at && <p className="note busy"><Icon name="x" size={18} /><span>الفاتورة دي اتلغت{cur.void_reason ? `: ${cur.void_reason}` : ''}.</span></p>}
       <article className={`receipt${cur.voided_at ? ' voided' : ''}`} id="print-receipt">
-        <header><b>{cur.shop_name ?? 'فاتورة'}</b>{cur.shop_area && <span className="small muted">{cur.shop_area}</span>}{head && <span className="small">{head}</span>}</header>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <header>{logo && <img src={logo} alt="" className="receipt-logo" />}<b>{cur.shop_name ?? 'فاتورة'}</b>{cur.shop_area && <span className="small muted">{cur.shop_area}</span>}{head && <span className="small">{head}</span>}</header>
         <div className="between small"><span>فاتورة رقم <b className="num">#{cur.no}</b></span><span className="muted">{fmtTime(cur.created_at)}</span></div>
         {(cur.customer_name || cur.customer_phone) && <div className="small">الزبون: {cur.customer_name || '—'} {cur.customer_phone && <span className="num" dir="ltr">{cur.customer_phone}</span>}</div>}
         <div className="small muted">{sourceLabel(cur.source)}{cur.barber ? ` · الحلاق: ${cur.barber}` : ''}</div>

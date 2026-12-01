@@ -706,4 +706,14 @@ export const EN: Record<string, string> = {
   'اللي بعد': 'Next',
   'مفيش مواعيد.': 'No appointments.',
   'مفيش مواعيد في الشهر ده.': 'No appointments this month.',
+  // Shop logo (master plan R8.5)
+  'لوجو المحل': 'Shop logo',
+  'بنرفع...': 'Uploading...',
+  'غيّر اللوجو': 'Change the logo',
+  'ارفع لوجو': 'Upload a logo',
+  'شيل اللوجو': 'Remove the logo',
+  'بيظهر فوق في شاشة المحل وعلى كل فاتورة. صورة مربعة وخلفيتها شفافة أحسن.': 'Shown at the top of the shop screen and on every invoice. A square image with a transparent background works best.',
+  'اللوجو اتحفظ.': 'Logo saved.',
+  'اللوجو اتشال.': 'Logo removed.',
+  'مقدرناش نرفع الصورة.': "We couldn't upload the image.",
 };

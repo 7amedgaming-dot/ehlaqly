@@ -106,7 +106,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R8.2 | Owner and shop data on one screen; edit name, address, photos, cover and their order | Partial: shop editor exists | Pending | `src/components/barber/ShopEditor.tsx`, migration `20261212000106_shop_editor_rules` |
 | R8.3 | Preview and share the shop (public plans only) | Exists | Implemented | `src/components/barber/ShareShop.tsx`, `20261212000107_shop_preview` |
 | R8.4 | Change phone and e-mail after a check | Exists | Implemented | `src/app/api/phone/link/route.ts`, `src/app/api/email/start/route.ts` |
-| R8.5 | Shop logo on the system and on invoices | Missing | Pending | `acc_settings` has `receipt_header` text only |
+| R8.5 | Shop logo on the system and on invoices | Exists: «لوجو المحل» in «بيانات المحل» (owner uploads a PNG, keeps transparency, or removes it); shown next to the shop name at the top of the desk and on top of every invoice | Implemented | migration `20261212000137_shop_logo` (`shops.logo_url`, `shop_set_logo`); `src/components/barber/LogoEditor.tsx`, `shop-logo.tsx`, `Invoice.tsx`; DB test |
 | R8.6 | Customise cards and navigation without changing brand colours; synced per user; reset | Partial: `user_settings` syncs prefs; app styles (`classic` / `simple` / `pro`) exist | Pending | `20261211090000_user_settings`; `src/lib/prefs.ts:8` |
 | R8.7 | Remove the duplicate «change plan» entry; keep it in subscriptions | Pending (UI review needed) | Pending | `src/components/barber/Subscribe.tsx` |
 | R8.8 | Notifications: bookings, system, subscriptions; sound on/off; pick types; push; no quiet hours | Partial: topic list and push exist; no sound setting | Pending | `src/lib/prefs.ts:11`; `src/lib/push.ts`; `/api/push/flush` |
