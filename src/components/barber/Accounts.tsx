@@ -626,7 +626,6 @@ function AccSettingsBox({ shopId, o, onChange }: { shopId: string; o: Overview; 
         <fieldset disabled={!chain} className="grid gap-2 acc-fieldset">
           <div className="two-inputs">
             <label className="field"><span className="small muted">رسوم خدمة %</span><input className="input num" dir="ltr" inputMode="decimal" value={String(st.service_pct)} onChange={(e) => setSt({ ...st, service_pct: num(e.target.value) || 0 })} /></label>
-            <label className="field"><span className="small muted">ضريبة %</span><input className="input num" dir="ltr" inputMode="decimal" value={String(st.tax_pct)} onChange={(e) => setSt({ ...st, tax_pct: num(e.target.value) || 0 })} /></label>
           </div>
           <span className="muted small">صفر = مقفولة. لو حطيت نسبة، الكاشير بيضيفها لوحده على الفاتورة.</span>
           <label className="field"><span className="small muted">سطر أول الفاتورة</span><input className="input" maxLength={120} value={st.receipt_header} onChange={(e) => setSt({ ...st, receipt_header: e.target.value })} placeholder="مثلاً: سجل تجاري 12345" /></label>
@@ -635,7 +634,7 @@ function AccSettingsBox({ shopId, o, onChange }: { shopId: string; o: Overview; 
           <span className="small muted">الكروت اللي تظهر في التقارير:</span>
           <div className="chips">{CARDS.map(([k, l]) => { const on = !st.hide_cards.includes(k); return (
             <button key={k} type="button" className={`chip${on ? ' on' : ''}`} onClick={() => setSt({ ...st, hide_cards: on ? [...st.hide_cards, k] : st.hide_cards.filter((x) => x !== k) })}>{l}</button>); })}</div>
-          <button className="btn sm" onClick={() => run(() => call('acc_settings_set', { p_shop: shopId, p_tax: st.tax_pct, p_service: st.service_pct, p_decimals: st.decimals, p_header: st.receipt_header, p_hide_cards: st.hide_cards }))}>احفظ</button>
+          <button className="btn sm" onClick={() => run(() => call('acc_settings_set', { p_shop: shopId, p_tax: 0,   /* no taxes for now: these aren't tax invoices (owner's master plan, C-14) */ p_service: st.service_pct, p_decimals: st.decimals, p_header: st.receipt_header, p_hide_cards: st.hide_cards }))}>احفظ</button>
         </fieldset>
       </section>
     </div>

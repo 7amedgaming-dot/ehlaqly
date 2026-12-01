@@ -40,7 +40,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 |---|---|---|---|---|
 | R3.1 | Keep the logo and the blue / navy / white identity | Exists | Implemented | `src/components/Logo.tsx`, colour tokens on `:root` in `src/app/globals.css` |
 | R3.2 | Keep the header height, but make the logo and name smaller | Partial: the header exists, the sizes are unchanged | Pending | `src/components/customer-header.ts`, `src/components/HomeLogo.tsx` |
-| R3.3 | Remove the settings icon from the header; move sign-out and notifications to «المزيد» | Conflict-light: the header shows a settings gear on every page | Pending | `src/components/HeaderTools.tsx:52` |
+| R3.3 | Remove the settings icon from the header; move sign-out and notifications to «المزيد» | Done: no gear in the header; «الإعدادات والإشعارات» and «خروج» in the barber «المزيد», settings in the customer «حسابي» | Implemented | `src/components/HeaderTools.tsx`, `src/app/barber/page.tsx` |
 | R3.4 | One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing) | Partial: tokens on `:root`, one icon set; no shared component library | Pending | `src/app/globals.css:1-40`, `src/components/Icon.tsx` |
 | R3.5 | Arabic and English, RTL / LTR | Partial: English strings exist but do not cover every screen | Pending | `src/lib/i18n.ts`, `src/lib/i18n-en.ts` (661 lines) |
 | R3.6 | Dark mode follows the device | Exists: `theme: 'system'` default | Implemented | `src/lib/prefs.ts:7,28`, `src/app/globals.css:21` |
@@ -215,7 +215,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R15.2 | A4, 58 mm, 80 mm | Partial | Pending | print CSS in `src/app/globals.css`; `src/components/barber/Invoice.tsx` |
 | R15.3 | Logo, name, address, closing message | Partial: header text | Pending | `acc_settings.receipt_header` |
 | R15.4 | PDF single and batch; WhatsApp; share; reprint logged | Missing (no PDF) | Pending | grep `pdf` = 0 |
-| R15.5 | No taxes for now; never called a tax invoice | **Conflict-light**: `acc_settings.tax_pct` and `service_pct` exist | Pending | `20261212000000_accounting.sql:16-17` |
+| R15.5 | No taxes for now; never called a tax invoice | Done: the tax field is gone and POS adds no tax line (the column stays, saved as 0) | Implemented | `src/components/barber/Accounts.tsx`, `src/components/barber/Pos.tsx` |
 | R15.6 | Edit an approved invoice keeping the original, reason, who, when | Missing: only void | Pending | `pos_void` (`20261204000000_pos.sql:420`) |
 | R15.7 | Full or partial return; restock good items only; refunds | Missing | Pending | grep `refund` = 0 |
 | R15.8 | Void reverses the money effect; invoices never deleted | Exists | Implemented | `receipts_no_delete` trigger (`20261204000000_pos.sql:278`), `pos_void` |

@@ -331,6 +331,7 @@ export const EN: Record<string, string> = {
   'بوستر QR على الباب وشاشة للدور.': 'A QR poster for the door and a queue screen.',
   // settings
   'الإعدادات': 'Settings',
+  'الإعدادات والإشعارات': 'Settings and notifications',
   'محفوظة على حسابك': 'Saved to your account',
   'محفوظة على الجهاز ده': 'Saved on this device',
   'محفوظة على الجهاز بس دلوقتي': 'Saved on this device only for now',

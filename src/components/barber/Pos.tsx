@@ -64,7 +64,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
 
   const sub = subtotal(cart);
   const d = discountOf(sub, disc);
-  const extra = charges(sub - d, Number(acc?.service_pct ?? 0), Number(acc?.tax_pct ?? 0));
+  const extra = charges(sub - d, Number(acc?.service_pct ?? 0), 0);   // no taxes for now (owner's master plan, C-14)
   const total = sub - d + extra.service + extra.tax;
   const list = useMemo(() => {
     const t = q.trim();

@@ -115,17 +115,18 @@ export default function BarberPage() {
   if (!shops!.length && !phoneOk) return <Frame signedIn><PhoneGate onDone={load} /></Frame>;
   if (!shops!.length) return <Frame signedIn><JoinOrRegister onDone={load} /></Frame>;
   const shop = shops![0];
-  return <Frame signedIn><Desk shop={shop} reload={load} /></Frame>;
+  return <Frame signedIn inDesk><Desk shop={shop} reload={load} /></Frame>;
 }
 
-function Frame({ children, signedIn }: { children: React.ReactNode; signedIn: boolean }) {
+/** inDesk: the shop desk, whose «المزيد» has sign-out; before a shop exists the header keeps «خروج». */
+function Frame({ children, signedIn, inDesk = false }: { children: React.ReactNode; signedIn: boolean; inDesk?: boolean }) {
   const t = useT();
   return (
     <div className="dash">
       <header className="dash-top">
         <div className="dash-inner dash-head">
           <HomeLogo sub={t('حساب المحل')} />
-          <span className="row">{signedIn && <HeaderTools />}{signedIn && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>{t('خروج')}</button>}</span>
+          <span className="row">{signedIn && <HeaderTools />}{signedIn && !inDesk && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>{t('خروج')}</button>}</span>
         </div>
       </header>
       <main className="dash-inner dash-body">{children}</main>
@@ -576,6 +577,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             </>
           )}
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
+          <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
           <section className="card grid gap-2"><b className="row"><Icon name="chat" size={20} />{t('محتاج مساعدة؟')}</b><SupportLinks /></section>
           <FollowUs />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
