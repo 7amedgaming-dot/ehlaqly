@@ -2543,7 +2543,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(Number((await one<{ s: { due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s.due)).toBe(Number(st.due));
     // a barber can't see anyone's pay
     await as(WORKER);
-    expect(await fails(`select acc_staff_statement($1)`, [chair.id])).toMatch(/صاحب المحل/);
+    expect(await fails(`select acc_staff_statement($1)`, [chair.id])).toMatch(/مش مسموح|صاحب المحل/);
     expect(await fails(`select acc_staff_list($1)`, [shop])).toMatch(/صاحب المحل/);
     expect((await overview()).accounts.every((a) => a.balance === null)).toBe(true);   // balances are the owner's
   });
@@ -4308,6 +4308,39 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select staff_leave_decide($1, false, '')`, [lid])).toMatch(/سبب/);
     await db.query(`select staff_leave_decide($1, false, 'موسم العيد')`, [lid]);
     expect(await one(`select status from staff_leaves where id = $1`, [lid])).toEqual({ status: 'refused' });
+    await db.query(`update chairs set profile_id = null where id = $1`, [c]);
+  });
+
+  it('phase 10 part 4: pay slips approve / pay once, final settlement, the worker sees only their own and requests leave / advance (R17.7, R17.8)', async () => {
+    const BB = '00000000-0000-0000-0000-0000000b0904';
+    await as(PT);
+    const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;
+    const other = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق تاني'`, [shopT]))!.id;
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [BB, c]);
+    const mk = (await one<{ m: string }>(`select to_char(now() at time zone 'Africa/Cairo', 'YYYY-MM') as m`))!.m;
+    await db.query(`select acc_staff_pay_set($1, $2, '{"pay_type":"monthly","salary":3000}'::jsonb)`, [c, mk]);
+    const slip = (await one<{ s: { id: string; due: number } }>(`select acc_payslip_approve($1, $2) as s`, [c, mk]))!.s;
+    expect(Number(slip.due)).toBeGreaterThan(0);
+    await db.query(`select acc_payslip_pay($1)`, [slip.id]);
+    await db.query(`select acc_payslip_pay($1)`, [slip.id]);   // once
+    expect(await one(`select count(*)::int as n from acc_staff_moves where chair_id = $1 and kind = 'payout' and note like 'قبض قسيمة%' and voided_at is null`, [c])).toEqual({ n: 1 });
+    expect(await fails(`select acc_payslip_approve($1, $2)`, [c, mk])).toMatch(/اتقبضت/);
+    // the worker: own statement only, requests
+    await as(BB);
+    const me = (await one<{ m: { statement: { chair_id: string }; slips: unknown[] } }>(`select staff_me_pay($1) as m`, [shopT]))!.m;
+    expect(me.statement.chair_id).toBe(c);
+    expect(me.slips.length).toBe(1);
+    expect(await fails(`select acc_staff_statement($1, $2)`, [other, mk])).toMatch(/مسموح/);
+    await db.query(`select staff_request_leave($1, 'annual', current_date + 20, current_date + 21, 'فرح أخويا')`, [shopT]);
+    const rq = (await one<{ id: string }>(`select staff_request_advance($1, 500, 'ظروف') as id`, [shopT]))!.id;
+    expect(await fails(`select staff_request_advance($1, 100)`, [shopT])).toMatch(/مستني رد/);
+    await as(PT);
+    expect((await one<{ l: unknown[] }>(`select staff_advance_requests_list($1) as l`, [shopT]))!.l.length).toBe(1);
+    await db.query(`select staff_advance_decide($1, true)`, [rq]);
+    expect(await one(`select count(*)::int as n from acc_staff_moves where chair_id = $1 and kind = 'advance' and note = 'ظروف'`, [c])).toEqual({ n: 1 });
+    // final settlement for the other worker: status left
+    await db.query(`select acc_staff_final_settlement($1)`, [other]);
+    expect(await one(`select status from acc_staff where chair_id = $1`, [other])).toEqual({ status: 'left' });
     await db.query(`update chairs set profile_id = null where id = $1`, [c]);
   });
 });

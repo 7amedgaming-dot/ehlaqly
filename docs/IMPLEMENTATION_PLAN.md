@@ -34,7 +34,7 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles in open PR #126 |
 | 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard in open PR #124; devices / export in #129. Design tokens, sidebar not started |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
-| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 done (2026-12-02). 10 in progress, then 11 |
+| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
 | 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 in open PR #128 (changes live credits and coupons: needs a backup first). 12 not started |
 | 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews in open PRs #127, #134. FAQ bot not started |
 | 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit in open PR #131 |
@@ -55,7 +55,7 @@ The size is a rough count of requirements still Pending or Blocked in the regist
 | 07 | Queue and chairs | queue, walk-ins, chair status, customer view | chair limits, drag and drop, wait limit, auto close; remove TV screen (C-12) | M |
 | 08 | Shop system and roles | shifts, customers, loyalty (every 10th visit) | roles (manager, cashier, accountant), audit log, CRM tags and merge, global search | L |
 | 09 | POS, invoices, accounts ✅ | sale, void, money accounts, ledger, P&L, CSV | split payment, credit (آجل) and debts, returns, edit with history, PDF, 58 / 80 mm, barcode | done |
-| 10 | Staff and payroll | salary + commission %, advances, bonuses, payouts | pay types and cycles, attendance rules, leave, payslip PDF, worker self-service | XL |
+| 10 | Staff and payroll ✅ | salary + commission %, advances, bonuses, payouts | pay types and cycles, attendance rules, leave, payslip PDF, worker self-service | XL |
 | 11 | Stock and suppliers | items, stock moves, purchases, suppliers | warehouses, units, stock count, transfers, weighted average cost | XL |
 | 12 | Subscriptions and branches | manual payment with proof, admin confirm, coupons | 7-day temporary activation, 7-day grace, upgrade / downgrade, bank transfer, branch billing | XL |
 | 13 | Referrals and promo codes | QR referrals, shop referrals, % coupons | new reward rules (C-04, C-05), one-use codes, amount / free-period codes, campaigns | L |

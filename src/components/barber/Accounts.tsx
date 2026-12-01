@@ -7,6 +7,7 @@ import { useItems } from './Catalog';
 import { cairoDay, fmtTime, payLabel } from './pos-lib';
 import { askConfirm, askText } from '@/components/Dialogs';
 import StaffAttendance from './StaffAttendance';
+import { AdvanceRequests, SlipBox } from './PaySlips';
 import { DiscountBox, PeriodsBox, ReceiptLookBox, SummaryCard, attachExpensePhoto, downloadXls, type Summary } from './AccExtras';
 import { dayReportText, type DayReport } from '@/lib/day-report';
 import {
@@ -381,6 +382,7 @@ function Staff({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
     <div className="grid gap-3">
       <div className="between"><h3 className="desk-h"><Icon name="users" size={18} />حساب كل حلاق</h3>
         <input className="input num" style={{ width: 150 }} type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="الشهر" /></div>
+      <AdvanceRequests shopId={shopId} accounts={o.accounts.filter((x) => x.active)} onChange={() => void load()} />
       <StaffAttendance shopId={shopId} month={month} />
       {!list ? <div className="empty">بنحسب...</div> : list.map((s) => (
         <section key={s.chair_id} className="card grid gap-2">
@@ -390,6 +392,7 @@ function Staff({ shopId, o, d }: { shopId: string; o: Overview; d: number }) {
           {open === s.chair_id && <StaffRecord p={profiles.find((x) => x.chair_id === s.chair_id)} chair={s.chair_id} onChange={load} />}
           {open === s.chair_id && <PayBox s={s} onChange={load} />}
           {open === s.chair_id && <StaffEdit s={s} o={o} d={d} month={month} onChange={load} />}
+          {open === s.chair_id && <SlipBox chair={s.chair_id} month={month} accounts={o.accounts.filter((x) => x.active)} onChange={() => void load()} />}
         </section>
       ))}
     </div>
