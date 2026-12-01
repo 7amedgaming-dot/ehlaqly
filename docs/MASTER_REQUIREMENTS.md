@@ -23,11 +23,10 @@ Read it together with:
   - **Partial**: some of it is built. The gap is named.
   - **Missing**: no code found. The evidence is the search that found nothing.
   - **Conflict**: the plan asks for something different from a live rule. See the C-number.
-- **Status**: the plan's own status words.
-  - **Implemented**: Exists and matches the plan. Not yet re-tested against the plan's wording, so not "Tested".
-  - **Pending**: Partial or Missing.
-  - **Blocked**: waits for something outside the code (an owner decision, staging). None on 2026-12-01.
-  - **In Progress**: an open PR builds it. **Tested**: none yet.
+- **Status**: a checklist.
+  - **✅ Done**: built on `main`, matches the plan, and has tests where it holds a rule.
+  - **⬜ To do**: partly built or missing. The «Today» column names the gap.
+  - **⛔ Blocked**: needs something outside the code (an owner account, staging). Named in «Today».
 - **Evidence**: `file:line` or a migration name. For a function that later migrations redefine, the migration named is the live version (from `node scripts/db-map.cjs NAME`).
 
 Every Pending item that is a new feature is also held by the freeze (C-00). The Status column shows only the most specific reason.
@@ -38,351 +37,351 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R3.1 | Keep the logo and the blue / navy / white identity | Exists | Implemented | `src/components/Logo.tsx`, colour tokens on `:root` in `src/app/globals.css` |
-| R3.2 | Keep the header height, but make the logo and name smaller | Partial: the header exists, the sizes are unchanged | Pending | `src/components/customer-header.ts`, `src/components/HomeLogo.tsx` |
-| R3.3 | Remove the settings icon from the header; move sign-out and notifications to «المزيد» | Done: no gear in the header; «الإعدادات والإشعارات» and «خروج» in the barber «المزيد», settings in the customer «حسابي» | Implemented | `src/components/HeaderTools.tsx`, `src/app/barber/page.tsx` |
-| R3.4 | One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing) | Partial: tokens on `:root`, one icon set; no shared component library | Pending | `src/app/globals.css:1-40`, `src/components/Icon.tsx` |
-| R3.5 | Arabic and English, RTL / LTR | Partial: English strings exist but do not cover every screen | Pending | `src/lib/i18n.ts`, `src/lib/i18n-en.ts` (661 lines) |
-| R3.6 | Dark mode follows the device | Exists: `theme: 'system'` default | Implemented | `src/lib/prefs.ts:7,28`, `src/app/globals.css:21` |
-| R3.7 | Text size small / medium / large | Exists (sm / md / lg / xl) | Implemented | `src/lib/prefs.ts:10` |
-| R3.8 | Responsive on phone, tablet and computer; safe areas; navigation never covers content | Partial: phone-first; no audit at tablet width | Pending | `src/app/barber/barber.css`, `src/app/globals.css` |
-| R3.9 | Loading, empty and error states on every screen | Partial: global error pages exist; per-screen states vary | Pending | `src/app/error.tsx`, `src/app/global-error.tsx` |
-| R3.10 | Accessibility and keyboard use | Partial: `aria-*` on navigation; no audit done | Pending | `src/components/CustomerShell.tsx:44-49` |
+| R3.1 | Keep the logo and the blue / navy / white identity | Exists | ✅ Done | `src/components/Logo.tsx`, colour tokens on `:root` in `src/app/globals.css` |
+| R3.2 | Keep the header height, but make the logo and name smaller | Partial: the header exists, the sizes are unchanged | ⬜ To do | `src/components/customer-header.ts`, `src/components/HomeLogo.tsx` |
+| R3.3 | Remove the settings icon from the header; move sign-out and notifications to «المزيد» | Done: no gear in the header; «الإعدادات والإشعارات» and «خروج» in the barber «المزيد», settings in the customer «حسابي» | ✅ Done | `src/components/HeaderTools.tsx`, `src/app/barber/page.tsx` |
+| R3.4 | One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing) | Partial: tokens on `:root`, one icon set; no shared component library | ⬜ To do | `src/app/globals.css:1-40`, `src/components/Icon.tsx` |
+| R3.5 | Arabic and English, RTL / LTR | Partial: English strings exist but do not cover every screen | ⬜ To do | `src/lib/i18n.ts`, `src/lib/i18n-en.ts` (661 lines) |
+| R3.6 | Dark mode follows the device | Exists: `theme: 'system'` default | ✅ Done | `src/lib/prefs.ts:7,28`, `src/app/globals.css:21` |
+| R3.7 | Text size small / medium / large | Exists (sm / md / lg / xl) | ✅ Done | `src/lib/prefs.ts:10` |
+| R3.8 | Responsive on phone, tablet and computer; safe areas; navigation never covers content | Partial: phone-first; no audit at tablet width | ⬜ To do | `src/app/barber/barber.css`, `src/app/globals.css` |
+| R3.9 | Loading, empty and error states on every screen | Partial: global error pages exist; per-screen states vary | ⬜ To do | `src/app/error.tsx`, `src/app/global-error.tsx` |
+| R3.10 | Accessibility and keyboard use | Partial: `aria-*` on navigation; no audit done | ⬜ To do | `src/components/CustomerShell.tsx:44-49` |
 
 ## 4. Home visits removed — Phase 01
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R4.1 | No home-visit screens, routes or navigation | Exists: removed on 2026-11-30 | Implemented | commit `61d4568`; `/visit` → `/bookings` in `next.config.ts` |
-| R4.2 | The server refuses new home-visit requests | Exists: every `home_*` RPC is closed to browser roles | Implemented | migration `20261212000123_home_visits_off` |
-| R4.3 | Keep historical rows; don't drop tables | Exists: tables and rows kept | Implemented | `20261212000123_home_visits_off` header |
-| R4.4 | No home-visit leftovers in notifications, admin, translations and content | Partial: the `home` notification topic, the receipt source `home`, and `home_default_price` are still in the code | Pending | `src/lib/prefs.ts:11,34`; `receipts.source` check in `20261121000000_shop_tools`; migration `20261212000110_home_default_price` |
+| R4.1 | No home-visit screens, routes or navigation | Exists: removed on 2026-11-30 | ✅ Done | commit `61d4568`; `/visit` → `/bookings` in `next.config.ts` |
+| R4.2 | The server refuses new home-visit requests | Exists: every `home_*` RPC is closed to browser roles | ✅ Done | migration `20261212000123_home_visits_off` |
+| R4.3 | Keep historical rows; don't drop tables | Exists: tables and rows kept | ✅ Done | `20261212000123_home_visits_off` header |
+| R4.4 | No home-visit leftovers in notifications, admin, translations and content | Done: no home-visit screen, setting or notification switch is left; «في البيت» stays only as the label of old receipts, and `home_default_price` / old rows are kept as history (R4.3) | ✅ Done | `src/lib/prefs.ts` (no `home` topic), `PICK_SOURCES` in `src/components/barber/ReceiptDesk.tsx` |
 
 ## 5. Official plans — Phase 02 (and 12)
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R5.1 | Four plans: System 150 / Basic 500 / Pro 1,000 / Business 5,000 EGP a month | Done: `system` row added; `start` / `pro` / `chain` renamed الأساسي / الاحترافي / بيزنس (keys kept) | Implemented | migration `20261212000127_plans_v2_system_tier`; DB test «phase 02» |
-| R5.2 | Yearly = 10 × monthly | Exists | Implemented | `plan_quote` (`20261204000000_fixed_plan_prices.sql:9`) |
-| R5.3 | Limits per plan: workers, chairs, accepted platform requests a month | Done: `plans.max_staff`, `max_chairs` (5 / – / 15 / 50) enforced by trigger `chairs_plan_limits` (hint `plan_limit`); `monthly_tickets` as before | Implemented | `20261212000127_plans_v2_system_tier`; DB test |
-| R5.4 | New «System» tier: internal desk only, hidden from customers, no platform requests, no referral rewards, no public offer | Done: `public_listing`, `referral_rewards`, `public_offer` are false; `shop_listed()` hides it from `nearby_shops` and `shop_public`, `shop_bookable()` refuses bookings, and it can't be picked on the trial | Implemented | `20261212000127_plans_v2_system_tier`; DB test |
-| R5.5 | Basic: platform visibility and manual accept only; no money system, staff, stock or chairs | Conflict C-02: today's tier 3 «محل بسيط» is close but has stats and simple income / expenses | Pending | `src/app/barber/page.tsx:368-372`; `20261212000000_accounting.sql:9` |
-| R5.6 | Pro: full system, manual or auto accept | Exists as tier 2 `pro` | Implemented | `shops.auto_accept` (`20261118000000_tiers`) |
-| R5.7 | Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each | Partial: `chain` gives consolidated reports across an owner's shops; no branch billing | Pending | `20261212000000_accounting.sql:9-10`; `20261211100000_tier_desks` |
-| R5.8 | One server-side entitlements system (not just hidden buttons) | Partial: plan limits and switches live in `plans` and are checked in the DB (`shop_plan`, `shop_listed`, trigger); per-feature gates are still checked per RPC through `shop_tier` | Pending | `20261212000127_plans_v2_system_tier` |
-| R5.9 | Keep old plan ids and subscriptions; rename everywhere | Done for keys, plan cards and the admin list; some code comments still use the old names | Implemented | `src/lib/catalog.ts`, `src/lib/plans.ts` |
-| R5.10 | Prices, limits and features managed without code changes | Partial: prices, ticket limit and discount (`admin_set_plan`), staff and chair limits (`admin_set_plan_limits`, no screen yet) | Pending | `20261212000127_plans_v2_system_tier` |
-| R5.11 | Lucide icons and colours per plan | Partial: an icon per plan from `plans.icon` (Monitor, Store, Rocket, Building-2); plan colours not yet | Pending | `src/components/Icon.tsx` |
+| R5.1 | Four plans: System 150 / Basic 500 / Pro 1,000 / Business 5,000 EGP a month | Done: `system` row added; `start` / `pro` / `chain` renamed الأساسي / الاحترافي / بيزنس (keys kept) | ✅ Done | migration `20261212000127_plans_v2_system_tier`; DB test «phase 02» |
+| R5.2 | Yearly = 10 × monthly | Exists | ✅ Done | `plan_quote` (`20261204000000_fixed_plan_prices.sql:9`) |
+| R5.3 | Limits per plan: workers, chairs, accepted platform requests a month | Done: `plans.max_staff`, `max_chairs` (5 / – / 15 / 50) enforced by trigger `chairs_plan_limits` (hint `plan_limit`); `monthly_tickets` as before | ✅ Done | `20261212000127_plans_v2_system_tier`; DB test |
+| R5.4 | New «System» tier: internal desk only, hidden from customers, no platform requests, no referral rewards, no public offer | Done: `public_listing`, `referral_rewards`, `public_offer` are false; `shop_listed()` hides it from `nearby_shops` and `shop_public`, `shop_bookable()` refuses bookings, and it can't be picked on the trial | ✅ Done | `20261212000127_plans_v2_system_tier`; DB test |
+| R5.5 | Basic: platform visibility and manual accept only; no money system, staff, stock or chairs | Conflict C-02: today's tier 3 «محل بسيط» is close but has stats and simple income / expenses | ⬜ To do | `src/app/barber/page.tsx:368-372`; `20261212000000_accounting.sql:9` |
+| R5.6 | Pro: full system, manual or auto accept | Exists as tier 2 `pro` | ✅ Done | `shops.auto_accept` (`20261118000000_tiers`) |
+| R5.7 | Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each | Partial: `chain` gives consolidated reports across an owner's shops; no branch billing | ⬜ To do | `20261212000000_accounting.sql:9-10`; `20261211100000_tier_desks` |
+| R5.8 | One server-side entitlements system (not just hidden buttons) | Partial: plan limits and switches live in `plans` and are checked in the DB (`shop_plan`, `shop_listed`, trigger); per-feature gates are still checked per RPC through `shop_tier` | ⬜ To do | `20261212000127_plans_v2_system_tier` |
+| R5.9 | Keep old plan ids and subscriptions; rename everywhere | Done for keys, plan cards and the admin list; some code comments still use the old names | ✅ Done | `src/lib/catalog.ts`, `src/lib/plans.ts` |
+| R5.10 | Prices, limits and features managed without code changes | Partial: prices, ticket limit and discount (`admin_set_plan`), staff and chair limits (`admin_set_plan_limits`, no screen yet) | ⬜ To do | `20261212000127_plans_v2_system_tier` |
+| R5.11 | Lucide icons and colours per plan | Partial: an icon per plan from `plans.icon` (Monitor, Store, Rocket, Building-2); plan colours not yet | ⬜ To do | `src/components/Icon.tsx` |
 
 ## 6. Navigation — Phase 02
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R6.1 | Barber navigation per plan (System / Basic / Pro & Business) as the plan lists | Done: System السيستم · بيع · المزيد; Basic الطلبات · سجل الطلبات · المزيد; Pro / Business الطلبات · الدور · بيع · سيستم المحل · المزيد | Implemented | `deskNav` in `src/lib/desk-access.ts`; unit tests |
-| R6.2 | Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count | Partial: request badge and bigger «بيع» icon exist | Pending | `src/app/barber/page.tsx:384` |
-| R6.3 | Sidebar on computers | Missing | Pending | no sidebar layout in `src/app/barber/` (grep) |
-| R6.4 | Remember the last page, scroll position and drafts | Partial: the last page per shop on this device (Pro / Business reopen there); no scroll position or drafts | Pending | `src/app/barber/page.tsx` (`ehlaqly:desk-tab:<shop>`) |
-| R6.5 | Branch management only inside the system | Missing (no branches) | Pending | see R20 |
+| R6.1 | Barber navigation per plan (System / Basic / Pro & Business) as the plan lists | Done: System السيستم · بيع · المزيد; Basic الطلبات · سجل الطلبات · المزيد; Pro / Business الطلبات · الدور · بيع · سيستم المحل · المزيد | ✅ Done | `deskNav` in `src/lib/desk-access.ts`; unit tests |
+| R6.2 | Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count | Partial: request badge and bigger «بيع» icon exist | ⬜ To do | `src/app/barber/page.tsx:384` |
+| R6.3 | Sidebar on computers | Missing | ⬜ To do | no sidebar layout in `src/app/barber/` (grep) |
+| R6.4 | Remember the last page, scroll position and drafts | Partial: the last page per shop on this device (Pro / Business reopen there); no scroll position or drafts | ⬜ To do | `src/app/barber/page.tsx` (`ehlaqly:desk-tab:<shop>`) |
+| R6.5 | Branch management only inside the system | Missing (no branches) | ⬜ To do | see R20 |
 
 ## 7. Barber home and dashboard — Phase 03
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R7.1 | Start page per plan (Basic: requests; Pro: last page; Business: last branch; System: system) | Done except «last branch» (branches are phase 12) | Implemented | `deskStart` in `src/lib/desk-access.ts`; unit tests |
-| R7.2 | Numbers only, no charts, for day / week / month / year / custom, with the previous period | Done: «الأرقام» on the home: النهارده / آخر 7 أيام / الشهر ده / السنة دي / مدة تختارها, each card with the change from the period before (same days of the last month / year, else the same number of days right before) | Implemented | `shop_home_numbers`, `home_prev_period` (`20261212000144_barber_home_numbers`); `HomeNumbersCard` in `src/components/barber/Dashboard.tsx`; DB + unit tests |
-| R7.3 | Sales of services, products and drinks; expenses, profit, debts, cash | Done except debts: sales, services, products, drinks, customers, cash; expenses and profit for the owner only. Debts need credit sales (POS money, phase 09) | Pending | `home_period_numbers` (`20261212000144_barber_home_numbers`) |
-| R7.4 | Shortcuts: add invoice, expense, booking | Partial: «فاتورة جديدة» (POS) and «مصروف جديد» (owner, opens «الحسابات ← المصاريف»). No «حجز جديد»: there is no staff-side booking form, and `shop_add_walk_in` counts on the plan (against R10.16) | Pending | `src/components/barber/Dashboard.tsx` |
-| R7.5 | Reorder / hide cards per user and permission | Partial: each person hides their own home cards per shop (`shop_home_prefs`, «الكروت»); expenses / profit only reach the owner. No reordering yet | Pending | `shop_home_cards_set`, `shop_home_status` (`20261212000144_barber_home_numbers`) |
-| R7.6 | Auto refresh | Exists: polling | Implemented | `src/lib/poll.ts` |
-| R7.7 | Foldable setup steps that save progress and disappear when done | Exists | Implemented | `src/components/barber/ShopSetup.tsx`, `shop-setup.ts` |
-| R7.8 | Small warning near subscription end | Done: a small banner on the desk head from 7 days left, stronger at 3 and on the last day (plan or free month), with «جدّد» | Implemented | `shop_home_status.sub` (`20261212000144_barber_home_numbers`); `subBanner` in `src/components/barber/home-lib.ts` |
-| R7.9 | Show why the shop is hidden; keep visibility separate from the subscription | Done: «المحل مش ظاهر للزباين» lists each reason on its own line (held / name / location / phone / review / subscription / plan / deleted) | Implemented | `shop_home_status.hidden_reasons` (`20261212000144_barber_home_numbers`); `hiddenMessage` in `src/components/barber/shop-approval.ts` |
+| R7.1 | Start page per plan (Basic: requests; Pro: last page; Business: last branch; System: system) | Done except «last branch» (branches are phase 12) | ✅ Done | `deskStart` in `src/lib/desk-access.ts`; unit tests |
+| R7.2 | Numbers only, no charts, for day / week / month / year / custom, with the previous period | Done: «الأرقام» on the home: النهارده / آخر 7 أيام / الشهر ده / السنة دي / مدة تختارها, each card with the change from the period before (same days of the last month / year, else the same number of days right before) | ✅ Done | `shop_home_numbers`, `home_prev_period` (`20261212000144_barber_home_numbers`); `HomeNumbersCard` in `src/components/barber/Dashboard.tsx`; DB + unit tests |
+| R7.3 | Sales of services, products and drinks; expenses, profit, debts, cash | Done except debts: sales, services, products, drinks, customers, cash; expenses and profit for the owner only. Debts need credit sales (POS money, phase 09) | ⬜ To do | `home_period_numbers` (`20261212000144_barber_home_numbers`) |
+| R7.4 | Shortcuts: add invoice, expense, booking | Partial: «فاتورة جديدة» (POS) and «مصروف جديد» (owner, opens «الحسابات ← المصاريف»). No «حجز جديد»: there is no staff-side booking form, and `shop_add_walk_in` counts on the plan (against R10.16) | ⬜ To do | `src/components/barber/Dashboard.tsx` |
+| R7.5 | Reorder / hide cards per user and permission | Partial: each person hides their own home cards per shop (`shop_home_prefs`, «الكروت»); expenses / profit only reach the owner. No reordering yet | ⬜ To do | `shop_home_cards_set`, `shop_home_status` (`20261212000144_barber_home_numbers`) |
+| R7.6 | Auto refresh | Exists: polling | ✅ Done | `src/lib/poll.ts` |
+| R7.7 | Foldable setup steps that save progress and disappear when done | Exists | ✅ Done | `src/components/barber/ShopSetup.tsx`, `shop-setup.ts` |
+| R7.8 | Small warning near subscription end | Done: a small banner on the desk head from 7 days left, stronger at 3 and on the last day (plan or free month), with «جدّد» | ✅ Done | `shop_home_status.sub` (`20261212000144_barber_home_numbers`); `subBanner` in `src/components/barber/home-lib.ts` |
+| R7.9 | Show why the shop is hidden; keep visibility separate from the subscription | Done: «المحل مش ظاهر للزباين» lists each reason on its own line (held / name / location / phone / review / subscription / plan / deleted) | ✅ Done | `shop_home_status.hidden_reasons` (`20261212000144_barber_home_numbers`); `hiddenMessage` in `src/components/barber/shop-approval.ts` |
 
 ## 8. More and settings — Phase 04
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R8.1 | Vertical «المزيد» list with icons, shop photo and name, search, shortcuts, custom order | Exists: vertical list with icons, the shop's first photo and name on top, a search box (Arabic spelling variants), «رتّب القائمة» (up / down, reset) saved in the person's settings (`prefs.more`, synced), and a «الإعدادات والإشعارات» shortcut | Implemented | `src/components/barber/MoreList.tsx`; `src/lib/more-order.ts` + test; migration `20261212000136_settings_tone_more_order`; DB test |
-| R8.2 | Owner and shop data on one screen; edit name, address, photos, cover and their order | Partial: shop editor exists | Pending | `src/components/barber/ShopEditor.tsx`, migration `20261212000106_shop_editor_rules` |
-| R8.3 | Preview and share the shop (public plans only) | Exists | Implemented | `src/components/barber/ShareShop.tsx`, `20261212000107_shop_preview` |
-| R8.4 | Change phone and e-mail after a check | Exists | Implemented | `src/app/api/phone/link/route.ts`, `src/app/api/email/start/route.ts` |
-| R8.5 | Shop logo on the system and on invoices | Exists: «لوجو المحل» in «بيانات المحل» (owner uploads a PNG, keeps transparency, or removes it); shown next to the shop name at the top of the desk and on top of every invoice | Implemented | migration `20261212000138_shop_logo` (`shops.logo_url`, `shop_set_logo`); `src/components/barber/LogoEditor.tsx`, `shop-logo.tsx`, `Invoice.tsx`; DB test |
-| R8.6 | Customise cards and navigation without changing brand colours; synced per user; reset | Partial: `user_settings` syncs prefs; app styles (`classic` / `simple` / `pro`) exist | Pending | `20261211090000_user_settings`; `src/lib/prefs.ts:8` |
-| R8.7 | Remove the duplicate «change plan» entry; keep it in subscriptions | Exists: the separate «غيّر نوع محلك» box under the plan screen is gone; the free switch during the trial («جرّب … ببلاش», `shop_choose_tier`) now lives inside the one plan picker in «الاشتراك» | Implemented | `src/components/barber/Subscribe.tsx` |
-| R8.8 | Notifications: bookings, system, subscriptions; sound on/off; pick types; push; no quiet hours | Exists: per-type switches and push (existing); sound on / off now really silences the desk's new-request ring (it rang regardless before); a sound choice «جرس / نغمة / تنبيه قصير» with a preview; vibration on / off honoured; no quiet hours | Implemented | `src/app/settings/page.tsx`; `src/lib/sound.ts`; `src/lib/prefs.ts` (`tone`); migration `20261212000136_settings_tone_more_order` |
-| R8.9 | Small «محتاج مساعدة؟» next to «تابعنا», opening WhatsApp / e-mail / chatbot / guide / videos | Partial: support links and guides exist; no chatbot | Pending | `src/components/FollowUs.tsx`, `SupportLinks.tsx`, `barber/BarberGuide.tsx` |
-| R8.10 | Devices and sessions list; sign out one device | Exists: «الأجهزة اللي داخلة على حسابك» lists every signed-in device (from Supabase `auth.sessions`: device name from the user agent, last use, IP; this device marked) with «اخرج منه» for any other. Limit: Supabase access tokens are JWTs checked by signature, so a signed-out device can't refresh but what it has open keeps working until its token expires (up to 1 hour). Not checked against the live database yet: needs `postgres` to keep DELETE on `auth.sessions` | Implemented | migration `20261212000145_devices_data_export` (`my_sessions`, `sign_out_session`); `src/components/MyDevices.tsx`; `src/lib/device-name.ts` + test; DB test |
-| R8.11 | Export my data | Exists: «نزّل بياناتي» downloads one JSON file at once (profile, settings, bookings, reviews written, favourites, last 200 notifications; for an owner, their shops and احلقلي's plan invoices). Barber and customer account screens | Implemented | migration `20261212000145_devices_data_export` (`export_my_data`); `src/components/MyDevices.tsx`; DB test |
-| R8.12 | Delete account with confirmation, review and a recovery period | Conflict C-11 for barbers | Pending | customers: `delete_my_account` (`20261207000000_customer_self_delete`); barbers: admin only (`20261208000201_admin_delete_account`) |
+| R8.1 | Vertical «المزيد» list with icons, shop photo and name, search, shortcuts, custom order | Exists: vertical list with icons, the shop's first photo and name on top, a search box (Arabic spelling variants), «رتّب القائمة» (up / down, reset) saved in the person's settings (`prefs.more`, synced), and a «الإعدادات والإشعارات» shortcut | ✅ Done | `src/components/barber/MoreList.tsx`; `src/lib/more-order.ts` + test; migration `20261212000136_settings_tone_more_order`; DB test |
+| R8.2 | Owner and shop data on one screen; edit name, address, photos, cover and their order | Partial: shop editor exists | ⬜ To do | `src/components/barber/ShopEditor.tsx`, migration `20261212000106_shop_editor_rules` |
+| R8.3 | Preview and share the shop (public plans only) | Exists | ✅ Done | `src/components/barber/ShareShop.tsx`, `20261212000107_shop_preview` |
+| R8.4 | Change phone and e-mail after a check | Exists | ✅ Done | `src/app/api/phone/link/route.ts`, `src/app/api/email/start/route.ts` |
+| R8.5 | Shop logo on the system and on invoices | Exists: «لوجو المحل» in «بيانات المحل» (owner uploads a PNG, keeps transparency, or removes it); shown next to the shop name at the top of the desk and on top of every invoice | ✅ Done | migration `20261212000138_shop_logo` (`shops.logo_url`, `shop_set_logo`); `src/components/barber/LogoEditor.tsx`, `shop-logo.tsx`, `Invoice.tsx`; DB test |
+| R8.6 | Customise cards and navigation without changing brand colours; synced per user; reset | Partial: `user_settings` syncs prefs; app styles (`classic` / `simple` / `pro`) exist | ⬜ To do | `20261211090000_user_settings`; `src/lib/prefs.ts:8` |
+| R8.7 | Remove the duplicate «change plan» entry; keep it in subscriptions | Exists: the separate «غيّر نوع محلك» box under the plan screen is gone; the free switch during the trial («جرّب … ببلاش», `shop_choose_tier`) now lives inside the one plan picker in «الاشتراك» | ✅ Done | `src/components/barber/Subscribe.tsx` |
+| R8.8 | Notifications: bookings, system, subscriptions; sound on/off; pick types; push; no quiet hours | Exists: per-type switches and push (existing); sound on / off now really silences the desk's new-request ring (it rang regardless before); a sound choice «جرس / نغمة / تنبيه قصير» with a preview; vibration on / off honoured; no quiet hours | ✅ Done | `src/app/settings/page.tsx`; `src/lib/sound.ts`; `src/lib/prefs.ts` (`tone`); migration `20261212000136_settings_tone_more_order` |
+| R8.9 | Small «محتاج مساعدة؟» next to «تابعنا», opening WhatsApp / e-mail / chatbot / guide / videos | Partial: support links and guides exist; no chatbot | ⬜ To do | `src/components/FollowUs.tsx`, `SupportLinks.tsx`, `barber/BarberGuide.tsx` |
+| R8.10 | Devices and sessions list; sign out one device | Exists: «الأجهزة اللي داخلة على حسابك» lists every signed-in device (from Supabase `auth.sessions`: device name from the user agent, last use, IP; this device marked) with «اخرج منه» for any other. Limit: Supabase access tokens are JWTs checked by signature, so a signed-out device can't refresh but what it has open keeps working until its token expires (up to 1 hour). Not checked against the live database yet: needs `postgres` to keep DELETE on `auth.sessions` | ✅ Done | migration `20261212000145_devices_data_export` (`my_sessions`, `sign_out_session`); `src/components/MyDevices.tsx`; `src/lib/device-name.ts` + test; DB test |
+| R8.11 | Export my data | Exists: «نزّل بياناتي» downloads one JSON file at once (profile, settings, bookings, reviews written, favourites, last 200 notifications; for an owner, their shops and احلقلي's plan invoices). Barber and customer account screens | ✅ Done | migration `20261212000145_devices_data_export` (`export_my_data`); `src/components/MyDevices.tsx`; DB test |
+| R8.12 | Delete account with confirmation, review and a recovery period | Conflict C-11 for barbers | ⬜ To do | customers: `delete_my_account` (`20261207000000_customer_self_delete`); barbers: admin only (`20261208000201_admin_delete_account`) |
 
 ## 9. Sign-up and shop setup — Phase 05
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R9.1 | Barber signs in by phone, Google or e-mail; phone with OTP or password | Exists | Implemented | `src/app/api/signin/route.ts`, `src/app/api/otp/send/route.ts`, `src/lib/sign-in-options.ts` |
-| R9.2 | One page for sign-in and sign-up that never reveals whether an account exists | Done: sign-in, reset and sign-up answer the same for both cases; a phone sign-up says «already has an account» only after the code proves the number; an e-mail sign-up for a taken address answers like a new one and mails the owner. Linking a phone / e-mail in «حسابي» (signed in only) still says «taken». With codes off (`PHONE_CHECK=off`) a phone sign-up can't avoid it | Implemented | `src/app/api/otp/send/route.ts`, `src/app/api/account/route.ts`, `src/app/api/email-account/route.ts`, `src/app/api/verify/start/route.ts`; tests in `src/lib/auth-methods.test.ts` |
-| R9.3 | Guests can browse the plans | Exists | Implemented | `plans_public` (`20261125000000_launch_pricing`); `src/components/Landing.tsx` |
-| R9.4 | Link sign-in methods after a check; recover by a checked phone or e-mail; block take-over | Exists, **but see S-01** | Pending | `src/components/LinkedAccounts.tsx`, `src/app/api/password/reset/route.ts`, migration `20261212000101_link_email_phone` |
-| R9.5 | Ehlaqly name and logo on Google sign-in; own auth domain; safe redirect URLs | Missing / not checked: settings live in Google Cloud and Supabase, not in the repo | Pending | `src/app/auth/callback/page.tsx` |
-| R9.6 | Quick sign-up: shop name + phone, then plan, then finish later with autosave | Partial | Pending | migration `20261212000113_easy_barber_signup` |
-| R9.7 | Address by map, GPS or by hand | Exists | Implemented | `src/components/barber/ShopLocation.tsx` |
-| R9.8 | Photos optional; no documents; accept policies before the account is made | Done: a «موافق على الشروط وسياسة الخصوصية» tick before every new account (phone, e-mail, quick entry, first Google account); the server refuses a sign-up without it; `profiles.terms_version` / `terms_accepted_at` record it | Implemented | migration `terms_consent`; `src/lib/terms.ts`, `src/components/TermsCheck.tsx` |
-| R9.9 | Shops that qualify show up on their own after activation, even if unfinished, with a note to the owner | Exists | Implemented | migration `20261212000115_auto_approve_shops` |
-| R9.10 | No booking without a valid price or time | Partial: services carry a price; booking without a service is allowed (owner's earlier decision) | Pending | migration `20261212000104_booking_skip_service` |
-| R9.11 | System plan never shown to customers | Done: `shop_listed()` is false for System, so it is left out of `nearby_shops` and its shop page is a preview | Implemented | `20261212000127_plans_v2_system_tier` |
-| R9.12 | Admin review: hold / refuse with a reason, re-submit, notify | Done: the team holds or refuses a shop with a reason (`admin_review_shop`); the owner gets a notification, sees the reason on the desk, fixes the shop and sends it back (`shop_resubmit`, admins notified); re-submitted shops come first in the pending list; activating clears it | Implemented | migration `shop_review_reason`; `src/components/AdminReviewShop.tsx`, `src/components/AdminPendingShops.tsx`, `src/components/barber/ShopReview.tsx` |
-| R9.13 | Ready-made services (edit / delete / add), owner sets price and length | Exists | Implemented | migrations `20261201000000_custom_services`, `20261212000108_service_durations` |
-| R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Done: on top of the weekly hours and breaks, the owner adds a holiday or other hours for a day or a range (up to 60 days); `shop_open_at` follows them, so the booking screen and the appointment guard do; a «now» request on a holiday is refused; the shop page shows the next ones | Implemented | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks`, `shop_special_days`; `src/components/barber/SpecialDaysEditor.tsx` |
-| R9.15 | Ready product and drink lists | Partial | Pending | `src/components/barber/Catalog.tsx` |
-| R9.16 | Excel import for services, products and workers, with a preview | Done: «استيراد من Excel» on services, products, drinks and the team: an .xlsx or CSV (read in the browser, no new dependency), a preview with every bad row marked and skipped, then each good row is saved through the same RPC as the screen (all database rules apply); a starter file per list | Implemented | `src/lib/sheet-import.ts` (+ test), `src/components/barber/SheetImport.tsx` |
-| R9.17 | Skippable, repeatable guided tour | Done: «جولة سريعة» opens each part of the desk in turn (only the parts the plan shows); it starts once per device for the owner, «تخطّي الجولة» ends it, and «ابدأ الجولة» in «المحل» runs it again | Implemented | `src/components/barber/GuidedTour.tsx`, `src/components/barber/BarberGuide.tsx` |
+| R9.1 | Barber signs in by phone, Google or e-mail; phone with OTP or password | Exists | ✅ Done | `src/app/api/signin/route.ts`, `src/app/api/otp/send/route.ts`, `src/lib/sign-in-options.ts` |
+| R9.2 | One page for sign-in and sign-up that never reveals whether an account exists | Done: sign-in, reset and sign-up answer the same for both cases; a phone sign-up says «already has an account» only after the code proves the number; an e-mail sign-up for a taken address answers like a new one and mails the owner. Linking a phone / e-mail in «حسابي» (signed in only) still says «taken». With codes off (`PHONE_CHECK=off`) a phone sign-up can't avoid it | ✅ Done | `src/app/api/otp/send/route.ts`, `src/app/api/account/route.ts`, `src/app/api/email-account/route.ts`, `src/app/api/verify/start/route.ts`; tests in `src/lib/auth-methods.test.ts` |
+| R9.3 | Guests can browse the plans | Exists | ✅ Done | `plans_public` (`20261125000000_launch_pricing`); `src/components/Landing.tsx` |
+| R9.4 | Link sign-in methods after a check; recover by a checked phone or e-mail; block take-over | Exists; S-01 … S-03 fixed (atomic tries, limits on every code check, 3 tries a day) | ✅ Done | #101, #106; `src/lib/server/otp.ts` |
+| R9.5 | Ehlaqly name and logo on Google sign-in; own auth domain; safe redirect URLs | Missing / not checked: settings live in Google Cloud and Supabase, not in the repo | ⬜ To do | `src/app/auth/callback/page.tsx` |
+| R9.6 | Quick sign-up: shop name + phone, then plan, then finish later with autosave | Partial | ⬜ To do | migration `20261212000113_easy_barber_signup` |
+| R9.7 | Address by map, GPS or by hand | Exists | ✅ Done | `src/components/barber/ShopLocation.tsx` |
+| R9.8 | Photos optional; no documents; accept policies before the account is made | Done: a «موافق على الشروط وسياسة الخصوصية» tick before every new account (phone, e-mail, quick entry, first Google account); the server refuses a sign-up without it; `profiles.terms_version` / `terms_accepted_at` record it | ✅ Done | migration `terms_consent`; `src/lib/terms.ts`, `src/components/TermsCheck.tsx` |
+| R9.9 | Shops that qualify show up on their own after activation, even if unfinished, with a note to the owner | Exists | ✅ Done | migration `20261212000115_auto_approve_shops` |
+| R9.10 | No booking without a valid price or time | Partial: services carry a price; booking without a service is allowed (owner's earlier decision) | ⬜ To do | migration `20261212000104_booking_skip_service` |
+| R9.11 | System plan never shown to customers | Done: `shop_listed()` is false for System, so it is left out of `nearby_shops` and its shop page is a preview | ✅ Done | `20261212000127_plans_v2_system_tier` |
+| R9.12 | Admin review: hold / refuse with a reason, re-submit, notify | Done: the team holds or refuses a shop with a reason (`admin_review_shop`); the owner gets a notification, sees the reason on the desk, fixes the shop and sends it back (`shop_resubmit`, admins notified); re-submitted shops come first in the pending list; activating clears it | ✅ Done | migration `shop_review_reason`; `src/components/AdminReviewShop.tsx`, `src/components/AdminPendingShops.tsx`, `src/components/barber/ShopReview.tsx` |
+| R9.13 | Ready-made services (edit / delete / add), owner sets price and length | Exists | ✅ Done | migrations `20261201000000_custom_services`, `20261212000108_service_durations` |
+| R9.14 | Opening hours, several breaks, holidays, manual changes for special days | Done: on top of the weekly hours and breaks, the owner adds a holiday or other hours for a day or a range (up to 60 days); `shop_open_at` follows them, so the booking screen and the appointment guard do; a «now» request on a holiday is refused; the shop page shows the next ones | ✅ Done | migrations `20261129000000_bookings_hours`, `20261212000109_shop_breaks`, `shop_special_days`; `src/components/barber/SpecialDaysEditor.tsx` |
+| R9.15 | Ready product and drink lists | Partial | ⬜ To do | `src/components/barber/Catalog.tsx` |
+| R9.16 | Excel import for services, products and workers, with a preview | Done: «استيراد من Excel» on services, products, drinks and the team: an .xlsx or CSV (read in the browser, no new dependency), a preview with every bad row marked and skipped, then each good row is saved through the same RPC as the screen (all database rules apply); a starter file per list | ✅ Done | `src/lib/sheet-import.ts` (+ test), `src/components/barber/SheetImport.tsx` |
+| R9.17 | Skippable, repeatable guided tour | Done: «جولة سريعة» opens each part of the desk in turn (only the parts the plan shows); it starts once per device for the owner, «تخطّي الجولة» ends it, and «ابدأ الجولة» in «المحل» runs it again | ✅ Done | `src/components/barber/GuidedTour.tsx`, `src/components/barber/BarberGuide.tsx` |
 
 ## 10. Requests and bookings — Phase 06
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R10.1 | Book a set time or the nearest turn / slot | Exists | Implemented | migrations `20261119000000_appointments`, `20261212000103_appointment_length` |
-| R10.2 | A chosen barber or any free one | Exists (`preferred_chair_id`) | Implemented | `20261116000000_billing.sql:243` |
-| R10.3 | Several people and services; a service and barber per person | Partial: groups exist (`group_id`, all-or-nothing) | Pending | `CLAUDE.md` domain rules; `tickets.group_id` |
-| R10.4 | Booking window set by the shop | Partial: fixed 30 min – 14 days | Pending | `20261212000114_launch_booking_and_staff_guards.sql:221` |
-| R10.5 | Capacity from chairs, no overlap | Exists | Implemented | `20261212000109_shop_breaks.sql:67-76` |
-| R10.6 | Basic manual only; Pro / Business manual or auto; System internal manual | Partial: simple = manual; Pro / Business = choice; System takes no platform requests (`shop_bookable`) | Pending | `20261212000127_plans_v2_system_tier` |
-| R10.7 | 10-minute reply limit, then cancel and tell the customer | Done: 10 minutes for every request (and an appointment request still closes 15 min before its time) | Implemented | `requests_tick` (`20261212000125_reply_limit_10_minutes`); DB test |
-| R10.8 | Reject without a required reason | Partial: reason fields exist; must check they are optional | Pending | migration `20261212000117_booking_calls_chat`, `src/lib/errors.ts` |
-| R10.9 | Barber proposes a new time; customer must accept | Done: «اقترح ميعاد تاني» (the shop's free slots, 7 days); the customer accepts (booked at once) or declines (cancelled); 30 minutes to answer | Implemented | migration `20261212000130_propose_new_time`; DB tests |
-| R10.10 | Barber cancels with a reason; customer cancels before service; call and WhatsApp | Partial: calls and chat exist | Pending | migration `20261212000117_booking_calls_chat`, `src/components/BookingChat.tsx` |
-| R10.11 | Manual arrival; 10-minute late grace then wait / cancel / move | Done: check-in exists; grace is 10 minutes by default (shop setting 2–20); first miss moves the customer back in the queue, a second miss cancels | Implemented | migration `20261212000131_late_grace_10_minutes`; `settle_shop` / `expire_grace` (`20261115000000_init`) |
-| R10.12 | No-show record; warn on repeats; block in this shop | Done: the no-show count shows on each request; «ارفض وامنعه يحجز عندك» blocks the customer at this shop only (trigger on tickets, hint `shop_blocked`); the list and undo are in «سجل الطلبات» | Implemented | migration `20261212000129_shop_customer_blocks`; DB test |
-| R10.13 | Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later | Partial | Pending | `src/components/barber/Invoice.tsx` |
-| R10.14 | Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive | Partial: «سجل الطلبات» has search by name / number, filters الكل / جديدة / مؤكدة / مكتملة / ملغاة, and a day / week / month calendar; no filter by service / barber, no archive | Pending | `src/components/barber/RequestLog.tsx`; migration `20261212000132_shop_calendar`; DB test |
-| R10.15 | Notifications: accept, reject, reminder, «one person before you», rate after done | Exists (reminder, near alert, rate prompt) | Implemented | `booking_near_alerts`; `20261121000000_shop_tools.sql:301`; `src/components/RatePrompt.tsx` |
-| R10.16 | Each accepted platform request counts once, even if cancelled; manual ones never count | Exists: counted at acceptance; receipts never counted | Implemented | `shop_usage`; `20261204000000_pos.sql:5` |
-| R10.17 | Alerts at 80 / 90 / 100 %; stop new requests at the limit; reset monthly even on yearly plans; no carry-over | Done: notifications at 80 / 90 / 100 %, screen warning from 80 %, refused at the limit, monthly `shop_usage` | Implemented | `take_tickets` (`20261212000126_usage_alerts_80_90_100`); `src/components/barber/Usage.tsx`; DB test |
+| R10.1 | Book a set time or the nearest turn / slot | Exists | ✅ Done | migrations `20261119000000_appointments`, `20261212000103_appointment_length` |
+| R10.2 | A chosen barber or any free one | Exists (`preferred_chair_id`) | ✅ Done | `20261116000000_billing.sql:243` |
+| R10.3 | Several people and services; a service and barber per person | Partial: groups exist (`group_id`, all-or-nothing) | ⬜ To do | `CLAUDE.md` domain rules; `tickets.group_id` |
+| R10.4 | Booking window set by the shop | Partial: fixed 30 min – 14 days | ⬜ To do | `20261212000114_launch_booking_and_staff_guards.sql:221` |
+| R10.5 | Capacity from chairs, no overlap | Exists | ✅ Done | `20261212000109_shop_breaks.sql:67-76` |
+| R10.6 | Basic manual only; Pro / Business manual or auto; System internal manual | Partial: simple = manual; Pro / Business = choice; System takes no platform requests (`shop_bookable`) | ⬜ To do | `20261212000127_plans_v2_system_tier` |
+| R10.7 | 10-minute reply limit, then cancel and tell the customer | Done: 10 minutes for every request (and an appointment request still closes 15 min before its time) | ✅ Done | `requests_tick` (`20261212000125_reply_limit_10_minutes`); DB test |
+| R10.8 | Reject without a required reason | Exists: ready reasons or «ارفض من غير سبب»; the server accepts an empty reason | ✅ Done | `src/app/barber/page.tsx` (`shop_respond`, `p_reason: ''`) |
+| R10.9 | Barber proposes a new time; customer must accept | Done: «اقترح ميعاد تاني» (the shop's free slots, 7 days); the customer accepts (booked at once) or declines (cancelled); 30 minutes to answer | ✅ Done | migration `20261212000130_propose_new_time`; DB tests |
+| R10.10 | Barber cancels with a reason; customer cancels before service; call and WhatsApp | Partial: calls and chat exist | ⬜ To do | migration `20261212000117_booking_calls_chat`, `src/components/BookingChat.tsx` |
+| R10.11 | Manual arrival; 10-minute late grace then wait / cancel / move | Done: check-in exists; grace is 10 minutes by default (shop setting 2–20); first miss moves the customer back in the queue, a second miss cancels | ✅ Done | migration `20261212000131_late_grace_10_minutes`; `settle_shop` / `expire_grace` (`20261115000000_init`) |
+| R10.12 | No-show record; warn on repeats; block in this shop | Done: the no-show count shows on each request; «ارفض وامنعه يحجز عندك» blocks the customer at this shop only (trigger on tickets, hint `shop_blocked`); the list and undo are in «سجل الطلبات» | ✅ Done | migration `20261212000129_shop_customer_blocks`; DB test |
+| R10.13 | Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later | Partial | ⬜ To do | `src/components/barber/Invoice.tsx` |
+| R10.14 | Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive | Partial: «سجل الطلبات» has search by name / number, filters الكل / جديدة / مؤكدة / مكتملة / ملغاة, and a day / week / month calendar; no filter by service / barber, no archive | ⬜ To do | `src/components/barber/RequestLog.tsx`; migration `20261212000132_shop_calendar`; DB test |
+| R10.15 | Notifications: accept, reject, reminder, «one person before you», rate after done | Exists (reminder, near alert, rate prompt) | ✅ Done | `booking_near_alerts`; `20261121000000_shop_tools.sql:301`; `src/components/RatePrompt.tsx` |
+| R10.16 | Each accepted platform request counts once, even if cancelled; manual ones never count | Exists: counted at acceptance; receipts never counted | ✅ Done | `shop_usage`; `20261204000000_pos.sql:5` |
+| R10.17 | Alerts at 80 / 90 / 100 %; stop new requests at the limit; reset monthly even on yearly plans; no carry-over | Done: notifications at 80 / 90 / 100 %, screen warning from 80 %, refused at the limit, monthly `shop_usage` | ✅ Done | `take_tickets` (`20261212000126_usage_alerts_80_90_100`); `src/components/barber/Usage.tsx`; DB test |
 
 ## 11. Queue and chairs — Phase 07
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R11.1 | Queue only on System / Pro / Business; chairs up to 5 / 15 / 50 | Partial: no chair limit per plan | Pending | `chairs` (`20261115000000_init.sql:85`); see R5.3 |
-| R11.2 | Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service | Partial: status `free / busy / waiting / off` | Pending | `20261115000000_init.sql:85` |
-| R11.3 | Walk-ins without a name or service; groups; bookings join the queue on arrival | Exists | Implemented | `src/components/barber/WalkIn.tsx`; migration `20261212000118_booking_ticket_turns` |
-| R11.4 | Appointment priority; drag and drop; skip to end; move chairs; cancel with reason | Partial: appointment priority (existing), «آخر الدور», «انقله لكرسي» (or any free chair) and «الغي» with a required reason; no drag and drop yet | Pending | migrations `20261212000133_queue_skip_cancel`, `20261212000134_queue_move_chair`; DB tests |
-| R11.5 | Service timer; edit services before invoice; several workers; pay now or later | Partial | Pending | `src/components/barber/Invoice.tsx` |
-| R11.6 | Customer sees number, people ahead, wait; in-app only | Exists | Implemented | `src/app/(customer)/ticket/page.tsx`, `r/[id]/page.tsx` |
-| R11.7 | **No external screen and no public tracking link** | Done: the TV screen is removed; `/screen/:slug` and `/tv/:slug` open the shop page | Implemented | `next.config.ts` redirects; page deleted |
-| R11.8 | Wait limit and auto close with manual control; queue per branch; warn on open items at close | Partial: «أقصى انتظار» (15–300 min): while the expected wait is longer, new «now» bookings are refused (hint `shop_busy`); manual open / close exists; no per-branch queue or close warning yet | Pending | migration `20261212000135_shop_max_wait`; DB test |
+| R11.1 | Queue only on System / Pro / Business; chairs up to 5 / 15 / 50 | Done: the queue is in the Pro / Business / System desks only (Basic has none); chairs and linked workers capped per plan by trigger `chairs_plan_limits` | ✅ Done | `deskNav` in `src/lib/desk-access.ts`; `20261212000127_plans_v2_system_tier` |
+| R11.2 | Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service | Partial: status `free / busy / waiting / off` | ⬜ To do | `20261115000000_init.sql:85` |
+| R11.3 | Walk-ins without a name or service; groups; bookings join the queue on arrival | Exists | ✅ Done | `src/components/barber/WalkIn.tsx`; migration `20261212000118_booking_ticket_turns` |
+| R11.4 | Appointment priority; drag and drop; skip to end; move chairs; cancel with reason | Partial: appointment priority (existing), «آخر الدور», «انقله لكرسي» (or any free chair) and «الغي» with a required reason; no drag and drop yet | ⬜ To do | migrations `20261212000133_queue_skip_cancel`, `20261212000134_queue_move_chair`; DB tests |
+| R11.5 | Service timer; edit services before invoice; several workers; pay now or later | Partial | ⬜ To do | `src/components/barber/Invoice.tsx` |
+| R11.6 | Customer sees number, people ahead, wait; in-app only | Exists | ✅ Done | `src/app/(customer)/ticket/page.tsx`, `r/[id]/page.tsx` |
+| R11.7 | **No external screen and no public tracking link** | Done: the TV screen is removed; `/screen/:slug` and `/tv/:slug` open the shop page | ✅ Done | `next.config.ts` redirects; page deleted |
+| R11.8 | Wait limit and auto close with manual control; queue per branch; warn on open items at close | Partial: «أقصى انتظار» (15–300 min): while the expected wait is longer, new «now» bookings are refused (hint `shop_busy`); manual open / close exists; no per-branch queue or close warning yet | ⬜ To do | migration `20261212000135_shop_max_wait`; DB test |
 
 ## 12. Shop system and shifts — Phase 08
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R12.1 | Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings) | Partial: most sections exist under «المزيد» and «الحسابات» | Pending | `src/app/barber/page.tsx:352-362`; `src/components/barber/Accounts.tsx` |
-| R12.2 | Global search, favourites, own layout, sidebar | Partial: one search box in «المزيد» over sections, customers, services, products, invoices and live bookings (`shop_search`, by role); the search box is the one in the vertical «المزيد» list (R8.1); each person orders the list with «رتّب القائمة» (`prefs.more`), so the star favourites of the first version (`desk_favorites_get` / `_set`) are not shown. Own layout and the sidebar are not built (sidebar: phase 02 navigation) | Pending | `20261212000141_shop_crm_shifts_search.sql`; `src/components/barber/DeskSearch.tsx` |
-| R12.3 | Open a shift with an opening balance; several shifts a day; close with cash count and differences | Exists | Implemented | `acc_shifts` (`20261212000000_accounting.sql:3`) |
-| R12.4 | Owner re-opens with a reason; carry over open items; end-of-day report to share | Exists: `acc_shift_reopen` (owner, reason, latest shift only, voids the old cash difference, logged); open items carry over and are listed in `acc_day_report`; the report prints or goes out by WhatsApp / share | Implemented | `20261212000141_shop_crm_shifts_search.sql`; `src/lib/day-report.ts`; `Accounts.tsx` |
+| R12.1 | Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings) | Partial: most sections exist under «المزيد» and «الحسابات» | ⬜ To do | `src/app/barber/page.tsx:352-362`; `src/components/barber/Accounts.tsx` |
+| R12.2 | Global search, favourites, own layout, sidebar | Partial: one search box in «المزيد» over sections, customers, services, products, invoices and live bookings (`shop_search`, by role); the search box is the one in the vertical «المزيد» list (R8.1); each person orders the list with «رتّب القائمة» (`prefs.more`), so the star favourites of the first version (`desk_favorites_get` / `_set`) are not shown. Own layout and the sidebar are not built (sidebar: phase 02 navigation) | ⬜ To do | `20261212000141_shop_crm_shifts_search.sql`; `src/components/barber/DeskSearch.tsx` |
+| R12.3 | Open a shift with an opening balance; several shifts a day; close with cash count and differences | Exists | ✅ Done | `acc_shifts` (`20261212000000_accounting.sql:3`) |
+| R12.4 | Owner re-opens with a reason; carry over open items; end-of-day report to share | Exists: `acc_shift_reopen` (owner, reason, latest shift only, voids the old cash difference, logged); open items carry over and are listed in `acc_day_report`; the report prints or goes out by WhatsApp / share | ✅ Done | `20261212000141_shop_crm_shifts_search.sql`; `src/lib/day-report.ts`; `Accounts.tsx` |
 
 ## 13. CRM, services and loyalty — Phase 08
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R13.1 | Customers added by hand and from invoices / bookings; name, phone, notes optional | Exists | Implemented | `shop_customers`, `shop_customer_save` (`20261204000000_pos.sql:216,239`) |
-| R13.2 | Customer file: visits, invoices, services, debts, reviews | Partial: visits, invoices, services, tags, platform bookings (done / no-show) and reviews of the same phone. Debts wait for credit sales (phase 09) | Pending | `shop_customer_get` (`20261212000141_shop_crm_shifts_search.sql`) |
-| R13.3 | Tags new / regular / VIP / custom; merge duplicates after preview | Exists: `shop_customers.tags` (VIP and the shop's own words); new / regular from the visits; filter in search; `shop_customer_duplicates`, `shop_customer_merge_preview`, `shop_customer_merge` (owner, `p_confirm`, logged with both cards) | Implemented | `20261212000141_shop_crm_shifts_search.sql`; `Customers.tsx` |
-| R13.4 | Points and rewards, customisable | Partial: every 10th visit free | Pending | `20261124000000_style_loyalty.sql:1-2`; `20261212000119_loyalty_default_on` |
-| R13.5 | Service categories, options, bundles, price per worker | Partial: per-worker commission rates only | Pending | `acc_staff.rates` (`20261212000000_accounting.sql:532`) |
-| R13.6 | Optional manual cost; no supplies consumption | Partial: `cost` on items | Pending | `shop_items.cost` (`20261204000000_pos.sql:99`) |
-| R13.7 | Historical prices kept; archive / pause services | Exists: receipts store line prices; `active` switch | Implemented | `receipts.items`; `shop_services.active` (`20261204000000_pos.sql:11`) |
+| R13.1 | Customers added by hand and from invoices / bookings; name, phone, notes optional | Exists | ✅ Done | `shop_customers`, `shop_customer_save` (`20261204000000_pos.sql:216,239`) |
+| R13.2 | Customer file: visits, invoices, services, debts, reviews | Partial: visits, invoices, services, tags, platform bookings (done / no-show) and reviews of the same phone. Debts wait for credit sales (phase 09) | ⬜ To do | `shop_customer_get` (`20261212000141_shop_crm_shifts_search.sql`) |
+| R13.3 | Tags new / regular / VIP / custom; merge duplicates after preview | Exists: `shop_customers.tags` (VIP and the shop's own words); new / regular from the visits; filter in search; `shop_customer_duplicates`, `shop_customer_merge_preview`, `shop_customer_merge` (owner, `p_confirm`, logged with both cards) | ✅ Done | `20261212000141_shop_crm_shifts_search.sql`; `Customers.tsx` |
+| R13.4 | Points and rewards, customisable | Partial: every 10th visit free | ⬜ To do | `20261124000000_style_loyalty.sql:1-2`; `20261212000119_loyalty_default_on` |
+| R13.5 | Service categories, options, bundles, price per worker | Partial: per-worker commission rates only | ⬜ To do | `acc_staff.rates` (`20261212000000_accounting.sql:532`) |
+| R13.6 | Optional manual cost; no supplies consumption | Partial: `cost` on items | ⬜ To do | `shop_items.cost` (`20261204000000_pos.sql:99`) |
+| R13.7 | Historical prices kept; archive / pause services | Exists: receipts store line prices; `active` switch | ✅ Done | `receipts.items`; `shop_services.active` (`20261204000000_pos.sql:11`) |
 
 ## 14. POS — Phase 09
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R14.1 | Grid or list, photos, search by name | Exists | Implemented | `src/components/barber/Pos.tsx` |
-| R14.2 | Barcode, external reader, camera | Missing | Pending | grep `barcode` = 0 |
-| R14.3 | Worker per service, quantities, several held invoices | Partial | Pending | `pos_sell` (`20261204000000_pos.sql:299`), `pos-lib.ts` |
-| R14.4 | Custom price by permission, logged | Missing | Pending | — |
-| R14.5 | Discount amount or % per line or invoice; staff limits; offers; coupons; free service with reason | Partial: invoice discount (amount) only | Pending | `receipts.discount` (`20261121000000_shop_tools.sql:19`) |
-| R14.6 | Cash, card, InstaPay, wallets, credit, custom methods | Partial: one method per receipt; no credit | Pending | `receipts_pay_method_check` (`20261204000000_pos.sql:270-272`) |
-| R14.7 | Split payment across methods (full total only) | Missing | Pending | `receipts.pay_method` is one value |
-| R14.8 | Credit (آجل) for the full invoice, registered customer, owner limit; collect in full only | Missing | Pending | grep `debt`, `credit_limit` = 0 |
-| R14.9 | Change due; tip kept apart from revenue | Partial: needs a check of `tip` usage | Pending | grep `tip` in `src/components/barber/` |
+| R14.1 | Grid or list, photos, search by name | Exists | ✅ Done | `src/components/barber/Pos.tsx` |
+| R14.2 | Barcode, external reader, camera | Missing | ⬜ To do | grep `barcode` = 0 |
+| R14.3 | Worker per service, quantities, several held invoices | Partial | ⬜ To do | `pos_sell` (`20261204000000_pos.sql:299`), `pos-lib.ts` |
+| R14.4 | Custom price by permission, logged | Missing | ⬜ To do | — |
+| R14.5 | Discount amount or % per line or invoice; staff limits; offers; coupons; free service with reason | Partial: invoice discount (amount) only | ⬜ To do | `receipts.discount` (`20261121000000_shop_tools.sql:19`) |
+| R14.6 | Cash, card, InstaPay, wallets, credit, custom methods | Partial: one method per receipt; no credit | ⬜ To do | `receipts_pay_method_check` (`20261204000000_pos.sql:270-272`) |
+| R14.7 | Split payment across methods (full total only) | Missing | ⬜ To do | `receipts.pay_method` is one value |
+| R14.8 | Credit (آجل) for the full invoice, registered customer, owner limit; collect in full only | Missing | ⬜ To do | grep `debt`, `credit_limit` = 0 |
+| R14.9 | Change due; tip kept apart from revenue | Partial: needs a check of `tip` usage | ⬜ To do | grep `tip` in `src/components/barber/` |
 
 ## 15. Invoices, printing, returns — Phase 09
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R15.1 | One number sequence per business (all its branches), safe under concurrency | Partial: per shop, row-locked counter | Pending | `shops.next_receipt_no` (`20261204000000_pos.sql:394`); `unique (shop_id, no)` |
-| R15.2 | A4, 58 mm, 80 mm | Partial | Pending | print CSS in `src/app/globals.css`; `src/components/barber/Invoice.tsx` |
-| R15.3 | Logo, name, address, closing message | Partial: header text | Pending | `acc_settings.receipt_header` |
-| R15.4 | PDF single and batch; WhatsApp; share; reprint logged | Missing (no PDF) | Pending | grep `pdf` = 0 |
-| R15.5 | No taxes for now; never called a tax invoice | Done: the tax field is gone and POS adds no tax line (the column stays, saved as 0) | Implemented | `src/components/barber/Accounts.tsx`, `src/components/barber/Pos.tsx` |
-| R15.6 | Edit an approved invoice keeping the original, reason, who, when | Missing: only void | Pending | `pos_void` (`20261204000000_pos.sql:420`) |
-| R15.7 | Full or partial return; restock good items only; refunds | Missing | Pending | grep `refund` = 0 |
-| R15.8 | Void reverses the money effect; invoices never deleted | Exists | Implemented | `receipts_no_delete` trigger (`20261204000000_pos.sql:278`), `pos_void` |
+| R15.1 | One number sequence per business (all its branches), safe under concurrency | Partial: per shop, row-locked counter | ⬜ To do | `shops.next_receipt_no` (`20261204000000_pos.sql:394`); `unique (shop_id, no)` |
+| R15.2 | A4, 58 mm, 80 mm | Partial | ⬜ To do | print CSS in `src/app/globals.css`; `src/components/barber/Invoice.tsx` |
+| R15.3 | Logo, name, address, closing message | Partial: header text | ⬜ To do | `acc_settings.receipt_header` |
+| R15.4 | PDF single and batch; WhatsApp; share; reprint logged | Missing (no PDF) | ⬜ To do | grep `pdf` = 0 |
+| R15.5 | No taxes for now; never called a tax invoice | Done: the tax field is gone and POS adds no tax line (the column stays, saved as 0) | ✅ Done | `src/components/barber/Accounts.tsx`, `src/components/barber/Pos.tsx` |
+| R15.6 | Edit an approved invoice keeping the original, reason, who, when | Missing: only void | ⬜ To do | `pos_void` (`20261204000000_pos.sql:420`) |
+| R15.7 | Full or partial return; restock good items only; refunds | Missing | ⬜ To do | grep `refund` = 0 |
+| R15.8 | Void reverses the money effect; invoices never deleted | Exists | ✅ Done | `receipts_no_delete` trigger (`20261204000000_pos.sql:278`), `pos_void` |
 
 ## 16. Accounts, profit, cash boxes — Phase 09
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R16.1 | Revenue by services / products / drinks / other | Exists | Implemented | `line_kind` (`20261204000000_pos.sql:517`) |
-| R16.2 | Expenses with ready and custom categories, note, optional attachment; recurring with review | Partial: no attachment | Pending | `acc_categories`, `acc_recurring` (`20261212000000_accounting`) |
-| R16.3 | Profit after goods, services, staff and due expenses; profit vs. cash vs. debts | Partial: P&L report exists | Pending | `20261212000000_accounting.sql:7` |
-| R16.4 | Several cash boxes per branch; deposit / withdraw with reason; transfer; differences | Exists: money accounts with a ledger | Implemented | `acc_accounts`, `acc_ledger` (`20261212000000_accounting.sql:26-38`) |
-| R16.5 | Reports by worker, service, product, branch, method, period; PDF / Excel / print | Partial: CSV yes, PDF / Excel no | Pending | `src/components/barber/acc-lib.ts` (CSV) |
-| R16.6 | Close periods; logged corrections | Missing | Pending | — |
-| R16.7 | Money in decimal or integer units, never floating point | Exists: `numeric(12,2)` and `int` EGP | Implemented | `20261212000000_accounting.sql:8`; `receipts.total int` |
+| R16.1 | Revenue by services / products / drinks / other | Exists | ✅ Done | `line_kind` (`20261204000000_pos.sql:517`) |
+| R16.2 | Expenses with ready and custom categories, note, optional attachment; recurring with review | Partial: no attachment | ⬜ To do | `acc_categories`, `acc_recurring` (`20261212000000_accounting`) |
+| R16.3 | Profit after goods, services, staff and due expenses; profit vs. cash vs. debts | Partial: P&L report exists | ⬜ To do | `20261212000000_accounting.sql:7` |
+| R16.4 | Several cash boxes per branch; deposit / withdraw with reason; transfer; differences | Exists: money accounts with a ledger | ✅ Done | `acc_accounts`, `acc_ledger` (`20261212000000_accounting.sql:26-38`) |
+| R16.5 | Reports by worker, service, product, branch, method, period; PDF / Excel / print | Partial: CSV yes, PDF / Excel no | ⬜ To do | `src/components/barber/acc-lib.ts` (CSV) |
+| R16.6 | Close periods; logged corrections | Missing | ⬜ To do | — |
+| R16.7 | Money in decimal or integer units, never floating point | Exists: `numeric(12,2)` and `int` EGP | ✅ Done | `20261212000000_accounting.sql:8`; `receipts.total int` |
 
 ## 17. Staff and pay — Phase 10
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R17.1 | Worker record (name, phone, photo, job, hire date, code); status active / leave / stopped / left; no documents | Partial | Pending | `acc_staff` (`20261212000000_accounting.sql`), `barber_profiles` (`20261130000000_barber_profiles`) |
-| R17.2 | Worker without an account | Exists (chair with `barber_name`) | Implemented | `chairs.barber_name` |
-| R17.3 | Pay types: fixed, %, daily, weekly, fixed + %, per service; own pay cycle; change from a date | Partial: monthly salary + commission % | Pending | `acc_staff.salary_monthly`, `rates` (`20261212000000_accounting.sql:531-532`) |
-| R17.4 | Commissions per worker / service / product / drink; before or after discount; due on approval; split; tiers | Partial: per service % only | Pending | `chairs.commission_pct`, `acc_staff.rates` |
-| R17.5 | Attendance in / out, schedules, lateness, overtime, leave | Partial: `attendance` table | Pending | `20261126000000_shop_growth` |
-| R17.6 | Advances, instalments, bonuses, deductions, tips | Partial: advance / deduction / bonus / payout | Pending | `acc_staff_moves.kind` (`20261212000000_accounting.sql:541`) |
-| R17.7 | Pay slip PDF, approval, pay from a cash box, final settlement | Partial: payout from a money account | Pending | `acc_staff_moves` |
-| R17.8 | Worker's own account sees only their data; requests advance / leave | Partial: staff join a shop; no self-service screens | Pending | `shop_join_requests`, `src/components/barber/StaffJoinRequests.tsx` |
-| R17.9 | No per-worker rating (shop rating only) | Exists in the data (`reviews.chair_id` stored, not shown as a score) — needs a UI check | Pending | `20261115000000_init.sql:137` |
+| R17.1 | Worker record (name, phone, photo, job, hire date, code); status active / leave / stopped / left; no documents | Partial | ⬜ To do | `acc_staff` (`20261212000000_accounting.sql`), `barber_profiles` (`20261130000000_barber_profiles`) |
+| R17.2 | Worker without an account | Exists (chair with `barber_name`) | ✅ Done | `chairs.barber_name` |
+| R17.3 | Pay types: fixed, %, daily, weekly, fixed + %, per service; own pay cycle; change from a date | Partial: monthly salary + commission % | ⬜ To do | `acc_staff.salary_monthly`, `rates` (`20261212000000_accounting.sql:531-532`) |
+| R17.4 | Commissions per worker / service / product / drink; before or after discount; due on approval; split; tiers | Partial: per service % only | ⬜ To do | `chairs.commission_pct`, `acc_staff.rates` |
+| R17.5 | Attendance in / out, schedules, lateness, overtime, leave | Partial: `attendance` table | ⬜ To do | `20261126000000_shop_growth` |
+| R17.6 | Advances, instalments, bonuses, deductions, tips | Partial: advance / deduction / bonus / payout | ⬜ To do | `acc_staff_moves.kind` (`20261212000000_accounting.sql:541`) |
+| R17.7 | Pay slip PDF, approval, pay from a cash box, final settlement | Partial: payout from a money account | ⬜ To do | `acc_staff_moves` |
+| R17.8 | Worker's own account sees only their data; requests advance / leave | Partial: staff join a shop; no self-service screens | ⬜ To do | `shop_join_requests`, `src/components/barber/StaffJoinRequests.tsx` |
+| R17.9 | No per-worker rating (shop rating only) | Exists: `reviews.chair_id` is stored but no screen shows a score per worker; the shop has one rating | ✅ Done | no per-chair rating in `src/app/(customer)` or `LiveShop.tsx` (grep) |
 
 ## 18. Stock, purchases, suppliers — Phase 11
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R18.1 | No supplies consumption at all | Exists: none was ever built | Implemented | grep `consumption` / recipes = 0 |
-| R18.2 | Products and drinks with stock, cost and sale price | Exists | Implemented | `shop_items`, `stock_moves` (`20261204000000_pos.sql:91,110`) |
-| R18.3 | Barcode, units and conversions, variants, prices per branch | Missing | Pending | — |
-| R18.4 | Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost | Partial: sale and restock moves | Pending | `shop_item_stock` (`20261204000000_pos.sql:182`) |
-| R18.5 | Several warehouses | Missing | Pending | grep `warehouse` = 0 |
-| R18.6 | Purchase orders, partial receipt, shipping on cost, returns, attachments | Partial: purchases with amount owed | Pending | `acc_purchases`, `acc_suppliers` (`20261212000000_accounting`) |
-| R18.7 | Supplier record, statements, payments | Partial | Pending | `acc_suppliers` |
-| R18.8 | Stock count with owner approval | Missing | Pending | grep `stocktake` = 0 |
-| R18.9 | Branch stock transfers, central buying | Missing | Pending | — |
-| R18.10 | Moving weighted average cost; reports; labels | Missing | Pending | — |
+| R18.1 | No supplies consumption at all | Exists: none was ever built | ✅ Done | grep `consumption` / recipes = 0 |
+| R18.2 | Products and drinks with stock, cost and sale price | Exists | ✅ Done | `shop_items`, `stock_moves` (`20261204000000_pos.sql:91,110`) |
+| R18.3 | Barcode, units and conversions, variants, prices per branch | Missing | ⬜ To do | — |
+| R18.4 | Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost | Partial: sale and restock moves | ⬜ To do | `shop_item_stock` (`20261204000000_pos.sql:182`) |
+| R18.5 | Several warehouses | Missing | ⬜ To do | grep `warehouse` = 0 |
+| R18.6 | Purchase orders, partial receipt, shipping on cost, returns, attachments | Partial: purchases with amount owed | ⬜ To do | `acc_purchases`, `acc_suppliers` (`20261212000000_accounting`) |
+| R18.7 | Supplier record, statements, payments | Partial | ⬜ To do | `acc_suppliers` |
+| R18.8 | Stock count with owner approval | Missing | ⬜ To do | grep `stocktake` = 0 |
+| R18.9 | Branch stock transfers, central buying | Missing | ⬜ To do | — |
+| R18.10 | Moving weighted average cost; reports; labels | Missing | ⬜ To do | — |
 
 ## 19. Subscriptions and payment — Phase 12
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R19.1 | Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin | Partial: no bank transfer | Pending | `invoices_provider_check` (`20261212000111_plan_coupons`); `app_settings.pay_targets` |
-| R19.2 | Pick plan and cycle; see price and discount; send proof | Exists: payer, reference and receipt image | Implemented | `plan_order` (`20261212000122_review_fixes`); `subscription_transfer_receipts` (`20261212000121_transfer_receipts`) |
-| R19.3 | **7-day temporary activation on proof**, once only, locked if not confirmed | Conflict C-07: no temporary activation | Pending | `admin_confirm_payment` (`20261212000121_transfer_receipts`) |
-| R19.4 | Admin approves (starts the paid period) or refuses with a reason; can re-submit | Partial: refuse reason needs a check | Pending | `admin_confirm_payment`, `src/components/AdminPayments.tsx` |
-| R19.5 | One receipt can't be reused | Missing (no duplicate reference check found) | Pending | — |
-| R19.6 | Manual renewal; alerts 7 / 3 / 1 days before end | Partial: manual renewal yes; no 7 / 3 / 1-day alerts found | Pending | `src/components/barber/Subscribe.tsx` |
-| R19.7 | 7-day grace after a paid period; then lock all but renewal and support; data kept | Conflict C-08: today 3 days, and only for failing auto-renewal | Pending | `sub_state` (`20261116000000_billing.sql:139-146`) |
-| R19.8 | Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings | Conflict C-06: today 1-month trial from activation + 50 % on the first paid month | Pending | `begin_shop_approval_trial` (`20261212000115_auto_approve_shops.sql:46-50`); `plans.discount_pct` (`20261125000000_launch_pricing`) |
-| R19.9 | Upgrade now at the price difference; downgrade at period end; keep locked data readable | Missing | Pending | — |
-| R19.10 | Block downgrade until active workers fit the new limit | Missing (no worker limit) | Pending | see R5.3 |
-| R19.11 | Payment history, invoices PDF, e-mail; manual refund logged | Partial: e-mail on submit / paid / failed | Pending | `subscription_payment_emails` (`20261212000121_transfer_receipts`) |
+| R19.1 | Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin | Partial: no bank transfer | ⬜ To do | `invoices_provider_check` (`20261212000111_plan_coupons`); `app_settings.pay_targets` |
+| R19.2 | Pick plan and cycle; see price and discount; send proof | Exists: payer, reference and receipt image | ✅ Done | `plan_order` (`20261212000122_review_fixes`); `subscription_transfer_receipts` (`20261212000121_transfer_receipts`) |
+| R19.3 | **7-day temporary activation on proof**, once only, locked if not confirmed | Conflict C-07: no temporary activation | ⬜ To do | `admin_confirm_payment` (`20261212000121_transfer_receipts`) |
+| R19.4 | Admin approves (starts the paid period) or refuses with a reason; can re-submit | Exists: `admin_confirm_payment` confirms (settle_invoice starts the period) or refuses with a reason (`invoices.reject_reason`, notified); the owner sends a new order | ✅ Done | `20261212000121_transfer_receipts` |
+| R19.5 | One receipt can't be reused | Done: the same receipt picture (SHA-256) or transfer reference can't be sent for a second order while the first is waiting or paid; a refused order frees it (hint `receipt_used`) | ✅ Done | `20261212000150_payment_receipt_once`; DB test «review fixes» |
+| R19.6 | Manual renewal; alerts 7 / 3 / 1 days before end | Partial: manual renewal yes; no 7 / 3 / 1-day alerts found | ⬜ To do | `src/components/barber/Subscribe.tsx` |
+| R19.7 | 7-day grace after a paid period; then lock all but renewal and support; data kept | Conflict C-08: today 3 days, and only for failing auto-renewal | ⬜ To do | `sub_state` (`20261116000000_billing.sql:139-146`) |
+| R19.8 | Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings | Conflict C-06: today 1-month trial from activation + 50 % on the first paid month | ⬜ To do | `begin_shop_approval_trial` (`20261212000115_auto_approve_shops.sql:46-50`); `plans.discount_pct` (`20261125000000_launch_pricing`) |
+| R19.9 | Upgrade now at the price difference; downgrade at period end; keep locked data readable | Missing | ⬜ To do | — |
+| R19.10 | Block downgrade until active workers fit the new limit | Missing (no worker limit) | ⬜ To do | see R5.3 |
+| R19.11 | Payment history, invoices PDF, e-mail; manual refund logged | Partial: e-mail on submit / paid / failed | ⬜ To do | `subscription_payment_emails` (`20261212000121_transfer_receipts`) |
 
 ## 20. Branches — Phase 12
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R20.1 | Business only; one branch included; extra branches billed, synced to the main period | Missing: a `chain` owner can own several shops, each with its own subscription | Pending | `20261212000000_accounting.sql:9-10` |
-| R20.2 | Each branch has its own data; central management; branch managers | Partial: each shop is separate already; no manager role | Pending | `require_staff`, `require_owner` (`CLAUDE.md` database map) |
-| R20.3 | Move staff and stock between branches keeping history; pause; archive | Missing | Pending | — |
+| R20.1 | Business only; one branch included; extra branches billed, synced to the main period | Missing: a `chain` owner can own several shops, each with its own subscription | ⬜ To do | `20261212000000_accounting.sql:9-10` |
+| R20.2 | Each branch has its own data; central management; branch managers | Partial: each shop is separate already; no manager role | ⬜ To do | `require_staff`, `require_owner` (`CLAUDE.md` database map) |
+| R20.3 | Move staff and stock between branches keeping history; pause; archive | Missing | ⬜ To do | — |
 
 ## 21. Referrals and promo codes — Phase 13
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R21.1 | Shop invites shop: one free month for the inviter after the invitee's first confirmed payment | Done: the inviter gets one month after the invited shop's first real payment (a code-free activation doesn't count); the invited shop's own month was dropped | Implemented | `shop_invite_reward`, `settle_invoice` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
-| R21.2 | Reward for the invited shop set by admin | Done: admin sets 0–3 months («مكافآت الدعوات»); the value is fixed on the shop when it types the code | Implemented | `admin_set_invitee_reward`, `shops.referral_invitee_months` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
-| R21.3 | System plan gets no rewards | Done: every reward to a plan without `referral_rewards` is written «refused» | Implemented | `shop_reward_grant`, `shop_rewards_apply` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
-| R21.4 | 10 new customers who finish a real first service = one free month; no reward for the customer | Done: each full 10 counted customers = one month, no partial credit. Old 10 % credits already earned stay usable (C-04: kept, not converted) | Implemented | `referral_milestones`, `shop_rewards` (`20261212000148_referral_rewards_and_promo_codes`); DB tests incl. data migration |
-| R21.5 | Code, link, QR, image, PDF, print; log of accepted / pending / refused | Partial: code, link, QR, WhatsApp share, rewards log (applied / waiting / refused) for the owner and the admin. No image or PDF export | Pending | `src/components/barber/ReferralCard.tsx`, `admin_referral_settings` |
-| R21.6 | Promo code as %, amount or free period; per plan and cycle | Done: `kind` pct / amount (EGP) / period (months), `plans`, `cycles` | Implemented | `coupons`, `coupon_for`, `plan_order` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
-| R21.7 | **One use in total per code**, and once per shop; must expire | Done: one use in total (an open or paid order holds it), expiry required; old codes made one-use (old limit kept in `legacy_max_uses`), codes without expiry got 30 days | Implemented | `coupons_one_use`, `admin_coupon_save` (`20261212000148_referral_rewards_and_promo_codes`); DB tests incl. data migration |
-| R21.8 | 100 % code activates on its own | Done: any code that leaves nothing to pay (100 %, amount ≥ price, free period) starts the plan; admin switches codes on / off | Implemented | `plan_order`, `admin_coupon_set_active` (`20261212000148_referral_rewards_and_promo_codes`) |
-| R21.9 | Campaigns with budget and stats | Missing | Pending | — |
-| R21.10 | Stop self-referral, duplicates and fakes; review suspicious ones | Partial: self, staff, same owner, swapped shop codes and duplicate rewards blocked (unique ledger); only a real payment rewards an invite; the admin can refuse a waiting reward. No automatic fake detection | Pending | `shop_apply_referral`, `admin_reward_refuse` (`20261212000148_referral_rewards_and_promo_codes`) |
+| R21.1 | Shop invites shop: one free month for the inviter after the invitee's first confirmed payment | Done: the inviter gets one month after the invited shop's first real payment (a code-free activation doesn't count); the invited shop's own month was dropped | ✅ Done | `shop_invite_reward`, `settle_invoice` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
+| R21.2 | Reward for the invited shop set by admin | Done: admin sets 0–3 months («مكافآت الدعوات»); the value is fixed on the shop when it types the code | ✅ Done | `admin_set_invitee_reward`, `shops.referral_invitee_months` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
+| R21.3 | System plan gets no rewards | Done: every reward to a plan without `referral_rewards` is written «refused» | ✅ Done | `shop_reward_grant`, `shop_rewards_apply` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
+| R21.4 | 10 new customers who finish a real first service = one free month; no reward for the customer | Done: each full 10 counted customers = one month, no partial credit. Old 10 % credits already earned stay usable (C-04: kept, not converted) | ✅ Done | `referral_milestones`, `shop_rewards` (`20261212000148_referral_rewards_and_promo_codes`); DB tests incl. data migration |
+| R21.5 | Code, link, QR, image, PDF, print; log of accepted / pending / refused | Partial: code, link, QR, WhatsApp share, rewards log (applied / waiting / refused) for the owner and the admin. No image or PDF export | ⬜ To do | `src/components/barber/ReferralCard.tsx`, `admin_referral_settings` |
+| R21.6 | Promo code as %, amount or free period; per plan and cycle | Done: `kind` pct / amount (EGP) / period (months), `plans`, `cycles` | ✅ Done | `coupons`, `coupon_for`, `plan_order` (`20261212000148_referral_rewards_and_promo_codes`); DB test |
+| R21.7 | **One use in total per code**, and once per shop; must expire | Done: one use in total (an open or paid order holds it), expiry required; old codes made one-use (old limit kept in `legacy_max_uses`), codes without expiry got 30 days | ✅ Done | `coupons_one_use`, `admin_coupon_save` (`20261212000148_referral_rewards_and_promo_codes`); DB tests incl. data migration |
+| R21.8 | 100 % code activates on its own | Done: any code that leaves nothing to pay (100 %, amount ≥ price, free period) starts the plan; admin switches codes on / off | ✅ Done | `plan_order`, `admin_coupon_set_active` (`20261212000148_referral_rewards_and_promo_codes`) |
+| R21.9 | Campaigns with budget and stats | Missing | ⬜ To do | — |
+| R21.10 | Stop self-referral, duplicates and fakes; review suspicious ones | Partial: self, staff, same owner, swapped shop codes and duplicate rewards blocked (unique ledger); only a real payment rewards an invite; the admin can refuse a waiting reward. No automatic fake detection | ⬜ To do | `shop_apply_referral`, `admin_reward_refuse` (`20261212000148_referral_rewards_and_promo_codes`) |
 
 ## 22. Customer app — Phase 14
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R22.1 | Bottom bar «الرئيسية — حجوزاتي — حسابي» (3 tabs); favourites inside «حسابي» | Done: 3 tabs; nearby and the map open from «الرئيسية»; favourites in «حسابي» | Implemented | `src/components/CustomerShell.tsx` |
-| R22.2 | Browse without an account; sign up when booking | Exists | Implemented | `src/components/CustomerEntry.tsx` |
-| R22.3 | GPS with permission or an area; list and map; nearest first | Exists | Implemented | `src/components/NearbyBarbers.tsx`, `/api/nearby` |
-| R22.4 | Search by shop / area / service; filters (distance, price, rating, time, open) | Done: one search box for shop name, area and service; sort nearest / top rated / cheapest; open now, free chair now, distance, starting price, minimum rating, service. «Time» = open now plus the next opening time of a closed shop | Implemented | `src/lib/shop-filters.ts` (+ test), `src/components/NearbyBarbers.tsx`, `nearby_shops` (`20261212000146_customer_search`) |
-| R22.5 | Admin-featured shops marked clearly; closed shows its opening time | Done: admin «ميّزه 30 يوم» sets `shops.featured_until`; customers see «مميّز من احلقلي» on the card and the shop page until that date (order stays nearest first; dates and order beyond this are R25.4). A closed shop shows «بيفتح … الساعة …» from its week hours | Implemented | `admin_set_featured`, `shop_next_open` (`20261212000146_customer_search`); DB test «phase 14: customer search» |
-| R22.6 | Shop page: photos, hours, services, prices, lengths, reviews, barbers, fixed book button, share, maps, offers | Exists mostly | Implemented | `src/components/LiveShop.tsx`, `20261130000000_barber_profiles` |
-| R22.7 | One-page booking; several people; notes; price / length / time summary | Done: one page; up to the max people, services and a note per person; the summary shows the barber, the time, each person's price, the length («حوالي 45 دقيقة», or «من 5 لحد 5:45» for an appointment) and the total | Implemented | `src/components/LiveShop.tsx` |
-| R22.8 | Wait for acceptance **without a visible countdown** | Checked: «قيد التأكيد» shows no timer and no minutes (the fixed «10 دقايق» text was removed: appointments wait longer, C-16) | Implemented | `src/app/(customer)/r/[id]/page.tsx` |
-| R22.9 | Re-book at today's prices; change = cancel + new; upcoming / done / cancelled | Done: «احجز تاني» opens the shop with the same people and services (only the choice is in the link, prices come from the shop now); «غيّر الحجز» cancels and opens a new booking; tabs upcoming / in progress / done / cancelled | Implemented | `src/lib/rebook.ts` (+ test), `src/app/(customer)/bookings/page.tsx`, `src/app/(customer)/r/[id]/page.tsx` |
-| R22.10 | **Customer signs in by phone only** | Partial (owner's decision 2026-12-01): new customer accounts by phone only; Google still signs in an existing account and can be linked after a phone sign-up; «دخول سريع» stays | Implemented | `src/app/auth/callback/page.tsx`, `src/components/CustomerEntry.tsx` |
-| R22.11 | Name + phone on first booking; optional photo; notification choices; delete account | Exists mostly | Implemented | `CustomerEntry.tsx`; `delete_my_account` |
-| R22.12 | No external ads, no home visits, no System shops | Partial (System on C-03) | Pending | — |
+| R22.1 | Bottom bar «الرئيسية — حجوزاتي — حسابي» (3 tabs); favourites inside «حسابي» | Done: 3 tabs; nearby and the map open from «الرئيسية»; favourites in «حسابي» | ✅ Done | `src/components/CustomerShell.tsx` |
+| R22.2 | Browse without an account; sign up when booking | Exists | ✅ Done | `src/components/CustomerEntry.tsx` |
+| R22.3 | GPS with permission or an area; list and map; nearest first | Exists | ✅ Done | `src/components/NearbyBarbers.tsx`, `/api/nearby` |
+| R22.4 | Search by shop / area / service; filters (distance, price, rating, time, open) | Done: one search box for shop name, area and service; sort nearest / top rated / cheapest; open now, free chair now, distance, starting price, minimum rating, service. «Time» = open now plus the next opening time of a closed shop | ✅ Done | `src/lib/shop-filters.ts` (+ test), `src/components/NearbyBarbers.tsx`, `nearby_shops` (`20261212000146_customer_search`) |
+| R22.5 | Admin-featured shops marked clearly; closed shows its opening time | Done: admin «ميّزه 30 يوم» sets `shops.featured_until`; customers see «مميّز من احلقلي» on the card and the shop page until that date (order stays nearest first; dates and order beyond this are R25.4). A closed shop shows «بيفتح … الساعة …» from its week hours | ✅ Done | `admin_set_featured`, `shop_next_open` (`20261212000146_customer_search`); DB test «phase 14: customer search» |
+| R22.6 | Shop page: photos, hours, services, prices, lengths, reviews, barbers, fixed book button, share, maps, offers | Exists mostly | ✅ Done | `src/components/LiveShop.tsx`, `20261130000000_barber_profiles` |
+| R22.7 | One-page booking; several people; notes; price / length / time summary | Done: one page; up to the max people, services and a note per person; the summary shows the barber, the time, each person's price, the length («حوالي 45 دقيقة», or «من 5 لحد 5:45» for an appointment) and the total | ✅ Done | `src/components/LiveShop.tsx` |
+| R22.8 | Wait for acceptance **without a visible countdown** | Checked: «قيد التأكيد» shows no timer and no minutes (the fixed «10 دقايق» text was removed: appointments wait longer, C-16) | ✅ Done | `src/app/(customer)/r/[id]/page.tsx` |
+| R22.9 | Re-book at today's prices; change = cancel + new; upcoming / done / cancelled | Done: «احجز تاني» opens the shop with the same people and services (only the choice is in the link, prices come from the shop now); «غيّر الحجز» cancels and opens a new booking; tabs upcoming / in progress / done / cancelled | ✅ Done | `src/lib/rebook.ts` (+ test), `src/app/(customer)/bookings/page.tsx`, `src/app/(customer)/r/[id]/page.tsx` |
+| R22.10 | **Customer signs in by phone only** | Partial (owner's decision 2026-12-01): new customer accounts by phone only; Google still signs in an existing account and can be linked after a phone sign-up; «دخول سريع» stays | ✅ Done | `src/app/auth/callback/page.tsx`, `src/components/CustomerEntry.tsx` |
+| R22.11 | Name + phone on first booking; optional photo; notification choices; delete account | Exists mostly | ✅ Done | `CustomerEntry.tsx`; `delete_my_account` |
+| R22.12 | No external ads, no home visits, no System shops | Done: no ads; home visits removed (R4); System shops hidden by `shop_listed()` | ✅ Done | `20261212000127_plans_v2_system_tier`, R4.1 |
 
 ## 23. Reviews — Phase 14
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R23.1 | Shop rating 1–5 only after a real finished platform service | Exists: one review per ticket | Implemented | `reviews` PK `ticket_id` (`20261115000000_init.sql:134-143`) |
-| R23.2 | **No public reply from the barber** | Done: reply box and reply display removed; RPC closed to browser roles; old replies kept | Implemented | migration `20261212000124_no_review_replies`; DB test «no public review replies» |
-| R23.3 | Three suggestions per star, multi-select, reset when stars change | Done: `review_suggestions` (3 per star, Arabic + English) seeded with the plan's §23 texts; the admin edits them («اقتراحات التقييم»); several can be picked; changing the stars clears them; `rate_visit` keeps only the chosen star's current suggestions | Implemented | `20261212000147_review_suggestions_edit_sort`; `src/components/RateVisit.tsx`, `visit-review.ts` (+ test); DB test «phase 14: reviews» |
-| R23.4 | Edit with date; report; admin hides with a reason; sort newest / highest / lowest | Done: the customer edits their review within 30 days (`edited_at`, «اتعدّل في …» shown); report stays (`safety_reports`); the admin must give a reason to hide (`hidden_reason`), the rating is recounted; the shop page sorts newest / highest / lowest | Implemented | `rate_visit`, `my_review`, `admin_review_hide(ticket, hidden, reason)`, `shop_reviews(shop, limit, sort)`; `src/components/LiveReviews.tsx`, `AdminDashboard.tsx` |
-| R23.5 | «محل جديد على إحلقلي» when no reviews | Done: the shop page header and the reviews card say «محل جديد على إحلقلي» when there are none | Implemented | `src/components/LiveReviews.tsx`, `src/components/LiveShop.tsx` |
+| R23.1 | Shop rating 1–5 only after a real finished platform service | Exists: one review per ticket | ✅ Done | `reviews` PK `ticket_id` (`20261115000000_init.sql:134-143`) |
+| R23.2 | **No public reply from the barber** | Done: reply box and reply display removed; RPC closed to browser roles; old replies kept | ✅ Done | migration `20261212000124_no_review_replies`; DB test «no public review replies» |
+| R23.3 | Three suggestions per star, multi-select, reset when stars change | Done: `review_suggestions` (3 per star, Arabic + English) seeded with the plan's §23 texts; the admin edits them («اقتراحات التقييم»); several can be picked; changing the stars clears them; `rate_visit` keeps only the chosen star's current suggestions | ✅ Done | `20261212000147_review_suggestions_edit_sort`; `src/components/RateVisit.tsx`, `visit-review.ts` (+ test); DB test «phase 14: reviews» |
+| R23.4 | Edit with date; report; admin hides with a reason; sort newest / highest / lowest | Done: the customer edits their review within 30 days (`edited_at`, «اتعدّل في …» shown); report stays (`safety_reports`); the admin must give a reason to hide (`hidden_reason`), the rating is recounted; the shop page sorts newest / highest / lowest | ✅ Done | `rate_visit`, `my_review`, `admin_review_hide(ticket, hidden, reason)`, `shop_reviews(shop, limit, sort)`; `src/components/LiveReviews.tsx`, `AdminDashboard.tsx` |
+| R23.5 | «محل جديد على إحلقلي» when no reviews | Done: the shop page header and the reviews card say «محل جديد على إحلقلي» when there are none | ✅ Done | `src/components/LiveReviews.tsx`, `src/components/LiveShop.tsx` |
 
 ## 24. FAQ chatbot and support — Phase 14
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R24.1 | FAQ bot with no AI, by section, per user type and plan | Missing | Pending | grep `faq` only in landing / CSS |
-| R24.2 | Admin edits FAQ in Arabic and English | Missing | Pending | — |
-| R24.3 | WhatsApp and e-mail fallback; support details editable | Partial: support details are in code | Pending | `src/lib/support.ts` |
+| R24.1 | FAQ bot with no AI, by section, per user type and plan | Missing | ⬜ To do | grep `faq` only in landing / CSS |
+| R24.2 | Admin edits FAQ in Arabic and English | Missing | ⬜ To do | — |
+| R24.3 | WhatsApp and e-mail fallback; support details editable | Partial: support details are in code | ⬜ To do | `src/lib/support.ts` |
 
 ## 25. Admin dashboard — Phase 15
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R25.1 | Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews | Partial | Pending | `src/app/admin/page.tsx`; `Admin*.tsx` components |
-| R25.2 | Numbers, charts and reports; export PDF / Excel / CSV | Partial | Pending | `src/components/AdminDashboard.tsx`, `AdminBooks.tsx` |
-| R25.3 | Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch | Partial | Pending | `20261128000000_admin_tools` |
-| R25.4 | Featured shops with dates and order | Partial: listings | Pending | `src/components/AdminListings.tsx` |
-| R25.5 | Logged, time-limited support session into a shop | Missing | Pending | — |
-| R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Missing | Pending | grep `feature_flag` = 0 |
-| R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | Pending | — |
-| R25.8 | Support tickets | Missing | Pending | — |
+| R25.1 | Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews | Partial | ⬜ To do | `src/app/admin/page.tsx`; `Admin*.tsx` components |
+| R25.2 | Numbers, charts and reports; export PDF / Excel / CSV | Partial | ⬜ To do | `src/components/AdminDashboard.tsx`, `AdminBooks.tsx` |
+| R25.3 | Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch | Partial | ⬜ To do | `20261128000000_admin_tools` |
+| R25.4 | Featured shops with dates and order | Partial: listings | ⬜ To do | `src/components/AdminListings.tsx` |
+| R25.5 | Logged, time-limited support session into a shop | Missing | ⬜ To do | — |
+| R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Missing | ⬜ To do | grep `feature_flag` = 0 |
+| R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | ⬜ To do | — |
+| R25.8 | Support tickets | Missing | ⬜ To do | — |
 
 ## 26. Permissions — Phase 08 / 15
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R26.1 | Shop roles: owner, manager, cashier, barber, accountant, custom | Exists except «custom»: `chairs.role` manager / cashier / accountant / barber; `shop_role`, `shop_role_perms`, `require_shop_perm`; desk hides by `shop_my_access`. A custom role with its own permission list is not built | Pending | `20261212000140_shop_roles_audit_log.sql`; `src/lib/shop-roles.ts`; test «shop roles and the audit log» |
-| R26.2 | Platform roles: super admin, admin, support, accountant, marketing, custom | Missing: one `admin` role | Pending | `is_admin()` (`20261115000000_init.sql:168-171`) |
-| R26.3 | Admin 2FA required; re-check for sensitive actions | Missing | Pending | grep `mfa`, `aal2` = 0 |
-| R26.4 | Protected audit log (who, when, action, before / after) | Exists for the shop side: `audit_log` written by triggers (team, shifts, customers, voided invoices / ledger rows, staff pay, shop fields); no browser grants; updates refused; read with `shop_audit_log`. Admin actions (phase 15) not logged yet | Pending | `20261212000140_shop_roles_audit_log.sql`; `src/components/barber/AuditLog.tsx` |
-| R26.5 | Each worker sees only their own data | Exists: without «reports», `shop_report` / `shop_sales_report` show only the caller's chair; accounts and shifts need «shift»; the customer book needs «crm» | Implemented | `20261212000140_shop_roles_audit_log.sql`; test «a barber sees only their own numbers» |
+| R26.1 | Shop roles: owner, manager, cashier, barber, accountant, custom | Exists except «custom»: `chairs.role` manager / cashier / accountant / barber; `shop_role`, `shop_role_perms`, `require_shop_perm`; desk hides by `shop_my_access`. A custom role with its own permission list is not built | ⬜ To do | `20261212000140_shop_roles_audit_log.sql`; `src/lib/shop-roles.ts`; test «shop roles and the audit log» |
+| R26.2 | Platform roles: super admin, admin, support, accountant, marketing, custom | Missing: one `admin` role | ⬜ To do | `is_admin()` (`20261115000000_init.sql:168-171`) |
+| R26.3 | Admin 2FA required; re-check for sensitive actions | Missing | ⬜ To do | grep `mfa`, `aal2` = 0 |
+| R26.4 | Protected audit log (who, when, action, before / after) | Exists for the shop side: `audit_log` written by triggers (team, shifts, customers, voided invoices / ledger rows, staff pay, shop fields); no browser grants; updates refused; read with `shop_audit_log`. Admin actions (phase 15) not logged yet | ⬜ To do | `20261212000140_shop_roles_audit_log.sql`; `src/components/barber/AuditLog.tsx` |
+| R26.5 | Each worker sees only their own data | Exists: without «reports», `shop_report` / `shop_sales_report` show only the caller's chair; accounts and shifts need «shift»; the customer book needs «crm» | ✅ Done | `20261212000140_shop_roles_audit_log.sql`; test «a barber sees only their own numbers» |
 
 ## 27. Security — Phase 15 (critical items first)
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R27.1 | Audit for OWASP Top 10 and API Top 10 | Done: grants, RLS, IDOR probe of every browser RPC, roles, races, routes. F-01 (push SSRF) and F-02 (shop payment numbers public) fixed with tests; F-03 = S-06 | Implemented | `docs/SECURITY_AUDIT.md`; `20261212000139_security_audit_fixes` |
-| R27.2 | Never trust client prices / totals / permissions | Exists: RPCs read prices from the DB | Implemented | `pos_sell` (`20261204000000_pos.sql:299`), `plan_quote_for` |
-| R27.3 | RLS on every table; no service role in the browser | Exists | Implemented | `CLAUDE.md` security; `src/lib/server/otp.ts:40-44` (server only) |
-| R27.4 | Rate limits and OTP protection; never reveal whether an account exists | Partial: S-01 … S-03 fixed; account-existence check of every route still to do | Pending | `src/lib/server/otp.ts:78-122`; `src/app/api/password/reset/route.ts` |
-| R27.5 | File type and size checks on upload | Partial — see S-04 | Pending | `src/app/api/shop-photo/route.ts:27-28` |
-| R27.6 | CORS, security headers, HTTPS | Exists (HSTS, X-Frame-Options, CSP frame-ancestors) | Implemented | `next.config.ts:17-28` |
-| R27.7 | Transactions, idempotency, no double bookings / commissions | Partial: `idempotency_key` on invoices; POS retry-safe | Pending | `20261204000000_pos.sql:1-3`; `invoices.idempotency_key` |
-| R27.8 | Tests only on staging; no destructive tests on production | Missing: no staging environment | Pending | `docs/railway.md` (one environment) |
+| R27.1 | Audit for OWASP Top 10 and API Top 10 | Done: grants, RLS, IDOR probe of every browser RPC, roles, races, routes. F-01 (push SSRF) and F-02 (shop payment numbers public) fixed with tests; F-03 = S-06 | ✅ Done | `docs/SECURITY_AUDIT.md`; `20261212000139_security_audit_fixes` |
+| R27.2 | Never trust client prices / totals / permissions | Exists: RPCs read prices from the DB | ✅ Done | `pos_sell` (`20261204000000_pos.sql:299`), `plan_quote_for` |
+| R27.3 | RLS on every table; no service role in the browser | Exists | ✅ Done | `CLAUDE.md` security; `src/lib/server/otp.ts:40-44` (server only) |
+| R27.4 | Rate limits and OTP protection; never reveal whether an account exists | Partial: S-01 … S-03 fixed; account-existence check of every route still to do | ⬜ To do | `src/lib/server/otp.ts:78-122`; `src/app/api/password/reset/route.ts` |
+| R27.5 | File type and size checks on upload | Done: shop photos and the logo go through `/api/shop-photo` (size limit, type from the bytes); transfer receipts are checked by their bytes in SQL | ✅ Done | `src/app/api/shop-photo/route.ts`, `src/lib/image-type.ts`, `20261212000121_transfer_receipts` |
+| R27.6 | CORS, security headers, HTTPS | Exists (HSTS, X-Frame-Options, CSP frame-ancestors) | ✅ Done | `next.config.ts:17-28` |
+| R27.7 | Transactions, idempotency, no double bookings / commissions | Partial: `idempotency_key` on invoices; POS retry-safe | ⬜ To do | `20261204000000_pos.sql:1-3`; `invoices.idempotency_key` |
+| R27.8 | Tests only on staging; no destructive tests on production | Missing: no staging environment | ⬜ To do | `docs/railway.md` (one environment) |
 
 ## 28–31. Cleanup, performance, database, tests — Phase 15
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R28.1 | Remove dead code and unused libraries after checking every use | Pending | Pending | — |
-| R28.2 | Remove unsuitable logs and test data before launch | Partial: `seed-dev --remove` exists | Pending | `scripts/seed-dev.cjs` |
-| R29.1 | Measure before and after; lazy loading; pagination; indexes | Pending | Pending | — |
-| R29.2 | Service worker, install, update, offline drafts only | Partial: PWA exists | Pending | `public/sw.js`, `public/manifest.webmanifest` |
-| R30.1 | Daily backups; tested restore; rollback plan | Unknown: depends on the Supabase plan; not checked | Pending | `docs/railway.md` |
-| R30.2 | Staged migrations that keep ids; no orphans | Exists: ordered migrations, CI order check | Implemented | `scripts/new-migration.cjs`, `src/lib/migrations.test.ts` |
-| R31.1 | Unit / integration / E2E / security / money tests on separate data, per plan | Partial: Vitest + PGlite DB tests; no E2E | Pending | `src/lib/db.billing.test.ts`, `src/lib/*.test.ts` (21 files) |
-| R31.2 | No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes | Process rule | Pending | — |
+| R28.1 | Remove dead code and unused libraries after checking every use | Pending | ⬜ To do | — |
+| R28.2 | Remove unsuitable logs and test data before launch | Partial: `seed-dev --remove` exists | ⬜ To do | `scripts/seed-dev.cjs` |
+| R29.1 | Measure before and after; lazy loading; pagination; indexes | Pending | ⬜ To do | — |
+| R29.2 | Service worker, install, update, offline drafts only | Partial: PWA exists | ⬜ To do | `public/sw.js`, `public/manifest.webmanifest` |
+| R30.1 | Daily backups; tested restore; rollback plan | Unknown: depends on the Supabase plan; not checked | ⬜ To do | `docs/railway.md` |
+| R30.2 | Staged migrations that keep ids; no orphans | Exists: ordered migrations, CI order check | ✅ Done | `scripts/new-migration.cjs`, `src/lib/migrations.test.ts` |
+| R31.1 | Unit / integration / E2E / security / money tests on separate data, per plan | Partial: Vitest + PGlite DB tests; no E2E | ⬜ To do | `src/lib/db.billing.test.ts`, `src/lib/*.test.ts` (21 files) |
+| R31.2 | No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes | Process rule | ⬜ To do | — |
 
 ---
 

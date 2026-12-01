@@ -3867,12 +3867,13 @@ describe('phase 13: referral rewards and promo codes (20261212000148_referral_re
     expect(await fails(`select coupon_check($1, 'OFF10')`, [shopA])).toMatch(/مش صحيح/);
     expect(await fails(`select coupon_check($1, 'LATE10')`, [shopA])).toMatch(/مش صحيح/);
     expect(await fails(`select plan_order($1, 'pro', 'year', '', 'FREE3')`, [shopA])).toMatch(/الشهري بس/);
+    const trialLeft = Math.max(0, days((await sub(shopA)).trial_ends_at));   // the free month and its rewards are kept
     const o = (await one<{ o: { status: string; egp: number; free_months: number; free: boolean } }>(`select plan_order($1, 'pro', 'month', '', 'FREE3') as o`, [shopA]))!.o;
     expect(o).toMatchObject({ status: 'paid', egp: 0, free_months: 3, free: true });
     const s = await sub(shopA);
     expect(s).toMatchObject({ status: 'active', plan: 'pro' });
-    expect(days(s.period_end)).toBeGreaterThan(85);
-    expect(days(s.period_end)).toBeLessThan(95);
+    expect(days(s.period_end) - trialLeft).toBeGreaterThan(85);
+    expect(days(s.period_end) - trialLeft).toBeLessThan(95);
     await as(ADMIN);
     await db.query(`select admin_coupon_set_active('OFF10', true)`);
     await as(PA);
@@ -3944,5 +3945,67 @@ describe('phase 13: referral rewards and promo codes (20261212000148_referral_re
       expect(await one(`select has_function_privilege('authenticated', $1, 'execute') as ok`, [f])).toEqual({ ok: false });
     }
     expect(await one(`select has_function_privilege('anon', 'admin_coupon_save(text,text,integer,timestamptz,text[],text[],text,boolean)', 'execute') as ok`)).toEqual({ ok: false });
+  });
+});
+
+describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
+  const PT = '00000000-0000-0000-0000-0000000b0901';
+  const MG = '00000000-0000-0000-0000-0000000b0902';
+  let shopT = '';
+
+  beforeAll(async () => {
+    for (const id of [PT, MG]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(PT);
+    shopT = (await one<{ id: string }>(`select register_owner('تامر', '01097140001', 'صالون تامر', 'الدقي', 30.05, 31.23, '', array['تامر'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(ADMIN);
+    await db.query(`select admin_set_verified($1, true)`, [shopT]);
+    await db.query(`select admin_set_pay_targets('010 1234 5678', 'ehlaqly@instapay', 'https://ipn.eg/S/ehlaqly/instapay/abc', 'احلقلي')`);
+  });
+
+  it('paying during the free month keeps the rest of it: the paid month starts when the trial ends', async () => {
+    await db.query(`update subscriptions set status = 'trial', trial_ends_at = now() + interval '20 days', period_end = null where shop_id = $1`, [shopT]);
+    await as(PT);
+    const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    await db.query(`select settle_invoice($1, true)`, [o.id]);
+    const s = (await one<{ status: string; days: number }>(
+      `select status, extract(epoch from period_end - now()) / 86400 as days from subscriptions where shop_id = $1`, [shopT]))!;
+    expect(s.status).toBe('active');
+    expect(Number(s.days)).toBeGreaterThan(48);   // 20 free days + a month
+    expect(await one(`select sub_state($1) as st`, [shopT])).toEqual({ st: 'active' });
+  });
+
+  it('the activity log hides staff pay from a role without «money» (the manager)', async () => {
+    await as(MG); await one(`select ensure_profile('مدير', '01097140002')`);
+    await as(PT);
+    const c = (await one<{ id: string }>(`select shop_team_add($1, 'مدير المحل') as id`, [shopT]))!.id;
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [MG, c]);
+    await db.query(`select shop_team_set($1, 'manager', 33)`, [c]);
+    await db.query(`insert into acc_staff (chair_id, shop_id, salary_monthly) values ($1, $2, 4000) on conflict (chair_id) do update set salary_monthly = 4000`, [c, shopT]);
+    const log = async () => JSON.stringify((await one<{ a: unknown[] }>(`select shop_audit_log($1, null, 200) as a`, [shopT]))!.a);
+    expect(await log()).toMatch(/salary_monthly/);
+    expect(await log()).toMatch(/commission_pct/);
+    await as(MG);
+    const m = await log();
+    expect(m).not.toMatch(/salary_monthly|commission_pct/);
+    expect(m).toMatch(/chairs\.update/);
+  });
+
+  it('one transfer receipt pays one order (R19.5); a refused order frees it', async () => {
+    const P2 = '00000000-0000-0000-0000-0000000b0903';
+    await db.query('insert into auth.users (id) values ($1)', [P2]);
+    await as(P2);
+    const shop2 = (await one<{ id: string }>(`select register_owner('رامي', '01097140003', 'صالون رامي', 'الدقي', 30.06, 31.24, '', array['رامي'], '{"hair":80}'::jsonb) as id`))!.id;
+    const png = 'iVBORw0KGgoAAAAB';   // a PNG header and a few bytes
+    await as(PT);
+    const o1 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    await db.query(`select submit_subscription_transfer($1, '01011112222', 'TX-1', 'image/png', $2)`, [o1.id, png]);
+    await as(P2);
+    const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shop2]))!.o;
+    expect(await fails(`select submit_subscription_transfer($1, '01033334444', 'TX-9', 'image/png', $2)`, [o2.id, png])).toMatch(/اتبعتت قبل كده/);
+    expect(await fails(`select submit_subscription_transfer($1, '01033334444', 'tx-1', 'image/png', 'iVBORw0KGgoAAAAC')`, [o2.id])).toMatch(/رقم العملية/);
+    // the team refuses the first order: its receipt may be sent again
+    await as(ADMIN); await db.query(`select admin_confirm_payment($1, false, 'مش واصل')`, [o1.id]);
+    await as(P2);
+    expect(await fails(`select submit_subscription_transfer($1, '01033334444', 'TX-1', 'image/png', $2)`, [o2.id, png])).toBeNull();
   });
 });
