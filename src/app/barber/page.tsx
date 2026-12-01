@@ -64,6 +64,7 @@ import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/h
 import ShopReview from '@/components/barber/ShopReview';
 import SpecialDaysEditor from '@/components/barber/SpecialDaysEditor';
 import BookWindowEditor from '@/components/barber/BookWindowEditor';
+import Debts from '@/components/barber/Debts';
 import SheetImport from '@/components/barber/SheetImport';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
@@ -570,6 +571,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         <MoreList items={more} shopName={shop.name} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
+      {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
       {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} access={access} />}
       {tab === 'services' && <ServicesManager key={`s${imported}`} shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}

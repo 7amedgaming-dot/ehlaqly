@@ -10,7 +10,7 @@ import { useItems } from './Catalog';
 import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
 import {
-  PAYS, addLine, bookedPrices, count, discountOf, lineKey, money, n, qtyOf, saleKey, subtotal, toServer,
+  PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, lineKey, money, n, payLabel, qtyOf, saleKey, subtotal, toServer,
   type Customer, type Invoice, type Line, type Pay, type Prefill,
 } from './pos-lib';
 
@@ -32,6 +32,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const [cart, setCart] = useState<Line[]>([]);
   const [disc, setDisc] = useState('');
   const [pay, setPay] = useState<Pay>('cash');
+  const [parts, setParts] = useState<Record<string, string>>({});   // split payment: method → amount (R14.7)
   const [cust, setCust] = useState<{ id: string | null; name: string; phone: string }>({ id: null, name: '', phone: '' });
   const [source, setSource] = useState<Src | ''>('');
   const [barber, setBarber] = useState('');
@@ -77,12 +78,15 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const counts = { service: services.length, product: (items ?? []).filter((i) => i.kind === 'product' && i.active).length, drink: (items ?? []).filter((i) => i.kind === 'drink' && i.active).length };
 
   const reset = () => {
-    setCart([]); setDisc(''); setPay('cash'); setCust({ id: null, name: '', phone: '' }); setSource(''); setBarber(''); setMore(false); setSheet(false);
+    setCart([]); setDisc(''); setPay('cash'); setParts({}); setCust({ id: null, name: '', phone: '' }); setSource(''); setBarber(''); setMore(false); setSheet(false);
     key.current = saleKey();
   };
   const sell = async () => {
     setErr(null);
     if (!cart.length) return setErr('السلة فاضية. دوس على اللي اتعمل أو اتباع.');
+    const payments = SPLIT_PAYS.map((m) => ({ method: m, amount: Number(parts[m] || 0) })).filter((x) => x.amount > 0);
+    if (pay === 'split' && payments.reduce((a, x) => a + x.amount, 0) !== total) return setErr(`مجموع الأجزاء لازم يساوي ${n(total)} جنيه.`);
+    if (pay === 'credit' && !cust.id && !cust.phone) return setErr('الآجل لزبون متسجل بس: اختار الزبون أو اكتب رقمه.');
     setBusy(true);
     try {
       const r = await call<Invoice>('pos_sell', {
@@ -90,7 +94,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
           ...(extra.service ? [{ kind: 'custom', name: `خدمة ${Number(acc!.service_pct)}%`, price: extra.service, qty: 1 }] : []),
           ...(extra.tax ? [{ kind: 'custom', name: `ضريبة ${Number(acc!.tax_pct)}%`, price: extra.tax, qty: 1 }] : [])], p_discount: d, p_pay: pay,
         p_customer: cust.id, p_name: cust.name, p_phone: cust.phone || null, p_source: source || null,
-        p_ticket: prefill?.ticketId ?? null, p_barber: barber, p_note: '',
+        p_ticket: prefill?.ticketId ?? null, p_barber: barber, p_note: '', p_payments: pay === 'split' ? payments : null,
       });
       setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.(); flushPush();
     } catch (e) { setErr((e as Error).message); void reloadItems(); }
@@ -128,6 +132,17 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
       <div className="pos-pays" role="radiogroup" aria-label="الدفع">
         {PAYS.map((p) => <button key={p.key} role="radio" aria-checked={pay === p.key} className={`pos-pay${pay === p.key ? ' on' : ''}`} onClick={() => setPay(p.key)}><Icon name={p.icon} size={20} />{p.label}</button>)}
       </div>
+      {pay === 'split' && (
+        <div className="grid gap-2 pos-split">
+          {SPLIT_PAYS.map((m) => (
+            <label key={m} className="between small"><span>{payLabel(m)}</span>
+              <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={parts[m] ?? ''} aria-label={`المبلغ ${payLabel(m)}`}
+                onChange={(e) => setParts((x) => ({ ...x, [m]: e.target.value.replace(/[^\d]/g, '').slice(0, 7) }))} /></label>
+          ))}
+          <span className="small muted num">{`المتقسّم ${n(SPLIT_PAYS.reduce((a, m) => a + Number(parts[m] || 0), 0))} من ${n(total)}`}</span>
+        </div>
+      )}
+      {pay === 'credit' && <p className="note small"><Icon name="clock" size={16} /><span>الفاتورة كلها على الزبون، وبتتحصّل مرة واحدة من «الفواتير» ← «الآجل».</span></p>}
       <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'الزبون جه منين والحلاق'}</button>
       {more && (
         <div className="grid gap-2">

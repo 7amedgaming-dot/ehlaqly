@@ -201,9 +201,9 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R14.3 | Worker per service, quantities, several held invoices | Partial | ⬜ To do | `pos_sell` (`20261204000000_pos.sql:299`), `pos-lib.ts` |
 | R14.4 | Custom price by permission, logged | Missing | ⬜ To do | — |
 | R14.5 | Discount amount or % per line or invoice; staff limits; offers; coupons; free service with reason | Partial: invoice discount (amount) only | ⬜ To do | `receipts.discount` (`20261121000000_shop_tools.sql:19`) |
-| R14.6 | Cash, card, InstaPay, wallets, credit, custom methods | Partial: one method per receipt; no credit | ⬜ To do | `receipts_pay_method_check` (`20261204000000_pos.sql:270-272`) |
-| R14.7 | Split payment across methods (full total only) | Missing | ⬜ To do | `receipts.pay_method` is one value |
-| R14.8 | Credit (آجل) for the full invoice, registered customer, owner limit; collect in full only | Missing | ⬜ To do | grep `debt`, `credit_limit` = 0 |
+| R14.6 | Cash, card, InstaPay, wallets, credit, custom methods | Partial: cash, card, wallet, other, split and credit in «بيع» (InstaPay and Vodafone Cash accepted by the server); no shop-defined custom methods yet | ⬜ To do | `PAYS` in `src/components/barber/pos-lib.ts` |
+| R14.7 | Split payment across methods (full total only) | Done: «تقسيم» splits the full total across 2–4 methods (cash, card, wallet, other); the parts must equal the total; each part enters its own money account | ✅ Done | `20261212000153_pos_split_and_credit` (`pos_sell`, `acc_on_receipt`); DB test «review fixes»; `Pos.tsx` |
+| R14.8 | Credit (آجل) for the full invoice, registered customer, owner limit; collect in full only | Done: «آجل» for the whole invoice, for a customer in the book, within the owner's limit per customer (0 = off); no money enters an account until it is collected in full («الآجل» → «حصّل», `pos_collect`) | ✅ Done | `20261212000153_pos_split_and_credit`; `src/components/barber/Debts.tsx`; DB test «review fixes» |
 | R14.9 | Change due; tip kept apart from revenue | Partial: needs a check of `tip` usage | ⬜ To do | grep `tip` in `src/components/barber/` |
 
 ## 15. Invoices, printing, returns — Phase 09

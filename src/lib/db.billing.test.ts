@@ -4038,4 +4038,42 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(far).toEqual([]);   // 5 days ahead: past the shop's 3
     await db.query(`select shop_set_book_window($1, 30, 14)`, [shopT]);
   });
+
+  it('split payment: parts must add up to the total; each part lands in its own account (R14.7)', async () => {
+    await as(PT);
+    const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
+    expect(await fails(`select pos_sell($1, 'split-bad-01', ${hair}, 0, 'split', null, '', null, null, null, '', '', '[{"method":"cash","amount":50},{"method":"card","amount":20}]'::jsonb)`, [shopT])).toMatch(/مجموع الأجزاء/);
+    expect(await fails(`select pos_sell($1, 'split-bad-02', ${hair}, 0, 'split', null, '', null, null, null, '', '', '[{"method":"credit","amount":40},{"method":"card","amount":40}]'::jsonb)`, [shopT])).toMatch(/طريقة دفع/);
+    const r = (await one<{ r: { id: string; pay_method: string; total: number } }>(
+      `select pos_sell($1, 'split-good-01', ${hair}, 0, 'split', null, '', null, null, null, '', '', '[{"method":"cash","amount":50},{"method":"card","amount":30}]'::jsonb) as r`, [shopT]))!.r;
+    expect(r).toMatchObject({ pay_method: 'split', total: 80 });
+    const rows = (await one<{ a: { amount: number; kind: string }[] }>(
+      `select jsonb_agg(jsonb_build_object('amount', l.amount::int, 'kind', a.kind) order by l.amount) as a from acc_ledger l join acc_accounts a on a.id = l.to_account where l.receipt_id = $1`, [r.id]))!.a;
+    expect(rows.map((x) => x.amount)).toEqual([30, 50]);
+    expect(rows.find((x) => x.amount === 50)!.kind).toBe('cash');
+  });
+
+  it('credit (آجل): off until the owner sets a limit; customer required; collected in full once (R14.8)', async () => {
+    await as(PT);
+    const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
+    expect(await fails(`select pos_sell($1, 'credit-off-01', ${hair}, 0, 'credit', null, 'سعيد', '01097149999')`, [shopT])).toMatch(/مقفول/);
+    await as(MG);
+    expect(await fails(`select acc_set_credit_limit($1, 100)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    await as(PT);
+    await db.query(`select acc_set_credit_limit($1, 100)`, [shopT]);
+    expect(await fails(`select pos_sell($1, 'credit-anon-1', ${hair}, 0, 'credit')`, [shopT])).toMatch(/زبون متسجل/);
+    const r = (await one<{ r: { id: string; total: number } }>(`select pos_sell($1, 'credit-ok-001', ${hair}, 0, 'credit', null, 'سعيد', '01097149999') as r`, [shopT]))!.r;
+    expect(r.total).toBe(80);
+    expect(await one(`select count(*)::int as n from acc_ledger where receipt_id = $1`, [r.id])).toEqual({ n: 0 });   // no money yet
+    const e = await fails(`select pos_sell($1, 'credit-over-01', ${hair}, 0, 'credit', null, 'سعيد', '01097149999')`, [shopT]);
+    expect(e).toMatch(/عليه 80/);
+    const debts = (await one<{ d: { total: number; customers: { owed: number }[] } }>(`select shop_debts($1) as d`, [shopT]))!.d;
+    expect(debts.total).toBe(80);
+    expect(debts.customers[0].owed).toBe(80);
+    await db.query(`select pos_collect($1, 'cash')`, [r.id]);
+    await db.query(`select pos_collect($1, 'cash')`, [r.id]);   // twice: once
+    expect(await one(`select count(*)::int as n, sum(amount)::int as s from acc_ledger where receipt_id = $1 and voided_at is null`, [r.id])).toEqual({ n: 1, s: 80 });
+    expect((await one<{ d: { total: number } }>(`select shop_debts($1) as d`, [shopT]))!.d.total).toBe(0);
+    await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
+  });
 });

@@ -3,7 +3,9 @@
  * The server (pos_sell) prices every line again; these numbers are only what the barber sees.
  */
 export type Kind = 'service' | 'product' | 'drink' | 'custom';
-export type Pay = 'cash' | 'card' | 'wallet' | 'other' | 'vodafone_cash' | 'instapay';
+export type Pay = 'cash' | 'card' | 'wallet' | 'other' | 'vodafone_cash' | 'instapay' | 'split' | 'credit';
+/** The methods one part of a split payment may use (R14.7). */
+export const SPLIT_PAYS = ['cash', 'card', 'wallet', 'other'] as const;
 
 export type Item = {
   id: string; kind: 'product' | 'drink'; name: string; description: string; category: string; photo_url: string | null;
@@ -19,6 +21,7 @@ export type Invoice = {
   id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; customer_id: string | null;
   source: string; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
   ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
+  payments?: { method: string; amount: number }[] | null; credit_paid_at?: string | null;
 };
 export type Customer = { id: string; name: string; phone: string | null; visits?: number; spent?: number; last_at?: string | null };
 /** A booking opened in the POS. `prices`: each booked service at its share of the booked total (see bookedPrices). */
@@ -47,8 +50,10 @@ export const PAYS: { key: Pay; label: string; icon: string }[] = [
   { key: 'card', label: 'كارت', icon: 'card' },
   { key: 'wallet', label: 'محفظة', icon: 'wallet' },
   { key: 'other', label: 'تاني', icon: 'bank' },
+  { key: 'split', label: 'تقسيم', icon: 'sliders' },
+  { key: 'credit', label: 'آجل', icon: 'clock' },
 ];
-const PAY_NAMES: Record<string, string> = { cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'تاني', vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' };
+const PAY_NAMES: Record<string, string> = { cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'تاني', vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', split: 'مقسّم', credit: 'آجل' };
 export const payLabel = (k: string) => PAY_NAMES[k] ?? k;
 export const KIND_LABEL: Record<string, string> = { service: 'خدمات', product: 'منتجات', drink: 'مشروبات', custom: 'تاني' };
 

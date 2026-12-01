@@ -57,6 +57,8 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
         <hr />
         <div className="between receipt-total"><b>الإجمالي</b><b className="num">{n(cur.total)} جنيه</b></div>
         <div className="between small"><span>الدفع</span><b>{payLabel(cur.pay_method)}</b></div>
+        {cur.payments?.map((x) => <div key={x.method} className="between small muted"><span>{payLabel(x.method)}</span><span className="num">{money(x.amount)}</span></div>)}
+        {cur.pay_method === 'credit' && <div className="between small"><span>الآجل</span><b>{cur.credit_paid_at ? 'اتحصّل' : 'لسه عليه'}</b></div>}
         <footer className="small muted">{note || 'شكرًا لزيارتك'} · احلقلي</footer>
       </article>
       {err && <p className="err" role="alert">{err}</p>}
