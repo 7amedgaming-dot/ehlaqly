@@ -177,17 +177,17 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R12.1 | Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings) | Partial: most sections exist under «المزيد» and «الحسابات» | Pending | `src/app/barber/page.tsx:352-362`; `src/components/barber/Accounts.tsx` |
-| R12.2 | Global search, favourites, own layout, sidebar | Missing | Pending | — |
+| R12.2 | Global search, favourites, own layout, sidebar | Partial: one search box in «المزيد» over sections, customers, services, products, invoices and live bookings (`shop_search`, by role); each person's favourite sections first (`desk_favorites`). Own layout and the sidebar are not built (sidebar: phase 02 navigation) | In Progress | `20261212000137_shop_crm_shifts_search.sql`; `src/components/barber/DeskSearch.tsx` |
 | R12.3 | Open a shift with an opening balance; several shifts a day; close with cash count and differences | Exists | Implemented | `acc_shifts` (`20261212000000_accounting.sql:3`) |
-| R12.4 | Owner re-opens with a reason; carry over open items; end-of-day report to share | Partial | Pending | `acc_shifts` |
+| R12.4 | Owner re-opens with a reason; carry over open items; end-of-day report to share | Exists: `acc_shift_reopen` (owner, reason, latest shift only, voids the old cash difference, logged); open items carry over and are listed in `acc_day_report`; the report prints or goes out by WhatsApp / share | Implemented | `20261212000137_shop_crm_shifts_search.sql`; `src/lib/day-report.ts`; `Accounts.tsx` |
 
 ## 13. CRM, services and loyalty — Phase 08
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R13.1 | Customers added by hand and from invoices / bookings; name, phone, notes optional | Exists | Implemented | `shop_customers`, `shop_customer_save` (`20261204000000_pos.sql:216,239`) |
-| R13.2 | Customer file: visits, invoices, services, debts, reviews | Partial: no debts | Pending | `shop_customer_get` (`20261204000000_pos.sql:498`) |
-| R13.3 | Tags new / regular / VIP / custom; merge duplicates after preview | Missing | Pending | grep `vip` = 0 |
+| R13.2 | Customer file: visits, invoices, services, debts, reviews | Partial: visits, invoices, services, tags, platform bookings (done / no-show) and reviews of the same phone. Debts wait for credit sales (phase 09) | Pending | `shop_customer_get` (`20261212000137_shop_crm_shifts_search.sql`) |
+| R13.3 | Tags new / regular / VIP / custom; merge duplicates after preview | Exists: `shop_customers.tags` (VIP and the shop's own words); new / regular from the visits; filter in search; `shop_customer_duplicates`, `shop_customer_merge_preview`, `shop_customer_merge` (owner, `p_confirm`, logged with both cards) | Implemented | `20261212000137_shop_crm_shifts_search.sql`; `Customers.tsx` |
 | R13.4 | Points and rewards, customisable | Partial: every 10th visit free | Pending | `20261124000000_style_loyalty.sql:1-2`; `20261212000119_loyalty_default_on` |
 | R13.5 | Service categories, options, bundles, price per worker | Partial: per-worker commission rates only | Pending | `acc_staff.rates` (`20261212000000_accounting.sql:532`) |
 | R13.6 | Optional manual cost; no supplies consumption | Partial: `cost` on items | Pending | `shop_items.cost` (`20261204000000_pos.sql:99`) |

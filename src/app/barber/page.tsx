@@ -34,6 +34,7 @@ import Pos from '@/components/barber/Pos';
 import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
 import Customers from '@/components/barber/Customers';
 import AuditLog from '@/components/barber/AuditLog';
+import DeskSearch from '@/components/barber/DeskSearch';
 import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
 import Reports from '@/components/barber/SalesReport';
 import { Invoices } from '@/components/barber/Invoice';
@@ -525,11 +526,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'more' && (
         <div className="grid gap-3">
           <h2 className="desk-h"><Icon name="sliders" size={22} />{t('المزيد')}</h2>
-          <div className="more-grid">{more.map((m) => <button key={m.k} className="dash-tile" onClick={() => setTab(m.k)}><Icon name={m.icon} size={26} /><span>{t(m.label)}</span></button>)}</div>
+          <DeskSearch shopId={shop.id} tiles={more} onGo={(k) => void setTab(k as Tab)} />
         </div>
       )}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
-      {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} />}
+      {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} access={access} />}
       {tab === 'services' && <ServicesManager shopId={shop.id} owner={shop.owner} onChange={() => void reloadInfo()} />}
       {tab === 'products' && !simple && <ItemsManager key="p" shopId={shop.id} owner={shop.owner} kind="product" />}
       {tab === 'drinks' && !simple && <ItemsManager key="d" shopId={shop.id} owner={shop.owner} kind="drink" />}

@@ -729,4 +729,10 @@ export const EN: Record<string, string> = {
   'حدد مرتب حد': 'Set pay for a team member',
   'غيّر مرتب حد': 'Changed pay for a team member',
   'غيّر بيانات المحل': 'Changed the shop details',
+  'شيله من المفضلة': 'Remove from favourites',
+  'ضيفه للمفضلة': 'Add to favourites',
+  'دوّر على زبون، خدمة، منتج، فاتورة أو قسم': 'Search customers, services, products, invoices or sections',
+  'دوّر في المحل': 'Search the shop',
+  'مفيش نتايج.': 'No results.',
+  'فاتورة': 'Invoice',
 };

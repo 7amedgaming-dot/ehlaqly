@@ -5,32 +5,123 @@ import { call } from '@/lib/sb';
 import { InvoiceView } from './Invoice';
 import { fmtTime, money, n, payLabel, type Customer, type Invoice } from './pos-lib';
 import { onlyPhone } from '@/lib/format';
+import { askConfirm } from '@/components/Dialogs';
+import { can, type ShopAccess } from '@/lib/shop-roles';
+
+/** Tag keys shown in Arabic; anything else is the shop's own word. new / regular come from the visits. */
+const TAG: Record<string, string> = { new: 'جديد', regular: 'دايم', vip: 'VIP' };
+const tagName = (k: string) => TAG[k] ?? k;
+type Card = { id: string; name: string; phone: string | null; notes: string; tags: string[]; visits: number };
 
 type Detail = { id: string; name: string; phone: string | null; notes: string; created_at: string; visits: number; spent: number;
+  tags: string[]; auto_tag: string | null; bookings: { done: number; no_show: number } | null;
+  reviews: { stars: number; comment: string; created_at: string }[];
   top: { name: string; kind: string; n: number }[]; invoices: Invoice[] };
+type Row = Customer & { tags?: string[]; auto_tag?: string | null };
 
-/** دفتر الزباين: add, search by name or phone, visit history, what they had, total spent, private notes. */
-export default function Customers({ shopId }: { shopId: string }) {
+/** دفتر الزباين: add, search by name or phone, tags (R13.3), visit history, what they had, total spent, private notes. */
+export default function Customers({ shopId, access = null }: { shopId: string; access?: ShopAccess | null }) {
   const [q, setQ] = useState('');
-  const [list, setList] = useState<Customer[] | null>(null);
-  const [open, setOpen] = useState<string | 'new' | null>(null);
-  const load = useCallback(() => call<Customer[]>('shop_customer_search', { p_shop: shopId, p_q: q }).then(setList).catch(() => setList([])), [shopId, q]);
+  const [tag, setTag] = useState<string | null>(null);
+  const [list, setList] = useState<Row[] | null>(null);
+  const [open, setOpen] = useState<string | 'new' | 'dups' | null>(null);
+  const load = useCallback(() => call<Row[]>('shop_customer_search', { p_shop: shopId, p_q: q, p_tag: tag }).then(setList).catch(() => setList([])), [shopId, q, tag]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
 
+  if (open === 'dups') return <Duplicates shopId={shopId} onBack={() => { setOpen(null); void load(); }} />;
   if (open) return <CustomerCard shopId={shopId} id={open === 'new' ? null : open} onBack={() => { setOpen(null); void load(); }} onSaved={(id) => setOpen(id)} />;
   return (
     <div className="grid gap-3">
       <div className="between"><h2 className="desk-h"><Icon name="users" size={22} />الزباين</h2>
-        <button className="btn sm" onClick={() => setOpen('new')}><Icon name="plus" size={16} />زبون جديد</button></div>
+        <span className="row">{can(access, 'crm_merge') && <button className="btn sm ghost" onClick={() => setOpen('dups')}>زباين متكررين</button>}
+          <button className="btn sm" onClick={() => setOpen('new')}><Icon name="plus" size={16} />زبون جديد</button></span></div>
       <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر بالاسم أو رقم الموبايل" aria-label="دوّر" />
+      <div className="chips" role="group" aria-label="فلتر التاج">
+        {[null, 'new', 'regular', 'vip'].map((k) => (
+          <button key={k ?? 'all'} className={`chip${tag === k ? ' on' : ''}`} aria-pressed={tag === k} onClick={() => setTag(k)}>{k ? tagName(k) : 'الكل'}</button>
+        ))}
+      </div>
       {!list ? <div className="empty">بنحمّل...</div> : !list.length ? (
-        <div className="empty-ico"><Icon name="users" size={40} /><span>{q ? 'مفيش زبون كده.' : 'كل زبون بتكتب رقمه في الفاتورة بيتسجل هنا لوحده.'}</span></div>
+        <div className="empty-ico"><Icon name="users" size={40} /><span>{q || tag ? 'مفيش زبون كده.' : 'كل زبون بتكتب رقمه في الفاتورة بيتسجل هنا لوحده.'}</span></div>
       ) : list.map((c) => (
         <button key={c.id} className="mg-row" onClick={() => setOpen(c.id)}>
           <span className="mg-thumb"><Icon name="user" size={20} /></span>
-          <span className="mg-main"><b>{c.name || 'زبون'}</b><span className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c.phone ?? ''}</span></span>
+          <span className="mg-main"><b>{c.name || 'زبون'}</b><span className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c.phone ?? ''}</span>
+            <Tags tags={[...(c.auto_tag ? [c.auto_tag] : []), ...(c.tags ?? [])]} /></span>
           <span className="mg-end"><b className="num">{money(c.spent ?? 0)}</b><span className="small muted">{n(c.visits ?? 0)} زيارة</span></span>
         </button>
+      ))}
+    </div>
+  );
+}
+
+function Tags({ tags }: { tags: string[] }) {
+  if (!tags.length) return null;
+  return <span className="row flex-wrap" style={{ gap: 4 }}>{tags.map((t) => <span key={t} className={`pill${t === 'vip' ? ' warn' : ''}`}>{tagName(t)}</span>)}</span>;
+}
+
+/** The customer's tags: VIP on / off, and the shop's own words. */
+function TagEditor({ id, tags, onSaved }: { id: string; tags: string[]; onSaved: () => void }) {
+  const [word, setWord] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const save = async (next: string[]) => {
+    setErr(null);
+    try { await call('shop_customer_tags_set', { p_customer: id, p_tags: next }); setWord(''); onSaved(); } catch (e) { setErr((e as Error).message); }
+  };
+  const vip = tags.includes('vip');
+  return (
+    <div className="grid gap-2">
+      <div className="row flex-wrap">
+        <button className={`chip${vip ? ' on' : ''}`} aria-pressed={vip} onClick={() => void save(vip ? tags.filter((t) => t !== 'vip') : [...tags, 'vip'])}>VIP</button>
+        {tags.filter((t) => t !== 'vip').map((t) => <button key={t} className="chip on" onClick={() => void save(tags.filter((x) => x !== t))} aria-label={`شيل ${t}`}>{t} ✕</button>)}
+      </div>
+      <div className="row"><input className="input" maxLength={20} value={word} onChange={(e) => setWord(e.target.value)} placeholder="تاج من عندك (مثلاً: بيحب الهدوء)" />
+        <button className="btn sm" style={{ flex: 'none' }} disabled={word.trim().length < 2} onClick={() => void save([...tags, word])}><Icon name="plus" size={16} />ضيف</button></div>
+      {err && <p className="err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+/** The owner merges two cards of the same person: pick, see the result, confirm (R13.3). */
+function Duplicates({ shopId, onBack }: { shopId: string; onBack: () => void }) {
+  const [groups, setGroups] = useState<{ name: string; cards: Card[] }[] | null>(null);
+  const [pv, setPv] = useState<{ keep: Card; drop: Card; result: { name: string; phone: string | null; notes: string; tags: string[] }; invoices_moving: number } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const load = useCallback(() => call<{ name: string; cards: Card[] }[]>('shop_customer_duplicates', { p_shop: shopId }).then(setGroups).catch((e) => { setGroups([]); setMsg({ ok: false, t: (e as Error).message }); }), [shopId]);
+  useEffect(() => { void load(); }, [load]);
+  const preview = async (keep: Card, drop: Card) => {
+    setMsg(null);
+    try { setPv(await call('shop_customer_merge_preview', { p_keep: keep.id, p_drop: drop.id })); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  const merge = async () => {
+    if (!pv || !(await askConfirm('هيفضل كارت واحد بكل الزيارات، والكارت التاني هيتشال. متأكد؟', { ok: 'ادمج' }))) return;
+    try { await call('shop_customer_merge', { p_keep: pv.keep.id, p_drop: pv.drop.id, p_confirm: true }); setPv(null); setMsg({ ok: true, t: 'اتدمجوا.' }); void load(); }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  return (
+    <div className="grid gap-3">
+      <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={pv ? () => setPv(null) : onBack}><Icon name="arrowBack" size={16} />{pv ? 'رجوع' : 'الزباين'}</button>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
+      {pv ? (
+        <section className="card grid gap-2">
+          <b>شكل الكارت بعد الدمج</b>
+          <div className="between"><span>الاسم</span><b>{pv.result.name || 'زبون'}</b></div>
+          <div className="between"><span>الموبايل</span><b className="num" dir="ltr">{pv.result.phone ?? '—'}</b></div>
+          {pv.result.notes && <p className="note"><span style={{ whiteSpace: 'pre-wrap' }}>{pv.result.notes}</span></p>}
+          <Tags tags={pv.result.tags} />
+          <span className="small muted">{n(pv.invoices_moving)} فاتورة هتتنقل للكارت ده. سجل العمليات بيحتفظ بالكارتين زي ما كانوا.</span>
+          <button className="btn" onClick={() => void merge()}>ادمج</button>
+        </section>
+      ) : !groups ? <div className="empty">بنحمّل...</div> : !groups.length ? <div className="empty">مفيش زباين متكررين بنفس الاسم.</div> : groups.map((g) => (
+        <section key={g.name} className="card grid gap-2">
+          <b>{g.name}</b>
+          {g.cards.map((c, i) => (
+            <div key={c.id} className="between">
+              <span className="small"><span className="num" dir="ltr">{c.phone ?? 'من غير رقم'}</span> · {n(c.visits)} زيارة</span>
+              {i > 0 && <button className="btn sm ghost" onClick={() => void preview(g.cards[0], c)}>ادمجه في الأول</button>}
+            </div>
+          ))}
+        </section>
       ))}
     </div>
   );
@@ -76,12 +167,26 @@ function CustomerCard({ shopId, id, onBack, onSaved }: { shopId: string; id: str
             <div className="between"><h2 className="h3">{d.name || 'زبون'}</h2><button className="btn sm ghost" onClick={() => setEdit(true)}><Icon name="edit" size={16} />عدّل</button></div>
             {d.phone && <div className="row"><a className="btn sm ghost" href={`tel:${d.phone}`}><Icon name="phone" size={16} /><span className="num" dir="ltr">{d.phone}</span></a></div>}
             {d.notes && <p className="note"><Icon name="edit" size={16} /><span>{d.notes}</span></p>}
+            <Tags tags={d.auto_tag ? [d.auto_tag] : []} />
+            <TagEditor id={d.id} tags={d.tags ?? []} onSaved={() => void load()} />
             {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
           </section>
           <div className="kpi-row">
             <div className="kpi"><Icon name="ticket" size={20} /><b className="num">{n(d.visits)}</b><span>زيارة</span></div>
             <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(d.spent)}</b><span>جنيه صرفهم</span></div>
           </div>
+          {d.bookings && (d.bookings.done > 0 || d.bookings.no_show > 0) && (
+            <div className="kpi-row">
+              <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(d.bookings.done)}</b><span>حجز على احلقلي</span></div>
+              <div className="kpi"><Icon name="alert" size={20} /><b className="num">{n(d.bookings.no_show)}</b><span>مجاش</span></div>
+            </div>
+          )}
+          {d.reviews?.length > 0 && (
+            <section className="card grid gap-2">
+              <h2 className="desk-h"><Icon name="star" size={20} />تقييماته</h2>
+              {d.reviews.map((r) => <div key={r.created_at} className="between"><span className="small">{r.comment || '—'}</span><b className="num">{'★'.repeat(r.stars)}</b></div>)}
+            </section>
+          )}
           {d.top.length > 0 && (
             <section className="card grid gap-2">
               <h2 className="desk-h"><Icon name="star" size={20} />بياخد إيه</h2>
