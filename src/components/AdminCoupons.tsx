@@ -4,66 +4,156 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
 
-type Coupon = { code: string; pct: number; active: boolean; max_uses: number | null; expires_at: string | null; note: string; uses: number };
+type Kind = 'pct' | 'amount' | 'period';
+type Coupon = { code: string; kind: Kind; pct: number | null; amount: number | null; months: number | null; plans: string[] | null;
+  cycles: string[] | null; active: boolean; expires_at: string; note: string; uses: number; used_by: string | null };
+type PlanRow = { key: string; name: string };
 const n = (x: number) => x.toLocaleString('ar-EG');
 const day = (iso: string) => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' });
+const KINDS: { k: Kind; l: string; unit: string; max: number }[] = [
+  { k: 'pct', l: 'خصم ٪', unit: '٪', max: 3 },
+  { k: 'amount', l: 'خصم بالجنيه', unit: 'جنيه', max: 7 },
+  { k: 'period', l: 'مدة ببلاش', unit: 'شهر', max: 2 },
+];
+export const couponValue = (c: { kind: Kind; pct: number | null; amount: number | null; months: number | null }) =>
+  c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
+const EMPTY = { code: '', kind: 'pct' as Kind, value: '', until: '', note: '', plans: [] as string[], cycle: '' as '' | 'month' | 'year' };
 
 /**
- * «كوبونات الاشتراك»: codes the barber types when subscribing, e.g. MH50 = 50% off, MH100 = free.
- * Only the admin makes and stops them; the database counts the uses from the orders.
+ * «كوبونات الاشتراك»: codes the barber types when subscribing: % off, an amount off, or a free period, for
+ * chosen plans and cycles. Each code works once in total, must have a last day, and the admin switches it on
+ * and off. The database checks every rule (migration referral_rewards_and_promo_codes).
  */
 export default function AdminCoupons() {
   const [list, setList] = useState<Coupon[] | null>(null);
-  const [f, setF] = useState({ code: '', pct: '', max: '', until: '', note: '' });
+  const [plans, setPlans] = useState<PlanRow[]>([]);
+  const [f, setF] = useState(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => call<Coupon[]>('admin_coupons').then(setList).catch((e) => setMsg({ ok: false, t: (e as Error).message })), []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); void call<PlanRow[]>('admin_plans').then(setPlans).catch(() => {}); }, [load]);
 
-  const save = async (c: { code: string; pct: number; active: boolean; max: number | null; until: string | null; note: string }) => {
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true); setMsg(null);
-    try {
-      await call('admin_coupon_save', { p_code: c.code, p_pct: c.pct, p_active: c.active, p_max_uses: c.max, p_expires_at: c.until, p_note: c.note });
-      await load(); return true;
-    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); return false; }
+    try { await fn(); await load(); if (ok) setMsg({ ok: true, t: ok }); return true; }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); return false; }
     finally { setBusy(false); }
   };
   const add = async () => {
-    const ok = await save({ code: f.code, pct: Number(f.pct), active: true, max: f.max ? Number(f.max) : null,
-      until: f.until ? new Date(`${f.until}T23:59:59+02:00`).toISOString() : null, note: f.note });
-    if (ok) { setF({ code: '', pct: '', max: '', until: '', note: '' }); setMsg({ ok: true, t: 'اتحفظ الكوبون.' }); }
+    const ok = await run(() => call('admin_coupon_save', {
+      p_code: f.code, p_kind: f.kind, p_value: Number(f.value),
+      p_expires_at: f.until ? new Date(`${f.until}T23:59:59+02:00`).toISOString() : null,
+      p_plans: f.plans.length ? f.plans : null, p_cycles: f.kind === 'period' || !f.cycle ? null : [f.cycle], p_note: f.note,
+    }), 'اتحفظ الكوبون.');
+    if (ok) setF(EMPTY);
   };
+  const kind = KINDS.find((k) => k.k === f.kind)!;
+  const planName = (k: string) => plans.find((p) => p.key === k)?.name ?? k;
 
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="gift" size={22} />كوبونات الاشتراك</h2>
-      <span className="muted small">الحلاق بيكتب الكود وهو بيشترك وياخد الخصم. ١٠٠٪ = الباقة بتشتغل ببلاش من غير دفع.</span>
+      <span className="muted small">الحلاق بيكتب الكود وهو بيشترك. كل كوبون بيتستخدم مرة واحدة بس، ولازم يكون له آخر يوم. لو مفيش حاجة تتدفع، الباقة بتشتغل لوحدها.</span>
       <div className="grid gap-2">
+        <div className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+          {KINDS.map((k) => (
+            <button key={k.k} role="tab" aria-selected={f.kind === k.k} className={f.kind === k.k ? 'on' : ''}
+              onClick={() => setF({ ...f, kind: k.k, value: '' })}>{k.l}</button>
+          ))}
+        </div>
         <div className="row flex-wrap">
           <input className="input" dir="ltr" style={{ flex: '2 1 140px', textTransform: 'uppercase' }} placeholder="MH50" maxLength={20} aria-label="الكود"
             value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() })} />
           <label className="row small" style={{ flex: '1 1 110px' }}>
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="50" aria-label="نسبة الخصم" value={f.pct}
-              onChange={(e) => setF({ ...f, pct: onlyDigits(e.target.value, 3) })} />٪</label>
+            <input className="input num" dir="ltr" inputMode="numeric" aria-label={kind.l} value={f.value}
+              onChange={(e) => setF({ ...f, value: onlyDigits(e.target.value, kind.max) })} />{kind.unit}</label>
         </div>
-        <div className="row flex-wrap">
-          <input className="input num" dir="ltr" inputMode="numeric" style={{ flex: '1 1 120px' }} placeholder="عدد المرات (فاضي = مفتوح)" aria-label="عدد مرات الاستخدام"
-            value={f.max} onChange={(e) => setF({ ...f, max: onlyDigits(e.target.value, 6) })} />
-          <label className="row small" style={{ flex: '1 1 160px' }}>لحد<input className="input" type="date" dir="ltr" aria-label="آخر يوم" value={f.until} onChange={(e) => setF({ ...f, until: e.target.value })} /></label>
-        </div>
-        <input className="input" placeholder="ملاحظة (مثلًا: لحلاقين المعادي)" maxLength={80} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-        <button className="btn" disabled={busy || f.code.length < 3 || !Number(f.pct)} onClick={add}><Icon name="plus" size={18} />ضيف الكوبون</button>
+        <label className="row small">آخر يوم<input className="input" type="date" dir="ltr" aria-label="آخر يوم" value={f.until} onChange={(e) => setF({ ...f, until: e.target.value })} /></label>
+        {plans.length > 0 && (
+          <div className="row flex-wrap small" role="group" aria-label="الباقات">
+            <span className="muted">الباقات:</span>
+            {plans.map((p) => (
+              <label key={p.key} className="row" style={{ gap: 4 }}>
+                <input type="checkbox" checked={f.plans.includes(p.key)}
+                  onChange={(e) => setF({ ...f, plans: e.target.checked ? [...f.plans, p.key] : f.plans.filter((x) => x !== p.key) })} />{p.name}
+              </label>
+            ))}
+            <span className="muted">(ولا واحدة = كل الباقات)</span>
+          </div>
+        )}
+        {f.kind !== 'period' ? (
+          <select className="input" aria-label="المدة" value={f.cycle} onChange={(e) => setF({ ...f, cycle: e.target.value as typeof f.cycle })}>
+            <option value="">شهري وسنوي</option><option value="month">شهري بس</option><option value="year">سنوي بس</option>
+          </select>
+        ) : <span className="muted small">المدة الببلاش بتبدأ زي الاشتراك الشهري.</span>}
+        <input className="input" placeholder="ملاحظة (مثلًا: لحلاق المعادي)" maxLength={80} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+        <button className="btn" disabled={busy || f.code.length < 3 || !Number(f.value) || !f.until} onClick={add}><Icon name="plus" size={18} />ضيف الكوبون</button>
       </div>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
       {list === null ? <div className="empty">بنحمّل...</div> : list.length === 0 ? <span className="muted small">مفيش كوبونات لسه.</span> : list.map((c) => (
         <div key={c.code} className="qitem">
           <div className="qmain">
-            <b dir="ltr">{c.code}</b> · خصم <span className="num">{n(c.pct)}٪</span>
-            <span className="muted small"> · اتستخدم {n(c.uses)}{c.max_uses ? ` من ${n(c.max_uses)}` : ''}{c.expires_at ? ` · لحد ${day(c.expires_at)}` : ''}{c.note ? ` · ${c.note}` : ''}</span>
+            <b dir="ltr">{c.code}</b> · {couponValue(c)}
+            <span className="muted small">
+              {' · '}{c.uses > 0 ? `اتستخدم${c.used_by ? ` (${c.used_by})` : ''}` : 'لسه ما اتستخدمش'}
+              {' · '}لحد {day(c.expires_at)}
+              {c.plans ? ` · ${c.plans.map(planName).join('، ')}` : ''}
+              {c.cycles?.length === 1 ? ` · ${c.cycles[0] === 'month' ? 'شهري' : 'سنوي'}` : ''}
+              {c.note ? ` · ${c.note}` : ''}
+            </span>
           </div>
           <button className={`btn sm ${c.active ? 'ghost' : ''}`} disabled={busy}
-            onClick={() => save({ code: c.code, pct: c.pct, active: !c.active, max: c.max_uses, until: c.expires_at, note: c.note })}>
+            onClick={() => run(() => call('admin_coupon_set_active', { p_code: c.code, p_active: !c.active }))}>
             {c.active ? 'وقّفه' : 'شغّله'}</button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+type Reward = { id: string; shop: string; kind: 'customers' | 'invite' | 'invited'; months: number; status: 'pending' | 'applied' | 'refused'; note: string; at: string };
+const KIND_LABEL = { customers: '١٠ زباين جداد', invite: 'دعا محل', invited: 'اتدعى من محل' } as const;
+const STATUS_LABEL = { pending: 'مستنية', applied: 'اتضافت', refused: 'اترفضت' } as const;
+
+/**
+ * «مكافآت الدعوات»: what an invited shop gets (the inviter always gets one month), and the log of every
+ * reward so the admin can refuse a waiting one that looks fake.
+ */
+export function AdminReferrals() {
+  const [s, setS] = useState<{ invitee_months: number; rewards: Reward[] } | null>(null);
+  const [months, setMonths] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => call<{ invitee_months: number; rewards: Reward[] }>('admin_referral_settings')
+    .then((x) => { setS(x); setMonths(String(x.invitee_months)); }).catch((e) => setMsg({ ok: false, t: (e as Error).message })), []);
+  useEffect(() => { void load(); }, [load]);
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true); setMsg(null);
+    try { await fn(); await load(); if (ok) setMsg({ ok: true, t: ok }); }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+    finally { setBusy(false); }
+  };
+  if (!s) return msg ? <p className="err">{msg.t}</p> : null;
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="gift" size={22} />مكافآت الدعوات</h2>
+      <span className="muted small">المحل اللي بيدعي محل تاني بياخد شهر ببلاش بعد أول دفعة حقيقية للمحل الجديد. كل ١٠ زباين جداد يخلصوا أول خدمة = شهر ببلاش للمحل. باقة سيستم مالهاش مكافآت.</span>
+      <div className="row flex-wrap">
+        <label className="row small" style={{ flex: '1 1 200px' }}>المحل المدعو ياخد
+          <select className="input" value={months} onChange={(e) => setMonths(e.target.value)} aria-label="مكافأة المحل المدعو">
+            {[0, 1, 2, 3].map((m) => <option key={m} value={m}>{m === 0 ? 'ولا حاجة' : m === 1 ? 'شهر ببلاش' : m === 2 ? 'شهرين ببلاش' : '٣ شهور ببلاش'}</option>)}
+          </select></label>
+        <button className="btn sm" style={{ width: 'auto' }} disabled={busy || Number(months) === s.invitee_months}
+          onClick={() => run(() => call('admin_set_invitee_reward', { p_months: Number(months) }), 'اتحفظ. المحلات اللي كتبت الكود قبل كده بتاخد اللي اتوعدت بيه.')}>احفظ</button>
+      </div>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+      {s.rewards.length === 0 ? <span className="muted small">مفيش مكافآت لسه.</span> : s.rewards.map((r) => (
+        <div key={r.id} className="qitem">
+          <span className={`pill ${r.status === 'applied' ? 'ok' : 'busy'}`}>{STATUS_LABEL[r.status]}</span>
+          <div className="qmain"><b>{r.shop}</b>{KIND_LABEL[r.kind]} · {n(r.months)} شهر · {day(r.at)}{r.note ? ` · ${r.note}` : ''}</div>
+          {r.status === 'pending' && (
+            <button className="btn sm ghost" disabled={busy} onClick={() => run(() => call('admin_reward_refuse', { p_id: r.id, p_note: '' }))}>ارفضها</button>
+          )}
         </div>
       ))}
     </section>

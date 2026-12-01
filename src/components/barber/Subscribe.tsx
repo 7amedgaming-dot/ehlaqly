@@ -20,6 +20,9 @@ type Status = { state: string; sub: { plan: string; cycle: string; status: strin
 const day = (iso: string) => new Date(iso).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString('ar-EG');
 const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون' } as const;
+type Coupon = { code: string; kind: 'pct' | 'amount' | 'period'; pct: number | null; amount: number | null; months: number | null };
+const couponText = (c: Coupon) =>
+  c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
 
 /**
  * الاشتراك: the owner picks a plan (50% off at launch), month or year, and pays احلقلي by
@@ -35,8 +38,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [confirm, setConfirm] = useState<'vodafone_cash' | 'instapay' | null>(null);   // the summary step before ordering
   const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
   const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
-  const [coupon, setCoupon] = useState<{ code: string; pct: number } | null>(null);   // checked by the database
-  const [refPct, setRefPct] = useState(0);   // QR referrals: % off the next monthly payment (the database applies it)
+  const [coupon, setCoupon] = useState<Coupon | null>(null);   // checked by the database for the chosen plan and cycle
+  const [refPct, setRefPct] = useState(0);   // old QR referral credits still unused: % off the next monthly payment (the database applies it)
   useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct)).catch(() => {}); }, [shopId]);
 
   const load = useCallback(async () => {
@@ -47,6 +50,13 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     } catch (e) { setErr((e as Error).message); }
   }, [shopId]);
   useEffect(() => { void load(); }, [load]);
+  // a code is for chosen plans and cycles: check it again when the choice changes
+  const couponCode = coupon?.code;
+  useEffect(() => {
+    if (!couponCode || !pick) return;
+    call<Coupon>('coupon_check', { p_shop: shopId, p_code: couponCode, p_plan: pick, p_cycle: cycle })
+      .then(setCoupon).catch((e) => { setCoupon(null); setErr((e as Error).message); });
+  }, [couponCode, pick, cycle, shopId]);
 
   if (!plans || !st) return <div className="empty">{err ?? 'بنحمّل الباقات...'}</div>;
 
@@ -76,7 +86,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const applyCoupon = async () => {
     setErr(null);
     if (!code.trim()) { setCoupon(null); return; }
-    try { setCoupon(await call<{ code: string; pct: number }>('coupon_check', { p_shop: shopId, p_code: code })); }
+    try { setCoupon(await call<Coupon>('coupon_check', { p_shop: shopId, p_code: code, p_plan: pick, p_cycle: cycle })); }
     catch (e) { setCoupon(null); setErr((e as Error).message); }
   };
 
@@ -86,7 +96,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const q = chosen?.[cycle];
   // the price after the coupon (the database makes the same sum when ordering)
   const offPct = Math.min(100, (coupon?.pct ?? 0) + (cycle === 'month' ? refPct : 0));
-  const price = q?.egp != null ? Math.round((q.egp * (100 - offPct)) / 100) : null;
+  const price = q?.egp == null ? null : coupon?.kind === 'period' ? 0
+    : Math.max(0, Math.round((q.egp * (100 - offPct)) / 100) - (coupon?.amount ?? 0));
 
   return (
     <div className="grid gap-3">
@@ -136,7 +147,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="check" size={22} />راجع طلبك</h2>
               <p style={{ margin: 0 }}><b>{chosen.name}</b> · {cycle === 'month' ? 'شهري' : 'سنوي'} · <b className="num">{n(price ?? 0)}</b> جنيه بـ{METHOD[confirm]}</p>
-              {coupon && <span className="small">كوبون <b dir="ltr">{coupon.code}</b>: خصم {n(coupon.pct)}٪</span>}
+              {coupon && <span className="small">كوبون <b dir="ltr">{coupon.code}</b>: {couponText(coupon)}</span>}
               <OfferLine st={st} plan={chosen} cycle={cycle} small />
               <div className="row">
                 <button className="btn" disabled={busy} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? 'لحظة...' : 'أكّد'}</button>
@@ -151,8 +162,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
                   value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
                 <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>طبّق</button>
               </div>
-              {cycle === 'month' && refPct > 0 && <p className="note ok"><Icon name="gift" size={18} /><span>خصم {n(refPct)}٪ من الزباين اللي جم من الـ QR بتاعك.</span></p>}
-              {coupon && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>خصم {n(coupon.pct)}٪ بالكوبون <b dir="ltr">{coupon.code}</b>{q.egp != null ? ` · بدل ${n(q.egp)} جنيه` : ''}</span></p>}
+              {cycle === 'month' && refPct > 0 && coupon?.kind !== 'period' && <p className="note ok"><Icon name="gift" size={18} /><span>خصم {n(refPct)}٪ من رصيد الزباين القديم بتاع الـ QR.</span></p>}
+              {coupon && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>{couponText(coupon)} بالكوبون <b dir="ltr">{coupon.code}</b>{q.egp != null ? ` · بدل ${n(q.egp)} جنيه` : ''}</span></p>}
               {price === 0 ? (
                 <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? 'لحظة...' : 'فعّل الباقة ببلاش'}</button>
               ) : (

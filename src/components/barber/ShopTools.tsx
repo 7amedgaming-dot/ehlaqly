@@ -145,21 +145,36 @@ export function QrPanel({ slug, name }: { slug: string; name: string }) {
 }
 
 /* ============================================================ shop referrals */
+type InviteInfo = { code: string; rewards_on: boolean; invitee_months: number; referred_by: string | null; my_months: number | null;
+  rewarded: boolean; invited: number; invited_paid: number };
+const monthsText = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : `${m} شهور`);
 export function ReferralPanel({ shopId }: { shopId: string }) {
-  const [code, setCode] = useState('');
+  const [info, setInfo] = useState<InviteInfo | null>(null);
   const [other, setOther] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  useEffect(() => { void call<string>('shop_referral_code', { p_shop: shopId }).then(setCode).catch(() => {}); }, [shopId]);
-  const text = `سجّل محلك على احلقلي (${SITE}/barbers) واكتب كود الدعوة ${code}، وكل واحد فينا ياخد شهر ببلاش.`;
+  const load = useCallback(() => call<InviteInfo>('shop_invite_info', { p_shop: shopId }).then(setInfo).catch(() => {}), [shopId]);
+  useEffect(() => { void load(); }, [load]);
+  const gift = info && info.invitee_months > 0 ? ` وتاخد ${monthsText(info.invitee_months)} ببلاش` : '';
+  const text = `سجّل محلك على احلقلي (${SITE}/barbers) واكتب كود الدعوة ${info?.code ?? ''}${gift}.`;
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="gift" size={22} />ادعي محل تاني وخد شهر ببلاش</h2>
-      <span className="muted small">لما محل تاني يسجّل بكودك ويدفع أول اشتراك، إنتو الاتنين بتاخدوا شهر ببلاش.</span>
-      <div className="copy-row"><span className="small">كودك</span><b dir="ltr" className="num">{code || '...'}</b></div>
+      <span className="muted small">
+        {info?.rewards_on === false ? 'باقة سيستم مالهاش مكافآت دعوة.' : 'لما محل تاني يسجّل بكودك ويدفع أول اشتراك، إنت بتاخد شهر ببلاش.'}
+        {info && info.invitee_months > 0 ? ` والمحل الجديد بياخد ${monthsText(info.invitee_months)} ببلاش.` : ''}
+      </span>
+      <div className="copy-row"><span className="small">كودك</span><b dir="ltr" className="num">{info?.code || '...'}</b></div>
+      {info && info.invited > 0 && <span className="small">دعيت {info.invited.toLocaleString('ar-EG')} محل · دفع منهم {info.invited_paid.toLocaleString('ar-EG')}</span>}
       <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />ابعت الدعوة واتساب</a>
-      <div className="row"><input className="input" dir="ltr" placeholder="عندك كود دعوة من محل تاني؟" value={other} maxLength={12} onChange={(e) => setOther(e.target.value.toUpperCase())} />
-        <button className="btn sm" style={{ flex: 'none' }} disabled={other.length < 6}
-          onClick={() => call<string>('shop_apply_referral', { p_shop: shopId, p_code: other }).then((n) => setMsg({ ok: true, t: `اتسجل إنك جاي من «${n}». الشهر الببلاش بيتضاف مع أول دفعة.` })).catch((e) => setMsg({ ok: false, t: (e as Error).message }))}>ضيف</button></div>
+      {info?.referred_by ? (
+        <span className="small">إنت جاي من «{info.referred_by}».{info.my_months ? (info.rewarded ? ` اتضافلك ${monthsText(info.my_months)} ببلاش.` : ` هيتضافلك ${monthsText(info.my_months)} ببلاش مع أول دفعة.`) : ''}</span>
+      ) : (
+        <div className="row"><input className="input" dir="ltr" placeholder="عندك كود دعوة من محل تاني؟" value={other} maxLength={12} onChange={(e) => setOther(e.target.value.toUpperCase())} />
+          <button className="btn sm" style={{ flex: 'none' }} disabled={other.length < 6}
+            onClick={() => call<string>('shop_apply_referral', { p_shop: shopId, p_code: other })
+              .then((n) => { setMsg({ ok: true, t: `اتسجل إنك جاي من «${n}».` }); void load(); })
+              .catch((e) => setMsg({ ok: false, t: (e as Error).message }))}>ضيف</button></div>
+      )}
       {msg && <p className={msg.ok ? 'note ok' : 'err'}><span>{msg.t}</span></p>}
     </section>
   );
