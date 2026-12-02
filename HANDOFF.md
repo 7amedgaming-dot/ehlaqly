@@ -1,0 +1,62 @@
+# HANDOFF
+
+Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
+
+Last updated: 2026-12-02, after #152 (`main` at `02e447f`).
+
+## The goal
+
+Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md)) to production standard, so احلقلي can launch and be sold to barber shops:
+- every requirement built in the database first (SQL functions + RLS), then the UI;
+- tested (DB tests in `src/lib/db.billing.test.ts`), with CI green;
+- merged one phase at a time, migrations applied to the live DB after each merge;
+- staging, backups and the rollback plan come last, after everything else.
+
+## Where things stand
+
+- Register: **165 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Phase work runs **one PR at a time** from `main`. No phase PR is open now.
+- The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`).
+
+| Phase | State | Left |
+|---|---|---|
+| 01 Design and identity | ✅ done (#150) | — |
+| 02 Navigation and plans | 14 / 16 (#151) | R5.7, R6.5: wait for branches (phase 12) |
+| 03 Home and dashboard | ✅ done (#152) | — |
+| 04 More and settings | 8 / 12 | R8.2 shop data on one screen, R8.6 customise, R8.9 help (FAQ bot now exists), R8.12 barber self-delete with a recovery period (C-11) |
+| 05 Auth and onboarding | 13 / 17 | R9.5 Google consent branding and own auth domain (owner's Google Cloud / Supabase settings), R9.6 quick sign-up with autosave, R9.10 no booking without a price or time, R9.15 ready product and drink lists |
+| 06 Bookings | 12 / 17 | R10.3, R10.6, R10.10, R10.13, R10.14 (filter by service / barber, archive) |
+| 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 per-branch queue and close warning |
+| 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 custom role; R26.2 / R26.3 rows still ⬜ although #140 built platform roles and 2FA: check and update the register |
+| 09, 10, 14 | ✅ done | — |
+| 11 Stock and suppliers | 7 / 10 | R18.3, R18.5, R18.9: need branches |
+| 12 Subscriptions and branches | 10 / 14 | R19.11 payment history; R20.1 – R20.3 branches |
+| 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
+| 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6 row still ⬜ although #143 built flags: check), R27.4, R27.7, R27.8, cleanup, performance, tests, backups, release |
+
+## Files involved
+
+- Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
+- Rules for agents: `AGENTS.md`, `CLAUDE.md`.
+- Database: `supabase/migrations/` (latest `20261212000234_shop_record_archive.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
+
+## What changed (this round)
+
+- #150 phase 01: design tokens and shared components, English on every client screen (codemod into `t()`), loading / empty / error states, skip link and labels, two tests that keep English and accessibility from slipping.
+- #151 phase 02: `plans.features` + `require_feature` is the one entitlements system (`require_tier` reads it); Basic has no money system, one linked person, no auto-accept; plan colours; floating bar on phones, sidebar on computers; scroll position and drafts.
+- #152 phase 03: debts on the home numbers, «حجز جديد» from the desk (`shop_desk_book`), walk-ins and desk bookings never count on the plan, each person orders their home cards.
+- Phase 12 parts 3–5 (other session, direct to `main`): staff limits on downgrade, prorated upgrades and scheduled downgrades, desk records readable after a downgrade.
+- Docs: `docs/roadmap.md` removed; the feature freeze section removed from `AGENTS.md`; this file added.
+
+## What failed and why
+
+- **Stacked phase PRs conflicted.** Phases 02 and 03 were opened on top of 01 while another session pushed phase 12 to `main`. Each merge to `main` broke the stack, and two migrations collided on a timestamp (renumbered to `…230`, `…232`). **Rule now:** one phase PR at a time, from `main`, merged before the next starts.
+- **The signed-in barber desk was not checked in a browser.** Signing in a seed account from a script was blocked in that session. The desk changes are covered by tests only; open `/barber` as a seed owner (`0159999xxxx`, password in `.env.local`) to look.
+- **The `R26.2`, `R26.3` and `R25.6` rows look stale.** Their PRs (#140, #143) merged, but the rows still say ⬜. Not verified yet.
+
+## Next step
+
+1. Start **phase 04** from `main`: R8.2, R8.6, R8.9, R8.12 (barber self-delete with confirmation, review and a recovery period; the plan wins over the old «admin only» rule). One PR, merge, apply its migration.
+2. Then phases 05 → 08 in order, one PR each.
+3. Before each phase, re-read this file and the register rows; after each merge, update this file.

@@ -9,9 +9,10 @@ Use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [
 > - [`IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): the order of work (steps 1 – 9) and the owner's decisions.
 > - [`PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md): one line per phase, and the log of what was done.
 > - [`SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) and [`SECURITY_SAFE_EXECUTION_PLAN.md`](docs/SECURITY_SAFE_EXECUTION_PLAN.md): the security findings and the security work order.
-> - [`roadmap.md`](docs/roadmap.md) and [`ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): the older plans, kept for history; `roadmap.md` marks what became of each item.
+> - [`ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): an older plan, kept for history.
+> - [`HANDOFF.md`](HANDOFF.md): where the work stands right now. Read it first; update it at the end of every session (AGENTS.md §0).
 >
-> On a conflict with a live rule the plan wins (#105). Work goes straight to `main` (no PRs) after `tsc`, `vitest`, `next build` and the migration order check pass; then apply the migrations. **Staging, backups and the rollback plan are the very last item of every plan**, after all other work.
+> On a conflict with a live rule the plan wins (#105). One phase at a time: a branch from `main`, a PR, CI green, merge, then apply the migrations from an up-to-date `main` (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan**, after all other work.
 
 Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
 Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.

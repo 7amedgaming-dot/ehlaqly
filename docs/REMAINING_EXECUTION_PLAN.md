@@ -1,4 +1,6 @@
 # Remaining execution plan — 2026-12-02
+
+> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–5: 165/220 Done in the register. Ticked items below are done; the register stays the source of truth.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -21,26 +23,26 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 
 ## Full remaining requirement checklist (85)
 ### Phase 01 — 5 pending (9/14 marked Done)
-- [ ] **R3.4** — One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing)
-- [ ] **R3.5** — Arabic and English, RTL / LTR
-- [ ] **R3.8** — Responsive on phone, tablet and computer; safe areas; navigation never covers content
-- [ ] **R3.9** — Loading, empty and error states on every screen
-- [ ] **R3.10** — Accessibility and keyboard use
+- [x] **R3.4** — One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing)
+- [x] **R3.5** — Arabic and English, RTL / LTR
+- [x] **R3.8** — Responsive on phone, tablet and computer; safe areas; navigation never covers content
+- [x] **R3.9** — Loading, empty and error states on every screen
+- [x] **R3.10** — Accessibility and keyboard use
 
 ### Phase 02 — 8 pending (8/16 marked Done)
-- [ ] **R5.5** — Basic: platform visibility and manual accept only; no money system, staff, stock or chairs
+- [x] **R5.5** — Basic: platform visibility and manual accept only; no money system, staff, stock or chairs
 - [ ] **R5.7** — Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each
-- [ ] **R5.8** — One server-side entitlements system (not just hidden buttons)
-- [ ] **R5.11** — Lucide icons and colours per plan
-- [ ] **R6.2** — Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count
-- [ ] **R6.3** — Sidebar on computers
-- [ ] **R6.4** — Remember the last page, scroll position and drafts
+- [x] **R5.8** — One server-side entitlements system (not just hidden buttons)
+- [x] **R5.11** — Lucide icons and colours per plan
+- [x] **R6.2** — Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count
+- [x] **R6.3** — Sidebar on computers
+- [x] **R6.4** — Remember the last page, scroll position and drafts
 - [ ] **R6.5** — Branch management only inside the system
 
 ### Phase 03 — 3 pending (6/9 marked Done)
-- [ ] **R7.3** — Sales of services, products and drinks; expenses, profit, debts, cash
-- [ ] **R7.4** — Shortcuts: add invoice, expense, booking
-- [ ] **R7.5** — Reorder / hide cards per user and permission
+- [x] **R7.3** — Sales of services, products and drinks; expenses, profit, debts, cash
+- [x] **R7.4** — Shortcuts: add invoice, expense, booking
+- [x] **R7.5** — Reorder / hide cards per user and permission
 
 ### Phase 04 — 4 pending (8/12 marked Done)
 - [ ] **R8.2** — Owner and shop data on one screen; edit name, address, photos, cover and their order
@@ -77,25 +79,25 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
 - [ ] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
 - [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions
-- [ ] **R26.4** — Protected audit log (who, when, action, before / after)
+- [x] **R26.4** — Protected audit log (who, when, action, before / after)
 
 ### Phase 11 — 8 pending (2/10 marked Done)
 - [ ] **R18.3** — Barcode, units and conversions, variants, prices per branch
-- [ ] **R18.4** — Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost
+- [x] **R18.4** — Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost
 - [ ] **R18.5** — Several warehouses
-- [ ] **R18.6** — Purchase orders, partial receipt, shipping on cost, returns, attachments
-- [ ] **R18.7** — Supplier record, statements, payments
-- [ ] **R18.8** — Stock count with owner approval
+- [x] **R18.6** — Purchase orders, partial receipt, shipping on cost, returns, attachments
+- [x] **R18.7** — Supplier record, statements, payments
+- [x] **R18.8** — Stock count with owner approval
 - [ ] **R18.9** — Branch stock transfers, central buying
-- [ ] **R18.10** — Moving weighted average cost; reports; labels
+- [x] **R18.10** — Moving weighted average cost; reports; labels
 
 ### Phase 12 — 10 pending (4/14 marked Done)
-- [ ] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
-- [ ] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
-- [ ] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
-- [ ] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings
-- [ ] **R19.9** — Upgrade now at the price difference; downgrade at period end; keep locked data readable
-- [ ] **R19.10** — Block downgrade until active workers fit the new limit
+- [x] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
+- [x] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
+- [x] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
+- [x] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings
+- [x] **R19.9** — Upgrade now at the price difference; downgrade at period end; keep locked data readable
+- [x] **R19.10** — Block downgrade until active workers fit the new limit
 - [ ] **R19.11** — Payment history, invoices PDF, e-mail; manual refund logged
 - [ ] **R20.1** — Business only; one branch included; extra branches billed, synced to the main period
 - [ ] **R20.2** — Each branch has its own data; central management; branch managers
@@ -107,9 +109,9 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R21.10** — Stop self-referral, duplicates and fakes; review suspicious ones
 
 ### Phase 14 — 3 pending (17/20 marked Done)
-- [ ] **R24.1** — FAQ bot with no AI, by section, per user type and plan
-- [ ] **R24.2** — Admin edits FAQ in Arabic and English
-- [ ] **R24.3** — WhatsApp and e-mail fallback; support details editable
+- [x] **R24.1** — FAQ bot with no AI, by section, per user type and plan
+- [x] **R24.2** — Admin edits FAQ in Arabic and English
+- [x] **R24.3** — WhatsApp and e-mail fallback; support details editable
 
 ### Phase 15 — 18 pending (6/24 marked Done)
 - [ ] **R25.1** — Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews
@@ -123,7 +125,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
 - [ ] **R27.7** — Transactions, idempotency, no double bookings / commissions
 - [ ] **R27.8** — Tests only on staging; no destructive tests on production
-- [ ] **R28.1** — Remove dead code and unused libraries after checking every use
+- [x] **R28.1** — Remove dead code and unused libraries after checking every use
 - [ ] **R28.2** — Remove unsuitable logs and test data before launch
 - [ ] **R29.1** — Measure before and after; lazy loading; pagination; indexes
 - [ ] **R29.2** — Service worker, install, update, offline drafts only
