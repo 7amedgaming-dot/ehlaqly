@@ -4736,6 +4736,8 @@ describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)
     expect(await can(ACC, `select admin_pending_payments()`)).toBe(true);
     expect(await can(ACC, `select admin_books(current_date - 30, current_date)`)).toBe(true);
     expect(await can(ACC, `select admin_coupons()`)).toBe(false);
+    expect(await can(ACC, `select admin_launch_offer()`)).toBe(true);
+    expect(await can(SUP, `select admin_launch_offer()`)).toBe(false);
     expect(await can(ACC, `select admin_accounts()`)).toBe(false);
     // marketing: coupons and map listings
     expect(await can(MKT, `select admin_coupons()`)).toBe(true);
