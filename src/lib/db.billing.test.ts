@@ -144,7 +144,7 @@ describe('short shop registration and optional setup', () => {
     expect(await fails(`select register_owner('حسن', '01197010002', 'صالون حسن الجديد', 'الدقي', null, null)`)).toMatch(/الخريطة/);
   });
 
-  it('takes a no-service booking after approval and keeps a priced booking when the service is removed', async () => {
+  it('refuses a booking with no service or an unpriced one (R9.10) and keeps a priced booking when the service is removed', async () => {
     expect(await one(`select is_verified from shops where id = $1`, [shortShop])).toEqual({ is_verified: true });
     // Open around the test clock, independently of the time when the suite runs.
     await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
@@ -153,10 +153,8 @@ describe('short shop registration and optional setup', () => {
     await one(`select ensure_profile('زبون جديد', '01297010003')`);
     expect(await one(`select shop_public((select slug from shops where id = $1))->'services' as services`, [shortShop]))
       .toEqual({ services: [] });
-    const empty = (await one<{ id: string }>(`select book($1, '[[]]'::jsonb)->'ticket_ids'->>0 as id`, [shortShop]))!.id;
-    expect(await one(`select services, price, duration_min from tickets where id = $1`, [empty]))
-      .toEqual({ services: [], price: 0, duration_min: 30 });
-    await one(`select cancel($1)`, [empty]);
+    expect(await fails(`select book($1, '[[]]'::jsonb)`, [shortShop])).toMatch(/خدمة واحدة على الأقل/);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shortShop])).toMatch(/مش موجودة|ملهاش سعر/);
 
     await as(barber);
     await one(`select shop_service_configure($1, 'hair', 'قصة جديدة', 88, true, '', null, 45)`, [shortShop]);
@@ -187,9 +185,10 @@ describe('booking calls and messages', () => {
     await db.query('insert into auth.users (id) values ($1), ($2)', [barber, customer]);
     await as(barber);
     shopId = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون الرسايل','الدقي',30.03,31.21) as id`))!.id;
+    await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [shopId]);   // R9.10: bookings need a priced service
     await as(customer);
     await one(`select ensure_profile('رامي','01295110000')`);
-    const booked = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`select book($1, '[[]]') as r`, [shopId]))!.r;
+    const booked = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`select book($1, '[["hair"]]') as r`, [shopId]))!.r;
     group = booked.request_id; ticket = booked.ticket_ids[0];
     expect(await one(`select booking_ticket_info($1)->>'phone' as phone`, [group])).toEqual({ phone: null });
     await as(barber);
@@ -306,7 +305,7 @@ describe('booking turn alerts', () => {
 
   const request = async (user: string, id: string, scheduled = false) => {
     await as(user);
-    const result = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[[]]', p_at =>
+    const result = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[["hair"]]', p_at =>
       case when $2 then (date_trunc('day', now() at time zone 'Africa/Cairo') + interval '1 day 12 hours') at time zone 'Africa/Cairo' end) as r`, [id, scheduled]))!.r;
     await as(barber); await one(`select shop_respond($1,true)`, [result.request_id]);
     return result.ticket_ids[0];
@@ -315,6 +314,7 @@ describe('booking turn alerts', () => {
   it('calls the simple shop’s next customers and sends the near alert once with one ahead', async () => {
     await as(barber);
     const id = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون الدور','الدقي',30.03,31.21) as id`))!.id;
+    await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [id]);   // R9.10: bookings need a priced service
     const lead = await request(first, id);
     const next = await request(second, id);
     expect(await notices(second, 'دورك قرّب')).toEqual({ n: 1 });
@@ -334,6 +334,7 @@ describe('booking turn alerts', () => {
   it('alerts on manual start-next and when a system appointment joins the queue', async () => {
     await as(barber);
     const id = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون المواعيد والدور','الدقي',30.03,31.21) as id`))!.id;
+    await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [id]);   // R9.10: bookings need a priced service
     await one(`select shop_choose_tier($1,'pro')`, [id]);
     await one(`select shop_update($1,p_auto_advance=>false)`, [id]);
     const chair = (await one<{ id: string }>(`select id from chairs where shop_id=$1`, [id]))!.id;
@@ -712,14 +713,14 @@ describe('database: shop tiers', () => {
     await as(A); await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
   });
 
-  it('a customer can skip the services: the booking counts 30 minutes, no price yet', async () => {
+  it('a booking needs a priced service; an appointment holds the chair for its length + 5 minutes (R9.10)', async () => {
     const A = '00000000-0000-0000-0000-0000000000f5';
     await db.query('insert into auth.users values ($1)', [A]);
     await as(A); await one(`select ensure_profile('زبون', '01055555555')`);
     const at = `(((now() at time zone 'Africa/Cairo')::date + 4) + time '16:00') at time zone 'Africa/Cairo'`;
-    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[[]]'::jsonb, null, 'walk', 10, null, ${at}) as r`, [small]))!.r;
-    expect(await one(`select services, duration_min, price from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ services: [], duration_min: 30, price: 0 });
-    // it still holds the chair 30 + 5 minutes
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb, null, 'walk', 10, null, ${at}) as r`, [small]))!.r;
+    expect(await one(`select services, duration_min, price > 0 as priced from tickets where id = $1`, [r.ticket_ids[0]])).toEqual({ services: ['hair'], duration_min: 30, priced: true });
+    // it holds the chair 30 + 5 minutes
     const slots = (await one<{ s: { at: string; free: number }[] }>(`select shop_slots($1, ((now() at time zone 'Africa/Cairo')::date + 4)) as s`, [small]))!.s;
     const t = +new Date((await one<{ t: string }>(`select ${at} as t`))!.t);
     expect(slots.find((x) => +new Date(x.at) === t)?.free).toBe(0);
@@ -2669,12 +2670,12 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     await one(`select ensure_profile('زبون', '01295040000')`);
     const ids = ['guest-retry-one', 'guest-retry-two', 'guest-retry-three'];
     for (const id of ids) {
-      const book = () => one<{ r: { ticket_ids: string[] } }>(`select book($1, '[[]]', p_request_id => $2) as r`, [s3, id]);
+      const book = () => one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]', p_request_id => $2) as r`, [s3, id]);
       const first = await book();
       expect(await book()).toEqual(first);
       await one(`select cancel($1)`, [first!.r.ticket_ids[0]]);
     }
-    expect(await fails(`select book($1, '[[]]')`, [s3])).toMatch(/حجوزات كتير/);
+    expect(await fails(`select book($1, '[["hair"]]')`, [s3])).toMatch(/حجوزات كتير/);
     await asReal(BOSS);
   });
 
@@ -2684,6 +2685,7 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     await db.query(`insert into auth.users (id, is_anonymous) values ($1, false), ($2, true)`, [owner, guest]);
     await asReal(owner);
     const shopId = (await one<{ id: string }>(`select register_owner('رامي', '01095050000', 'صالون المواعيد', 'الدقي', 30.03, 31.21) as id`))!.id;
+    await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [shopId]);   // R9.10: bookings need a priced service
     await asReal(ADMIN);
     await one(`select admin_set_verified($1, true)`, [shopId]);
     await asAnon(guest);
@@ -2696,8 +2698,8 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     insert into tickets (shop_id, customer_id, group_id, group_index, name, phone, source, services, duration_min, price, status, requested_at, scheduled_at)
     select $1, id, gen_random_uuid(), 1, 'زبون', phone, 'app', '{}', 30, 0, 'booked', now(), now() + interval '2 days'
     from people`, [shopId]);
-    expect(await fails(`select book($1, '[[]]', p_at => now() + interval '3 days')`, [shopId])).toMatch(/مواعيد كتير/);
-    expect(await one(`select book($1, '[[]]')->>'status' as status`, [shopId])).toEqual({ status: 'requested' });
+    expect(await fails(`select book($1, '[["hair"]]', p_at => now() + interval '3 days')`, [shopId])).toMatch(/مواعيد كتير/);
+    expect(await one(`select book($1, '[["hair"]]')->>'status' as status`, [shopId])).toEqual({ status: 'requested' });
     await asReal(ADMIN);
   });
 
@@ -5476,5 +5478,25 @@ describe('the bottom bar is a synced setting (R8.6)', () => {
     expect(await one(`select settings_save('{"bar":["accounts","stock"]}'::jsonb)->'bar' as bar`)).toEqual({ bar: ['accounts', 'stock'] });
     expect(await one(`select settings_save('{"bar":["a","b","c","d","e"]}'::jsonb) ? 'bar' as kept`)).toEqual({ kept: false });
     expect(await one(`select settings_save('{"bar":["<script>"]}'::jsonb) ? 'bar' as kept`)).toEqual({ kept: false });
+  });
+});
+
+describe('ready product and drink lists (R9.15)', () => {
+  it('lists the ready items and adds the ticked ones with a price, once', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b0915';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const shop = (await one<{ id: string }>(`select register_owner('صاحب البوفيه', '01097140915', 'محل البوفيه', 'الدقي', 30.05, 31.23, '', array['صاحب البوفيه'], jsonb_build_object('hair', 80)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'pro' where shop_id = $1`, [shop]);
+    const list = (await one<{ l: { id: number; name: string; have: boolean }[] }>(`select item_presets_list($1, 'drink') as l`, [shop]))!.l;
+    const tea = list.find((x) => x.name === 'شاي')!;
+    const water = list.find((x) => x.name === 'مياه')!;
+    expect(tea.have).toBe(false);
+    expect(await fails(`select item_presets_add($1, $2::jsonb)`, [shop, JSON.stringify([{ id: tea.id, price: 0 }])])).toMatch(/اكتب سعر/);
+    expect(await one(`select item_presets_add($1, $2::jsonb) as n`, [shop, JSON.stringify([{ id: tea.id, price: 15 }, { id: water.id, price: 10 }])])).toEqual({ n: 2 });
+    expect(await one(`select item_presets_add($1, $2::jsonb) as n`, [shop, JSON.stringify([{ id: tea.id, price: 20 }])])).toEqual({ n: 0 });
+    expect(await one(`select price, track_stock, kind from shop_items where shop_id = $1 and name = 'شاي'`, [shop])).toEqual({ price: 15, track_stock: false, kind: 'drink' });
+    await as(C1);
+    expect(await fails(`select item_presets_add($1, $2::jsonb)`, [shop, JSON.stringify([{ id: tea.id, price: 15 }])])).toMatch(/صاحب المحل/);
   });
 });

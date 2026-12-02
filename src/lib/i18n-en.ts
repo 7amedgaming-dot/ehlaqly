@@ -1,5 +1,6 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'اسم المحل والمنطقة بيتحفظوا في نفس التبويب. باقي البيانات تكمّلها بعدين.': 'The shop name and area stay in this tab. You can finish the rest later.',
   'دقة الموقع ضعيفة. اختار منطقتك من القائمة.': 'Location accuracy is low. Choose your area from the list.',
   'الخدمة تتحدد في المحل': 'Choose the service at the shop',
   'الحلاق المختار': 'Selected barber',
@@ -2760,4 +2761,14 @@ export const EN: Record<string, string> = {
   "الشريط اللي تحت (لحد ٤ أقسام)": "The bottom bar (up to 4 sections)",
   "شيل {name} من الشريط": "Remove {name} from the bar",
   "دوس + جنب أي قسم تحت عشان تثبته في الشريط. الألوان بتفضل زي ما هي.": "Tap + next to any section below to pin it to the bar. The colours stay the same.",
+  // phase 05: R9.10
+  "اختار خدمة واحدة على الأقل لكل فرد.": "Pick at least one service for each person.",
+  // phase 05: R9.15
+  "من قايمة جاهزة": "From a ready list",
+  "اكتب سعر كل حاجة بتبيعها، والباقي سيبه فاضي.": "Write the price of each thing you sell; leave the rest empty.",
+  "ضيف {n} صنف": "Add {n} items",
+  // phase 05: R9.6
+  "محلك اتفتح. اختار باقتك": "Your shop is open. Pick your plan",
+  "الفترة المجانية على الباقة اللي تختارها، وتقدر تغيّرها بعدين من «الاشتراك». الصور والخدمات والمواعيد كمّلها براحتك من لوحة المحل.": "The free period runs on the plan you pick; you can change it later from «Subscription». Finish photos, services and hours from the shop desk when you like.",
+  "اسم المحل ورقمك ومكانه بس. اللي بتكتبه بيتحفظ على الجهاز لحد ما تخلص، والباقي تكمّله بعدين.": "Only the shop name, your number and the place. What you type is kept on this device until you finish; the rest can wait.",
 };
