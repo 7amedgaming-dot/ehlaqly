@@ -25,3 +25,7 @@ TypeScript, the full Vitest suite (422 tests, 52 files), the production build an
 ## Phase 12 grace and temporary activation
 
 Full Vitest suite 423/423, TypeScript and the migration order check passed. The DB test covers grace 2 days after a manual paid period and the banner's days left, lock after 8 days, an order alone opening nothing, proof opening 7 temporary days with a notification, refusal locking again, no second temporary activation, confirmation giving the paid period, a shop with access not using its temporary days, and the trigger helper revoked from browser roles. The shared test shop is restored afterwards.
+
+## Phase 12 launch offer
+
+Vitest 424/424, TypeScript, production build and migration order check passed. The DB test covers a pre-launch approval running to the set date, moving the date later (lengthens) and earlier (no change), approval after the launch day giving one month, `launch_offer_apply` doing nothing after launch, the first paid month still discounted, bad dates, a non-admin refused and the internal helper revoked. The old «free first month» test now checks at least one month and the end, independent of the launch date.
