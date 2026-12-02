@@ -701,7 +701,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
           <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
-          <FollowUs guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
+          <FollowUs audience="barber" plan={shop.plan} guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />{t('خروج')}</button>
         </div>
       )}

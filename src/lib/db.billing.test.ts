@@ -4812,6 +4812,82 @@ describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)
   });
 });
 
+describe('FAQ help bot and support contacts (R24.1–R24.3)', () => {
+  const FQ = '00000000-0000-0000-0000-00000000fa01';
+  type Q = { id: string; section: string; audience: string; plans: string[] | null; q_ar: string; q_en: string | null; active: boolean };
+  const list = async (aud: string, plan: string | null = null) =>
+    (await one<{ l: Q[] }>(`select faq_list($1, $2) as l`, [aud, plan]))!.l;
+
+  it('shows the seeded questions by user type and plan', async () => {
+    await as(null);
+    const cust = await list('customer');
+    expect(cust.length).toBeGreaterThan(5);
+    expect(cust.every((q) => q.audience !== 'barber' && q.plans === null)).toBe(true);
+    expect(cust.some((q) => q.section === 'bookings')).toBe(true);
+    expect(cust.some((q) => q.section === 'subscriptions')).toBe(false);
+    const start = await list('barber', 'start');
+    expect(start.every((q) => q.audience !== 'customer')).toBe(true);
+    expect(start.some((q) => q.plans?.includes('start'))).toBe(true);
+    expect(start.some((q) => q.plans && !q.plans.includes('start'))).toBe(false);
+    const sys = await list('barber', 'system');
+    expect(sys.some((q) => q.plans?.includes('system'))).toBe(true);
+    expect(sys.some((q) => q.plans?.includes('start') && !q.plans.includes('system'))).toBe(false);
+    const noShop = await list('barber');
+    expect(noShop.every((q) => q.plans === null)).toBe(true);
+    // every seeded question has English too
+    expect([...cust, ...start, ...sys].every((q) => !!q.q_en)).toBe(true);
+    // the table itself is closed to the browser
+    expect(await one(`select has_table_privilege('anon', 'faq', 'select') as allowed`)).toEqual({ allowed: false });
+    expect(await one(`select has_table_privilege('authenticated', 'faq', 'insert') as allowed`)).toEqual({ allowed: false });
+    expect(await one(`select has_function_privilege('anon', 'faq_list(text, text)', 'execute') as allowed`)).toEqual({ allowed: true });
+    expect(await one(`select has_function_privilege('anon', 'admin_faq_save(uuid, text, text, text[], text, text, text, text, int, boolean)', 'execute') as allowed`)).toEqual({ allowed: false });
+  });
+
+  it('lets only the admin add, edit, hide and delete questions', async () => {
+    await db.query('insert into auth.users values ($1)', [FQ]);
+    await as(FQ); await one(`select ensure_profile('سائل', '01097990001')`);
+    expect(await fails(`select admin_faq_save(null, 'support', 'all', null, 'سؤال تجربة؟', 'إجابة تجربة.')`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_faq_list()`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_set_support('201000000000', 'x@y.com')`)).toMatch(/مش مسموح/);
+
+    await as(ADMIN);
+    expect(await fails(`select admin_faq_save(null, 'other', 'all', null, 'سؤال تجربة؟', 'إجابة تجربة.')`)).toMatch(/القسم/);
+    expect(await fails(`select admin_faq_save(null, 'support', 'all', null, '', 'إجابة.')`)).toMatch(/بالعربي/);
+    expect(await fails(`select admin_faq_save(null, 'system', 'barber', array['gold'], 'سؤال تجربة؟', 'إجابة تجربة.')`)).toMatch(/الباقة/);
+    expect(await fails(`select admin_faq_save(null, 'system', 'customer', array['pro'], 'سؤال تجربة؟', 'إجابة تجربة.')`)).toMatch(/للحلاقين/);
+    const q = (await one<{ q: Q }>(`select admin_faq_save(null, 'system', 'barber', array['pro', 'pro'], ' سؤال تجربة؟ ', 'إجابة تجربة.', 'Test question?', 'Test answer.', 5) as q`))!.q;
+    expect(q).toMatchObject({ q_ar: 'سؤال تجربة؟', plans: ['pro'], q_en: 'Test question?', active: true });
+    expect((await list('barber', 'pro')).some((x) => x.id === q.id)).toBe(true);
+    expect((await list('barber', 'start')).some((x) => x.id === q.id)).toBe(false);
+    expect((await list('customer')).some((x) => x.id === q.id)).toBe(false);
+    // edit: for everyone, English cleared, hidden
+    const e = (await one<{ q: Q }>(`select admin_faq_save($1, 'support', 'all', '{}', 'سؤال متعدّل؟', 'إجابة.', '', null, 5, false) as q`, [q.id]))!.q;
+    expect(e).toMatchObject({ section: 'support', plans: null, q_en: null, active: false });
+    expect((await list('customer')).some((x) => x.id === q.id)).toBe(false);
+    expect((await one<{ l: Q[] }>(`select admin_faq_list() as l`))!.l.some((x) => x.id === q.id && !x.active)).toBe(true);
+    await as(FQ);
+    expect(await fails(`select admin_faq_delete($1)`, [q.id])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    await db.query(`select admin_faq_delete($1)`, [q.id]);
+    expect(await fails(`select admin_faq_delete($1)`, [q.id])).toMatch(/مش موجود/);
+    expect(await fails(`select admin_faq_save($1, 'support', 'all', null, 'سؤال تاني؟', 'إجابة.')`, [q.id])).toMatch(/مش موجود/);
+  });
+
+  it('keeps the support contacts in the database, set by the admin', async () => {
+    await as(null);
+    expect((await one<{ s: unknown }>(`select support_contacts() as s`))!.s).toEqual({ whatsapp: '201141036287', email: 'ehlaqly.eg@gmail.com' });
+    await as(ADMIN);
+    expect(await fails(`select admin_set_support('12', null)`)).toMatch(/كود الدولة/);
+    expect(await fails(`select admin_set_support(null, 'not-an-email')`)).toMatch(/الإيميل/);
+    expect((await one<{ s: unknown }>(`select admin_set_support('010 1234 5678', ' Help@Ehlaqly.com ') as s`))!.s)
+      .toEqual({ whatsapp: '201012345678', email: 'help@ehlaqly.com' });
+    expect((await one<{ s: unknown }>(`select admin_set_support('', 'help@ehlaqly.com') as s`))!.s).toEqual({ email: 'help@ehlaqly.com' });
+    await db.query(`select admin_set_support('201141036287', 'ehlaqly.eg@gmail.com')`);
+    await as(null);
+    expect((await one<{ s: unknown }>(`select support_contacts() as s`))!.s).toEqual({ whatsapp: '201141036287', email: 'ehlaqly.eg@gmail.com' });
+  });
+});
+
 describe('feature flags and the maintenance switch (feature_flags_maintenance)', () => {
   it('only a super admin changes a switch; everyone reads it; every change is audited', async () => {
     await as(null);
