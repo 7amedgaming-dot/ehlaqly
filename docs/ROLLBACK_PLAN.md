@@ -1,0 +1,29 @@
+# Rollback plan — readiness draft
+Baseline: `9ae21de`, 2026-12-02. Not an executed recovery drill. Repository documents say Railway deploys each push to main and staging is deferred; obtain owner authorization and verify actual configuration before any release or recovery. No production database operations are authorized by this document.
+
+## Before release
+- Record current application commit, deployment identifier and migration ledger through authorized read-only checks.
+- Identify schema compatibility between old and new app versions, migration dependencies, and operations with irreversible data effects.
+- Ensure a usable encrypted backup, restricted access, recovery point and recovery time objectives agreed with the owner; confirm restoration in an isolated environment.
+- Verify TypeScript, Vitest, build, migration ordering, security and money tests on isolated data.
+- Document forward-fix or explicit reversible migration for each change; do not modify already-applied migrations.
+
+## Stop conditions
+Failed critical checks, migration mismatch, unauthorized data exposure, negative stock, duplicated invoice/commission, or material financial reconciliation failures. Halt additional releases and involve the owner.
+
+## Recovery sequence (requires separate authorization)
+1. Capture failure evidence and timestamps; protect customer/financial data and stop further incompatible writes using an approved procedure.
+2. Assess whether a compatible application rollback is safe with the current schema. Reverting source alone does not undo database migrations.
+3. If necessary, prepare and test a reviewed corrective migration or restoration in a separate environment. Assess data loss and reconcile post-backup transactions before any restoration.
+4. Obtain explicit owner approval for the production recovery action; use documented platform procedures and authorized credentials.
+5. Verify sign-in, booking, POS, stock, subscriptions, payroll, role isolation and reconciliation; record incident and follow-up evidence.
+
+## Readiness checklist
+- [ ] Live migration ledger independently reconciled
+- [ ] Staging provisioned
+- [ ] Backup validated and restoration rehearsed
+- [ ] Rollback compatibility tested
+- [ ] Recovery owner and escalation path confirmed
+- [ ] Owner release approval
+
+No backup or restoration was performed in this review.
