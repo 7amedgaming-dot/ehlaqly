@@ -345,7 +345,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R25.3 | Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch | Partial | ⬜ To do | `20261128000000_admin_tools` |
 | R25.4 | Featured shops with dates and order | Partial: listings | ⬜ To do | `src/components/AdminListings.tsx` |
 | R25.5 | Logged, time-limited support session into a shop | Missing | ⬜ To do | — |
-| R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Missing | ⬜ To do | grep `feature_flag` = 0 |
+| R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Partial: feature flags (`feature_flags`, `app_flags`, `flag_on`, super admin `admin_set_flag`, audited) and maintenance mode (message on every screen; new customer bookings and new shops refused in SQL, the team and walk-ins not) exist. Areas, banners and policy versions with re-consent are not built | ⬜ To do | `20261212000222_feature_flags_maintenance.sql`; `src/components/AdminFlags.tsx`, `MaintenanceBanner.tsx` |
 | R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | ⬜ To do | — |
 | R25.8 | Support tickets | Missing | ⬜ To do | — |
 
@@ -376,7 +376,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R28.1 | Remove dead code and unused libraries after checking every use | Pending | ⬜ To do | — |
+| R28.1 | Remove dead code and unused libraries after checking every use | Done (2026-12-02): an import graph of `src/` found no unimported file; 7 exports nothing used were removed after a repo-wide search (`KIND_LABEL` in pos-lib, `MAIN_KEYS`, `hasEnglish`, `fmtDate`, `isPhone`, `showPhone`, `PlanCycle`); every dependency in `package.json` is imported | ✅ Done | phase 15 dead-code PR |
 | R28.2 | Remove unsuitable logs and test data before launch | Partial: `seed-dev --remove` exists | ⬜ To do | `scripts/seed-dev.cjs` |
 | R29.1 | Measure before and after; lazy loading; pagination; indexes | Pending | ⬜ To do | — |
 | R29.2 | Service worker, install, update, offline drafts only | Partial: PWA exists | ⬜ To do | `public/sw.js`, `public/manifest.webmanifest` |

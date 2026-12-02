@@ -45,15 +45,11 @@ export function toE164(c: Country, typed: string): string | null {
   return `+${c.dial}${n}`;
 }
 
-/** Any valid stored phone: Egyptian local or international. */
+/** An international number (E.164). */
 export const isE164 = (p: string) => /^\+[1-9]\d{7,14}$/.test(p);
-export const isPhone = (p: string) => /^01[0125]\d{8}$/.test(p) || isE164(p);
 
 /** What we keep on the profile: Egyptian numbers stay local (01…), others international. */
 export const profilePhone = (e164: string) => (e164.startsWith('+20') ? '0' + e164.slice(3) : e164);
 
 /** Sign-in name for a phone account (no email is ever sent to it). */
 export const phoneLogin = (e164: string) => `${e164.replace(/\D/g, '')}@phone.ehlaqly.app`;
-
-/** For showing: +20 100 123 4567 → 01001234567 for Egypt, else the international form. */
-export const showPhone = (e164: string) => profilePhone(e164);
