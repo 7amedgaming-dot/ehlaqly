@@ -116,6 +116,13 @@ Staging, backups and the rollback plan are the **last item of every plan** (owne
 
 No AI signature lines in commits: no `Co-Authored-By: Claude` or similar.
 
+**Every PR names its phase** (owner's decision, 2026-12-02). When a PR is opened anyway (a help PR, a draft, a branch for review):
+- The title starts with the phase and part, e.g. `phase 12 part 2: bank transfer (R19.1)`. Work outside the 15 phases starts with `docs:`, `security:` or `fix:` and names the phase it touches, if any.
+- The first line of the body says `Phase: NN (<phase name>)` and lists the requirement ids it closes or changes (`R19.1`, `C-06`, `S-02`).
+- A PR that spans two phases names both; better split it.
+
+Direct commits to `main` follow the same title rule.
+
 ---
 
 ## 4. The checklist in `README.md`
