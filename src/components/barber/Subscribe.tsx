@@ -11,7 +11,7 @@ import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receip
 import { shrink } from './ShopEditor';
 import ShopRecordArchive from './ShopRecordArchive';
 import PlanPayments from './PlanPayments';
-import Branches, { BranchNote, type BranchInfo } from './Branches';
+import Branches, { BranchNote, BranchesOverview, type BranchInfo } from './Branches';
 import { planLabel } from '@/lib/plans';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
@@ -253,6 +253,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
       )}
       {err && <p className="err" role="alert">{err}</p>}
       {branches && !pending && <Branches shopId={shopId} info={branches} onChange={() => { void load(); onChange?.(); }} />}
+      {branches && branches.branches.length > 0 && <BranchesOverview shopId={shopId} />}
       <PlanPayments key={st.pending?.id ?? st.sub?.period_end ?? ''} shopId={shopId} />
       {['trial', 'active', 'grace'].includes(st.state) && <ShopRecordArchive shopId={shopId} />}
     </div>

@@ -2698,4 +2698,15 @@ export const EN: Record<string, string> = {
   "رسوم الفروع": "Branch fees",
   "المحل أو الفرع": "Shop or branch",
   "فرع {name} · {main}": "Branch {name} · {main}",
+  // phase 12 part 8: branch management (R20.2)
+  "كل الفروع النهارده": "All branches today",
+  "{n} زبون · {income} جنيه": "{n} customers · {income} EGP",
+  "ربح {p} جنيه": "profit {p} EGP",
+  "{name} (الرئيسي)": "{name} (main)",
+  "{n} زبون · {income} جنيه · {w} مستني · {s} عامل": "{n} customers · {income} EGP · {w} waiting · {s} staff",
+  "المدير: {names}": "Manager: {names}",
+  "مفيش مدير": "No manager",
+  "اختار مدير": "Pick a manager",
+  "شيل {name} من الإدارة": "Remove {name} as manager",
+  "خلّي {name} مدير": "Make {name} manager",
 };

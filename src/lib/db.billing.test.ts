@@ -5310,3 +5310,42 @@ describe('branches on Business, billed and synced to the main period (R20.1, R5.
       has_function_privilege('authenticated', 'branch_fee_lines(uuid)', 'execute') as lines`)).toEqual({ anon_create: false, lines: false });
   });
 });
+
+describe('branch data, central management and branch managers (R20.2)', () => {
+  it('gives the owner one view of every branch and keeps a branch manager inside their branch', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b2002';
+    const manager = '00000000-0000-0000-0000-0000000b2003';
+    for (const id of [owner, manager]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(manager); await one(`select ensure_profile('مدير الفرع', '01097142003')`);
+    await as(owner);
+    const main = (await one<{ id: string }>(`select register_owner('صاحب السلسلة', '01097142002', 'السلسلة الرئيسي', 'الدقي', 30.05, 31.23, '', array['صاحب السلسلة'], jsonb_build_object('hair', 70)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'chain', status = 'trial', trial_ends_at = now() + interval '20 days' where shop_id = $1`, [main]);
+    const branch = (await one<{ id: string }>(`select branch_create($1, 'فرع الزمالك', 'الزمالك') as id`, [main]))!.id;
+    const chair = (await one<{ id: string }>(`insert into chairs (shop_id, position, barber_name, profile_id) values ($1, 5, 'مدير الفرع', $2) returning id`, [branch, manager]))!.id;
+    const unlinked = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and profile_id is null limit 1`, [branch]))!.id;
+
+    expect(await fails('select branch_manager_set($1, true)', [unlinked])).toMatch(/داخل بحسابه/);
+    await db.query('select branch_manager_set($1, true)', [chair]);
+
+    const view = (await one<{ v: { shops: { id: string; is_main: boolean; state: string; managers: { name: string }[] }[] } }>(
+      'select branches_overview($1) as v', [branch]))!.v;   // from a branch too: the whole business
+    expect(view.shops.map((s) => [s.id, s.is_main, s.state])).toEqual([[main, true, 'trial'], [branch, false, 'trial']]);
+    expect(view.shops[1].managers).toEqual([{ chair, name: 'مدير الفرع' }]);
+
+    // the manager runs the branch, and nothing else
+    await as(manager);
+    expect(await one('select shop_role($1) as r', [branch])).toEqual({ r: 'manager' });
+    expect(await fails('select shop_report($1, current_date, current_date)', [branch])).toBeNull();
+    expect(await fails('select shop_report($1, current_date, current_date)', [main])).not.toBeNull();
+    expect(await fails('select branches_overview($1)', [branch])).toMatch(/صاحب المحل/);
+    expect(await fails('select branch_manager_set($1, false)', [chair])).toMatch(/صاحب المحل/);
+    expect(await fails(`select branch_create($1, 'فرع المدير')`, [main])).toMatch(/صاحب المحل/);
+    expect(await fails(`select branch_fees_order($1, 'instapay')`, [main])).toMatch(/صاحب المحل/);
+
+    await as(C1);
+    expect(await fails('select branches_overview($1)', [main])).toMatch(/صاحب المحل/);
+    await as(owner);
+    await db.query('select branch_manager_set($1, false)', [chair]);
+    expect(await one('select role from chairs where id = $1', [chair])).toEqual({ role: 'barber' });
+  });
+});
