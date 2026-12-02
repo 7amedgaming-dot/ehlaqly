@@ -41,7 +41,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | — | — | after 10 |
 | 12 | Subscriptions and branches | Pending | 6 / 8 / 0 | direct to `main` (#147) | — | bank transfer (R19.1, after #140), launch offer, upgrade / downgrade, payment history, branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
-| 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
+| 14 | Customer, reviews, FAQ | Implemented | 20 / 0 / 0 | #108, #110, #127, #134 | FAQ bot (R24.1 – R24.3) | merge, then apply migration `faq_help_bot` |
 | 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
 
 On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
@@ -81,6 +81,7 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 | 2026-12-02 | Phase 10 part 3: schedules, lateness, overtime, absent days, leave with approval, logged attendance fixes (R17.5) | direct to `main` |
 | 2026-12-02 | Phase 01 finished: design tokens and shared states (R3.4, R3.9), English on every client screen (R3.5), responsive check (R3.8), accessibility (R3.10) | phase 01 PR |
 | 2026-12-02 | Phase 10 part 4 (register marked complete): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |
+| 2026-12-02 | FAQ help bot with no AI (R24.1 – R24.3): `faq` table + admin tab «المساعدة»; support WhatsApp / e-mail editable by the admin | FAQ PR |
 
 ## Reconciliation checkpoint (2026-12-02)
 - Baseline `9ae21de`: 135/220 Done (61.4%), 85 remaining; 43 in phases 01–08, 8 in 11, 10 in 12, 3 in 13, 3 in 14, 18 in 15.
