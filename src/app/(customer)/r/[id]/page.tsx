@@ -6,6 +6,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { rebookLink } from '@/lib/rebook';
 import { call, hasSession, sb } from '@/lib/sb';
 import { clock } from '@/lib/format';
+import { svcLabel } from '@/lib/catalog';
+import { ticketEstimate } from '@/components/ticket-details';
 import Icon from '@/components/Icon';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useLive } from '@/lib/live';
@@ -24,8 +26,8 @@ function icsLink(at: string, shop: string) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
 }
 
-type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null };
-type QueueRow = { id: string; no: number; start_min: number; mine: boolean };
+type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
+type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
@@ -35,14 +37,14 @@ const ACTIVE = ['queued', 'called', 'serving', 'done'];
  * no ticket number and no wait time before that. After acceptance: numbers and the expected time.
  */
 export default function RequestPage() {
-  const tr = useT();
   const t = useT();
   const { id } = useParams<{ id: string }>();
   const [tickets, setTickets] = useState<T[] | null>(null);
   const [shop, setShop] = useState<{ name: string; slug: string } | null>(null);
   const [ticketShop, setTicketShop] = useState<TicketShop | null>(null);
   const badges = useBookingChatBadges(ticketShop?.chat_open ? [id] : []);
-  const [starts, setStarts] = useState<Record<string, number>>({});
+  const [queue, setQueue] = useState<QueueRow[]>([]);
+  const [barbers, setBarbers] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [askCancel, setAskCancel] = useState<false | 'cancel' | 'change'>(false);
   const router = useRouter();
@@ -54,32 +56,44 @@ export default function RequestPage() {
     try {
       if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
       const { data, error } = await sb().from('tickets')
-        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at').eq('group_id', id).order('group_index');
+        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id').eq('group_id', id).order('group_index');
       if (error) throw error;
       const rows = (data ?? []) as T[];
+      setErr(null);
       setTickets(rows);
       setTicketShop(rows.length ? await call<TicketShop | null>('booking_ticket_info', { p_group: id }).catch(() => null) : null);
       setNow(Date.now());
-      if (rows[0]) {
-        if (!shop) {
-          const { data: s } = await sb().from('shops').select('name,slug').eq('id', rows[0].shop_id).maybeSingle();
-          if (s) setShop(s);
-          setSimple((await call<string>('shop_mode', { p_shop: rows[0].shop_id }).catch(() => 'system')) === 'simple');
-        }
-        if (!simple && rows.some((r) => r.status === 'queued')) {
-          const st = await call<{ queue: QueueRow[] } | null>('shop_state', { p_shop: rows[0].shop_id });
-          setStarts(Object.fromEntries((st?.queue ?? []).filter((q) => q.mine).map((q) => [q.id, q.start_min])));
-        }
+      const first = rows[0];
+      if (!first) { setQueue([]); setBarbers({}); return; }
+      const scope = { p_shop: first.shop_id };
+      if (!shop) {
+        const { data: shopInfo } = await sb().from('shops').select('name,slug').eq('id', first.shop_id).maybeSingle();
+        if (shopInfo) setShop(shopInfo);
       }
+      if (!rows.some((row) => row.status === 'queued' || row.preferred_chair_id)) {
+        setQueue([]); setBarbers({}); return;
+      }
+      const [mode, state] = await Promise.all([
+        call<string>('shop_mode', scope).catch(() => null),
+        call<{ queue: QueueRow[]; chairs: { id: string; barber: string }[] } | null>('shop_state', scope).catch(() => null),
+      ]);
+      setSimple(mode === 'simple');
+      setQueue(mode === 'system' ? state?.queue ?? [] : []);
+      setBarbers(Object.fromEntries((state?.chairs ?? []).map((chair) => [chair.id, chair.barber])));
+
     } catch {
+      setQueue([]);
       setErr(t('مقدرناش نجيب حالة الطلب. اتأكد من النت.'));
     }
-  }, [id, shop, simple]);
+  }, [id, shop, t]);
 
   useLive(load, [{ table: 'tickets', filter: `group_id=eq.${id}` }], 30000);
 
   const called = tickets?.some((row) => row.status === 'called');
-  const near = tickets?.some((row) => row.status === 'queued' && starts[row.id] != null && starts[row.id] <= 10);
+  const near = tickets?.some((row) => {
+    const estimate = ticketEstimate(queue, row.id);
+    return row.status === 'queued' && estimate !== null && estimate.minutes <= 10;
+  });
   const doneId = tickets?.find((t) => t.status === 'done' || t.status === 'paid')?.id;
   useEffect(() => {
     if (!doneId) return;
@@ -96,7 +110,10 @@ export default function RequestPage() {
     } catch (e) { setErr((e as Error).message); }
   };
 
-  if (tickets === null) return <div className="c-pad"><div className="empty">{t('بنجيب حالة طلبك...')}</div></div>;
+  if (tickets === null) return <div className="c-pad">
+    {err ? <div className="empty"><p role="alert">{err}</p><button className="btn sm" onClick={() => void load()}>{t('جرّب تاني')}</button></div>
+      : <div className="empty" role="status">{t('بنجيب حالة طلبك...')}</div>}
+  </div>;
   if (!tickets.length) {
     return <div className="c-pad"><div className="empty">{t('مش لاقيين الطلب ده على الجهاز ده.')}<Link className="btn sm" href="/explore">{t('شوف الحلاقين القريبين')}</Link></div></div>;
   }
@@ -110,8 +127,15 @@ export default function RequestPage() {
       <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
       {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
-      <BookingTicketDetails key={id} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+      <BookingTicketDetails key={id} reference={id} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
         area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets.length === 1 ? tickets[0].no : null} />
+      <section className="card grid gap-2" aria-label={t('الخدمات')}>
+        {tickets.map((row) => <div key={row.id} className="grid gap-1">
+          {tickets.length > 1 && <b>{t('الفرد {group_index}', { group_index: row.group_index })}</b>}
+          <span>{row.services.length ? row.services.map((key) => t(svcLabel(key))).join(' + ') : t('الخدمة تتحدد في المحل')}</span>
+          {row.preferred_chair_id && barbers[row.preferred_chair_id] && <span className="small muted">{t('الحلاق المختار')} · {barbers[row.preferred_chair_id]}</span>}
+        </div>)}
+      </section>
       {['requested', 'booked', 'queued'].includes(tickets[0].status) && <NotifyPrompt text={t('شغّل الإشعارات عشان نبلغك لما المحل يرد ولما دورك يقرّب.')} />}
       <div className="tk">
         {status === 'booked' && (
@@ -144,16 +168,19 @@ export default function RequestPage() {
           <>
             <div className="big-ok"><Icon name="check" size={26} />{t('المحل قبل حجزك')}</div>
             <div className="grid gap-2">
-              {tickets.filter((t) => ACTIVE.includes(t.status)).map((t) => (
-                <div key={t.id} className="between req-row">
-                  {tickets.length > 1 && <span>{tr('الفرد {group_index}', { group_index: t.group_index })}</span>}
-                  {tickets.length > 1 && t.no != null && t.no > 0 && <b className="tk-num num" style={{ fontSize: 40 }}>#{t.no}</b>}
+              {tickets.filter((row) => ACTIVE.includes(row.status)).map((row) => {
+                const estimate = ticketEstimate(queue, row.id);
+                return (
+                <div key={row.id} className="between req-row">
+                  {tickets.length > 1 && <span>{t('الفرد {group_index}', { group_index: row.group_index })}</span>}
+                  {tickets.length > 1 && row.no != null && row.no > 0 && <b className="tk-num num" style={{ fontSize: 40 }}>#{row.no}</b>}
                   <span className="muted small">
-                    {t.status === 'queued' && simple ? tr('المحل هيكلمك على رقمك') : t.status === 'queued' ? (starts[t.id] != null ? tr('الكرسي حوالي {v0}', { v0: clock(now + starts[t.id] * 60000) }) : tr('في الدور'))
-                      : t.status === 'called' ? tr('دورك جه! روح المحل') : t.status === 'serving' ? tr('بتحلق دلوقتي') : tr('خلصت')}
+                    {row.status === 'queued' && simple ? t('المحل هيكلمك على رقمك') : row.status === 'queued' ? (estimate ? t('الكرسي حوالي {v0}', { v0: clock(now + estimate.minutes * 60000) }) : t('وقت الانتظار لسه مش متاح'))
+                      : row.status === 'called' ? t('دورك جه! روح المحل') : row.status === 'serving' ? t('بتحلق دلوقتي') : t('خلصت')}
                   </span>
+                  {row.status === 'queued' && estimate?.ahead != null && <span className="small muted">{t('قدامك {count} في دور الكرسي', { count: estimate.ahead })}</span>}
                 </div>
-              ))}
+              ); })}
             </div>
             <p className="muted small">{t('الوقت تقريبي وبيتغير مع حركة المحل.')}</p>
           </>

@@ -14,3 +14,15 @@ it('retains valid contact and attribution', () => {
     internationalPhoneNumber: '+20 101 234 5678', attributions: [{ provider: 'Provider', providerUri: 'https://example.com' }] }])[0])
     .toMatchObject({ phone: '+201012345678', rating: 4.5, ratingCount: 3, attributions: [{ name: 'Provider', url: 'https://example.com' }] });
 });
+
+
+it('keeps an attributed photo from the same place and optional opening hours', () => {
+  const [shop] = externalPlaces([{ id: 'shop', displayName: { text: 'Barber' },
+    location: { latitude: 30, longitude: 31 },
+    photos: [{ name: 'places/unrelated/photos/ignore' }, { name: 'places/shop/photos/valid',
+      authorAttributions: [{ displayName: 'Photographer', uri: 'https://example.com/author' }] }],
+    regularOpeningHours: { weekdayDescriptions: ['Monday: 10 AM – 7 PM'] },
+  }]);
+  expect(shop).toMatchObject({ location: { latitude: 30, longitude: 31 }, hours: ['Monday: 10 AM – 7 PM'],
+    photo: { name: 'places/shop/photos/valid', credits: [{ name: 'Photographer', url: 'https://example.com/author' }] } });
+});

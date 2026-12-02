@@ -102,3 +102,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 - See `REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
 - The repository's direct-to-main workflow and deferred staging are recorded decisions; this reconciliation is isolated in a review branch. No merge, deploy or live migration is authorized by this review. Resolve any conflicting instructions with the owner before release.
 - Do not mark requirements Done solely because a PR merged or a build passed.
+
+## Owner update — 2026-12-02
+
+Owner update: the NEW-01–NEW-09 register governs the new UI changes. Keep payments behind verified merchant configuration, while continuing independent work.
