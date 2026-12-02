@@ -75,4 +75,6 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Owner update — 2026-12-02
 
-Owner updates NEW-01–09 are recorded in the master register. The 2d5b7cc production migration ledger matched all 123 repository migrations, with none pending. The phase 14 package implements missing Google result fields and ticket details. Merchant, live Google settings, native devices, staging and restore drills still need independent verification.
+Owner updates NEW-01–09 are recorded in the master register. The 2d5b7cc production migration ledger matched all 123 repository migrations, with none pending. Phase 14 PR #163 merged at ba30845 and Railway deployed it as 8237114503. Health, discovery, bookings and the Google route returned 200. Google remains disabled in production. Browser fixtures exercised the ticket reference, queue and worker details. Merchant, live Google settings, native devices, staging and restore drills still need independent verification.
+
+Phase 05: local return-path validation consolidated and shop-name/area draft added. Authentication mechanisms and consent checks use the existing server contracts. Remaining work includes plan-first registration and testing the configured Google tenant.

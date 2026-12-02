@@ -219,9 +219,33 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
 function RegisterShop({ onDone }: { onDone: () => void }) {
   const t = useT();
   const [f, setF] = useState({ shop: '', name: '', phone: '', address: '' });
+  const [draftKey, setDraftKey] = useState<string | null>(null);
   const [point, setPoint] = useState<ShopPoint | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void sb().auth.getSession().then(({ data }) => {
+      if (!active || !data.session) return;
+      const key = `ehlaqly:register-shop:${data.session.user.id}`;
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(key) ?? '{}') as { shop?: string; address?: string };
+        setF((cur) => ({ ...cur, shop: cur.shop || (typeof draft.shop === 'string' ? draft.shop.slice(0, 80) : ''),
+          address: cur.address || (typeof draft.address === 'string' ? draft.address.slice(0, 100) : '') }));
+      } catch { /* storage unavailable */ }
+      setDraftKey(key);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      if (f.shop || f.address) sessionStorage.setItem(draftKey, JSON.stringify({ shop: f.shop, address: f.address }));
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* storage unavailable */ }
+  }, [draftKey, f.shop, f.address]);
 
   useEffect(() => {
     let active = true;
@@ -252,6 +276,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
         p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: f.address.trim(),
         p_lat: point.lat, p_lng: point.lng,
       });
+      try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
       onDone();
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }

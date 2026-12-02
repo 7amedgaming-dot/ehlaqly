@@ -139,3 +139,5 @@ For each ID record branch, commit, changed files, actual test command and outcom
 ## Owner update — 2026-12-02
 
 Owner update: verify and deploy NEW-02/04, then reconcile NEW-01/03 and proceed through NEW-05–09. See the master register for subrequirements and evidence.
+
+R9.6: name and area draft implemented; plan-first and cross-session resume remain open. NEW-05: Google identity and hosted configuration still require verification.

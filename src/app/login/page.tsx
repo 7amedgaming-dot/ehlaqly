@@ -1,4 +1,5 @@
 'use client';
+import { safeInternalPath } from '@/lib/auth';
 import { useIosApp } from '@/lib/useNative';
 import { isEhlaqlyIos } from '@/lib/ios-app';
 import Link from 'next/link';
@@ -97,8 +98,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    const n = p.get('next');
-    if (n && n.startsWith('/') && !n.startsWith('//')) setNext(n);
+    setNext(safeInternalPath(p.get('next')));
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
     if (p.get('mode') === 'signin') { setMode('have'); setFull(true); }
