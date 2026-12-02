@@ -2,7 +2,7 @@
 
 > **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
 
-Scope: read-only review of existing security controls and a safe implementation plan. This document is on `audit/security-safe-execution-20261201` only. No production database access, deployment, or merge is authorized.
+Scope: read-only review of existing security controls and a safe implementation plan. Originally created on `audit/security-safe-execution-20261201`; now also present on `main`. No production database access, deployment, or merge is authorized.
 
 ## Baseline and evidence
 - `docs/MASTER_REQUIREMENTS.md`: S-01 through S-06, conflicts C-00 through C-16.
@@ -48,7 +48,7 @@ This initial audit reviewed selected GitHub files and documentation only. Tests 
 ## GitHub PR status — 2026-12-01
 - PR: https://github.com/mediazone2025-web/ehlaqly/pull/120
 - Head: `audit/security-safe-execution-20261201`; base: `main`.
-- Opened as **draft** for review; not merged, not deployed.
+- Originally opened as a draft; the current tracker records #120 in the merged batch. This document does not establish live deployment or DB state.
 - This update is documentation-only; no code fix or live database change was made.
 - The PR's current CI and mergeability must be checked in GitHub before requesting approval.
 
@@ -73,3 +73,9 @@ Opening or updating this PR is **not** approval to merge, deploy, apply migratio
 
 ### Important distinction
 `Implemented` in the repository's progress tracker means the code was reported as written. It does not mean the current audit independently executed tests or verified production security.
+
+## Reconciliation 2026-12-02 (`9ae21de`)
+- PR #131 is recorded as merged; its report covers migrations through `…135`, not the later Phase 09/10 migrations through `…159`.
+- F-01/F-02 fixes are present in the merged history; independently verify them and re-audit later RPCs for shop/role isolation, financial consistency, and concurrency. F-03 platform admin MFA and privileged audit logging require confirmation.
+- Verify actual CI status, migration ledger and environment configuration without changing production. Railway's successful status is not proof of migration application or functional safety.
+- `PERMISSIONS_MATRIX.md` and `ROLLBACK_PLAN.md` were not found at their expected paths. Complete them with reviewed evidence before any risky release. Do not treat staging/backup postponement as proof of safety.
