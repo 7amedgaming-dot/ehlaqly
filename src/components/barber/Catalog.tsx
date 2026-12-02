@@ -197,10 +197,12 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
 }
 
 function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; kind: 'product' | 'drink'; item?: Item; onDone: () => void; onCancel: () => void }) {
+  const t = useT();
+  const [request] = useState(() => crypto.randomUUID());
   const [f, setF] = useState({
     name: item?.name ?? '', price: item ? String(item.price) : '', cost: item?.cost != null ? String(item.cost) : '',
     description: item?.description ?? '', category: item?.category ?? '', low: String(item?.low_stock ?? 3), opening: '',
-    barcode: item?.barcode ?? '',
+    barcode: item?.barcode ?? '', unit: item?.unit_name ?? 'قطعة', pack: String(item?.pack_size ?? 1),
   });
   const [photo, setPhoto] = useState<string | null>(item?.photo_url ?? null);
   const [track, setTrack] = useState(item?.track_stock ?? kind === 'product');
@@ -213,13 +215,12 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
     if (f.price === '') return setErr('اكتب السعر.');
     setBusy(true);
     try {
-      const saved = await call<{ id: string }>('shop_item_save', {
+      await call('shop_catalog_save', {
         p_shop: shopId, p_id: item?.id ?? null, p_kind: kind, p_name: f.name, p_price: Number(f.price), p_cost: f.cost === '' ? null : Number(f.cost),
         p_description: f.description, p_category: f.category, p_photo: photo, p_track_stock: track, p_low_stock: Number(f.low) || 0,
         p_active: active, p_opening_stock: Number(f.opening) || 0,
+        p_barcode: f.barcode.trim() || null, p_unit: f.unit, p_pack: Number(f.pack), p_request: request,
       });
-      // R14.2 the barcode on the pack (a reader or the camera finds it at the till)
-      if (f.barcode.trim() !== (item?.barcode ?? '')) await call('shop_item_set_barcode', { p_item: saved?.id ?? item?.id, p_code: f.barcode.trim() || null });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -234,6 +235,10 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
       {kind === 'product' && <input className="input" placeholder="التصنيف (اختياري، مثلاً: شعر، دقن)" maxLength={30} value={f.category} onChange={set('category')} />}
       <input className="input" placeholder="وصف قصير (اختياري)" maxLength={200} value={f.description} onChange={set('description')} />
       <input className="input" dir="ltr" placeholder="الباركود (اختياري)" maxLength={32} value={f.barcode} onChange={(e) => setF((x) => ({ ...x, barcode: e.target.value.replace(/[^0-9A-Za-z-]/g, '') }))} aria-label="الباركود" />
+      <div className="two-inputs">
+        <label className="field">{t('وحدة البيع')}<input className="input" maxLength={24} value={f.unit} onChange={set('unit')} /></label>
+        <label className="field">{t('عدد الوحدات في العبوة')}<input className="input num" inputMode="numeric" dir="ltr" value={f.pack} onChange={set('pack', true)} /></label>
+      </div>
       <label className="opt-row"><input type="checkbox" checked={track} onChange={() => setTrack(!track)} />
         <span><b>تابع المخزون</b><span className="muted small">كل بيعة بتنقص من الكمية، وبننبهك لما يقرب يخلص.</span></span></label>
       {track && (
@@ -251,38 +256,51 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
 }
 
 type Move = { id: string; delta: number; reason: string; note: string; stock_after: number; created_at: string; receipt_no: number | null };
-const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت', return: 'مرتجع' };
+const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت', return: 'مرتجع', damage: 'تالف', loss: 'مفقود', purchase: 'مشتريات', purchase_void: 'إلغاء مشتريات' };
 
 /** Stock in (a delivery) or a count correction, and the last moves. */
 function StockBox({ item, onDone }: { item: Item; onDone: () => void }) {
+  const t = useT();
+  const [request] = useState(() => crypto.randomUUID());
+  const [busy, setBusy] = useState(false);
+  const [packs, setPacks] = useState(false);
   const [qty, setQty] = useState('');
-  const [mode, setMode] = useState<'restock' | 'out' | 'adjust'>('restock');
+  const [mode, setMode] = useState<'restock' | 'out' | 'adjust' | 'damage' | 'loss'>('restock');
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { void call<Move[]>('shop_item_moves', { p_item: item.id }).then(setMoves).catch(() => setMoves([])); }, [item.id]);
   const apply = async () => {
     setErr(null);
-    const v = Number(qty);
-    if (!v && mode !== 'adjust') return setErr('اكتب الكمية.');
-    const delta = mode === 'restock' ? v : mode === 'out' ? -v : v - item.stock;
-    if (!delta) return setErr('الكمية زي ما هي.');
-    try { await call('shop_item_stock', { p_item: item.id, p_delta: delta, p_reason: mode === 'restock' ? 'restock' : 'adjust', p_note: mode === 'out' ? 'خرج' : '' }); onDone(); }
-    catch (e) { setErr((e as Error).message); }
+    if (!qty.trim() || (!Number(qty) && mode !== 'adjust')) return setErr('اكتب الكمية.');
+    setBusy(true);
+    try {
+      await call('shop_stock_entry', {
+        p_item: item.id, p_action: mode, p_qty: Number(qty), p_packs: packs,
+        p_expected_stock: item.stock, p_expected_pack: item.pack_size ?? 1, p_request: request,
+      });
+      onDone();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <div className="grid gap-2 mg-stock">
       <b className="row"><Icon name="chart" size={18} />المخزون: <span className="num">{n(item.stock)}</span></b>
       <div className="chips">
-        {([['restock', 'وارد +'], ['out', 'خرج −'], ['adjust', 'الكمية الصح']] as const).map(([k, l]) => (
+        {([['restock', 'وارد +'], ['out', 'خرج −'], ['adjust', 'الكمية الصح'], ['damage', t('تالف')], ['loss', t('مفقود')]] as const).map(([k, l]) => (
           <button key={k} type="button" className={`chip${mode === k ? ' on' : ''}`} onClick={() => setMode(k)}>{l}</button>))}
       </div>
+      {(item.pack_size ?? 1) > 1 && <label className="field">{t('وحدة الحركة')}
+        <select className="input" value={packs ? 'pack' : 'unit'} onChange={(e) => setPacks(e.target.value === 'pack')}>
+          <option value="unit">{item.unit_name}</option>
+          <option value="pack">{t('عبوة')} ({n(item.pack_size ?? 1)} × {item.unit_name})</option>
+        </select>
+      </label>}
       <div className="row"><input className="input num" dir="ltr" inputMode="numeric" value={qty} onChange={(e) => setQty(digits(e.target.value, 5))} placeholder={mode === 'adjust' ? 'العدد على الرف' : 'الكمية'} />
-        <button type="button" className="btn sm" onClick={apply}>سجّل</button></div>
+        <button type="button" className="btn sm" disabled={busy} onClick={apply}>سجّل</button></div>
       {err && <p className="err">{err}</p>}
       {moves && moves.length > 0 && (
         <div className="grid gap-1">
           {moves.slice(0, 8).map((m) => (
-            <div key={m.id} className="between small"><span>{REASON[m.reason] ?? m.reason}{m.receipt_no ? ` #${m.receipt_no}` : ''}{m.note ? ` · ${m.note}` : ''}</span>
+            <div key={m.id} className="between small"><span>{t(REASON[m.reason] ?? m.reason)}{m.receipt_no ? ` #${m.receipt_no}` : ''}{m.note ? ` · ${m.note}` : ''}</span>
               <span className="num"><b className={m.delta > 0 ? 'pos-in' : 'pos-out'}>{m.delta > 0 ? '+' : ''}{n(m.delta)}</b> → {n(m.stock_after)}</span></div>
           ))}
         </div>

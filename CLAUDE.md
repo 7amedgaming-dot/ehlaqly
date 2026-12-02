@@ -1,5 +1,8 @@
 # احلقلي (Ehlaqly)
 
+Use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [the master register](docs/MASTER_REQUIREMENTS.md). Check origin/main and open changes before choosing a requirement.
+
+
 > **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, the README checklist, and who to ask when stuck).
 > **Work follows the owner's master plan** (15 phases). The plan files, all in `docs/`:
 > - [`MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), the conflicts C-00 … C-16 and the security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work.

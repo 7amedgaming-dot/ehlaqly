@@ -1,5 +1,17 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'وحدة البيع': 'Selling unit',
+  'عدد الوحدات في العبوة': 'Units per pack',
+  'تالف': 'Damaged',
+  'مفقود': 'Lost',
+  'وحدة الحركة': 'Stock entry unit',
+  'عبوة': 'Pack',
+  'جرد': 'Stock count',
+  'وارد': 'Received',
+  'فاتورة اتلغت': 'Voided invoice',
+  'إلغاء مشتريات': 'Voided purchase',
+  'مشتريات': 'Purchases',
+  'مرتجع': 'Return',
   // In-app confirm / question sheet
   'اختياري': 'Optional',
   'تمام': 'OK',

@@ -4223,6 +4223,46 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(sm.gross).toBe(sm.sales - sm.cogs);
   });
 
+  it('catalog saves include the barcode and opening stock in one retryable transaction (R18.3)', async () => {
+    await as(PT);
+    const save = (code: string, pack: number, request: string, id: string | null = null) =>
+      db.query<{ item: { id: string; barcode: string; pack_size: number; unit_name: string; stock: number } }>(
+        `select shop_catalog_save($1,$2,'product','شامبو عبوات',45,20,'','',null,true,2,true,4,$3,'زجاجة',$4,$5) as item`,
+        [shopT, id, code, pack, request]);
+    const key = '00000000-0000-0000-0000-0000f0110001';
+    const retry = '00000000-0000-0000-0000-0000f0110002';
+    const item = (await save('0012ABC', 12, key)).rows[0].item;
+    expect(item).toMatchObject({ barcode: '0012ABC', pack_size: 12, unit_name: 'زجاجة', stock: 4 });
+    expect((await save('0012ABC', 12, key)).rows[0].item.id).toBe(item.id);
+    await expect(save('0012ABC', 12, retry)).rejects.toThrow(/باركود/);
+    await expect(save('0123DEF', 0, retry)).rejects.toThrow(/وحدة/);
+    expect(await one(`select count(*)::int as n from shop_items where shop_id=$1 and name='شامبو عبوات'`, [shopT])).toEqual({ n: 1 });
+    expect(await one(`select count(*)::int as n from stock_moves where item_id=$1`, [item.id])).toEqual({ n: 1 });
+    await as(MG);
+    await expect(save('0012ABC', 10, key, item.id)).rejects.toThrow(/صاحب المحل/);
+  });
+
+  it('packs convert under the item lock, damage and loss keep signed history, stale counts fail (R18.3–4)', async () => {
+    await as(PT);
+    const { id } = (await one<{ id: string }>(`select id from shop_items where shop_id=$1 and barcode='0012ABC'`, [shopT]))!;
+    const entry = (action: string, qty: number, packs: boolean, stock: number, pack: number, seq: number) =>
+      db.query<{ i: { stock: number } }>(`select shop_stock_entry($1,$2,$3,$4,$5,$6,$7) as i`,
+        [id, action, qty, packs, stock, pack, '00000000-0000-0000-0000-' + String(seq).padStart(12, '0')]);
+    expect((await entry('restock', 2, true, 4, 12, 1)).rows[0].i.stock).toBe(28);
+    expect((await entry('restock', 2, true, 4, 12, 1)).rows[0].i.stock).toBe(28);
+    await expect(entry('adjust', 3, false, 4, 12, 2)).rejects.toThrow(/اتغيّر/);
+    await expect(entry('restock', 1, true, 28, 6, 2)).rejects.toThrow(/العبوة/);
+    await expect(entry('loss', 3, true, 28, 12, 2)).rejects.toThrow(/المتاحة/);
+    expect((await entry('damage', 1, true, 28, 12, 2)).rows[0].i.stock).toBe(16);
+    expect((await entry('loss', 1, false, 16, 12, 3)).rows[0].i.stock).toBe(15);
+    expect((await entry('adjust', 0, false, 15, 12, 4)).rows[0].i.stock).toBe(0);
+    expect((await db.query(`select reason,delta from stock_moves where item_id=$1 and entry_request is not null order by entry_request`, [id])).rows)
+      .toEqual([{ reason: 'restock', delta: 24 }, { reason: 'damage', delta: -12 }, { reason: 'loss', delta: -1 }, { reason: 'adjust', delta: -15 }]);
+    await as(MG);
+    await expect(entry('restock', 1, false, 0, 12, 5)).rejects.toThrow(/صاحب المحل/);
+    expect(await one(`select has_function_privilege('anon','shop_stock_entry(uuid,text,int,boolean,int,int,uuid)','execute') as allowed`)).toEqual({ allowed: false });
+  });
+
   it('phase 10 part 1: worker record and status, advance in instalments, tips per worker (R17.1, R17.6)', async () => {
     await as(PT);
     const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;

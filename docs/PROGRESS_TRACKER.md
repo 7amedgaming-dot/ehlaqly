@@ -38,7 +38,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
-| 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | after 10 |
+| 11 | Stock and suppliers | In Progress | 2 / 8 / 0 | — | — | after 10 |
 | 12 | Subscriptions and branches | Pending | 4 / 10 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
@@ -86,3 +86,9 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 - Phase 09: `16e06fb`; Phase 10: `c50099c`, `252ef75`, `c5c54dc`, `9ae21de`. No open PRs at baseline. Railway commit status reported success; latest GitHub CI and actual migration application were not independently verified.
 - Next: phase 11, see `REMAINING_EXECUTION_PLAN.md`. Phase 09/10 register flags are not changed; complete regression and database checks before release.
 - The database note above is historical, not proof that migrations remain unapplied today. Obtain a read-only migration-ledger comparison through an authorized operator; do not apply production migrations on this review branch.
+
+## Phase 11 execution
+
+Baseline CI passed for `9ae21de`. Railway production deployment 8211254429 succeeded. Both /api/health and /barber returned 200. Supabase reported every repository migration through 159 applied. PR #132 is closed, with its head included in main history. The Phase 09/10 register flags still require end-to-end release verification.
+
+R18.3 and R18.4 remain open. Catalog saves and stock movements now support packing units, retry-safe stock entries, and explicit damage and loss reasons. No existing receipt or stock balance is rewritten. See the release and test reports for verification.

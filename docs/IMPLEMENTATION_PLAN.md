@@ -3,7 +3,7 @@
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
 
 > **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
-Status on 2026-12-02 (`9ae21de`): 135/220 requirements recorded Done; phases 09 and 10 marked complete, phases 01–08 partially complete, phases 11–15 unfinished. Earlier phase PRs merged; next implementation phase is 11. Independent validation and live migration status remain unverified. See `REMAINING_EXECUTION_PLAN.md`.
+Status on 2026-12-02 (`9ae21de`): 135/220 requirements recorded Done; phases 09 and 10 marked complete, phases 01–08 partially complete, phases 11–15 unfinished. Earlier phase PRs merged; next implementation phase is 11. Baseline CI and the live migration ledger were checked against 9ae21de. See DEPLOYMENT_REPORT.md for the scope of production checks. See `REMAINING_EXECUTION_PLAN.md`.
 
 ## Gate 0: what must happen before any feature phase
 

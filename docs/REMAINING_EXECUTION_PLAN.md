@@ -1,5 +1,5 @@
 # Remaining execution plan — 2026-12-02
-Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. This branch is documentation-only; no merge, deployment or production database changes are authorized.
+Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
 1. Verify baseline CI, migration ledger, branch policy and test environment through approved read-only checks. Reconcile the historical live-DB migration note before shipping more DB code.
@@ -132,4 +132,4 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R31.2** — No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes
 
 ## Per-change evidence
-For each ID record branch, commit, changed files, actual test command and outcome, DB migration ID and application verification, UI check, known limitations, deployment state. Never mark Done solely because build or a PR succeeds. Require owner approval for merge/release/production changes in this review.
+For each ID record branch, commit, changed files, actual test command and outcome, DB migration ID and application verification, UI check, known limitations, deployment state. Never mark Done solely because build or a PR succeeds. Follow the current owner authorization and repository release gates.
