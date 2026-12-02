@@ -4561,6 +4561,36 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select acc_purchase_return($1, '[]'::jsonb, '', $2)`, [pu, k(3)])).toMatch(/صاحب المحل/);
     expect(await one(`select has_function_privilege('anon','acc_purchase_return(uuid,jsonb,text,uuid)','execute') as allowed`)).toEqual({ allowed: false });
   });
+  it('expiry: batches from receipts and manual entries; the report matches stock to the latest batches first (R18.4)', async () => {
+    await as(PT);
+    const it = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'كريم الصلاحية', 70, p_cost => 30, p_opening_stock => 0) as i`, [shopT]))!.i.id;
+    const sp = (await one<{ id: string }>(`select acc_supplier_save($1, null, 'مورد الصلاحية', null) as id`, [shopT]))!.id;
+    const d = (n: number) => `(now() at time zone 'Africa/Cairo')::date + ${n}`;
+    const day = async (n: number) => (await one<{ d: string }>(`select (${d(n)})::text as d`))!.d;
+    // batch A: 5 expiring in 10 days; batch B: 5 expiring in 200 days
+    await db.query(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null)`, [sp, JSON.stringify([{ item_id: it, qty: 5, cost: 30, expires_on: await day(10) }])]);
+    await db.query(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null)`, [sp, JSON.stringify([{ item_id: it, qty: 5, cost: 30, expires_on: await day(200) }])]);
+    expect(await fails(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null)`, [sp, JSON.stringify([{ item_id: it, qty: 1, cost: 1, expires_on: '1990-01-01' }])])).toMatch(/الصلاحية/);
+    const rep = async (days: number) => (await one<{ r: { item_id: string; qty: number; days_left: number; expired: boolean }[] }>(`select inventory_expiry($1, $2) as r`, [shopT, days]))!.r.filter((x) => x.item_id === it);
+    expect(await rep(30)).toEqual([expect.objectContaining({ qty: 5, days_left: 10, expired: false })]);
+    // sell 3: the soon-expiring batch is taken as sold first → 2 left of it
+    await db.query(`update shop_items set stock = stock - 3 where id = $1`, [it]);
+    expect((await rep(30))[0].qty).toBe(2);
+    expect((await rep(365)).map((x) => x.qty)).toEqual([2, 5]);
+    // expired stock entered by hand for units already on the shelf
+    const old = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'زيت قديم', 40, p_cost => 20, p_opening_stock => 3) as i`, [shopT]))!.i.id;
+    await db.query(`select shop_item_add_expiry($1, (${d(-1)}), 1)`, [old]);
+    const ex = (await one<{ r: { item_id: string; qty: number; expired: boolean }[] }>(`select inventory_expiry($1, 0) as r`, [shopT]))!.r.find((x) => x.item_id === old);
+    expect(ex).toMatchObject({ qty: 1, expired: true });
+    expect(await fails(`select shop_item_add_expiry($1, (${d(5)}), 999)`, [it])).toMatch(/الكمية/);
+    // purchase orders pass the date through
+    const po = (await one<{ id: string }>(`select acc_po_create($1, $2::jsonb, '', '00000000-0000-0000-0000-0000f0110401') as id`, [sp, JSON.stringify([{ item_id: it, qty: 2, cost: 30 }])]))!.id;
+    await db.query(`select acc_po_receive($1, $2::jsonb, 0, 0, null, '00000000-0000-0000-0000-0000f0110402')`, [po, JSON.stringify([{ item_id: it, qty: 2, expires_on: await day(20) }])]);
+    expect(await one(`select count(*)::int as n from stock_expiry where item_id = $1 and expires_on = ${d(20)}`, [it])).toEqual({ n: 1 });
+    await as(MG);
+    expect(await fails(`select shop_item_add_expiry($1, current_date + 5, 1)`, [it])).toMatch(/صاحب المحل/);
+    expect(await one(`select has_function_privilege('anon','inventory_expiry(uuid,integer)','execute') as allowed`)).toEqual({ allowed: false });
+  });
 });
 
 describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)', () => {

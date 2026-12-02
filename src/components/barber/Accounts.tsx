@@ -613,7 +613,7 @@ function Suppliers({ shopId, o, d, onChange }: { shopId: string; o: Overview; d:
 function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: number; onChange: () => void }) {
   const shopId = useShopId();
   const { items } = useItems(shopId);
-  const [lines, setLines] = useState<{ item_id: string; qty: string; cost: string }[]>([]);
+  const [lines, setLines] = useState<{ item_id: string; qty: string; cost: string; exp?: string }[]>([]);
   const [paid, setPaid] = useState('');
   const [ship, setShip] = useState('');
   const [request, setRequest] = useState(() => crypto.randomUUID());
@@ -624,7 +624,7 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
   const buy = async () => {
     setMsg(null);
     try {
-      await call('acc_purchase_receive', { p_supplier: s.id, p_lines: lines.filter((l) => l.item_id && l.qty).map((l) => ({ item_id: l.item_id, qty: Number(l.qty), cost: num(l.cost) || 0 })),
+      await call('acc_purchase_receive', { p_supplier: s.id, p_lines: lines.filter((l) => l.item_id && l.qty).map((l) => ({ item_id: l.item_id, qty: Number(l.qty), cost: num(l.cost) || 0, expires_on: l.exp || null })),
         p_shipping: num(ship) || 0, p_paid: num(paid) || 0, p_account: account, p_note: '', p_day: null, p_request: request });
       setLines([]); setPaid(''); setShip(''); setRequest(crypto.randomUUID()); setMsg({ ok: true, t: 'اتسجلت الفاتورة والمخزون زاد.' }); onChange();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
@@ -659,6 +659,8 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
           <input className="input num" dir="ltr" inputMode="numeric" placeholder="الكمية" value={l.qty} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, qty: onlyDigits(e.target.value, 5) } : y)))} />
           <input className="input num" dir="ltr" inputMode="decimal" placeholder="سعر الواحدة" value={l.cost} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, cost: e.target.value } : y)))} />
           <button className="icon-btn" aria-label="شيل" onClick={() => setLines((x) => x.filter((_, j) => j !== i))}><Icon name="x" size={16} /></button>
+          {products.find((p) => p.id === l.item_id)?.track_stock && <label className="small" style={{ gridColumn: '1 / -1' }}>تاريخ الصلاحية (اختياري)
+            <input className="input" type="date" value={l.exp ?? ''} onChange={(e) => setLines((x) => x.map((y, j) => (j === i ? { ...y, exp: e.target.value } : y)))} /></label>}
         </div>
       ))}
       {products.length > 0 && <button className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => setLines((x) => [...x, { item_id: '', qty: '', cost: '' }])}><Icon name="plus" size={16} />صنف</button>}

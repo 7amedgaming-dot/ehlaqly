@@ -38,7 +38,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
-| 11 | Stock and suppliers | In Progress | 5 / 5 / 0 | — | — | after 10 |
+| 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | — | — | after 10 |
 | 12 | Subscriptions and branches | Pending | 4 / 10 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
@@ -98,3 +98,5 @@ Phase 11 part 2 (`inventory_costing_and_counts`): R18.8 stock count with owner a
 R18.3 catalog variants give each size or colour a separate SKU in the existing product table. Prior receipts retain their recorded names. Branch pricing depends on phase 12.
 
 Phase 11 part 3 (`purchase_orders_returns_statement`): R18.6 and R18.7 done (purchase orders with partial receipt, purchase returns, invoice photos, supplier statement). Register: 138/220 Done. Open in phase 11: R18.3 branch prices, R18.4 expiry, R18.5 warehouses, R18.9 branch transfers (need phase 12 branches), R18.10 labels.
+
+Phase 11 part 4 (`stock_expiry`): R18.4 expiry and R18.10 labels done. Register: 140/220 Done. Phase 11 left: R18.3 prices per branch, R18.5 warehouses, R18.9 branch transfers and central buying; all three need phase 12 branches (R20.1–R20.3).
