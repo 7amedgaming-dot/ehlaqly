@@ -50,7 +50,7 @@ import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
-import { deskAllows, deskNav, deskStart, type DeskSection } from '@/lib/desk-access';
+import { deskAllows, deskNav, deskStart, pinNav, type BarItem, type DeskSection } from '@/lib/desk-access';
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import { playTone } from '@/lib/sound';
 import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
@@ -475,14 +475,13 @@ const MORE: { k: Go | 'stats' | 'log'; label: string; icon: string }[] = [
 ];
 
 /** Bottom tabs on mobile, a section bar at the top on desktop: per plan (deskNav, master plan §6). */
-function DeskNav({ tab, setTab, plan, simple, badge, more, show }: { tab: Tab; setTab: (t: Tab) => void; plan: string; simple: boolean; badge: number; more: typeof MORE; show: (k: Go) => boolean }) {
+function DeskNav({ tab, setTab, items, badge, more }: { tab: Tab; setTab: (t: Tab) => void; items: BarItem[]; badge: number; more: typeof MORE }) {
   const t = useT();
-  const items = deskNav(plan, simple ? 'simple' : 'system', show('queue'));
-  const on = (k: Tab) => tab === k || (k === 'more' && more.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
+  const on = (k: string) => tab === k || (k === 'more' && more.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
   return (
     <nav className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
-        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k)}
+        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k as Tab)}
           aria-current={on(i.k) ? 'page' : undefined} aria-label={i.k === 'requests' && badge > 0 ? t('{label}، {n} طلب جديد', { label: t(i.label), n: badge }) : t(i.label)}>
           <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num" aria-hidden>{badge}</span>}</span>
           <span>{t(i.label)}</span>
@@ -530,7 +529,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     if (!roleAllows(access, k)) return false;
     return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
-  const bar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue')).map((i) => i.k as string);
+  // the person's own bar (R8.6): pinned sections from «المزيد», synced with their settings; else the plan's bar
+  const { prefs } = usePrefs();
+  const baseBar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue'));
+  const barItems = pinNav(baseBar, prefs.bar, MORE,
+    (k) => baseBar.some((b) => b.k === k) || (k === 'stats' ? simple : show(k as Go)));
+  const bar = barItems.map((i) => i.k);
   const more = MORE.filter((m) => !bar.includes(m.k) && (m.k === 'stats' ? simple : show(m.k as Go)));
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
@@ -603,7 +607,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
-      <DeskNav tab={tab} setTab={setTab} plan={shop.plan} simple={simple} badge={reqs.length} more={more} show={show} />
+      <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} more={more} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
@@ -623,7 +627,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <MoreList items={more} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+        <MoreList items={more} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
       {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}
@@ -715,6 +719,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
           {section === 'info' && (
             <>
+              {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
               {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}

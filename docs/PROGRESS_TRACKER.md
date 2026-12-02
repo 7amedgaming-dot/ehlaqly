@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 174 Done, 45 To do (220 total; R8.9 partial). Checked live on 2026-12-02 at `ff17f20`: every migration applied (none pending), every function and table in the migrations exists in the live DB, RLS on every table; Railway deployed `02e447f` and `ff17f20` successfully (the #151 and #152 deploys were cancelled by the next push, which includes them); phase 01–03 CSS is in the live build.
+Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 178 Done, 41 To do (220 total; R8.9 partial). Checked live on 2026-12-02 at `ff17f20`: every migration applied (none pending), every function and table in the migrations exists in the live DB, RLS on every table; Railway deployed `02e447f` and `ff17f20` successfully (the #151 and #152 deploys were cancelled by the next push, which includes them); phase 01–03 CSS is in the live build.
 
 ## Step 1 — audit and register
 
@@ -31,7 +31,7 @@ Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. R
 | 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109, #150 | — | — |
 | 02 | Navigation and plans | ✅ Done (2026-12-02) | 16 / 0 / 0 | #111, #112, #151, phase 12 parts 7 and 9 | — | — |
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124, #152 | — | — |
-| 04 | More and settings | In Progress | 8 / 4 / 0 | #121, #123, #129 | — | R8.12 self-delete (C-11) |
+| 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress | 13 / 4 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
 | 06 | Bookings | In Progress | 12 / 5 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
@@ -90,6 +90,7 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 | 2026-12-02 | Phase 12 part 7 (R20.1, and R5.7 from phase 02): branches on Business. `branch_create`, branches run on the main subscription, extra branch fees prorated to the main period end and paid by one transfer invoice (`branch_fees_order`), locked when unpaid or off Business; desk shop / branch switcher. Migration `…236_branches_billing` | phase 12 part 7 |
 | 2026-12-02 | Phase 12 part 8 (R20.2): central branch view for the owner (`branches_overview`) and branch managers (`branch_manager_set`); a manager stays inside their branch. Migration `…237_branch_management` | phase 12 part 8 |
 | 2026-12-02 | Phase 12 part 9 (R20.3): move workers and stock between branches with a locked log, pause / archive / bring back a branch. Closes the items that waited on branches: R6.5 (phase 02), R18.3, R18.5, R18.9 (phase 11); phases 02, 11 and 12 done. Migration `…238_branch_moves` | phase 12 part 9 |
+| 2026-12-02 | Phase 04 (R8.2, R8.6, R8.9, R8.12; C-11): owner card and photo cover / order in «بيانات المحل»; pinned bottom bar synced per person; how-to videos in «محتاج مساعدة؟»; barber / owner self-delete with review, typed confirmation and 30 days to withdraw, then the cron deletes. Migration `…239_phase_04_more_settings` | phase 04 |
 
 ## Reconciliation checkpoint (2026-12-02)
 - Baseline `9ae21de`: 135/220 Done (61.4%), 85 remaining; 43 in phases 01–08, 8 in 11, 10 in 12, 3 in 13, 3 in 14, 18 in 15.

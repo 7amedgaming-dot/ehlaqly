@@ -5417,3 +5417,64 @@ describe('moving staff and stock between branches, pause and archive (R20.3)', (
     expect(await fails(`select branch_set_status($1, 'paused')`, [b2])).toMatch(/صاحب المحل/);
   });
 });
+
+describe('a barber or owner deletes their own account after a recovery period (R8.12, C-11)', () => {
+  it('reviews, needs the typed words, can be withdrawn, and deletes only when the period is over', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b0412';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('صاحب ماشي', '01097140412', 'محل هيتقفل', 'الدقي', 30.05, 31.23, '', array['صاحب ماشي'], jsonb_build_object('hair', 80)) as id`))!.id;
+    const review = (await one<{ s: { role: string; request: unknown; shops: { id: string; live: number }[] } }>('select account_deletion_status() as s'))!.s;
+    expect(review).toMatchObject({ role: 'barber', request: null, shops: [{ id, live: 0 }] });
+    expect(await fails(`select account_deletion_start('امسح')`)).toMatch(/امسح حسابي/);
+    const req = (await one<{ r: { delete_after: string } }>(`select account_deletion_start(' امسح حسابي ', 'مسافر') as r`))!.r;
+    const days = (new Date(req.delete_after).getTime() - Date.now()) / 86400000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThan(30.1);
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title = 'طلب مسح حسابك'`, [owner])).toEqual({ n: 1 });
+
+    // withdrawn, then asked again; not due yet: nothing happens
+    expect(await one('select account_deletion_cancel() as ok')).toEqual({ ok: true });
+    expect(await one('select account_deletion_cancel() as ok')).toEqual({ ok: false });
+    await db.query(`select account_deletion_start('امسح حسابي')`);
+    expect(await one(`select has_function_privilege('authenticated', 'account_delete_due(uuid)', 'execute') as due,
+      has_function_privilege('authenticated', 'account_delete_now(uuid)', 'execute') as now_`)).toEqual({ due: false, now_: false });
+    expect(await one('select account_delete_due($1) as r', [owner])).toEqual({ r: null });
+    expect((await one<{ d: string[] }>('select account_deletions_due(20) as d'))!.d).not.toContain(owner);
+
+    // the period ends: the server deletes it like the admin would
+    await db.query(`update account_deletion_requests set delete_after = now() - interval '1 minute' where user_id = $1`, [owner]);
+    expect((await one<{ d: string[] }>('select account_deletions_due(20) as d'))!.d).toContain(owner);
+    const done = (await one<{ r: { already: boolean; shops: string[] } }>('select account_delete_due($1) as r', [owner]))!.r;
+    expect(done).toMatchObject({ already: false, shops: [id] });
+    expect(await one('select deleted_at is not null as gone, phone from profiles where id = $1', [owner])).toEqual({ gone: true, phone: null });
+    expect(await one('select deleted_at is not null as gone from shops where id = $1', [id])).toEqual({ gone: true });
+    expect(await one('select count(*)::int as n from account_deletion_requests where user_id = $1', [owner])).toEqual({ n: 0 });
+    const buyer = '00000000-0000-0000-0000-0000000b0413';
+    await db.query('insert into auth.users (id) values ($1)', [buyer]);
+    await as(buyer); await one(`select ensure_profile('زبون جديد', '01097140413')`);
+    expect(await fails(`select account_deletion_start('امسح حسابي')`)).toMatch(/الزبون/);
+  });
+});
+
+describe('how-to videos in «محتاج مساعدة؟» (R8.9)', () => {
+  it('lets only the admin set safe video links, and everyone read them', async () => {
+    await as(C1);
+    expect(await fails(`select admin_set_help_videos('[]'::jsonb)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_set_help_videos('[{"title":"الحجز","url":"javascript:alert(1)"}]'::jsonb)`)).toMatch(/مش مظبوط/);
+    expect(await fails(`select admin_set_help_videos('[{"title":"الحجز","url":"https://evil.example/x"}]'::jsonb)`)).toMatch(/مش مظبوط/);
+    await db.query(`select admin_set_help_videos('[{"title":" إزاي تحجز ","url":"https://youtu.be/abc123"}]'::jsonb)`);
+    await as(null);
+    expect(await one('select help_videos() as v')).toEqual({ v: [{ title: 'إزاي تحجز', url: 'https://youtu.be/abc123' }] });
+  });
+});
+
+describe('the bottom bar is a synced setting (R8.6)', () => {
+  it('keeps up to 4 pinned section keys and drops anything else', async () => {
+    await as(C2);
+    expect(await one(`select settings_save('{"bar":["accounts","stock"]}'::jsonb)->'bar' as bar`)).toEqual({ bar: ['accounts', 'stock'] });
+    expect(await one(`select settings_save('{"bar":["a","b","c","d","e"]}'::jsonb) ? 'bar' as kept`)).toEqual({ kept: false });
+    expect(await one(`select settings_save('{"bar":["<script>"]}'::jsonb) ? 'bar' as kept`)).toEqual({ kept: false });
+  });
+});

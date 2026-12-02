@@ -12,7 +12,7 @@ import AdminPlans from '@/components/AdminPlans';
 import AdminCoupons, { AdminReferrals } from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
 import AdminSafety from '@/components/AdminSafety';
-import AdminFaq, { AdminSupport } from '@/components/AdminHelp';
+import AdminFaq, { AdminHelpVideos, AdminSupport } from '@/components/AdminHelp';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -92,7 +92,7 @@ function AdminPage() {
           {tab === 'books' && <AdminBooks />}
           {tab === 'accounts' && <AdminAccounts />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
-          {tab === 'help' && <><AdminSupport /><AdminFaq /></>}
+          {tab === 'help' && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
           {tab === 'map' && <AdminListings />}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </>}

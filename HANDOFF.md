@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated: 2026-12-02, phase 12 part 9 (R20.3): phases 02, 11 and 12 done — the session that continues phases 12 and 11.
+Last updated: 2026-12-02, phase 04 done (after phases 02, 11, 12) — the session that continues phases 12 and 11.
 
 ## The goal
 
@@ -14,7 +14,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **174 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Register: **178 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
 - Phase work runs **one PR at a time** from `main`. No phase PR is open now.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
@@ -23,7 +23,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 01 Design and identity | ✅ done (#150) | — |
 | 02 Navigation and plans | ✅ done (#151, phase 12 parts 7 and 9) | — |
 | 03 Home and dashboard | ✅ done (#152) | — |
-| 04 More and settings | 8 / 12 | R8.2 shop data on one screen, R8.6 customise, R8.9 help (FAQ bot now exists), R8.12 barber self-delete with a recovery period (C-11) |
+| 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 13 / 17 | R9.5 Google consent branding and own auth domain (owner's Google Cloud / Supabase settings), R9.6 quick sign-up with autosave, R9.10 no booking without a price or time, R9.15 ready product and drink lists |
 | 06 Bookings | 12 / 17 | R10.3, R10.6, R10.10, R10.13, R10.14 (filter by service / barber, archive) |
 | 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
@@ -45,7 +45,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest `20261212000237_branch_management.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (latest `20261212000239_phase_04_more_settings.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
 
 ## What changed (this round)
@@ -58,6 +58,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 - Phase 12 part 7 (R20.1, R5.7): a branch = a shop with `shops.main_shop_id`; it runs on the main shop's subscription (`effective_subscription`); extra branch fees (`plans.branch_usd`) are paid to the main period end by one `kind = 'branches'` invoice; `Branches.tsx` in «الاشتراك»; the desk has a shop / branch switcher. Decision taken: the main shop is the one branch Business includes; leaving Business locks the branches (data kept) rather than blocking the downgrade (B-01 in `docs/IMPLEMENTATION_PLAN.md`).
 - Phase 12 part 8 (R20.2): «كل الفروع النهارده» (`branches_overview`) and branch managers (`branch_manager_set`) in «الاشتراك»; managers stay inside their branch.
 - Phase 12 part 9 (R20.3): `branch_move_worker`, `branch_move_stock`, `branch_set_status` (pause / archive / bring back) with the locked `branch_transfers` log; «نقل بين الفروع» in «كل الفروع النهارده». Closed with it: R6.5, R18.3 (prices per branch), R18.5 (a warehouse per branch), R18.9 (transfers; central buying = the main shop buys and transfers).
+- Phase 04: owner card + photo cover / order in «بيانات المحل» (R8.2); bottom bar pins (`prefs.bar`, `pinNav`, R8.6); «فيديوهات الشرح» (`help_videos`, admin «المساعدة», R8.9); barber / owner self-delete with a 30-day recovery period (`account_deletion_start` / `_cancel` / `_status`, cron `flushDueAccountDeletions` in `/api/push/flush`, R8.12, C-11).
 - Docs: `docs/roadmap.md` removed; the feature freeze section removed from `AGENTS.md`; this file added.
 
 ## What failed and why
@@ -68,6 +69,6 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Start **phase 04** from `main`: R8.2, R8.6, R8.9, R8.12 (barber self-delete with confirmation, review and a recovery period; the plan wins over the old «admin only» rule). One PR, merge, apply its migration.
-2. Then phases 05 → 08, 13, 15 in order, one PR each. Phase 07 R11.8 is no longer waiting: only auto close and the close warning are left.
-3. Not checked in a browser (signed-in screens, tests only): the plan invoice page, the admin refund form, «الفروع», «كل الفروع النهارده», «نقل بين الفروع», the shop / branch switcher. Open `/barber` → «الاشتراك» as a seed owner on Business to look.
+1. Start **phase 05** from `main`: R9.6 quick sign-up with autosave, R9.10 no booking without a valid price or time, R9.15 ready product and drink lists (R9.5 waits for the owner's Google / Supabase settings). One PR, merge, apply its migration.
+2. Then phases 06 → 08, 13, 15 in order, one PR each. Phase 07 R11.8: only auto close and the close warning are left.
+3. Not checked in a browser (signed-in screens, tests only): the plan invoice page, the admin refund form, «الفروع», «كل الفروع النهارده», «نقل بين الفروع», the shop / branch switcher, the bar pins, the self-delete flow. Open `/barber` as a seed owner to look.

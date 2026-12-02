@@ -2,7 +2,7 @@
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
 import { call, sb, sbAvailable } from '@/lib/sb';
 import DocPage from '@/components/DocPage';
@@ -10,8 +10,16 @@ import DocPage from '@/components/DocPage';
 /**
  * Account deletion (Google Play asks for a web link where people can delete their account).
  * - A customer deletes it here, right away (/api/account/delete).
- * - A barber, shop owner or admin can't: they request deletion here and management processes it.
+ * - A barber or shop owner sees what deletion would do, types «امسح حسابي», and gets 30 days to change their mind
+ *   (R8.12). After that the server deletes the account like the admin would. An admin account can't be deleted here.
  */
+type Review = {
+  role: string; request: { requested_at: string; delete_after: string } | null;
+  shops: { id: string; name: string; branch: boolean; state: string; live: number; team: number }[];
+  works_at: string[]; pending_payment: boolean; own_bookings: number;
+};
+const dayText = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
+
 export default function DeleteAccountPage() {
   const t = useT();
   const { me, signOut } = useSession();
@@ -21,23 +29,24 @@ export default function DeleteAccountPage() {
   const [done, setDone] = useState(false);
   const customer = me.loggedIn && me.role === 'customer';
   const barber = me.loggedIn && me.role === 'barber';
-  const [requested, setRequested] = useState<string | null>(null);
-  const [requestReady, setRequestReady] = useState(false);
-  useEffect(() => {
-    if (!barber) return;
-    let active = true;
-    void call<string | null>('account_deletion_request').then((value) => {
-      if (active) setRequested(value);
-    }).catch(() => {}).finally(() => { if (active) setRequestReady(true); });
-    return () => { active = false; };
-  }, [barber]);
+  const [review, setReview] = useState<Review | null>(null);
+  const [words, setWords] = useState('');
+  const [reason, setReason] = useState('');
+  const loadReview = useCallback(() => call<Review>('account_deletion_status').then(setReview).catch((e) => setErr((e as Error).message)), []);
+  useEffect(() => { if (barber) void loadReview(); }, [barber, loadReview]);
 
   const requestDeletion = async () => {
     setBusy(true); setErr(null);
     try {
-      setRequested(await call<string>('account_deletion_request', { p_submit: true }));
-      setAsk(false);
+      await call('account_deletion_start', { p_confirm: words, p_reason: reason });
+      setAsk(false); setWords(''); await loadReview();
     } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const cancelRequest = async () => {
+    setBusy(true); setErr(null);
+    try { await call('account_deletion_cancel'); await loadReview(); }
+    catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
 
@@ -85,13 +94,39 @@ export default function DeleteAccountPage() {
         )
       ) : barber ? (
         <div className="grid gap-3">
-          <p>{t('بعد مسح حسابك، محلاتك هتتقفل وحجوزاتها الشغالة هتتلغي. هنتواصل مع أصحاب الحجوزات، والسجلات المطلوبة للفواتير هتفضل محفوظة.')}</p>
-          {requested ? <p className="note ok" role="status">{t('طلب مسح حسابك وصل يوم')} {new Date(requested).toLocaleDateString(uiLocale())}{t('. الإدارة هتنفّذه خلال ٣٠ يوم.')}</p>
-            : ask ? <div className="actions two">
-              <button className="btn danger" disabled={busy} onClick={() => void requestDeletion()}>{busy ? t('بنبعت الطلب...') : t('أكّد طلب مسح الحساب')}</button>
-              <button className="btn ghost" disabled={busy} onClick={() => setAsk(false)}>{t('رجوع')}</button>
+          <p>{t('بعد مسح حسابك، محلاتك هتتقفل وحجوزاتها الشغالة هتتلغي وأصحابها هيتبلغوا. فواتير ودفاتر المحلات بتفضل محفوظة من غير اسمك.')}</p>
+          {!review ? null : review.request ? (
+            <div className="note warn grid gap-2" role="status">
+              <span>{t('حسابك هيتمسح يوم {date}. لحد اليوم ده كل حاجة شغالة عادي، وتقدر تلغي الطلب.', { date: dayText(review.request.delete_after) })}</span>
+              <button className="btn" disabled={busy} onClick={() => void cancelRequest()}>{busy ? t('لحظة...') : t('الغي طلب المسح')}</button>
             </div>
-            : <button className="btn danger" disabled={!requestReady} onClick={() => setAsk(true)}>{t('اطلب مسح حسابك')}</button>}
+          ) : (
+            <>
+              <div className="card grid gap-1.5">
+                <b>{t('اللي هيحصل:')}</b>
+                {review.shops.length ? review.shops.map((s) => (
+                  <span key={s.id} className="small">{s.branch ? t('فرع {name}', { name: s.name }) : s.name}
+                    {t(': هيتقفل · {live} حجز شغال هيتلغي · {team} عامل هيتفصل', { live: String(s.live), team: String(s.team) })}</span>
+                )) : <span className="small">{t('معندكش محلات.')}</span>}
+                {review.works_at.length > 0 && <span className="small">{t('هتتفصل عن: {shops}', { shops: review.works_at.join('، ') })}</span>}
+                {review.own_bookings > 0 && <span className="small">{t('حجوزاتك كزبون ({n}) هتتلغي.', { n: String(review.own_bookings) })}</span>}
+                {review.pending_payment && <span className="small">{t('عندك دفعة اشتراك بتتراجع. لو اتأكدت قبل المسح، الفلوس مش بترجع لوحدها: كلّم الدعم.')}</span>}
+                <span className="small muted">{t('بعد ما تطلب، معاك ٣٠ يوم تلغي فيهم الطلب. بعدها الحساب بيتمسح ومينفعش يرجع.')}</span>
+              </div>
+              {ask ? (
+                <div className="grid gap-2">
+                  <label className="field"><span className="small muted">{t('اكتب «امسح حسابي» عشان تأكد')}</span>
+                    <input className="input" value={words} onChange={(e) => setWords(e.target.value)} /></label>
+                  <label className="field"><span className="small muted">{t('السبب (اختياري)')}</span>
+                    <input className="input" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} /></label>
+                  <div className="actions two">
+                    <button className="btn danger" disabled={busy || words.trim() !== 'امسح حسابي'} onClick={() => void requestDeletion()}>{busy ? t('بنبعت الطلب...') : t('أكّد طلب مسح الحساب')}</button>
+                    <button className="btn ghost" disabled={busy} onClick={() => setAsk(false)}>{t('رجوع')}</button>
+                  </div>
+                </div>
+              ) : <button className="btn danger" style={{ maxWidth: 320 }} onClick={() => setAsk(true)}>{t('اطلب مسح حسابك')}</button>}
+            </>
+          )}
           {err && <p className="err" role="alert">{err}</p>}
         </div>
       ) : <p className="note">{t('حساب الإدارة بيتدار من لوحة الإدارة.')}</p>}

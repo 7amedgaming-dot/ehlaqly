@@ -116,16 +116,31 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
   };
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  // the first photo is the cover customers see first (R8.2)
+  const move = (from: number, to: number) => {
+    const list = [...photos];
+    const [x] = list.splice(from, 1);
+    list.splice(to, 0, x);
+    savePhotos(list).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
+  };
   return (
     <div className="grid gap-3">
       <section id="setup-photos" className="card grid gap-3">
         <h2 className="desk-h"><Icon name="image" size={22} />{t('صور المحل (')}{photos.length.toLocaleString(uiLocale())} {t('من ٦)')}</h2>
         <div className="photo-grid">
-          {photos.map((u) => (
+          {photos.map((u, i) => (
             <div key={u} className="photo-cell">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt={t('صورة المحل')} loading="lazy" />
+              {i === 0 && <span className="photo-cover">{t('الغلاف')}</span>}
               <button className="icon-btn" aria-label={t('امسح الصورة')} onClick={() => savePhotos(photos.filter((x) => x !== u)).catch((e) => setMsg({ ok: false, t: (e as Error).message }))}><Icon name="trash" size={16} /></button>
+              {photos.length > 1 && (
+                <span className="photo-order">
+                  {i > 0 && <button className="icon-btn" aria-label={t('خليها الغلاف')} title={t('خليها الغلاف')} onClick={() => move(i, 0)}><Icon name="star" size={14} /></button>}
+                  {i > 0 && <button className="icon-btn" aria-label={t('قدّمها')} onClick={() => move(i, i - 1)}><Icon name="chevron" size={14} className="flip" /></button>}
+                  {i < photos.length - 1 && <button className="icon-btn" aria-label={t('أخّرها')} onClick={() => move(i, i + 1)}><Icon name="chevron" size={14} /></button>}
+                </span>
+              )}
             </div>
           ))}
           {photos.length < 6 && (
@@ -135,7 +150,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
             </label>
           )}
         </div>
-        <span className="muted small">{t('صور واضحة للمحل من جوه وبره وشغلك. الزباين بيشوفوها قبل ما يحجزوا.')}</span>
+        <span className="muted small">{t('صور واضحة للمحل من جوه وبره وشغلك. الزباين بيشوفوها قبل ما يحجزوا.')} {t('أول صورة هي الغلاف، ورتّب الباقي بالأسهم.')}</span>
       </section>
 
       <section className="card grid gap-2.5">

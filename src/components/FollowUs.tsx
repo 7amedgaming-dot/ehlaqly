@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { call, sbAvailable } from '@/lib/sb';
 import { SOCIAL } from '@/lib/support';
 import { useT } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
@@ -11,14 +12,16 @@ import FaqBot from './FaqBot';
 /**
  * «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens, with a small
  * «محتاج مساعدة؟» button next to it (master plan R8.9). It opens an in-app list: WhatsApp, e-mail and
- * the guide (`guide`, or «عن احلقلي» when the screen has none), and «أسئلة شائعة»: the FAQ help bot
- * for a customer or a barber on `plan` (R24.1).
+ * the guide (`guide`, or «عن احلقلي» when the screen has none), «أسئلة شائعة»: the FAQ help bot
+ * for a customer or a barber on `plan` (R24.1), and the how-to videos the admin set («فيديوهات الشرح»).
  */
 export default function FollowUs({ guide, audience = 'customer', plan }: { guide?: ReactNode; audience?: 'customer' | 'barber'; plan?: string | null }) {
   const t = useT();
   const [help, setHelp] = useState(false);
   const [faq, setFaq] = useState(false);
   const panel = useId();
+  const [videos, setVideos] = useState<{ title: string; url: string }[]>([]);
+  useEffect(() => { if (help && sbAvailable) call<{ title: string; url: string }[]>('help_videos').then(setVideos).catch(() => setVideos([])); }, [help]);
   const social = !!(SOCIAL.facebook || SOCIAL.instagram);
   return (
     <section className="card grid gap-2">
@@ -40,6 +43,15 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
           <button type="button" className="between link-row" aria-expanded={faq} onClick={() => setFaq(!faq)}>
             <span className="row"><Icon name="chat" size={20} />{t('أسئلة شائعة')}</span><Icon name="chevron" size={18} /></button>
           {faq && <FaqBot audience={audience} plan={plan} />}
+          {videos.length > 0 && (
+            <div className="grid gap-1">
+              <span className="row small muted"><Icon name="monitor" size={18} />{t('فيديوهات الشرح')}</span>
+              {videos.map((v) => (
+                <a key={v.url} href={v.url} target="_blank" rel="noopener noreferrer" className="between">
+                  <span>{v.title}</span><Icon name="external" size={16} /></a>
+              ))}
+            </div>
+          )}
           {guide ?? <Link href="/about" className="between"><span className="row"><Icon name="info" size={20} />{t('عن احلقلي')}</span><Icon name="chevron" size={18} /></Link>}
         </div>
       )}

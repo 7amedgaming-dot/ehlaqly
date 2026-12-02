@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature } from './desk-access';
+import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature, pinNav } from './desk-access';
 
 describe('desk access per kind of shop', () => {
   it('«محل بسيط» opens requests, numbers and the shop page only', () => {
@@ -58,5 +58,19 @@ describe('desk sections follow the plan feature list (R5.8)', () => {
     expect(deskAllows('system', 1, 'custom', [])).toBe(false);
     const row = FEATURE_ROWS.find((r) => r.needs.includes('pos'))!;
     expect(hasFeature('system', 2, row.needs, basic)).toBe(false);
+  });
+});
+
+describe('a person own bottom bar (R8.6)', () => {
+  const base = deskNav('pro', 'system', true);
+  const catalog = [{ k: 'accounts', label: 'الحسابات', icon: 'wallet' }, { k: 'stock', label: 'المخزون', icon: 'store' }];
+  it('keeps the plan bar when nothing is pinned or nothing pinned is allowed', () => {
+    expect(pinNav(base, [], catalog, () => true)).toEqual(base);
+    expect(pinNav(base, ['accounts'], catalog, () => false)).toEqual(base);
+  });
+  it('shows the pinned sections in order, at most 4, unique, then «المزيد»', () => {
+    const bar = pinNav(base, ['accounts', 'pos', 'accounts', 'nope', 'requests', 'queue', 'dash'], catalog, () => true);
+    expect(bar.map((i) => i.k)).toEqual(['accounts', 'pos', 'requests', 'queue', 'more']);
+    expect(pinNav(base, ['stock', 'accounts'], catalog, (k) => k !== 'stock').map((i) => i.k)).toEqual(['accounts', 'more']);
   });
 });

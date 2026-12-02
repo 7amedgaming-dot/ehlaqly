@@ -67,6 +67,21 @@ export function deskNav(plan: string, mode: string, queue: boolean): NavItem[] {
 }
 
 /**
+ * The person's own bottom bar (master plan R8.6): the sections they pinned, in their order, that they may open,
+ * then «المزيد». Nothing pinned (or nothing of it allowed any more) → the plan's bar. Brand colours never change.
+ */
+export type BarItem = { k: string; label: string; icon: string };
+export function pinNav(base: BarItem[], pins: string[], catalog: BarItem[], allowed: (k: string) => boolean): BarItem[] {
+  const more = base.find((i) => i.k === 'more') ?? { k: 'more', label: 'المزيد', icon: 'sliders' };
+  const picked: BarItem[] = [];
+  for (const k of pins) {
+    const item = catalog.find((c) => c.k === k) ?? base.find((b) => b.k === k);
+    if (item && k !== 'more' && allowed(k) && !picked.some((x) => x.k === k) && picked.length < 4) picked.push(item);
+  }
+  return picked.length ? [...picked, more] : base;
+}
+
+/**
  * The page the desk opens on (master plan §7): Basic on its requests, System on the system, Pro and Business on the
  * last page used on this device (if it is still allowed), else the system.
  */
