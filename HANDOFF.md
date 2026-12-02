@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated: 2026-12-02, phase 12 part 7 (R20.1, R5.7) — the session that continues phases 12 and 11.
+Last updated: 2026-12-02, phase 12 part 8 (R20.2) — the session that continues phases 12 and 11.
 
 ## The goal
 
@@ -14,7 +14,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **168 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Register: **169 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
 - Phase work runs **one PR at a time** from `main`. No phase PR is open now.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session continues phase 12 (part 6 = R19.11), then branches (R20.1 – R20.3), then the phase 11 and 02 items waiting on branches.
 
@@ -30,7 +30,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 14 | ✅ done | — |
 | 11 Stock and suppliers | 7 / 10 | R18.3, R18.5, R18.9: need branches |
-| 12 Subscriptions and branches | 12 / 14 | R20.2 branch data and managers, R20.3 moves, pause, archive |
+| 12 Subscriptions and branches | 13 / 14 | R20.3 moves, pause, archive |
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
 | 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6: flags and maintenance built; areas, banners and policy re-consent left), R27.4, R27.7, R27.8, R28.2, performance, tests, backups, release |
 
@@ -52,7 +52,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest `20261212000236_branches_billing.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (latest `20261212000237_branch_management.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
 
 ## What changed (this round)

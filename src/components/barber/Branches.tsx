@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 import { ErrorNote } from '@/components/ui';
@@ -94,6 +94,65 @@ export default function Branches({ shopId, info, onChange }: { shopId: string; i
         <button className="btn sm ghost" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{t('فرع جديد')}</button>
       ))}
       {msg && <p className="note ok" role="status"><span>{msg}</span></p>}
+      {err != null && <ErrorNote error={err} />}
+    </section>
+  );
+}
+
+type Overview = {
+  day: string; customers: number; income: number; profit: number | null;
+  shops: { id: string; name: string; area: string; is_main: boolean; state: string; is_open: boolean; customers: number; income: number;
+    profit: number | null; waiting: number; staff: number; managers: { chair: string; name: string }[];
+    linked: { chair: string; name: string; role: string }[] }[];
+};
+
+/**
+ * Central management (R20.2): today's numbers for the main shop and every branch, and who manages each one.
+ * A branch manager runs only their branch; this view is the owner's.
+ */
+export function BranchesOverview({ shopId }: { shopId: string }) {
+  const t = useT();
+  const [v, setV] = useState<Overview | null>(null);
+  const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { call<Overview>('branches_overview', { p_shop: shopId }).then(setV).catch(setErr); }, [shopId]);
+  useEffect(load, [load]);
+  if (err != null && !v) return <ErrorNote error={err} retry={load} />;
+  if (!v || v.shops.length < 2) return null;
+  const setManager = async (chair: string, on: boolean) => {
+    setBusy(true); setErr(null);
+    try { await call('branch_manager_set', { p_chair: chair, p_manager: on }); load(); } catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  return (
+    <section className="card grid gap-2">
+      <h2 className="desk-h"><Icon name="chart" size={20} />{t('كل الفروع النهارده')}</h2>
+      <span className="small muted">{t('{n} زبون · {income} جنيه', { n: n(v.customers), income: n(v.income) })}{v.profit != null ? ` · ${t('ربح {p} جنيه', { p: n(v.profit) })}` : ''}</span>
+      {v.shops.map((s) => (
+        <div key={s.id} className="card grid gap-1.5">
+          <div className="between">
+            <b>{s.is_main ? t('{name} (الرئيسي)', { name: s.name }) : s.name}</b>
+            <span className={`pill ${['trial', 'active'].includes(s.state) ? (s.is_open ? 'ok' : 'off') : 'busy'}`}>
+              {!['trial', 'active', 'grace'].includes(s.state) ? t('واقف') : s.is_open ? t('مفتوح') : t('مقفول')}
+            </span>
+          </div>
+          <span className="small">{t('{n} زبون · {income} جنيه · {w} مستني · {s} عامل', { n: n(s.customers), income: n(s.income), w: n(s.waiting), s: n(s.staff) })}</span>
+          <span className="small muted">{s.managers.length ? t('المدير: {names}', { names: s.managers.map((m) => m.name).join('، ') }) : t('مفيش مدير')}</span>
+          {s.linked.length > 0 && (
+            <label className="field"><span className="small muted">{t('اختار مدير')}</span>
+              <select className="input" disabled={busy} value="" onChange={(e) => {
+                const [chair, on] = e.target.value.split('|');
+                if (chair) void setManager(chair, on === '1');
+              }}>
+                <option value="">—</option>
+                {s.linked.map((w) => (
+                  <option key={w.chair} value={`${w.chair}|${w.role === 'manager' ? '0' : '1'}`}>
+                    {w.role === 'manager' ? t('شيل {name} من الإدارة', { name: w.name }) : t('خلّي {name} مدير', { name: w.name })}
+                  </option>
+                ))}
+              </select></label>
+          )}
+        </div>
+      ))}
       {err != null && <ErrorNote error={err} />}
     </section>
   );
