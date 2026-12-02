@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, after the Phase 12 staff limit and payment settings update. Requirement count: 161 Done, 58 To do (220 total; R8.9 partial). These are register flags, not independently verified test or deployment results.
+Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 165 Done, 54 To do (220 total; R8.9 partial). These are register flags, not independently verified test or deployment results.
 
 ## Step 1 — audit and register
 
@@ -39,7 +39,7 @@ Last reconciled: 2026-12-02, after the Phase 12 staff limit and payment settings
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | #138, #142, #146 | — | R18.3 branch prices, R18.5 warehouses, R18.9 transfers: need phase 12 branches |
-| 12 | Subscriptions and branches | In Progress | 9 / 5 / 0 | #147, #148; direct to main | — | R19.9 read-only history for disabled features, R19.11 payment history, R20.1 – R20.3 branches |
+| 12 | Subscriptions and branches | In Progress | 10 / 4 / 0 | #147, #148; direct to main | — | R19.11 payment history, R20.1 – R20.3 branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
 | 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
@@ -116,3 +116,5 @@ Merge round (2026-12-02, owner asked to merge every open PR): #145 FAQ bot and #
 The review branch implements the customer UI refresh over the existing booking and ticket services. Google external discovery is gated by the server environment and the audited admin switch. See [requirements and setup](CUSTOMER_EXPERIENCE_V2.md) and [test evidence](TEST_REPORT.md). The owner approved deployment after the release checks. Live Google activation and native device verification are tracked separately in the requirements document.
 
 Phase 12 part 4 (`prorated_plan_changes`): upgrades charge the remaining difference and take effect on confirmation. A prepaid downgrade applies when the current period ends. Read-only history for disabled features remains open (R19.9).
+
+Phase 12 part 5: the subscription screen gives shop owners read-only access to existing sales, customer, finance, inventory, purchasing and staff records after a downgrade (R19.9).

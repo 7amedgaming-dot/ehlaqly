@@ -9,6 +9,7 @@ import { call } from '@/lib/sb';
 import { flushPush } from '@/lib/push';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from './ShopEditor';
+import ShopRecordArchive from './ShopRecordArchive';
 import { planLabel } from '@/lib/plans';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
@@ -249,6 +250,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           ))}
         </section>
       ) : null}
+      {['trial', 'active', 'grace'].includes(st.state) && <ShopRecordArchive shopId={shopId} />}
     </div>
   );
 }

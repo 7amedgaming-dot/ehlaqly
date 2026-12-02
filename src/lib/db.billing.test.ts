@@ -5131,3 +5131,39 @@ describe('prorated upgrades and prepaid downgrades (R19.9)', () => {
       .toEqual({ plan: 'pro', cycle: 'year', next_plan_invoice: null });
   });
 });
+
+describe('owner access to locked desk records (R19.9)', () => {
+  it('pages the current shop records on Basic and rejects access from another account', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b1911';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('مالك السجل', '01097141911', 'محل السجل', 'الدقي', 30.05, 31.23, '', array['مالك'], jsonb_build_object('hair', 80)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'pro' where shop_id = $1`, [id]);
+    await db.query(`insert into shop_items (shop_id, name, kind, price)
+      select $1, 'Test item ' || n, 'product', n from generate_series(1, 21) n`, [id]);
+    await db.query(`update subscriptions set plan = 'start' where shop_id = $1`, [id]);
+    expect(await one(`select shop_has($1, 'stock') as enabled`, [id])).toEqual({ enabled: false });
+    const archive = async (section: string, page = 0) =>
+      (await one<{ a: { records: { id: string; shop_id?: string }[]; more: boolean } }>(
+        'select shop_record_archive($1, $2, $3) as a', [id, section, page]))!.a;
+    const first = await archive('shop_items');
+    const second = await archive('shop_items', 1);
+    expect(first.records).toHaveLength(20);
+    expect(first.more).toBe(true);
+    expect(second.records).toHaveLength(1);
+    expect(second.more).toBe(false);
+    expect(first.records.some((row) => row.id === second.records[0].id || row.shop_id != null)).toBe(false);
+
+    for (const section of ['receipts', 'shop_customers', 'acc_accounts', 'acc_ledger', 'acc_shifts', 'shop_expenses',
+      'acc_period_closes', 'stock_moves', 'stock_counts', 'stock_expiry', 'acc_suppliers', 'acc_purchases',
+      'acc_purchase_orders', 'acc_purchase_returns', 'acc_staff', 'acc_staff_pay', 'acc_staff_moves',
+      'staff_payslips', 'attendance', 'staff_schedules', 'staff_leaves', 'staff_advance_requests']) {
+      expect(Array.isArray((await archive(section)).records)).toBe(true);
+    }
+    expect(await fails("select shop_record_archive($1, 'profiles', 0)", [id])).toMatch(/اختار سجل/);
+    await as(C1);
+    expect(await fails("select shop_record_archive($1, 'shop_items', 0)", [id])).toMatch(/صاحب المحل/);
+    expect(await one(`select has_function_privilege('anon','shop_record_archive(uuid,text,integer)','execute') as open`))
+      .toEqual({ open: false });
+  });
+});
