@@ -15,7 +15,7 @@ Baseline: 2026-12-02, `9ae21de`. **Draft acceptance targets**, not an audited re
 
 ## Platform roles (احلقلي's own team)
 
-Built in `20261212000214_platform_roles_mfa_audit.sql`. The database decides: every `admin_*` function starts with `platform_can('<permission>')`; the list per role is `platform_role_perms()`. The admin screen only hides the tabs a role cannot use. Tested in `src/lib/db.billing.test.ts` («platform roles, admin 2FA and the audit log»).
+Built in `20261212000221_platform_roles_mfa_audit.sql`. The database decides: every `admin_*` function starts with `platform_can('<permission>')`; the list per role is `platform_role_perms()`. The admin screen only hides the tabs a role cannot use. Tested in `src/lib/db.billing.test.ts` («platform roles, admin 2FA and the audit log»).
 
 | Permission | What it opens | Super admin | Admin | Support | Accountant | Marketing |
 |---|---|---|---|---|---|---|
@@ -29,8 +29,8 @@ Built in `20261212000214_platform_roles_mfa_audit.sql`. The database decides: ev
 | `books` | `admin_books`, `admin_expense_add`, `admin_expense_void` | ✓ | ✓ | – | ✓ | – |
 | `coupons` | `admin_coupons`, `admin_coupon_save`, `admin_coupon_set_active`, `admin_referral_settings`, `admin_set_invitee_reward`, `admin_reward_refuse` | ✓ | ✓ | – | – | ✓ |
 | `listings` | `admin_add_listing`, `admin_listing`, `admin_listing_requests`, `admin_listing_stats`, `admin_set_featured` | ✓ | ✓ | – | – | ✓ |
-| `plans.read` | `admin_plans` | ✓ | ✓ | – | ✓ | ✓ |
-| `plans.edit` (sensitive) | `admin_set_plan`, `admin_set_plan_limits`, `admin_set_pay_targets` | ✓ | ✓ | – | – | – |
+| `plans.read` | `admin_plans`, `admin_launch_offer` | ✓ | ✓ | – | ✓ | ✓ |
+| `plans.edit` (sensitive) | `admin_set_plan`, `admin_set_plan_limits`, `admin_set_pay_targets`, `admin_set_launch_offer` | ✓ | ✓ | – | – | – |
 | `audit.read` | `admin_audit_log` | ✓ | ✓ | – | – | – |
 | `platform` (sensitive) | `admin_staff_list`, `admin_set_role`, `admin_mfa_require` | ✓ | – | – | – | – |
 

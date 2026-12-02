@@ -73,7 +73,9 @@ describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);
     expect(r).toEqual({ st: 'trial', lim: 2000 });
-    expect(await one(`select sub_state($1, now() + interval '32 days') as st`, [shop])).toEqual({ st: 'ended' });
+    // a month at least (longer before the launch day: the launch offer, R19.8), then it ends
+    expect(await one(`select trial_ends_at >= now() + interval '28 days' as month from subscriptions where shop_id = $1`, [shop])).toEqual({ month: true });
+    expect(await one(`select sub_state($1, (select trial_ends_at from subscriptions where shop_id = $1) + interval '1 second') as st`, [shop])).toEqual({ st: 'ended' });
   });
 
   it('the trial starts again from the day the team activates the shop', async () => {
@@ -4637,6 +4639,45 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
       auto_renew = x.auto_renew, temp_until = null, temp_used_at = null, temp_invoice = null
       from jsonb_populate_record(null::subscriptions, $2::jsonb) x where s.shop_id = $1`, [shopT, JSON.stringify(saved)]);
   });
+  it('launch offer: approved before launch → free until the admin date; after launch → one month; only lengthens (R19.8)', async () => {
+    const LO = '00000000-0000-0000-0000-0000000b0907';
+    await db.query('insert into auth.users (id) values ($1)', [LO]);
+    const cairo = (d: string) => `(('${d}')::date)::timestamp at time zone 'Africa/Cairo'`;
+    await as(ADMIN);
+    const before = (await one<{ v: unknown }>(`select admin_launch_offer() as v`))!.v;
+    const free = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date + 60)::text as d`))!.d;
+    const launch = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date + 50)::text as d`))!.d;
+    // a pre-launch shop approved now: free until the set date (longer than a month)
+    await db.query(`select admin_set_launch_offer($1::date, $2::date)`, [free, launch]);
+    await as(LO);
+    const s1 = (await one<{ id: string }>(`select register_owner('لؤي', '01097140007', 'صالون العرض', 'الهرم', 30.0, 31.2, '', array['لؤي'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(ADMIN);
+    await db.query(`select admin_set_verified($1, true)`, [s1]);
+    expect(await one(`select trial_ends_at = ${cairo(free)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    // moving the date later lengthens the free period; moving it earlier never shortens it
+    const later = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date + 70)::text as d`))!.d;
+    expect((await one<{ n: number }>(`select admin_set_launch_offer($1::date, $2::date) as n`, [later, launch]))!.n).toBeGreaterThanOrEqual(1);
+    expect(await one(`select trial_ends_at = ${cairo(later)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    await db.query(`select admin_set_launch_offer($1::date, $2::date)`, [free, launch]);
+    expect(await one(`select trial_ends_at = ${cairo(later)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    // after the launch day: a newly approved shop gets one month, and apply() changes nothing
+    const past = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date - 1)::text as d`))!.d;
+    expect((await one<{ n: number }>(`select admin_set_launch_offer($1::date, $2::date) as n`, [free, past]))!.n).toBe(0);
+    await db.query(`update shops set approval_trial_started = false, is_verified = false where id = $1`, [s1]);
+    await db.query(`update subscriptions set trial_ends_at = now() where shop_id = $1`, [s1]);
+    await db.query(`select admin_set_verified($1, true)`, [s1]);
+    const days = (await one<{ d: number }>(`select extract(epoch from trial_ends_at - now()) / 86400 as d from subscriptions where shop_id = $1`, [s1]))!.d;
+    expect(Number(days)).toBeGreaterThan(27);
+    expect(Number(days)).toBeLessThan(32);
+    // the first paid month is still half price (the existing first-month discount)
+    expect((await one<{ q: { first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [s1]))!.q.first_month).toBe(true);
+    expect(await fails(`select admin_set_launch_offer(null, current_date)`)).toMatch(/التواريخ/);
+    await as(LO);
+    expect(await fails(`select admin_set_launch_offer(current_date, current_date)`)).toMatch(/مسموح/);
+    expect(await one(`select has_function_privilege('authenticated','launch_offer_apply()','execute') as x`)).toEqual({ x: false });
+    // restore the setting
+    await db.query(`update app_settings set value = $1::jsonb where key = 'launch_offer'`, [JSON.stringify(before)]);
+  });
 });
 
 describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)', () => {
@@ -4695,6 +4736,8 @@ describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)
     expect(await can(ACC, `select admin_pending_payments()`)).toBe(true);
     expect(await can(ACC, `select admin_books(current_date - 30, current_date)`)).toBe(true);
     expect(await can(ACC, `select admin_coupons()`)).toBe(false);
+    expect(await can(ACC, `select admin_launch_offer()`)).toBe(true);
+    expect(await can(SUP, `select admin_launch_offer()`)).toBe(false);
     expect(await can(ACC, `select admin_accounts()`)).toBe(false);
     // marketing: coupons and map listings
     expect(await can(MKT, `select admin_coupons()`)).toBe(true);

@@ -839,6 +839,29 @@ begin
   on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = auth.uid();
 end $$;
 
+-- live version: 20261212000220_launch_offer_dates.sql
+create or replace function admin_launch_offer() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not platform_can('plans.read') then raise exception 'مش مسموح.' using errcode = 'P0001'; end if;
+  return coalesce((select value from app_settings where key = 'launch_offer'), '{}'::jsonb);
+end $$;
+
+-- live version: 20261212000220_launch_offer_dates.sql
+create or replace function admin_set_launch_offer(p_free_until date, p_launch_on date) returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not platform_can('plans.edit', true) then raise exception 'مش مسموح.' using errcode = 'P0001'; end if;
+  if p_free_until is null or p_launch_on is null or p_free_until < date '2026-01-01' or p_free_until > date '2030-01-01'
+     or p_launch_on < date '2026-01-01' or p_launch_on > date '2030-01-01' then
+    raise exception 'راجع التواريخ.' using errcode = 'P0001';
+  end if;
+  insert into app_settings (key, value, updated_by, updated_at)
+  values ('launch_offer', jsonb_build_object('free_until', p_free_until, 'launch_on', p_launch_on), auth.uid(), now())
+  on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, updated_at = now();
+  return launch_offer_apply();
+end $$;
+
 -- Grants -----------------------------------------------------------------------------------------------
 do $$
 declare f text;

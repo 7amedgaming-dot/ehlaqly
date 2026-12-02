@@ -39,7 +39,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | — | — | after 10 |
-| 12 | Subscriptions and branches | Pending | 4 / 10 / 0 | — | — | after 11 |
+| 12 | Subscriptions and branches | Pending | 6 / 8 / 0 | direct to `main` (#147) | — | bank transfer (R19.1, after #140), launch offer, upgrade / downgrade, payment history, branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
 | 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
@@ -48,7 +48,7 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 
 ### Live database
 
-On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and deployed but **not applied** to the live database. The deployed sign-up code writes `profiles.terms_version`, which exists only after `…137`. Apply them from an up-to-date `main`: `node scripts/db-migrate.cjs`. Run `--check` after every merge that adds a migration.
+Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
 
@@ -102,3 +102,5 @@ Phase 11 part 3 (`purchase_orders_returns_statement`): R18.6 and R18.7 done (pur
 Phase 11 part 4 (`stock_expiry`): R18.4 expiry and R18.10 labels done. Register: 140/220 Done. Phase 11 left: R18.3 prices per branch, R18.5 warehouses, R18.9 branch transfers and central buying; all three need phase 12 branches (R20.1–R20.3).
 
 Phase 12 part 1 (`plan_grace_and_temporary_activation`): R19.3 temporary activation and R19.7 7-day grace done (conflicts C-07, C-08 resolved by the plan). Register: 142/220 Done. Phase 12 next: R19.1 bank transfer (touches `admin_confirm_payment`, wait for phase 15 PR #140), R19.8 launch offer dates, R19.9/R19.10 upgrade and downgrade, R19.11 payment history, R20.1–R20.3 branches.
+
+Phase 12 part 2 (`launch_offer_dates`): R19.8 launch offer with admin dates done (C-06). Migration 220 also lengthens current trials of approved pre-launch shops to 1 Feb 2027.

@@ -82,6 +82,37 @@ export default function AdminPlans() {
           </section>
         );
       })}
+      <LaunchOffer />
     </div>
+  );
+}
+
+/** R19.8 the launch offer dates: pre-launch shops are free until «free_until»; the first paid month is half price. */
+function LaunchOffer() {
+  const [v, setV] = useState<{ free_until: string; launch_on: string } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void call<{ free_until: string; launch_on: string }>('admin_launch_offer').then(setV).catch(() => setV(null)); }, []);
+  if (!v) return null;
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const n = await call<number>('admin_set_launch_offer', { p_free_until: v.free_until, p_launch_on: v.launch_on });
+      setMsg(`اتحفظ. اتمدّ الشهر المجاني لـ ${n} محل.`);
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <section className="card grid gap-2">
+      <b>عرض الافتتاح</b>
+      <p className="small muted">المحلات اللي تتفعل قبل يوم الافتتاح مجانًا لحد التاريخ ده، وأول شهر مدفوع بنص التمن. بعد الافتتاح: أول شهر مجاني وتاني شهر بنص التمن. التواريخ بتطوّل الشهر المجاني بس، عمرها ما تقصّره.</p>
+      <div className="row">
+        <label className="field"><span className="small muted">مجاني لحد</span>
+          <input className="input" type="date" value={v.free_until} onChange={(e) => setV({ ...v, free_until: e.target.value })} /></label>
+        <label className="field"><span className="small muted">يوم الافتتاح</span>
+          <input className="input" type="date" value={v.launch_on} onChange={(e) => setV({ ...v, launch_on: e.target.value })} /></label>
+      </div>
+      <button className="btn sm" disabled={busy} onClick={save}>{busy ? '...' : 'احفظ التواريخ'}</button>
+      {msg && <p className="note">{msg}</p>}
+    </section>
   );
 }
