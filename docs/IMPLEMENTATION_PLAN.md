@@ -3,7 +3,7 @@
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
 
 > **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
-Status on 2026-12-01 (evening): step 1 is done; phases 02, 06 and 07 are mostly merged; 01, 03, 04 and 05 are partly merged; 08, 13, 14 and 15 have open PRs; 09, 10, 11 and 12 have not started. Per-phase detail: [`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md).
+Status on 2026-12-02 (`9ae21de`): 135/220 requirements recorded Done; phases 09 and 10 marked complete, phases 01–08 partially complete, phases 11–15 unfinished. Earlier phase PRs merged; next implementation phase is 11. Independent validation and live migration status remain unverified. See `REMAINING_EXECUTION_PLAN.md`.
 
 ## Gate 0: what must happen before any feature phase
 
@@ -31,13 +31,13 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 | Step | Content | Phases (prompts) | Depends on | Status (2026-12-01) |
 |---|---|---|---|---|
 | 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
-| 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles in open PR #126 |
-| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard in open PR #124; devices / export in #129. Design tokens, sidebar not started |
+| 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles merged (#126) |
+| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard (#124) and devices/export (#129) merged. Design tokens, sidebar not started |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
 | 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
-| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 in open PR #128 (changes live credits and coupons: needs a backup first). 12 not started |
-| 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews in open PRs #127, #134. FAQ bot not started |
-| 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit in open PR #131 |
+| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 partly implemented (#128 merged); 12 has 4/14 requirements recorded Done |
+| 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews merged (#127, #134). FAQ bot not started |
+| 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit merged (#131); review post-audit migrations |
 | 9 | **Staging, backups, launch** (last) | S-05, R27.8, R30.1, R31.2 | Everything | ⬜ A Railway staging service and a separate Supabase project with test data only; daily backups and a tested restore; the rollback plan; then launch with the owner's yes. Needs the owner's accounts |
 
 ## Phase by phase: what is new versus what exists
@@ -82,9 +82,9 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-01 | Plan: home visits off everywhere; history kept | Done 2026-11-30; leftovers R4.4 still Pending | 2026-11-30 |
 | C-02 | Plan: four plans; keys `start` / `pro` / `chain` kept and renamed | Done (#111) | 2026-12-01 |
 | C-03 | Plan: new «System» tier, EGP 150, hidden from customers | Done (#111) | 2026-12-01 |
-| C-04 | Plan: 10 finished first services = 1 free month | Open PR #128 | 2026-12-01 |
-| C-05 | Plan: shop invite rewards the inviter only | Open PR #128 | 2026-12-01 |
-| C-05b | Plan: promo codes one use in total, must expire | Open PR #128 | 2026-12-01 |
+| C-04 | Plan: 10 finished first services = 1 free month | Merged #128 (verify live migration status) | 2026-12-01 |
+| C-05 | Plan: shop invite rewards the inviter only | Merged #128 (verify live migration status) | 2026-12-01 |
+| C-05b | Plan: promo codes one use in total, must expire | Merged #128 (verify live migration status) | 2026-12-01 |
 | C-06 | Plan: date-based launch offer | Not started (phase 12) | 2026-12-01 |
 | C-07 | Plan: 7-day temporary activation on proof | Not started (phase 12) | 2026-12-01 |
 | C-08 | Plan: 7-day grace after a paid period | Not started (phase 12) | 2026-12-01 |
@@ -96,3 +96,8 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |
 | C-15 | Plan: bank transfer as a payment method | Not started (phase 12) | 2026-12-01 |
 | C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |
+
+## Current reconciliation and remaining execution
+- See `REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
+- The repository's direct-to-main workflow and deferred staging are recorded decisions; this reconciliation is isolated in a review branch. No merge, deploy or live migration is authorized by this review. Resolve any conflicting instructions with the owner before release.
+- Do not mark requirements Done solely because a PR merged or a build passed.
