@@ -31,7 +31,7 @@ const SORTS: { k: Sort; label: string; icon: string }[] = [
   { k: 'near', label: 'الأقرب', icon: 'pin' }, { k: 'top', label: 'الأعلى تقييم', icon: 'star' }, { k: 'cheap', label: 'الأرخص', icon: 'cash' },
 ];
 const shopOpen = (x: NearbyShop) => x.isOpen;
-const shopRating = (x: NearbyShop) => x.google?.rating ?? x.rating;
+const shopRating = (x: NearbyShop) => x.rating;
 const num = (v: string) => (v === '' ? null : Number(v));
 const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
 
@@ -69,7 +69,13 @@ export default function NearbyBarbers() {
     if (!('geolocation' in navigator)) { setLocMsg(t('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.')); setPicking(true); return; }
     setLocMsg(t('بنحدد مكانك...'));
     navigator.geolocation.getCurrentPosition(
-      (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); },
+      (p) => {
+        if (!Number.isFinite(p.coords.accuracy) || p.coords.accuracy > 1000) {
+          setLocMsg(t('دقة الموقع ضعيفة. اختار منطقتك من القائمة.'));
+          setPicking(true);
+          return;
+        }
+        setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); },
       () => { setLocMsg(t('مقدرناش نعرف مكانك. اختار منطقتك من تحت.')); setPicking(true); },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
     );
@@ -190,8 +196,8 @@ export default function NearbyBarbers() {
       {!!shops.length && <div className="shop-cards nearby-cards">{shops.map((sh) => {
         const g = sh.google;
         const photo = g?.photoName ? `/api/places/photo?name=${encodeURIComponent(g.photoName)}` : sh.photo;
-        const rating = g?.rating ?? sh.rating;
-        const ratingCount = g ? g.ratingCount : sh.ratingCount;
+        const rating = sh.rating;
+        const ratingCount = sh.ratingCount;
         const open = sh.isOpen;
         const opens = !open ? opensLabel(sh.opensAt, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
         return (
@@ -207,7 +213,7 @@ export default function NearbyBarbers() {
                 {sh.featured && <span className="featured-mark"><Icon name="star" size={13} />{t('مميّز من احلقلي')}</span>}
                 <span className="market-meta">
                   {rating != null
-                    ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString(uiLocale())} {t('تقييم')}{g?.rating != null ? t(' على Google') : ''})</span></>
+                    ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString(uiLocale())} {t('تقييم')})</span></>
                     : <span>{t('لسه مفيش تقييمات')}</span>}
                 </span>
                 <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? t('مفتوح دلوقتي') : t('مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span>
@@ -226,7 +232,7 @@ export default function NearbyBarbers() {
             </div>
             {g && (
               <small className="muted google-credit">
-                <span className="google-mark" aria-hidden="true">G</span> {t('العنوان والتقييم')}{g.photoName ? t(' والصورة') : ''} {t('من Google Maps')}
+                <span className="google-mark" aria-hidden="true">G</span> {t('العنوان')}{g.photoName ? t(' والصورة') : ''} {t('من Google Maps')}
                 {g.photoAuthor?.name && <> {t('· الصورة:')} {g.photoAuthor.uri ? <a href={g.photoAuthor.uri} target="_blank" rel="noreferrer">{t(g.photoAuthor.name)}</a> : g.photoAuthor.name}</>}
               </small>
             )}

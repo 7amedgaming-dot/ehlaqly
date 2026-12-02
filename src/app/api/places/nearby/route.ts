@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     const upstream = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
       method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(4000),
       headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key,
-        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.businessStatus,places.rating,places.userRatingCount,places.internationalPhoneNumber,places.attributions' },
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.businessStatus,places.rating,places.userRatingCount,places.internationalPhoneNumber,places.attributions,places.location,places.photos,places.regularOpeningHours' },
       body: JSON.stringify({ includedTypes: ['barber_shop'], rankPreference: 'DISTANCE', maxResultCount: 12,
         languageCode: params.get('lang') === 'en' ? 'en' : 'ar', regionCode: 'EG',
         locationRestriction: { circle: { center: { latitude, longitude }, radius: radius * 1000 } } }),

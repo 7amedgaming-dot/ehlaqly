@@ -126,3 +126,7 @@ The review branch implements the customer UI refresh over the existing booking a
 Phase 12 part 4 (`prorated_plan_changes`): upgrades charge the remaining difference and take effect on confirmation. A prepaid downgrade applies when the current period ends. Read-only history for disabled features remains open (R19.9).
 
 Phase 12 part 5: the subscription screen gives shop owners read-only access to existing sales, customer, finance, inventory, purchasing and staff records after a downgrade (R19.9).
+
+## Owner update — 2026-12-02
+
+Owner update baseline 2d5b7cc: 178 of 220 original requirements marked Done, leaving 42. NEW-01–09 are tracked separately. This phase 14 change adds external shop photo/hours/directions support and expanded ticket data.

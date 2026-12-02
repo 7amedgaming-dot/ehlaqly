@@ -1,5 +1,11 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'دقة الموقع ضعيفة. اختار منطقتك من القائمة.': 'Location accuracy is low. Choose your area from the list.',
+  'الخدمة تتحدد في المحل': 'Choose the service at the shop',
+  'الحلاق المختار': 'Selected barber',
+  'قدامك {count} في دور الكرسي': '{count} ahead in this chair’s queue',
+  'وقت الانتظار لسه مش متاح': 'Wait estimate is unavailable',
+  'رقم الحجز': 'Booking reference',
   'رقم الفاتورة': 'Invoice number',
   'اسم العامل': 'Staff member',
   'الصنف': 'Item',

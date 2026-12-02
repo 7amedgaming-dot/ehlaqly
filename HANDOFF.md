@@ -73,3 +73,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 1. Start **phase 06** from `main`: R10.3, R10.6, R10.10, R10.13, R10.14. One PR, merge, apply its migration.
 2. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.
 3. Not checked in a browser (signed-in screens, tests only): plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
+
+## Owner update — 2026-12-02
+
+Owner updates NEW-01–09 are recorded in the master register. The 2d5b7cc production migration ledger matched all 123 repository migrations, with none pending. The phase 14 package implements missing Google result fields and ticket details. Merchant, live Google settings, native devices, staging and restore drills still need independent verification.
