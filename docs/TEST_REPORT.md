@@ -21,3 +21,7 @@ TypeScript, the full Vitest suite (417 tests, 51 files), the production build an
 ## Phase 11 expiry and labels
 
 TypeScript, the full Vitest suite (422 tests, 52 files), the production build and the migration order check passed. The DB test covers expiry dates from supplier invoices and order receipts, a bad date, the report window, FEFO matching after a sale, a manual expired batch, a quantity above stock, owner-only manual entry and the anonymous grant. `code128.test.ts` checks the start / data / check / stop symbols against the standard table, refused input and the quiet zones. The printed label layout was not checked on a physical printer.
+
+## Phase 12 grace and temporary activation
+
+Full Vitest suite 423/423, TypeScript and the migration order check passed. The DB test covers grace 2 days after a manual paid period and the banner's days left, lock after 8 days, an order alone opening nothing, proof opening 7 temporary days with a notification, refusal locking again, no second temporary activation, confirmation giving the paid period, a shop with access not using its temporary days, and the trigger helper revoked from browser roles. The shared test shop is restored afterwards.
