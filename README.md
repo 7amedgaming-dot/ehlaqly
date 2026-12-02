@@ -258,6 +258,8 @@ Example: "a shop can close bookings on a given day".
 ---
 
 ## Other docs
+
+- [Customer experience V2](docs/CUSTOMER_EXPERIENCE_V2.md) — design scope, Google Places configuration and verification.
 - [`CLAUDE.md`](CLAUDE.md): short rules for anyone (or any AI) working on the project.
 - [`docs/railway.md`](docs/railway.md): hosting, domain and e-mail.
 - [`docs/auth-methods.md`](docs/auth-methods.md): sign-up, sign-in, the phone check (BeOn) and account recovery.

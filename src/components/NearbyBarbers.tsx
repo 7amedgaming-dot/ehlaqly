@@ -6,6 +6,7 @@ import { useSession } from '@/lib/session';
 import { AREA_PAGES } from '@/lib/area-pages';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
+import GoogleNearby from '@/components/GoogleNearby';
 import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/components/PrefsProvider';
@@ -19,7 +20,7 @@ type GoogleInfo = {
 };
 type NearbyShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean; badge?: boolean;
-  isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
+  placeId?: string | null; isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
   minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
   services?: string[]; serviceNames?: string[]; featured?: boolean; opensAt?: string | null;
 };
@@ -29,7 +30,7 @@ type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shop
 const SORTS: { k: Sort; label: string; icon: string }[] = [
   { k: 'near', label: 'الأقرب', icon: 'pin' }, { k: 'top', label: 'الأعلى تقييم', icon: 'star' }, { k: 'cheap', label: 'الأرخص', icon: 'cash' },
 ];
-const shopOpen = (x: NearbyShop) => x.google?.openNow ?? x.isOpen;
+const shopOpen = (x: NearbyShop) => x.isOpen;
 const shopRating = (x: NearbyShop) => x.google?.rating ?? x.rating;
 const num = (v: string) => (v === '' ? null : Number(v));
 const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
@@ -43,7 +44,7 @@ export default function NearbyBarbers() {
   const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
   const [areaQuery, setAreaQuery] = useState('');
-    const [locMsg, setLocMsg] = useState<string | null>(null);
+  const [locMsg, setLocMsg] = useState<string | null>(null);
   const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
   useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
@@ -59,7 +60,7 @@ export default function NearbyBarbers() {
     setData(null); setFailed(false);
     fetch(`/api/nearby?lat=${loc.lat}&lng=${loc.lng}&radius=${radius}`, { signal: ctrl.signal, cache: 'no-store' })
       .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as Result; })
-      .then(setData)
+      .then((result) => { if (!ctrl.signal.aborted) setData(result); })
       .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
     return () => ctrl.abort();
   }, [located, loc.lat, loc.lng, radius, tries]);
@@ -70,7 +71,7 @@ export default function NearbyBarbers() {
     navigator.geolocation.getCurrentPosition(
       (p) => { setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); },
       () => { setLocMsg(t('مقدرناش نعرف مكانك. اختار منطقتك من تحت.')); setPicking(true); },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
     );
   };
   const pickArea = (a: (typeof AREA_PAGES)[number]) => {
@@ -175,13 +176,6 @@ export default function NearbyBarbers() {
         </div>
       )}
 
-      {data && data.google === 'denied' && (
-        <p className="note warn" role="status"><span>{t('صور وتقييمات Google مش ظاهرة دلوقتي: إعداد Places API أو صلاحيات مفتاح Google محتاجة مراجعة. بيانات احلقلي والحجز شغالين عادي.')}</span></p>
-      )}
-      {data && data.google === 'failed' && (
-        <p className="note" role="status"><span>{t('صور وتقييمات Google مش متاحة دلوقتي. بيانات احلقلي والحجز شغالين عادي.')}</span></p>
-      )}
-
       {data && !all.length && (
         <div className="empty">
           <b>{t('مفيش حلاقين على احلقلي في المسافة دي لسه.')}</b>
@@ -198,7 +192,7 @@ export default function NearbyBarbers() {
         const photo = g?.photoName ? `/api/places/photo?name=${encodeURIComponent(g.photoName)}` : sh.photo;
         const rating = g?.rating ?? sh.rating;
         const ratingCount = g ? g.ratingCount : sh.ratingCount;
-        const open = shopOpen(sh);
+        const open = sh.isOpen;
         const opens = !open ? opensLabel(sh.opensAt, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
         return (
           <article key={sh.id} className={`shop-card${sh.featured ? ' featured' : ''}`}>
@@ -206,7 +200,7 @@ export default function NearbyBarbers() {
             <div className="shop-card-top">
               <span className={`shop-thumb${photo ? '' : ' empty'}`} aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {photo ? <img src={photo} alt="" loading="lazy" /> : <b>{sh.name.replace(/^(صالون|محل|حلاق)\s+/, '').replace(/^ال/, '').charAt(0)}</b>}
+                {photo ? <img src={photo} alt="" loading="lazy" /> : <Icon name="store" size={24} />}
               </span>
               <span className="shop-card-main">
                 <b className="shop-card-name">{t(sh.name)}{sh.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={14} />{t('موثّق')}</span>}</b>
@@ -223,10 +217,8 @@ export default function NearbyBarbers() {
               <span><Icon name="pin" size={16} />{g?.address || sh.area || t('العنوان على الخريطة')} · {sh.everywhere ? t('متاح في كل مصر · للتجربة') : fmtDist(sh.distanceKm)}</span>
               {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: sh.freeChairs }) : t('{queueLen} في الدور', { queueLen: sh.queueLen })}</span>}
               {sh.minPrice != null && <span><Icon name="cash" size={16} />{t('من')} {sh.minPrice} {t('جنيه')}</span>}
-              {sh.hours && <span><Icon name="clock" size={16} />{sh.hours}</span>}
             </div>
             {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
-            <span className="shop-card-more">{t('التفاصيل والصور والأسعار')}<Icon name="chevron" size={16} /></span>
             </Link>
             <div className="shop-card-actions two">
               <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />{sh.isOpen ? t('احجز الآن') : t('احجز ميعاد')}</Link>
@@ -243,7 +235,8 @@ export default function NearbyBarbers() {
       })}</div>}
       {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
       {/* Real barbers from the open map who aren't on احلقلي yet: shown with booking closed (call / map / claim). */}
-      {data && <ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />}
+      {data && <GoogleNearby lat={loc.lat} lng={loc.lng} radius={radius} linked={all.flatMap((s) => s.placeId ? [s.placeId] : [])}
+        query={filters.q} fallback={<ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />} />}
     </section>
   );
 }

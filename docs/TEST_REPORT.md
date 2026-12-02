@@ -29,3 +29,10 @@ Full Vitest suite 423/423, TypeScript and the migration order check passed. The 
 ## Phase 12 launch offer
 
 Vitest 424/424, TypeScript, production build and migration order check passed. The DB test covers a pre-launch approval running to the set date, moving the date later (lengthens) and earlier (no change), approval after the launch day giving one month, `launch_offer_apply` doing nothing after launch, the first paid month still discounted, bad dates, a non-admin refused and the internal helper revoked. The old «free first month» test now checks at least one month and the end, independent of the launch date.
+
+## Customer experience V2
+
+- TypeScript and the Next.js build pass in the isolated checkout. The stand-in Supabase address cannot provide live plan data while statically generating public pages.
+- Vitest passes 440 tests in 55 files, including the existing isolated booking and permission suite, the Google payload normalization tests, and mocked HTTP cases for missing key, malformed coordinates, quota exhaustion and upstream failure.
+- Playwright with Edge and in-browser fixtures covers discovery and guest account at 390, 768 and 1280 px, English LTR and dark mode, GPS coordinates and denied permission with manual fallback, external results without an internal booking link, Google quota fallback, the connected-devices route, the queue number and the removal of the QR. The single and group forms send the expected per-person service selections, and the mocked cancellation moves to the cancelled ticket state.
+- Physical Android and iOS apps, live Google quotas, real device geolocation accuracy and production booking writes remain unverified. Browser screenshots are from the local server.

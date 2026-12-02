@@ -108,3 +108,7 @@ Phase 12 part 1 (`plan_grace_and_temporary_activation`): R19.3 temporary activat
 Phase 12 part 2 (`launch_offer_dates`): R19.8 launch offer with admin dates done (C-06). Migration 220 also lengthens current trials of approved pre-launch shops to 1 Feb 2027.
 
 Merge round (2026-12-02, owner asked to merge every open PR): #145 FAQ bot and #150 phase 01 merged (main merged into #150 and its new English and accessibility checks applied to the FAQ admin tab); #149 closed as a duplicate of #150; #141 closed as stale docs. Migration `…223_faq_help_bot` applied; `db-migrate --check` shows nothing pending; /api/health 200. Register: 153/220 Done.
+
+## Customer experience V2
+
+The review branch implements the customer UI refresh over the existing booking and ticket services. Google external discovery is gated by the server environment and the audited admin switch. See [requirements and setup](CUSTOMER_EXPERIENCE_V2.md) and [test evidence](TEST_REPORT.md). The owner approved deployment after the release checks. Live Google activation and native device verification are tracked separately in the requirements document.
