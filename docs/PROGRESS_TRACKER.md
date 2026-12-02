@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last update: 2026-12-01 (evening). Counts come from the register (Implemented / Pending / Blocked); in total 135 Done, 85 To do, 0 Blocked.
+Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 To do (220 total). These are register flags, not independently verified test or deployment results.
 
 ## Step 1 — audit and register
 
@@ -28,21 +28,21 @@ Last update: 2026-12-01 (evening). Counts come from the register (Implemented / 
 
 | Phase | Name | Status | Done / Pending / Blocked | Merged | Open PRs | Waiting on |
 |---|---|---|---|---|---|---|
-| 01 | Design and identity | In Progress | 7 / 7 / 0 | #104, #107, #109 | — | design tokens, layout audit, R4.4 leftovers |
-| 02 | Navigation and plans | In Progress | 7 / 9 / 0 | #111, #112 | — | central entitlements, sidebar, plan limits screen |
+| 01 | Design and identity | In Progress | 9 / 5 / 0 | #104, #107, #109 | — | design tokens, full translations, responsive/layout/accessibility audit |
+| 02 | Navigation and plans | In Progress | 8 / 8 / 0 | #111, #112 | — | central entitlements, Basic restrictions, navigation, branches |
 | 03 | Home and dashboard | In Progress | 6 / 3 / 0 | #124 | — | shortcuts, debts (phase 09) |
 | 04 | More and settings | In Progress | 8 / 4 / 0 | #121, #123, #129 | — | R8.12 self-delete (C-11) |
-| 05 | Auth and onboarding | In Progress | 12 / 5 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
-| 06 | Bookings | In Progress | 10 / 7 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
-| 07 | Queue and chairs | In Progress | 3 / 5 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
+| 05 | Auth and onboarding | In Progress | 13 / 4 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
+| 06 | Bookings | In Progress | 12 / 5 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
+| 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | Pending | 2 / 8 / 0 | — | — | after 10 |
-| 12 | Subscriptions and branches | Pending | 1 / 13 / 0 | — | — | after 11 |
+| 12 | Subscriptions and branches | Pending | 4 / 10 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
-| 14 | Customer, reviews, FAQ | In Progress | 16 / 4 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
-| 15 | Admin, security, performance, release | In Progress | 5 / 19 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
+| 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
+| 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
 
 On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
 
@@ -79,4 +79,10 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 | 2026-12-02 | Phase 10 part 1: worker record and status (R17.1), advance in instalments and tips per worker (R17.6) | direct to `main` |
 | 2026-12-02 | Phase 10 part 2: pay types, cycles and versions from a month (R17.3); commissions by kind, before / after discount, tiers, split lines, paid invoices only (R17.4) | direct to `main` |
 | 2026-12-02 | Phase 10 part 3: schedules, lateness, overtime, absent days, leave with approval, logged attendance fixes (R17.5) | direct to `main` |
-| 2026-12-02 | Phase 10 part 4 (phase finished): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |
+| 2026-12-02 | Phase 10 part 4 (register marked complete): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |
+
+## Reconciliation checkpoint (2026-12-02)
+- Baseline `9ae21de`: 135/220 Done (61.4%), 85 remaining; 43 in phases 01–08, 8 in 11, 10 in 12, 3 in 13, 3 in 14, 18 in 15.
+- Phase 09: `16e06fb`; Phase 10: `c50099c`, `252ef75`, `c5c54dc`, `9ae21de`. No open PRs at baseline. Railway commit status reported success; latest GitHub CI and actual migration application were not independently verified.
+- Next: phase 11, see `REMAINING_EXECUTION_PLAN.md`. Phase 09/10 register flags are not changed; complete regression and database checks before release.
+- The database note above is historical, not proof that migrations remain unapplied today. Obtain a read-only migration-ledger comparison through an authorized operator; do not apply production migrations on this review branch.
