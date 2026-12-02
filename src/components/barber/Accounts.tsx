@@ -7,6 +7,7 @@ import { useItems } from './Catalog';
 import { cairoDay, fmtTime, payLabel } from './pos-lib';
 import { askConfirm, askText } from '@/components/Dialogs';
 import StaffAttendance from './StaffAttendance';
+import { OrderBox, PurchaseTools, SupplierStatement, type Order, type PurchaseRow } from './SupplierExtras';
 import { AdvanceRequests, SlipBox } from './PaySlips';
 import { DiscountBox, PeriodsBox, ReceiptLookBox, SummaryCard, attachExpensePhoto, downloadXls, type Summary } from './AccExtras';
 import { dayReportText, type DayReport } from '@/lib/day-report';
@@ -570,7 +571,7 @@ const useShopId = () => useContext(ShopCtx);
 
 // ============================================================ الموردين
 type Supplier = { id: string; name: string; phone: string | null; note: string; active: boolean; due: number;
-  purchases: { id: string; day: string; total: number; lines: { name: string; qty: number; cost: number }[]; voided_at: string | null }[];
+  purchases: PurchaseRow[]; orders?: Order[];
   payments: { id: string; at: string; amount: number; note: string; voided_at: string | null }[] };
 function Suppliers({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: number; onChange: () => void }) {
   const [list, setList] = useState<Supplier[] | null>(null);
@@ -628,6 +629,14 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
       setLines([]); setPaid(''); setShip(''); setRequest(crypto.randomUUID()); setMsg({ ok: true, t: 'اتسجلت الفاتورة والمخزون زاد.' }); onChange();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
+  const order = async () => {
+    setMsg(null);
+    try {
+      await call('acc_po_create', { p_supplier: s.id, p_lines: lines.filter((l) => l.item_id && l.qty).map((l) => ({ item_id: l.item_id, qty: Number(l.qty), cost: num(l.cost) || 0 })),
+        p_note: '', p_request: request });
+      setLines([]); setShip(''); setRequest(crypto.randomUUID()); setMsg({ ok: true, t: 'الطلبية اتسجلت. سجّل الاستلام لما توصل.' }); onChange();
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
   const payNow = async () => {
     setMsg(null);
     try { await call('acc_supplier_pay', { p_supplier: s.id, p_amount: num(pay), p_account: account }); setPay(''); onChange(); }
@@ -662,7 +671,8 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
             <input className="input num" dir="ltr" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="دفعت منها كام دلوقتي؟" />
             <AccountPick accounts={o.accounts} value={account} onChange={setAccount} />
           </div>
-          <button className="btn sm" onClick={buy}>سجّل فاتورة الشراء</button>
+          <div className="chips"><button className="btn sm" onClick={buy}>سجّل فاتورة الشراء</button>
+            <button className="btn sm ghost" onClick={order}>اطلبها من المورد (لسه موصلتش)</button></div>
         </>
       )}
       <hr />
@@ -671,10 +681,15 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
         <button className="btn sm" disabled={!pay} onClick={payNow}>ادفع</button>
       </div>
       {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
+      {(s.orders ?? []).map((po) => <OrderBox key={po.id} o={po} onChange={onChange} />)}
       {s.purchases.map((p) => (
-        <div key={p.id} className={`between small${p.voided_at ? ' voided' : ''}`}><span>شراء {p.day} · {p.lines.map((l) => `${l.name} ×${l.qty}`).join('، ')}</span>
-          <span className="row"><b className="num">{p.voided_at ? 'ملغية' : fmt(p.total, d)}</b>{!p.voided_at && <button className="icon-btn" aria-label="الغي" onClick={() => voidBuy(p.id)}><Icon name="x" size={14} /></button>}</span></div>
+        <div key={p.id} className="grid gap-1">
+          <div className={`between small${p.voided_at ? ' voided' : ''}`}><span>شراء {p.day} · {p.lines.map((l) => `${l.name} ×${l.qty}`).join('، ')}</span>
+            <span className="row"><b className="num">{p.voided_at ? 'ملغية' : fmt(p.total, d)}</b>{!p.voided_at && !Number(p.returned) && <button className="icon-btn" aria-label="الغي" onClick={() => voidBuy(p.id)}><Icon name="x" size={14} /></button>}</span></div>
+          <PurchaseTools shopId={shopId} p={p} onChange={onChange} />
+        </div>
       ))}
+      <SupplierStatement supplierId={s.id} />
       {s.payments.map((p) => <div key={p.id} className={`between small${p.voided_at ? ' voided' : ''}`}><span>دفعة {fmtTime(p.at)}</span><b className="num pos-in">{fmt(p.amount, d)}</b></div>)}
     </div>
   );
