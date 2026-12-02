@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import { useT } from '@/components/PrefsProvider';
 import { call } from '@/lib/sb';
 import { resetSupport } from '@/lib/support-live';
 import { FAQ_SECTIONS, type Faq, type FaqSection } from './FaqBot';
@@ -13,6 +14,7 @@ const EMPTY = { id: null as string | null, section: 'bookings' as FaqSection, au
 
 /** «رقم ودعم احلقلي»: the WhatsApp and e-mail every «كلمنا» button uses (master plan R24.3). */
 export function AdminSupport() {
+  const t = useT();
   const [w, setW] = useState('');
   const [e, setE] = useState('');
   const [msg, setMsg] = useState<Msg>(null);
@@ -26,19 +28,19 @@ export function AdminSupport() {
     try {
       const s = await call<{ whatsapp?: string; email?: string }>('admin_set_support', { p_whatsapp: w, p_email: e });
       setW(s?.whatsapp ?? ''); setE(s?.email ?? ''); resetSupport();
-      setMsg({ ok: true, t: 'اتحفظت وسايل التواصل.' });
+      setMsg({ ok: true, t: t('اتحفظت وسايل التواصل.') });
     } catch (x) { setMsg({ ok: false, t: (x as Error).message }); }
     finally { setBusy(false); }
   };
   return (
     <section className="card grid gap-3">
-      <h2 className="desk-h"><Icon name="chat" size={22} />وسايل التواصل مع الدعم</h2>
-      <span className="muted small">بتظهر في «محتاج مساعدة؟» وفي البوت وفي آخر صفحات الموقع. سيب الخانة فاضية عشان تخفيها.</span>
-      <label className="grid gap-1 small">واتساب (بكود الدولة)
+      <h2 className="desk-h"><Icon name="chat" size={22} />{t('وسايل التواصل مع الدعم')}</h2>
+      <span className="muted small">{t('بتظهر في «محتاج مساعدة؟» وفي البوت وفي آخر صفحات الموقع. سيب الخانة فاضية عشان تخفيها.')}</span>
+      <label className="grid gap-1 small">{t('واتساب (بكود الدولة)')}
         <input className="input num" dir="ltr" inputMode="tel" placeholder="201012345678" maxLength={20} value={w} onChange={(x) => setW(x.target.value)} /></label>
-      <label className="grid gap-1 small">الإيميل
+      <label className="grid gap-1 small">{t('الإيميل')}
         <input className="input" dir="ltr" type="email" placeholder="support@example.com" maxLength={120} value={e} onChange={(x) => setE(x.target.value)} /></label>
-      <button className="btn" disabled={busy} onClick={save}>احفظ</button>
+      <button className="btn" disabled={busy} onClick={save}>{t('احفظ')}</button>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
     </section>
   );
@@ -50,6 +52,7 @@ export function AdminSupport() {
  * optionally only for some plans. The database checks every rule (migration faq_help_bot).
  */
 export default function AdminFaq() {
+  const t = useT();
   const [list, setList] = useState<Faq[] | null>(null);
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [f, setF] = useState(EMPTY);
@@ -69,7 +72,7 @@ export default function AdminFaq() {
     const ok = await run(() => call('admin_faq_save', {
       p_id: f.id, p_section: f.section, p_audience: f.audience, p_plans: f.audience === 'customer' || !f.plans.length ? null : f.plans,
       p_q_ar: f.q_ar, p_a_ar: f.a_ar, p_q_en: f.q_en, p_a_en: f.a_en, p_sort: Number(f.sort) || 100, p_active: f.active,
-    }), f.id ? 'اتعدّل السؤال.' : 'اتضاف السؤال.');
+    }), f.id ? t('اتعدّل السؤال.') : t('اتضاف السؤال.'));
     if (ok) setF(EMPTY);
   };
   const edit = (q: Faq) => {
@@ -79,57 +82,57 @@ export default function AdminFaq() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const remove = (q: Faq) => {
-    if (!confirm(`تمسح السؤال «${q.q_ar}»؟ مش هينفع يرجع.`)) return;
-    void run(() => call('admin_faq_delete', { p_id: q.id }), 'اتمسح السؤال.');
+    if (!confirm(`${t('تمسح السؤال')} «${q.q_ar}»؟ ${t('مش هينفع يرجع.')}`)) return;
+    void run(() => call('admin_faq_delete', { p_id: q.id }), t('اتمسح السؤال.'));
     if (f.id === q.id) setF(EMPTY);
   };
   const planName = (k: string) => plans.find((p) => p.key === k)?.name ?? k;
-  const label = (k: FaqSection) => FAQ_SECTIONS.find((s) => s.k === k)!.ar;
+  const label = (k: FaqSection) => t(FAQ_SECTIONS.find((s) => s.k === k)!.ar);
 
   return (
     <section className="card grid gap-3">
-      <h2 className="desk-h"><Icon name="chat" size={22} />الأسئلة الشائعة (البوت)</h2>
-      <span className="muted small">البوت مش ذكاء اصطناعي: الزبون أو الحلاق بيختار القسم والسؤال ويشوف الإجابة اللي هنا. لو مالقاش إجابته بيلاقي زراير الواتساب والإيميل.</span>
+      <h2 className="desk-h"><Icon name="chat" size={22} />{t('الأسئلة الشائعة (البوت)')}</h2>
+      <span className="muted small">{t('البوت مش ذكاء اصطناعي: الزبون أو الحلاق بيختار القسم والسؤال ويشوف الإجابة اللي هنا. لو مالقاش إجابته بيلاقي زراير الواتساب والإيميل.')}</span>
 
       <div className="grid gap-2">
-        <b>{f.id ? 'تعديل سؤال' : 'سؤال جديد'}</b>
+        <b>{f.id ? t('تعديل سؤال') : t('سؤال جديد')}</b>
         <div className="row flex-wrap">
-          <select className="input" style={{ flex: '1 1 140px' }} aria-label="القسم" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value as FaqSection })}>
-            {FAQ_SECTIONS.map((s) => <option key={s.k} value={s.k}>{s.ar}</option>)}
+          <select className="input" style={{ flex: '1 1 140px' }} aria-label={t('القسم')} value={f.section} onChange={(e) => setF({ ...f, section: e.target.value as FaqSection })}>
+            {FAQ_SECTIONS.map((s) => <option key={s.k} value={s.k}>{t(s.ar)}</option>)}
           </select>
-          <select className="input" style={{ flex: '1 1 140px' }} aria-label="مين يشوفه" value={f.audience}
+          <select className="input" style={{ flex: '1 1 140px' }} aria-label={t('مين يشوفه')} value={f.audience}
             onChange={(e) => setF({ ...f, audience: e.target.value as Faq['audience'] })}>
-            {(Object.keys(AUDIENCE) as Faq['audience'][]).map((k) => <option key={k} value={k}>{AUDIENCE[k]}</option>)}
+            {(Object.keys(AUDIENCE) as Faq['audience'][]).map((k) => <option key={k} value={k}>{t(AUDIENCE[k])}</option>)}
           </select>
-          <label className="row small" style={{ flex: '0 1 120px' }}>الترتيب
+          <label className="row small" style={{ flex: '0 1 120px' }}>{t('الترتيب')}
             <input className="input num" dir="ltr" inputMode="numeric" maxLength={4} value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value.replace(/\D/g, '') })} /></label>
         </div>
         {f.audience !== 'customer' && plans.length > 0 && (
-          <div className="row flex-wrap small" role="group" aria-label="الباقات">
-            <span className="muted">للحلاقين على:</span>
+          <div className="row flex-wrap small" role="group" aria-label={t('الباقات')}>
+            <span className="muted">{t('للحلاقين على:')}</span>
             {plans.map((p) => (
               <label key={p.key} className="row" style={{ gap: 4 }}>
                 <input type="checkbox" checked={f.plans.includes(p.key)}
                   onChange={(e) => setF({ ...f, plans: e.target.checked ? [...f.plans, p.key] : f.plans.filter((x) => x !== p.key) })} />{p.name}
               </label>
             ))}
-            <span className="muted">(ولا واحدة = كل الباقات)</span>
+            <span className="muted">{t('(ولا واحدة = كل الباقات)')}</span>
           </div>
         )}
-        <input className="input" placeholder="السؤال بالعربي" maxLength={200} value={f.q_ar} onChange={(e) => setF({ ...f, q_ar: e.target.value })} />
-        <textarea className="input" rows={3} placeholder="الإجابة بالعربي" maxLength={2000} value={f.a_ar} onChange={(e) => setF({ ...f, a_ar: e.target.value })} />
-        <input className="input" dir="ltr" placeholder="Question in English (optional)" maxLength={200} value={f.q_en} onChange={(e) => setF({ ...f, q_en: e.target.value })} />
-        <textarea className="input" dir="ltr" rows={3} placeholder="Answer in English (optional)" maxLength={2000} value={f.a_en} onChange={(e) => setF({ ...f, a_en: e.target.value })} />
-        <label className="row small"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />ظاهر في البوت</label>
+        <input className="input" aria-label={t('السؤال بالعربي')} placeholder={t('السؤال بالعربي')} maxLength={200} value={f.q_ar} onChange={(e) => setF({ ...f, q_ar: e.target.value })} />
+        <textarea className="input" rows={3} aria-label={t('الإجابة بالعربي')} placeholder={t('الإجابة بالعربي')} maxLength={2000} value={f.a_ar} onChange={(e) => setF({ ...f, a_ar: e.target.value })} />
+        <input className="input" dir="ltr" aria-label="Question in English (optional)" placeholder="Question in English (optional)" maxLength={200} value={f.q_en} onChange={(e) => setF({ ...f, q_en: e.target.value })} />
+        <textarea className="input" dir="ltr" rows={3} aria-label="Answer in English (optional)" placeholder="Answer in English (optional)" maxLength={2000} value={f.a_en} onChange={(e) => setF({ ...f, a_en: e.target.value })} />
+        <label className="row small"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />{t('ظاهر في البوت')}</label>
         <div className="row">
           <button className="btn" disabled={busy || f.q_ar.trim().length < 3 || f.a_ar.trim().length < 3} onClick={save}>
-            <Icon name={f.id ? 'check' : 'plus'} size={18} />{f.id ? 'احفظ التعديل' : 'ضيف السؤال'}</button>
-          {f.id && <button className="btn ghost" disabled={busy} onClick={() => setF(EMPTY)}>إلغاء</button>}
+            <Icon name={f.id ? 'check' : 'plus'} size={18} />{f.id ? t('احفظ التعديل') : t('ضيف السؤال')}</button>
+          {f.id && <button className="btn ghost" disabled={busy} onClick={() => setF(EMPTY)}>{t('إلغاء')}</button>}
         </div>
       </div>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
 
-      {list === null ? <div className="empty">بنحمّل...</div> : list.length === 0 ? <span className="muted small">مفيش أسئلة لسه.</span> : FAQ_SECTIONS.map((s) => {
+      {list === null ? <div className="empty">{t('بنحمّل...')}</div> : list.length === 0 ? <span className="muted small">{t('مفيش أسئلة لسه.')}</span> : FAQ_SECTIONS.map((s) => {
         const qs = list.filter((q) => q.section === s.k);
         if (!qs.length) return null;
         return (
@@ -142,13 +145,13 @@ export default function AdminFaq() {
                 <div className="qmain">
                   <b>{q.q_ar}</b>
                   <span className="muted small">
-                    {' · '}{AUDIENCE[q.audience]}{q.plans ? ` · ${q.plans.map(planName).join('، ')}` : ''}
-                    {q.q_en ? '' : ' · من غير إنجليزي'}{q.active ? '' : ' · مخفي'}
+                    {' · '}{t(AUDIENCE[q.audience])}{q.plans ? ` · ${q.plans.map(planName).join('، ')}` : ''}
+                    {q.q_en ? '' : ` · ${t('من غير إنجليزي')}`}{q.active ? '' : ` · ${t('مخفي')}`}
                   </span>
                 </div>
                 <span className="row">
-                  <button className="btn sm ghost" disabled={busy} onClick={() => edit(q)}>عدّل</button>
-                  <button className="btn sm ghost" disabled={busy} onClick={() => remove(q)}>امسح</button>
+                  <button className="btn sm ghost" disabled={busy} onClick={() => edit(q)}>{t('عدّل')}</button>
+                  <button className="btn sm ghost" disabled={busy} onClick={() => remove(q)}>{t('امسح')}</button>
                 </span>
               </div>
             ))}

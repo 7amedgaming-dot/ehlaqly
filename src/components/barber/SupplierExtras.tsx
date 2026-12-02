@@ -1,4 +1,5 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
@@ -39,15 +40,15 @@ export function OrderBox({ o, onChange }: { o: Order; onChange: () => void }) {
   const label = { ordered: t('مطلوب'), partial: t('وصل جزء'), received: t('وصل كله'), cancelled: t('اتقفل') }[o.status];
   return (
     <div className={`grid gap-1 mg-stock${o.status === 'cancelled' ? ' voided' : ''}`}>
-      <div className="between small"><b>{t('طلبية')} {new Date(o.created_at).toLocaleDateString('ar-EG')}</b><span className="pill">{label}</span></div>
+      <div className="between small"><b>{t('طلبية')} {new Date(o.created_at).toLocaleDateString(uiLocale())}</b><span className="pill">{label}</span></div>
       {o.lines.map((l) => (
-        <div key={l.item_id} className="between small"><span>{l.name} <span className="muted num">{n(l.received)} / {n(l.qty)}</span></span>
-          {open && l.received < l.qty && <input className="input num" style={{ maxWidth: '5rem' }} dir="ltr" inputMode="numeric" aria-label={l.name}
+        <div key={l.item_id} className="between small"><span>{t(l.name)} <span className="muted num">{n(l.received)} / {n(l.qty)}</span></span>
+          {open && l.received < l.qty && <input className="input num" style={{ maxWidth: '5rem' }} dir="ltr" inputMode="numeric" aria-label={t(l.name)}
             placeholder={String(l.qty - l.received)} value={qty[l.item_id] ?? ''} onChange={(e) => setQty((x) => ({ ...x, [l.item_id]: onlyDigits(e.target.value, 5) }))} />}
         </div>
       ))}
       {open && <>
-        <input className="input num" dir="ltr" inputMode="decimal" value={ship} onChange={(e) => setShip(e.target.value)} placeholder={t('مصاريف الشحن')} />
+        <input className="input num" dir="ltr" inputMode="decimal" value={ship} onChange={(e) => setShip(e.target.value)} placeholder={t('مصاريف الشحن')} aria-label={t('مصاريف الشحن')} />
         <div className="chips">
           <button className="btn sm" disabled={busy} onClick={() => receive(true)}>{t('استلم الباقي كله')}</button>
           <button className="btn sm ghost" disabled={busy || !Object.values(qty).some((v) => Number(v) > 0)} onClick={() => receive(false)}>{t('استلم الكميات دي')}</button>
@@ -102,8 +103,8 @@ export function PurchaseTools({ shopId, p, onChange }: { shopId: string; p: Purc
       </div>
       {open && <div className="grid gap-1 mg-stock">
         {p.lines.filter((l) => l.item_id).map((l) => (
-          <div key={l.item_id} className="between small"><span>{l.name} <span className="muted num">× {n(l.qty)}</span></span>
-            <input className="input num" style={{ maxWidth: '5rem' }} dir="ltr" inputMode="numeric" aria-label={l.name} placeholder="0"
+          <div key={l.item_id} className="between small"><span>{t(l.name)} <span className="muted num">× {n(l.qty)}</span></span>
+            <input className="input num" style={{ maxWidth: '5rem' }} dir="ltr" inputMode="numeric" aria-label={t(l.name)} placeholder="0"
               value={qty[l.item_id!] ?? ''} onChange={(e) => setQty((x) => ({ ...x, [l.item_id!]: onlyDigits(e.target.value, 5) }))} /></div>
         ))}
         <button className="btn sm" style={{ justifySelf: 'start' }} disabled={busy || !Object.values(qty).some((v) => Number(v) > 0)} onClick={doReturn}>{t('سجّل المرتجع')}</button>

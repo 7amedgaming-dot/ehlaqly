@@ -1,4 +1,6 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,6 +14,7 @@ const myIds = () => (cache ??= hasSession().then((yes) => (yes ? call<Ids>('my_f
 
 /** Heart button: save a shop (no chair) or one of its barbers. Signs in first when needed. */
 export function FavButton({ shopId, chairId, label = true }: { shopId: string; chairId?: string | null; label?: boolean }) {
+  const t = useT();
   const router = useRouter();
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,8 +34,8 @@ export function FavButton({ shopId, chairId, label = true }: { shopId: string; c
   };
   return (
     <button type="button" className={`fav-btn${on ? ' on' : ''}`} aria-pressed={on} disabled={busy} onClick={flip}
-      aria-label={on ? 'شيل من المفضلة' : 'ضيف للمفضلة'}>
-      <Icon name="heart" size={18} />{label && (on ? 'في المفضلة' : 'المفضلة')}
+      aria-label={on ? t('شيل من المفضلة') : t('ضيف للمفضلة')}>
+      <Icon name="heart" size={18} />{label && (on ? t('في المفضلة') : t('المفضلة'))}
     </button>
   );
 }
@@ -44,23 +47,25 @@ export type Barber = {
 const STATUS: Record<string, string> = { free: 'فاضي', busy: 'بيحلق', waiting: 'مستني زبون', off: 'مش موجود' };
 
 export function BarberAvatar({ b, size = 52 }: { b: Pick<Barber, 'photo_url' | 'barber'>; size?: number }) {
+  const t = useT();
   return b.photo_url
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img className="barber-ava" src={b.photo_url} alt={`صورة ${b.barber}`} width={size} height={size} style={{ width: size, height: size }} />
+    ? <img className="barber-ava" src={b.photo_url} alt={t('صورة {barber}', { barber: b.barber })} width={size} height={size} style={{ width: size, height: size }} />
     : <span className="barber-ava empty" style={{ width: size, height: size }} aria-hidden="true"><Icon name="user" size={Math.round(size / 2)} /></span>;
 }
 
 /** One barber in the shop's list: photo, name, what they are good at, and whether they are free now. */
 export function BarberCard({ b, open }: { b: Barber; open: boolean }) {
+  const t = useT();
   return (
     <Link href={`/b/${b.chair_id}`} className="barber-card">
       <BarberAvatar b={b} />
       <span className="grid gap-0.5" style={{ flex: 1, minWidth: 0 }}>
         <b>{b.barber}</b>
-        <span className="muted small ellipsis">{b.off_today ? 'إجازة النهارده'
-          : [b.experience_years ? `${b.experience_years.toLocaleString('ar-EG')} سنين خبرة` : '', ...b.skills.slice(0, 3)].filter(Boolean).join(' · ') || 'حلاق في المحل'}</span>
+        <span className="muted small ellipsis">{b.off_today ? t('إجازة النهارده')
+          : [b.experience_years ? t('{n} سنين خبرة', { n: b.experience_years.toLocaleString(uiLocale()) }) : '', ...b.skills.slice(0, 3)].filter(Boolean).join(' · ') || t('حلاق في المحل')}</span>
       </span>
-      {open && !b.off_today && <span className={`pill ${b.status === 'free' ? 'ok' : b.status === 'busy' ? 'busy' : b.status === 'waiting' ? 'warn' : 'off'}`}>{STATUS[b.status]}</span>}
+      {open && !b.off_today && <span className={`pill ${b.status === 'free' ? 'ok' : b.status === 'busy' ? 'busy' : b.status === 'waiting' ? 'warn' : 'off'}`}>{t(STATUS[b.status])}</span>}
       <Icon name="chevron" size={18} />
     </Link>
   );
@@ -71,20 +76,21 @@ type Fav = { shop_id: string; slug: string; shop: string; area: string; rating_a
 
 /** «المفضلة» on the account page: saved shops and barbers, one tap to open or book. */
 export function MyFavorites() {
+  const t = useT();
   const [list, setList] = useState<Fav[] | null>(null);
   useEffect(() => { void call<Fav[]>('my_favorites').then(setList).catch(() => setList([])); }, []);
   if (!list) return null;
   return (
-    <section className="card grid gap-2" aria-label="المفضلة">
-      <b className="row"><Icon name="heart" size={20} />المفضلة</b>
-      {!list.length && <span className="muted small">لما تعجبك محل أو حلاق، دوس على القلب وهيظهر هنا.</span>}
+    <section className="card grid gap-2" aria-label={t('المفضلة')}>
+      <b className="row"><Icon name="heart" size={20} />{t('المفضلة')}</b>
+      {!list.length && <span className="muted small">{t('لما تعجبك محل أو حلاق، دوس على القلب وهيظهر هنا.')}</span>}
       {list.map((f) => (
         <Link key={`${f.shop_id}-${f.chair_id ?? ''}`} href={f.chair_id ? `/b/${f.chair_id}` : `/s/${f.slug}`} className={`barber-card${f.available ? '' : ' off'}`}>
           {f.chair_id ? <BarberAvatar b={{ photo_url: f.barber_photo, barber: f.barber ?? '' }} size={44} />
             : <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="store" size={22} /></span>}
           <span className="grid gap-0.5" style={{ flex: 1, minWidth: 0 }}>
             <b>{f.chair_id ? f.barber : f.shop}</b>
-            <span className="muted small ellipsis">{f.chair_id ? `في ${f.shop}` : f.area}{!f.available ? ' · مش متاح دلوقتي' : f.is_open ? ' · مفتوح' : ' · مقفول'}</span>
+            <span className="muted small ellipsis">{f.chair_id ? t('في {shop}', { shop: f.shop }) : f.area}{!f.available ? t(' · مش متاح دلوقتي') : f.is_open ? t(' · مفتوح') : t(' · مقفول')}</span>
           </span>
           <Icon name="chevron" size={18} />
         </Link>

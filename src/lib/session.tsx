@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 /**
  * The little bit of app state that lives on this device:
  * - `me`: a mirror of the REAL Supabase session (signed in? which role? name, phone), kept in line by
@@ -53,6 +54,7 @@ interface Ctx {
 const AppCtx = createContext<Ctx | null>(null);
 
 export function AppProvider({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
+  const t = useT();
   const pathname = usePathname();
   const [state, setState] = useState<Saved | null>(null);
   const ref = useRef<Saved | null>(null);
@@ -102,7 +104,7 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     return (
       <div className="boot" aria-busy="true">
         <span className="pole" aria-hidden="true" />
-        <span>احلقلي</span>
+        <span>{t('احلقلي')}</span>
       </div>
     );
   }

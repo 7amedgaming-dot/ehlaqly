@@ -1,5 +1,7 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
+import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
@@ -27,7 +29,7 @@ export function StockCount({ shopId, owner }: { shopId: string; owner: boolean }
     setErr(null); setBusy(true);
     try { await fn(); await load(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
-  if (!data) return err ? <p className="err">{err}</p> : <div className="empty">{t('بنحمّل...')}</div>;
+  if (!data) return err ? <p className="err">{err}</p> : <Loading />;
   const c = data.live;
   const lines = c ? c.lines.filter((l) => !q || l.name.includes(q) || (l.barcode ?? '').includes(q)) : [];
   return (
@@ -40,7 +42,7 @@ export function StockCount({ shopId, owner }: { shopId: string; owner: boolean }
       {c && <>
         <div className="between small"><span>{c.status === 'open' ? t('الجرد شغال') : t('مستني موافقة صاحب المحل')}</span>
           <span className="num">{n(c.counted_lines)} / {n(c.lines.length)} · {t('فيه فرق')} {n(c.diff_lines)}</span></div>
-        {c.lines.length > 6 && <input className="input" placeholder={t('دوّر بالاسم أو الباركود')} value={q} onChange={(e) => setQ(e.target.value)} />}
+        {c.lines.length > 6 && <input className="input" placeholder={t('دوّر بالاسم أو الباركود')} aria-label={t('دوّر بالاسم أو الباركود')} value={q} onChange={(e) => setQ(e.target.value)} />}
         {lines.map((l) => <CountRow key={l.item_id} line={l} open={c.status === 'open'} onSave={(v) => run(() => call('stock_count_set', { p_count: c.id, p_item: l.item_id, p_counted: v }))} />)}
         <div className="chips">
           {c.status === 'open' && <button className="btn sm" disabled={busy || !c.counted_lines} onClick={() => run(() => call('stock_count_submit', { p_count: c.id }))}>{t('ابعت لصاحب المحل')}</button>}
@@ -57,23 +59,24 @@ export function StockCount({ shopId, owner }: { shopId: string; owner: boolean }
       {err && <p className="err">{err}</p>}
       {data.history.length > 0 && <div className="grid gap-1">
         {data.history.map((h) => <div key={h.id} className={`between small${h.status === 'cancelled' ? ' voided' : ''}`}>
-          <span>{new Date(h.created_at).toLocaleDateString('ar-EG')}</span>
-          <span>{h.status === 'approved' ? `${t('اتوافق عليه')} · ${t('فيه فرق')} ${n(h.diff_lines)}` : t('اتلغى')}</span></div>)}
+          <span>{new Date(h.created_at).toLocaleDateString(uiLocale())}</span>
+          <span>{h.status === 'approved' ? t('{v0} · {v1} {v2}', { v0: t('اتوافق عليه'), v1: t('فيه فرق'), v2: n(h.diff_lines) }) : t('اتلغى')}</span></div>)}
       </div>}
     </section>
   );
 }
 
 function CountRow({ line, open, onSave }: { line: Line; open: boolean; onSave: (v: number | null) => void }) {
+  const t = useT();
   const [v, setV] = useState(line.counted == null ? '' : String(line.counted));
   useEffect(() => { setV(line.counted == null ? '' : String(line.counted)); }, [line.counted]);
   const diff = line.counted == null ? null : line.counted - line.expected;
   return (
     <div className="between small">
-      <span><b>{line.name}</b> <span className="muted num">({n(line.expected)} {line.unit_name})</span>
+      <span><b>{t(line.name)}</b> <span className="muted num">({n(line.expected)} {line.unit_name})</span>
         {diff ? <b className={`num ${diff > 0 ? 'pos-in' : 'pos-out'}`}> {diff > 0 ? '+' : ''}{n(diff)}</b> : null}</span>
       <input className="input num" style={{ maxWidth: '6rem' }} dir="ltr" inputMode="numeric" disabled={!open} value={v}
-        aria-label={line.name}
+        aria-label={t(line.name)}
         onChange={(e) => setV(onlyDigits(e.target.value, 7))}
         onBlur={() => { const next = v === '' ? null : Number(v); if (next !== line.counted) onSave(next); }} />
     </div>
@@ -94,7 +97,7 @@ export function StockValue({ shopId }: { shopId: string }) {
       <div className="between"><span>{t('بمتوسط التكلفة')}</span><b className="num">{money(Number(v.total_value))}</b></div>
       <div className="between small"><span>{t('بسعر البيع')}</span><span className="num">{money(Number(v.retail_value))}</span></div>
       {v.no_cost_count > 0 && <p className="note warn small"><Icon name="alert" size={16} /><span>{t('أصناف من غير تكلفة')}: {n(v.no_cost_count)}</span></p>}
-      {v.items.slice(0, 10).map((i) => <div key={i.id} className="between small"><span>{i.name} <span className="muted num">× {n(i.stock)}</span></span>
+      {v.items.slice(0, 10).map((i) => <div key={i.id} className="between small"><span>{t(i.name)} <span className="muted num">× {n(i.stock)}</span></span>
         <span className="num">{i.no_cost ? '—' : money(Number(i.value))}</span></div>)}
     </section>
   );

@@ -1,5 +1,7 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
+import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
@@ -16,13 +18,14 @@ type Dash = {
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
 export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
 export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
   owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
 }) {
+  const tr = useT();
   const t = useT();
   const [d, setD] = useState<Dash | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -30,18 +33,18 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shopId}` }], 60000);
 
   const all: { k: Go; label: string; icon: string }[] = [
-    { k: 'pos', label: 'بيع', icon: 'receipt' },
-    { k: 'requests', label: 'الطلبات', icon: 'bell' },
-    { k: 'queue', label: 'الدور والكراسي', icon: 'chair' },
-    { k: 'invoices', label: 'الفواتير', icon: 'ticket' },
-    { k: 'customers', label: 'الزباين', icon: 'users' },
-    { k: 'accounts', label: 'الحسابات', icon: 'wallet' },
-    { k: 'report', label: 'التقارير', icon: 'chart' },
-    { k: 'services', label: 'الخدمات', icon: 'scissors' },
-    { k: 'products', label: 'المنتجات', icon: 'store' },
-    { k: 'drinks', label: 'المشروبات', icon: 'drop' },
-    ...(chain ? [{ k: 'custom' as Go, label: 'تخصيص', icon: 'sliders' }] : []),
-    { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
+    { k: 'pos', label: t('بيع'), icon: 'receipt' },
+    { k: 'requests', label: t('الطلبات'), icon: 'bell' },
+    { k: 'queue', label: t('الدور والكراسي'), icon: 'chair' },
+    { k: 'invoices', label: t('الفواتير'), icon: 'ticket' },
+    { k: 'customers', label: t('الزباين'), icon: 'users' },
+    { k: 'accounts', label: t('الحسابات'), icon: 'wallet' },
+    { k: 'report', label: t('التقارير'), icon: 'chart' },
+    { k: 'services', label: t('الخدمات'), icon: 'scissors' },
+    { k: 'products', label: t('المنتجات'), icon: 'store' },
+    { k: 'drinks', label: t('المشروبات'), icon: 'drop' },
+    ...(chain ? [{ k: 'custom' as Go, label: t('تخصيص'), icon: 'sliders' }] : []),
+    { k: 'shop', label: t('إعدادات المحل'), icon: 'gear' },
   ];
   const tiles = all.filter((t) => show(t.k));
   const s = d?.sales;
@@ -58,52 +61,52 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
         </div>
       </section>
       <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} onReport={show('report') ? () => onGo('report') : undefined} />
-      {!d ? <div className="empty">بنحمّل النهارده...</div> : (
+      {!d ? <Loading label={t('بنحمّل النهارده...')} /> : (
         <>
           <div className="dash-kpis">
-            <button className="kpi" onClick={() => onGo('requests')}><Icon name="calendar" size={22} /><b className="num">{n(d.bookings)}</b><span>حجز النهارده</span></button>
-            <div className="kpi"><Icon name="clock" size={22} /><b className="num">{n(d.free_slots)}</b><span>{d.next_free ? `مكان فاضي · أقربهم ${hm(d.next_free)}` : 'مكان فاضي النهارده'}</span></div>
-            {d.requests > 0 && <button className="kpi warn" onClick={() => onGo('requests')}><Icon name="bell" size={22} /><b className="num">{n(d.requests)}</b><span>طلب مستني ردك</span></button>}
+            <button className="kpi" onClick={() => onGo('requests')}><Icon name="calendar" size={22} /><b className="num">{n(d.bookings)}</b><span>{t('حجز النهارده')}</span></button>
+            <div className="kpi"><Icon name="clock" size={22} /><b className="num">{n(d.free_slots)}</b><span>{d.next_free ? t('مكان فاضي · أقربهم {v0}', { v0: hm(d.next_free) }) : t('مكان فاضي النهارده')}</span></div>
+            {d.requests > 0 && <button className="kpi warn" onClick={() => onGo('requests')}><Icon name="bell" size={22} /><b className="num">{n(d.requests)}</b><span>{t('طلب مستني ردك')}</span></button>}
           </div>
 
           {d.low_stock.length > 0 && (
             <button className="note warn dash-note" onClick={() => onGo(d.low_stock[0].kind === 'drink' ? 'drinks' : 'products')}>
-              <Icon name="alert" size={18} /><span>قرب يخلص: {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
+              <Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
           )}
 
           {d.unbilled.length > 0 && (
             <section className="grid gap-2">
-              <h2 className="desk-h"><Icon name="receipt" size={20} />خلصوا ومحتاجين فاتورة</h2>
+              <h2 className="desk-h"><Icon name="receipt" size={20} />{t('خلصوا ومحتاجين فاتورة')}</h2>
               {d.unbilled.map((t) => (
                 <button key={t.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: t.id, name: t.name, phone: t.phone, services: t.services, total: t.price })}>
                   <span className="qno num">#{t.no}</span>
-                  <div className="qmain"><b>{t.name || 'زبون'}</b>{svcList(t.services)} · {hm(t.at)}</div>
-                  <span className="pill app">احسب</span>
+                  <div className="qmain"><b>{t.name || tr('زبون')}</b>{svcList(t.services)} · {hm(t.at)}</div>
+                  <span className="pill app">{tr('احسب')}</span>
                 </button>
               ))}
             </section>
           )}
 
           <section className="grid gap-2">
-            <h2 className="desk-h"><Icon name="clock" size={20} />الجاي ({n(d.upcoming.length)})</h2>
-            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>مفيش حجوزات جاية النهارده.</span></div> : d.upcoming.map((t) => (
+            <h2 className="desk-h"><Icon name="clock" size={20} />{t('الجاي (')}{n(d.upcoming.length)})</h2>
+            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span></div> : d.upcoming.map((t) => (
               <button key={t.id} className="qitem receipt-row" onClick={() => onGo(simple || t.status === 'booked' ? 'requests' : 'queue')}>
                 <span className="qno num">{t.scheduled ? hm(t.at) : `#${t.no}`}</span>
-                <div className="qmain"><b>{t.name || 'زبون'}</b>{svcList(t.services)}</div>
+                <div className="qmain"><b>{t.name || tr('زبون')}</b>{svcList(t.services)}</div>
                 <span className={`pill ${t.status === 'serving' ? 'busy' : t.status === 'booked' ? 'app' : 'ok'}`}>
-                  {t.status === 'serving' ? 'بيحلق' : t.status === 'booked' ? 'ميعاد' : t.status === 'called' ? 'اتنادى' : 'في الدور'}</span>
+                  {t.status === 'serving' ? tr('بيحلق') : t.status === 'booked' ? tr('ميعاد') : t.status === 'called' ? tr('اتنادى') : tr('في الدور')}</span>
               </button>
             ))}
           </section>
         </>
       )}
       <section className="grid gap-2">
-        <h2 className="desk-h"><Icon name="sliders" size={20} />كل الأقسام</h2>
+        <h2 className="desk-h"><Icon name="sliders" size={20} />{t('كل الأقسام')}</h2>
         <div className="dash-tiles">
-          {tiles.map((t) => <button key={t.k} className="dash-tile" onClick={() => onGo(t.k)}><Icon name={t.icon} size={26} /><span>{t.label}</span></button>)}
+          {tiles.map((t) => <button key={t.k} className="dash-tile" onClick={() => onGo(t.k)}><Icon name={t.icon} size={26} /><span>{tr(t.label)}</span></button>)}
         </div>
       </section>
-      {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} فاتورة النهارده · متوسط {money(s.average)}</span>}
+      {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
     </div>
   );
 }
@@ -136,7 +139,7 @@ function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; h
     const next = hidden.has(k) ? [...hidden].filter((x) => x !== k) : [...hidden, k];
     try { onHide(await call<string[]>('shop_home_cards_set', { p_shop: shopId, p_hide: next })); } catch (e) { setErr((e as Error).message); }
   };
-  const fmtDay = (x: string) => new Date(x + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
+  const fmtDay = (x: string) => new Date(x + 'T12:00:00').toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric' });
   return (
     <section className="card grid gap-2" aria-labelledby="home-numbers-title">
       <div className="between">
@@ -175,7 +178,7 @@ function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; h
                 <div key={c.k} className={`kpi${c.k === 'profit' && cur < 0 ? ' warn' : ''}`}>
                   <Icon name={c.icon} size={22} /><b className="num">{c.k === 'customers' ? n(cur) : money(cur)}</b><span>{t(c.label)}</span>
                   <span className={`kpi-delta ${ch.dir}`}>
-                    {ch.dir === 'same' ? t('زي اللي قبلها') : `${ch.dir === 'up' ? '▲' : '▼'} ${ch.pct == null ? t('جديد') : `${n(ch.pct)}٪`}`}
+                    {ch.dir === 'same' ? t('زي اللي قبلها') : t('{v0} {v1}', { v0: ch.dir === 'up' ? '▲' : '▼', v1: ch.pct == null ? t('جديد') : `${n(ch.pct)}٪` })}
                     <span className="muted"> · {t('قبلها')} {c.k === 'customers' ? n(prev) : money(prev)}</span>
                   </span>
                 </div>

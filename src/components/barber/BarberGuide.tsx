@@ -17,7 +17,7 @@ export default function BarberGuide({ onTour }: { onTour?: () => void }) {
   const t = useT();
   return (
     <details className="card">
-      <summary><b className="row"><Icon name="star" size={20} />إزاي تستفيد من احلقلي</b></summary>
+      <summary><b className="row"><Icon name="star" size={20} />{t('إزاي تستفيد من احلقلي')}</b></summary>
       <div className="grid gap-2" style={{ marginTop: 10 }}>
         {onTour && <button type="button" className="btn sm ghost" onClick={onTour}><Icon name="rocket" size={18} />{t('جولة سريعة')}: {t('ابدأ الجولة')}</button>}
         {ITEMS.map((x) => (

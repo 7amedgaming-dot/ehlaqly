@@ -1,9 +1,11 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 import type { DeskInfo } from './ReceiptDesk';
 import { SITE } from '@/lib/site';
 
-const n = (x: number) => x.toLocaleString('ar-EG');
+const n = (x: number) => x.toLocaleString(uiLocale());
 
 /** The ready message «ابعت لينك محلي» opens WhatsApp with: name, a few prices, hours, the booking link. */
 export function shopShareText(info: DeskInfo, slug: string): string {
@@ -22,13 +24,14 @@ export function shopShareText(info: DeskInfo, slug: string): string {
  * sent by itself. The printable price list with a QR lives in «QR والشاشة» on the system plans.
  */
 export default function ShareShop({ info, slug }: { info: DeskInfo | null; slug: string }) {
+  const t = useT();
   if (!info) return null;
   const text = shopShareText(info, slug);
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="share" size={22} />ابعت لينك محلك</h2>
-      <span className="muted small">بيفتح واتساب برسالة جاهزة فيها الأسعار والمواعيد ولينك الحجز. إنت اللي بتختار تبعتها لمين.</span>
-      <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />ابعت على واتساب</a>
+      <h2 className="desk-h"><Icon name="share" size={22} />{t('ابعت لينك محلك')}</h2>
+      <span className="muted small">{t('بيفتح واتساب برسالة جاهزة فيها الأسعار والمواعيد ولينك الحجز. إنت اللي بتختار تبعتها لمين.')}</span>
+      <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />{t('ابعت على واتساب')}</a>
     </section>
   );
 }

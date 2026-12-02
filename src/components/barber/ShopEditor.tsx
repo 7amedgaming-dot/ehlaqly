@@ -1,5 +1,8 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import { useEffect, useState } from 'react';
+import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
@@ -27,6 +30,7 @@ export async function shrink(file: File, side = 1280): Promise<Blob> {
  * the hours and everything else together; leaving with unsaved changes asks first.
  */
 export default function ShopEditor({ shopId, info, owner, onSaved, onAddService }: { shopId: string; info: DeskInfo | null; owner: boolean; onSaved: () => void; onAddService?: () => void }) {
+  const t = useT();
   const [f, setF] = useState({ name: '', area: '', hours: '', offer: '' });
   const [week, setWeek] = useState<DayHours[] | null>(null);
   const [base, setBase] = useState('');   // what was loaded, to tell unsaved changes
@@ -55,8 +59,8 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
     return () => { window.removeEventListener('beforeunload', warn); shopUnsaved.current = false; };
   }, [dirty]);
 
-  if (!info) return <div className="empty">بنحمّل بيانات المحل...</div>;
-  if (!owner) return <div className="empty">صاحب المحل بس اللي يعدّل البيانات.</div>;
+  if (!info) return <Loading label={t('بنحمّل بيانات المحل...')} />;
+  if (!owner) return <div className="empty">{t('صاحب المحل بس اللي يعدّل البيانات.')}</div>;
 
   const save = async (sure = false) => {
     setMsg(null);
@@ -80,7 +84,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
         if (Number(prices[s.key]) > 0 && m && m !== s.duration_min) await call('shop_service_minutes', { p_shop: shopId, p_key: s.key, p_minutes: m });
       }
       setBase(JSON.stringify([f, prices, week, mins]));
-      setMsg({ ok: true, t: 'اتحفظ ✓' }); onSaved();
+      setMsg({ ok: true, t: t('اتحفظ ✓') }); onSaved();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setBusy(false); }
   };
@@ -106,7 +110,7 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
         added.push(j.url);
       }
       await savePhotos([...photos, ...added]);
-      setMsg({ ok: true, t: 'الصور اترفعت.' });
+      setMsg({ ok: true, t: t('الصور اترفعت.') });
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setUploading(false); }
   };
@@ -115,61 +119,61 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
   return (
     <div className="grid gap-3">
       <section id="setup-photos" className="card grid gap-3">
-        <h2 className="desk-h"><Icon name="image" size={22} />صور المحل ({photos.length.toLocaleString('ar-EG')} من ٦)</h2>
+        <h2 className="desk-h"><Icon name="image" size={22} />{t('صور المحل (')}{photos.length.toLocaleString(uiLocale())} {t('من ٦)')}</h2>
         <div className="photo-grid">
           {photos.map((u) => (
             <div key={u} className="photo-cell">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={u} alt="صورة المحل" loading="lazy" />
-              <button className="icon-btn" aria-label="امسح الصورة" onClick={() => savePhotos(photos.filter((x) => x !== u)).catch((e) => setMsg({ ok: false, t: (e as Error).message }))}><Icon name="trash" size={16} /></button>
+              <img src={u} alt={t('صورة المحل')} loading="lazy" />
+              <button className="icon-btn" aria-label={t('امسح الصورة')} onClick={() => savePhotos(photos.filter((x) => x !== u)).catch((e) => setMsg({ ok: false, t: (e as Error).message }))}><Icon name="trash" size={16} /></button>
             </div>
           ))}
           {photos.length < 6 && (
             <label className="photo-cell add">
               <input type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} disabled={uploading} />
-              <Icon name={uploading ? 'clock' : 'camera'} size={28} /><span className="small">{uploading ? 'بنرفع...' : 'ضيف صورة'}</span>
+              <Icon name={uploading ? 'clock' : 'camera'} size={28} /><span className="small">{uploading ? t('بنرفع...') : t('ضيف صورة')}</span>
             </label>
           )}
         </div>
-        <span className="muted small">صور واضحة للمحل من جوه وبره وشغلك. الزباين بيشوفوها قبل ما يحجزوا.</span>
+        <span className="muted small">{t('صور واضحة للمحل من جوه وبره وشغلك. الزباين بيشوفوها قبل ما يحجزوا.')}</span>
       </section>
 
       <section className="card grid gap-2.5">
-        <h2 className="desk-h"><Icon name="store" size={22} />بيانات المحل</h2>
-        <label className="field"><span className="small muted">اسم المحل</span><input className="input" value={f.name} maxLength={80} onChange={set('name')} /></label>
-        <label className="field"><span className="small muted">العنوان</span><input className="input" value={f.area} maxLength={120} onChange={set('area')} /></label>
-        <label className="field"><span className="small muted between">عرض (يظهر للزباين)<span className="num" aria-live="polite">{f.offer.length.toLocaleString('ar-EG')}/١٢٠</span></span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder="مثلاً: الحلاقة العاشرة ببلاش" /></label>
+        <h2 className="desk-h"><Icon name="store" size={22} />{t('بيانات المحل')}</h2>
+        <label className="field"><span className="small muted">{t('اسم المحل')}</span><input className="input" value={f.name} maxLength={80} onChange={set('name')} /></label>
+        <label className="field"><span className="small muted">{t('العنوان')}</span><input className="input" value={f.area} maxLength={120} onChange={set('area')} /></label>
+        <label className="field"><span className="small muted between">{t('عرض (يظهر للزباين)')}<span className="num" aria-live="polite">{f.offer.length.toLocaleString(uiLocale())}{t('/١٢٠')}</span></span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder={t('مثلاً: الحلاقة العاشرة ببلاش')} /></label>
       </section>
 
       <div id="setup-hours"><HoursEditor shopId={shopId} owner={owner} value={week} onChange={setWeek} /></div>
 
       <section className="card grid gap-2">
-        <h2 className="desk-h"><Icon name="cash" size={22} />الأسعار (بالجنيه)</h2>
+        <h2 className="desk-h"><Icon name="cash" size={22} />{t('الأسعار (بالجنيه)')}</h2>
         {info.services.map((s) => (
           <label key={s.key} className="price-row three">
-            <span className="row"><Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />{s.name}</span>
+            <span className="row"><Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />{t(s.name)}</span>
             <input className="input num" dir="ltr" inputMode="numeric" placeholder="—" value={prices[s.key] ?? ''} onFocus={(e) => e.target.select()}
-              aria-label={`سعر ${s.name}`} onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />
+              aria-label={t('سعر {name}', { name: s.name })} onChange={(e) => setPrices((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 5) }))} />
             <span className="row small" style={{ gap: 4 }}>
               <input className="input num" dir="ltr" inputMode="numeric" style={{ width: 64 }} value={mins[s.key] ?? ''} disabled={!prices[s.key]}
-                onFocus={(e) => e.target.select()} aria-label={`مدة ${s.name} بالدقايق`} onChange={(e) => setMins((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 3) }))} />د</span>
+                onFocus={(e) => e.target.select()} aria-label={t('مدة {name} بالدقايق', { name: s.name })} onChange={(e) => setMins((x) => ({ ...x, [s.key]: onlyDigits(e.target.value, 3) }))} />{t('د')}</span>
           </label>
         ))}
-        <span className="muted small">سيب السعر فاضي لو مش بتعمل الخدمة دي. «د» = كام دقيقة بتاخد؛ مواعيد الحجز بتمشي عليها (+٥ دقايق بين كل زبون والتاني).</span>
-        {onAddService && <button type="button" className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={onAddService}><Icon name="plus" size={16} />خدمة جديدة مش في القايمة</button>}
+        <span className="muted small">{t('سيب السعر فاضي لو مش بتعمل الخدمة دي. «د» = كام دقيقة بتاخد؛ مواعيد الحجز بتمشي عليها (+٥ دقايق بين كل زبون والتاني).')}</span>
+        {onAddService && <button type="button" className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={onAddService}><Icon name="plus" size={16} />{t('خدمة جديدة مش في القايمة')}</button>}
       </section>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status">{msg.ok && <Icon name="check" size={18} />}<span>{msg.t}</span></p>}
       <div className="save-bar">
         {askHigh ? (
           <>
-            <span className="flex-1 small">في سعر أكتر من {PRICE_SOFT.toLocaleString('ar-EG')} جنيه. متأكد إن المبلغ ده صح؟</span>
-            <button className="btn sm" disabled={busy} onClick={() => save(true)}>أيوه، احفظ</button>
-            <button className="btn sm ghost" onClick={() => setAskHigh(false)}>هراجع</button>
+            <span className="flex-1 small">{t('في سعر أكتر من')} {PRICE_SOFT.toLocaleString(uiLocale())} {t('جنيه. متأكد إن المبلغ ده صح؟')}</span>
+            <button className="btn sm" disabled={busy} onClick={() => save(true)}>{t('أيوه، احفظ')}</button>
+            <button className="btn sm ghost" onClick={() => setAskHigh(false)}>{t('هراجع')}</button>
           </>
         ) : (
           <>
-            <span className="flex-1 small muted">{dirty ? 'عندك تعديلات لسه متحفظتش.' : 'كل حاجة محفوظة.'}</span>
-            <button className="btn" disabled={busy || !dirty} onClick={() => save()}><Icon name="check" size={20} />{busy ? 'بنحفظ...' : 'احفظ'}</button>
+            <span className="flex-1 small muted">{dirty ? t('عندك تعديلات لسه متحفظتش.') : t('كل حاجة محفوظة.')}</span>
+            <button className="btn" disabled={busy || !dirty} onClick={() => save()}><Icon name="check" size={20} />{busy ? t('بنحفظ...') : t('احفظ')}</button>
           </>
         )}
       </div>

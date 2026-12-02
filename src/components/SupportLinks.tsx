@@ -18,10 +18,11 @@ export default function SupportLinks() {
 
 /** The support links in the website footer (plain text links). */
 export function SupportFooterLinks() {
+  const t = useT();
   const s = useSupport();
   return (
     <>
-      {s.whatsapp && <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer">الدعم على واتساب</a>}
+      {s.whatsapp && <a href={`https://wa.me/${s.whatsapp}`} target="_blank" rel="noreferrer">{t('الدعم على واتساب')}</a>}
       {s.email && <a href={`mailto:${s.email}`}>{s.email}</a>}
     </>
   );

@@ -1,3 +1,4 @@
+import { uiLocale } from '@/lib/i18n';
 /**
  * احلقلي plans, as the database returns them (plans_public). The database is the ONLY place prices and limits
  * live: table `plans` (usd, discount_pct, monthly_tickets, name, tier) × the fixed rate in plan_quote.
@@ -24,7 +25,7 @@ export function launchOffer(p: PublicPlan): string {
 
 /** «لحد 2٬000 عميل في الشهر» or «عملاء من غير حد». */
 export const ticketsText = (p: PublicPlan, unit = 'عميل') =>
-  p.monthly_tickets ? `لحد ${p.monthly_tickets.toLocaleString('ar-EG')} ${unit} في الشهر` : `${unit === 'عميل' ? 'عملاء' : 'تذاكر'} من غير حد`;
+  p.monthly_tickets ? `لحد ${p.monthly_tickets.toLocaleString(uiLocale())} ${unit} في الشهر` : `${unit === 'عميل' ? 'عملاء' : 'تذاكر'} من غير حد`;
 
 /** The cheapest monthly price, for «من … في الشهر». */
 export const cheapestMonthly = (plans: PublicPlan[]) => (plans.length ? Math.min(...plans.map((p) => p.month.egp)) : null);
@@ -36,5 +37,5 @@ export const planLabel = (p: Pick<PublicPlan, 'name_en' | 'tier'>) =>
 /** «5 عمال · 5 كراسي» (System / Pro / Business); empty when the plan has no staff or chair limit. */
 export const staffText = (p: Pick<PublicPlan, 'max_staff' | 'max_chairs'>) =>
   p.max_staff != null && p.max_chairs != null
-    ? `${p.max_staff.toLocaleString('ar-EG')} عامل · ${p.max_chairs.toLocaleString('ar-EG')} كرسي`
+    ? `${p.max_staff.toLocaleString(uiLocale())} عامل · ${p.max_chairs.toLocaleString(uiLocale())} كرسي`
     : '';

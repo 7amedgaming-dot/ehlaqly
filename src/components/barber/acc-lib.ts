@@ -1,3 +1,4 @@
+import { uiLocale } from '@/lib/i18n';
 /** Shared bits for the accounting screens (الحسابات). */
 
 export type Account = { id: string; name: string; kind: string; pay_method: string | null; active: boolean; balance: number | null };
@@ -18,7 +19,7 @@ export const LEDGER_KIND: Record<string, string> = {
 
 /** Money with the shop's number of decimals. */
 export const fmt = (x: number | string | null | undefined, decimals = 0) =>
-  Number(x ?? 0).toLocaleString('ar-EG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  Number(x ?? 0).toLocaleString(uiLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
 /** Latin digits from what was typed (Arabic digits allowed), as a number or NaN. */
 export const num = (v: string) => Number(v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.]/g, ''));

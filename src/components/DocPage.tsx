@@ -12,7 +12,7 @@ export default function DocPage({ title, children }: { title: string; children: 
           <Link href="/" className="lp-link">الرئيسية</Link>
         </div>
       </header>
-      <main className="lp-wrap doc">
+      <main id="main" tabIndex={-1} className="lp-wrap doc">
         <h1>{title}</h1>
         {children}
       </main>

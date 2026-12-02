@@ -121,7 +121,7 @@ export default function Intro() {
       className={`intro ${phase}${skipped ? ' skip' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="احلقلي"
+      aria-label={t('احلقلي')}
       onClick={skipScene}
     >
       {canSkipIntro(phase) && <button type="button" className="btn ghost intro-skip" aria-label={t('تخطي المقدمة')}
@@ -131,15 +131,15 @@ export default function Intro() {
           <LogoMark size={190} className="intro-mark" />
           <span className="intro-pole" aria-hidden="true"><i /><b /><i /></span>
         </div>
-        <span className="intro-name">احلقلي</span>
+        <span className="intro-name">{t('احلقلي')}</span>
       </div>
       <div className="intro-cta" aria-hidden={phase === 'in'}>
-        <p className="intro-tag" key={line}>{TAGLINES[line]}</p>
+        <p className="intro-tag" key={line}>{t(TAGLINES[line])}</p>
         <button ref={ctaRef} className="btn xl" onClick={onCta} tabIndex={phase === 'in' ? -1 : 0}>{label}</button>
         {!me.loggedIn && (
           <Link href="/login?as=barber" className="btn xl ghost intro-shop" tabIndex={phase === 'in' ? -1 : 0}
             onClick={(e) => { e.preventDefault(); close('/login?as=barber'); }}>
-            سجّل محلك
+            {t('سجّل محلك')}
           </Link>
         )}
       </div>

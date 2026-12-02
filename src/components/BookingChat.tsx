@@ -33,7 +33,7 @@ export function RecentBookingChats({ shop }: { shop: string }) {
     {open && <div className="grid gap-2">
       {error && <p className="err" role="alert">{t('مقدرناش نجيب الرسايل. جرّب تاني.')}</p>}
       {recent?.length === 0 && <p className="muted small">{t('مفيش حجوزات خلصت من أقل من ٢٤ ساعة.')}</p>}
-      {recent?.map((r) => <div key={r.id} className="grid gap-1"><b>{r.name}</b><BookingChat group={r.id} unread={badges[r.id] ?? false} /></div>)}
+      {recent?.map((r) => <div key={r.id} className="grid gap-1"><b>{t(r.name)}</b><BookingChat group={r.id} unread={badges[r.id] ?? false} /></div>)}
     </div>}
   </details>;
 }
@@ -90,7 +90,7 @@ export default function BookingChat({ group, unread }: { group: string; unread: 
         <div className="chat-msgs" ref={box} role="log" aria-label={t('رسايل الحجز')}>
           {!messages.length && <span className="muted small">{t(loaded ? 'ابدأ الكلام مع الطرف التاني.' : 'بنحمّل الرسايل...')}</span>}
           {messages.map((m) => <div className={`bubble${m.mine ? ' mine' : ''}`} key={m.id}>
-            <span dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{m.body}</span>
+            <span dir="auto" style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{t(m.body)}</span>
             <time className="muted" dateTime={m.at}>{new Date(m.at).toLocaleTimeString(prefs.lang === 'ar' ? 'ar-EG' : 'en', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</time>
             {!m.mine && <SafetyActions kind="booking" id={m.id} onBlock={() => { setMessages([]); void load(); }} />}
           </div>)}

@@ -1,5 +1,7 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
+import { Loading, softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { InvoiceView } from './Invoice';
@@ -21,34 +23,35 @@ type Row = Customer & { tags?: string[]; auto_tag?: string | null };
 
 /** دفتر الزباين: add, search by name or phone, tags (R13.3), visit history, what they had, total spent, private notes. */
 export default function Customers({ shopId, access = null }: { shopId: string; access?: ShopAccess | null }) {
+  const tr = useT();
   const [q, setQ] = useState('');
   const [tag, setTag] = useState<string | null>(null);
   const [list, setList] = useState<Row[] | null>(null);
   const [open, setOpen] = useState<string | 'new' | 'dups' | null>(null);
-  const load = useCallback(() => call<Row[]>('shop_customer_search', { p_shop: shopId, p_q: q, p_tag: tag }).then(setList).catch(() => setList([])), [shopId, q, tag]);
+  const load = useCallback(() => call<Row[]>('shop_customer_search', { p_shop: shopId, p_q: q, p_tag: tag }).then(setList).catch(softFail(setList, [])), [shopId, q, tag]);
   useEffect(() => { const t = setTimeout(() => void load(), q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
 
   if (open === 'dups') return <Duplicates shopId={shopId} onBack={() => { setOpen(null); void load(); }} />;
   if (open) return <CustomerCard shopId={shopId} id={open === 'new' ? null : open} onBack={() => { setOpen(null); void load(); }} onSaved={(id) => setOpen(id)} />;
   return (
     <div className="grid gap-3">
-      <div className="between"><h2 className="desk-h"><Icon name="users" size={22} />الزباين</h2>
-        <span className="row">{can(access, 'crm_merge') && <button className="btn sm ghost" onClick={() => setOpen('dups')}>زباين متكررين</button>}
-          <button className="btn sm" onClick={() => setOpen('new')}><Icon name="plus" size={16} />زبون جديد</button></span></div>
-      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر بالاسم أو رقم الموبايل" aria-label="دوّر" />
-      <div className="chips" role="group" aria-label="فلتر التاج">
+      <div className="between"><h2 className="desk-h"><Icon name="users" size={22} />{tr('الزباين')}</h2>
+        <span className="row">{can(access, 'crm_merge') && <button className="btn sm ghost" onClick={() => setOpen('dups')}>{tr('زباين متكررين')}</button>}
+          <button className="btn sm" onClick={() => setOpen('new')}><Icon name="plus" size={16} />{tr('زبون جديد')}</button></span></div>
+      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('دوّر بالاسم أو رقم الموبايل')} aria-label={tr('دوّر')} />
+      <div className="chips" role="group" aria-label={tr('فلتر التاج')}>
         {[null, 'new', 'regular', 'vip'].map((k) => (
-          <button key={k ?? 'all'} className={`chip${tag === k ? ' on' : ''}`} aria-pressed={tag === k} onClick={() => setTag(k)}>{k ? tagName(k) : 'الكل'}</button>
+          <button key={k ?? 'all'} className={`chip${tag === k ? ' on' : ''}`} aria-pressed={tag === k} onClick={() => setTag(k)}>{k ? tagName(k) : tr('الكل')}</button>
         ))}
       </div>
-      {!list ? <div className="empty">بنحمّل...</div> : !list.length ? (
-        <div className="empty-ico"><Icon name="users" size={40} /><span>{q || tag ? 'مفيش زبون كده.' : 'كل زبون بتكتب رقمه في الفاتورة بيتسجل هنا لوحده.'}</span></div>
+      {!list ? <Loading /> : !list.length ? (
+        <div className="empty-ico"><Icon name="users" size={40} /><span>{q || tag ? tr('مفيش زبون كده.') : tr('كل زبون بتكتب رقمه في الفاتورة بيتسجل هنا لوحده.')}</span></div>
       ) : list.map((c) => (
         <button key={c.id} className="mg-row" onClick={() => setOpen(c.id)}>
           <span className="mg-thumb"><Icon name="user" size={20} /></span>
-          <span className="mg-main"><b>{c.name || 'زبون'}</b><span className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c.phone ?? ''}</span>
+          <span className="mg-main"><b>{c.name || tr('زبون')}</b><span className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c.phone ?? ''}</span>
             <Tags tags={[...(c.auto_tag ? [c.auto_tag] : []), ...(c.tags ?? [])]} /></span>
-          <span className="mg-end"><b className="num">{money(c.spent ?? 0)}</b><span className="small muted">{n(c.visits ?? 0)} زيارة</span></span>
+          <span className="mg-end"><b className="num">{money(c.spent ?? 0)}</b><span className="small muted">{n(c.visits ?? 0)} {tr('زيارة')}</span></span>
         </button>
       ))}
     </div>
@@ -62,6 +65,8 @@ function Tags({ tags }: { tags: string[] }) {
 
 /** The customer's tags: VIP on / off, and the shop's own words. */
 function TagEditor({ id, tags, onSaved }: { id: string; tags: string[]; onSaved: () => void }) {
+  const t = useT();
+  const tr = useT();
   const [word, setWord] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const save = async (next: string[]) => {
@@ -73,10 +78,10 @@ function TagEditor({ id, tags, onSaved }: { id: string; tags: string[]; onSaved:
     <div className="grid gap-2">
       <div className="row flex-wrap">
         <button className={`chip${vip ? ' on' : ''}`} aria-pressed={vip} onClick={() => void save(vip ? tags.filter((t) => t !== 'vip') : [...tags, 'vip'])}>VIP</button>
-        {tags.filter((t) => t !== 'vip').map((t) => <button key={t} className="chip on" onClick={() => void save(tags.filter((x) => x !== t))} aria-label={`شيل ${t}`}>{t} ✕</button>)}
+        {tags.filter((t) => t !== 'vip').map((t) => <button key={t} className="chip on" onClick={() => void save(tags.filter((x) => x !== t))} aria-label={tr('شيل {t}', { t })}>{t} ✕</button>)}
       </div>
-      <div className="row"><input className="input" maxLength={20} value={word} onChange={(e) => setWord(e.target.value)} placeholder="تاج من عندك (مثلاً: بيحب الهدوء)" />
-        <button className="btn sm" style={{ flex: 'none' }} disabled={word.trim().length < 2} onClick={() => void save([...tags, word])}><Icon name="plus" size={16} />ضيف</button></div>
+      <div className="row"><input className="input" maxLength={20} value={word} onChange={(e) => setWord(e.target.value)} placeholder={t('تاج من عندك (مثلاً: بيحب الهدوء)')} aria-label={t('تاج من عندك (مثلاً: بيحب الهدوء)')} />
+        <button className="btn sm" style={{ flex: 'none' }} disabled={word.trim().length < 2} onClick={() => void save([...tags, word])}><Icon name="plus" size={16} />{t('ضيف')}</button></div>
       {err && <p className="err" role="alert">{err}</p>}
     </div>
   );
@@ -84,6 +89,7 @@ function TagEditor({ id, tags, onSaved }: { id: string; tags: string[]; onSaved:
 
 /** The owner merges two cards of the same person: pick, see the result, confirm (R13.3). */
 function Duplicates({ shopId, onBack }: { shopId: string; onBack: () => void }) {
+  const t = useT();
   const [groups, setGroups] = useState<{ name: string; cards: Card[] }[] | null>(null);
   const [pv, setPv] = useState<{ keep: Card; drop: Card; result: { name: string; phone: string | null; notes: string; tags: string[] }; invoices_moving: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -94,31 +100,31 @@ function Duplicates({ shopId, onBack }: { shopId: string; onBack: () => void }) 
     try { setPv(await call('shop_customer_merge_preview', { p_keep: keep.id, p_drop: drop.id })); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const merge = async () => {
-    if (!pv || !(await askConfirm('هيفضل كارت واحد بكل الزيارات، والكارت التاني هيتشال. متأكد؟', { ok: 'ادمج' }))) return;
-    try { await call('shop_customer_merge', { p_keep: pv.keep.id, p_drop: pv.drop.id, p_confirm: true }); setPv(null); setMsg({ ok: true, t: 'اتدمجوا.' }); void load(); }
+    if (!pv || !(await askConfirm(t('هيفضل كارت واحد بكل الزيارات، والكارت التاني هيتشال. متأكد؟'), { ok: t('ادمج') }))) return;
+    try { await call('shop_customer_merge', { p_keep: pv.keep.id, p_drop: pv.drop.id, p_confirm: true }); setPv(null); setMsg({ ok: true, t: t('اتدمجوا.') }); void load(); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   return (
     <div className="grid gap-3">
-      <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={pv ? () => setPv(null) : onBack}><Icon name="arrowBack" size={16} />{pv ? 'رجوع' : 'الزباين'}</button>
+      <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={pv ? () => setPv(null) : onBack}><Icon name="arrowBack" size={16} />{pv ? t('رجوع') : t('الزباين')}</button>
       {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
       {pv ? (
         <section className="card grid gap-2">
-          <b>شكل الكارت بعد الدمج</b>
-          <div className="between"><span>الاسم</span><b>{pv.result.name || 'زبون'}</b></div>
-          <div className="between"><span>الموبايل</span><b className="num" dir="ltr">{pv.result.phone ?? '—'}</b></div>
+          <b>{t('شكل الكارت بعد الدمج')}</b>
+          <div className="between"><span>{t('الاسم')}</span><b>{pv.result.name || t('زبون')}</b></div>
+          <div className="between"><span>{t('الموبايل')}</span><b className="num" dir="ltr">{pv.result.phone ?? '—'}</b></div>
           {pv.result.notes && <p className="note"><span style={{ whiteSpace: 'pre-wrap' }}>{pv.result.notes}</span></p>}
           <Tags tags={pv.result.tags} />
-          <span className="small muted">{n(pv.invoices_moving)} فاتورة هتتنقل للكارت ده. سجل العمليات بيحتفظ بالكارتين زي ما كانوا.</span>
-          <button className="btn" onClick={() => void merge()}>ادمج</button>
+          <span className="small muted">{n(pv.invoices_moving)} {t('فاتورة هتتنقل للكارت ده. سجل العمليات بيحتفظ بالكارتين زي ما كانوا.')}</span>
+          <button className="btn" onClick={() => void merge()}>{t('ادمج')}</button>
         </section>
-      ) : !groups ? <div className="empty">بنحمّل...</div> : !groups.length ? <div className="empty">مفيش زباين متكررين بنفس الاسم.</div> : groups.map((g) => (
+      ) : !groups ? <Loading /> : !groups.length ? <div className="empty">{t('مفيش زباين متكررين بنفس الاسم.')}</div> : groups.map((g) => (
         <section key={g.name} className="card grid gap-2">
-          <b>{g.name}</b>
+          <b>{t(g.name)}</b>
           {g.cards.map((c, i) => (
             <div key={c.id} className="between">
-              <span className="small"><span className="num" dir="ltr">{c.phone ?? 'من غير رقم'}</span> · {n(c.visits)} زيارة</span>
-              {i > 0 && <button className="btn sm ghost" onClick={() => void preview(g.cards[0], c)}>ادمجه في الأول</button>}
+              <span className="small"><span className="num" dir="ltr">{c.phone ?? t('من غير رقم')}</span> · {n(c.visits)} {t('زيارة')}</span>
+              {i > 0 && <button className="btn sm ghost" onClick={() => void preview(g.cards[0], c)}>{t('ادمجه في الأول')}</button>}
             </div>
           ))}
         </section>
@@ -128,6 +134,8 @@ function Duplicates({ shopId, onBack }: { shopId: string; onBack: () => void }) 
 }
 
 function CustomerCard({ shopId, id, onBack, onSaved }: { shopId: string; id: string | null; onBack: () => void; onSaved: (id: string) => void }) {
+  const t = useT();
+  const tr = useT();
   const [d, setD] = useState<Detail | null>(null);
   const [f, setF] = useState({ name: '', phone: '', notes: '' });
   const [edit, setEdit] = useState(!id);
@@ -143,28 +151,28 @@ function CustomerCard({ shopId, id, onBack, onSaved }: { shopId: string; id: str
     setMsg(null);
     try {
       const c = await call<{ id: string }>('shop_customer_save', { p_shop: shopId, p_id: id, p_name: f.name, p_phone: f.phone || null, p_notes: f.notes });
-      setEdit(false); setMsg({ ok: true, t: 'اتحفظ.' });
+      setEdit(false); setMsg({ ok: true, t: t('اتحفظ.') });
       if (!id) onSaved(c.id); else void load();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
-  if (inv) return <InvoiceView r={{ ...inv }} closeLabel="رجوع للزبون" onClose={() => { setInv(null); void load(); }} />;
+  if (inv) return <InvoiceView r={{ ...inv }} closeLabel={t('رجوع للزبون')} onClose={() => { setInv(null); void load(); }} />;
   return (
     <div className="grid gap-3">
-      <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={onBack}><Icon name="arrowBack" size={16} />الزباين</button>
+      <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={onBack}><Icon name="arrowBack" size={16} />{t('الزباين')}</button>
       {edit ? (
         <section className="card grid gap-3">
-          <b>{id ? 'عدّل بيانات الزبون' : 'زبون جديد'}</b>
-          <input className="input" placeholder="الاسم" maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <input className="input num" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" value={f.phone} onChange={(e) => setF({ ...f, phone: onlyPhone(e.target.value, 16) })} />
-          <label className="field"><span className="small muted">ملاحظات خاصة (محدش يشوفها غير المحل)</span>
-            <textarea className="input" rows={3} maxLength={500} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="مثلاً: بيحب الدقن قصيرة، حساس من الصبغة" /></label>
+          <b>{id ? t('عدّل بيانات الزبون') : t('زبون جديد')}</b>
+          <input className="input" placeholder={t('الاسم')} aria-label={t('الاسم')} maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input className="input num" dir="ltr" inputMode="tel" placeholder="01xxxxxxxxx" aria-label="01xxxxxxxxx" value={f.phone} onChange={(e) => setF({ ...f, phone: onlyPhone(e.target.value, 16) })} />
+          <label className="field"><span className="small muted">{t('ملاحظات خاصة (محدش يشوفها غير المحل)')}</span>
+            <textarea className="input" rows={3} maxLength={500} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder={t('مثلاً: بيحب الدقن قصيرة، حساس من الصبغة')} /></label>
           {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
-          <div className="actions two"><button className="btn" onClick={save}>احفظ</button><button className="btn ghost" onClick={() => (id ? setEdit(false) : onBack())}>رجوع</button></div>
+          <div className="actions two"><button className="btn" onClick={save}>{t('احفظ')}</button><button className="btn ghost" onClick={() => (id ? setEdit(false) : onBack())}>{t('رجوع')}</button></div>
         </section>
       ) : d && (
         <>
           <section className="card grid gap-2">
-            <div className="between"><h2 className="h3">{d.name || 'زبون'}</h2><button className="btn sm ghost" onClick={() => setEdit(true)}><Icon name="edit" size={16} />عدّل</button></div>
+            <div className="between"><h2 className="h3">{d.name || t('زبون')}</h2><button className="btn sm ghost" onClick={() => setEdit(true)}><Icon name="edit" size={16} />{t('عدّل')}</button></div>
             {d.phone && <div className="row"><a className="btn sm ghost" href={`tel:${d.phone}`}><Icon name="phone" size={16} /><span className="num" dir="ltr">{d.phone}</span></a></div>}
             {d.notes && <p className="note"><Icon name="edit" size={16} /><span>{d.notes}</span></p>}
             <Tags tags={d.auto_tag ? [d.auto_tag] : []} />
@@ -172,33 +180,33 @@ function CustomerCard({ shopId, id, onBack, onSaved }: { shopId: string; id: str
             {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
           </section>
           <div className="kpi-row">
-            <div className="kpi"><Icon name="ticket" size={20} /><b className="num">{n(d.visits)}</b><span>زيارة</span></div>
-            <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(d.spent)}</b><span>جنيه صرفهم</span></div>
+            <div className="kpi"><Icon name="ticket" size={20} /><b className="num">{n(d.visits)}</b><span>{t('زيارة')}</span></div>
+            <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(d.spent)}</b><span>{t('جنيه صرفهم')}</span></div>
           </div>
           {d.bookings && (d.bookings.done > 0 || d.bookings.no_show > 0) && (
             <div className="kpi-row">
-              <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(d.bookings.done)}</b><span>حجز على احلقلي</span></div>
-              <div className="kpi"><Icon name="alert" size={20} /><b className="num">{n(d.bookings.no_show)}</b><span>مجاش</span></div>
+              <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(d.bookings.done)}</b><span>{t('حجز على احلقلي')}</span></div>
+              <div className="kpi"><Icon name="alert" size={20} /><b className="num">{n(d.bookings.no_show)}</b><span>{t('مجاش')}</span></div>
             </div>
           )}
           {d.reviews?.length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="star" size={20} />تقييماته</h2>
+              <h2 className="desk-h"><Icon name="star" size={20} />{t('تقييماته')}</h2>
               {d.reviews.map((r) => <div key={r.created_at} className="between"><span className="small">{r.comment || '—'}</span><b className="num">{'★'.repeat(r.stars)}</b></div>)}
             </section>
           )}
           {d.top.length > 0 && (
             <section className="card grid gap-2">
-              <h2 className="desk-h"><Icon name="star" size={20} />بياخد إيه</h2>
-              {d.top.map((t) => <div key={t.name + t.kind} className="between"><span>{t.name}</span><b className="num">{n(t.n)} مرة</b></div>)}
+              <h2 className="desk-h"><Icon name="star" size={20} />{t('بياخد إيه')}</h2>
+              {d.top.map((t) => <div key={t.name + t.kind} className="between"><span>{tr(t.name)}</span><b className="num">{n(t.n)} {tr('مرة')}</b></div>)}
             </section>
           )}
-          <h2 className="desk-h"><Icon name="receipt" size={20} />الزيارات</h2>
-          {!d.invoices.length ? <div className="empty">لسه مفيش فواتير للزبون ده.</div> : d.invoices.map((r) => (
+          <h2 className="desk-h"><Icon name="receipt" size={20} />{t('الزيارات')}</h2>
+          {!d.invoices.length ? <div className="empty">{t('لسه مفيش فواتير للزبون ده.')}</div> : d.invoices.map((r) => (
             <button key={r.id} className={`qitem receipt-row${r.voided_at ? ' voided' : ''}`} onClick={() => setInv(r)}>
               <span className="qno num">#{r.no}</span>
               <div className="qmain"><b>{fmtTime(r.created_at)}</b>{r.items.map((i) => i.name).join(' + ')} · {payLabel(r.pay_method)}</div>
-              <b className="num">{r.voided_at ? 'ملغية' : money(r.total)}</b>
+              <b className="num">{r.voided_at ? t('ملغية') : money(r.total)}</b>
             </button>
           ))}
         </>

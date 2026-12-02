@@ -40,13 +40,13 @@ export default function LogoEditor({ shopId, logo, onChange }: { shopId: string;
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || 'مقدرناش نرفع الصورة.');
       await save(j.url);
-      setMsg({ ok: true, t: 'اللوجو اتحفظ.' });
+      setMsg({ ok: true, t: t('اللوجو اتحفظ.') });
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setBusy(false); }
   };
   const remove = async () => {
     setBusy(true); setMsg(null);
-    try { await save(null); setMsg({ ok: true, t: 'اللوجو اتشال.' }); }
+    try { await save(null); setMsg({ ok: true, t: t('اللوجو اتشال.') }); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setBusy(false); }
   };

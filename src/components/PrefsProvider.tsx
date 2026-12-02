@@ -11,7 +11,8 @@ type Ctx = {
   setPrefs: (patch: Partial<Prefs>) => void;
   /** Saved to the account? null = not signed in. */
   synced: boolean | null;
-  t: (ar: string, vars?: Vars) => string;
+  /** Arabic text in the person's language; null / undefined give ''. */
+  t: (ar: string | null | undefined, vars?: Vars) => string;
 };
 const PrefsCtx = createContext<Ctx | null>(null);
 
@@ -57,7 +58,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     }, 600);
   }, [commit, me.loggedIn]);
 
-  const t = useCallback((ar: string, vars?: Vars) => translate(prefs.lang, ar, vars), [prefs.lang]);
+  const t = useCallback((ar: string | null | undefined, vars?: Vars) => translate(prefs.lang, ar, vars), [prefs.lang]);
 
   return <PrefsCtx.Provider value={{ prefs, setPrefs, synced, t }}>{children}</PrefsCtx.Provider>;
 }

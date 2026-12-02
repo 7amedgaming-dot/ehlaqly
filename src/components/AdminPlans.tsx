@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sbAvailable, whoami } from '@/lib/sb';
@@ -19,6 +20,7 @@ const digits = (v: string, max: number) => onlyDigits(v, max);
  * public screens within 5 minutes, and existing invoices keep their amount.
  */
 export default function AdminPlans() {
+  const t = useT();
   const [ok, setOk] = useState<boolean | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [draft, setDraft] = useState<Record<string, Draft>>({});
@@ -49,15 +51,15 @@ export default function AdminPlans() {
       if (d.staff !== o.staff || d.chairs !== o.chairs) {
         await call('admin_set_plan_limits', { p_plan: p.key, p_max_staff: num(d.staff), p_max_chairs: num(d.chairs) });
       }
-      setMsg(`اتحفظت باقة «${p.name}». الشاشات هتتحدث في خلال ٥ دقايق.`);
+      setMsg(t('اتحفظت باقة «{name}». الشاشات هتتحدث في خلال ٥ دقايق.', { name: p.name }));
       await load();
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
   };
 
   return (
     <div className="card grid gap-3">
-      <h2 className="h4"><Icon name="sliders" size={20} /> أسعار وحدود الباقات</h2>
-      <p className="muted small">السعر بالجنيه في الشهر (السنة = ١٠ شهور). الفواتير القديمة بتفضل بسعرها.</p>
+      <h2 className="h4"><Icon name="sliders" size={20} /> {t('أسعار وحدود الباقات')}</h2>
+      <p className="muted small">{t('السعر بالجنيه في الشهر (السنة = ١٠ شهور). الفواتير القديمة بتفضل بسعرها.')}</p>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
       {plans.map((p) => {
         const d = draft[p.key] ?? draftOf(p);
@@ -65,20 +67,20 @@ export default function AdminPlans() {
         const changed = JSON.stringify(d) !== JSON.stringify(draftOf(p));
         return (
           <section key={p.key} className="card grid gap-2">
-            <div className="between"><b>{p.name}</b><span className="muted small">فئة {p.tier}</span></div>
-            <label className="field"><span className="small muted">السعر في الشهر (جنيه، مضاعفات {p.egp_per_usd})</span>
+            <div className="between"><b>{t(p.name)}</b><span className="muted small">{t('فئة')} {p.tier}</span></div>
+            <label className="field"><span className="small muted">{t('السعر في الشهر (جنيه، مضاعفات')} {p.egp_per_usd})</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={d.egp} onChange={(e) => set('egp', digits(e.target.value, 6))} /></label>
-            <label className="field"><span className="small muted">عدد العملاء في الشهر (فاضي = من غير حد)</span>
+            <label className="field"><span className="small muted">{t('عدد العملاء في الشهر (فاضي = من غير حد)')}</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={d.tickets} onChange={(e) => set('tickets', digits(e.target.value, 7))} /></label>
-            <label className="field"><span className="small muted">خصم أول شهر مدفوع (٪)</span>
+            <label className="field"><span className="small muted">{t('خصم أول شهر مدفوع (٪)')}</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={d.discount} onChange={(e) => set('discount', digits(e.target.value, 2))} /></label>
             <div className="row">
-              <label className="field"><span className="small muted">أقصى عدد عمال (فاضي = من غير حد)</span>
+              <label className="field"><span className="small muted">{t('أقصى عدد عمال (فاضي = من غير حد)')}</span>
                 <input className="input num" dir="ltr" inputMode="numeric" value={d.staff} onChange={(e) => set('staff', digits(e.target.value, 5))} /></label>
-              <label className="field"><span className="small muted">أقصى عدد كراسي (فاضي = من غير حد)</span>
+              <label className="field"><span className="small muted">{t('أقصى عدد كراسي (فاضي = من غير حد)')}</span>
                 <input className="input num" dir="ltr" inputMode="numeric" value={d.chairs} onChange={(e) => set('chairs', digits(e.target.value, 5))} /></label>
             </div>
-            <button className="btn sm" disabled={!changed || busy === p.key} onClick={() => save(p)}>{busy === p.key ? '...' : 'احفظ الباقة'}</button>
+            <button className="btn sm" disabled={!changed || busy === p.key} onClick={() => save(p)}>{busy === p.key ? '...' : t('احفظ الباقة')}</button>
           </section>
         );
       })}
@@ -89,6 +91,7 @@ export default function AdminPlans() {
 
 /** R19.8 the launch offer dates: pre-launch shops are free until «free_until»; the first paid month is half price. */
 function LaunchOffer() {
+  const t = useT();
   const [v, setV] = useState<{ free_until: string; launch_on: string } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,20 +101,20 @@ function LaunchOffer() {
     setBusy(true); setMsg(null);
     try {
       const n = await call<number>('admin_set_launch_offer', { p_free_until: v.free_until, p_launch_on: v.launch_on });
-      setMsg(`اتحفظ. اتمدّ الشهر المجاني لـ ${n} محل.`);
+      setMsg(t('اتحفظ. اتمدّ الشهر المجاني لـ {n} محل.', { n }));
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <section className="card grid gap-2">
-      <b>عرض الافتتاح</b>
-      <p className="small muted">المحلات اللي تتفعل قبل يوم الافتتاح مجانًا لحد التاريخ ده، وأول شهر مدفوع بنص التمن. بعد الافتتاح: أول شهر مجاني وتاني شهر بنص التمن. التواريخ بتطوّل الشهر المجاني بس، عمرها ما تقصّره.</p>
+      <b>{t('عرض الافتتاح')}</b>
+      <p className="small muted">{t('المحلات اللي تتفعل قبل يوم الافتتاح مجانًا لحد التاريخ ده، وأول شهر مدفوع بنص التمن. بعد الافتتاح: أول شهر مجاني وتاني شهر بنص التمن. التواريخ بتطوّل الشهر المجاني بس، عمرها ما تقصّره.')}</p>
       <div className="row">
-        <label className="field"><span className="small muted">مجاني لحد</span>
+        <label className="field"><span className="small muted">{t('مجاني لحد')}</span>
           <input className="input" type="date" value={v.free_until} onChange={(e) => setV({ ...v, free_until: e.target.value })} /></label>
-        <label className="field"><span className="small muted">يوم الافتتاح</span>
+        <label className="field"><span className="small muted">{t('يوم الافتتاح')}</span>
           <input className="input" type="date" value={v.launch_on} onChange={(e) => setV({ ...v, launch_on: e.target.value })} /></label>
       </div>
-      <button className="btn sm" disabled={busy} onClick={save}>{busy ? '...' : 'احفظ التواريخ'}</button>
+      <button className="btn sm" disabled={busy} onClick={save}>{busy ? '...' : t('احفظ التواريخ')}</button>
       {msg && <p className="note">{msg}</p>}
     </section>
   );

@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import Icon from '@/components/Icon';
@@ -98,6 +99,7 @@ export function MyVisitReview({ ticketId }: { ticketId: string }) {
 
 /** On the customer's home: the last finished visit that isn't rated yet. */
 export default function RateLastVisit() {
+  const t = useT();
   const [v, setV] = useState<{ ticket_id: string; shop: string; slug: string } | null>(null);
   useEffect(() => {
     if (!sbAvailable) return;
@@ -105,9 +107,9 @@ export default function RateLastVisit() {
   }, []);
   if (!v) return null;
   return (
-    <section className="grid gap-2" aria-label="قيّم آخر زيارة">
+    <section className="grid gap-2" aria-label={t('قيّم آخر زيارة')}>
       <RateForm ticketId={v.ticket_id} shop={v.shop} />
-      <Link href={`/s/${v.slug}`} className="muted small underline">صفحة المحل</Link>
+      <Link href={`/s/${v.slug}`} className="muted small underline">{t('صفحة المحل')}</Link>
     </section>
   );
 }

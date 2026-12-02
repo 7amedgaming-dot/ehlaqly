@@ -1,5 +1,7 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
+import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
@@ -21,7 +23,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   no_show: { label: 'مجاش', cls: 'off' },
 };
 
-const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Groups of statuses for the filter. */
 const GROUPS: { k: string; label: string; has: string[] }[] = [
@@ -72,8 +74,8 @@ export default function RequestLog({ shopId }: { shopId: string }) {
             return (
               <article key={r.request_id} className="between" style={{ gap: 8 }}>
                 <span className="grid" style={{ gap: 2 }}>
-                  <b>{r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</b>
-                  <span className="muted small">{when(r.requested_at)}{r.scheduled_at ? ` · ${t('ميعاد')} ${when(r.scheduled_at)}` : ''}</span>
+                  <b>{t(r.name)}{r.people > 1 ? t(' · {v0} {v1}', { v0: r.people.toLocaleString(uiLocale()), v1: t('أفراد') }) : ''}</b>
+                  <span className="muted small">{when(r.requested_at)}{r.scheduled_at ? t(' · {v0} {v1}', { v0: t('ميعاد'), v1: when(r.scheduled_at) }) : ''}</span>
                 </span>
                 <span className={`pill ${s.cls}`}>{t(s.label)}</span>
               </article>
@@ -104,8 +106,8 @@ function Calendar({ shopId }: { shopId: string }) {
     void call<CalRow[]>('shop_calendar', { p_shop: shopId, p_from: from, p_to: to }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
   }, [shopId, from, to]);
   const days = Array.from({ length: len }, (_, i) => addDays(from, i));
-  const label = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
-  const hour = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  const label = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
+  const hour = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
   return (
     <div className="grid gap-2">
       <div className="chips">{(['day', 'week', 'month'] as const).map((k) => (
@@ -127,7 +129,7 @@ function Calendar({ shopId }: { shopId: string }) {
               const s = STATUS[r.status] ?? { label: r.status, cls: '' };
               return (
                 <div key={r.request_id} className="between small">
-                  <span><b className="num">{hour(r.at)}</b> · {r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</span>
+                  <span><b className="num">{hour(r.at)}</b> · {t(r.name)}{r.people > 1 ? t(' · {v0} {v1}', { v0: r.people.toLocaleString(uiLocale()), v1: t('أفراد') }) : ''}</span>
                   <span className={`pill ${s.cls}`}>{t(s.label)}</span>
                 </div>
               );
@@ -146,7 +148,7 @@ type Blocked = { customer_id: string; name: string; no_shows: number; at: string
 function BlockedCustomers({ shopId }: { shopId: string }) {
   const t = useT();
   const [list, setList] = useState<Blocked[]>([]);
-  const load = useCallback(() => { void call<Blocked[]>('shop_blocked_customers', { p_shop: shopId }).then(setList).catch(() => setList([])); }, [shopId]);
+  const load = useCallback(() => { void call<Blocked[]>('shop_blocked_customers', { p_shop: shopId }).then(setList).catch(softFail(setList, [])); }, [shopId]);
   useEffect(() => { load(); }, [load]);
   if (!list.length) return null;
   return (
@@ -154,7 +156,7 @@ function BlockedCustomers({ shopId }: { shopId: string }) {
       <b className="row"><Icon name="lock" size={18} />{t('زباين ممنوعين يحجزوا عندك')}</b>
       {list.map((b) => (
         <div key={b.customer_id} className="between">
-          <span>{b.name}{b.no_shows > 0 ? <span className="muted small"> · {t('مجاش {n} مرة', { n: b.no_shows.toLocaleString('ar-EG') })}</span> : null}</span>
+          <span>{t(b.name)}{b.no_shows > 0 ? <span className="muted small"> · {t('مجاش {n} مرة', { n: b.no_shows.toLocaleString(uiLocale()) })}</span> : null}</span>
           <button className="btn sm ghost" onClick={() => void call('shop_unblock_customer', { p_shop: shopId, p_customer: b.customer_id }).then(load)}>{t('رجّعه')}</button>
         </div>
       ))}

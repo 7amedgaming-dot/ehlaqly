@@ -1,3 +1,4 @@
+import { uiLocale } from '@/lib/i18n';
 /** The end-of-day report (acc_day_report, R12.4) as plain text to share on WhatsApp or anywhere. */
 export type DayReport = {
   day: string; shop: string; invoices: number; sales: number; discounts: number; voided: number;
@@ -9,7 +10,7 @@ export type DayReport = {
 };
 
 const PAY: Record<string, string> = { cash: 'كاش', vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', card: 'كارت', wallet: 'محفظة', other: 'تاني' };
-const n = (v: number | string | null | undefined) => Number(v ?? 0).toLocaleString('ar-EG');
+const n = (v: number | string | null | undefined) => Number(v ?? 0).toLocaleString(uiLocale());
 
 export function dayReportText(r: DayReport): string {
   const lines = [`تقرير يوم ${r.day} · ${r.shop}`, '',

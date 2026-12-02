@@ -121,7 +121,7 @@ export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
               onChange={(e) => setCountry(COUNTRIES.find((c) => c.code === e.target.value) ?? DEFAULT_COUNTRY)}>
               {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial}</option>)}
             </select>
-            <input className="input num" inputMode="numeric" autoComplete="tel-national" placeholder={country.code === 'EG' ? '01xxxxxxxxx' : t('رقمك')}
+            <input className="input num" inputMode="numeric" autoComplete="tel-national" placeholder={country.code === 'EG' ? '01xxxxxxxxx' : t('رقمك')} aria-label={country.code === 'EG' ? '01xxxxxxxxx' : t('رقمك')}
               value={typed} onChange={(e) => setTyped(onlyPhone(e.target.value, 16))} />
             <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || typed.length < 7} onClick={() => void start()}>{busy ? '...' : t('اربط')}</button>
           </div>
@@ -130,7 +130,7 @@ export default function LinkWays({ onChange }: { onChange?: () => void } = {}) {
         <>
           <span className="muted small">{t('اكتب الكود اللي وصلك على واتساب على')} <b dir="ltr">{sentTo}</b></span>
           <div className="row">
-            <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
+            <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" aria-label="••••••"
               value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} />
             <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || code.length !== 6} onClick={() => void finish()}>{busy ? '...' : t('تأكيد')}</button>
           </div>

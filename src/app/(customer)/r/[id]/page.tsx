@@ -1,4 +1,5 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -34,6 +35,7 @@ const ACTIVE = ['queued', 'called', 'serving', 'done'];
  * no ticket number and no wait time before that. After acceptance: numbers and the expected time.
  */
 export default function RequestPage() {
+  const tr = useT();
   const t = useT();
   const { id } = useParams<{ id: string }>();
   const [tickets, setTickets] = useState<T[] | null>(null);
@@ -70,7 +72,7 @@ export default function RequestPage() {
         }
       }
     } catch {
-      setErr('مقدرناش نجيب حالة الطلب. اتأكد من النت.');
+      setErr(t('مقدرناش نجيب حالة الطلب. اتأكد من النت.'));
     }
   }, [id, shop, simple]);
 
@@ -94,80 +96,80 @@ export default function RequestPage() {
     } catch (e) { setErr((e as Error).message); }
   };
 
-  if (tickets === null) return <div className="c-pad"><div className="empty">بنجيب حالة طلبك...</div></div>;
+  if (tickets === null) return <div className="c-pad"><div className="empty">{t('بنجيب حالة طلبك...')}</div></div>;
   if (!tickets.length) {
-    return <div className="c-pad"><div className="empty">مش لاقيين الطلب ده على الجهاز ده.<Link className="btn sm" href="/explore">شوف الحلاقين القريبين</Link></div></div>;
+    return <div className="c-pad"><div className="empty">{t('مش لاقيين الطلب ده على الجهاز ده.')}<Link className="btn sm" href="/explore">{t('شوف الحلاقين القريبين')}</Link></div></div>;
   }
 
   const status = tickets[0].status;
   const total = tickets.reduce((a, t) => a + t.price, 0);
-  const shopLink = shop ? <Link className="btn ghost" href={rebookLink(shop.slug, tickets.map((x) => x.services))}>احجز تاني في {shop.name}</Link> : null;
+  const shopLink = shop ? <Link className="btn ghost" href={rebookLink(shop.slug, tickets.map((x) => x.services))}>{t('احجز تاني في')} {t(shop.name)}</Link> : null;
 
   return (
     <div className="c-pad">
       <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
       {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
-      <BookingTicketDetails key={id} id={id} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+      <BookingTicketDetails key={id} id={id} customer={t(tickets[0].name)} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
         area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets[0].no} />
-      {['requested', 'booked', 'queued'].includes(tickets[0].status) && <NotifyPrompt text="شغّل الإشعارات عشان نبلغك لما المحل يرد ولما دورك يقرّب." />}
+      {['requested', 'booked', 'queued'].includes(tickets[0].status) && <NotifyPrompt text={t('شغّل الإشعارات عشان نبلغك لما المحل يرد ولما دورك يقرّب.')} />}
       <div className="tk">
         {status === 'booked' && (
           <>
-            <div className="big-ok"><Icon name="check" size={26} />المحل أكد ميعادك</div>
-            <p className="muted">رقم دورك بيظهر هنا قبل ميعادك بربع ساعة، وهنفكرك قبل الميعاد بساعة.</p>
-            {tickets[0].scheduled_at && <a className="btn ghost" href={icsLink(tickets[0].scheduled_at, shop?.name ?? 'المحل')} download="ehlaqly.ics"><Icon name="clock" size={18} />ضيفه لتقويم الموبايل</a>}
+            <div className="big-ok"><Icon name="check" size={26} />{t('المحل أكد ميعادك')}</div>
+            <p className="muted">{t('رقم دورك بيظهر هنا قبل ميعادك بربع ساعة، وهنفكرك قبل الميعاد بساعة.')}</p>
+            {tickets[0].scheduled_at && <a className="btn ghost" href={icsLink(tickets[0].scheduled_at, shop?.name ?? 'المحل')} download="ehlaqly.ics"><Icon name="clock" size={18} />{t('ضيفه لتقويم الموبايل')}</a>}
           </>
         )}
 
         {status === 'requested' && tickets[0].proposed_at && (
           <div className="card grid gap-2">
-            <b className="row"><Icon name="clock" size={22} />المحل اقترح ميعاد تاني</b>
-            <span>{new Date(tickets[0].proposed_at).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span>
-            <span className="muted small">لو وافقت، الحجز بيتأكد على طول. لو ما رديتش خلال 30 دقيقة الطلب بيتقفل.</span>
+            <b className="row"><Icon name="clock" size={22} />{t('المحل اقترح ميعاد تاني')}</b>
+            <span>{new Date(tickets[0].proposed_at).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span>
+            <span className="muted small">{t('لو وافقت، الحجز بيتأكد على طول. لو ما رديتش خلال 30 دقيقة الطلب بيتقفل.')}</span>
             <div className="actions two">
-              <button className="btn" onClick={() => void call('customer_answer_proposal', { p_request: id, p_accept: true }).then(load).catch((e) => setErr((e as Error).message))}><Icon name="check" size={20} />موافق</button>
-              <button className="btn ghost" onClick={() => void call('customer_answer_proposal', { p_request: id, p_accept: false }).then(load).catch((e) => setErr((e as Error).message))}>مش مناسبني</button>
+              <button className="btn" onClick={() => void call('customer_answer_proposal', { p_request: id, p_accept: true }).then(load).catch((e) => setErr((e as Error).message))}><Icon name="check" size={20} />{t('موافق')}</button>
+              <button className="btn ghost" onClick={() => void call('customer_answer_proposal', { p_request: id, p_accept: false }).then(load).catch((e) => setErr((e as Error).message))}>{t('مش مناسبني')}</button>
             </div>
           </div>
         )}
         {status === 'requested' && !tickets[0].proposed_at && (
           <>
-            <div className="pending-mark"><Icon name="clock" size={30} /><b>قيد التأكيد</b></div>
-            <p className="muted">بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع، ولو ما ردش هنبلغك.</p>
+            <div className="pending-mark"><Icon name="clock" size={30} /><b>{t('قيد التأكيد')}</b></div>
+            <p className="muted">{t('بعتنا طلبك للحلاق. أول ما يقبله هيظهرلك رقم دورك والوقت المتوقع، ولو ما ردش هنبلغك.')}</p>
           </>
         )}
 
         {ACTIVE.includes(status) && (
           <>
-            <div className="big-ok"><Icon name="check" size={26} />المحل قبل حجزك</div>
+            <div className="big-ok"><Icon name="check" size={26} />{t('المحل قبل حجزك')}</div>
             <div className="grid gap-2">
               {tickets.filter((t) => ACTIVE.includes(t.status)).map((t) => (
                 <div key={t.id} className="between req-row">
-                  <span>{tickets.length > 1 ? `الفرد ${t.group_index}` : 'رقمك'}</span>
+                  <span>{tickets.length > 1 ? tr('الفرد {group_index}', { group_index: t.group_index }) : tr('رقمك')}</span>
                   <b className="tk-num num" style={{ fontSize: 40 }}>#{t.no}</b>
                   <span className="muted small">
-                    {t.status === 'queued' && simple ? 'المحل هيكلمك على رقمك' : t.status === 'queued' ? (starts[t.id] != null ? `الكرسي حوالي ${clock(now + starts[t.id] * 60000)}` : 'في الدور')
-                      : t.status === 'called' ? 'دورك جه! روح المحل' : t.status === 'serving' ? 'بتحلق دلوقتي' : 'خلصت'}
+                    {t.status === 'queued' && simple ? tr('المحل هيكلمك على رقمك') : t.status === 'queued' ? (starts[t.id] != null ? tr('الكرسي حوالي {v0}', { v0: clock(now + starts[t.id] * 60000) }) : tr('في الدور'))
+                      : t.status === 'called' ? tr('دورك جه! روح المحل') : t.status === 'serving' ? tr('بتحلق دلوقتي') : tr('خلصت')}
                   </span>
                 </div>
               ))}
             </div>
-            <p className="muted small">الوقت تقريبي وبيتغير مع حركة المحل.</p>
+            <p className="muted small">{t('الوقت تقريبي وبيتغير مع حركة المحل.')}</p>
           </>
         )}
 
         {status === 'rejected' && (
           <>
-            <div className="big-no"><Icon name="x" size={26} />المحل مش هيقدر ياخد الحجز</div>
-            {tickets[0].reject_reason && <p>السبب: {tickets[0].reject_reason}</p>}
+            <div className="big-no"><Icon name="x" size={26} />{t('المحل مش هيقدر ياخد الحجز')}</div>
+            {tickets[0].reject_reason && <p>{t('السبب:')} {tickets[0].reject_reason}</p>}
           </>
         )}
-        {status === 'expired' && <div className="big-no"><Icon name="clock" size={26} />المحل ما ردش على الطلب</div>}
-        {status === 'cancelled' && <div className="big-no"><Icon name="x" size={26} />الطلب اتلغى</div>}
-        {status === 'paid' && <div className="big-ok"><Icon name="check" size={26} />خلصت. نعيمًا!</div>}
+        {status === 'expired' && <div className="big-no"><Icon name="clock" size={26} />{t('المحل ما ردش على الطلب')}</div>}
+        {status === 'cancelled' && <div className="big-no"><Icon name="x" size={26} />{t('الطلب اتلغى')}</div>}
+        {status === 'paid' && <div className="big-ok"><Icon name="check" size={26} />{t('خلصت. نعيمًا!')}</div>}
 
-        <div className="sum-row"><span>{tickets.length > 1 ? `${tickets.length} أفراد` : 'الحساب'}</span><b className="num">{total} جنيه</b></div>
+        <div className="sum-row"><span>{tickets.length > 1 ? t('{length} أفراد', { length: tickets.length }) : t('الحساب')}</span><b className="num">{total} {t('جنيه')}</b></div>
       </div>
 
       {ticketShop?.phone && <a className="btn ghost" href={`tel:${ticketShop.phone}`}><Icon name="phone" size={20} />{t('اتصل بالمحل')}</a>}
@@ -177,24 +179,24 @@ export default function RequestPage() {
       {(status === 'requested' || status === 'booked' || status === 'queued') && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>
           <span>{askCancel === 'change'
-            ? 'التغيير بيلغي الحجز ده، وبعدين تختار الميعاد أو الخدمات الجديدة وتبعت طلب جديد بأسعار النهارده. نكمل؟'
-            : `متأكد إنك عايز تلغي ${status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}؟`}</span>
+            ? t('التغيير بيلغي الحجز ده، وبعدين تختار الميعاد أو الخدمات الجديدة وتبعت طلب جديد بأسعار النهارده. نكمل؟')
+            : t('متأكد إنك عايز تلغي {v0}؟', { v0: status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز' })}</span>
           <div className="actions two">
-            <button className="btn danger" onClick={cancel}>{askCancel === 'change' ? 'أيوه، غيّر' : 'أيوه الغي'}</button>
-            <button className="btn ghost" onClick={() => setAskCancel(false)}>لا</button>
+            <button className="btn danger" onClick={cancel}>{askCancel === 'change' ? t('أيوه، غيّر') : t('أيوه الغي')}</button>
+            <button className="btn ghost" onClick={() => setAskCancel(false)}>{t('لا')}</button>
           </div>
         </div>
       ) : (
         <div className={`actions${status === 'queued' ? '' : ' two'}`}>
-          {status !== 'queued' && shop && <button className="btn ghost" onClick={() => setAskCancel('change')}><Icon name="clock" size={20} />غيّر الحجز</button>}
-          <button className="btn ghost" onClick={() => setAskCancel('cancel')}><Icon name="x" size={20} />الغي {status === 'requested' ? 'الطلب' : status === 'booked' ? 'الميعاد' : 'الحجز'}</button>
+          {status !== 'queued' && shop && <button className="btn ghost" onClick={() => setAskCancel('change')}><Icon name="clock" size={20} />{t('غيّر الحجز')}</button>}
+          <button className="btn ghost" onClick={() => setAskCancel('cancel')}><Icon name="x" size={20} />{t('الغي')} {status === 'requested' ? t('الطلب') : status === 'booked' ? t('الميعاد') : t('الحجز')}</button>
         </div>
       ))}
-      {doneId && rated === false && <RateForm ticketId={doneId} shop={shop?.name} onDone={() => setRated(true)} />}
+      {doneId && rated === false && <RateForm ticketId={doneId} shop={t(shop?.name)} onDone={() => setRated(true)} />}
       {doneId && rated === true && <MyVisitReview ticketId={doneId} />}
       {['rejected', 'expired', 'cancelled', 'paid'].includes(status) && (
         <div className="actions">
-          <Link className="btn" href="/explore">شوف حلاقين تانيين قريبين</Link>
+          <Link className="btn" href="/explore">{t('شوف حلاقين تانيين قريبين')}</Link>
           {shopLink}
         </div>
       )}

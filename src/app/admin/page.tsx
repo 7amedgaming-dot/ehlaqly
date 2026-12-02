@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
@@ -44,6 +45,8 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
  * The open tab is kept in the address (#shops) so a refresh stays on it.
  */
 function AdminPage() {
+  const t = useT();
+  const tr = useT();
   const { signOut } = useSession();
   const router = useRouter();
   const [tab, setTabRaw] = useState<Tab>('home');
@@ -63,21 +66,21 @@ function AdminPage() {
       <header className="dash-top">
         <div className="dash-inner">
           <div className="dash-head">
-            <HomeLogo sub="لوحة الإدارة" />
-            <span className="row"><HeaderTools /><button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>خروج</button></span>
+            <HomeLogo sub={t('لوحة الإدارة')} />
+            <span className="row"><HeaderTools /><button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>{t('خروج')}</button></span>
           </div>
         </div>
       </header>
-      <main className="dash-inner dash-body">
-        <nav className="tool-tabs admin-tabs" role="tablist" aria-label="أقسام الإدارة">
+      <main id="main" tabIndex={-1} className="dash-inner dash-body">
+        <nav className="tool-tabs admin-tabs" role="tablist" aria-label={t('أقسام الإدارة')}>
           {me?.aal_ok && tabs.map((t) => (
             <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
-              <Icon name={t.icon} size={18} />{t.label}
+              <Icon name={t.icon} size={18} />{tr(t.label)}
             </button>
           ))}
         </nav>
-        {me === null && <p className="muted">الحساب ده مالوش دور في الإدارة.</p>}
-        {me && !me.aal_ok && <MfaCode title="ادخل كود التحقق بخطوتين" onDone={reload} />}
+        {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
+        {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <>
           {tab === 'home' && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
           {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
