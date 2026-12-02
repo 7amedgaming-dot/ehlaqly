@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 To do (220 total). These are register flags, not independently verified test or deployment results.
+Last reconciled: 2026-12-02, against `cd32541` (after #140, #143 – #145, #150). Requirement count: 153 Done, 66 To do (220 total; R8.9 partial). These are register flags, not independently verified test or deployment results.
 
 ## Step 1 — audit and register
 
@@ -28,7 +28,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 
 | Phase | Name | Status | Done / Pending / Blocked | Merged | Open PRs | Waiting on |
 |---|---|---|---|---|---|---|
-| 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109 | phase 01 PR | — |
+| 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109, #150 | — | — |
 | 02 | Navigation and plans | In Progress | 14 / 0 / 2 | #111, #112 | phase 02 PR | R5.7, R6.5 wait for branches (phase 12) |
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124 | phase 03 PR | — |
 | 04 | More and settings | In Progress | 8 / 4 / 0 | #121, #123, #129 | — | R8.12 self-delete (C-11) |
@@ -38,11 +38,11 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
-| 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | — | — | after 10 |
-| 12 | Subscriptions and branches | Pending | 6 / 8 / 0 | direct to `main` (#147) | — | bank transfer (R19.1, after #140), launch offer, upgrade / downgrade, payment history, branches |
+| 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | #138, #142, #146 | — | R18.3 branch prices, R18.5 warehouses, R18.9 transfers: need phase 12 branches |
+| 12 | Subscriptions and branches | In Progress | 7 / 7 / 0 | #147, #148 | — | R19.1 bank transfer, R19.9 / R19.10 upgrade and downgrade, R19.11 payment history, R20.1 – R20.3 branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
-| 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
-| 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
+| 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
+| 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
 
 On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
 
@@ -83,6 +83,7 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 | 2026-12-02 | Phase 02: one entitlements system per plan (R5.8), Basic limits (R5.5), plan colours (R5.11), floating bar, desktop sidebar, scroll and drafts (R6.2 – R6.4). R5.7 and R6.5 wait for branches | phase 02 PR |
 | 2026-12-02 | Phase 01 finished: design tokens and shared states (R3.4, R3.9), English on every client screen (R3.5), responsive check (R3.8), accessibility (R3.10) | phase 01 PR |
 | 2026-12-02 | Phase 10 part 4 (register marked complete): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |
+| 2026-12-02 | FAQ help bot with no AI (R24.1 – R24.3): `faq` table + admin tab «المساعدة»; support WhatsApp / e-mail editable by the admin | FAQ PR |
 
 ## Reconciliation checkpoint (2026-12-02)
 - Baseline `9ae21de`: 135/220 Done (61.4%), 85 remaining; 43 in phases 01–08, 8 in 11, 10 in 12, 3 in 13, 3 in 14, 18 in 15.
@@ -107,3 +108,5 @@ Phase 11 part 4 (`stock_expiry`): R18.4 expiry and R18.10 labels done. Register:
 Phase 12 part 1 (`plan_grace_and_temporary_activation`): R19.3 temporary activation and R19.7 7-day grace done (conflicts C-07, C-08 resolved by the plan). Register: 142/220 Done. Phase 12 next: R19.1 bank transfer (touches `admin_confirm_payment`, wait for phase 15 PR #140), R19.8 launch offer dates, R19.9/R19.10 upgrade and downgrade, R19.11 payment history, R20.1–R20.3 branches.
 
 Phase 12 part 2 (`launch_offer_dates`): R19.8 launch offer with admin dates done (C-06). Migration 220 also lengthens current trials of approved pre-launch shops to 1 Feb 2027.
+
+Merge round (2026-12-02, owner asked to merge every open PR): #145 FAQ bot and #150 phase 01 merged (main merged into #150 and its new English and accessibility checks applied to the FAQ admin tab); #149 closed as a duplicate of #150; #141 closed as stale docs. Migration `…223_faq_help_bot` applied; `db-migrate --check` shows nothing pending; /api/health 200. Register: 153/220 Done.
