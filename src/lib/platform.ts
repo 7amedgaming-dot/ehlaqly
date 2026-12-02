@@ -1,7 +1,7 @@
 import { call, whoami } from '@/lib/sb';
 
 /**
- * The signed-in platform account (platform_me in 20261212000211_platform_roles_mfa_audit.sql): its role,
+ * The signed-in platform account (platform_me in 20261212000212_platform_roles_mfa_audit.sql): its role,
  * what it may do, and the 2FA state of this session. The database checks every admin function again;
  * this only decides which sections the admin screen shows.
  */
