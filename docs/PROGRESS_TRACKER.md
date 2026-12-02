@@ -79,6 +79,7 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 | 2026-12-02 | Phase 10 part 1: worker record and status (R17.1), advance in instalments and tips per worker (R17.6) | direct to `main` |
 | 2026-12-02 | Phase 10 part 2: pay types, cycles and versions from a month (R17.3); commissions by kind, before / after discount, tiers, split lines, paid invoices only (R17.4) | direct to `main` |
 | 2026-12-02 | Phase 10 part 3: schedules, lateness, overtime, absent days, leave with approval, logged attendance fixes (R17.5) | direct to `main` |
+| 2026-12-02 | Docs clean-up: old audit, deployment and test reports, the 2.0 audit and the customer V2 notes removed; the safe-execution plan merged into SECURITY_AUDIT.md; Google Places setup moved to railway.md | docs PR |
 | 2026-12-02 | Docs: roadmap.md removed, feature freeze removed from AGENTS.md, HANDOFF.md added; AGENTS.md: one phase PR at a time, all plan files updated per part | docs PR |
 | 2026-12-02 | Phase 03 finished: debts on the home numbers (R7.3), «حجز جديد» from the desk and walk-ins off the plan count (R7.4, R10.16), each person orders their cards (R7.5) | #152 |
 | 2026-12-02 | Phase 02: one entitlements system per plan (R5.8), Basic limits (R5.5), plan colours (R5.11), floating bar, desktop sidebar, scroll and drafts (R6.2 – R6.4). R5.7 and R6.5 wait for branches | #151 |
@@ -114,7 +115,7 @@ Merge round (2026-12-02, owner asked to merge every open PR): #145 FAQ bot and #
 
 ## Customer experience V2
 
-The review branch implements the customer UI refresh over the existing booking and ticket services. Google external discovery is gated by the server environment and the audited admin switch. See [requirements and setup](CUSTOMER_EXPERIENCE_V2.md) and [test evidence](TEST_REPORT.md). The owner approved deployment after the release checks. Live Google activation and native device verification are tracked separately in the requirements document.
+The review branch implements the customer UI refresh over the existing booking and ticket services. Google external discovery is gated by the server environment and the audited admin switch. See (removed 2026-12-02; see HANDOFF.md) and (removed 2026-12-02; see HANDOFF.md). The owner approved deployment after the release checks. Live Google activation and native device verification are tracked separately in the requirements document.
 
 Phase 12 part 4 (`prorated_plan_changes`): upgrades charge the remaining difference and take effect on confirmation. A prepaid downgrade applies when the current period ends. Read-only history for disabled features remains open (R19.9).
 
