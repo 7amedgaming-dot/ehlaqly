@@ -14,13 +14,15 @@ import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number };
+type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: string; requires_cycle?: 'month' | 'year' };
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon';
-  submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
+  plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
 type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null } | null;
-  pending: Invoice | null; last: Invoice[] | null; targets: Targets };
+  pending: Invoice | null; last: Invoice[] | null; targets: Targets;
+  scheduled?: { plan: string; cycle: 'month' | 'year'; effective_at: string } | null };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString(uiLocale());
@@ -63,6 +65,20 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     call<Coupon>('coupon_check', { p_shop: shopId, p_code: couponCode, p_plan: pick, p_cycle: cycle })
       .then(setCoupon).catch((e) => { setCoupon(null); setErr((e as Error).message); });
   }, [couponCode, pick, cycle, shopId]);
+
+  const currentPlan = st?.sub?.plan;
+  const periodEnd = st?.sub?.period_end;
+  const needsChangeQuote = st?.state === 'active' && !!pick && pick !== currentPlan && !st.scheduled;
+  const quoteKey = needsChangeQuote ? [shopId, currentPlan, periodEnd, pick, cycle].join('|') : '';
+  const [changeQuote, setChangeQuote] = useState<{ key: string; quote?: PlanChangeQuote; error?: string } | null>(null);
+  useEffect(() => {
+    if (!quoteKey || !pick) return;
+    let current = true;
+    void call<PlanChangeQuote>('plan_change_quote', { p_shop: shopId, p_plan: pick, p_cycle: cycle })
+      .then((quote) => { if (current) setChangeQuote({ key: quoteKey, quote }); })
+      .catch((error: Error) => { if (current) setChangeQuote({ key: quoteKey, error: error.message }); });
+    return () => { current = false; };
+  }, [quoteKey, pick, cycle, shopId]);
 
   if (!plans || !st) return err ? <ErrorNote error={err} /> : <Loading label={tr('بنحمّل الباقات...')} />;
 
@@ -107,7 +123,10 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const pending = st.pending;
   const t = st.targets ?? {};
   const chosen = plans.find((p) => p.key === pick);
-  const q = chosen?.[cycle];
+  const activeQuote = changeQuote?.key === quoteKey ? changeQuote : null;
+  const q: PlanChangeQuote | undefined = needsChangeQuote ? activeQuote?.quote : chosen?.[cycle];
+  const scheduled = st.scheduled;
+  const scheduledName = scheduled && (plans.find((p) => p.key === scheduled.plan)?.name ?? scheduled.plan);
   // the price after the coupon (the database makes the same sum when ordering)
   const offPct = Math.min(100, (coupon?.pct ?? 0) + (cycle === 'month' ? refPct : 0));
   const price = q?.egp == null ? null : coupon?.kind === 'period' ? 0
@@ -116,9 +135,17 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   return (
     <div className="grid gap-3">
       <StateLine st={st} plans={plans} />
-      {pending?.submitted_at ? (
+      {scheduled ? (
         <div className="note ok"><Icon name="clock" size={20} />
-          <span><b>{tr('بنراجع دفعتك')}</b><br />{pending.plan_name} · {n(pending.egp)} {tr('جنيه بـ')}{tr(METHOD[pending.provider])}{tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}</span></div>
+          <span>{tr('التخفيض مدفوع مقدّمًا. باقة {plan} هتبدأ يوم {date}.', {
+            plan: tr(scheduledName ?? scheduled.plan), date: day(scheduled.effective_at),
+          })}</span>
+        </div>
+      ) : pending?.submitted_at ? (
+        <div className="note ok"><Icon name="clock" size={20} />
+          <span><b>{tr('بنراجع دفعتك')}</b><br />{pending.plan_name} · {n(pending.egp)} {tr('جنيه بـ')}{tr(METHOD[pending.provider])}{pending.plan_change === 'downgrade'
+            ? tr('. بعد تأكيد الدفع، الباقة الجديدة هتبدأ عند نهاية الباقة الحالية.')
+            : tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}</span></div>
       ) : pending && !changing ? (
         <>
           <PayNow key={pending.id} inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
@@ -165,14 +192,26 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               <button className="btn ghost" disabled={busy} onClick={() => void tryPlan(chosen.key)}><Icon name="check" size={18} />{tr('جرّب «')}{tr(chosen.name)}{tr('» ببلاش')}</button>
             </section>
           )}
-          {chosen && q && confirm ? (
+          {needsChangeQuote && !activeQuote && <Loading label={tr('بنحسب تكلفة تغيير الباقة...')} />}
+          {activeQuote?.error && <ErrorNote error={activeQuote.error} />}
+          {q?.kind === 'upgrade' && (
+            <p className="note"><Icon name="info" size={18} /><span>{tr('الترقية بتشتغل بعد تأكيد الدفع. فرق السعر للمدة الباقية من اشتراكك.')}</span></p>
+          )}
+          {q?.kind === 'downgrade' && q.effective_at && (
+            <p className="note"><Icon name="clock" size={18} /><span>{tr('ادفع مقدّمًا. الباقة الجديدة هتبدأ يوم {date}.', { date: day(q.effective_at) })}</span></p>
+          )}
+          {q?.requires_cycle ? (
+            <button className="btn ghost" onClick={() => { setCycle(q.requires_cycle!); setConfirm(null); }}>
+              {tr('استخدم نفس مدة الاشتراك الحالي للترقية')}
+            </button>
+          ) : chosen && q && confirm ? (
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="check" size={22} />{tr('راجع طلبك')}</h2>
               <p style={{ margin: 0 }}><b>{tr(chosen.name)}</b> · {cycle === 'month' ? tr('شهري') : tr('سنوي')} · <b className="num">{n(price ?? 0)}</b> {tr('جنيه بـ')}{tr(METHOD[confirm])}</p>
               {coupon && <span className="small">{tr('كوبون')} <b dir="ltr">{coupon.code}</b>: {couponText(coupon)}</span>}
               <OfferLine st={st} plan={chosen} cycle={cycle} small />
               <div className="row">
-                <button className="btn" disabled={busy} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? tr('لحظة...') : tr('أكّد')}</button>
+                <button className="btn" disabled={busy || price == null} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? tr('لحظة...') : tr('أكّد')}</button>
                 <button className="btn ghost" disabled={busy} onClick={() => setConfirm(null)}>{tr('رجوع')}</button>
               </div>
             </section>

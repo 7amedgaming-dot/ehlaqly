@@ -1046,6 +1046,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
   });
 
   it('order → payment sent → admin confirms → plan active; only the owner orders', async () => {
+    await db.query(`update subscriptions set period_end = now() - interval '8 days' where shop_id = $1`, [shop]);
     await as(C1);
     expect(await fails(`select plan_order($1, 'pro', 'month', 'instapay')`, [shop])).toMatch(/صاحب المحل/);
     await as(OWNER);
@@ -5082,5 +5083,51 @@ describe('downgrades and active workers (R19.10)', () => {
     } finally {
       await db.query(`update plans set max_staff = $1 where key = 'pro'`, [previous]);
     }
+  });
+});
+
+describe('prorated upgrades and prepaid downgrades (R19.9)', () => {
+  it('charges the remaining difference, keeps the end date, then holds a prepaid downgrade until the boundary', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b1909';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('صاحب المحل', '01097141909', 'محل الترقية', 'الدقي', 30.05, 31.23, '', array['صاحب المحل'], jsonb_build_object('hair', 80)) as id`))!.id;
+    const end = (await one<{ period_end: string }>(`update subscriptions set plan = 'pro', status = 'active', cycle = 'month',
+      period_end = now() + interval '14 days' where shop_id = $1 returning period_end`, [id]))!.period_end;
+    await as(ADMIN);
+    await db.query("select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')");
+    await as(owner);
+    const price = await one<{ quote: { kind: string; egp: number } }>(
+      `select plan_change_quote($1, 'chain', 'month') as quote`, [id]);
+    expect(price!.quote.kind).toBe('upgrade');
+    expect(price!.quote.egp).toBeGreaterThan(1700);
+    expect(price!.quote.egp).toBeLessThan(2100);
+    expect(await fails(`select plan_order($1, 'chain', 'year', 'instapay')`, [id])).toMatch(/نفس مدة/);
+    const upgrade = (await one<{ id: string; egp: number }>(`select o->>'id' as id, (o->>'egp')::int as egp
+      from (select plan_order($1, 'chain', 'month', 'instapay') as o) q`, [id]))!;
+    expect(Math.abs(upgrade.egp - price!.quote.egp)).toBeLessThanOrEqual(1);
+    expect(await one(`select plan from subscriptions where shop_id = $1`, [id])).toEqual({ plan: 'pro' });
+    await db.query(`select submit_subscription_transfer($1, '01011112222', 'UPGRADE-1909', 'image/png', 'iVBORw0KGgoAAABU')`, [upgrade.id]);
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, true)`, [upgrade.id]);
+    expect(await one(`select plan, period_end from subscriptions where shop_id = $1`, [id])).toEqual({ plan: 'chain', period_end: end });
+
+    await as(owner);
+    const downgrade = (await one<{ id: string }>(`select plan_order($1, 'pro', 'year', 'instapay')->>'id' as id`, [id]))!.id;
+    await db.query(`select submit_subscription_transfer($1, '01011112222', 'DOWNGRADE-1909', 'image/png', 'iVBORw0KGgoAAABV')`, [downgrade]);
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, true)`, [downgrade]);
+    expect(await one(`select plan, period_end from subscriptions where shop_id = $1`, [id])).toEqual({ plan: 'chain', period_end: end });
+    expect(await one(`select period_start, status from invoices where id = $1`, [downgrade])).toEqual({ period_start: end, status: 'paid' });
+
+    await as(owner);
+    const status = (await one<{ s: { scheduled: unknown } }>(`select plan_status($1) as s`, [id]))!.s;
+    expect(status.scheduled).toMatchObject({ plan: 'pro', cycle: 'year' });
+    expect(await fails(`select plan_order($1, 'chain', 'month', 'instapay')`, [id])).toMatch(/تخفيض/);
+    await db.query(`update invoices set period_start = now() - interval '1 second', period_end = now() + interval '1 year' where id = $1`, [downgrade]);
+    expect(await one(`select (shop_plan($1)).key as plan, sub_state($1) as state`, [id])).toEqual({ plan: 'pro', state: 'active' });
+    await db.query('select billing_tick()');
+    expect(await one(`select plan, cycle, next_plan_invoice from subscriptions where shop_id = $1`, [id]))
+      .toEqual({ plan: 'pro', cycle: 'year', next_plan_invoice: null });
   });
 });

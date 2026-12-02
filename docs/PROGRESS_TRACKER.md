@@ -39,7 +39,7 @@ Last reconciled: 2026-12-02, after the Phase 12 staff limit and payment settings
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | #138, #142, #146 | — | R18.3 branch prices, R18.5 warehouses, R18.9 transfers: need phase 12 branches |
-| 12 | Subscriptions and branches | In Progress | 9 / 5 / 0 | #147, #148; direct to main | — | R19.9 upgrade pricing and downgrade timing, R19.11 payment history, R20.1 – R20.3 branches |
+| 12 | Subscriptions and branches | In Progress | 9 / 5 / 0 | #147, #148; direct to main | — | R19.9 read-only history for disabled features, R19.11 payment history, R20.1 – R20.3 branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
 | 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
@@ -114,3 +114,5 @@ Merge round (2026-12-02, owner asked to merge every open PR): #145 FAQ bot and #
 ## Customer experience V2
 
 The review branch implements the customer UI refresh over the existing booking and ticket services. Google external discovery is gated by the server environment and the audited admin switch. See [requirements and setup](CUSTOMER_EXPERIENCE_V2.md) and [test evidence](TEST_REPORT.md). The owner approved deployment after the release checks. Live Google activation and native device verification are tracked separately in the requirements document.
+
+Phase 12 part 4 (`prorated_plan_changes`): upgrades charge the remaining difference and take effect on confirmation. A prepaid downgrade applies when the current period ends. Read-only history for disabled features remains open (R19.9).

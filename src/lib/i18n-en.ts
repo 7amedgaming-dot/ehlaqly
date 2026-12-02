@@ -1,5 +1,11 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'التخفيض مدفوع مقدّمًا. باقة {plan} هتبدأ يوم {date}.': 'Your downgrade is prepaid. The {plan} plan starts on {date}.',
+  '. بعد تأكيد الدفع، الباقة الجديدة هتبدأ عند نهاية الباقة الحالية.': '. Once payment is confirmed, your new plan will start when the current plan ends.',
+  'بنحسب تكلفة تغيير الباقة...': 'Calculating your plan change...',
+  'الترقية بتشتغل بعد تأكيد الدفع. فرق السعر للمدة الباقية من اشتراكك.': 'Your upgrade starts after payment is confirmed. You pay the difference for the remaining time.',
+  'ادفع مقدّمًا. الباقة الجديدة هتبدأ يوم {date}.': 'Pay in advance. Your new plan starts on {date}.',
+  'استخدم نفس مدة الاشتراك الحالي للترقية': 'Use your current billing cycle to upgrade',
   'مفتاح google_nearby بيتحكّم في نتائج الحلاقين الخارجية. الحصة والاستهلاك في': 'The google_nearby flag controls external barber listings. Check quotas and usage in',
   'راجع الحجز': 'Review booking',
   'محلات خارج احلقلي': 'Shops outside Ehlaqly',
