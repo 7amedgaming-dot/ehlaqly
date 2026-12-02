@@ -26,7 +26,7 @@ export function setView(v: Area) { try { sessionStorage.setItem(VIEW_KEY, v); } 
 
 /** Keep post-auth navigation on the current site's routes and preserve query and hash. */
 export function safeInternalPath(value: string | null | undefined): string | null {
-  if (!value?.startsWith('/') || value.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(value)) return null;
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || /[\\\x00-\x1f\x7f]/.test(value)) return null;
   try {
     const origin = 'https://ehlaqly.invalid';
     const target = new URL(value, origin);
