@@ -345,7 +345,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R25.3 | Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch | Partial | ⬜ To do | `20261128000000_admin_tools` |
 | R25.4 | Featured shops with dates and order | Partial: listings | ⬜ To do | `src/components/AdminListings.tsx` |
 | R25.5 | Logged, time-limited support session into a shop | Missing | ⬜ To do | — |
-| R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Partial: feature flags (`feature_flags`, `app_flags`, `flag_on`, super admin `admin_set_flag`, audited) and maintenance mode (message on every screen; new customer bookings and new shops refused in SQL, the team and walk-ins not) exist. Areas, banners and policy versions with re-consent are not built | ⬜ To do | `20261212000213_feature_flags_maintenance.sql`; `src/components/AdminFlags.tsx`, `MaintenanceBanner.tsx` |
+| R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Partial: feature flags (`feature_flags`, `app_flags`, `flag_on`, super admin `admin_set_flag`, audited) and maintenance mode (message on every screen; new customer bookings and new shops refused in SQL, the team and walk-ins not) exist. Areas, banners and policy versions with re-consent are not built | ⬜ To do | `20261212000215_feature_flags_maintenance.sql`; `src/components/AdminFlags.tsx`, `MaintenanceBanner.tsx` |
 | R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | ⬜ To do | — |
 | R25.8 | Support tickets | Missing | ⬜ To do | — |
 
