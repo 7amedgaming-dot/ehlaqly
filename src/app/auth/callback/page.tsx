@@ -1,4 +1,5 @@
 'use client';
+import { safeInternalPath } from '@/lib/auth';
 import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +12,6 @@ import TermsCheck from '@/components/TermsCheck';
 import { TERMS_VERSION } from '@/lib/terms';
 
 type Intent = { role?: string; next?: string; link?: boolean; provider?: string };
-const safe = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
 
 /**
  * Back from Google / Apple / Facebook.
@@ -39,7 +39,7 @@ export default function AuthCallbackPage() {
   const go = async (prof: { role?: string; full_name?: string; phone?: string | null } | null, fresh = false) => {
     const i = intent.current;
     const barber = i.role === 'barber' || prof?.role === 'barber';
-    const target = barber ? '/barber' : safe(i.next) ?? '/explore';
+    const target = barber ? '/barber' : safeInternalPath(i.next) ?? '/explore';
     if (!barber) signIn({ role: 'customer', name: prof?.full_name ?? '', phone: prof?.phone ?? '' });
     if (fresh && !prof?.phone) { router.replace(`/auth/connect?as=${barber ? 'barber' : 'customer'}&next=${encodeURIComponent(target)}`); return; }
     router.replace(target);
@@ -71,7 +71,7 @@ export default function AuthCallbackPage() {
         if (intent.current.link) {   // a Google / Facebook account was added to the signed-in account
           const p = intent.current.provider === 'facebook' ? 'Facebook' : intent.current.provider === 'apple' ? 'Apple' : 'Google';
           setMessage(t('اتربط {p} بحسابك.', { p }));
-          router.replace(safe(intent.current.next) ?? '/account');
+          router.replace(safeInternalPath(intent.current.next) ?? '/account');
           return;
         }
         const me = await whoami();
@@ -114,7 +114,7 @@ export default function AuthCallbackPage() {
     try { await discardNewSocial(); } catch { /* signed out below either way */ }
     await sb().auth.signOut().catch(() => null);
     const as = intent.current.role === 'barber' ? 'barber' : 'customer';
-    router.replace(`/login?mode=signin&as=${as}&link=${provider}${safe(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`);
+    router.replace(`/login?mode=signin&as=${as}&link=${provider}${safeInternalPath(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`);
   };
 
   const label = user.current.provider === 'facebook' ? 'Facebook' : 'Google';
@@ -129,7 +129,7 @@ export default function AuthCallbackPage() {
               <h1 className="onb-title">{t('الحساب الجديد برقم الموبايل')}</h1>
               <p className="muted small">{t('مفيش حساب في احلقلي مربوط بـ')} {label} {t('ده. اعمل حسابك برقم موبايلك، وبعدها تقدر تربط')} {label} {t('من «حسابي».')}</p>
             </div>
-            <Link href={`/login?mode=signup&as=customer&link=${user.current.provider === 'facebook' ? 'facebook' : 'google'}${safe(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`} className="btn xl">{t('اعمل حساب برقم الموبايل')}</Link>
+            <Link href={`/login?mode=signup&as=customer&link=${user.current.provider === 'facebook' ? 'facebook' : 'google'}${safeInternalPath(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`} className="btn xl">{t('اعمل حساب برقم الموبايل')}</Link>
             <Link href="/login" className="btn ghost">{t('الرجوع لصفحة الدخول')}</Link>
           </div>
         ) : fresh ? (

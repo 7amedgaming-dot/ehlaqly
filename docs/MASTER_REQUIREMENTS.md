@@ -436,11 +436,13 @@ At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. P
 | Group | Subrequirements | Evidence and status |
 |---|---|---|
 | NEW-01 | A: simplified home and three tabs. B: remove the middle section from the latest reference. | A deployed in Customer V2 (d37c642). B pending identification of the reference section. |
-| NEW-02 | A: location, weak-accuracy fallback and source separation. B: external photos, hours, directions and contact. C: live provider, billing and verification. | A–B implemented in NearbyBarbers, GoogleNearby, and /api/places/nearby. C blocked on Google Cloud key, limits and billing. |
+| NEW-02 | A: location, weak-accuracy fallback and source separation. B: external photos, hours, directions and contact. C: live provider, billing and verification. | A–B deployed in ba30845 (PR #163). Local tests cover payloads and fallbacks. C blocked on Google Cloud key, limits and billing. |
 | NEW-03 | A: selectable compact cards, actual prices and duration. B: restore draft and verify both themes and languages. | A deployed in d37c642. B partially covered by LiveShop session draft and earlier browser checks. |
-| NEW-04 | A: reference, queue, services, worker and directions. B: honest estimate and realtime fallback. C: remove ticket QR. | A–B implemented in RequestPage, BookingTicketDetails and ticket-details tests. C deployed in d37c642. |
+| NEW-04 | A: reference, queue, services, worker and directions. B: honest estimate and realtime fallback. C: remove ticket QR. | A–B deployed in ba30845 (PR #163) and tested in a browser with isolated fixtures. C deployed in d37c642. |
 | NEW-05 | A: simplified sign-in with existing verification. B: Google identity and auth domain. | A requires auth UX regression. B awaits Google Cloud and Supabase setup (R9.5). |
 | NEW-06 | A: server-backed shop toggle and dashboard. B: dedicated subscription view. | Existing desk controls and subscription components need verification and consolidation. |
 | NEW-07 | A: barber account and security. B: sessions and sign out other devices. C: unified support/social menus. | Existing account and help components cover parts. Barber account flow and session actions remain open. |
 | NEW-08 | A: invoice layout and print formats. B: hide coupon from customer copies. C: two sources with historical compatibility. | Print/share code exists. B–C require review and implementation. |
 | NEW-09 | A: Paymob hosted checkout, signed settlement and reconciliation. B: sandbox. C: wallets. | Merchant configuration and test credentials are unverified. Production remains gated. |
+
+Phase 05 evidence: sign-in, linking and OAuth callback share the same internal return-path validator. The barber registration form keeps shop name and area in a per-account browser-tab draft. The plan selection and resume-later desk setup are included from #164. Google Cloud identity and custom domain remain externally dependent.

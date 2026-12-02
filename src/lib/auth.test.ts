@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOpen } from './auth';
+import { canOpen, safeInternalPath } from './auth';
 
 describe('canOpen (screen gate)', () => {
   it('guests see customer screens only', () => {
@@ -23,5 +23,18 @@ describe('canOpen (screen gate)', () => {
   it('a role without a session opens nothing private', () => {
     expect(canOpen('admin', false, 'admin')).toBe(false);
     expect(canOpen('barber', false, 'barber')).toBe(false);
+  });
+});
+
+
+describe('safeInternalPath', () => {
+  it('preserves a local page, query and fragment', () => {
+    expect(safeInternalPath('/s/shop?area=Dokki#book')).toBe('/s/shop?area=Dokki#book');
+    expect(safeInternalPath('/')).toBe('/');
+  });
+  it('rejects external URLs and invalid paths', () => {
+    expect(safeInternalPath('https://example.org/')).toBeNull();
+    expect(safeInternalPath('explore')).toBeNull();
+    expect(safeInternalPath(null)).toBeNull();
   });
 });

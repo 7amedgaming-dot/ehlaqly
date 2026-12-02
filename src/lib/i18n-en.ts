@@ -1,5 +1,6 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'اسم المحل والمنطقة بيتحفظوا في نفس التبويب. باقي البيانات تكمّلها بعدين.': 'The shop name and area stay in this tab. You can finish the rest later.',
   'دقة الموقع ضعيفة. اختار منطقتك من القائمة.': 'Location accuracy is low. Choose your area from the list.',
   'الخدمة تتحدد في المحل': 'Choose the service at the shop',
   'الحلاق المختار': 'Selected barber',

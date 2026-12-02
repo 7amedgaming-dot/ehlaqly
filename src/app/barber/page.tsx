@@ -1,5 +1,5 @@
 'use client';
-import { scrollMemory, useDraft } from '@/components/ui';
+import { scrollMemory } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -219,18 +219,44 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
 const REGISTER_EMPTY = { shop: '', name: '', phone: '', address: '' };
 
 /**
- * Quick sign-up (R9.6): shop name, phone and place, kept as a draft on this device while it is typed (leave and
- * come back, nothing is lost); then the plan for the free period; the rest (photos, services, hours, team) is
+ * Quick sign-up (R9.6): shop name, phone and place; the shop name and area stay in the current tab.
+ * After the plan selection for the free period, the rest (photos, services, hours, team) is
  * finished later from the setup checklist on the desk.
  */
 function RegisterShop({ onDone }: { onDone: () => void }) {
   const t = useT();
-  const [f, setF, clearF] = useDraft('register-shop', REGISTER_EMPTY);
-  const [point, setPoint, clearPoint] = useDraft<ShopPoint | null>('register-shop-point', null);
+  const [f, setF] = useState(REGISTER_EMPTY);
+  const [draftKey, setDraftKey] = useState<string | null>(null);
+  const [point, setPoint] = useState<ShopPoint | null>(null);
   const [created, setCreated] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanKey | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void sb().auth.getSession().then(({ data }) => {
+      if (!active || !data.session) return;
+      const key = `ehlaqly:register-shop:${data.session.user.id}`;
+      try {
+        localStorage.removeItem('ehlaqly:draft:register-shop');
+        localStorage.removeItem('ehlaqly:draft:register-shop-point');
+        const draft = JSON.parse(sessionStorage.getItem(key) ?? '{}') as { shop?: string; address?: string } | null;
+        setF((cur) => ({ ...cur, shop: cur.shop || (typeof draft?.shop === 'string' ? draft.shop.slice(0, 80) : ''),
+          address: cur.address || (typeof draft?.address === 'string' ? draft.address.slice(0, 100) : '') }));
+      } catch { /* storage unavailable */ }
+      setDraftKey(key);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      if (f.shop || f.address) sessionStorage.setItem(draftKey, JSON.stringify({ shop: f.shop, address: f.address }));
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* storage unavailable */ }
+  }, [draftKey, f.shop, f.address]);
 
   useEffect(() => {
     let active = true;
@@ -261,7 +287,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
         p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: f.address.trim(),
         p_lat: point.lat, p_lng: point.lng,
       });
-      clearF(); clearPoint();
+      try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
       setCreated(id);
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
@@ -288,7 +314,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   return (
     <form className="card grid gap-3" onSubmit={submit} style={{ maxWidth: 640 }}>
       <h1 className="h3">{t('افتح محلك على احلقلي')}</h1>
-      <p className="muted small">{t('اسم المحل ورقمك ومكانه بس. اللي بتكتبه بيتحفظ على الجهاز لحد ما تخلص، والباقي تكمّله بعدين.')}</p>
+      <p className="muted small">{t('اسم المحل والمنطقة بيتحفظوا في نفس التبويب. باقي البيانات تكمّلها بعدين.')}</p>
       <label className="field">{t('اسم المحل')}<input className="input" required maxLength={80} value={f.shop} onChange={set('shop')} /></label>
       <label className="field">{t('اسم الحلاق')}<input className="input" autoComplete="name" required maxLength={60} value={f.name} onChange={set('name')} /></label>
       <label className="field">{t('رقم التواصل')}<input className="input num" dir="ltr" type="tel" autoComplete="tel" required value={f.phone} onChange={set('phone')} /></label>

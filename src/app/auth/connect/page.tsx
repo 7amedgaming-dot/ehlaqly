@@ -1,4 +1,5 @@
 'use client';
+import { safeInternalPath } from '@/lib/auth';
 import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,7 +9,6 @@ import LinkWays from '@/components/LinkWays';
 import { GoogleMark, FacebookMark } from '@/components/SocialMarks';
 import { call, linkSocial, linkedSocial, socialProviders, type SignInWays } from '@/lib/sb';
 
-const safe = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
 
 /**
  * The step right after a new account (and after signing in to link a provider): add the other way in.
@@ -37,7 +37,7 @@ export default function ConnectPage() {
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     setBarber(p.get('as') === 'barber');
-    setNext(safe(p.get('next')) ?? (p.get('as') === 'barber' ? '/barber' : '/explore'));
+    setNext(safeInternalPath(p.get('next')) ?? (p.get('as') === 'barber' ? '/barber' : '/explore'));
     setWant(p.get('link'));
     void socialProviders().then((s) => setOn({ google: s.google, facebook: s.facebook }));
     void load();
