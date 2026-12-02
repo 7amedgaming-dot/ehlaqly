@@ -13,7 +13,34 @@ Baseline: 2026-12-02, `9ae21de`. **Draft acceptance targets**, not an audited re
 | Inventory receipt, transfer, count | Own shop | Proposed scoped grant | Explicit grant only | Explicit grant only | Deny by default | Deny |
 | Approval of stock adjustments | Own shop | Deny by default | Deny | Deny | Deny | Deny |
 
-Platform roles: super admin, admin, support, accountant, marketing, custom — **pending verification/design under R26**. Use deny by default, server-side role enforcement, time-limited support access and audit records; confirm 2FA/re-auth for sensitive changes. Do not treat a hidden button as authorization. Do not grant new production permissions based on this draft.
+## Platform roles (احلقلي's own team)
+
+Built in `20261212000221_platform_roles_mfa_audit.sql`. The database decides: every `admin_*` function starts with `platform_can('<permission>')`; the list per role is `platform_role_perms()`. The admin screen only hides the tabs a role cannot use. Tested in `src/lib/db.billing.test.ts` («platform roles, admin 2FA and the audit log»).
+
+| Permission | What it opens | Super admin | Admin | Support | Accountant | Marketing |
+|---|---|---|---|---|---|---|
+| `stats` | `admin_stats` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `shops.read` | `admin_shops`, `admin_pending_shops` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `shops.edit` | `admin_set_verified`, `admin_review_shop`, `admin_set_badge`, `admin_set_everywhere`, `admin_set_review_suggestions`; admin rights inside any shop (`is_admin()` in `require_staff` and RLS) | ✓ | ✓ | – | – | – |
+| `accounts.read` | `admin_accounts`, `admin_deletion_requests` | ✓ | ✓ | ✓ | – | – |
+| `accounts.delete` (sensitive) | `admin_delete_account` | ✓ | ✓ | – | – | – |
+| `moderation` | `admin_reviews`, `admin_review_hide`, `admin_safety_reports`, `admin_safety_resolve` | ✓ | ✓ | ✓ | – | – |
+| `payments` | `admin_pending_payments`, `admin_confirm_payment`, `admin_payment_history`, `admin_subscription_receipt` | ✓ | ✓ | – | ✓ | – |
+| `books` | `admin_books`, `admin_expense_add`, `admin_expense_void` | ✓ | ✓ | – | ✓ | – |
+| `coupons` | `admin_coupons`, `admin_coupon_save`, `admin_coupon_set_active`, `admin_referral_settings`, `admin_set_invitee_reward`, `admin_reward_refuse` | ✓ | ✓ | – | – | ✓ |
+| `listings` | `admin_add_listing`, `admin_listing`, `admin_listing_requests`, `admin_listing_stats`, `admin_set_featured` | ✓ | ✓ | – | – | ✓ |
+| `plans.read` | `admin_plans`, `admin_launch_offer` | ✓ | ✓ | – | ✓ | ✓ |
+| `plans.edit` (sensitive) | `admin_set_plan`, `admin_set_plan_limits`, `admin_set_pay_targets`, `admin_set_launch_offer` | ✓ | ✓ | – | – | – |
+| `audit.read` | `admin_audit_log` | ✓ | ✓ | – | – | – |
+| `platform` (sensitive) | `admin_staff_list`, `admin_set_role`, `admin_mfa_require` | ✓ | – | – | – | – |
+
+Rules:
+- A platform account has `profiles.role = 'admin'` and a row in `platform_roles`. With `profiles.role = 'admin'` and no row (made by hand in the database, like the owner's account), it counts as super admin.
+- `admin_set_role` works by verified phone; it refuses your own account, the last super admin, and a barber or shop owner account (keep staff accounts separate).
+- **2FA:** a platform account that has a verified factor, or every one once `admin_mfa_required` is on, needs an `aal2` session; without it every admin function refuses (code `mfa_required`) and `is_admin()` is false in RLS. Turning the switch on needs an `aal2` session (no self lock-out).
+- **Sensitive** permissions also need the code entered in the last 15 minutes (code `mfa_recent`), once the account has a factor.
+- **Audit:** every change by a platform account to the tables above is in `platform_audit_log` (who, role, 2FA level, before / after); nobody can change or delete it.
+- Not built: a «custom» platform role (R26.2) and a time-limited support session into a shop (R25.5).
 
 ## Required evidence per operation
 - RPC/route identifier; authenticated/anon grants; RLS and SECURITY DEFINER search_path.

@@ -170,3 +170,15 @@ textarea.input { min-height: 90px; resize: vertical; }
   #print-report, #print-report * { visibility: visible; }
   #print-report { position: absolute; top: 0; left: 0; right: 0; }
 }
+
+/* product labels (R18.10): on screen hidden; printed as a grid of 50 × 30 mm labels */
+.label-sheet { display: none; }
+@media print {
+  #print-labels, #print-labels * { visibility: visible; }
+  #print-labels { display: grid !important; position: absolute; top: 0; left: 0; grid-template-columns: repeat(auto-fill, 50mm); gap: 2mm; }
+  #print-labels .label { width: 50mm; height: 30mm; padding: 1.5mm; border: 0.2mm dashed #999; display: grid; align-content: center; justify-items: center; gap: 0.5mm; font-size: 9pt; color: #000; overflow: hidden; break-inside: avoid; }
+  #print-labels .label b { font-size: 9pt; text-align: center; line-height: 1.1; }
+  #print-labels .label-bars { width: 44mm; height: 10mm; }
+  #print-labels .label-code { font-size: 7pt; letter-spacing: 0.5px; }
+}
+

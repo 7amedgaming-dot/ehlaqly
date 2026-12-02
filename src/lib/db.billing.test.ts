@@ -73,7 +73,9 @@ describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);
     expect(r).toEqual({ st: 'trial', lim: 2000 });
-    expect(await one(`select sub_state($1, now() + interval '32 days') as st`, [shop])).toEqual({ st: 'ended' });
+    // a month at least (longer before the launch day: the launch offer, R19.8), then it ends
+    expect(await one(`select trial_ends_at >= now() + interval '28 days' as month from subscriptions where shop_id = $1`, [shop])).toEqual({ month: true });
+    expect(await one(`select sub_state($1, (select trial_ends_at from subscriptions where shop_id = $1) + interval '1 second') as st`, [shop])).toEqual({ st: 'ended' });
   });
 
   it('the trial starts again from the day the team activates the shop', async () => {
@@ -4560,6 +4562,252 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select acc_supplier_statement($1, current_date - 1, current_date)`, [sp])).toMatch(/صاحب المحل/);
     expect(await fails(`select acc_purchase_return($1, '[]'::jsonb, '', $2)`, [pu, k(3)])).toMatch(/صاحب المحل/);
     expect(await one(`select has_function_privilege('anon','acc_purchase_return(uuid,jsonb,text,uuid)','execute') as allowed`)).toEqual({ allowed: false });
+  });
+  it('expiry: batches from receipts and manual entries; the report matches stock to the latest batches first (R18.4)', async () => {
+    await as(PT);
+    const it = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'كريم الصلاحية', 70, p_cost => 30, p_opening_stock => 0) as i`, [shopT]))!.i.id;
+    const sp = (await one<{ id: string }>(`select acc_supplier_save($1, null, 'مورد الصلاحية', null) as id`, [shopT]))!.id;
+    const d = (n: number) => `(now() at time zone 'Africa/Cairo')::date + ${n}`;
+    const day = async (n: number) => (await one<{ d: string }>(`select (${d(n)})::text as d`))!.d;
+    // batch A: 5 expiring in 10 days; batch B: 5 expiring in 200 days
+    await db.query(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null)`, [sp, JSON.stringify([{ item_id: it, qty: 5, cost: 30, expires_on: await day(10) }])]);
+    await db.query(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null)`, [sp, JSON.stringify([{ item_id: it, qty: 5, cost: 30, expires_on: await day(200) }])]);
+    expect(await fails(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null)`, [sp, JSON.stringify([{ item_id: it, qty: 1, cost: 1, expires_on: '1990-01-01' }])])).toMatch(/الصلاحية/);
+    const rep = async (days: number) => (await one<{ r: { item_id: string; qty: number; days_left: number; expired: boolean }[] }>(`select inventory_expiry($1, $2) as r`, [shopT, days]))!.r.filter((x) => x.item_id === it);
+    expect(await rep(30)).toEqual([expect.objectContaining({ qty: 5, days_left: 10, expired: false })]);
+    // sell 3: the soon-expiring batch is taken as sold first → 2 left of it
+    await db.query(`update shop_items set stock = stock - 3 where id = $1`, [it]);
+    expect((await rep(30))[0].qty).toBe(2);
+    expect((await rep(365)).map((x) => x.qty)).toEqual([2, 5]);
+    // expired stock entered by hand for units already on the shelf
+    const old = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'زيت قديم', 40, p_cost => 20, p_opening_stock => 3) as i`, [shopT]))!.i.id;
+    await db.query(`select shop_item_add_expiry($1, (${d(-1)}), 1)`, [old]);
+    const ex = (await one<{ r: { item_id: string; qty: number; expired: boolean }[] }>(`select inventory_expiry($1, 0) as r`, [shopT]))!.r.find((x) => x.item_id === old);
+    expect(ex).toMatchObject({ qty: 1, expired: true });
+    expect(await fails(`select shop_item_add_expiry($1, (${d(5)}), 999)`, [it])).toMatch(/الكمية/);
+    // purchase orders pass the date through
+    const po = (await one<{ id: string }>(`select acc_po_create($1, $2::jsonb, '', '00000000-0000-0000-0000-0000f0110401') as id`, [sp, JSON.stringify([{ item_id: it, qty: 2, cost: 30 }])]))!.id;
+    await db.query(`select acc_po_receive($1, $2::jsonb, 0, 0, null, '00000000-0000-0000-0000-0000f0110402')`, [po, JSON.stringify([{ item_id: it, qty: 2, expires_on: await day(20) }])]);
+    expect(await one(`select count(*)::int as n from stock_expiry where item_id = $1 and expires_on = ${d(20)}`, [it])).toEqual({ n: 1 });
+    await as(MG);
+    expect(await fails(`select shop_item_add_expiry($1, current_date + 5, 1)`, [it])).toMatch(/صاحب المحل/);
+    expect(await one(`select has_function_privilege('anon','inventory_expiry(uuid,integer)','execute') as allowed`)).toEqual({ allowed: false });
+  });
+  it('plan lifecycle: 7-day grace after any paid period; 7 temporary days on proof, once, closed by confirm or refusal (R19.3, R19.7)', async () => {
+    const saved = (await one<{ s: Record<string, unknown> }>(`select to_jsonb(s) as s from subscriptions s where shop_id = $1`, [shopT]))!.s;
+    const state = async () => (await one<{ st: string }>(`select sub_state($1) as st`, [shopT]))!.st;
+    // grace: manual paid period ended 2 days ago → still open; 8 days ago → locked
+    await db.query(`update subscriptions set status = 'active', auto_renew = false, period_end = now() - interval '2 days' where shop_id = $1`, [shopT]);
+    expect(await state()).toBe('grace');
+    await as(PT);
+    expect((await one<{ h: { sub: { state: string; days_left: number } } }>(`select shop_home_status($1) as h`, [shopT]))!.h.sub).toMatchObject({ state: 'grace', days_left: 5 });
+    await db.query(`update subscriptions set period_end = now() - interval '8 days' where shop_id = $1`, [shopT]);
+    expect(await state()).toBe('ended');
+    // proof sent while locked → 7 temporary days, owner notified
+    await as(PT);
+    const o1 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    expect(await state()).toBe('ended');                                       // ordering alone opens nothing
+    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o1.id]);
+    expect(await state()).toBe('grace');
+    const t = (await one<{ days: number; used: boolean }>(`select extract(epoch from temp_until - now()) / 86400 as days, temp_used_at is not null as used from subscriptions where shop_id = $1`, [shopT]))!;
+    expect(Number(t.days)).toBeGreaterThan(6.9);
+    expect(await one(`select count(*)::int as n from notifications where shop_id = $1 and title like 'المحل اتفتح مؤقت%'`, [shopT])).toEqual({ n: 1 });
+    // refused → locked again
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, false, 'مفيش تحويل')`, [o1.id]);
+    expect(await state()).toBe('ended');
+    // a second proof: no second temporary activation
+    await as(PT);
+    const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o2.id]);
+    expect(await state()).toBe('ended');
+    // confirmed → the paid period, not the temporary days
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, true)`, [o2.id]);
+    expect(await state()).toBe('active');
+    // a shop that already has access does not use up its temporary days
+    await db.query(`update subscriptions set temp_used_at = null, temp_until = null, temp_invoice = null where shop_id = $1`, [shopT]);
+    await as(PT);
+    const o3 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o3.id]);
+    expect(await one(`select temp_used_at is null as unused from subscriptions where shop_id = $1`, [shopT])).toEqual({ unused: true });
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, false, 'تجربة')`, [o3.id]);
+    expect(await one(`select has_function_privilege('authenticated','invoice_temp_activation()','execute') as x`)).toEqual({ x: false });
+    // leave the shared shop as it was
+    await db.query(`update subscriptions s set status = x.status, plan = x.plan, cycle = x.cycle, period_end = x.period_end, trial_ends_at = x.trial_ends_at,
+      auto_renew = x.auto_renew, temp_until = null, temp_used_at = null, temp_invoice = null
+      from jsonb_populate_record(null::subscriptions, $2::jsonb) x where s.shop_id = $1`, [shopT, JSON.stringify(saved)]);
+  });
+  it('launch offer: approved before launch → free until the admin date; after launch → one month; only lengthens (R19.8)', async () => {
+    const LO = '00000000-0000-0000-0000-0000000b0907';
+    await db.query('insert into auth.users (id) values ($1)', [LO]);
+    const cairo = (d: string) => `(('${d}')::date)::timestamp at time zone 'Africa/Cairo'`;
+    await as(ADMIN);
+    const before = (await one<{ v: unknown }>(`select admin_launch_offer() as v`))!.v;
+    const free = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date + 60)::text as d`))!.d;
+    const launch = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date + 50)::text as d`))!.d;
+    // a pre-launch shop approved now: free until the set date (longer than a month)
+    await db.query(`select admin_set_launch_offer($1::date, $2::date)`, [free, launch]);
+    await as(LO);
+    const s1 = (await one<{ id: string }>(`select register_owner('لؤي', '01097140007', 'صالون العرض', 'الهرم', 30.0, 31.2, '', array['لؤي'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(ADMIN);
+    await db.query(`select admin_set_verified($1, true)`, [s1]);
+    expect(await one(`select trial_ends_at = ${cairo(free)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    // moving the date later lengthens the free period; moving it earlier never shortens it
+    const later = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date + 70)::text as d`))!.d;
+    expect((await one<{ n: number }>(`select admin_set_launch_offer($1::date, $2::date) as n`, [later, launch]))!.n).toBeGreaterThanOrEqual(1);
+    expect(await one(`select trial_ends_at = ${cairo(later)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    await db.query(`select admin_set_launch_offer($1::date, $2::date)`, [free, launch]);
+    expect(await one(`select trial_ends_at = ${cairo(later)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    // after the launch day: a newly approved shop gets one month, and apply() changes nothing
+    const past = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date - 1)::text as d`))!.d;
+    expect((await one<{ n: number }>(`select admin_set_launch_offer($1::date, $2::date) as n`, [free, past]))!.n).toBe(0);
+    await db.query(`update shops set approval_trial_started = false, is_verified = false where id = $1`, [s1]);
+    await db.query(`update subscriptions set trial_ends_at = now() where shop_id = $1`, [s1]);
+    await db.query(`select admin_set_verified($1, true)`, [s1]);
+    const days = (await one<{ d: number }>(`select extract(epoch from trial_ends_at - now()) / 86400 as d from subscriptions where shop_id = $1`, [s1]))!.d;
+    expect(Number(days)).toBeGreaterThan(27);
+    expect(Number(days)).toBeLessThan(32);
+    // the first paid month is still half price (the existing first-month discount)
+    expect((await one<{ q: { first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [s1]))!.q.first_month).toBe(true);
+    expect(await fails(`select admin_set_launch_offer(null, current_date)`)).toMatch(/التواريخ/);
+    await as(LO);
+    expect(await fails(`select admin_set_launch_offer(current_date, current_date)`)).toMatch(/مسموح/);
+    expect(await one(`select has_function_privilege('authenticated','launch_offer_apply()','execute') as x`)).toEqual({ x: false });
+    // restore the setting
+    await db.query(`update app_settings set value = $1::jsonb where key = 'launch_offer'`, [JSON.stringify(before)]);
+  });
+});
+
+describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)', () => {
+  const S1 = '00000000-0000-0000-0000-00000000ad51';
+  const SUP = '00000000-0000-0000-0000-00000000ad52';
+  const ACC = '00000000-0000-0000-0000-00000000ad53';
+  const MKT = '00000000-0000-0000-0000-00000000ad54';
+  const claims = (c: Record<string, unknown> | null) => db.query(`select set_config('request.jwt.claims', $1, false)`, [c ? JSON.stringify(c) : '']);
+  const aal2 = (minutesAgo = 0) => claims({ aal: 'aal2', amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - minutesAgo * 60 }] });
+
+  beforeAll(async () => {
+    const people: [string, string, string][] = [[S1, 'مدير عام', '01077770051'], [SUP, 'دعم', '01077770052'], [ACC, 'محاسب', '01077770053'], [MKT, 'تسويق', '01077770054']];
+    for (const [id, name, phone] of people) {
+      await db.query('insert into auth.users values ($1)', [id]);
+      await as(id); await one(`select ensure_profile($1, $2)`, [name, phone]);
+      await db.query(`update profiles set phone_verified = true where id = $1`, [id]);
+    }
+    await claims(null);
+  });
+
+  it('an admin made by hand (no role row) is a super admin, so the current sign-in keeps working', async () => {
+    await as(ADMIN);
+    expect(await one(`select platform_me()->>'role' as r, is_admin() as a`)).toEqual({ r: 'super_admin', a: true });
+    await as(C1);
+    expect(await one(`select platform_me() as m, whoami()->>'is_admin' as a`)).toEqual({ m: null, a: 'false' });
+  });
+
+  it('a super admin gives roles by phone; each role reaches only its own sections', async () => {
+    await as(ADMIN);
+    for (const [phone, role] of [['01077770051', 'super_admin'], ['01077770052', 'support'], ['01077770053', 'accountant'], ['01077770054', 'marketing']]) {
+      await one(`select admin_set_role($1, $2)`, [phone, role]);
+    }
+    expect(await fails(`select admin_set_role('01077770052', 'owner')`)).toMatch(/الدور/);
+    await as(S1); expect(await fails(`select admin_set_role('01077770051', null)`)).toMatch(/بنفسك/); await as(ADMIN);   // own account
+    const ov = (await one<{ v: boolean; ph: string }>(`select phone_verified as v, phone as ph from profiles where id = $1`, [OWNER]))!;
+    await db.query(`update profiles set phone_verified = true where id = $1`, [OWNER]);
+    try { expect(await fails(`select admin_set_role($1, 'support')`, [ov.ph])).toMatch(/حلاق/); }   // the shop owner
+    finally { await db.query(`update profiles set phone_verified = $2 where id = $1`, [OWNER, ov.v]); }
+    expect(await fails(`select admin_set_role('01077779999', 'support')`)).toMatch(/مفيش حساب/);
+    // true = allowed, false = refused for lack of permission; any other error fails the test
+    const can = async (uid: string, sql: string) => {
+      await as(uid); const e = await fails(sql);
+      if (e === null) return true;
+      expect(e).toMatch(/مش مسموح/);
+      return false;
+    };
+    // support: accounts and moderation, never money or prices
+    expect(await can(SUP, `select admin_safety_reports()`)).toBe(true);
+    expect(await can(SUP, `select admin_accounts()`)).toBe(true);
+    expect(await can(SUP, `select admin_pending_payments()`)).toBe(false);
+    expect(await can(SUP, `select admin_set_plan_limits('pro', null, null)`)).toBe(false);
+    expect(await can(SUP, `select admin_audit_log()`)).toBe(false);
+    expect(await can(SUP, `select admin_set_role('01077770053', null)`)).toBe(false);
+    await as(SUP); expect(await one(`select is_admin() as a, whoami()->>'is_admin' as w`)).toEqual({ a: false, w: 'true' });
+    // accountant: payments and books
+    expect(await can(ACC, `select admin_pending_payments()`)).toBe(true);
+    expect(await can(ACC, `select admin_books(current_date - 30, current_date)`)).toBe(true);
+    expect(await can(ACC, `select admin_coupons()`)).toBe(false);
+    expect(await can(ACC, `select admin_launch_offer()`)).toBe(true);
+    expect(await can(SUP, `select admin_launch_offer()`)).toBe(false);
+    expect(await can(ACC, `select admin_accounts()`)).toBe(false);
+    // marketing: coupons and map listings
+    expect(await can(MKT, `select admin_coupons()`)).toBe(true);
+    expect(await can(MKT, `select admin_listing_stats()`)).toBe(true);
+    expect(await can(MKT, `select admin_books(current_date - 30, current_date)`)).toBe(false);
+    expect(await can(MKT, `select admin_delete_account('${C1}')`)).toBe(false);
+    // only a super admin manages staff
+    expect(await can(S1, `select admin_staff_list()`)).toBe(true);
+  });
+
+  it('2FA: with a factor, admin work needs aal2; sensitive work needs a code from the last 15 minutes', async () => {
+    await db.exec(`create table if not exists auth.mfa_factors (user_id uuid, status text)`);
+    await db.query(`insert into auth.mfa_factors values ($1, 'verified')`, [S1]);
+    try {
+      await as(S1);
+      await claims({ aal: 'aal1' });
+      expect(await fails(`select admin_stats()`)).toMatch(/كود التحقق/);
+      expect(await one(`select is_admin() as a, (platform_me()->>'aal_ok')::boolean as ok`)).toEqual({ a: false, ok: false });
+      await aal2();
+      expect(await fails(`select admin_stats()`)).toBeNull();
+      const before = (await one<{ p: { max_staff: number | null; max_chairs: number | null } }>(
+        `select x as p from jsonb_array_elements(admin_plans()) x where x->>'key' = 'pro'`))!.p;
+      expect(await fails(`select admin_set_plan_limits('pro', $1, $2)`, [before.max_staff, before.max_chairs])).toBeNull();
+      await aal2(30);   // the code was entered 30 minutes ago
+      expect(await fails(`select admin_stats()`)).toBeNull();
+      expect(await fails(`select admin_set_plan_limits('pro', $1, $2)`, [before.max_staff, before.max_chairs])).toMatch(/تاني/);
+
+      // the switch: only from an aal2 session, then every platform account needs 2FA
+      await claims(null); await as(ADMIN);
+      expect(await fails(`select admin_mfa_require(true)`)).toMatch(/فعّل/);
+      await as(S1); await aal2();
+      expect(await one(`select admin_mfa_require(true) as on`)).toEqual({ on: true });
+      await claims(null); await as(ADMIN);
+      expect(await one(`select is_admin() as a`)).toEqual({ a: false });
+      expect(await fails(`select admin_stats()`)).toMatch(/كود التحقق/);
+      await as(S1); await aal2();
+      expect(await one(`select admin_mfa_require(false) as on`)).toEqual({ on: false });
+    } finally {
+      await claims(null);
+      await db.query(`delete from auth.mfa_factors where user_id = $1`, [S1]);
+    }
+    await as(ADMIN);
+    expect(await one(`select is_admin() as a`)).toEqual({ a: true });
+  });
+
+  it('the audit log keeps who changed what, before and after, and can never be changed', async () => {
+    await as(ADMIN);
+    const p = (await one<{ p: { max_staff: number | null; max_chairs: number | null } }>(
+      `select x as p from jsonb_array_elements(admin_plans()) x where x->>'key' = 'pro'`))!.p;
+    await db.query(`select admin_set_plan_limits('pro', 7, 9)`);
+    await db.query(`select admin_set_plan_limits('pro', $1, $2)`, [p.max_staff, p.max_chairs]);
+    const log = (await one<{ l: { actor: string; actor_role: string; action: string; target_id: string; before: { max_chairs: number }; after: { max_chairs: number } }[] }>(
+      `select admin_audit_log(5, null, 'plans') as l`))!.l;
+    const change = log.find((r) => r.after?.max_chairs === 9)!;
+    expect(change).toMatchObject({ actor: ADMIN, actor_role: 'super_admin', action: 'update', target_id: 'pro' });
+    expect(change.before.max_chairs).toBe(p.max_chairs);
+    // role changes are logged too
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'platform_roles' and target_id = $1`, [SUP]))!.n).toBeGreaterThan(0);
+    // nobody edits or deletes it
+    expect(await fails(`update platform_audit_log set actor = null`)).toMatch(/مينفعش/);
+    expect(await fails(`delete from platform_audit_log`)).toMatch(/مينفعش/);
+    expect(await fails(`truncate platform_audit_log`)).toMatch(/مينفعش/);
+    // a shop owner's own change is not a platform action
+    const n0 = (await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'shops'`))!.n;
+    await as(OWNER); await db.query(`select shop_max_wait_set($1, null)`, [shop]);
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'shops'`))!.n).toBe(n0);
+    // customers and support cannot read it
+    await as(C1); expect(await fails(`select admin_audit_log()`)).toMatch(/مسموح/);
+    // the browser roles have no grant on the table at all
+    expect(await one(`select count(*)::int as n from information_schema.role_table_grants where table_name = 'platform_audit_log' and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
   });
 });
 
