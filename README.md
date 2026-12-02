@@ -157,7 +157,7 @@ src/lib/
   server/                server-only code: otp.ts (rate limits, client IP), mail.ts, plans.ts, fcm.ts
 public/                  sw.js · icons · ehlaqly.apk · .well-known/assetlinks.json
 android-app/             the Android app (Capacitor), built by GitHub Actions
-docs/                    Railway, WhatsApp, Google Play, Supabase, roadmap
+docs/                    Railway, WhatsApp, Google Play, Supabase, the master plan
 ```
 
 ---
@@ -263,7 +263,8 @@ Example: "a shop can close bookings on a given day".
 - [`CLAUDE.md`](CLAUDE.md): short rules for anyone (or any AI) working on the project.
 - [`docs/railway.md`](docs/railway.md): hosting, domain and e-mail.
 - [`docs/auth-methods.md`](docs/auth-methods.md): sign-up, sign-in, the phone check (BeOn) and account recovery.
-- [`docs/roadmap.md`](docs/roadmap.md), [`docs/ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): older plans (November 2026), kept for history.
+- [`docs/ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): an older plan (November 2026), kept for history.
+- [`HANDOFF.md`](HANDOFF.md): where the work stands now and the next step.
 - [`docs/whatsapp-otp.md`](docs/whatsapp-otp.md): the Meta WhatsApp check (in the code, not in use).
 - [`docs/android-app.md`](docs/android-app.md), [`docs/google-play.md`](docs/google-play.md): the app and Google Play.
 

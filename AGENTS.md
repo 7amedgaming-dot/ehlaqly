@@ -1,45 +1,20 @@
 # AGENTS.md — instructions for AI coding agents
 
-Use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [the master register](docs/MASTER_REQUIREMENTS.md). Check origin/main and open changes before choosing a requirement.
+Read [`HANDOFF.md`](HANDOFF.md) first. Then use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [the master register](docs/MASTER_REQUIREMENTS.md). Check origin/main and open changes before choosing a requirement.
 
 
 You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS that is still in development. Read this whole file before doing anything. It applies to every agent: Claude, Codex, Cursor, Copilot, and others.
 
 ---
 
-## 0. 🛑 FEATURE FREEZE (since 2026-11-29): no new features
+## 0. HANDOFF.md: read it first, update it last
 
-> **Exception (in force since 2026-12-01: #105, approved by Maher):** the owner's master plan
-> (`docs/MASTER_REQUIREMENTS.md`, `docs/IMPLEMENTATION_PLAN.md`, phases 01–15) is allowed, one phase (or less) per commit, in the plan's order.
-> For each conflict C-01 … C-16, the plan wins (the owner's instruction: «نفذ كل اللي في ملف ال md»).
-> The rest of this section still applies to anything outside that plan.
+[`HANDOFF.md`](HANDOFF.md) says where the work stands right now: the goal, where things stand, the files involved, what changed, what failed and why, and the next step. Several people and AI sessions work on this repo; this file is how one hands over to the next.
 
-The app already has far more features than it has users. **Do not add any new feature** until the existing ones are finished, tested, and working well. This rule beats everything else in this file, the README checklist, any plan file, and any task list you were given.
-
-**Not allowed (a new feature):**
-- a new screen, page, tab, or section
-- a new setting, option, theme, or sign-in method
-- a new table, or a new SQL function that adds a new capability
-- a new integration or platform (payments, SMS/WhatsApp providers, iPhone, maps, …)
-- making an existing feature bigger (new options, new modes, new flows)
-- the "Money and growth" items in the README checklist
-
-**Allowed (make what exists better):**
-- bug fixes and security fixes
-- tests for existing behaviour
-- finishing a half-done feature that is already on `main` (for example: missing English strings, a button that doesn't work, a broken flow)
-- making existing screens simpler, clearer, faster, or work better on phones
-- hiding or removing features nobody uses
-- docs, CI, monitoring, backups, and the "Before launch" checklist items
-
-**If the person asks for a new feature:**
-1. Don't build it, not even "a small one" and not "just the database part".
-2. Tell them, in these words:
-   > التطبيق في feature freeze دلوقتي: مفيش features جديدة لحد ما نظبط الموجود. الفكرة اتسجلت كـ issue.
-3. Open a GitHub issue titled `[idea] <short name>` describing it, so it isn't lost.
-4. Offer to work on an "allowed" item instead.
-
-**When unsure whether something is a new feature, treat it as one** and ask. Only Maher (`mmaher32`) and the repo owner together can end the freeze, by changing this section in a merged PR.
+- **At the start of every session:** read `HANDOFF.md` before choosing anything to do.
+- **At the end of every AI session** (yours, or the other team member's): update `HANDOFF.md` so the next session can carry on without asking. Keep the same six headings; replace what is out of date, don't just append.
+- **When your tokens or context are about to run out and the session will close:** stop the work at once, tell the person «هوقف الشغل دلوقتي عشان الـ tokens خلصت، وهحدّث HANDOFF.md», and use what is left to update `HANDOFF.md` (and commit it on the current branch). A half-done change is fine if the handoff says exactly where it stopped.
+- Commit `HANDOFF.md` with the work, or as its own small `docs:` commit.
 
 ---
 
@@ -78,17 +53,17 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
   - Never ask the person to paste secrets into chat.
 - **Every change gets a test** in `src/lib/db.billing.test.ts` (for SQL) or next to the code.
   - Ideally, confirm the test **fails without your fix**.
-- **Deleting things:** customers can delete their own account. **Barbers and shop owners cannot**; their deletion goes through the management dashboard.
+- **Deleting things:** customers can delete their own account. Barbers and shop owners still go through the management dashboard until phase 04 builds self-delete with a recovery period (R8.12, C-11: the plan wins).
 - **Don't build a new Android APK** without the original signing key.
 
 ---
 
 ## 3. How to work (every task)
 
-Work goes **straight to `main`, no pull requests** (owner's decision, 2026-12-02). Railway deploys every push to `main` at once, so the checks below are the only gate: never push before all of them pass.
+Work follows the owner's master plan (`docs/MASTER_REQUIREMENTS.md`, phases 01–15). On a conflict with a live rule, the plan wins. **One phase (or one part of a phase) at a time, each in its own PR** (owner's decision, 2026-12-02). Never stack two phases or have two phase PRs open together: it makes merge conflicts. Railway deploys every merge to `main` at once, so the checks below are the gate.
 
-1. **Start from an up-to-date `main`** (`git fetch` and work on top of `origin/main`).
-2. **Make the change:** database first (migration + test), then the UI. Update the requirement's row in `docs/MASTER_REQUIREMENTS.md` (✅ / ⬜) in the same commit.
+1. **Start from an up-to-date `main`**: `git fetch`, then a new branch from `origin/main`.
+2. **Make the change:** database first (migration + test), then the UI.
 3. **Run the 4 checks.** All four must pass.
    ```bash
    npx tsc --noEmit -p .
@@ -96,32 +71,36 @@ Work goes **straight to `main`, no pull requests** (owner's decision, 2026-12-02
    NEXT_TELEMETRY_DISABLED=1 npx next build
    node scripts/migration-order.cjs check origin/main
    ```
-4. **Commit and push to `main`:** one phase or less per commit, a clear message, no AI signature.
-5. **Watch CI** on that commit (it runs on every push to `main`). If it fails, fix it at once with a new commit.
-6. **Approve the deploy in Railway** if it asks. For docs-only changes, skip it.
-7. **If you added a migration, apply it to the database right after the push**, from an up-to-date `main`. Otherwise the live code calls a function that doesn't exist. Use one of:
+4. **Update every plan file in the same PR** (see «Plan files» below): the part you finished is marked done.
+5. **Push the branch and open a PR** (title and body rules below), no AI signature.
+6. **Wait for CI.** If `main` moved meanwhile, merge `origin/main` into the branch (no rebase, no force push), re-run the checks, push.
+7. **Merge the PR** once CI is green (squash).
+8. **Apply the migrations right after the merge**, from a checkout of an up-to-date `main` (`git checkout main && git pull`). `db-migrate.cjs` refuses any other branch. Then check nothing is pending:
    ```bash
    node scripts/db-migrate.cjs
+   node scripts/db-migrate.cjs --check
    ```
-   ```sql
-   -- or in Supabase → SQL Editor:
-   begin;
-   -- the migration file's content
-   insert into public._migrations(name) values ('the_file.sql');
-   commit;
-   ```
-8. **Tell the person** what changed, what you verified, and anything you could **not** verify.
+9. **Then start the next phase** from the new `main`, and **tell the person** what changed, what you verified, and what you could **not** verify.
+
+**Plan files: update all of them every time a part is done.** In the same PR as the work:
+- `docs/MASTER_REQUIREMENTS.md`: the requirement's row to ✅ Done, with what was built and the evidence (migration, file, test).
+- `docs/REMAINING_EXECUTION_PLAN.md`: tick `- [x]` the requirement.
+- `docs/PROGRESS_TRACKER.md`: the phase's line (counts, status, merged PRs) and a line in the log.
+- `docs/IMPLEMENTATION_PLAN.md`: a conflict (C-xx) or decision it settles.
+- `HANDOFF.md`: where things stand and the next step.
+- The README checklist, if the item is there (§4).
+A part is not done until these say so.
 
 Staging, backups and the rollback plan are the **last item of every plan** (owner's decision, 2026-12-02): don't wait for them.
 
 No AI signature lines in commits: no `Co-Authored-By: Claude` or similar.
 
-**Every PR names its phase** (owner's decision, 2026-12-02). When a PR is opened anyway (a help PR, a draft, a branch for review):
+**Every PR names its phase** (owner's decision, 2026-12-02):
 - The title starts with the phase and part, e.g. `phase 12 part 2: bank transfer (R19.1)`. Work outside the 15 phases starts with `docs:`, `security:` or `fix:` and names the phase it touches, if any.
 - The first line of the body says `Phase: NN (<phase name>)` and lists the requirement ids it closes or changes (`R19.1`, `C-06`, `S-02`).
 - A PR that spans two phases names both; better split it.
 
-Direct commits to `main` follow the same title rule.
+Commits follow the same title rule.
 
 ---
 
