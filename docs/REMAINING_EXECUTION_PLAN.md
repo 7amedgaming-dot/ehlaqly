@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–5: 165/220 Done in the register. Ticked items below are done; the register stays the source of truth.
+> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–6: 166/220 Done in the register. Ticked items below are done; the register stays the source of truth.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -98,7 +98,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings
 - [x] **R19.9** — Upgrade now at the price difference; downgrade at period end; keep locked data readable
 - [x] **R19.10** — Block downgrade until active workers fit the new limit
-- [ ] **R19.11** — Payment history, invoices PDF, e-mail; manual refund logged
+- [x] **R19.11** — Payment history, invoices PDF, e-mail; manual refund logged
 - [ ] **R20.1** — Business only; one branch included; extra branches billed, synced to the main period
 - [ ] **R20.2** — Each branch has its own data; central management; branch managers
 - [ ] **R20.3** — Move staff and stock between branches keeping history; pause; archive

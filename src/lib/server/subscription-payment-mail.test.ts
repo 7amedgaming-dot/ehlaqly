@@ -21,3 +21,25 @@ it('sends an administrative summary without exposing the receipt and retries rej
     expect(rpc).toHaveBeenLastCalledWith('finish_subscription_payment_email', { p_id: entry.id, p_attempt: 2, p_sent: true });
   } finally { vi.unstubAllEnvs(); }
 });
+
+it('sends the owner the paid invoice and each refund, and skips an owner without a real e-mail (R19.11)', async () => {
+  rpc.mockReset(); deliver.mockReset();
+  const base = { attempt: 1, shop: 'محل تجربة', plan: 'باقة', amount: 1000, invoice: 'invoice-9', method: 'instapay', at: '2026-12-01T12:00:00Z',
+    number: 42, cycle: 'month', period_start: '2026-12-01T00:00:00Z', period_end: '2027-01-01T00:00:00Z' };
+  const entries = [
+    { ...base, id: 'mail-receipt', event: 'receipt', to: 'owner@example.com' },
+    { ...base, id: 'mail-refund', event: 'refund', to: 'owner@example.com', refund: { egp: 300, method: 'cash', reason: 'خصم', total: 300 } },
+    { ...base, id: 'mail-none', event: 'receipt', to: null },
+  ];
+  rpc.mockImplementation(async (name) => ({ data: name === 'claim_subscription_payment_emails' ? entries : null }));
+  deliver.mockResolvedValue(undefined);
+  await flushSubscriptionPaymentEmails();
+  expect(deliver).toHaveBeenCalledTimes(2);
+  expect(deliver).toHaveBeenCalledWith('owner@example.com', expect.stringContaining('رقم 42'),
+    expect.stringContaining('/barber/plan-invoice/invoice-9'), undefined, 'subscription-payment/mail-receipt');
+  expect(deliver).toHaveBeenCalledWith('owner@example.com', expect.stringContaining('300'),
+    expect.stringContaining('السبب: خصم'), undefined, 'subscription-payment/mail-refund');
+  for (const id of ['mail-receipt', 'mail-refund', 'mail-none']) {
+    expect(rpc).toHaveBeenCalledWith('finish_subscription_payment_email', { p_id: id, p_attempt: 1, p_sent: true });
+  }
+});
