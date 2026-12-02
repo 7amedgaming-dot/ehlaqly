@@ -266,7 +266,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R19.1 | Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin | Partial: no bank transfer | ⬜ To do | `invoices_provider_check` (`20261212000111_plan_coupons`); `app_settings.pay_targets` |
+| R19.1 | Manual payment only: InstaPay for the bank account and Vodafone Cash for the wallet; details set by admin | Both methods use the owner-specified number, verified through the live payment settings on 2026-12-02 (C-15) | ✅ Done | `app_settings.pay_targets`; subscription checkout DB tests |
 | R19.2 | Pick plan and cycle; see price and discount; send proof | Exists: payer, reference and receipt image | ✅ Done | `plan_order` (`20261212000122_review_fixes`); `subscription_transfer_receipts` (`20261212000121_transfer_receipts`) |
 | R19.3 | **7-day temporary activation on proof**, once only, locked if not confirmed | Done (C-07 resolved by the plan): sending proof on a manual plan order while the shop has no access opens 7 temporary days once per shop (`subscriptions.temp_*`, trigger `invoices_temp_activation`); refusal or void locks again, confirmation hands over to the paid period (`invoices_temp_close`). Temporary days are not paid days | ✅ Done | `20261212000212_plan_grace_and_temporary_activation.sql`; DB test «plan lifecycle» |
 | R19.4 | Admin approves (starts the paid period) or refuses with a reason; can re-submit | Exists: `admin_confirm_payment` confirms (settle_invoice starts the period) or refuses with a reason (`invoices.reject_reason`, notified); the owner sends a new order | ✅ Done | `20261212000121_transfer_receipts` |
@@ -275,7 +275,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R19.7 | 7-day grace after a paid period; then lock all but renewal and support; data kept | Done (C-08 resolved by the plan): `sub_state` gives 7 days of `grace` after any paid period (was 3 days, auto-renewal only), then `ended` locks bookings and listing while renewal, support and data stay; the home banner counts the grace days | ✅ Done | `20261212000212_plan_grace_and_temporary_activation.sql` (`sub_state`, `shop_home_status`); DB test «plan lifecycle» |
 | R19.8 | Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings | Done (C-06 resolved by the plan): `app_settings.launch_offer` {free_until, launch_on} (default 1 Feb 2027 both), set in admin «عرض الافتتاح» (`admin_set_launch_offer`); shops approved before the launch day are free until free_until (`begin_shop_approval_trial`, and existing pre-launch trials lengthened by `launch_offer_apply`, never shortened); after it, one free month; the first paid month stays half price (`plan_quote_for`) | ✅ Done | `20261212000220_launch_offer_dates.sql`, `AdminPlans.tsx`; DB test «launch offer» |
 | R19.9 | Upgrade now at the price difference; downgrade at period end; keep locked data readable | Missing | ⬜ To do | — |
-| R19.10 | Block downgrade until active workers fit the new limit | Missing (no worker limit) | ⬜ To do | see R5.3 |
+| R19.10 | Block downgrade until active workers fit the new limit | Checkout and payment review check the destination plan limit. Workers on leave count; stopped or departed workers keep their records. | ✅ Done | `20261212000231_downgrade_staff_limit`; PGlite checkout and settlement regression |
 | R19.11 | Payment history, invoices PDF, e-mail; manual refund logged | Partial: e-mail on submit / paid / failed | ⬜ To do | `subscription_payment_emails` (`20261212000121_transfer_receipts`) |
 
 ## 20. Branches — Phase 12
@@ -409,7 +409,7 @@ The plan says: "عند التعارض طبق القرار الأحدث والأ�
 | C-12 | External queue screen | No external screen and no public tracking link («شاشة الانتظار مؤجلة») | `/screen/[slug]` (TV screen with a QR) is live; `/tv/:slug` redirects to it | None in the DB; route and its link in the shop tools |
 | C-13 | Review replies | No public reply from the barber | `shop_review_reply` is live; replies are shown | `reviews.reply`, `replied_at` already stored |
 | C-14 | Taxes | No taxes now; never call it a tax invoice | `acc_settings.tax_pct` and `service_pct` exist (0 by default) | Shops that set a tax % |
-| C-15 | Bank transfer | Manual payment also by bank transfer | Providers: `vodafone_cash`, `instapay`, `coupon` (and old `paymob`) | `invoices_provider_check`; `app_settings.pay_targets` |
+| C-15 | Bank payment | Owner clarification (2026-12-02): the bank account is paid through InstaPay; the wallet is paid through Vodafone Cash | Both manual methods use the same recipient number | `app_settings.pay_targets` |
 | C-16 | Request reply limit | 10 minutes for every request | 10 min for "now", 60 min for appointments | `requests_tick` only |
 
 ---

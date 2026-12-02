@@ -4975,3 +4975,46 @@ describe('phase 02: one entitlements system (plan_features_entitlements)', () =>
     } finally { await setPlan(before); }
   });
 });
+
+describe('downgrades and active workers (R19.10)', () => {
+  it('blocks an oversized team at checkout and payment review, and accepts the exact limit', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b1910';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('مالك', '01097141910', 'محل الباقات', 'الدقي', 30.05, 31.23, '', array['مالك'], jsonb_build_object('hair', 80)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'chain', status = 'active', cycle = 'month', period_end = now() + interval '15 days' where shop_id = $1`, [id]);
+    await as(ADMIN);
+    await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`);
+    const previous = (await one<{ max_staff: number }>(`select max_staff from plans where key = 'pro'`))!.max_staff;
+    await db.query(`update plans set max_staff = 2 where key = 'pro'`);
+    try {
+      await as(owner);
+      const chairs: string[] = [];
+      for (const name of ['عامل أول', 'عامل تاني', 'عامل تالت']) {
+        const chair = (await one<{ id: string }>(`select shop_team_add($1, $2) as id`, [id, name]))!.id;
+        await db.query(`insert into acc_staff (chair_id, shop_id) values ($1, $2)`, [chair, id]);
+        chairs.push(chair);
+      }
+      const checkout = `select plan_order($1, 'pro', 'month', 'instapay')->>'id' as id`;
+      expect(await fails(checkout, [id])).toMatch(/عدد العمال/);
+      await db.query(`update subscriptions set period_end = now() - interval '1 day' where shop_id = $1`, [id]);
+      expect(await fails(checkout, [id])).toMatch(/عدد العمال/);
+      await db.query(`update subscriptions set period_end = now() + interval '15 days' where shop_id = $1`, [id]);
+      expect(await one(`select count(*)::int as n from invoices where shop_id = $1`, [id])).toEqual({ n: 0 });
+      await db.query(`update acc_staff set status = 'left' where chair_id = $1`, [chairs[2]]);
+      const invoice = (await one<{ id: string }>(checkout, [id]))!.id;
+      await db.query(`select submit_subscription_transfer($1, '01011112222', 'DOWNGRADE-1910', 'image/png', 'iVBORw0KGgoAAABZ')`, [invoice]);
+      await db.query(`update acc_staff set status = 'leave' where chair_id = $1`, [chairs[2]]);
+      await as(ADMIN);
+      expect(await fails(`select admin_confirm_payment($1, true)`, [invoice])).toMatch(/عدد العمال/);
+      expect(await one(`select status from invoices where id = $1`, [invoice])).toEqual({ status: 'pending' });
+      expect(await one(`select plan from subscriptions where shop_id = $1`, [id])).toEqual({ plan: 'chain' });
+      await db.query(`update acc_staff set status = 'stopped' where chair_id = $1`, [chairs[2]]);
+      await db.query(`select admin_confirm_payment($1, true)`, [invoice]);
+      expect(await one(`select status from invoices where id = $1`, [invoice])).toEqual({ status: 'paid' });
+      expect(await one(`select count(*)::int as n from acc_staff where shop_id = $1`, [id])).toEqual({ n: 3 });
+    } finally {
+      await db.query(`update plans set max_staff = $1 where key = 'pro'`, [previous]);
+    }
+  });
+});

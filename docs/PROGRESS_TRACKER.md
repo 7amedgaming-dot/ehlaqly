@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, against `cd32541` (after #140, #143 – #145, #150). Requirement count: 153 Done, 66 To do (220 total; R8.9 partial). These are register flags, not independently verified test or deployment results.
+Last reconciled: 2026-12-02, after the Phase 12 staff limit and payment settings update. Requirement count: 161 Done, 58 To do (220 total; R8.9 partial). These are register flags, not independently verified test or deployment results.
 
 ## Step 1 — audit and register
 
@@ -39,7 +39,7 @@ Last reconciled: 2026-12-02, against `cd32541` (after #140, #143 – #145, #150)
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | #138, #142, #146 | — | R18.3 branch prices, R18.5 warehouses, R18.9 transfers: need phase 12 branches |
-| 12 | Subscriptions and branches | In Progress | 7 / 7 / 0 | #147, #148 | — | R19.1 bank transfer, R19.9 / R19.10 upgrade and downgrade, R19.11 payment history, R20.1 – R20.3 branches |
+| 12 | Subscriptions and branches | In Progress | 9 / 5 / 0 | #147, #148; direct to main | — | R19.9 upgrade pricing and downgrade timing, R19.11 payment history, R20.1 – R20.3 branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
 | 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
