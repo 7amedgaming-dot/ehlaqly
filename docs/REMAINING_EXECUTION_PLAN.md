@@ -135,3 +135,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 
 ## Per-change evidence
 For each ID record branch, commit, changed files, actual test command and outcome, DB migration ID and application verification, UI check, known limitations, deployment state. Never mark Done solely because build or a PR succeeds. Follow the current owner authorization and repository release gates.
+
+## Owner update — 2026-12-02
+
+Owner update: verify and deploy NEW-02/04, then reconcile NEW-01/03 and proceed through NEW-05–09. See the master register for subrequirements and evidence.

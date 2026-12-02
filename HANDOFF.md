@@ -72,3 +72,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 1. Start **phase 05** from `main`: R9.6 quick sign-up with autosave, R9.10 no booking without a valid price or time, R9.15 ready product and drink lists (R9.5 waits for the owner's Google / Supabase settings). One PR, merge, apply its migration.
 2. Then phases 06 → 08, 13, 15 in order, one PR each. Phase 07 R11.8: only auto close and the close warning are left.
 3. Not checked in a browser (signed-in screens, tests only): the plan invoice page, the admin refund form, «الفروع», «كل الفروع النهارده», «نقل بين الفروع», the shop / branch switcher, the bar pins, the self-delete flow. Open `/barber` as a seed owner to look.
+
+## Owner update — 2026-12-02
+
+Owner updates NEW-01–09 are recorded in the master register. The 2d5b7cc production migration ledger matched all 123 repository migrations, with none pending. The phase 14 package implements missing Google result fields and ticket details. Merchant, live Google settings, native devices, staging and restore drills still need independent verification.
