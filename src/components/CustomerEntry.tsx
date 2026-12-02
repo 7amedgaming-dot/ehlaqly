@@ -60,7 +60,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
             <input id="ce-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" autoComplete="tel"
               value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} /></div>
           <span className="muted small">{barber
-            ? ios ? 'افتح حساب كامل برقم موبايلك عشان تدير محلك.' : t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
+            ? ios ? t('افتح حساب كامل برقم موبايلك عشان تدير محلك.') : t('من غير كلمة سر. تتفرج على الباقات وكل حاجة. عشان تفتح محلك لازم حساب كامل.')
             : t('من غير كلمة سر. الحلاق بيكلمك على الرقم ده.')}</span>
           <TermsCheck id="ce-terms" checked={agree} onChange={setAgree} />
           {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
@@ -73,7 +73,7 @@ export default function CustomerEntry({ role, next, onIn, onFull, onHave, onBack
         )}
         <button type="button" className="btn ghost" onClick={onFull}><Icon name="phone" size={18} />{t('اعمل حساب برقم الموبايل')}</button>
         <span className="muted small text-center">{barber
-          ? ios ? 'تقدر تدخل برقم موبايلك وكلمة السر.' : t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
+          ? ios ? t('تقدر تدخل برقم موبايلك وكلمة السر.') : t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
           : t('بالحساب الكامل حجوزاتك بتظهرلك على أي موبايل، ولو نسيت كلمة السر يوصلك كود على واتساب أو الجيميل.')}</span>
         <button type="button" className="link-btn" onClick={onHave}>{t('عندي حساب، ادخل')}</button>
       </section>

@@ -34,7 +34,7 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
   const changed = phone !== (identity.phone ?? '') || !!point && (point.lat !== identity.lat || point.lng !== identity.lng);
 
   const here = () => {
-    const failed = () => setErr('مقدرناش نحدد مكانك. اختاره على الخريطة.');
+    const failed = () => setErr(t('مقدرناش نحدد مكانك. اختاره على الخريطة.'));
     if (!navigator.geolocation) return failed();
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       setErr(null);

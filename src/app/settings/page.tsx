@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
-import { usePrefs } from '@/components/PrefsProvider';
+import { useT, usePrefs } from '@/components/PrefsProvider';
 import CustomerShell from '@/components/CustomerShell';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
@@ -91,7 +91,7 @@ function Settings() {
         <h2 id="s-lang" className="set-h">{t('اللغة')}</h2>
         <div className="set-group"><div className="set-row col">
           <div className="set-opts">
-            <button type="button" className="set-opt" aria-pressed={prefs.lang === 'ar'} onClick={() => set({ lang: 'ar' })} lang="ar">العربية</button>
+            <button type="button" className="set-opt" aria-pressed={prefs.lang === 'ar'} onClick={() => set({ lang: 'ar' })} lang="ar">{t('العربية')}</button>
             <button type="button" className="set-opt" aria-pressed={prefs.lang === 'en'} onClick={() => set({ lang: 'en' })} lang="en">English</button>
           </div>
           <span className="muted small">{t('شوية صفحات لسه بالعربي بس، وبنكمّل ترجمتها.')}</span>

@@ -34,7 +34,7 @@ export default function ShopReview({ shop, identity, onEdit, onSent }: {
       <button type="button" className="link-btn" onClick={onEdit}>{t('بيانات المحل')}</button>
       <label className="field"><span className="small">{t('ردك على فريق احلقلي (اختياري)')}</span>
         <textarea className="input" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      {err && <span className="err small" role="alert">{err}</span>}
+      {err && <span className="err small" role="alert">{t(err)}</span>}
       <button type="button" className="btn sm" disabled={busy} onClick={() => void send()}>{busy ? t('لحظة...') : t('ابعت المحل للمراجعة تاني')}</button>
     </div>
   );

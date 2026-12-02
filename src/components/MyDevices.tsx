@@ -6,8 +6,9 @@ import { askConfirm } from '@/components/Dialogs';
 import { call } from '@/lib/sb';
 import { deviceName } from '@/lib/device-name';
 
+import { uiLocale } from '@/lib/format';
 type Session = { id: string; created_at: string; last_seen: string; user_agent: string; ip: string | null; current: boolean };
-const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
  * «الأجهزة اللي داخلة على حسابك» (master plan R8.10): every signed-in device, this one marked, and
@@ -62,7 +63,7 @@ export function ExportMyData() {
       a.href = url; a.download = `ehlaqly-data-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      setMsg({ ok: true, t: 'الملف اتنزّل.' });
+      setMsg({ ok: true, t: t('الملف اتنزّل.') });
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
     finally { setBusy(false); }
   };

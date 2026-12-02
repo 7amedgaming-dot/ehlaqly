@@ -87,14 +87,14 @@ export default function ChangePassword() {
           <div className="field"><label htmlFor="cp-again">{t('اكتب الجديدة تاني')}</label>
             <PasswordInput id="cp-again" value={again} onChange={setAgain} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" invalid={mismatch} describedBy="cp-match" />
             {again.length > 0 && <span id="cp-match" className={`small ${mismatch ? 'err' : 'ok-text'}`}>{mismatch ? t('مش زي الجديدة') : t('زي بعض')}</span>}</div>
-          {msg && !msg.ok && <p className="err" role="alert">{msg.t}</p>}
+          {msg && !msg.ok && <p className="err" role="alert">{t(msg.t)}</p>}
           <div className="row">
             <button className="btn" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" />{t('بنغيّر...')}</> : t('احفظ كلمة السر')}</button>
             <button type="button" className="btn ghost" style={{ width: 'auto' }} disabled={busy} onClick={() => { reset(); setOpen(false); setMsg(null); }}>{t('إلغاء')}</button>
           </div>
         </form>
       )}
-      {msg && (msg.ok || !open) && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+      {msg && (msg.ok || !open) && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{t(msg.t)}</span></p>}
     </section>
   );
 }

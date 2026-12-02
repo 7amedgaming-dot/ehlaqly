@@ -99,7 +99,7 @@ export default function EmailReset({ kind = 'phone', getTarget, onDone }: {
           <button type="button" className="btn xl" disabled={busy} onClick={finish}>{busy ? t('بنغيّر...') : t('غيّر كلمة السر وادخل')}</button>
         </>
       )}
-      {err && <p className="err" role="alert">{err}</p>}
+      {err && <p className="err" role="alert">{t(err)}</p>}
     </div>
   );
 }

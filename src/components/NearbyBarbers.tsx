@@ -3,15 +3,16 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
 import { AREA_PAGES } from '@/lib/area-pages';
-import { fmtDist } from '@/lib/format';
+import { fmtDist, uiLocale } from '@/lib/format';
 import Icon from '@/components/Icon';
 import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
-import { usePrefs } from '@/components/PrefsProvider';
+import { useT, usePrefs } from '@/components/PrefsProvider';
 import { matchesSearch } from '@/lib/search-text';
 import { DISTANCE_STEPS, NO_FILTERS, PRICE_STEPS, RATING_STEPS, activeFilterCount, filterShops, opensLabel, type ShopFilters, type Sort } from '@/lib/shop-filters';
 import { SERVICES, SERVICE_KEYS } from '@/lib/catalog';
 
+import { Loading } from '@/components/ui';
 type GoogleInfo = {
   address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
   photoName: string | null; photoAuthor: { name: string; uri: string | null } | null;
@@ -85,7 +86,7 @@ export default function NearbyBarbers() {
         <input className="input" type="search" value={areaQuery} onChange={(e) => setAreaQuery(e.target.value)} placeholder={t('مثال: مدينة نصر')} />
       </label>
       <div className="area-picker area-results" role="group" aria-label={t('اختار منطقتك')}>
-        {areas.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{a.name}</button>)}
+        {areas.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{t(a.name)}</button>)}
         {!areas.length && <p className="muted" role="status">{t('مفيش منطقة بالاسم ده.')}</p>}
       </div>
     </div>
@@ -96,10 +97,10 @@ export default function NearbyBarbers() {
     return (
       <section className="card grid gap-2.5 loc-ask" aria-labelledby="loc-title">
         <Icon name="pin" size={30} />
-        <h2 id="loc-title" className="h3">عايز نوريك أقرب حلاقين ليك؟</h2>
-        <p className="muted">محتاجين نعرف مكانك تقريبًا عشان نرتب الحلاقين بالأقرب ونحسبلك المسافة. مش بنتابع مكانك ولا بنحفظه على السيرفر.</p>
-        <button className="btn lg" onClick={askLocation}><Icon name="pin" size={20} />استخدم مكاني</button>
-        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>أو اختار منطقتك</button>
+        <h2 id="loc-title" className="h3">{t('عايز نوريك أقرب حلاقين ليك؟')}</h2>
+        <p className="muted">{t('محتاجين نعرف مكانك تقريبًا عشان نرتب الحلاقين بالأقرب ونحسبلك المسافة. مش بنتابع مكانك ولا بنحفظه على السيرفر.')}</p>
+        <button className="btn lg" onClick={askLocation}><Icon name="pin" size={20} />{t('استخدم مكاني')}</button>
+        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>{t('أو اختار منطقتك')}</button>
         {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
         {picking && areaPicker}
       </section>
@@ -115,14 +116,14 @@ export default function NearbyBarbers() {
     <section className="grid gap-2.5" aria-labelledby="nearby-title">
       <div className="between">
         <div>
-          <h2 id="nearby-title" className="h3">حلاقين قريبين منك</h2>
-          <span className="muted small">حوالين {loc.label} · لحد {radius} كيلو</span>
+          <h2 id="nearby-title" className="h3">{t('حلاقين قريبين منك')}</h2>
+          <span className="muted small">{t('حوالين')} {t(loc.label)} {t('· لحد')} {radius} {t('كيلو')}</span>
         </div>
-        <button className="btn sm ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}><Icon name="pin" size={16} />غيّر</button>
+        <button className="btn sm ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}><Icon name="pin" size={16} />{t('غيّر')}</button>
       </div>
       {picking && (
         <div className="card grid gap-2">
-          <button className="btn ghost" onClick={askLocation}><Icon name="pin" size={18} />استخدم مكاني دلوقتي</button>
+          <button className="btn ghost" onClick={askLocation}><Icon name="pin" size={18} />{t('استخدم مكاني دلوقتي')}</button>
           {areaPicker}
         </div>
       )}
@@ -164,31 +165,31 @@ export default function NearbyBarbers() {
       )}
       {data && all.length > 0 && !shops.length && <div className="empty">{t('مفيش محلات مطابقة للبحث دلوقتي.')}<button className="btn sm ghost" onClick={() => setFilters(NO_FILTERS)}>{t('وريني الكل')}</button></div>}
 
-      {!data && !failed && <div className="empty" aria-live="polite">بندوّر على الحلاقين القريبين منك...</div>}
+      {!data && !failed && <Loading label="بندوّر على الحلاقين القريبين منك..." />}
 
       {failed && (
         <div className="empty" role="alert">
-          <b>مقدرناش نجيب الحلاقين دلوقتي.</b>
-          اتأكد من النت وجرّب تاني.
-          <button className="btn sm" onClick={() => setTries((n) => n + 1)}>جرّب تاني</button>
+          <b>{t('مقدرناش نجيب الحلاقين دلوقتي.')}</b>
+          {t('اتأكد من النت وجرّب تاني.')}
+          <button className="btn sm" onClick={() => setTries((n) => n + 1)}>{t('جرّب تاني')}</button>
         </div>
       )}
 
       {data && data.google === 'denied' && (
-        <p className="note warn" role="status"><span>صور وتقييمات Google مش ظاهرة دلوقتي: إعداد Places API أو صلاحيات مفتاح Google محتاجة مراجعة. بيانات احلقلي والحجز شغالين عادي.</span></p>
+        <p className="note warn" role="status"><span>{t('صور وتقييمات Google مش ظاهرة دلوقتي: إعداد Places API أو صلاحيات مفتاح Google محتاجة مراجعة. بيانات احلقلي والحجز شغالين عادي.')}</span></p>
       )}
       {data && data.google === 'failed' && (
-        <p className="note" role="status"><span>صور وتقييمات Google مش متاحة دلوقتي. بيانات احلقلي والحجز شغالين عادي.</span></p>
+        <p className="note" role="status"><span>{t('صور وتقييمات Google مش متاحة دلوقتي. بيانات احلقلي والحجز شغالين عادي.')}</span></p>
       )}
 
       {data && !all.length && (
         <div className="empty">
-          <b>مفيش حلاقين على احلقلي في المسافة دي لسه.</b>
+          <b>{t('مفيش حلاقين على احلقلي في المسافة دي لسه.')}</b>
           {nextRadius
-            ? <button className="btn sm" onClick={() => setRadius(nextRadius)}>دوّر لحد {nextRadius} كيلو</button>
-            : <span className="muted small">احلقلي لسه بيبدأ في المنطقة دي.</span>}
-          <button className="btn sm ghost" onClick={() => setPicking(true)}>اختار منطقة تانية</button>
-          <Link href="/barbers" className="small underline">عندك محل؟ سجّله على احلقلي</Link>
+            ? <button className="btn sm" onClick={() => setRadius(nextRadius)}>{t('دوّر لحد')} {nextRadius} {t('كيلو')}</button>
+            : <span className="muted small">{t('احلقلي لسه بيبدأ في المنطقة دي.')}</span>}
+          <button className="btn sm ghost" onClick={() => setPicking(true)}>{t('اختار منطقة تانية')}</button>
+          <Link href="/barbers" className="small underline">{t('عندك محل؟ سجّله على احلقلي')}</Link>
         </div>
       )}
 
@@ -201,46 +202,46 @@ export default function NearbyBarbers() {
         const opens = !open ? opensLabel(sh.opensAt, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
         return (
           <article key={sh.id} className={`shop-card${sh.featured ? ' featured' : ''}`}>
-            <Link href={`/s/${sh.slug}`} className="shop-card-link" aria-label={`تفاصيل ${sh.name}`}>
+            <Link href={`/s/${sh.slug}`} className="shop-card-link" aria-label={t('تفاصيل {name}', { name: sh.name })}>
             <div className="shop-card-top">
               <span className={`shop-thumb${photo ? '' : ' empty'}`} aria-hidden="true">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {photo ? <img src={photo} alt="" loading="lazy" /> : <b>{sh.name.replace(/^(صالون|محل|حلاق)\s+/, '').replace(/^ال/, '').charAt(0)}</b>}
               </span>
               <span className="shop-card-main">
-                <b className="shop-card-name">{sh.name}{sh.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={14} />موثّق</span>}</b>
+                <b className="shop-card-name">{sh.name}{sh.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={14} />{t('موثّق')}</span>}</b>
                 {sh.featured && <span className="featured-mark"><Icon name="star" size={13} />{t('مميّز من احلقلي')}</span>}
                 <span className="market-meta">
                   {rating != null
-                    ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString('ar-EG')} تقييم{g?.rating != null ? ' على Google' : ''})</span></>
-                    : <span>لسه مفيش تقييمات</span>}
+                    ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString(uiLocale())} {t('تقييم')}{g?.rating != null ? ` ${t('على Google')}` : ''})</span></>
+                    : <span>{t('لسه مفيش تقييمات')}</span>}
                 </span>
-                <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? 'مفتوح دلوقتي' : 'مقفول دلوقتي'}{opens ? ` · ${opens}` : ''}</span>
+                <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? t('مفتوح دلوقتي') : t('مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span>
               </span>
             </div>
             <div className="shop-card-facts">
-              <span><Icon name="pin" size={16} />{g?.address || sh.area || 'العنوان على الخريطة'} · {sh.everywhere ? 'متاح في كل مصر · للتجربة' : fmtDist(sh.distanceKm)}</span>
-              {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? `${sh.freeChairs} كرسي فاضي` : `${sh.queueLen} في الدور`}</span>}
-              {sh.minPrice != null && <span><Icon name="cash" size={16} />من {sh.minPrice} جنيه</span>}
+              <span><Icon name="pin" size={16} />{g?.address || sh.area || t('العنوان على الخريطة')} · {sh.everywhere ? t('متاح في كل مصر · للتجربة') : fmtDist(sh.distanceKm, prefs.lang)}</span>
+              {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: sh.freeChairs }) : t('{queueLen} في الدور', { queueLen: sh.queueLen })}</span>}
+              {sh.minPrice != null && <span><Icon name="cash" size={16} />{t('من')} {sh.minPrice} {t('جنيه')}</span>}
               {sh.hours && <span><Icon name="clock" size={16} />{sh.hours}</span>}
             </div>
             {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
-            <span className="shop-card-more">التفاصيل والصور والأسعار<Icon name="chevron" size={16} /></span>
+            <span className="shop-card-more">{t('التفاصيل والصور والأسعار')}<Icon name="chevron" size={16} /></span>
             </Link>
             <div className="shop-card-actions two">
-              <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />{sh.isOpen ? 'احجز الآن' : 'احجز ميعاد'}</Link>
-              <a href={mapsLink(sh)} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="external" size={18} />شاهد المكان</a>
+              <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />{sh.isOpen ? t('احجز الآن') : t('احجز ميعاد')}</Link>
+              <a href={mapsLink(sh)} target="_blank" rel="noreferrer" className="btn ghost"><Icon name="external" size={18} />{t('شاهد المكان')}</a>
             </div>
             {g && (
               <small className="muted google-credit">
-                <span className="google-mark" aria-hidden="true">G</span> العنوان والتقييم{g.photoName ? ' والصورة' : ''} من Google Maps
-                {g.photoAuthor?.name && <> · الصورة: {g.photoAuthor.uri ? <a href={g.photoAuthor.uri} target="_blank" rel="noreferrer">{g.photoAuthor.name}</a> : g.photoAuthor.name}</>}
+                <span className="google-mark" aria-hidden="true">G</span> {t('العنوان والتقييم')}{g.photoName ? ` ${t('والصورة')}` : ''} {t('من Google Maps')}
+                {g.photoAuthor?.name && <> {t('· الصورة:')} {g.photoAuthor.uri ? <a href={g.photoAuthor.uri} target="_blank" rel="noreferrer">{g.photoAuthor.name}</a> : g.photoAuthor.name}</>}
               </small>
             )}
           </article>
         );
       })}</div>}
-      {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>وريني حلاقين أبعد (لحد {nextRadius} كيلو)</button>}
+      {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
       {/* Real barbers from the open map who aren't on احلقلي yet: shown with booking closed (call / map / claim). */}
       {data && <ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />}
     </section>

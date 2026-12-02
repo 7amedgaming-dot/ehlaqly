@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import LinkWays from '@/components/LinkWays';
 import { GoogleMark, FacebookMark } from '@/components/SocialMarks';
 import { call, linkSocial, linkedSocial, socialProviders, type SignInWays } from '@/lib/sb';
+import { useT } from '@/components/PrefsProvider';
 
 const safe = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
 
@@ -17,6 +18,7 @@ const safe = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//'
  * are there (see GmailGate / the phone gate on /barber); here the barber just sees «كمّل».
  */
 export default function ConnectPage() {
+  const t = useT();
   const router = useRouter();
   const [next, setNext] = useState('/explore');
   const [barber, setBarber] = useState(false);
@@ -59,30 +61,30 @@ export default function ConnectPage() {
         <div className="auth-card grid gap-3">
           <div className="text-center grid gap-1">
             <span className="who-ico sm" style={{ margin: '0 auto' }}><Icon name="shield" size={28} /></span>
-            <h1 className="onb-title">{barber ? 'كمّل حساب الحلاق' : 'اربط حسابك (اختياري)'}</h1>
+            <h1 className="onb-title">{barber ? t('كمّل حساب الحلاق') : t('اربط حسابك (اختياري)')}</h1>
             <p className="muted small">
-              {barber ? 'حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.'
-                : want ? `اربط ${want === 'facebook' ? 'Facebook' : 'Google'} بحسابك عشان تدخل بيه المرة الجاية.`
-                : phoneAccount ? 'اربط Google عشان تدخل أسرع، ويوصلك كود على إيميله لو نسيت كلمة السر.'
-                : 'اربط رقم موبايلك عشان تدخل بيه، ويوصلك كود على واتساب لو نسيت كلمة السر.'}
+              {barber ? t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
+                : want ? t('اربط {v} بحسابك عشان تدخل بيه المرة الجاية.', { v: want === 'facebook' ? 'Facebook' : 'Google' })
+                : phoneAccount ? t('اربط Google عشان تدخل أسرع، ويوصلك كود على إيميله لو نسيت كلمة السر.')
+                : t('اربط رقم موبايلك عشان تدخل بيه، ويوصلك كود على واتساب لو نسيت كلمة السر.')}
             </p>
           </div>
-          {(on === null || ways === null) && <p className="muted small text-center">لحظة...</p>}
+          {(on === null || ways === null) && <p className="muted small text-center">{t('لحظة...')}</p>}
 
           {/* a phone account adds Google */}
           {ways && phoneAccount && !hasGmail && options.map((p) => (
             <button key={p} type="button" className={`btn ghost social ${p}`} disabled={busy !== null} onClick={() => void connect(p)}>
               {p === 'google' ? <GoogleMark /> : <FacebookMark />}
-              {busy === p ? 'لحظة...' : `اربط ${p === 'google' ? 'Google' : 'Facebook'}`}
+              {busy === p ? t('لحظة...') : t('اربط {v}', { v: p === 'google' ? 'Google' : 'Facebook' })}
             </button>
           ))}
           {/* a Google / e-mail account adds the phone (WhatsApp code) */}
           {ways && !phoneAccount && <LinkWays onChange={() => void load()} />}
 
-          {ways && done && <p className="note ok"><Icon name="check" size={18} /><span>حسابك مربوط برقم الموبايل والجيميل.</span></p>}
+          {ways && done && <p className="note ok"><Icon name="check" size={18} /><span>{t('حسابك مربوط برقم الموبايل والجيميل.')}</span></p>}
           {err && <p className="err-box" role="alert"><Icon name="alert" size={18} /><span>{err}</span></p>}
           <button type="button" className={done ? 'btn xl' : 'btn ghost'} disabled={busy !== null} onClick={() => router.replace(next)}>
-            {done ? 'كمّل' : barber ? 'بعدين (لازم قبل ما تفتح المحل)' : 'تخطي الآن'}</button>
+            {done ? t('كمّل') : barber ? t('بعدين (لازم قبل ما تفتح المحل)') : t('تخطي الآن')}</button>
         </div>
       </section>
     </main>

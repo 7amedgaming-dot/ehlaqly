@@ -53,10 +53,10 @@ export default function DialogHost() {
     <div className="sheet-back ask-back" onClick={() => close(null)}>
       <form className="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby={`ask-${cur.id}`}
         onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); close(cur.input ? text.trim() : 'ok'); }}>
-        <p id={`ask-${cur.id}`} className="ask-msg">{cur.message}</p>
-        {cur.input && <input ref={inputRef} className="input" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('اختياري')} />}
+        <p id={`ask-${cur.id}`} className="ask-msg">{t(cur.message)}</p>
+        {cur.input && <input ref={inputRef} className="input" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('اختياري')} aria-labelledby={`ask-${cur.id}`} />}
         <div className="actions two">
-          <button ref={okRef} type="submit" className={`btn${cur.danger ? ' danger' : ''}`}>{cur.ok || t(cur.input ? 'تمام' : 'أيوه')}</button>
+          <button ref={okRef} type="submit" className={`btn${cur.danger ? ' danger' : ''}`}>{cur.ok ? t(cur.ok) : t(cur.input ? 'تمام' : 'أيوه')}</button>
           <button type="button" className="btn ghost" onClick={() => close(null)}>{t('لأ، رجوع')}</button>
         </div>
       </form>

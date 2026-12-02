@@ -16,6 +16,8 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import { useT } from '@/components/PrefsProvider';
 
+import { Loading } from '@/components/ui';
+import { uiLocale } from '@/lib/format';
 type Profile = { full_name: string; phone: string | null; role: string; phone_verified?: boolean };
 
 /** «حسابي» on the real account: who I am, my visits, loyalty cards, notifications, support and links. */
@@ -47,7 +49,7 @@ export default function AccountPage() {
     router.push('/');
   };
 
-  if (signed === null) return <div className="c-pad"><div className="empty" aria-busy="true">{t('بنفتح...')}</div></div>;
+  if (signed === null) return <div className="c-pad"><Loading label="بنفتح..." /></div>;
   if (!signed) {
     return (
       <div className="c-pad">
@@ -76,8 +78,8 @@ export default function AccountPage() {
       </section>
 
       <div className="kpi-row">
-        <Link href="/bookings" className="kpi"><Icon name="check" size={22} /><b className="num">{(visits?.done ?? 0).toLocaleString('ar-EG')}</b><span>{t('زيارة خلصت')}</span></Link>
-        <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString('ar-EG')}</b><span>{t('حجز جاي')}</span></Link>
+        <Link href="/bookings" className="kpi"><Icon name="check" size={22} /><b className="num">{(visits?.done ?? 0).toLocaleString(uiLocale())}</b><span>{t('زيارة خلصت')}</span></Link>
+        <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString(uiLocale())}</b><span>{t('حجز جاي')}</span></Link>
       </div>
 
       <LinkedAccounts />

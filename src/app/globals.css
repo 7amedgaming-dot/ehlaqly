@@ -11,7 +11,7 @@
   --accent: #0B5BD3; --accent-ink: #FFFFFF; --accent-soft: #E7EFFC;
   --brand: #0B5BD3; --brand-deep: #0B2A5B; --brand-red: #FF5A4E;
   --pole: #E5483C; --pole-soft: #FCE6E3;
-  --ok: #2E7D4F; --ok-soft: #E2F1E7; --warn: #A86512; --warn-soft: #FBEFD9; --busy: #B42318; --busy-soft: #FBE4E1; --off: #8B857B;
+  --ok: #276B43; --ok-soft: #E2F1E7; --warn: #8A5210; --warn-soft: #FBEFD9; --busy: #B42318; --busy-soft: #FBE4E1; --off: #6F695F;
   --frame: #1D1B18;
   --f-body: var(--font-main), "Segoe UI", Tahoma, system-ui, sans-serif;
   --f-display: var(--font-main), "Segoe UI", Tahoma, sans-serif;
@@ -23,7 +23,7 @@
     --bg: #14120F; --surface: #1D1A16; --surface-2: #26221D; --ink: #F2EDE4; --muted: #A39B8F; --line: #34302A;
     --accent: #6EA4FF; --accent-ink: #061733; --accent-soft: #14264A;
     --pole: #FF6B5F; --pole-soft: #3D1C19;
-    --ok: #6BC48F; --ok-soft: #173225; --warn: #E3A853; --warn-soft: #3A2A12; --busy: #F0857A; --busy-soft: #3D1A16; --off: #7E776C;
+    --ok: #6BC48F; --ok-soft: #173225; --warn: #E3A853; --warn-soft: #3A2A12; --busy: #F0857A; --busy-soft: #3D1A16; --off: #948C80;
     --frame: #000000;
     color-scheme: dark;
   }
@@ -32,7 +32,7 @@
     --bg: #14120F; --surface: #1D1A16; --surface-2: #26221D; --ink: #F2EDE4; --muted: #A39B8F; --line: #34302A;
     --accent: #6EA4FF; --accent-ink: #061733; --accent-soft: #14264A;
     --pole: #FF6B5F; --pole-soft: #3D1C19;
-    --ok: #6BC48F; --ok-soft: #173225; --warn: #E3A853; --warn-soft: #3A2A12; --busy: #F0857A; --busy-soft: #3D1A16; --off: #7E776C;
+    --ok: #6BC48F; --ok-soft: #173225; --warn: #E3A853; --warn-soft: #3A2A12; --busy: #F0857A; --busy-soft: #3D1A16; --off: #948C80;
     --frame: #000000;
     color-scheme: dark;
   }
@@ -1381,3 +1381,18 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 /* «جولة سريعة» (R9.17): a card fixed above the bottom bar; the desk stays visible behind it */
 .tour-card { position: fixed; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60;
   max-width: 460px; margin-inline: auto; box-shadow: var(--sh-2, 0 8px 30px rgba(0,0,0,.18)); border: 2px solid var(--brand); }
+
+/* ---------- phase 01: accessibility and layout (master plan R3.8, R3.10) ---------- */
+/* «Skip to content»: the first Tab stop on every frame, hidden until focused */
+.skip-link { position: fixed; inset-inline-start: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 100; transform: translateY(-200%);
+  background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 10px; font-weight: 700; }
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
+/* The sticky top bars and the fixed bottom bars never hide what has focus or what a link jumps to */
+html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+/* Keyboard focus stays visible on controls that draw their own focus ring for the mouse */
+.input:focus-visible, .chip:focus-visible, .btn:focus-visible, .tool-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Long names, phone numbers and links wrap instead of pushing the screen sideways */
+.card, .qmain, .note, .empty, .empty-ico { overflow-wrap: anywhere; }
+/* Tablet and computer: bottom sheets float as cards instead of sticking to the screen edge */
+@media (min-width: 768px) { .sheet { border-radius: 20px; margin-bottom: 24px; } }

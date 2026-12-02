@@ -3,8 +3,10 @@ import { useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import type { DeskInfo } from './ReceiptDesk';
+import { useT } from '@/components/PrefsProvider';
 
-const n = (x: number) => x.toLocaleString('ar-EG');
+import { uiLocale } from '@/lib/format';
+const n = (x: number) => x.toLocaleString(uiLocale());
 
 /**
  * «+ زبون دخل» (U-1.1): a customer who walked in, recorded in two taps (the service → done). It is a
@@ -12,6 +14,7 @@ const n = (x: number) => x.toLocaleString('ar-EG');
  * (receipts are the shop's own book-keeping). «تراجع» voids the last one.
  */
 export default function WalkIn({ shopId, info, onChange }: { shopId: string; info: DeskInfo | null; onChange: () => void }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ id: string; name: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -34,15 +37,15 @@ export default function WalkIn({ shopId, info, onChange }: { shopId: string; inf
   };
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="plus" size={22} />زبون دخل</h2>
-      <span className="muted small">دوس على الخدمة اللي عملتها، وبتتسجل في أرقامك. مش بتتحسب على الباقة.</span>
+      <h2 className="desk-h"><Icon name="plus" size={22} />{t('زبون دخل')}</h2>
+      <span className="muted small">{t('دوس على الخدمة اللي عملتها، وبتتسجل في أرقامك. مش بتتحسب على الباقة.')}</span>
       <div className="row flex-wrap">
         {offered.map((s) => (
-          <button key={s.key} type="button" className="chip" disabled={busy} onClick={() => add(s)}>{s.name} · <span className="num">{n(s.price)}</span> ج</button>
+          <button key={s.key} type="button" className="chip" disabled={busy} onClick={() => add(s)}>{s.name} · <span className="num">{n(s.price)}</span> {t('ج')}</button>
         ))}
       </div>
-      {last && <p className="note ok" role="status"><span className="flex-1">اتسجل: {last.name}.</span><button className="btn sm ghost" disabled={busy} onClick={undo}>تراجع</button></p>}
-      {err && <p className="err">{err}</p>}
+      {last && <p className="note ok" role="status"><span className="flex-1">{t('اتسجل:')} {last.name}.</span><button className="btn sm ghost" disabled={busy} onClick={undo}>{t('تراجع')}</button></p>}
+      {err && <p className="err">{t(err)}</p>}
     </section>
   );
 }

@@ -28,7 +28,7 @@ export default function DeskSearch({ shopId, q, onGo }: { shopId: string; q: str
     return () => clearTimeout(h);
   }, [q, shopId]);
   const row = (key: string, label: string, go: string) => <button key={key} type="button" className="set-row more-row" onClick={() => onGo(go)}><span className="row"><b>{label}</b></span><Icon name="chevron" size={18} /></button>;
-  if (err) return <p className="err" role="alert">{err}</p>;
+  if (err) return <p className="err" role="alert">{t(err)}</p>;
   if (!found) return null;
   const any = Object.values(found).some((x) => x.length);
   return (

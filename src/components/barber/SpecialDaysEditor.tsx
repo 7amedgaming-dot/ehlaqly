@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { hourWords } from './HoursEditor';
+import { useT } from '@/components/PrefsProvider';
 
 export type SpecialDay = { day: string; closed: boolean; opens: string | null; closes: string | null; label: string };
 
@@ -15,6 +16,7 @@ export const dayWords = (iso: string, lang: string = 'ar') =>
  * on top of the weekly hours and breaks. The database stops bookings on those days.
  */
 export default function SpecialDaysEditor({ shopId }: { shopId: string }) {
+  const t = useT();
   const [list, setList] = useState<SpecialDay[] | null>(null);
   const [from, setFrom] = useState(cairoToday());
   const [to, setTo] = useState('');
@@ -40,34 +42,34 @@ export default function SpecialDaysEditor({ shopId }: { shopId: string }) {
 
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="calendar" size={22} />أجازات وأيام خاصة</h2>
-      <span className="muted small">يوم أجازة أو مواعيد مختلفة ليوم معيّن (عيد، سفر، مناسبة). الحجز بيمشي عليها لوحده.</span>
+      <h2 className="desk-h"><Icon name="calendar" size={22} />{t('أجازات وأيام خاصة')}</h2>
+      <span className="muted small">{t('يوم أجازة أو مواعيد مختلفة ليوم معيّن (عيد، سفر، مناسبة). الحجز بيمشي عليها لوحده.')}</span>
       <div className="row flex-wrap gap-2">
-        <label className="field"><span className="small">من يوم</span>
+        <label className="field"><span className="small">{t('من يوم')}</span>
           <input className="input" type="date" min={cairoToday()} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="field"><span className="small">لحد يوم (اختياري)</span>
+        <label className="field"><span className="small">{t('لحد يوم (اختياري)')}</span>
           <input className="input" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
       <div className="seg-tabs sm" role="tablist">
-        <button type="button" role="tab" aria-selected={closed} className={closed ? 'on' : ''} onClick={() => setClosed(true)}>مقفول طول اليوم</button>
-        <button type="button" role="tab" aria-selected={!closed} className={!closed ? 'on' : ''} onClick={() => setClosed(false)}>مواعيد تانية</button>
+        <button type="button" role="tab" aria-selected={closed} className={closed ? 'on' : ''} onClick={() => setClosed(true)}>{t('مقفول طول اليوم')}</button>
+        <button type="button" role="tab" aria-selected={!closed} className={!closed ? 'on' : ''} onClick={() => setClosed(false)}>{t('مواعيد تانية')}</button>
       </div>
       {!closed && (
         <div className="row flex-wrap gap-2">
-          <label className="field"><span className="small">بيفتح</span><input className="input" type="time" value={opens} onChange={(e) => setOpens(e.target.value)} /></label>
-          <label className="field"><span className="small">بيقفل</span><input className="input" type="time" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
+          <label className="field"><span className="small">{t('بيفتح')}</span><input className="input" type="time" value={opens} onChange={(e) => setOpens(e.target.value)} /></label>
+          <label className="field"><span className="small">{t('بيقفل')}</span><input className="input" type="time" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
         </div>
       )}
-      <input className="input" maxLength={40} placeholder="السبب (اختياري): العيد، سفر…" value={label} onChange={(e) => setLabel(e.target.value)} />
-      <button type="button" className="btn sm" disabled={busy || !from} onClick={() => void add()}>ضيف</button>
-      {list.length === 0 ? <span className="small muted">مفيش أيام خاصة جاية.</span> : list.map((d) => (
+      <input className="input" maxLength={40} placeholder={t('السبب (اختياري): العيد، سفر…')} aria-label={t('السبب (اختياري): العيد، سفر…')} value={label} onChange={(e) => setLabel(e.target.value)} />
+      <button type="button" className="btn sm" disabled={busy || !from} onClick={() => void add()}>{t('ضيف')}</button>
+      {list.length === 0 ? <span className="small muted">{t('مفيش أيام خاصة جاية.')}</span> : list.map((d) => (
         <div key={d.day} className="between small">
-          <span><b>{dayWords(d.day)}</b> · {d.closed ? 'أجازة' : `${hourWords(d.opens ?? '')} – ${hourWords(d.closes ?? '')}`}{d.label ? ` · ${d.label}` : ''}</span>
-          <button type="button" className="link-btn small" disabled={busy} aria-label={`امسح ${dayWords(d.day)}`}
-            onClick={() => void run('shop_special_days_clear', { p_from: d.day, p_to: d.day }, 'اتمسح ✓')}>امسح</button>
+          <span><b>{dayWords(d.day)}</b> · {d.closed ? t('أجازة') : `${hourWords(d.opens ?? '')} – ${hourWords(d.closes ?? '')}`}{d.label ? ` · ${d.label}` : ''}</span>
+          <button type="button" className="link-btn small" disabled={busy} aria-label={t('امسح {v}', { v: dayWords(d.day) })}
+            onClick={() => void run('shop_special_days_clear', { p_from: d.day, p_to: d.day }, 'اتمسح ✓')}>{t('امسح')}</button>
         </div>
       ))}
-      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{t(msg.t)}</span></p>}
     </section>
   );
 }

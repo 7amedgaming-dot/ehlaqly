@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
-import { onlyDigits, onlyPhone } from '@/lib/format';
+import { onlyDigits, onlyPhone, uiLocale } from '@/lib/format';
+import { useT } from '@/components/PrefsProvider';
 
+import { Loading } from '@/components/ui';
 export type DeskInfo = {
   name: string; area: string; hours: string; offer: string | null; photos: string[];
   services: { key: string; name: string; duration_min: number; price: number; offered: boolean }[];
@@ -34,7 +36,7 @@ const PAYS = [
 export const PICK_SOURCES = SOURCES.filter((s) => s.key !== 'home');
 export const sourceLabel = (k: string) => SOURCES.find((s) => s.key === k)?.label ?? k;
 const payLabel = (k: string) => PAYS.find((p) => p.key === k)?.label ?? k;
-const fmtTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const fmtTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** Shop desk info (prices, barbers), loaded once per shop. */
 export function useDeskInfo(shopId: string) {
@@ -53,6 +55,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
   prefill?: { name?: string; phone?: string; services?: string[]; source?: Source; ticketId?: string } | null;
   onSaved?: () => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState<string[]>(prefill?.services ?? []);
   const [extra, setExtra] = useState<{ name: string; price: string }[]>([]);
   const [source, setSource] = useState<Source>(prefill?.source ?? 'street');
@@ -88,7 +91,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
       ...picked.map((k) => ({ key: k })),
       ...extra.filter((x) => x.name.trim() && Number(x.price) >= 0 && x.price !== '').map((x) => ({ name: x.name.trim(), price: Number(x.price) })),
     ];
-    if (!items.length) return setErr('دوس على الشغل اللي اتعمل.');
+    if (!items.length) return setErr(t('دوس على الشغل اللي اتعمل.'));
     setBusy(true);
     try {
       const r = await call<Receipt>('shop_receipt_create', {
@@ -106,18 +109,18 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
   return (
     <div className="grid gap-3">
       <div className="kpi-row">
-        <div className="kpi"><Icon name="users" size={20} /><b className="num">{today.length.toLocaleString('ar-EG')}</b><span>زبون النهارده</span></div>
-        <div className="kpi"><Icon name="cash" size={20} /><b className="num">{sumToday.toLocaleString('ar-EG')}</b><span>جنيه النهارده</span></div>
+        <div className="kpi"><Icon name="users" size={20} /><b className="num">{today.length.toLocaleString(uiLocale())}</b><span>{t('زبون النهارده')}</span></div>
+        <div className="kpi"><Icon name="cash" size={20} /><b className="num">{sumToday.toLocaleString(uiLocale())}</b><span>{t('جنيه النهارده')}</span></div>
       </div>
 
       <section className="card grid gap-3">
-        <h2 className="desk-h"><Icon name="scissors" size={22} />اتعمل إيه؟</h2>
-        {!info ? <div className="empty">بنحمّل الأسعار...</div> : (
+        <h2 className="desk-h"><Icon name="scissors" size={22} />{t('اتعمل إيه؟')}</h2>
+        {!info ? <Loading label="بنحمّل الأسعار..." /> : (
           <div className="svc-tiles">
             {offered.map((s) => (
               <button key={s.key} type="button" className={`svc-tile${picked.includes(s.key) ? ' on' : ''}`} onClick={() => toggle(s.key)} aria-pressed={picked.includes(s.key)}>
                 <Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={28} />
-                <b>{s.name}</b><span className="num">{s.price} ج</span>
+                <b>{s.name}</b><span className="num">{s.price} {t('ج')}</span>
                 {picked.includes(s.key) && <span className="tick"><Icon name="check" size={14} /></span>}
               </button>
             ))}
@@ -125,16 +128,16 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
         )}
         {extra.map((x, i) => (
           <div key={i} className="extra-row">
-            <input className="input" placeholder="شغل تاني (مثلاً: زيت)" value={x.name} maxLength={40} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" value={x.price} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, price: onlyDigits(e.target.value, 5) } : y)))} />
-            <button type="button" className="icon-btn" aria-label="شيل" onClick={() => setExtra((a) => a.filter((_, j) => j !== i))}><Icon name="x" size={18} /></button>
+            <input className="input" placeholder={t('شغل تاني (مثلاً: زيت)')} aria-label={t('شغل تاني (مثلاً: زيت)')} value={x.name} maxLength={40} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder={t('السعر')} aria-label={t('السعر')} value={x.price} onChange={(e) => setExtra((a) => a.map((y, j) => (j === i ? { ...y, price: onlyDigits(e.target.value, 5) } : y)))} />
+            <button type="button" className="icon-btn" aria-label={t('شيل')} onClick={() => setExtra((a) => a.filter((_, j) => j !== i))}><Icon name="x" size={18} /></button>
           </div>
         ))}
-        <button type="button" className="btn ghost sm" onClick={() => setExtra((a) => [...a, { name: '', price: '' }])}><Icon name="plus" size={16} />شغل تاني بسعر</button>
+        <button type="button" className="btn ghost sm" onClick={() => setExtra((a) => [...a, { name: '', price: '' }])}><Icon name="plus" size={16} />{t('شغل تاني بسعر')}</button>
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="desk-h"><Icon name="pin" size={22} />الزبون جه منين؟</h2>
+        <h2 className="desk-h"><Icon name="pin" size={22} />{t('الزبون جه منين؟')}</h2>
         <div className="src-tiles">
           {PICK_SOURCES.map((s) => (
             <button key={s.key} type="button" className={`src-tile${source === s.key ? ' on' : ''}`} onClick={() => setSource(s.key)} aria-pressed={source === s.key}>
@@ -143,33 +146,33 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
           ))}
         </div>
         <div className="two-inputs">
-          <label className="field"><span className="small muted">اسم الزبون (اختياري)</span>
-            <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="مثلاً: أحمد" /></label>
-          <label className="field"><span className="small muted">رقم الموبايل (اختياري)</span>
+          <label className="field"><span className="small muted">{t('اسم الزبون (اختياري)')}</span>
+            <input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('مثلاً: أحمد')} /></label>
+          <label className="field"><span className="small muted">{t('رقم الموبايل (اختياري)')}</span>
             <input className="input num" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(onlyPhone(e.target.value, 16))} placeholder="01xxxxxxxxx" /></label>
         </div>
-        <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'الحلاق وطريقة الدفع والخصم'}</button>
+        <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? t('أقل') : t('الحلاق وطريقة الدفع والخصم')}</button>
         {more && (
           <div className="grid gap-3">
             {(info?.barbers.length ?? 0) > 1 && (
               <div className="chips">{info!.barbers.map((b) => <button key={b} type="button" className={`chip${barber === b ? ' on' : ''}`} onClick={() => setBarber(barber === b ? '' : b)}>{b}</button>)}</div>
             )}
             <div className="chips">{PAYS.map((p) => <button key={p.key} type="button" className={`chip${pay === p.key ? ' on' : ''}`} onClick={() => setPay(p.key)}><Icon name={p.icon} size={16} />{p.label}</button>)}</div>
-            <label className="field"><span className="small muted">خصم (جنيه)</span>
+            <label className="field"><span className="small muted">{t('خصم (جنيه)')}</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={discount} onChange={(e) => setDiscount(onlyDigits(e.target.value, 5))} placeholder="0" /></label>
           </div>
         )}
       </section>
 
-      {err && <p className="err" role="alert">{err}</p>}
+      {err && <p className="err" role="alert">{t(err)}</p>}
       <div className="save-bar">
-        <span className="save-total"><span className="small muted">الحساب</span><b className="num">{total.toLocaleString('ar-EG')} جنيه</b></span>
-        <button className="btn lg" disabled={busy || !info} onClick={save}><Icon name="receipt" size={22} />{busy ? 'بنسجّل...' : 'سجّل الفاتورة'}</button>
+        <span className="save-total"><span className="small muted">{t('الحساب')}</span><b className="num">{total.toLocaleString(uiLocale())} {t('جنيه')}</b></span>
+        <button className="btn lg" disabled={busy || !info} onClick={save}><Icon name="receipt" size={22} />{busy ? t('بنسجّل...') : t('سجّل الفاتورة')}</button>
       </div>
 
       {today.length > 0 && (
         <section className="grid gap-2">
-          <h2 className="desk-h"><Icon name="receipt" size={20} />فواتير النهارده</h2>
+          <h2 className="desk-h"><Icon name="receipt" size={20} />{t('فواتير النهارده')}</h2>
           {today.map((r) => <ReceiptRow key={r.id} r={r} onOpen={() => setDone(r)} />)}
         </section>
       )}
@@ -178,17 +181,19 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
 }
 
 function ReceiptRow({ r, onOpen }: { r: Receipt; onOpen: () => void }) {
+  const t = useT();
   return (
     <button className="qitem receipt-row" onClick={onOpen}>
       <span className="qno num">#{r.no}</span>
-      <div className="qmain"><b>{r.customer_name || 'زبون'}</b>{r.items.map((i) => i.name).join(' + ')} · {sourceLabel(r.source)}</div>
-      <b className="num">{r.total} ج</b>
+      <div className="qmain"><b>{r.customer_name || t('زبون')}</b>{r.items.map((i) => i.name).join(' + ')} · {sourceLabel(r.source)}</div>
+      <b className="num">{r.total} {t('ج')}</b>
     </button>
   );
 }
 
 /** The receipt itself: print it, send it on WhatsApp, or start a new one. */
 export function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void }) {
+  const t = useT();
   const lines = r.items.map((i) => `${i.name}: ${i.price} ج`).join('\n');
   const text = `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه\nشكرًا لزيارتك 🙏 · احلقلي`;
   const wa = r.customer_phone
@@ -196,24 +201,24 @@ export function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void })
     : `https://wa.me/?text=${encodeURIComponent(text)}`;
   return (
     <div className="grid gap-3">
-      <p className="note ok"><Icon name="check" size={18} /><span>الفاتورة اتسجلت.</span></p>
+      <p className="note ok"><Icon name="check" size={18} /><span>{t('الفاتورة اتسجلت.')}</span></p>
       <article className="receipt" id="print-receipt">
-        <header><b>{r.shop_name ?? 'فاتورة'}</b>{r.shop_area && <span className="small muted">{r.shop_area}</span>}</header>
-        <div className="between small"><span>فاتورة رقم <b className="num">#{r.no}</b></span><span className="muted">{fmtTime(r.created_at)}</span></div>
-        {(r.customer_name || r.customer_phone) && <div className="small">الزبون: {r.customer_name || '—'} {r.customer_phone && <span className="num" dir="ltr">{r.customer_phone}</span>}</div>}
-        <div className="small muted">{sourceLabel(r.source)}{r.barber ? ` · الحلاق: ${r.barber}` : ''} · {payLabel(r.pay_method)}</div>
+        <header><b>{r.shop_name ?? t('فاتورة')}</b>{r.shop_area && <span className="small muted">{r.shop_area}</span>}</header>
+        <div className="between small"><span>{t('فاتورة رقم')} <b className="num">#{r.no}</b></span><span className="muted">{fmtTime(r.created_at)}</span></div>
+        {(r.customer_name || r.customer_phone) && <div className="small">{t('الزبون:')} {r.customer_name || '—'} {r.customer_phone && <span className="num" dir="ltr">{r.customer_phone}</span>}</div>}
+        <div className="small muted">{sourceLabel(r.source)}{r.barber ? ` ${t('· الحلاق: {barber}', { barber: r.barber })}` : ''} · {payLabel(r.pay_method)}</div>
         <hr />
-        {r.items.map((i, k) => <div key={k} className="between"><span>{i.name}</span><span className="num">{i.price} ج</span></div>)}
-        {r.discount > 0 && <div className="between muted"><span>خصم</span><span className="num">- {r.discount} ج</span></div>}
+        {r.items.map((i, k) => <div key={k} className="between"><span>{i.name}</span><span className="num">{i.price} {t('ج')}</span></div>)}
+        {r.discount > 0 && <div className="between muted"><span>{t('خصم')}</span><span className="num">- {r.discount} {t('ج')}</span></div>}
         <hr />
-        <div className="between receipt-total"><b>الإجمالي</b><b className="num">{r.total} جنيه</b></div>
-        <footer className="small muted">شكرًا لزيارتك · احلقلي</footer>
+        <div className="between receipt-total"><b>{t('الإجمالي')}</b><b className="num">{r.total} {t('جنيه')}</b></div>
+        <footer className="small muted">{t('شكرًا لزيارتك · احلقلي')}</footer>
       </article>
       <div className="actions two">
-        <a className="btn ghost" href={wa} target="_blank" rel="noreferrer"><Icon name="chat" size={20} />ابعتها واتساب</a>
-        <button className="btn ghost" onClick={() => window.print()}><Icon name="print" size={20} />اطبع</button>
+        <a className="btn ghost" href={wa} target="_blank" rel="noreferrer"><Icon name="chat" size={20} />{t('ابعتها واتساب')}</a>
+        <button className="btn ghost" onClick={() => window.print()}><Icon name="print" size={20} />{t('اطبع')}</button>
       </div>
-      <button className="btn lg" onClick={onClose}><Icon name="plus" size={22} />فاتورة جديدة</button>
+      <button className="btn lg" onClick={onClose}><Icon name="plus" size={22} />{t('فاتورة جديدة')}</button>
     </div>
   );
 }

@@ -2,6 +2,7 @@
  * The POS (كاشير) on the barber desk: shared types and the cart maths.
  * The server (pos_sell) prices every line again; these numbers are only what the barber sees.
  */
+import { uiLocale } from '@/lib/format';
 export type Kind = 'service' | 'product' | 'drink' | 'custom';
 export type Pay = 'cash' | 'card' | 'wallet' | 'other' | 'vodafone_cash' | 'instapay' | 'split' | 'credit';
 /** The methods one part of a split payment may use (R14.7). */
@@ -129,9 +130,9 @@ export function heldSave(shop: string, list: Held[]) {
   try { localStorage.setItem(heldKey(shop), JSON.stringify(list.slice(0, 20))); } catch { /* private mode */ }
 }
 
-export const n = (x: number) => x.toLocaleString('ar-EG');
-export const money = (x: number) => `${n(x)} ج`;
-export const fmtTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+export const n = (x: number) => x.toLocaleString(uiLocale());
+export const money = (x: number) => `${n(x)} ${uiLocale() === 'en-GB' ? 'EGP' : 'ج'}`;
+export const fmtTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 export const cairoDay = (d = new Date()) => {
   const c = new Date(d.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
   return `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}-${String(c.getDate()).padStart(2, '0')}`;

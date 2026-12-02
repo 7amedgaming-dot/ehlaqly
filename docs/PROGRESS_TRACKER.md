@@ -104,3 +104,5 @@ Phase 11 part 4 (`stock_expiry`): R18.4 expiry and R18.10 labels done. Register:
 Phase 12 part 1 (`plan_grace_and_temporary_activation`): R19.3 temporary activation and R19.7 7-day grace done (conflicts C-07, C-08 resolved by the plan). Register: 142/220 Done. Phase 12 next: R19.1 bank transfer (touches `admin_confirm_payment`, wait for phase 15 PR #140), R19.8 launch offer dates, R19.9/R19.10 upgrade and downgrade, R19.11 payment history, R20.1–R20.3 branches.
 
 Phase 12 part 2 (`launch_offer_dates`): R19.8 launch offer with admin dates done (C-06). Migration 220 also lengthens current trials of approved pre-launch shops to 1 Feb 2027.
+
+Phase 01 part 1 (UI only, no migrations): shared UI kit `src/components/ui.tsx`; English for every customer, sign-in and barber-desk screen (`src/lib/i18n-en-screens.ts`); skip links, visible focus, labelled inputs and 4.5:1 status colours; layout padding so fixed bars never cover focus. R3.4, R3.5, R3.8, R3.9, R3.10 stay open for the money, stock, subscription and admin screens, which other sessions are changing now.

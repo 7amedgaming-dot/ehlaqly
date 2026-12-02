@@ -44,7 +44,7 @@ export default function CustomerGuide() {
             value={code} onChange={(e) => setCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase())} />
           <button className="btn sm" style={{ width: 'auto' }} disabled={busy || code.length < 6} onClick={() => void claim()}>{t('سجّل')}</button>
         </div>
-        {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+        {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{t(msg.t)}</span></p>}
       </section>
     </>
   );

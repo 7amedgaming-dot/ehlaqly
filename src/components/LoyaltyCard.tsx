@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { usePrefs } from '@/components/PrefsProvider';
+import { useT, usePrefs } from '@/components/PrefsProvider';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 
 /** A stamp card: 10 circles, filled for each finished visit; the 10th is the free one. */
@@ -12,7 +12,7 @@ export function Stamps({ stamps, freeNext, shop }: { stamps: number; freeNext: b
   return (
     <div className={`loyalty${freeNext ? ' free' : ''}`} role="group" aria-label={t('أختام الولاء {stamps} من {total}', { stamps: n(stamps), total: n(10) })}>
       <div className="between">
-        <b className="row"><Icon name="gift" size={20} />{shop ? `كارت ${shop}` : 'كارت الولاء'}</b>
+        <b className="row"><Icon name="gift" size={20} />{shop ? t('كارت {shop}', { shop }) : t('كارت الولاء')}</b>
         <span className="small">{freeNext ? t('الحلاقة الجاية ببلاش!') : t('{stamps} من {total} · فاضل {left}', { stamps: n(stamps), total: n(10), left: n(9 - stamps) })}</span>
       </div>
       <div className="stamps">
@@ -29,6 +29,7 @@ export function Stamps({ stamps, freeNext, shop }: { stamps: number; freeNext: b
 
 /** On the customer's home: every shop where they collect stamps. */
 export default function MyLoyalty() {
+  const t = useT();
   const [cards, setCards] = useState<{ shop: string; slug: string; stamps: number; free_next: boolean }[]>([]);
   useEffect(() => {
     if (!sbAvailable) return;
@@ -36,7 +37,7 @@ export default function MyLoyalty() {
   }, []);
   if (!cards.length) return null;
   return (
-    <section className="grid gap-2" aria-label="كروت الولاء">
+    <section className="grid gap-2" aria-label={t('كروت الولاء')}>
       {cards.map((c) => <Link key={c.slug} href={`/s/${c.slug}`} className="loyalty-link"><Stamps stamps={c.stamps} freeNext={c.free_next} shop={c.shop} /></Link>)}
     </section>
   );

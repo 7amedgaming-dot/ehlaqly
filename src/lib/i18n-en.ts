@@ -1,3 +1,5 @@
+import { EN_SCREENS } from './i18n-en-screens';
+
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
   'وحدة البيع': 'Selling unit',
@@ -952,4 +954,6 @@ export const EN: Record<string, string> = {
   'أسعار وحدود الباقات': 'Plan prices and limits',
   'أقصى عدد عمال (فاضي = من غير حد)': 'Most workers (empty = no limit)',
   'أقصى عدد كراسي (فاضي = من غير حد)': 'Most chairs (empty = no limit)',
+  // Screen text from the phase 01 sweep (R3.5), in its own file
+  ...EN_SCREENS,
 };

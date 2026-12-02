@@ -1,15 +1,23 @@
 /** Small display helpers shared by several screens. */
 
-/** "3:30 م" in Cairo time. */
+/**
+ * The locale for numbers and dates on screen: the person's language, read from <html lang>, which
+ * PrefsProvider sets before every render that follows a language change. Arabic before the first paint.
+ */
+export const uiLocale = () => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'ar-EG');
+
+/** "3:30 م" in Cairo time ("3:30 PM" in English). */
 export function clock(ms: number) {
-  return new Date(ms)
-    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })
-    .replace('AM', 'ص')
-    .replace('PM', 'م');
+  const s = new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  return uiLocale() === 'en-GB' ? s : s.replace('AM', 'ص').replace('PM', 'م');
 }
 
-/** "600 متر" / "1.4 كيلو" — easier to picture than "0.6 كم". */
-export const fmtDist = (km: number) => (km < 1 ? `${Math.max(100, Math.round(km * 10) * 100)} متر` : `${km} كيلو`);
+/** "600 متر" / "1.4 كيلو" — easier to picture than "0.6 كم". English: "600 m" / "1.4 km". */
+export const fmtDist = (km: number, lang: 'ar' | 'en' = 'ar') => {
+  const m = Math.max(100, Math.round(km * 10) * 100);
+  if (lang === 'en') return km < 1 ? `${m} m` : `${km} km`;
+  return km < 1 ? `${m} متر` : `${km} كيلو`;
+};
 
 export const PHONE_RE = /^01[0125]\d{8}$/;
 

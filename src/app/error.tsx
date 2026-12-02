@@ -1,18 +1,20 @@
 'use client';
 import { useEffect } from 'react';
 import Icon from '@/components/Icon';
+import { useT } from '@/components/PrefsProvider';
 
 /** Arabic error screen when a page crashes; «جرّب تاني» re-renders it. */
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useT();
   useEffect(() => { console.error(error); }, [error]);
   return (
     <main className="dash-inner" style={{ minHeight: '80dvh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center', justifyItems: 'center' }}>
       <span className="who-ico"><Icon name="alert" size={40} /></span>
-      <h1 className="title big">حصلت مشكلة</h1>
-      <p className="muted" style={{ margin: 0 }}>متقلقش، بياناتك محفوظة. جرّب تاني، ولو المشكلة فضلت ارجع للرئيسية.</p>
+      <h1 className="title big">{t('حصلت مشكلة')}</h1>
+      <p className="muted" style={{ margin: 0 }}>{t('متقلقش، بياناتك محفوظة. جرّب تاني، ولو المشكلة فضلت ارجع للرئيسية.')}</p>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="btn" style={{ width: 'auto' }} onClick={reset}>جرّب تاني</button>
-        <a className="btn ghost" style={{ width: 'auto' }} href="/">الرئيسية</a>
+        <button className="btn" style={{ width: 'auto' }} onClick={reset}>{t('جرّب تاني')}</button>
+        <a className="btn ghost" style={{ width: 'auto' }} href="/">{t('الرئيسية')}</a>
       </div>
     </main>
   );

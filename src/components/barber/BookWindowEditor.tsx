@@ -37,7 +37,7 @@ export default function BookWindowEditor({ shopId }: { shopId: string }) {
         <select className="input" value={w.ahead_days} disabled={busy} onChange={(e) => void save({ ...w, ahead_days: Number(e.target.value) })}>
           {AHEAD.map((d) => <option key={d} value={d}>{t('{n} يوم قدّام', { n: d })}</option>)}
         </select></label>
-      {msg && <p className={`small ${msg.ok ? 'muted' : 'err'}`} role="status">{msg.t}</p>}
+      {msg && <p className={`small ${msg.ok ? 'muted' : 'err'}`} role="status">{t(msg.t)}</p>}
     </section>
   );
 }

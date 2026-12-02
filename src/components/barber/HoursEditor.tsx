@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { translate } from '@/lib/i18n';
 import type { Lang } from '@/lib/prefs';
+import { useT } from '@/components/PrefsProvider';
 
 export type DayHours = { dow: number; opens: string; closes: string; closed: boolean };
 // Saturday first, the way people in Egypt read the week
@@ -103,6 +104,7 @@ export const loadWeek = (shopId: string) => call<DayHours[]>('shop_hours_get', {
 export default function HoursEditor({ shopId, owner, value, onChange }: {
   shopId: string; owner: boolean; value?: DayHours[] | null; onChange?: (w: DayHours[]) => void;
 }) {
+  const t = useT();
   const [own, setOwn] = useState<DayHours[] | null>(null);
   useEffect(() => { if (value === undefined) void loadWeek(shopId).then(setOwn); }, [shopId, value]);
   const week = value ?? own;
@@ -115,12 +117,12 @@ export default function HoursEditor({ shopId, owner, value, onChange }: {
   const can = owner && !!onChange;
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="clock" size={22} />مواعيد المحل</h2>
-      <span className="muted small">الزباين بيحجزوا مواعيد جوه الساعات دي بس. لو بتقفل بعد نص الليل، اكتب ساعة القفل عادي (مثلًا ٢ بالليل).</span>
+      <h2 className="desk-h"><Icon name="clock" size={22} />{t('مواعيد المحل')}</h2>
+      <span className="muted small">{t('الزباين بيحجزوا مواعيد جوه الساعات دي بس. لو بتقفل بعد نص الليل، اكتب ساعة القفل عادي (مثلًا ٢ بالليل).')}</span>
       {can && (
         <div className="row flex-wrap">
-          <button type="button" className="chip" onClick={allLike}>كل الأيام زي السبت</button>
-          <button type="button" className="chip" onClick={fridayPrayer}>الجمعة بعد الصلاة</button>
+          <button type="button" className="chip" onClick={allLike}>{t('كل الأيام زي السبت')}</button>
+          <button type="button" className="chip" onClick={fridayPrayer}>{t('الجمعة بعد الصلاة')}</button>
         </div>
       )}
       {WEEK.map((dow) => {
@@ -129,13 +131,13 @@ export default function HoursEditor({ shopId, owner, value, onChange }: {
           <div key={dow} className={`hours-row${d.closed ? ' closed' : ''}`}>
             <b>{DAY_NAME[dow]}</b>
             <label className="row small"><input type="checkbox" checked={!d.closed} disabled={!can} onChange={(e) => set(dow, { closed: !e.target.checked })}
-              aria-label={`${DAY_NAME[dow]} فاتح`} />{d.closed ? 'مقفول' : 'فاتح'}</label>
-            <input className="input num" type="time" dir="ltr" value={d.opens} disabled={!can || d.closed} onChange={(e) => set(dow, { opens: e.target.value })} aria-label={`فتح ${DAY_NAME[dow]}`} />
-            <input className="input num" type="time" dir="ltr" value={d.closes} disabled={!can || d.closed} onChange={(e) => set(dow, { closes: e.target.value })} aria-label={`قفل ${DAY_NAME[dow]}`} />
+              aria-label={t('{v} فاتح', { v: DAY_NAME[dow] })} />{d.closed ? t('مقفول') : t('فاتح')}</label>
+            <input className="input num" type="time" dir="ltr" value={d.opens} disabled={!can || d.closed} onChange={(e) => set(dow, { opens: e.target.value })} aria-label={t('فتح {v}', { v: DAY_NAME[dow] })} />
+            <input className="input num" type="time" dir="ltr" value={d.closes} disabled={!can || d.closed} onChange={(e) => set(dow, { closes: e.target.value })} aria-label={t('قفل {v}', { v: DAY_NAME[dow] })} />
           </div>
         );
       })}
-      <span className="small"><span className="muted">الزباين هيشوفوا: </span>{weekText(week)}</span>
+      <span className="small"><span className="muted">{t('الزباين هيشوفوا:')} </span>{weekText(week)}</span>
     </section>
   );
 }

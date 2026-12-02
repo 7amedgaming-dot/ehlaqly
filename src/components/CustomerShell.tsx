@@ -53,7 +53,8 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
           </nav>
           <div className="c-header-actions">{showAccountTools(path) && <HeaderTools />}</div>
         </header>
-        <main className="c-main">{children}</main>
+        <a href="#main" className="skip-link">{t('تخطّى للمحتوى')}</a>
+        <main id="main" tabIndex={-1} className="c-main">{children}</main>
       </div>
     </CustomerOnly>
   );

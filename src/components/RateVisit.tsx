@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { call, hasSession, sb, sbAvailable } from '@/lib/sb';
 import { usePrefs } from './PrefsProvider';
 import { chooseStars, DEFAULT_SUGGESTIONS, REVIEW_STARS, suggestionsFromRows, toggleReviewTag, type ReviewChoice, type ReviewStars, type Suggestions } from './visit-review';
+import { useT } from '@/components/PrefsProvider';
 
 /** The admin's current suggestions (three per star), from the database; the plan's defaults until they load. */
 function useSuggestions(): Suggestions {
@@ -65,7 +66,7 @@ export function RateForm({ ticketId, shop, onDone, initial, onCancel }: { ticket
           <textarea className="input" rows={2} maxLength={500} aria-label={t('اكتب تعليق (لو حابب)')} placeholder={t('اكتب تعليق (لو حابب)')} value={comment} onChange={(e) => setComment(e.target.value)} />
         </>
       )}
-      {err && <p className="err" role="alert">{err}</p>}
+      {err && <p className="err" role="alert">{t(err)}</p>}
       <div className={`actions${onCancel ? ' two' : ''}`}>
         <button type="button" className="btn" disabled={!stars} onClick={send}>{state === 'busy' ? t('بنبعت...') : t(initial ? 'احفظ التعديل' : 'ابعت التقييم')}</button>
         {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>{t('رجوع')}</button>}
@@ -98,6 +99,7 @@ export function MyVisitReview({ ticketId }: { ticketId: string }) {
 
 /** On the customer's home: the last finished visit that isn't rated yet. */
 export default function RateLastVisit() {
+  const t = useT();
   const [v, setV] = useState<{ ticket_id: string; shop: string; slug: string } | null>(null);
   useEffect(() => {
     if (!sbAvailable) return;
@@ -105,9 +107,9 @@ export default function RateLastVisit() {
   }, []);
   if (!v) return null;
   return (
-    <section className="grid gap-2" aria-label="قيّم آخر زيارة">
+    <section className="grid gap-2" aria-label={t('قيّم آخر زيارة')}>
       <RateForm ticketId={v.ticket_id} shop={v.shop} />
-      <Link href={`/s/${v.slug}`} className="muted small underline">صفحة المحل</Link>
+      <Link href={`/s/${v.slug}`} className="muted small underline">{t('صفحة المحل')}</Link>
     </section>
   );
 }

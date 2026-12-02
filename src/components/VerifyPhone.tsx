@@ -51,7 +51,7 @@ export default function VerifyPhone({ phone, verified, onDone }: { phone: string
               <input className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
                 value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} autoFocus aria-label={t('الكود')} />
             )}
-            {msg && <p className={msg.ok ? 'note ok' : 'err-box'} role="status"><span>{msg.t}</span></p>}
+            {msg && <p className={msg.ok ? 'note ok' : 'err-box'} role="status"><span>{t(msg.t)}</span></p>}
             {sent
               ? <button className="btn lg" disabled={busy || code.length !== 6} onClick={() => void confirm()}>{busy ? t('لحظة...') : t('تأكيد')}</button>
               : <button className="btn lg" disabled={busy} onClick={() => void send()}>{busy ? t('لحظة...') : t('ابعتلي الكود')}</button>}

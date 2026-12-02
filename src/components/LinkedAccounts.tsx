@@ -3,7 +3,7 @@ import { useIosApp } from '@/lib/useNative';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
-import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
+import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 
 // Arabic names; t() gives Google / Facebook / Apple in English mode
@@ -62,7 +62,7 @@ export default function LinkedAccounts() {
           </div>
         );
       })}
-      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status">{msg.t}</p>}
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status">{t(msg.t)}</p>}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import TermsCheck from '@/components/TermsCheck';
 import { TERMS_VERSION } from '@/lib/terms';
+import { useT } from '@/components/PrefsProvider';
 
 type Intent = { role?: string; next?: string; link?: boolean; provider?: string };
 const safe = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n : null);
@@ -23,6 +24,7 @@ const safe = (n?: string) => (n && n.startsWith('/') && !n.startsWith('//') ? n 
  *    link — so nobody ends up with two accounts. Accounts are never merged by matching e-mails.
  */
 export default function AuthCallbackPage() {
+  const t = useT();
   const router = useRouter();
   const { signIn } = useSession();
   const [message, setMessage] = useState('بنتأكد من حسابك...');
@@ -68,7 +70,7 @@ export default function AuthCallbackPage() {
 
         if (intent.current.link) {   // a Google / Facebook account was added to the signed-in account
           const p = intent.current.provider === 'facebook' ? 'Facebook' : intent.current.provider === 'apple' ? 'Apple' : 'Google';
-          setMessage(`اتربط ${p} بحسابك.`);
+          setMessage(t('اتربط {p} بحسابك.', { p }));
           router.replace(safe(intent.current.next) ?? '/account');
           return;
         }
@@ -91,7 +93,7 @@ export default function AuthCallbackPage() {
         }
         if (active) { setFresh(true); setMessage(''); }
       } catch (error) {
-        if (active) setMessage((error as Error).message || 'حصلت مشكلة. جرّب تاني.');
+        if (active) setMessage((error as Error).message || t('حصلت مشكلة. جرّب تاني.'));
       }
     })();
     return () => { active = false; };
@@ -101,7 +103,7 @@ export default function AuthCallbackPage() {
     setBusy(true);
     const name = user.current.name;
     const { error } = await sb().rpc('ensure_profile', { p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' });
-    if (error) { setBusy(false); setMessage('ماقدرناش نجهز حسابك. جرّب تاني.'); return; }
+    if (error) { setBusy(false); setMessage(t('ماقدرناش نجهز حسابك. جرّب تاني.')); return; }
     await sb().rpc('accept_terms', { p_version: TERMS_VERSION });   // ticked on this screen (R9.8)
     await go(await myProfile(), true);
   };
@@ -124,28 +126,28 @@ export default function AuthCallbackPage() {
           <div className="auth-card grid gap-3">
             <div className="text-center grid gap-1">
               <span className="who-ico sm" style={{ margin: '0 auto' }}><Icon name="phone" size={28} /></span>
-              <h1 className="onb-title">الحساب الجديد برقم الموبايل</h1>
-              <p className="muted small">مفيش حساب في احلقلي مربوط بـ {label} ده. اعمل حسابك برقم موبايلك، وبعدها تقدر تربط {label} من «حسابي».</p>
+              <h1 className="onb-title">{t('الحساب الجديد برقم الموبايل')}</h1>
+              <p className="muted small">{t('مفيش حساب في احلقلي مربوط بـ')} {label} {t('ده. اعمل حسابك برقم موبايلك، وبعدها تقدر تربط')} {label} {t('من «حسابي».')}</p>
             </div>
-            <Link href={`/login?mode=signup&as=customer&link=${user.current.provider === 'facebook' ? 'facebook' : 'google'}${safe(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`} className="btn xl">اعمل حساب برقم الموبايل</Link>
-            <Link href="/login" className="btn ghost">الرجوع لصفحة الدخول</Link>
+            <Link href={`/login?mode=signup&as=customer&link=${user.current.provider === 'facebook' ? 'facebook' : 'google'}${safe(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`} className="btn xl">{t('اعمل حساب برقم الموبايل')}</Link>
+            <Link href="/login" className="btn ghost">{t('الرجوع لصفحة الدخول')}</Link>
           </div>
         ) : fresh ? (
           <div className="auth-card grid gap-3">
             <div className="text-center grid gap-1">
               <span className="who-ico sm" style={{ margin: '0 auto' }}><Icon name="user" size={28} /></span>
-              <h1 className="onb-title">أول مرة تدخل بـ {label}</h1>
-              <p className="muted small">عندك حساب في احلقلي برقم موبايل؟ ادخل بيه واربط {label} من غير ما يتعمل حساب تاني.</p>
+              <h1 className="onb-title">{t('أول مرة تدخل بـ')} {label}</h1>
+              <p className="muted small">{t('عندك حساب في احلقلي برقم موبايل؟ ادخل بيه واربط')} {label} {t('من غير ما يتعمل حساب تاني.')}</p>
             </div>
-            <button type="button" className="btn xl" disabled={busy} onClick={() => void haveAccount()}>عندي حساب برقم موبايل</button>
+            <button type="button" className="btn xl" disabled={busy} onClick={() => void haveAccount()}>{t('عندي حساب برقم موبايل')}</button>
             <TermsCheck id="cb-terms" checked={agree} onChange={setAgree} />
-            <button type="button" className="btn ghost" disabled={busy || !agree} onClick={() => void newAccount()}>لأ، اعملي حساب جديد</button>
+            <button type="button" className="btn ghost" disabled={busy || !agree} onClick={() => void newAccount()}>{t('لأ، اعملي حساب جديد')}</button>
           </div>
         ) : (
           <>
-            <h1 className="onb-title">تسجيل الدخول</h1>
+            <h1 className="onb-title">{t('تسجيل الدخول')}</h1>
             <p className="muted text-center">{message}</p>
-            <Link href="/login" className="btn ghost">الرجوع لصفحة الدخول</Link>
+            <Link href="/login" className="btn ghost">{t('الرجوع لصفحة الدخول')}</Link>
           </>
         )}
       </section>

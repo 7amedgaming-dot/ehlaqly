@@ -28,7 +28,7 @@ export default function GmailGate({ onDone }: { onDone: () => void }) {
       <div className="or-line"><span>{t('أو بكود على الإيميل')}</span></div>
       </>}
       <RecoveryEmail bare onChange={onDone} />
-      {err && <p className="err" role="alert">{err}</p>}
+      {err && <p className="err" role="alert">{t(err)}</p>}
     </div>
   );
 }

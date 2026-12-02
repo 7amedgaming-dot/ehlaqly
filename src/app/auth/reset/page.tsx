@@ -6,7 +6,7 @@ import { useSession } from '@/lib/session';
 import { sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
-import { newPasswordError } from '@/lib/password';
+import { newPasswordError } from '@/lib/password';
 import { useT } from '@/components/PrefsProvider';
 
 /**
@@ -67,7 +67,7 @@ export default function ResetPasswordPage() {
             <div className="field"><label htmlFor="rp-2">{t('اكتبها تاني')}</label>
               <PasswordInput id="rp-2" value={again} onChange={setAgain} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" invalid={again.length > 0 && again !== pass} /></div>
             {pass.length > 0 && pass.length < 10 && <p className="muted small">{t('نصيحة: خليها 10 حروف أو أكتر وفيها حروف وأرقام، خصوصًا لحساب الإدارة.')}</p>}
-            {err && <p className="err" role="alert">{err}</p>}
+            {err && <p className="err" role="alert">{t(err)}</p>}
             <button className="btn xl" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" />{t('لحظة...')}</> : t('احفظ وادخل')}</button>
           </form>
         )}

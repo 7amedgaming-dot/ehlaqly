@@ -9,6 +9,8 @@ import type { Sales } from './SalesReport';
 import { cairoDay, money, n, type Prefill } from './pos-lib';
 import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, type HomeNumbers, type HomeRange } from './home-lib';
 
+import { Loading } from '@/components/ui';
+import { uiLocale } from '@/lib/format';
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
   upcoming: { id: string; name: string; at: string; scheduled: boolean; status: string; no: number; services: string[]; price: number }[];
@@ -16,7 +18,7 @@ type Dash = {
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
 export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
 export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide }: {
@@ -47,7 +49,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
   const s = d?.sales;
   return (
     <div className="grid gap-3">
-      {err && <p className="err">{err}</p>}
+      {err && <p className="err">{t(err)}</p>}
       <section className="card grid gap-2" aria-labelledby="barber-today-title">
         <h2 className="h3" id="barber-today-title">{t('النهارده في المحل')}</h2>
         <div className="desk-today-actions">
@@ -58,52 +60,52 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
         </div>
       </section>
       <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} onReport={show('report') ? () => onGo('report') : undefined} />
-      {!d ? <div className="empty">بنحمّل النهارده...</div> : (
+      {!d ? <Loading label="بنحمّل النهارده..." /> : (
         <>
           <div className="dash-kpis">
-            <button className="kpi" onClick={() => onGo('requests')}><Icon name="calendar" size={22} /><b className="num">{n(d.bookings)}</b><span>حجز النهارده</span></button>
-            <div className="kpi"><Icon name="clock" size={22} /><b className="num">{n(d.free_slots)}</b><span>{d.next_free ? `مكان فاضي · أقربهم ${hm(d.next_free)}` : 'مكان فاضي النهارده'}</span></div>
-            {d.requests > 0 && <button className="kpi warn" onClick={() => onGo('requests')}><Icon name="bell" size={22} /><b className="num">{n(d.requests)}</b><span>طلب مستني ردك</span></button>}
+            <button className="kpi" onClick={() => onGo('requests')}><Icon name="calendar" size={22} /><b className="num">{n(d.bookings)}</b><span>{t('حجز النهارده')}</span></button>
+            <div className="kpi"><Icon name="clock" size={22} /><b className="num">{n(d.free_slots)}</b><span>{d.next_free ? t('مكان فاضي · أقربهم {v}', { v: hm(d.next_free) }) : t('مكان فاضي النهارده')}</span></div>
+            {d.requests > 0 && <button className="kpi warn" onClick={() => onGo('requests')}><Icon name="bell" size={22} /><b className="num">{n(d.requests)}</b><span>{t('طلب مستني ردك')}</span></button>}
           </div>
 
           {d.low_stock.length > 0 && (
             <button className="note warn dash-note" onClick={() => onGo(d.low_stock[0].kind === 'drink' ? 'drinks' : 'products')}>
-              <Icon name="alert" size={18} /><span>قرب يخلص: {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
+              <Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
           )}
 
           {d.unbilled.length > 0 && (
             <section className="grid gap-2">
-              <h2 className="desk-h"><Icon name="receipt" size={20} />خلصوا ومحتاجين فاتورة</h2>
-              {d.unbilled.map((t) => (
-                <button key={t.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: t.id, name: t.name, phone: t.phone, services: t.services, total: t.price })}>
-                  <span className="qno num">#{t.no}</span>
-                  <div className="qmain"><b>{t.name || 'زبون'}</b>{svcList(t.services)} · {hm(t.at)}</div>
-                  <span className="pill app">احسب</span>
+              <h2 className="desk-h"><Icon name="receipt" size={20} />{t('خلصوا ومحتاجين فاتورة')}</h2>
+              {d.unbilled.map((tk) => (
+                <button key={tk.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: tk.id, name: tk.name, phone: tk.phone, services: tk.services, total: tk.price })}>
+                  <span className="qno num">#{tk.no}</span>
+                  <div className="qmain"><b>{tk.name || t('زبون')}</b>{svcList(tk.services)} · {hm(tk.at)}</div>
+                  <span className="pill app">{t('احسب')}</span>
                 </button>
               ))}
             </section>
           )}
 
           <section className="grid gap-2">
-            <h2 className="desk-h"><Icon name="clock" size={20} />الجاي ({n(d.upcoming.length)})</h2>
-            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>مفيش حجوزات جاية النهارده.</span></div> : d.upcoming.map((t) => (
-              <button key={t.id} className="qitem receipt-row" onClick={() => onGo(simple || t.status === 'booked' ? 'requests' : 'queue')}>
-                <span className="qno num">{t.scheduled ? hm(t.at) : `#${t.no}`}</span>
-                <div className="qmain"><b>{t.name || 'زبون'}</b>{svcList(t.services)}</div>
-                <span className={`pill ${t.status === 'serving' ? 'busy' : t.status === 'booked' ? 'app' : 'ok'}`}>
-                  {t.status === 'serving' ? 'بيحلق' : t.status === 'booked' ? 'ميعاد' : t.status === 'called' ? 'اتنادى' : 'في الدور'}</span>
+            <h2 className="desk-h"><Icon name="clock" size={20} />{t('الجاي (')}{n(d.upcoming.length)})</h2>
+            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span></div> : d.upcoming.map((tk) => (
+              <button key={tk.id} className="qitem receipt-row" onClick={() => onGo(simple || tk.status === 'booked' ? 'requests' : 'queue')}>
+                <span className="qno num">{tk.scheduled ? hm(tk.at) : `#${tk.no}`}</span>
+                <div className="qmain"><b>{tk.name || t('زبون')}</b>{svcList(tk.services)}</div>
+                <span className={`pill ${tk.status === 'serving' ? 'busy' : tk.status === 'booked' ? 'app' : 'ok'}`}>
+                  {t(tk.status === 'serving' ? 'بيحلق' : tk.status === 'booked' ? 'ميعاد' : tk.status === 'called' ? 'اتنادى' : 'في الدور')}</span>
               </button>
             ))}
           </section>
         </>
       )}
       <section className="grid gap-2">
-        <h2 className="desk-h"><Icon name="sliders" size={20} />كل الأقسام</h2>
+        <h2 className="desk-h"><Icon name="sliders" size={20} />{t('كل الأقسام')}</h2>
         <div className="dash-tiles">
-          {tiles.map((t) => <button key={t.k} className="dash-tile" onClick={() => onGo(t.k)}><Icon name={t.icon} size={26} /><span>{t.label}</span></button>)}
+          {tiles.map((x) => <button key={x.k} className="dash-tile" onClick={() => onGo(x.k)}><Icon name={x.icon} size={26} /><span>{t(x.label)}</span></button>)}
         </div>
       </section>
-      {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} فاتورة النهارده · متوسط {money(s.average)}</span>}
+      {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
     </div>
   );
 }
@@ -136,7 +138,7 @@ function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; h
     const next = hidden.has(k) ? [...hidden].filter((x) => x !== k) : [...hidden, k];
     try { onHide(await call<string[]>('shop_home_cards_set', { p_shop: shopId, p_hide: next })); } catch (e) { setErr((e as Error).message); }
   };
-  const fmtDay = (x: string) => new Date(x + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
+  const fmtDay = (x: string) => new Date(x + 'T12:00:00').toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric' });
   return (
     <section className="card grid gap-2" aria-labelledby="home-numbers-title">
       <div className="between">
@@ -163,8 +165,8 @@ function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; h
             <button key={c.k} type="button" className={`chip${hidden.has(c.k) ? '' : ' on'}`} aria-pressed={!hidden.has(c.k)} onClick={() => void toggle(c.k)}>{t(c.label)}</button>))}</div>
         </div>
       )}
-      {err && <p className="err">{err}</p>}
-      {ok && !d && !err && <div className="empty">{t('بنحسب...')}</div>}
+      {err && <p className="err">{t(err)}</p>}
+      {ok && !d && !err && <Loading label="بنحسب..." />}
       {d && (
         <>
           <div className="kpi-grid">

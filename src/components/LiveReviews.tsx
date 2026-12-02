@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import SafetyActions from '@/components/SafetyActions';
 import { call } from '@/lib/sb';
-import { usePrefs } from './PrefsProvider';
+import { usePrefs, useT } from './PrefsProvider';
 import type { ReviewSort } from './visit-review';
 
 type Review = { id: string; stars: number; comment: string; tags: string[]; tags_en?: string[]; at: string; edited_at?: string | null; name: string };
-const Stars = ({ n }: { n: number }) => (
-  <span className="stars-row" aria-label={`${n} من 5 نجوم`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} aria-hidden="true">★</i>)}</span>
-);
+const Stars = ({ n }: { n: number }) => {
+  const t = useT();
+  return <span className="stars-row" aria-label={t('{n} من 5 نجوم', { n })}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} aria-hidden="true">★</i>)}</span>;
+};
 const SORTS: { k: ReviewSort; label: string }[] = [{ k: 'new', label: 'الأحدث' }, { k: 'high', label: 'الأعلى' }, { k: 'low', label: 'الأقل' }];
 
 /** Real reviews from customers who finished a visit through احلقلي: newest, highest or lowest first. */

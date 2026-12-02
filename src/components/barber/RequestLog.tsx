@@ -4,6 +4,8 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 
+import { Loading } from '@/components/ui';
+import { uiLocale } from '@/lib/format';
 type Row = { request_id: string; name: string; phone: string | null; people: number; requested_at: string; scheduled_at: string | null; price: number; status: string };
 
 /** How each request ended, in plain words. */
@@ -21,7 +23,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   no_show: { label: 'مجاش', cls: 'off' },
 };
 
-const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Groups of statuses for the filter. */
 const GROUPS: { k: string; label: string; has: string[] }[] = [
@@ -64,15 +66,15 @@ export default function RequestLog({ shopId }: { shopId: string }) {
           <span className="muted small">{t('طلبات الحجز اللي جاتلك من احلقلي في آخر 30 يوم.')}</span>
           <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر بالاسم أو الرقم')} aria-label={t('دوّر بالاسم أو الرقم')} />
           <div className="chips">{GROUPS.map((x) => <button key={x.k} className={`chip${group === x.k ? ' on' : ''}`} onClick={() => setGroup(x.k)}>{t(x.label)}</button>)}</div>
-          {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
-          {err && <p className="err">{err}</p>}
+          {rows === null && <Loading label="لحظة..." small />}
+          {err && <p className="err">{t(err)}</p>}
           {rows && !shown.length && !err && <div className="empty small">{t('مفيش طلبات هنا.')}</div>}
           {shown.map((r) => {
             const s = STATUS[r.status] ?? { label: r.status, cls: '' };
             return (
               <article key={r.request_id} className="between" style={{ gap: 8 }}>
                 <span className="grid" style={{ gap: 2 }}>
-                  <b>{r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</b>
+                  <b>{r.name}{r.people > 1 ? ` · ${r.people.toLocaleString(uiLocale())} ${t('أفراد')}` : ''}</b>
                   <span className="muted small">{when(r.requested_at)}{r.scheduled_at ? ` · ${t('ميعاد')} ${when(r.scheduled_at)}` : ''}</span>
                 </span>
                 <span className={`pill ${s.cls}`}>{t(s.label)}</span>
@@ -104,8 +106,8 @@ function Calendar({ shopId }: { shopId: string }) {
     void call<CalRow[]>('shop_calendar', { p_shop: shopId, p_from: from, p_to: to }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
   }, [shopId, from, to]);
   const days = Array.from({ length: len }, (_, i) => addDays(from, i));
-  const label = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
-  const hour = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  const label = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
+  const hour = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
   return (
     <div className="grid gap-2">
       <div className="chips">{(['day', 'week', 'month'] as const).map((k) => (
@@ -115,8 +117,8 @@ function Calendar({ shopId }: { shopId: string }) {
         <b className="small">{label(from)}{len > 1 ? ` – ${label(to)}` : ''}</b>
         <button className="btn sm ghost" onClick={() => setFrom(addDays(from, len))} aria-label={t('اللي بعد')}><Icon name="chevron" size={18} className="flip" /></button>
       </div>
-      {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
-      {err && <p className="err">{err}</p>}
+      {rows === null && <Loading label="لحظة..." small />}
+      {err && <p className="err">{t(err)}</p>}
       {rows && days.map((d) => {
         const list = rows.filter((r) => cairoDay(new Date(r.at)) === d);
         if (!list.length && len > 7) return null;   // a month shows only the days with bookings
@@ -127,7 +129,7 @@ function Calendar({ shopId }: { shopId: string }) {
               const s = STATUS[r.status] ?? { label: r.status, cls: '' };
               return (
                 <div key={r.request_id} className="between small">
-                  <span><b className="num">{hour(r.at)}</b> · {r.name}{r.people > 1 ? ` · ${r.people.toLocaleString('ar-EG')} ${t('أفراد')}` : ''}</span>
+                  <span><b className="num">{hour(r.at)}</b> · {r.name}{r.people > 1 ? ` · ${r.people.toLocaleString(uiLocale())} ${t('أفراد')}` : ''}</span>
                   <span className={`pill ${s.cls}`}>{t(s.label)}</span>
                 </div>
               );
@@ -154,7 +156,7 @@ function BlockedCustomers({ shopId }: { shopId: string }) {
       <b className="row"><Icon name="lock" size={18} />{t('زباين ممنوعين يحجزوا عندك')}</b>
       {list.map((b) => (
         <div key={b.customer_id} className="between">
-          <span>{b.name}{b.no_shows > 0 ? <span className="muted small"> · {t('مجاش {n} مرة', { n: b.no_shows.toLocaleString('ar-EG') })}</span> : null}</span>
+          <span>{b.name}{b.no_shows > 0 ? <span className="muted small"> · {t('مجاش {n} مرة', { n: b.no_shows.toLocaleString(uiLocale()) })}</span> : null}</span>
           <button className="btn sm ghost" onClick={() => void call('shop_unblock_customer', { p_shop: shopId, p_customer: b.customer_id }).then(load)}>{t('رجّعه')}</button>
         </div>
       ))}

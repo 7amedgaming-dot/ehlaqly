@@ -6,6 +6,7 @@ import { AREA_PAGES, SITE, areaBySlug } from '@/lib/area-pages';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 
+import { uiLocale } from '@/lib/format';
 /**
  * «حلاق في <المنطقة>»: a page per area so people find احلقلي on Google.
  * Lists real احلقلي shops near the area (no Google data stored, no test shops), rebuilt every 10 minutes.
@@ -59,7 +60,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
               {s.photo ? <img src={s.photo} alt={s.name} loading="lazy" /> : <span className="ph"><Icon name="scissors" size={26} /></span>}
               <span className="grid">
                 <b>{s.name}</b>
-                <span className="small muted">{s.area} · {s.distance_km.toLocaleString('ar-EG', { maximumFractionDigits: 1 })} كم</span>
+                <span className="small muted">{s.area} · {s.distance_km.toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} كم</span>
                 <span className="small">{s.rating_count ? <>★ {Number(s.rating_avg).toFixed(1)} ({s.rating_count})</> : 'جديد على احلقلي'}{s.min_price != null ? ` · من ${s.min_price} جنيه` : ''}</span>
               </span>
               <span className={`pill ${s.is_open ? 'ok' : 'off'}`}>{s.is_open ? 'مفتوح' : 'مقفول'}</span>
