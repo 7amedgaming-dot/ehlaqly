@@ -376,7 +376,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R28.1 | Remove dead code and unused libraries after checking every use | Pending | ⬜ To do | — |
+| R28.1 | Remove dead code and unused libraries after checking every use | Done (2026-12-02): an import graph of `src/` found no unimported file; 7 exports nothing used were removed after a repo-wide search (`KIND_LABEL` in pos-lib, `MAIN_KEYS`, `hasEnglish`, `fmtDate`, `isPhone`, `showPhone`, `PlanCycle`); every dependency in `package.json` is imported | ✅ Done | phase 15 dead-code PR |
 | R28.2 | Remove unsuitable logs and test data before launch | Partial: `seed-dev --remove` exists | ⬜ To do | `scripts/seed-dev.cjs` |
 | R29.1 | Measure before and after; lazy loading; pagination; indexes | Pending | ⬜ To do | — |
 | R29.2 | Service worker, install, update, offline drafts only | Partial: PWA exists | ⬜ To do | `public/sw.js`, `public/manifest.webmanifest` |
