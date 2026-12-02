@@ -1381,3 +1381,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 /* «جولة سريعة» (R9.17): a card fixed above the bottom bar; the desk stays visible behind it */
 .tour-card { position: fixed; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60;
   max-width: 460px; margin-inline: auto; box-shadow: var(--sh-2, 0 8px 30px rgba(0,0,0,.18)); border: 2px solid var(--brand); }
+
+/* maintenance message (MaintenanceBanner) */
+.maintenance-bar { position: sticky; top: 0; z-index: 60; background: var(--warn-soft); color: var(--ink); border-bottom: 1px solid var(--warn); padding: 10px 16px; text-align: center; font-weight: 700; font-size: 14px; }

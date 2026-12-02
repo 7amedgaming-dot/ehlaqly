@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { call, sb } from '@/lib/sb';
+import AdminFlags from '@/components/AdminFlags';
 import { can, ROLE_LABEL, type PlatformMe, type PlatformRole } from '@/lib/platform';
 
 /**
@@ -134,6 +135,8 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
     </section>}
 
     {msg && <p className="err" role="alert">{msg}</p>}
+
+    {boss && <AdminFlags />}
 
     {log && <section className="card grid gap-2">
       <h2 className="h3">سجل المراجعة</h2>
