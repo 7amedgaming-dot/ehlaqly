@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–9 and phase 04: 178/220 Done in the register. Ticked items below are done; the register stays the source of truth.
+> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–9, phases 04 and 05: 181/220 Done in the register. Ticked items below are done; the register stays the source of truth.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -52,9 +52,9 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 
 ### Phase 05 — 4 pending (13/17 marked Done)
 - [ ] **R9.5** — Ehlaqly name and logo on Google sign-in; own auth domain; safe redirect URLs
-- [ ] **R9.6** — Quick sign-up: shop name + phone, then plan, then finish later with autosave
-- [ ] **R9.10** — No booking without a valid price or time
-- [ ] **R9.15** — Ready product and drink lists
+- [x] **R9.6** — Quick sign-up: shop name + phone, then plan, then finish later with autosave
+- [x] **R9.10** — No booking without a valid price or time
+- [x] **R9.15** — Ready product and drink lists
 
 ### Phase 06 — 5 pending (12/17 marked Done)
 - [ ] **R10.3** — Several people and services; a service and barber per person

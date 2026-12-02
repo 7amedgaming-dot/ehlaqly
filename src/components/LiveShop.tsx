@@ -324,9 +324,9 @@ export default function LiveShop({ slug }: { slug: string }) {
             </div>
           )}
 
-          <h2 className="step-title">{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('اختار الخدمات')} <span className="muted small">{t('(اختياري)')}</span></h2>
+          <h2 className="step-title">{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('اختار الخدمات')}</h2>
           <div className="svc-grid customer-services">
-            {shop.services.map((sv) => {
+            {shop.services.filter((sv) => sv.price > 0).map((sv) => {
               const on = orders[active]?.includes(sv.key);
               return (
                 <button key={sv.key} className={`svc${on ? ' on' : ''}`} onClick={() => toggle(sv.key)} aria-pressed={on}>
@@ -338,11 +338,8 @@ export default function LiveShop({ slug }: { slug: string }) {
               );
             })}
           </div>
-          {/* services are optional: skip, and the barber decides with you in the shop */}
-          {orders[active]?.length ? (
-            <button type="button" className="link-btn small" style={{ justifySelf: 'start' }}
-              onClick={() => setMembers((cur) => cur.map((m, i) => (i === active ? [] : m)))}>{t('تخطي (هحدد الخدمة في المحل)')}</button>
-          ) : <span className="muted small">{t('من غير خدمة: هتحددها مع الحلاق في المحل، والحجز بياخد نص ساعة.')}</span>}
+          {/* R9.10: every person needs at least one service with a price and a time */}
+          {!orders[active]?.length && <span className="muted small">{t('اختار خدمة واحدة على الأقل لكل فرد.')}</span>}
 
           {orders[active]?.some((k) => ['hair', 'both', 'kids', 'beard'].includes(k)) && (
             <div className="card grid gap-2 style-pick">
@@ -448,7 +445,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                 ? t('الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.')
                 : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
             {err && <p className="err" role="alert">{t(err)}</p>}
-            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at)}>
+            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at) || orders.some((o) => !o?.length)}>
               {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : when === 'later' ? t('احجز الميعاد') : people > 1 ? t('احجز لـ {people} أفراد', { people }) : t('احجز دورك')}
             </button>
             <p className="muted small text-center">{t('الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.')}</p>
