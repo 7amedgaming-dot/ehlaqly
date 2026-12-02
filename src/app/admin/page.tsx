@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import RoleGate from '@/components/RoleGate';
@@ -15,20 +15,23 @@ import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestion
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
+import AdminSecurity, { MfaCode } from '@/components/AdminSecurity';
+import { can, platformMe, type PlatformMe, type PlatformPerm } from '@/lib/platform';
 
 export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'map';
-const TABS: { k: Tab; label: string; icon: string }[] = [
-  { k: 'home', label: 'الرئيسية', icon: 'chart' },
-  { k: 'shops', label: 'المحلات', icon: 'store' },
-  { k: 'payments', label: 'المدفوعات', icon: 'wallet' },
-  { k: 'books', label: 'الحسابات', icon: 'chart' },
-  { k: 'accounts', label: 'المستخدمين', icon: 'users' },
-  { k: 'reviews', label: 'التقييمات', icon: 'star' },
-  { k: 'map', label: 'الخريطة', icon: 'map' },
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'map' | 'security';
+const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
+  { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
+  { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
+  { k: 'payments', label: 'المدفوعات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
+  { k: 'books', label: 'الحسابات', icon: 'chart', perm: ['books'] },
+  { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
+  { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
+  { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
+  { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
 
 /**
@@ -42,10 +45,16 @@ function AdminPage() {
   const { signOut } = useSession();
   const router = useRouter();
   const [tab, setTabRaw] = useState<Tab>('home');
+  // my platform role and the 2FA state of this session (undefined = loading)
+  const [me, setMe] = useState<PlatformMe | null | undefined>(undefined);
+  const reload = useCallback(() => { if (sbAvailable) void platformMe().then(setMe).catch(() => setMe(null)); else setMe(null); }, []);
+  useEffect(() => { reload(); }, [reload]);
+  const tabs = TABS.filter((t) => !t.perm || t.perm.some((p) => can(me ?? null, p)));
   useEffect(() => {
     const h = location.hash.slice(1) as Tab;
     if (TABS.some((t) => t.k === h)) setTabRaw(h);
   }, []);
+  useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
   const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
     <div className="dash">
@@ -59,19 +68,28 @@ function AdminPage() {
       </header>
       <main className="dash-inner dash-body">
         <nav className="tool-tabs admin-tabs" role="tablist" aria-label="أقسام الإدارة">
-          {TABS.map((t) => (
+          {me?.aal_ok && tabs.map((t) => (
             <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
               <Icon name={t.icon} size={18} />{t.label}
             </button>
           ))}
         </nav>
-        {tab === 'home' && (<><AdminStats /><AdminPayments /><AdminPendingShops /></>)}
-        {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
-        {tab === 'payments' && (<><AdminPayments /><AdminPaymentHistory /><AdminPlans /><AdminCoupons /><AdminReferrals /></>)}
-        {tab === 'books' && <AdminBooks />}
-        {tab === 'accounts' && <AdminAccounts />}
-        {tab === 'reviews' && <><AdminSafety /><AdminReviews /><AdminReviewSuggestions /></>}
-        {tab === 'map' && <AdminListings />}
+        {me === null && <p className="muted">الحساب ده مالوش دور في الإدارة.</p>}
+        {me && !me.aal_ok && <MfaCode title="ادخل كود التحقق بخطوتين" onDone={reload} />}
+        {me?.aal_ok && <>
+          {tab === 'home' && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
+          {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
+          {tab === 'payments' && (<>
+            {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
+            {can(me, 'plans.read') && <AdminPlans />}
+            {can(me, 'coupons') && <><AdminCoupons /><AdminReferrals /></>}
+          </>)}
+          {tab === 'books' && <AdminBooks />}
+          {tab === 'accounts' && <AdminAccounts />}
+          {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
+          {tab === 'map' && <AdminListings />}
+          {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
+        </>}
       </main>
     </div>
   );
