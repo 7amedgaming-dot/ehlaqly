@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { admin, allow } from '@/lib/server/otp';
+import { finishAccountDeletion, type DeleteResult } from '@/lib/server/account-delete';
 
 /**
  * The management deletes a barber's or a shop owner's account (they can't delete their own).
@@ -13,9 +14,6 @@ import { admin, allow } from '@/lib/server/otp';
 export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const BUCKET = 'shop-photos';
-
-type Result = { already: boolean; shops: string[]; photos: string[]; bookings_cancelled?: number; invoices_voided?: number; team_unlinked?: number; chairs_unlinked?: number };
 
 export async function POST(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -44,42 +42,16 @@ export async function POST(req: NextRequest) {
     console.error('admin delete account: data step failed', res?.status ?? 'network');
     return Response.json({ error: 'مقدرناش نمسح الحساب. جرّب تاني.' }, { status: 502 });
   }
-  const r = (await res.json()) as Result;
+  const r = (await res.json()) as DeleteResult;
 
-  // 2. the login: blocked for good, the phone freed for a new account
-  const { error } = await db.auth.admin.updateUserById(user, {
-    email: `deleted-${user}@deleted.ehlaqly.app`, email_confirm: true, ban_duration: '876000h',
-    user_metadata: { name: null, phone: null, role: null, deleted: true },
-  });
-  if (error) {
+  // 2. the login: blocked for good, the phone freed for a new account; 3. the stored photos
+  const done = await finishAccountDeletion(db, user, r);
+  if (!done.login) {
     console.error('admin delete account: login step failed');
     return Response.json({ error: 'البيانات اتمسحت، بس الدخول لسه مقفلش. دوس مسح تاني.', partial: true }, { status: 502 });
   }
-
-  // 3. stored photos of the closed shops (everything under <shop id>/) and the person's barber photo elsewhere
-  let photosLeft = false;
-  try {
-    const paths: string[] = [];
-    for (const shop of r.shops ?? []) {
-      for (let page = 0; page < 20; page++) {
-        const { data: files, error: le } = await db.storage.from(BUCKET).list(shop, { limit: 100, offset: page * 100 });
-        if (le) throw le;
-        paths.push(...(files ?? []).map((f) => `${shop}/${f.name}`));
-        if (!files || files.length < 100) break;
-      }
-    }
-    for (const link of r.photos ?? []) {
-      const p = link.split(`/object/public/${BUCKET}/`)[1];
-      if (p && !paths.includes(p)) paths.push(decodeURIComponent(p));
-    }
-    for (let i = 0; i < paths.length; i += 100) {
-      const { error: re } = await db.storage.from(BUCKET).remove(paths.slice(i, i + 100));
-      if (re) throw re;
-    }
-  } catch {
-    console.error('admin delete account: photo clean-up failed');
-    photosLeft = true;
-  }
+  if (done.photosLeft) console.error('admin delete account: photo clean-up failed');
+  const photosLeft = done.photosLeft;
 
   return Response.json({ deleted: true, photosLeft, ...r }, { headers: { 'Cache-Control': 'no-store' } });
 }

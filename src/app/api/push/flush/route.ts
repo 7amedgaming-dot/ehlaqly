@@ -5,6 +5,7 @@ import { fcmOn, fcmSend } from '@/lib/server/fcm';
 import { SITE } from '@/lib/site';
 import { pushEndpointOk } from '@/lib/push-endpoint';
 import { flushSubscriptionPaymentEmails } from '@/lib/server/subscription-payment-mail';
+import { flushDueAccountDeletions } from '@/lib/server/account-delete';
 
 /**
  * Sends the notifications outbox (rows the database wrote with notify_user) as real push messages
@@ -23,7 +24,7 @@ type Device = { token: string; user_id: string };
 let last = 0;
 
 export async function POST() {
-  const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails()]);
+  const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails(), flushDueAccountDeletions()]);
   return response;
 }
 export async function GET() { return POST(); }

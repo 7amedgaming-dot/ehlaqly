@@ -32,7 +32,7 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 |---|---|---|---|---|
 | 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles merged (#126) |
-| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 ✅ done (R6.5 closed with phase 12 part 9); 04 left: R8.2, R8.6, R8.9, R8.12 |
+| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 ✅ done (R6.5 closed with phase 12 part 9); 04 ✅ done |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
 | 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
 | 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 12: ✅ 14/14 (grace, temporary activation, launch offer dates, upgrade / downgrade, staff limits, payment history, branches: billing, management, moves, pause, archive). 13: 7/10 |
@@ -90,7 +90,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-08 | Plan: 7-day grace after a paid period | Done (#147, R19.7) | 2026-12-01 |
 | C-09 | Owner: new customer accounts by phone only; Google still signs in existing accounts and can be linked; «دخول سريع» stays | Done (#110) | 2026-12-01 |
 | C-10 | Plan: customer tabs الرئيسية · حجوزاتي · حسابي | Done (#108) | 2026-12-01 |
-| C-11 | Plan: barber self-delete with confirmation and a recovery period | Not started (R8.12, phase 04 next) | 2026-12-01 |
+| C-11 | Plan: barber self-delete with confirmation and a recovery period | Done (phase 04, R8.12: 30 days to withdraw) | 2026-12-02 |
 | C-12 | Plan: no external queue screen | Done (#104) | 2026-12-01 |
 | C-13 | Plan: no public review replies | Done (#104) | 2026-12-01 |
 | C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |

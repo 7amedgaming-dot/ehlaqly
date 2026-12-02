@@ -137,7 +137,7 @@ export function AdminShops() {
 
 /* ============================================================ deleting a barber's or shop owner's account */
 type OwnedShop = { id: string; name: string; is_verified: boolean; live_bookings: number; team: number; pending_invoices: number; paid_invoices: number; receipts: number };
-type DeletionRequest = { id: string; name: string; phone: string | null; requested_at: string };
+type DeletionRequest = { id: string; name: string; phone: string | null; requested_at: string; delete_after?: string; reason?: string | null };
 type Account = { id: string; name: string; phone: string | null; role: string; created_at: string; owns: OwnedShop[]; works_at: string[] };
 type Deleted = { already: boolean; bookings_cancelled?: number; invoices_voided?: number; team_unlinked?: number; chairs_unlinked?: number; photosLeft?: boolean };
 
@@ -197,7 +197,7 @@ export function AdminAccounts() {
       {requests.length > 0 && <section className="grid gap-2" aria-label={tr('طلبات مسح الحساب')}>
         <b>{tr('طلبات مسح الحساب')}</b>
         {requests.map((request) => <div className="between" key={request.id}>
-          <span>{request.name || request.phone || tr('حلاق')} · {day(request.requested_at)}</span>
+          <span>{request.name || request.phone || tr('حلاق')} · {day(request.requested_at)}{request.delete_after ? ` · ${tr('بيتمسح لوحده يوم {date}', { date: day(request.delete_after) })}` : ''}{request.reason ? ` · ${request.reason}` : ''}</span>
           <button type="button" className="btn sm ghost" onClick={() => setQ(request.id)}>{tr('افتح الحساب')}</button>
         </div>)}
       </section>}

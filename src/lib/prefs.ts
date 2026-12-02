@@ -28,11 +28,13 @@ export type Prefs = {
   notify: Partial<Record<Topic, boolean>>;
   /** The person's own order of the «المزيد» list (section keys, first = top); empty = the default order. */
   more: string[];
+  /** Sections the person pinned to the desk's bottom bar (at most 4, before «المزيد»); empty = the plan's default bar. */
+  bar: string[];
 };
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'system', style: 'current', lang: 'ar', text: 'md', motion: 'auto',
-  sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [],
+  sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [], bar: [],
 };
 
 export const PREFS_KEY = 'ehlaqly:prefs';
@@ -62,6 +64,7 @@ export function cleanPrefs(raw: unknown): Prefs {
     start: pick(x.start, ['home', 'explore', 'bookings'] as const, d.start),
     notify,
     more: cleanOrder(x.more),
+    bar: cleanOrder(x.bar).slice(0, 4),
   };
 }
 

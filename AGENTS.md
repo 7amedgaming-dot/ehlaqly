@@ -60,7 +60,7 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
   - Never ask the person to paste secrets into chat.
 - **Every change gets a test** in `src/lib/db.billing.test.ts` (for SQL) or next to the code.
   - Ideally, confirm the test **fails without your fix**.
-- **Deleting things:** customers can delete their own account. Barbers and shop owners still go through the management dashboard until phase 04 builds self-delete with a recovery period (R8.12, C-11: the plan wins).
+- **Deleting things:** customers delete their own account at once. Barbers and shop owners ask from «مسح الحساب» and have 30 days to withdraw; then the minute cron deletes it (R8.12, C-11). The admin can still delete at once. Never hard-delete a shop or profile.
 - **Don't build a new Android APK** without the original signing key.
 
 ---
