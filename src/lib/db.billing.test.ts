@@ -4599,3 +4599,37 @@ describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)
     expect(await one(`select count(*)::int as n from information_schema.role_table_grants where table_name = 'platform_audit_log' and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
   });
 });
+
+describe('feature flags and the maintenance switch (feature_flags_maintenance)', () => {
+  it('only a super admin changes a switch; everyone reads it; every change is audited', async () => {
+    await as(null);
+    expect(await one(`select app_flags()->'maintenance' as m`)).toEqual({ m: { on: false, message: '' } });
+    await as(OWNER);
+    expect(await fails(`select admin_set_flag('maintenance', true)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_set_flag('Bad Key!', true)`)).toMatch(/المفتاح/);
+    const f = (await one<{ f: { key: string; enabled: boolean } }>(`select admin_set_flag('new_search', true, null, 'test') as f`))!.f;
+    expect(f).toMatchObject({ key: 'new_search', enabled: true });
+    expect(await one(`select (app_flags()->'new_search'->>'on')::boolean as on`)).toEqual({ on: true });
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'feature_flags' and target_id = 'new_search'`))!.n).toBe(1);
+    await db.query(`select admin_set_flag('new_search', false)`);
+  });
+
+  it('maintenance refuses new customer bookings and new shops, not the team or a walk-in', async () => {
+    await clearQueue(); await setUsed(0);
+    await as(ADMIN); await db.query(`select admin_set_flag('maintenance', true, 'صيانة 10 دقايق')`);
+    try {
+      expect(await one(`select app_flags()->'maintenance' as m`)).toEqual({ m: { on: true, message: 'صيانة 10 دقايق' } });
+      await as(C2);
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/صيانة 10 دقايق/);
+      await as(OWNER);
+      expect(await fails(`select shop_add_walk_in($1, array['hair'], null, 'ضيف')`, [shop])).toBeNull();
+    } finally {
+      await as(ADMIN); await db.query(`select admin_set_flag('maintenance', false)`);
+      await clearQueue();
+    }
+    await as(C2);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toBeNull();
+    await clearQueue();
+  });
+});

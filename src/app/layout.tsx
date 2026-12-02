@@ -5,6 +5,7 @@ import Intro from '@/components/Intro';
 import RatePrompt from '@/components/RatePrompt';
 import DialogHost from '@/components/Dialogs';
 import SessionSync from '@/components/SessionSync';
+import MaintenanceBanner from '@/components/MaintenanceBanner';
 import ChunkReload from '@/components/ChunkReload';
 import AppLinks from '@/components/AppLinks';
 import ReferralClaim from '@/components/ReferralClaim';
@@ -58,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChunkReload />
         <AppLinks />
         <PwaSetup />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><Intro />{children}<RatePrompt /><DialogHost /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><Intro /><MaintenanceBanner />{children}<RatePrompt /><DialogHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );
