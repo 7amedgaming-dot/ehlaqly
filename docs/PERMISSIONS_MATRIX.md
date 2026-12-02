@@ -15,7 +15,7 @@ Baseline: 2026-12-02, `9ae21de`. **Draft acceptance targets**, not an audited re
 
 ## Platform roles (احلقلي's own team)
 
-Built in `20261212000211_platform_roles_mfa_audit.sql`. The database decides: every `admin_*` function starts with `platform_can('<permission>')`; the list per role is `platform_role_perms()`. The admin screen only hides the tabs a role cannot use. Tested in `src/lib/db.billing.test.ts` («platform roles, admin 2FA and the audit log»).
+Built in `20261212000212_platform_roles_mfa_audit.sql`. The database decides: every `admin_*` function starts with `platform_can('<permission>')`; the list per role is `platform_role_perms()`. The admin screen only hides the tabs a role cannot use. Tested in `src/lib/db.billing.test.ts` («platform roles, admin 2FA and the audit log»).
 
 | Permission | What it opens | Super admin | Admin | Support | Accountant | Marketing |
 |---|---|---|---|---|---|---|
