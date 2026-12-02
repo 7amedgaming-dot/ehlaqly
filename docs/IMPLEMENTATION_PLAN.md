@@ -28,15 +28,15 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 
 ## Order of work (the plan's «القسم الرابع»)
 
-| Step | Content | Phases (prompts) | Depends on | Status (2026-12-01) |
+| Step | Content | Phases (prompts) | Depends on | Status (2026-12-02, checked live) |
 |---|---|---|---|---|
 | 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles merged (#126) |
-| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard (#124) and devices/export (#129) merged. Design tokens, sidebar not started |
+| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 done except R5.7, R6.5 (wait for branches, #151); 04 left: R8.2, R8.6, R8.9, R8.12 |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
 | 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
-| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 partly implemented (#128 merged); 12 has 4/14 requirements recorded Done |
-| 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews merged (#127, #134). FAQ bot not started |
+| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 12: 10/14 (grace, temporary activation, launch offer dates, upgrade / downgrade, staff limits; left R19.11, R20.1 – R20.3). 13: 7/10 |
+| 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | ✅ 14 done (FAQ bot #145). 15 admin: roles and 2FA (#140), flags and maintenance (#143) built; R25.x mostly left |
 | 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit merged (#131); review post-audit migrations |
 | 9 | **Staging, backups, launch** (last) | S-05, R27.8, R30.1, R31.2 | Everything | ⬜ A Railway staging service and a separate Supabase project with test data only; daily backups and a tested restore; the rollback plan; then launch with the owner's yes. Needs the owner's accounts |
 
@@ -82,15 +82,15 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-01 | Plan: home visits off everywhere; history kept | Done 2026-11-30; leftovers R4.4 still Pending | 2026-11-30 |
 | C-02 | Plan: four plans; keys `start` / `pro` / `chain` kept and renamed | Done (#111) | 2026-12-01 |
 | C-03 | Plan: new «System» tier, EGP 150, hidden from customers | Done (#111) | 2026-12-01 |
-| C-04 | Plan: 10 finished first services = 1 free month | Merged #128 (verify live migration status) | 2026-12-01 |
-| C-05 | Plan: shop invite rewards the inviter only | Merged #128 (verify live migration status) | 2026-12-01 |
-| C-05b | Plan: promo codes one use in total, must expire | Merged #128 (verify live migration status) | 2026-12-01 |
-| C-06 | Plan: date-based launch offer | Not started (phase 12) | 2026-12-01 |
-| C-07 | Plan: 7-day temporary activation on proof | Not started (phase 12) | 2026-12-01 |
-| C-08 | Plan: 7-day grace after a paid period | Not started (phase 12) | 2026-12-01 |
+| C-04 | Plan: 10 finished first services = 1 free month | Done (#128; migration applied live) | 2026-12-01 |
+| C-05 | Plan: shop invite rewards the inviter only | Done (#128; migration applied live) | 2026-12-01 |
+| C-05b | Plan: promo codes one use in total, must expire | Done (#128; migration applied live) | 2026-12-01 |
+| C-06 | Plan: date-based launch offer | Done (#148, R19.8) | 2026-12-01 |
+| C-07 | Plan: 7-day temporary activation on proof | Done (#147, R19.3) | 2026-12-01 |
+| C-08 | Plan: 7-day grace after a paid period | Done (#147, R19.7) | 2026-12-01 |
 | C-09 | Owner: new customer accounts by phone only; Google still signs in existing accounts and can be linked; «دخول سريع» stays | Done (#110) | 2026-12-01 |
 | C-10 | Plan: customer tabs الرئيسية · حجوزاتي · حسابي | Done (#108) | 2026-12-01 |
-| C-11 | Plan: barber self-delete with confirmation and a recovery period | Not started (R8.12) | 2026-12-01 |
+| C-11 | Plan: barber self-delete with confirmation and a recovery period | Not started (R8.12, phase 04 next) | 2026-12-01 |
 | C-12 | Plan: no external queue screen | Done (#104) | 2026-12-01 |
 | C-13 | Plan: no public review replies | Done (#104) | 2026-12-01 |
 | C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |
