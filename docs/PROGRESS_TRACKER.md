@@ -1,11 +1,11 @@
 # Progress tracker
 
-> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then every phase goes through its own PR, one at a time, then migrations are applied from `main` (`AGENTS.md` §3).
 
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 165 Done, 54 To do (220 total; R8.9 partial). These are register flags, not independently verified test or deployment results.
+Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 165 Done, 54 To do (220 total; R8.9 partial). Checked live on 2026-12-02 at `ff17f20`: every migration applied (none pending), every function and table in the migrations exists in the live DB, RLS on every table; Railway deployed `02e447f` and `ff17f20` successfully (the #151 and #152 deploys were cancelled by the next push, which includes them); phase 01–03 CSS is in the live build.
 
 ## Step 1 — audit and register
 
@@ -16,7 +16,7 @@ Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. R
 | Conflicts list for the owner (C-00 … C-16) | Implemented | `MASTER_REQUIREMENTS.md`, "Conflicts" |
 | Critical security list (S-01 … S-06) | Implemented | `MASTER_REQUIREMENTS.md`, "Security findings" |
 | Owner's decisions on conflicts | Implemented | "the plan wins" (#105); C-09 narrowed by the owner. `IMPLEMENTATION_PLAN.md`, "Decisions" |
-| Freeze lifted or plan narrowed (C-00) | Implemented | #105, `AGENTS.md` §0 exception |
+| Freeze lifted or plan narrowed (C-00) | Implemented | #105; the freeze section was removed from `AGENTS.md` (#153) |
 | Fix S-01 OTP attempts race (with a failing test first) | Implemented | `src/lib/server/otp-check.test.ts` failed on the old code (10 parallel guesses compared), passes now |
 | Fix S-02 rate limits on code-check routes | Implemented | `src/app/api/password/reset/route.ts`, `src/app/api/phone/link/route.ts` |
 | Fix S-03 failed tries across codes | Implemented | `TRIES_PER_DAY` in `src/lib/server/otp.ts`; 3 a day (#106) |
@@ -35,7 +35,7 @@ Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. R
 | 05 | Auth and onboarding | In Progress | 13 / 4 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
 | 06 | Bookings | In Progress | 12 / 5 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
-| 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
+| 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | #138, #142, #146 | — | R18.3 branch prices, R18.5 warehouses, R18.9 transfers: need phase 12 branches |

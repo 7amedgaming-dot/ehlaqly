@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated: 2026-12-02, after #152 (`main` at `02e447f`).
+Last updated: 2026-12-02, after #153 and the live check (`main` at `ff17f20`).
 
 ## The goal
 
@@ -27,12 +27,12 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 05 Auth and onboarding | 13 / 17 | R9.5 Google consent branding and own auth domain (owner's Google Cloud / Supabase settings), R9.6 quick sign-up with autosave, R9.10 no booking without a price or time, R9.15 ready product and drink lists |
 | 06 Bookings | 12 / 17 | R10.3, R10.6, R10.10, R10.13, R10.14 (filter by service / barber, archive) |
 | 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 per-branch queue and close warning |
-| 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 custom role; R26.2 / R26.3 rows still ⬜ although #140 built platform roles and 2FA: check and update the register |
+| 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 14 | ✅ done | — |
 | 11 Stock and suppliers | 7 / 10 | R18.3, R18.5, R18.9: need branches |
 | 12 Subscriptions and branches | 10 / 14 | R19.11 payment history; R20.1 – R20.3 branches |
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
-| 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6 row still ⬜ although #143 built flags: check), R27.4, R27.7, R27.8, cleanup, performance, tests, backups, release |
+| 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6: flags and maintenance built; areas, banners and policy re-consent left), R27.4, R27.7, R27.8, R28.2, performance, tests, backups, release |
 
 ## Files involved
 
@@ -53,7 +53,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 - **Stacked phase PRs conflicted.** Phases 02 and 03 were opened on top of 01 while another session pushed phase 12 to `main`. Each merge to `main` broke the stack, and two migrations collided on a timestamp (renumbered to `…230`, `…232`). **Rule now:** one phase PR at a time, from `main`, merged before the next starts.
 - **The signed-in barber desk was not checked in a browser.** Signing in a seed account from a script was blocked in that session. The desk changes are covered by tests only; open `/barber` as a seed owner (`0159999xxxx`, password in `.env.local`) to look.
-- **The `R26.2`, `R26.3` and `R25.6` rows look stale.** Their PRs (#140, #143) merged, but the rows still say ⬜. Not verified yet.
+- Checked live on 2026-12-02: the register matches the code; every migration is applied and every function exists in the live DB; Railway serves `02e447f` / `ff17f20` with phases 01–03 in the build.
 
 ## Next step
 
