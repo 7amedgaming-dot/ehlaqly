@@ -100,3 +100,5 @@ R18.3 catalog variants give each size or colour a separate SKU in the existing p
 Phase 11 part 3 (`purchase_orders_returns_statement`): R18.6 and R18.7 done (purchase orders with partial receipt, purchase returns, invoice photos, supplier statement). Register: 138/220 Done. Open in phase 11: R18.3 branch prices, R18.4 expiry, R18.5 warehouses, R18.9 branch transfers (need phase 12 branches), R18.10 labels.
 
 Phase 11 part 4 (`stock_expiry`): R18.4 expiry and R18.10 labels done. Register: 140/220 Done. Phase 11 left: R18.3 prices per branch, R18.5 warehouses, R18.9 branch transfers and central buying; all three need phase 12 branches (R20.1–R20.3).
+
+Phase 12 part 1 (`plan_grace_and_temporary_activation`): R19.3 temporary activation and R19.7 7-day grace done (conflicts C-07, C-08 resolved by the plan). Register: 142/220 Done. Phase 12 next: R19.1 bank transfer (touches `admin_confirm_payment`, wait for phase 15 PR #140), R19.8 launch offer dates, R19.9/R19.10 upgrade and downgrade, R19.11 payment history, R20.1–R20.3 branches.
