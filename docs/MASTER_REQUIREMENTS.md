@@ -426,3 +426,6 @@ These come before any phase. Fixes are allowed under the freeze. Each one needs 
 | S-04 | Low | Upload type check trusts the browser's MIME type (`file.type`), not the file's bytes | `src/app/api/shop-photo/route.ts:28` | Check the magic bytes (JPEG / PNG / WebP) on the server |
 | S-05 | Process | No staging environment: every push to `main` deploys to the live site, and tests against real data run on production | `CLAUDE.md` (Railway auto-deploy); `docs/railway.md` | Make a Railway staging environment and a separate Supabase project before the money phases (09–12) **Moved to the last item of the plan** (owner, 2026-12-02) |
 | S-06 | Process | No admin 2FA and no protected audit log. Needed before the admin can change plans, money and accounts more widely | R26.3, R26.4 | Phase 15, but before any new admin power ships |
+
+## Reconciliation checkpoint — 2026-12-02
+At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. Phase 09 (24/24) and 10 (9/9) are recorded complete; this is not an independent runtime or production verification. See `REMAINING_EXECUTION_PLAN.md` for the complete unresolved-ID list and next work packages; keep this register as the source of truth. Phase 11 is next, with branch-dependent work coordinated with Phase 12. No requirement flags were changed by this reconciliation.
