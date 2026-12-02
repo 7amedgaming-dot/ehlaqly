@@ -291,9 +291,9 @@ Example: "a shop can close bookings on a given day".
 
 ### Money and growth
 
-> The master plan decides these (`docs/MASTER_REQUIREMENTS.md`): payments stay manual (no Paymob).
+> Manual payment is available in production. See R19.1a in `docs/MASTER_REQUIREMENTS.md` for the Paymob pilot.
 
-- [ ] ~~**Online payments** (Paymob)~~: not in the master plan; payments stay manual.
+- [ ] **Online payments** (Paymob): validate Cards and Wallet in Test and obtain Live approval before rollout.
 - [ ] **A Google Places key** with a monthly spending cap.
 - [ ] **iPhone** (Capacitor on the same code).
 - [ ] **Commercial registration and tax card** (needed for Paymob and a company Google Play account).

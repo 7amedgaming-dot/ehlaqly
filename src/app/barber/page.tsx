@@ -609,6 +609,15 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     try { const last = sessionStorage.getItem('ehlaqly:shop-section'); if (last) return last; } catch { /* ignore */ }
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
+  useEffect(() => {
+    if (!shop.owner) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('paymob_test') !== 'return') return;
+    setTabRaw('shop');
+    setSectionState('plan');
+    url.searchParams.delete('paymob_test');
+    window.history.replaceState(window.history.state, '', url);
+  }, [shop.owner]);
   const setSection = async (k: string) => { if (k !== section && !(await leaveOk())) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
   const openSetup = (key: SetupKey) => {
     if (key === 'services') { setTab('services'); return; }

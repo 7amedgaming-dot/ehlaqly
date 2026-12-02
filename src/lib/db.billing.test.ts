@@ -69,6 +69,38 @@ beforeAll(async () => {
   await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop]);
 }, 30_000); // Apply the full migration history before timing individual tests.
 
+describe('Paymob test checkout', () => {
+  it('only a matching service-role callback settles a test subscription, exactly once', async () => {
+    await db.exec('begin');
+    try {
+      await as(null);
+      expect(await fails("select paymob_test_create_order($1, $2, 'pro', 'month', null)", [WORKER, shop]))
+        .toMatch(/مش متاح للاختبار/);
+      // The failed SQL statement aborts its transaction. Start the isolated test again.
+      await db.exec('rollback; begin');
+      await as(OWNER);
+      expect(await one("select has_function_privilege('authenticated', 'paymob_test_confirm_order(uuid,bigint,bigint,bigint)', 'EXECUTE') as allowed"))
+        .toEqual({ allowed: false });
+      expect(await one("select has_function_privilege('service_role', 'paymob_test_confirm_order(uuid,bigint,bigint,bigint)', 'EXECUTE') as allowed"))
+        .toEqual({ allowed: true });
+      const { invoice } = (await one<{ invoice: { id: string; egp: number; provider: string } }>(
+        "select paymob_test_create_order($1, $2, 'pro', 'month', null) as invoice", [OWNER, shop]))!;
+      expect(invoice.provider).toBe('paymob');
+      expect(invoice.egp).toBeGreaterThan(0);
+      expect(await one('select paymob_test_bind_order($1, $2, 1234) as attached', [invoice.id, shop])).toEqual({ attached: true });
+      expect(await one('select paymob_test_confirm_order($1, 1235, $2, 2345) as paid', [shop, invoice.egp * 100])).toEqual({ paid: false });
+      expect(await one('select paymob_test_confirm_order($1, 1234, $2, 2345) as paid', [shop, invoice.egp * 100 - 1])).toEqual({ paid: false });
+      expect(await one('select sub_state($1) as state', [shop])).toEqual({ state: 'trial' });
+      const confirm = () => one('select paymob_test_confirm_order($1, 1234, $2, 2345) as paid', [shop, invoice.egp * 100]);
+      expect(await confirm()).toEqual({ paid: true });
+      const subscription = await one('select plan, status, period_end from subscriptions where shop_id = $1', [shop]);
+      expect(subscription).toMatchObject({ plan: 'pro', status: 'active' });
+      expect(await confirm()).toEqual({ paid: true });
+      expect(await one('select plan, status, period_end from subscriptions where shop_id = $1', [shop])).toEqual(subscription);
+    } finally { await db.exec('rollback'); }
+  });
+});
+
 describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);

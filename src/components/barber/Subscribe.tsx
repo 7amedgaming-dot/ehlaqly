@@ -5,7 +5,7 @@ import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorNote, Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { call } from '@/lib/sb';
+import { call, sb } from '@/lib/sb';
 import { flushPush } from '@/lib/push';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from './ShopEditor';
@@ -21,7 +21,7 @@ type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: 
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
-type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon';
+type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon' | 'paymob';
   kind?: 'plan' | 'branches'; plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
 type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null } | null;
   pending: Invoice | null; last: Invoice[] | null; targets: Targets;
@@ -29,7 +29,8 @@ type Status = { state: string; sub: { plan: string; cycle: string; status: strin
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString(uiLocale());
-const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون' } as const;
+const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون', paymob: 'Paymob' } as const;
+const paymobCheckout = '/api/paymob/checkout';
 type Coupon = { code: string; kind: 'pct' | 'amount' | 'period'; pct: number | null; amount: number | null; months: number | null };
 const couponText = (c: Coupon) =>
   c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
@@ -46,6 +47,19 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [pick, setPick] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [paymobShop, setPaymobShop] = useState<string | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) return;
+      const response = await fetch(paymobCheckout + '?shop=' + encodeURIComponent(shopId), {
+        headers: { Authorization: 'Bearer ' + data.session.access_token }, signal: controller.signal,
+      });
+      if (response.ok && (await response.json()).available && !controller.signal.aborted) setPaymobShop(shopId);
+    })().catch(() => {});
+    return () => controller.abort();
+  }, [shopId]);
   const [confirm, setConfirm] = useState<'vodafone_cash' | 'instapay' | null>(null);   // the summary step before ordering
   const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
   const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
@@ -105,6 +119,23 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
+  const orderPaymob = async (plan: string, term: 'month' | 'year', couponCode?: string | null) => {
+    setBusy(true); setErr(null);
+    try {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) throw new Error(tr('سجّل دخولك الأول.'));
+      const response = await fetch(paymobCheckout, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop: shopId, plan, cycle: term, coupon: couponCode }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(tr(result.error ?? 'مقدرناش نفتح صفحة Paymob التجريبية. جرّب تاني.'));
+      if (result.url) { window.location.assign(result.url); return; }
+      setChanging(false); onChange?.();
+    } catch (e) { setErr((e as Error).message); }
+    finally { await load(); setBusy(false); }
+  };
   // «ادفع بـ… بدل كده»: the same order with the other method (plan_order replaces an unpaid order)
   const switchMethod = async (inv: Invoice) => {
     setErr(null);
@@ -160,7 +191,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
             : tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}</span></div>
       ) : pending && !changing ? (
         <>
-          <PayNow key={pending.id} inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
+          {pending.provider === 'paymob' ? (
+            <section className="card grid gap-2">
+              <b>{tr('في انتظار تأكيد الدفع التجريبي من Paymob')}</b>
+              <span>{pending.plan_name} · {n(pending.egp)} {tr('جنيه')}</span>
+              <button className="btn sm ghost" disabled={busy} onClick={() => { void load(); onChange?.(); }}>{tr('حدّث حالة الدفع')}</button>
+              {paymobShop === shopId && <button className="btn sm ghost" disabled={busy} onClick={() => void orderPaymob(pending.plan, pending.cycle, pending.coupon)}>{tr('افتح محاولة دفع تجريبية جديدة')}</button>}
+            </section>
+          ) : <PayNow key={pending.id} inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />}
           <div className="row flex-wrap">
             {pending.kind !== 'branches' && <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />{tr('غيّر الباقة')}</button>}
             <button className="btn sm danger" disabled={busy} onClick={cancelOrder}><Icon name="x" size={16} />{tr('إلغي الطلب')}</button>
@@ -243,6 +281,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               <div className="pay-methods">
                 <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
                 <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
+                {paymobShop === shopId && <button className="pay-method" disabled={busy || price == null || !pick} onClick={() => pick && void orderPaymob(pick, cycle, coupon?.code)}><Icon name="wallet" size={22} /><b>{tr('Paymob تجريبي')}</b><span className="small muted">{tr('بطاقة أو محفظة')}</span></button>}
               </div>
               )}
               {q.egp == null && <p className="note warn"><span>{tr('سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.')}</span></p>}

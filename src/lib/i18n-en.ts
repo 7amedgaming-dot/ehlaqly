@@ -1,5 +1,12 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'Paymob تجريبي': 'Paymob test checkout',
+  'بطاقة أو محفظة': 'Card or wallet',
+  'في انتظار تأكيد الدفع التجريبي من Paymob': 'Waiting for Paymob to confirm the test payment',
+  'حدّث حالة الدفع': 'Refresh payment status',
+  'افتح محاولة دفع تجريبية جديدة': 'Start a new test payment attempt',
+  'سجّل دخولك الأول.': 'Sign in first.',
+  'مقدرناش نفتح صفحة Paymob التجريبية. جرّب تاني.': 'Could not open the Paymob test checkout. Try again.',
   'دقة الموقع ضعيفة. اختار منطقتك من القائمة.': 'Location accuracy is low. Choose your area from the list.',
   'الخدمة تتحدد في المحل': 'Choose the service at the shop',
   'الحلاق المختار': 'Selected barber',

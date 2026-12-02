@@ -50,6 +50,8 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## What changed (this round)
 
+- Paymob pilot (R19.1a): the web subscription screen offers Paymob Test to the configured test shop owner. The API creates an EGP intention with the database invoice amount. A verified transaction must match the exact Paymob order and amount before settling the invoice. Manual payments remain available.
+
 - #150 phase 01: design tokens and shared components, English on every client screen (codemod into `t()`), loading / empty / error states, skip link and labels, two tests that keep English and accessibility from slipping.
 - #151 phase 02: `plans.features` + `require_feature` is the one entitlements system (`require_tier` reads it); Basic has no money system, one linked person, no auto-accept; plan colours; floating bar on phones, sidebar on computers; scroll position and drafts.
 - #152 phase 03: debts on the home numbers, «حجز جديد» from the desk (`shop_desk_book`), walk-ins and desk bookings never count on the plan, each person orders their home cards.
@@ -69,6 +71,8 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 - Checked live on 2026-12-02: the register matches the code; every migration is applied and every function exists in the live DB; Railway serves `02e447f` / `ff17f20` with phases 01–03 in the build.
 
 ## Next step
+
+- Paymob pilot: apply the new migration to a separate test database and set the `PAYMOB_TEST_*` settings from `.env.example` on its HTTPS deployment. Use test integration IDs 6089617 (Cards) and 6089618 (Wallet), and store Paymob's test keys and HMAC as server variables. Run both checkout methods and confirm the subscription changes only on a matching callback. Live approval is pending in Egypt Helpdesk ticket EG-2026-147800.
 
 1. Start **phase 06** from `main`: R10.3, R10.6, R10.10, R10.13, R10.14. One PR, merge, apply its migration.
 2. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.

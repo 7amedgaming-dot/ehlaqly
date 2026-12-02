@@ -95,6 +95,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-13 | Plan: no public review replies | Done (#104) | 2026-12-01 |
 | C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |
 | C-15 | Owner clarification: InstaPay for the bank account and Vodafone Cash for the wallet, both on the same number | Configured and verified through the live payment settings | 2026-12-02 |
+| P-01 | Approved Paymob as an additional subscription payment method, beginning in Test | Keep manual methods. The pilot is limited to a test shop and separate environment. Production activation depends on verified Paymob Live integrations and a successful test checkout. | 2026-12-03 |
 | C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |
 | B-01 | Branches (R20.1, R5.7): the main shop is the one branch Business includes; each extra branch is billed to the main shop's period end; a main shop that leaves Business has its branches locked with their data kept (the downgrade is not blocked). Taken by the agent from the plan text; the owner can change it | Done (phase 12 part 7) | 2026-12-02 |
 

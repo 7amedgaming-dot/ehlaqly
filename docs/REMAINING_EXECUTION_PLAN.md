@@ -92,7 +92,8 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R18.10** — Moving weighted average cost; reports; labels
 
 ### Phase 12 — 10 pending (4/14 marked Done)
-- [x] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
+- [x] **R19.1** — Manual payment: InstaPay, Vodafone Cash, bank transfer; details set by admin
+- [ ] **R19.1a** — Paymob alongside manual payments: validate Cards and Wallet in an isolated test environment, then confirm live approval before production activation.
 - [x] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
 - [x] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
 - [x] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings
