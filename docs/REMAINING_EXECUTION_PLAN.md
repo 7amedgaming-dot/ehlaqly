@@ -1,0 +1,135 @@
+# Remaining execution plan — 2026-12-02
+Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. This branch is documentation-only; no merge, deployment or production database changes are authorized.
+
+## Execution order
+1. Verify baseline CI, migration ledger, branch policy and test environment through approved read-only checks. Reconcile the historical live-DB migration note before shipping more DB code.
+2. Phase 11: inventory foundations, purchasing, stock count, costing/reporting; coordinate branch features with Phase 12.
+3. Phase 12: subscriptions, payments, branch isolation and branch billing; then finish cross-branch inventory and prices.
+4. Complete 13–14 (referrals, FAQ), then reconcile 01–08 remaining requirements.
+5. Complete 15, regression, staging, restore drill and release readiness review. Escalate risks requiring a backup before a destructive operation; do not run such operations on production.
+   
+## Phase 11 work packages and acceptance criteria
+Existing evidence in register: `shop_items`, `stock_moves`, `shop_item_stock`, `acc_purchases`, `acc_suppliers`. Before editing, inspect their latest definitions, POS sale/void/return functions, permissions, tests and migration order. Do not recreate existing models.
+| Package | Requirements | Acceptance |
+|---|---|---|
+| 11A catalog & stock invariants | R18.3, R18.4 | Preserve item IDs and historical receipts; explicit positive conversion factors, unique barcode scope, variant handling; no negative stock under concurrent checkout; low stock, expiry, damage/loss tests |
+| 11B warehouses and purchase receipts | R18.5, R18.6, R18.7 | Scoped warehouse balances; partial receipt idempotency; supplier balances reconcile, freight allocation and return reversals; unauthorized cross-shop access fails |
+| 11C inventory count & costing | R18.8, R18.10 | Draft count, owner approval, audited adjustments, weighted average cost with decimal-safe arithmetic and defined zero-stock behavior; valuation/report and label tests |
+| 11D branch integration | R18.9 and branch-specific parts of R18.3 | Depends on R20.1–R20.3; explicit source/destination authorization, transactional transfer and history. Do not mark completed before branch integration is tested. |
+   
+Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integration; test duplicate retries, negative quantities, concurrent sales, purchase returns, rounding, branch/tenant isolation and plan restrictions. Keep no supplies-consumption feature (R18.1). No destructive production tests. Preserve original invoice amounts and reversals. No schema migration is provided by this document.
+
+## Full remaining requirement checklist (85)
+### Phase 01 — 5 pending (9/14 marked Done)
+- [ ] **R3.4** — One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing)
+- [ ] **R3.5** — Arabic and English, RTL / LTR
+- [ ] **R3.8** — Responsive on phone, tablet and computer; safe areas; navigation never covers content
+- [ ] **R3.9** — Loading, empty and error states on every screen
+- [ ] **R3.10** — Accessibility and keyboard use
+
+### Phase 02 — 8 pending (8/16 marked Done)
+- [ ] **R5.5** — Basic: platform visibility and manual accept only; no money system, staff, stock or chairs
+- [ ] **R5.7** — Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each
+- [ ] **R5.8** — One server-side entitlements system (not just hidden buttons)
+- [ ] **R5.11** — Lucide icons and colours per plan
+- [ ] **R6.2** — Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count
+- [ ] **R6.3** — Sidebar on computers
+- [ ] **R6.4** — Remember the last page, scroll position and drafts
+- [ ] **R6.5** — Branch management only inside the system
+
+### Phase 03 — 3 pending (6/9 marked Done)
+- [ ] **R7.3** — Sales of services, products and drinks; expenses, profit, debts, cash
+- [ ] **R7.4** — Shortcuts: add invoice, expense, booking
+- [ ] **R7.5** — Reorder / hide cards per user and permission
+
+### Phase 04 — 4 pending (8/12 marked Done)
+- [ ] **R8.2** — Owner and shop data on one screen; edit name, address, photos, cover and their order
+- [ ] **R8.6** — Customise cards and navigation without changing brand colours; synced per user; reset
+- [ ] **R8.9** — Small «محتاج مساعدة؟» next to «تابعنا», opening WhatsApp / e-mail / chatbot / guide / videos
+- [ ] **R8.12** — Delete account with confirmation, review and a recovery period
+
+### Phase 05 — 4 pending (13/17 marked Done)
+- [ ] **R9.5** — Ehlaqly name and logo on Google sign-in; own auth domain; safe redirect URLs
+- [ ] **R9.6** — Quick sign-up: shop name + phone, then plan, then finish later with autosave
+- [ ] **R9.10** — No booking without a valid price or time
+- [ ] **R9.15** — Ready product and drink lists
+
+### Phase 06 — 5 pending (12/17 marked Done)
+- [ ] **R10.3** — Several people and services; a service and barber per person
+- [ ] **R10.6** — Basic manual only; Pro / Business manual or auto; System internal manual
+- [ ] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp
+- [ ] **R10.13** — Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later
+- [ ] **R10.14** — Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive
+
+### Phase 07 — 4 pending (4/8 marked Done)
+- [ ] **R11.2** — Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service
+- [ ] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
+- [ ] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
+- [ ] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
+
+### Phase 08 — 10 pending (6/16 marked Done)
+- [ ] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
+- [ ] **R12.2** — Global search, favourites, own layout, sidebar
+- [ ] **R13.2** — Customer file: visits, invoices, services, debts, reviews
+- [ ] **R13.4** — Points and rewards, customisable
+- [ ] **R13.5** — Service categories, options, bundles, price per worker
+- [ ] **R13.6** — Optional manual cost; no supplies consumption
+- [ ] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
+- [ ] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
+- [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions
+- [ ] **R26.4** — Protected audit log (who, when, action, before / after)
+
+### Phase 11 — 8 pending (2/10 marked Done)
+- [ ] **R18.3** — Barcode, units and conversions, variants, prices per branch
+- [ ] **R18.4** — Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost
+- [ ] **R18.5** — Several warehouses
+- [ ] **R18.6** — Purchase orders, partial receipt, shipping on cost, returns, attachments
+- [ ] **R18.7** — Supplier record, statements, payments
+- [ ] **R18.8** — Stock count with owner approval
+- [ ] **R18.9** — Branch stock transfers, central buying
+- [ ] **R18.10** — Moving weighted average cost; reports; labels
+
+### Phase 12 — 10 pending (4/14 marked Done)
+- [ ] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
+- [ ] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
+- [ ] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
+- [ ] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings
+- [ ] **R19.9** — Upgrade now at the price difference; downgrade at period end; keep locked data readable
+- [ ] **R19.10** — Block downgrade until active workers fit the new limit
+- [ ] **R19.11** — Payment history, invoices PDF, e-mail; manual refund logged
+- [ ] **R20.1** — Business only; one branch included; extra branches billed, synced to the main period
+- [ ] **R20.2** — Each branch has its own data; central management; branch managers
+- [ ] **R20.3** — Move staff and stock between branches keeping history; pause; archive
+
+### Phase 13 — 3 pending (7/10 marked Done)
+- [ ] **R21.5** — Code, link, QR, image, PDF, print; log of accepted / pending / refused
+- [ ] **R21.9** — Campaigns with budget and stats
+- [ ] **R21.10** — Stop self-referral, duplicates and fakes; review suspicious ones
+
+### Phase 14 — 3 pending (17/20 marked Done)
+- [ ] **R24.1** — FAQ bot with no AI, by section, per user type and plan
+- [ ] **R24.2** — Admin edits FAQ in Arabic and English
+- [ ] **R24.3** — WhatsApp and e-mail fallback; support details editable
+
+### Phase 15 — 18 pending (6/24 marked Done)
+- [ ] **R25.1** — Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews
+- [ ] **R25.2** — Numbers, charts and reports; export PDF / Excel / CSV
+- [ ] **R25.3** — Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch
+- [ ] **R25.4** — Featured shops with dates and order
+- [ ] **R25.5** — Logged, time-limited support session into a shop
+- [ ] **R25.6** — Feature flags; areas; banners; policy versions with re-consent; maintenance mode
+- [ ] **R25.7** — Notifications to groups, scheduled; bilingual templates
+- [ ] **R25.8** — Support tickets
+- [ ] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
+- [ ] **R27.7** — Transactions, idempotency, no double bookings / commissions
+- [ ] **R27.8** — Tests only on staging; no destructive tests on production
+- [ ] **R28.1** — Remove dead code and unused libraries after checking every use
+- [ ] **R28.2** — Remove unsuitable logs and test data before launch
+- [ ] **R29.1** — Measure before and after; lazy loading; pagination; indexes
+- [ ] **R29.2** — Service worker, install, update, offline drafts only
+- [ ] **R30.1** — Daily backups; tested restore; rollback plan
+- [ ] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
+- [ ] **R31.2** — No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes
+
+## Per-change evidence
+For each ID record branch, commit, changed files, actual test command and outcome, DB migration ID and application verification, UI check, known limitations, deployment state. Never mark Done solely because build or a PR succeeds. Require owner approval for merge/release/production changes in this review.
