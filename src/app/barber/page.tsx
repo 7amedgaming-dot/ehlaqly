@@ -1,5 +1,5 @@
 'use client';
-import { scrollMemory } from '@/components/ui';
+import { scrollMemory, useDraft } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -216,10 +216,19 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
   );
 }
 
+const REGISTER_EMPTY = { shop: '', name: '', phone: '', address: '' };
+
+/**
+ * Quick sign-up (R9.6): shop name, phone and place, kept as a draft on this device while it is typed (leave and
+ * come back, nothing is lost); then the plan for the free period; the rest (photos, services, hours, team) is
+ * finished later from the setup checklist on the desk.
+ */
 function RegisterShop({ onDone }: { onDone: () => void }) {
   const t = useT();
-  const [f, setF] = useState({ shop: '', name: '', phone: '', address: '' });
-  const [point, setPoint] = useState<ShopPoint | null>(null);
+  const [f, setF, clearF] = useDraft('register-shop', REGISTER_EMPTY);
+  const [point, setPoint, clearPoint] = useDraft<ShopPoint | null>('register-shop-point', null);
+  const [created, setCreated] = useState<string | null>(null);
+  const [plan, setPlan] = useState<PlanKey | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -248,18 +257,38 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
     if (!point) return setErr(t('حدد مكان المحل على الخريطة.'));
     setBusy(true);
     try {
-      await call('register_owner', {
+      const id = await call<string>('register_owner', {
         p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: f.address.trim(),
         p_lat: point.lat, p_lng: point.lng,
       });
-      onDone();
+      clearF(); clearPoint();
+      setCreated(id);
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
 
+  const choose = async (key: PlanKey) => {
+    if (!created) return;
+    setPlan(key); setBusy(true); setErr(null);
+    try { await call('shop_choose_tier', { p_shop: created, p_plan: key }); onDone(); }
+    catch (e) { setErr((e as Error).message); setPlan(null); }
+    finally { setBusy(false); }
+  };
+  // step 2: the plan for the free period; can be changed later from «الاشتراك»
+  if (created) return (
+    <section className="card grid gap-3" style={{ maxWidth: 760 }}>
+      <h1 className="h3">{t('محلك اتفتح. اختار باقتك')}</h1>
+      <p className="muted small">{t('الفترة المجانية على الباقة اللي تختارها، وتقدر تغيّرها بعدين من «الاشتراك». الصور والخدمات والمواعيد كمّلها براحتك من لوحة المحل.')}</p>
+      <TierPick value={plan ?? 'start'} onPick={(k) => void choose(k)} />
+      {err && <p className="err" role="alert">{err}</p>}
+      <button type="button" className="btn ghost" disabled={busy} onClick={onDone}>{t('بعدين')}</button>
+    </section>
+  );
+
   return (
     <form className="card grid gap-3" onSubmit={submit} style={{ maxWidth: 640 }}>
       <h1 className="h3">{t('افتح محلك على احلقلي')}</h1>
+      <p className="muted small">{t('اسم المحل ورقمك ومكانه بس. اللي بتكتبه بيتحفظ على الجهاز لحد ما تخلص، والباقي تكمّله بعدين.')}</p>
       <label className="field">{t('اسم المحل')}<input className="input" required maxLength={80} value={f.shop} onChange={set('shop')} /></label>
       <label className="field">{t('اسم الحلاق')}<input className="input" autoComplete="name" required maxLength={60} value={f.name} onChange={set('name')} /></label>
       <label className="field">{t('رقم التواصل')}<input className="input num" dir="ltr" type="tel" autoComplete="tel" required value={f.phone} onChange={set('phone')} /></label>

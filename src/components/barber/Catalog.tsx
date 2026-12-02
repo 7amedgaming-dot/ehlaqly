@@ -5,7 +5,7 @@ import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { shrink } from './ShopEditor';
 import { money, n, type Item, type Service } from './pos-lib';
-import { useT } from '@/components/PrefsProvider';
+import { usePrefs, useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
 import { StockCount, StockValue } from './StockCount';
@@ -184,7 +184,10 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
   return (
     <div className="grid gap-3">
       <div className="between"><h2 className="desk-h"><Icon name={kind === 'product' ? 'store' : 'drop'} size={22} />{kind === 'product' ? t('المنتجات') : t('المشروبات')} ({n(mine.length)})</h2>
-        {owner && <button className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} {t('جديد')}</button>}</div>
+        {owner && <span className="row gap-1">
+          <button className="btn sm ghost" onClick={() => setEdit(edit === 'presets' ? null : 'presets')}><Icon name="check" size={16} />{t('من قايمة جاهزة')}</button>
+          <button className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} {t('جديد')}</button></span>}</div>
+      {edit === 'presets' && owner && <PresetPicker shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} />}
       {!owner && <p className="note"><Icon name="alert" size={18} /><span>{t('صاحب المحل بس اللي يضيف ويغيّر الأسعار والمخزون.')}</span></p>}
       {low.length > 0 && <p className="note warn"><Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {low.map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></p>}
       {kind === 'product' && owner && <StockValue key={`v${items.length}`} shopId={shopId} />}
@@ -205,6 +208,42 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
           </button>
         ))}
     </div>
+  );
+}
+
+type Preset = { id: number; name: string; name_en: string; category: string; have: boolean };
+
+/** «من قايمة جاهزة» (R9.15): tick what the shop sells, write each price, add them in one go. */
+function PresetPicker({ shopId, kind, onDone }: { shopId: string; kind: 'product' | 'drink'; onDone: () => void }) {
+  const { t, prefs } = usePrefs();
+  const [list, setList] = useState<Preset[] | null>(null);
+  const [price, setPrice] = useState<Record<number, string>>({});
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { call<Preset[]>('item_presets_list', { p_shop: shopId, p_kind: kind }).then(setList).catch((e) => setErr((e as Error).message)); }, [shopId, kind]);
+  const picked = Object.entries(price).filter(([, v]) => v !== '');
+  const add = async () => {
+    setBusy(true); setErr(null);
+    try {
+      await call('item_presets_add', { p_shop: shopId, p_items: picked.map(([id, v]) => ({ id: Number(id), price: Number(v) })) });
+      onDone();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  if (!list) return err ? <p className="err">{err}</p> : <Loading />;
+  return (
+    <section className="card grid gap-2">
+      <span className="small muted">{t('اكتب سعر كل حاجة بتبيعها، والباقي سيبه فاضي.')}</span>
+      {list.map((p) => (
+        <label key={p.id} className="between">
+          <span>{prefs.lang === 'en' ? p.name_en : p.name}{p.have ? <span className="small muted"> · {t('موجود')}</span> : null}</span>
+          <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 110 }} disabled={p.have} placeholder={t('السعر')}
+            aria-label={t('سعر {name}', { name: p.name })} value={price[p.id] ?? ''}
+            onChange={(e) => setPrice((x) => ({ ...x, [p.id]: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) }))} />
+        </label>
+      ))}
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn" disabled={busy || !picked.length} onClick={() => void add()}>{busy ? t('لحظة...') : t('ضيف {n} صنف', { n: String(picked.length) })}</button>
+    </section>
   );
 }
 
