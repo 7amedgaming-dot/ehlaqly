@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 166 Done, 53 To do (220 total; R8.9 partial). Checked live on 2026-12-02 at `ff17f20`: every migration applied (none pending), every function and table in the migrations exists in the live DB, RLS on every table; Railway deployed `02e447f` and `ff17f20` successfully (the #151 and #152 deploys were cancelled by the next push, which includes them); phase 01–03 CSS is in the live build.
+Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 168 Done, 51 To do (220 total; R8.9 partial). Checked live on 2026-12-02 at `ff17f20`: every migration applied (none pending), every function and table in the migrations exists in the live DB, RLS on every table; Railway deployed `02e447f` and `ff17f20` successfully (the #151 and #152 deploys were cancelled by the next push, which includes them); phase 01–03 CSS is in the live build.
 
 ## Step 1 — audit and register
 
@@ -29,7 +29,7 @@ Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. R
 | Phase | Name | Status | Done / Pending / Blocked | Merged | Open PRs | Waiting on |
 |---|---|---|---|---|---|---|
 | 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109, #150 | — | — |
-| 02 | Navigation and plans | In Progress | 14 / 0 / 2 | #111, #112, #151 | — | R5.7, R6.5 wait for branches (phase 12) |
+| 02 | Navigation and plans | In Progress | 15 / 0 / 1 | #111, #112, #151, phase 12 part 7 | — | R6.5 waits for branch management (phase 12 R20.2, R20.3) |
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124, #152 | — | — |
 | 04 | More and settings | In Progress | 8 / 4 / 0 | #121, #123, #129 | — | R8.12 self-delete (C-11) |
 | 05 | Auth and onboarding | In Progress | 13 / 4 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
@@ -39,7 +39,7 @@ Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. R
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | #138, #142, #146 | — | R18.3 branch prices, R18.5 warehouses, R18.9 transfers: need phase 12 branches |
-| 12 | Subscriptions and branches | In Progress | 11 / 3 / 0 | #147, #148; direct to main; part 6 (R19.11) | — | R20.1 – R20.3 branches |
+| 12 | Subscriptions and branches | In Progress | 12 / 2 / 0 | #147, #148, #158; direct to main; part 7 (R20.1) | — | R20.2 branch data and managers, R20.3 moves, pause, archive |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
 | 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
@@ -87,6 +87,7 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 | 2026-12-02 | Phase 10 part 4 (register marked complete): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |
 | 2026-12-02 | FAQ help bot with no AI (R24.1 – R24.3): `faq` table + admin tab «المساعدة»; support WhatsApp / e-mail editable by the admin | FAQ PR |
 | 2026-12-02 | Phase 12 part 6 (R19.11): plan payment history, numbered printable plan invoices (PDF from the browser), the invoice and refunds e-mailed to the owner, manual refunds logged by a payments admin (capped, locked, audited). Migration `…235_plan_payment_history_refunds` | phase 12 part 6 |
+| 2026-12-02 | Phase 12 part 7 (R20.1, and R5.7 from phase 02): branches on Business. `branch_create`, branches run on the main subscription, extra branch fees prorated to the main period end and paid by one transfer invoice (`branch_fees_order`), locked when unpaid or off Business; desk shop / branch switcher. Migration `…236_branches_billing` | phase 12 part 7 |
 
 ## Reconciliation checkpoint (2026-12-02)
 - Baseline `9ae21de`: 135/220 Done (61.4%), 85 remaining; 43 in phases 01–08, 8 in 11, 10 in 12, 3 in 13, 3 in 14, 18 in 15.

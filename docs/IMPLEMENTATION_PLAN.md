@@ -32,10 +32,10 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 |---|---|---|---|---|
 | 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles merged (#126) |
-| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 done except R5.7, R6.5 (wait for branches, #151); 04 left: R8.2, R8.6, R8.9, R8.12 |
+| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 done except R6.5 (waits for branch management); 04 left: R8.2, R8.6, R8.9, R8.12 |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
 | 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
-| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 12: 10/14 (grace, temporary activation, launch offer dates, upgrade / downgrade, staff limits; left R19.11, R20.1 – R20.3). 13: 7/10 |
+| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 12: 12/14 (grace, temporary activation, launch offer dates, upgrade / downgrade, staff limits, payment history, branches billed; left R20.2, R20.3). 13: 7/10 |
 | 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | ✅ 14 done (FAQ bot #145). 15 admin: roles and 2FA (#140), flags and maintenance (#143) built; R25.x mostly left |
 | 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit merged (#131); review post-audit migrations |
 | 9 | **Staging, backups, launch** (last) | S-05, R27.8, R30.1, R31.2 | Everything | ⬜ A Railway staging service and a separate Supabase project with test data only; daily backups and a tested restore; the rollback plan; then launch with the owner's yes. Needs the owner's accounts |
@@ -96,6 +96,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |
 | C-15 | Owner clarification: InstaPay for the bank account and Vodafone Cash for the wallet, both on the same number | Configured and verified through the live payment settings | 2026-12-02 |
 | C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |
+| B-01 | Branches (R20.1, R5.7): the main shop is the one branch Business includes; each extra branch is billed to the main shop's period end; a main shop that leaves Business has its branches locked with their data kept (the downgrade is not blocked). Taken by the agent from the plan text; the owner can change it | Done (phase 12 part 7) | 2026-12-02 |
 
 ## Current reconciliation and remaining execution
 - See `REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
