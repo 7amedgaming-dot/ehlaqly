@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
-import { SUPPORT } from '@/lib/support';
+import { useSupport } from '@/lib/support-live';
 import EmailReset from '@/components/EmailReset';
 import CustomerEntry from '@/components/CustomerEntry';
 import HomeLogo from '@/components/HomeLogo';
@@ -56,6 +56,7 @@ function PhoneField({ country, setCountry, phone, setPhone, id }: {
 export default function LoginPage() {
   const ios = useIosApp();
   const t = useT();
+  const SUPPORT = useSupport();
   const router = useRouter();
   const { signIn } = useSession();
   const [role, setRole] = useState<Role | null>(null);

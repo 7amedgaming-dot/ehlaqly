@@ -11,6 +11,7 @@ import AdminPlans from '@/components/AdminPlans';
 import AdminCoupons, { AdminReferrals } from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
 import AdminSafety from '@/components/AdminSafety';
+import AdminFaq, { AdminSupport } from '@/components/AdminHelp';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -22,7 +23,7 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'map' | 'security';
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'help' | 'map' | 'security';
 const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
   { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
@@ -30,6 +31,7 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'books', label: 'الحسابات', icon: 'chart', perm: ['books'] },
   { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
   { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
+  { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
   { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
@@ -38,7 +40,7 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
  * The admin panel, on the real database, in tabs:
  *  الرئيسية: the numbers and what needs action now (payments to confirm, shops waiting to be activated)
  *  المحلات: pending shops + every shop with its usage · المدفوعات: payments, history, plans and prices
- *  الحسابات: deleting barber accounts · التقييمات · الخريطة: map listings.
+ *  الحسابات: deleting barber accounts · التقييمات · المساعدة: support contacts and the FAQ bot · الخريطة: map listings.
  * The open tab is kept in the address (#shops) so a refresh stays on it.
  */
 function AdminPage() {
@@ -87,6 +89,7 @@ function AdminPage() {
           {tab === 'books' && <AdminBooks />}
           {tab === 'accounts' && <AdminAccounts />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
+          {tab === 'help' && <><AdminSupport /><AdminFaq /></>}
           {tab === 'map' && <AdminListings />}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </>}

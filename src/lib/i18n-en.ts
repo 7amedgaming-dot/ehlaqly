@@ -952,4 +952,17 @@ export const EN: Record<string, string> = {
   'أسعار وحدود الباقات': 'Plan prices and limits',
   'أقصى عدد عمال (فاضي = من غير حد)': 'Most workers (empty = no limit)',
   'أقصى عدد كراسي (فاضي = من غير حد)': 'Most chairs (empty = no limit)',
+  // FAQ help bot (R24.1)
+  'أسئلة شائعة': 'Common questions',
+  'أهلًا! اختار الموضوع اللي محتاج فيه مساعدة.': 'Hi! Pick the topic you need help with.',
+  'مقدرناش نجيب الأسئلة دلوقتي. كلمنا على طول.': 'We could not load the questions right now. Contact us directly.',
+  'الأقسام': 'Topics',
+  'الأسئلة': 'Questions',
+  'اختار موضوع تاني': 'Pick another topic',
+  'مالقيتش إجابتك؟ كلمنا واتساب أو ابعتلنا إيميل.': 'Did not find your answer? Message us on WhatsApp or send an e-mail.',
+  'الحجوزات': 'Bookings',
+  'الحساب': 'Account',
+  'مشاكل': 'Problems',
+  'الاشتراكات': 'Subscriptions',
+  'الدعم': 'Support',
 };

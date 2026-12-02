@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SUPPORT } from '@/lib/support';
+import { SupportFooterLinks } from '@/components/SupportLinks';
 import HomeLogo from '@/components/HomeLogo';
 
 /** Simple page frame for the website's text pages (privacy, delete account). */
@@ -31,8 +31,7 @@ export function SiteFooter() {
           <Link href="/terms">الشروط</Link>
           <Link href="/privacy">سياسة الخصوصية</Link>
           <Link href="/delete-account">مسح الحساب</Link>
-          {SUPPORT.whatsapp && <a href={`https://wa.me/${SUPPORT.whatsapp}`} target="_blank" rel="noreferrer">الدعم على واتساب</a>}
-          {SUPPORT.email && <a href={`mailto:${SUPPORT.email}`}>{SUPPORT.email}</a>}
+          <SupportFooterLinks />
         </nav>
         <span className="muted small">© احلقلي</span>
       </div>
