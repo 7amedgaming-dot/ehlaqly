@@ -39,6 +39,8 @@ const P: Record<string, React.ReactNode> = {
   // In RTL "back" points right.
   arrowBack: <path d="M14 6l6 6-6 6M20 12H5" />,
   chevron: <path d="m14 6-6 6 6 6" />,
+  chevronUp: <path d="m6 15 6-6 6 6" />,
+  chevronDown: <path d="m6 9 6 6 6-6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,

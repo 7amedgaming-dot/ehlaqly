@@ -526,11 +526,11 @@ describe('database: booking requests', () => {
 });
 
 describe('database: ticket limit', () => {
-  it('counts the shop\'s walk-ins and QR tickets once each', async () => {
+  it('counts a QR ticket once; a walk-in the shop adds itself never counts (R10.16)', async () => {
     await clearQueue(); await setUsed(0);
     await as(OWNER); await db.query(`select shop_add_walk_in($1, array['hair'])`, [shop]);
     await as(null); await db.query(`select join_qr($1, 'زبون الباب', null, 'beard')`, [shop]);
-    expect(await used()).toBe(2);
+    expect(await used()).toBe(1);
   });
 
   it('an accepted ticket that is cancelled stays counted', async () => {
@@ -555,7 +555,7 @@ describe('database: ticket limit', () => {
     expect((await respond(ok2.request_id, true)).numbers).toHaveLength(2);
     expect(await used()).toBe(2000);
     await as(OWNER);
-    expect(await fails(`select shop_add_walk_in($1, array['hair'])`, [shop])).toMatch(/حد باقتك/);
+    expect(await fails(`select shop_add_walk_in($1, array['hair'])`, [shop])).toBeNull();   // manual, never counted (R10.16)
     await as(null);
     expect(await fails(`select join_qr($1, 'زبون', null, 'hair')`, [shop])).toMatch(/مش بياخد/);
     await as(OWNER);
@@ -565,7 +565,7 @@ describe('database: ticket limit', () => {
 
   it('warns the owner at 80%', async () => {
     await clearQueue(); await setUsed(1599);
-    await as(OWNER); await db.query(`select shop_add_walk_in($1, array['hair'])`, [shop]);
+    await as(null); await db.query(`select join_qr($1, 'زبون الباب', null, 'hair')`, [shop]);
     expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title like '%80%%'`, [OWNER]))!.n).toBe(1);
   });
 });
@@ -4897,5 +4897,71 @@ describe('phase 02: one entitlements system (plan_features_entitlements)', () =>
       expect(await fails(`select shop_set_auto_accept($1, true)`, [shop])).toMatch(/الاحترافي/);
       expect(await fails(`select shop_set_auto_accept($1, false)`, [shop])).toBeNull();
     } finally { await setPlan(before); }
+  });
+});
+
+describe('phase 03: the barber home — debts, «حجز جديد», card order (desk_booking_and_home)', () => {
+  const used = async () => (await one<{ n: number }>(`select coalesce((select tickets from shop_usage where shop_id = $1 and month = month_key(now())), 0)::int as n`, [shop]))!.n;
+  const setPlan = (p: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, p]);
+
+  it('a walk-in and a desk booking never count on the plan (R10.16)', async () => {
+    await clearQueue(); await setUsed(3);
+    await as(OWNER);
+    await db.query(`select shop_add_walk_in($1, array['hair'], null, 'ضيف')`, [shop]);
+    const now = (await one<{ b: { no: number; status: string } }>(`select shop_desk_book($1, 'كريم', '01012345678', array['hair']) as b`, [shop]))!.b;
+    expect(now.status).toBe('queued');
+    expect(now.no).toBeGreaterThan(0);
+    expect(await used()).toBe(3);
+    await clearQueue(); await setUsed(0);
+  });
+
+  it('books a later slot until every chair holds it (hint slot_full), and checks its input', async () => {
+    await as(OWNER);
+    const at = `(date_trunc('day', now() at time zone 'Africa/Cairo') + interval '2 days 15 hours') at time zone 'Africa/Cairo'`;
+    const cap = (await one<{ n: number }>(`select greatest(count(*), 1)::int as n from chairs where shop_id = $1`, [shop]))!.n;
+    const ids: string[] = [];
+    try {
+      for (let i = 0; i < cap; i++) {
+        const b = (await one<{ b: { id: string; status: string; no: number | null } }>(`select shop_desk_book($1, 'زبون ' || $2, null, array['hair'], ${at}) as b`, [shop, i]))!.b;
+        expect(b).toMatchObject({ status: 'booked', no: null });
+        ids.push(b.id);
+      }
+      expect(await fails(`select shop_desk_book($1, 'زيادة', null, array['hair'], ${at})`, [shop])).toMatch(/اتملى/);
+      expect(await fails(`select shop_desk_book($1, '', null, array['hair'])`, [shop])).toMatch(/اسم/);
+      expect(await fails(`select shop_desk_book($1, 'سامي', '123', array['hair'])`, [shop])).toMatch(/الموبايل/);
+      expect(await fails(`select shop_desk_book($1, 'سامي', null, array['hair'], now() - interval '1 day')`, [shop])).toMatch(/فات/);
+      await as(C3);
+      expect(await fails(`select shop_desk_book($1, 'سامي', null, array['hair'])`, [shop])).toBeTruthy();
+    } finally {
+      await db.query(`update tickets set status = 'cancelled' where id = any($1::uuid[])`, [ids]);
+    }
+  });
+
+  it('Basic has no queue, so no desk booking', async () => {
+    const before = (await one<{ p: string }>(`select plan as p from subscriptions where shop_id = $1`, [shop]))!.p;
+    try {
+      await setPlan('start');
+      await as(OWNER);
+      expect(await fails(`select shop_desk_book($1, 'كريم', null, array['hair'])`, [shop])).toMatch(/باقة/);
+    } finally { await setPlan(before); }
+  });
+
+  it('the home numbers carry the debts still owed at the period end (R7.3)', async () => {
+    await as(OWNER);
+    const day = `(now() at time zone 'Africa/Cairo')::date`;
+    const r = (await one<{ r: { cur: { debts: number } } }>(`select shop_home_numbers($1, ${day}, ${day}) as r`, [shop]))!.r;
+    const owed = (await one<{ n: number }>(`select coalesce(sum(total), 0)::int as n from receipts where shop_id = $1 and pay_method = 'credit' and credit_paid_at is null and voided_at is null`, [shop]))!.n;
+    expect(Number(r.cur.debts)).toBe(owed);
+  });
+
+  it('each person orders their own cards; unknown cards are refused (R7.5)', async () => {
+    await as(OWNER);
+    expect(await fails(`select shop_home_cards_order_set($1, array['nope'])`, [shop])).toMatch(/الكارت/);
+    await db.query(`select shop_home_cards_order_set($1, array['debts', 'sales', 'debts'])`, [shop]);
+    expect((await one<{ s: { order: string[] } }>(`select shop_home_status($1) as s`, [shop]))!.s.order).toEqual(['debts', 'sales']);
+    await as(WORKER);
+    expect((await one<{ s: { order: string[] } }>(`select shop_home_status($1) as s`, [shop]))!.s.order).toEqual([]);
+    await as(OWNER);
+    await db.query(`select shop_home_cards_order_set($1, '{}')`, [shop]);
   });
 });

@@ -2554,4 +2554,16 @@ export const EN: Record<string, string> = {
   "الباقة دي بتفتح": "This plan opens",
   "لون الباقة": "Plan colour",
   "{label}، {n} طلب جديد": "{label}, {n} new requests",
+  // phase 03
+  "حجز جديد": "New booking",
+  "الكروت اللي تظهر لك إنت بس، وترتيبها:": "The cards only you see, and their order:",
+  "الميعاد اتحجز. هيدخل الدور قبل ميعاده بربع ساعة.": "Booked. It joins the queue 15 minutes before its time.",
+  "اتضاف للدور برقم {no}.": "Added to the queue as number {no}.",
+  "الميعاد ده اتملى. اختار ميعاد تاني.": "That time is full. Pick another time.",
+  "اسم الزبون": "Customer's name",
+  "امتى؟": "When?",
+  "الساعة": "Time",
+  "الحجز اللي بتسجله إنت مش بيتحسب على باقتك.": "Bookings you add yourself don't count on your plan.",
+  "احجز": "Book",
+  "الآجل على الزباين": "Owed by customers",
 };

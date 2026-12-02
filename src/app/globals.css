@@ -1408,3 +1408,7 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 
 /* maintenance message (MaintenanceBanner) */
 .maintenance-bar { position: sticky; top: 0; z-index: 60; background: var(--warn-soft); color: var(--ink); border-bottom: 1px solid var(--warn); padding: 10px 16px; text-align: center; font-weight: 700; font-size: 14px; }
+
+/* home cards: each person's order (R7.5) */
+.card-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.card-order .icon-btn { width: 36px; height: 36px; }

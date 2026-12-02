@@ -30,7 +30,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 |---|---|---|---|---|---|---|
 | 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109 | phase 01 PR | — |
 | 02 | Navigation and plans | In Progress | 14 / 0 / 2 | #111, #112 | phase 02 PR | R5.7, R6.5 wait for branches (phase 12) |
-| 03 | Home and dashboard | In Progress | 6 / 3 / 0 | #124 | — | shortcuts, debts (phase 09) |
+| 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124 | phase 03 PR | — |
 | 04 | More and settings | In Progress | 8 / 4 / 0 | #121, #123, #129 | — | R8.12 self-delete (C-11) |
 | 05 | Auth and onboarding | In Progress | 13 / 4 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
 | 06 | Bookings | In Progress | 12 / 5 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
@@ -79,6 +79,7 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 | 2026-12-02 | Phase 10 part 1: worker record and status (R17.1), advance in instalments and tips per worker (R17.6) | direct to `main` |
 | 2026-12-02 | Phase 10 part 2: pay types, cycles and versions from a month (R17.3); commissions by kind, before / after discount, tiers, split lines, paid invoices only (R17.4) | direct to `main` |
 | 2026-12-02 | Phase 10 part 3: schedules, lateness, overtime, absent days, leave with approval, logged attendance fixes (R17.5) | direct to `main` |
+| 2026-12-02 | Phase 03 finished: debts on the home numbers (R7.3), «حجز جديد» from the desk and walk-ins off the plan count (R7.4, R10.16), each person orders their cards (R7.5) | phase 03 PR |
 | 2026-12-02 | Phase 02: one entitlements system per plan (R5.8), Basic limits (R5.5), plan colours (R5.11), floating bar, desktop sidebar, scroll and drafts (R6.2 – R6.4). R5.7 and R6.5 wait for branches | phase 02 PR |
 | 2026-12-02 | Phase 01 finished: design tokens and shared states (R3.4, R3.9), English on every client screen (R3.5), responsive check (R3.8), accessibility (R3.10) | phase 01 PR |
 | 2026-12-02 | Phase 10 part 4 (register marked complete): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |

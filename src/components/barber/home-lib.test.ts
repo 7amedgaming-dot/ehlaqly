@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customOk, subBannerText, homeDelta, homeSpan, subBanner } from './home-lib';
+import { customOk, subBannerText, homeDelta, homeSpan, subBanner, orderCards, moveCard } from './home-lib';
 
 describe('barber home helpers', () => {
   it('builds each period ending today', () => {
@@ -37,5 +37,18 @@ describe('barber home helpers', () => {
     expect(subBannerText({ days: 1, trial: true })).toEqual(['الشهر المجاني بيخلص بكرة.', undefined]);
     expect(subBannerText({ days: 2, trial: false })).toEqual(['الاشتراك بيخلص بعد يومين.', undefined]);
     expect(subBannerText({ days: 5, trial: false })).toEqual(['الاشتراك بيخلص بعد {n} أيام.', { n: '٥' }]);
+  });
+});
+
+describe('each person orders their home cards (R7.5)', () => {
+  const cards = [{ k: 'sales' }, { k: 'services' }, { k: 'debts' }, { k: 'profit' }];
+  it('puts the saved order first and keeps the rest in the default order', () => {
+    expect(orderCards(cards, ['debts', 'profit']).map((c) => c.k)).toEqual(['debts', 'profit', 'sales', 'services']);
+    expect(orderCards(cards, []).map((c) => c.k)).toEqual(['sales', 'services', 'debts', 'profit']);
+    expect(orderCards(cards, ['gone', 'sales']).map((c) => c.k)).toEqual(['sales', 'services', 'debts', 'profit']);
+  });
+  it('moves a card one step and stops at the ends', () => {
+    expect(moveCard(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c']);
+    expect(moveCard(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c']);
   });
 });
