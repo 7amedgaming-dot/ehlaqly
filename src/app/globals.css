@@ -778,6 +778,10 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .plan-card { position: relative; display: grid; gap: 4px; text-align: start; padding: 16px 14px; border-radius: var(--r); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
 .plan-card.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+/* each plan's own colour (plans.color, R5.11): a top edge and the icon; the brand colours stay the same */
+.plan-card { border-top: 4px solid var(--plan, var(--line)); }
+.plan-card .plan-ico { color: var(--plan, var(--accent)); display: inline-flex; }
+.plan-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--plan, var(--accent)); flex: none; }
 .plan-card .tick { position: absolute; top: 10px; inset-inline-start: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
 .plan-name { font-size: 18px; }
 .plan-price b { font-size: 26px; }

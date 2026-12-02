@@ -156,3 +156,36 @@ export function SkipLink() {
   const t = useT();
   return <a className="skip-link" href="#main">{t('تخطّى للمحتوى')}</a>;
 }
+
+/**
+ * A form field that survives leaving the screen (R6.4): kept on this device per key until saved or cleared.
+ *   const [note, setNote, clearNote] = useDraft(`expense-note:${shopId}`, '');
+ */
+export function useDraft<T>(key: string, initial: T): [T, (v: T | ((x: T) => T)) => void, () => void] {
+  const k = `ehlaqly:draft:${key}`;
+  const [v, setV] = useState<T>(() => {
+    try { const s = localStorage.getItem(k); if (s != null) return JSON.parse(s) as T; } catch { /* private mode */ }
+    return initial;
+  });
+  const set = useCallback((x: T | ((y: T) => T)) => {
+    setV((old) => {
+      const nv = typeof x === 'function' ? (x as (y: T) => T)(old) : x;
+      try { if (JSON.stringify(nv) === JSON.stringify(initial)) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(nv)); } catch { /* full or private */ }
+      return nv;
+    });
+  }, [k, initial]);
+  const clear = useCallback(() => { try { localStorage.removeItem(k); } catch { /* ignore */ } setV(initial); }, [k, initial]);
+  return [v, set, clear];
+}
+
+/** Scroll positions per desk page, so going back lands where the person left (R6.4). Kept for this visit only. */
+export const scrollMemory = {
+  save(page: string) { try { sessionStorage.setItem(`ehlaqly:scroll:${page}`, String(Math.round(window.scrollY))); } catch { /* ignore */ } },
+  restore(page: string) {
+    let y = 0;
+    try { y = Number(sessionStorage.getItem(`ehlaqly:scroll:${page}`) ?? 0) || 0; } catch { /* ignore */ }
+    // after the page has drawn (lists load a moment later, so try again once)
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
+    if (y) setTimeout(() => { if (Math.abs(window.scrollY - y) > 40) window.scrollTo({ top: y }); }, 450);
+  },
+};

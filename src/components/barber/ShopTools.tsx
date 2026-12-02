@@ -2,7 +2,7 @@
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
 import StaffJoinRequests from './StaffJoinRequests';
-import { softFail, loadFailed, ErrorNote, Loading } from '@/components/ui';
+import { softFail, loadFailed, ErrorNote, Loading, useDraft } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
@@ -18,8 +18,8 @@ export function OffersPanel({ shopId }: { shopId: string }) {
   const t = useT();
   const [aud, setAud] = useState<number | null>(null);
   const [list, setList] = useState<{ id: string; title: string; body: string; recipients: number; created_at: string }[]>([]);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [title, setTitle] = useDraft(`offer-title:${shopId}`, '');   // drafts survive leaving the page (R6.4)
+  const [body, setBody] = useDraft(`offer-body:${shopId}`, '');
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
@@ -200,8 +200,8 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
   const t = useT();
   const [list, setList] = useState<{ id: string; day: string; category: string; amount: number; note: string }[]>([]);
   const [cat, setCat] = useState('rent');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
+  const [amount, setAmount] = useDraft(`expense-amount:${shopId}`, '');   // R6.4
+  const [note, setNote] = useDraft(`expense-note:${shopId}`, '');
   const [err, setErr] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null);   // the expense waiting for «متأكد؟»
   const [editing, setEditing] = useState<string | null>(null);  // the expense being edited (the form above fills with it)

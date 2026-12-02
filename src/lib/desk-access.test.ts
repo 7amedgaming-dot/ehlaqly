@@ -41,3 +41,22 @@ describe('desk bottom bar and start page per plan (master plan §6–§7)', () =
     expect(deskStart('pro', 'system', 'more', all)).toBe('dash');
   });
 });
+
+describe('desk sections follow the plan feature list (R5.8)', () => {
+  const basic = ['requests', 'stats'];
+  const system = ['pos', 'queue', 'accounts', 'reports', 'money', 'staff', 'stock', 'customers'];
+  it('Basic opens requests, its log, numbers, services and the shop page only', () => {
+    for (const k of ['requests', 'log', 'stats', 'shop', 'services'] as const) expect(deskAllows('simple', 3, k, basic)).toBe(true);
+    for (const k of ['pos', 'queue', 'accounts', 'products', 'customers', 'custom'] as const) expect(deskAllows('simple', 3, k, basic)).toBe(false);
+  });
+  it('System has the internal desk but no platform requests', () => {
+    expect(deskAllows('system', 2, 'pos', system)).toBe(true);
+    expect(deskAllows('system', 2, 'requests', system)).toBe(false);
+  });
+  it('an admin change to the list wins over the old tier rule', () => {
+    expect(deskAllows('system', 2, 'custom', ['custom'])).toBe(true);
+    expect(deskAllows('system', 1, 'custom', [])).toBe(false);
+    const row = FEATURE_ROWS.find((r) => r.needs.includes('pos'))!;
+    expect(hasFeature('system', 2, row.needs, basic)).toBe(false);
+  });
+});

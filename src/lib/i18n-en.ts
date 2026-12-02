@@ -2541,4 +2541,17 @@ export const EN: Record<string, string> = {
   "رسالة الصيانة": "Maintenance message",
   "مفتاح جديد": "New switch",
   "زوّد مفتاح": "Add a switch",
+  // phase 02
+  "طلبات الحجز من المنصة": "Platform booking requests",
+  "القبول التلقائي": "Auto-accept",
+  "الكاشير والفواتير": "Cashier and invoices",
+  "الحسابات والخزنة": "Accounts and cash box",
+  "المصاريف والفواتير اليدوية": "Expenses and manual receipts",
+  "العمال": "Staff",
+  "المنتجات والمخزون": "Products and stock",
+  "دفتر الزباين": "Customer book",
+  "الفروع": "Branches",
+  "الباقة دي بتفتح": "This plan opens",
+  "لون الباقة": "Plan colour",
+  "{label}، {n} طلب جديد": "{label}, {n} new requests",
 };
