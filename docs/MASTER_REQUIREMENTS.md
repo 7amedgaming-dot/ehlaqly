@@ -256,11 +256,11 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R18.3 | Barcode, units and conversions, variants, prices per branch | Partial. The catalog saves barcode and opening stock atomically. Stock entries support packs and base units. Variants and branch pricing remain open | ⬜ To do | `catalog_packs_and_stock_entries`, Catalog.tsx, DB billing tests |
 | R18.4 | Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost | Partial. Sales, restocks, low-stock alerts, damaged and lost stock with signed history. Expiry remains open | ⬜ To do | `shop_item_stock` (`20261204000000_pos.sql:182`) |
 | R18.5 | Several warehouses | Missing | ⬜ To do | grep `warehouse` = 0 |
-| R18.6 | Purchase orders, partial receipt, shipping on cost, returns, attachments | Partial: purchases with amount owed | ⬜ To do | `acc_purchases`, `acc_suppliers` (`20261212000000_accounting`) |
+| R18.6 | Purchase orders, partial receipt, shipping on cost, returns, attachments | Partial. Supplier invoices spread shipping over line cost by value and are retry-safe (`acc_purchase_receive`). Purchase orders, partial receipt, purchase returns and attachments remain open | ⬜ To do | `inventory_costing_and_counts`, Accounts.tsx, DB billing tests |
 | R18.7 | Supplier record, statements, payments | Partial | ⬜ To do | `acc_suppliers` |
-| R18.8 | Stock count with owner approval | Missing | ⬜ To do | grep `stocktake` = 0 |
+| R18.8 | Stock count with owner approval | Staff start and fill a count against a snapshot; only the owner approves (difference applied to today's stock as a `count` move) or cancels; one count at a time; retry-safe | ✅ Done | `stock_counts`, `stock_count_*` (`20261212000201_inventory_costing_and_counts.sql`), StockCount.tsx, DB billing tests |
 | R18.9 | Branch stock transfers, central buying | Missing | ⬜ To do | — |
-| R18.10 | Moving weighted average cost; reports; labels | Missing | ⬜ To do | — |
+| R18.10 | Moving weighted average cost; reports; labels | Partial. Moving weighted-average cost on purchase receipt and its unwind on void; owner stock valuation report (`inventory_valuation`). Label printing and further inventory reports remain open | ⬜ To do | `inventory_costing_and_counts`, StockCount.tsx, DB billing tests |
 
 ## 19. Subscriptions and payment — Phase 12
 
