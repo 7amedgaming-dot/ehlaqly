@@ -39,7 +39,7 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | In Progress | 7 / 3 / 0 | — | — | after 10 |
-| 12 | Subscriptions and branches | Pending | 4 / 10 / 0 | — | — | after 11 |
+| 12 | Subscriptions and branches | Pending | 6 / 8 / 0 | direct to `main` (#147) | — | bank transfer (R19.1, after #140), launch offer, upgrade / downgrade, payment history, branches |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
 | 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
@@ -48,7 +48,7 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 
 ### Live database
 
-On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and deployed but **not applied** to the live database. The deployed sign-up code writes `profiles.terms_version`, which exists only after `…137`. Apply them from an up-to-date `main`: `node scripts/db-migrate.cjs`. Run `--check` after every merge that adds a migration.
+Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
 
