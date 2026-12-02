@@ -8,6 +8,7 @@ import { useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
 import { StockCount, StockValue } from './StockCount';
+import { ExpiryCard, LabelPrint } from './InventoryExtras';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
 async function uploadPhoto(shopId: string, file: File): Promise<string> {
@@ -182,6 +183,8 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
       {low.length > 0 && <p className="note warn"><Icon name="alert" size={18} /><span>قرب يخلص: {low.map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></p>}
       {kind === 'product' && owner && <StockValue key={`v${items.length}`} shopId={shopId} />}
       {kind === 'product' && <StockCount shopId={shopId} owner={owner} />}
+      {kind === 'product' && <ExpiryCard shopId={shopId} owner={owner} items={items} />}
+      {kind === 'product' && <LabelPrint items={items} />}
       {edit === 'new' && <ItemForm shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />}
       {(items.filter((i) => i.kind === kind).length > 6) && <input className="input" placeholder="دوّر بالاسم أو التصنيف" value={q} onChange={(e) => setQ(e.target.value)} />}
       {!mine.length && edit !== 'new' && <div className="empty-ico"><Icon name={kind === 'product' ? 'store' : 'drop'} size={40} /><span>{kind === 'product' ? 'ضيف المنتجات اللي بتبيعها (جل، شمع، زيت...) وتابع مخزونها.' : 'ضيف المشروبات (شاي، قهوة، مياه...) عشان تتحسب في الفاتورة.'}</span></div>}
