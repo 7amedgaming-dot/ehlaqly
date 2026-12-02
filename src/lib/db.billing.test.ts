@@ -4591,4 +4591,50 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select shop_item_add_expiry($1, current_date + 5, 1)`, [it])).toMatch(/صاحب المحل/);
     expect(await one(`select has_function_privilege('anon','inventory_expiry(uuid,integer)','execute') as allowed`)).toEqual({ allowed: false });
   });
+  it('plan lifecycle: 7-day grace after any paid period; 7 temporary days on proof, once, closed by confirm or refusal (R19.3, R19.7)', async () => {
+    const saved = (await one<{ s: Record<string, unknown> }>(`select to_jsonb(s) as s from subscriptions s where shop_id = $1`, [shopT]))!.s;
+    const state = async () => (await one<{ st: string }>(`select sub_state($1) as st`, [shopT]))!.st;
+    // grace: manual paid period ended 2 days ago → still open; 8 days ago → locked
+    await db.query(`update subscriptions set status = 'active', auto_renew = false, period_end = now() - interval '2 days' where shop_id = $1`, [shopT]);
+    expect(await state()).toBe('grace');
+    await as(PT);
+    expect((await one<{ h: { sub: { state: string; days_left: number } } }>(`select shop_home_status($1) as h`, [shopT]))!.h.sub).toMatchObject({ state: 'grace', days_left: 5 });
+    await db.query(`update subscriptions set period_end = now() - interval '8 days' where shop_id = $1`, [shopT]);
+    expect(await state()).toBe('ended');
+    // proof sent while locked → 7 temporary days, owner notified
+    await as(PT);
+    const o1 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    expect(await state()).toBe('ended');                                       // ordering alone opens nothing
+    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o1.id]);
+    expect(await state()).toBe('grace');
+    const t = (await one<{ days: number; used: boolean }>(`select extract(epoch from temp_until - now()) / 86400 as days, temp_used_at is not null as used from subscriptions where shop_id = $1`, [shopT]))!;
+    expect(Number(t.days)).toBeGreaterThan(6.9);
+    expect(await one(`select count(*)::int as n from notifications where shop_id = $1 and title like 'المحل اتفتح مؤقت%'`, [shopT])).toEqual({ n: 1 });
+    // refused → locked again
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, false, 'مفيش تحويل')`, [o1.id]);
+    expect(await state()).toBe('ended');
+    // a second proof: no second temporary activation
+    await as(PT);
+    const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o2.id]);
+    expect(await state()).toBe('ended');
+    // confirmed → the paid period, not the temporary days
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, true)`, [o2.id]);
+    expect(await state()).toBe('active');
+    // a shop that already has access does not use up its temporary days
+    await db.query(`update subscriptions set temp_used_at = null, temp_until = null, temp_invoice = null where shop_id = $1`, [shopT]);
+    await as(PT);
+    const o3 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
+    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o3.id]);
+    expect(await one(`select temp_used_at is null as unused from subscriptions where shop_id = $1`, [shopT])).toEqual({ unused: true });
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, false, 'تجربة')`, [o3.id]);
+    expect(await one(`select has_function_privilege('authenticated','invoice_temp_activation()','execute') as x`)).toEqual({ x: false });
+    // leave the shared shop as it was
+    await db.query(`update subscriptions s set status = x.status, plan = x.plan, cycle = x.cycle, period_end = x.period_end, trial_ends_at = x.trial_ends_at,
+      auto_renew = x.auto_renew, temp_until = null, temp_used_at = null, temp_invoice = null
+      from jsonb_populate_record(null::subscriptions, $2::jsonb) x where s.shop_id = $1`, [shopT, JSON.stringify(saved)]);
+  });
 });
