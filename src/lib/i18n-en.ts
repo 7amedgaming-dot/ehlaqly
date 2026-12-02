@@ -1,5 +1,8 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'ظاهر آخر 300 طلب في المدة دي.': 'Showing the latest 300 requests in this period.',
+  'آخر {days} يوم': 'Last {days} days',
+  'مدة سجل الطلبات': 'Request history period',
   'خلص والفاتورة بعدين': 'Finish and invoice later',
   'خلص واعمل الفاتورة': 'Finish and invoice now',
   'تم تقديم الخدمة': 'Service completed',

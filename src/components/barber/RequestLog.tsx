@@ -26,6 +26,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Groups of statuses for the filter. */
+const HISTORY_WINDOWS = [7, 30, 90, 365] as const;
+
 const GROUPS: { k: string; label: string; has: string[] }[] = [
   { k: 'all', label: 'الكل', has: [] },
   { k: 'new', label: 'جديدة', has: ['requested'] },
@@ -39,7 +41,7 @@ const matches = (q: string, name: string, phone: string | null) => {
 };
 
 /**
- * «سجل الطلبات»: the shop's platform booking requests of the last 30 days and how each one ended (list, with
+ * «سجل الطلبات»: the most recent shop booking requests within the selected period and how each one ended (list, with
  * search and a status filter), and the calendar of timed bookings by day, week or month (master plan R10.14).
  */
 export default function RequestLog({ shopId }: { shopId: string }) {
@@ -49,9 +51,17 @@ export default function RequestLog({ shopId }: { shopId: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('all');
+  const [days, setDays] = useState<(typeof HISTORY_WINDOWS)[number]>(30);
   useEffect(() => {
-    void call<Row[]>('shop_request_log', { p_shop: shopId, p_days: 30 }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
-  }, [shopId]);
+    if (view !== 'list') return;
+    let current = true;
+    setRows(null);
+    setErr(null);
+    void call<Row[]>('shop_request_log', { p_shop: shopId, p_days: days })
+      .then((data) => { if (current) setRows(data); })
+      .catch((e: Error) => { if (current) { setErr(e.message); setRows([]); } });
+    return () => { current = false; };
+  }, [shopId, days, view]);
   const g = GROUPS.find((x) => x.k === group)!;
   const shown = (rows ?? []).filter((r) => (!g.has.length || g.has.includes(r.status)) && matches(q, r.name, r.phone));
   return (
@@ -63,7 +73,16 @@ export default function RequestLog({ shopId }: { shopId: string }) {
       </div>
       {view === 'cal' ? <Calendar shopId={shopId} /> : (
         <>
-          <span className="muted small">{t('طلبات الحجز اللي جاتلك من احلقلي في آخر 30 يوم.')}</span>
+          <label className="field">
+            {t('مدة سجل الطلبات')}
+            <select className="input" value={days} onChange={(e) => {
+              const range = HISTORY_WINDOWS.find((value) => value === Number(e.target.value));
+              if (range) setDays(range);
+            }}>
+              {HISTORY_WINDOWS.map((range) => <option key={range} value={range}>{t('آخر {days} يوم', { days: range.toLocaleString(uiLocale()) })}</option>)}
+            </select>
+          </label>
+          {rows && rows.length === 300 && <span className="muted small">{t('ظاهر آخر 300 طلب في المدة دي.')}</span>}
           <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر بالاسم أو الرقم')} aria-label={t('دوّر بالاسم أو الرقم')} />
           <div className="chips">{GROUPS.map((x) => <button key={x.k} className={`chip${group === x.k ? ' on' : ''}`} onClick={() => setGroup(x.k)}>{t(x.label)}</button>)}</div>
           {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}

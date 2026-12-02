@@ -83,3 +83,5 @@ Phase 05: local return-path validation consolidated and shop-name/area draft add
 PR #164 merged while #165 was in CI. The reconciled registration keeps the plan step and uses a per-account, per-tab draft for shop name and area. Device-wide legacy draft keys are cleared on opening registration.
 
 Phase 05 #165 deployed at 1ee2bf8 (Railway 8241356735). Health, login, connect and barber routes returned 200. The 124-migration ledger matched main. Phase 06 begins with R10.13: choose invoice now or later on the accepted-booking card. The current unbilled list covers today only. Changing the historic ticket completion flag needs a separate review of rebooking, customer payment and reports.
+
+Phase 06 #166 is live at 0824139 (Railway 8241537708); health, barber, and bookings returned 200. Phase 06 continues with the bounded request-history range selector (R10.14). The server still enforces its existing 300-row bound and per-shop permission. Service/barber filters and older-page navigation remain open.

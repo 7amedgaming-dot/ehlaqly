@@ -134,3 +134,5 @@ Owner update baseline 2d5b7cc: 178 of 220 original requirements marked Done, lea
 Phase 05 owner update: shared sign-in return-path checks and a basic shop registration draft. The plan selection from #164 is preserved. R9.5 remains open.
 
 Phase 06, R10.13 partial. The desk now provides an explicit invoice-now or invoice-later choice to roles with POS access. Basic shows service completion. Existing dashboard recovery covers today’s unbilled bookings.
+
+Phase 06 R10.14 partial: select a 7-, 30-, 90- or 365-day period on the existing request history list. Keep the calendar and status filters.

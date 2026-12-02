@@ -110,3 +110,5 @@ Owner update: the NEW-01–NEW-09 register governs the new UI changes. Keep paym
 NEW-05: use one internal return-path validator across phone login and OAuth/linking. R9.6 keeps only the shop name and area in a per-account, per-tab draft.
 
 R10.13: record service completion through the same booking RPC. Direct only the invoice-now action to POS. Date-spanning unbilled lookup and ticket payment state are tracked independently.
+
+R10.14: use the existing request history RPC for explicit time windows, with the existing row limit visible when reached.
