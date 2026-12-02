@@ -4488,4 +4488,77 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await one(`select has_function_privilege('authenticated','stock_count_json(stock_counts)','execute') as allowed`)).toEqual({ allowed: false });
     await db.query(`update chairs set profile_id = null where id = $1`, [ch]);
   });
+  it('purchase orders: partial then full receipt at the ordered cost, retry-safe, cancel closes the rest (R18.6)', async () => {
+    await as(PT);
+    const it = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'بلسم الطلبية', 55, p_cost => 30, p_opening_stock => 0) as i`, [shopT]))!.i.id;
+    const it2 = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'سيروم الطلبية', 90, p_cost => 50, p_opening_stock => 0) as i`, [shopT]))!.i.id;
+    const sp = (await one<{ id: string }>(`select acc_supplier_save($1, null, 'مورد الطلبيات', null) as id`, [shopT]))!.id;
+    const k = (n: number) => '00000000-0000-0000-0000-0000f0110' + String(200 + n).padStart(3, '0');
+    const lines = JSON.stringify([{ item_id: it, qty: 10, cost: 30 }, { item_id: it2, qty: 4, cost: 50 }]);
+    const po = (await one<{ id: string }>(`select acc_po_create($1, $2::jsonb, 'طلبية الشهر', $3) as id`, [sp, lines, k(1)]))!.id;
+    expect((await one<{ id: string }>(`select acc_po_create($1, $2::jsonb, '', $3) as id`, [sp, lines, k(1)]))!.id).toBe(po);
+    expect(await fails(`select acc_po_create($1, $2::jsonb, '', $3)`, [sp, JSON.stringify([{ item_id: it, qty: 1, cost: 1 }, { item_id: it, qty: 1, cost: 1 }]), k(2)])).toMatch(/متكرر/);
+    expect((await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [it]))!.s).toBe(0);   // ordering moves nothing
+    const recv = (l: unknown[], req: string) => one<{ id: string }>(`select acc_po_receive($1, $2::jsonb, 0, 0, null, $3) as id`, [po, JSON.stringify(l), req]);
+    expect(await fails(`select acc_po_receive($1, $2::jsonb, 0, 0, null, $3)`, [po, JSON.stringify([{ item_id: it, qty: 11 }]), k(3)])).toMatch(/أكبر من الباقي/);
+    const p1 = (await recv([{ item_id: it, qty: 6 }], k(4)))!.id;
+    expect((await recv([{ item_id: it, qty: 6 }], k(4)))!.id).toBe(p1);       // retry: no double receipt
+    const st = () => one<{ status: string; lines: { item_id: string; received: number }[] }>(`select status, lines from acc_purchase_orders where id = $1`, [po]);
+    expect((await st())!.status).toBe('partial');
+    expect((await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [it]))!.s).toBe(6);
+    expect(await one(`select po_id = $2 as linked, total::int as t from acc_purchases where id = $1`, [p1, po])).toEqual({ linked: true, t: 180 });
+    await recv([{ item_id: it, qty: 4 }, { item_id: it2, qty: 4 }], k(5));
+    expect((await st())!.status).toBe('received');
+    expect(await fails(`select acc_po_receive($1, $2::jsonb, 0, 0, null, $3)`, [po, JSON.stringify([{ item_id: it, qty: 1 }]), k(6)])).toMatch(/اتقفل/);
+    // a second order cancelled after a partial receipt: only what arrived is owed
+    const po2 = (await one<{ id: string }>(`select acc_po_create($1, $2::jsonb, '', $3) as id`, [sp, JSON.stringify([{ item_id: it, qty: 5, cost: 30 }]), k(7)]))!.id;
+    await db.query(`select acc_po_receive($1, $2::jsonb, 0, 0, null, $3)`, [po2, JSON.stringify([{ item_id: it, qty: 2 }]), k(8)]);
+    await db.query(`select acc_po_cancel($1)`, [po2]);
+    expect(await one(`select status from acc_purchase_orders where id = $1`, [po2])).toEqual({ status: 'cancelled' });
+    const due = (await one<{ l: { id: string; due: number }[] }>(`select acc_suppliers_list($1) as l`, [shopT]))!.l.find((x) => x.id === sp)!.due;
+    expect(Number(due)).toBe(180 + 120 + 200 + 60);
+    await as(MG);
+    expect(await fails(`select acc_po_create($1, $2::jsonb, '', $3)`, [sp, lines, k(9)])).toMatch(/صاحب المحل/);
+    expect(await fails(`select acc_po_cancel($1)`, [po2])).toMatch(/صاحب المحل/);
+  });
+
+  it('purchase returns lower stock, unwind cost and what is owed; capped per purchase; attachments; supplier statement (R18.6, R18.7)', async () => {
+    await as(PT);
+    const it = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'شامبو المرتجع', 60, p_cost => 20, p_opening_stock => 10) as i`, [shopT]))!.i.id;
+    const sp = (await one<{ id: string }>(`select acc_supplier_save($1, null, 'مورد المرتجعات', null) as id`, [shopT]))!.id;
+    const pu = (await one<{ id: string }>(`select acc_purchase_receive($1, $2::jsonb, 0, 0, null, '', null, null) as id`, [sp, JSON.stringify([{ item_id: it, qty: 10, cost: 40 }])]))!.id;
+    expect(Number((await one<{ a: string }>(`select avg_cost as a from shop_items where id = $1`, [it]))!.a)).toBe(30);
+    const k = (n: number) => '00000000-0000-0000-0000-0000f0110' + String(300 + n).padStart(3, '0');
+    const ret = (q: number, req: string) => one<{ id: string }>(`select acc_purchase_return($1, $2::jsonb, 'تالف من المورد', $3) as id`, [pu, JSON.stringify([{ item_id: it, qty: q }]), req]);
+    const r1 = (await ret(4, k(1)))!.id;
+    expect((await ret(4, k(1)))!.id).toBe(r1);                                 // retry
+    const row = (await one<{ stock: number; avg_cost: string }>(`select stock, avg_cost from shop_items where id = $1`, [it]))!;
+    expect(row.stock).toBe(16);
+    expect(Number(row.avg_cost)).toBeCloseTo((20 * 30 - 4 * 40) / 16, 3);
+    expect(await fails(`select acc_purchase_return($1, $2::jsonb, '', $3)`, [pu, JSON.stringify([{ item_id: it, qty: 7 }]), k(2)])).toMatch(/أكتر من 6/);
+    expect(await fails(`select acc_purchase_void($1)`, [pu])).toMatch(/رجّع الباقي/);
+    await db.query(`select acc_supplier_pay($1, 100)`, [sp]);
+    const due = (await one<{ l: { id: string; due: number; returns: unknown[] }[] }>(`select acc_suppliers_list($1) as l`, [shopT]))!.l.find((x) => x.id === sp)!;
+    expect(Number(due.due)).toBe(400 - 160 - 100);
+    expect(due.returns).toHaveLength(1);
+    expect((await db.query(`select delta from stock_moves where item_id = $1 and reason = 'purchase_return'`, [it])).rows).toEqual([{ delta: -4 }]);
+    // statement: opening 0, purchase +400, return −160, payment −100 → closing 140, running balance
+    const today = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date)::text as d`))!.d;
+    const s = (await one<{ s: { opening: number; closing: number; rows: { kind: string; amount: number; balance: number }[] } }>(`select acc_supplier_statement($1, $2::date - 30, $2::date) as s`, [sp, today]))!.s;
+    expect(Number(s.opening)).toBe(0);
+    expect(s.rows.map((r) => [r.kind, Number(r.amount), Number(r.balance)])).toEqual([['purchase', 400, 400], ['return', -160, 240], ['payment', -100, 140]]);
+    expect(Number(s.closing)).toBe(140);
+    const later = (await one<{ s: { opening: number; rows: unknown[] } }>(`select acc_supplier_statement($1, $2::date + 1, $2::date + 2) as s`, [sp, today]))!.s;
+    expect(Number(later.opening)).toBe(140);
+    expect(later.rows).toEqual([]);
+    expect(await fails(`select acc_supplier_statement($1, $2::date, $2::date - 1)`, [sp, today])).toMatch(/الفترة/);
+    // attachment
+    expect(await fails(`select acc_purchase_attach($1, 'https://evil.example.com/x.jpg')`, [pu])).toMatch(/ارفع/);
+    await db.query(`select acc_purchase_attach($1, 'https://abc.supabase.co/storage/v1/object/public/shop-photos/s/bill.jpg')`, [pu]);
+    expect(await one(`select attachment_url is not null as has from acc_purchases where id = $1`, [pu])).toEqual({ has: true });
+    await as(MG);
+    expect(await fails(`select acc_supplier_statement($1, current_date - 1, current_date)`, [sp])).toMatch(/صاحب المحل/);
+    expect(await fails(`select acc_purchase_return($1, '[]'::jsonb, '', $2)`, [pu, k(3)])).toMatch(/صاحب المحل/);
+    expect(await one(`select has_function_privilege('anon','acc_purchase_return(uuid,jsonb,text,uuid)','execute') as allowed`)).toEqual({ allowed: false });
+  });
 });
