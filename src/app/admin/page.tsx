@@ -11,6 +11,7 @@ import AdminPlans from '@/components/AdminPlans';
 import AdminCoupons, { AdminReferrals } from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
 import AdminSafety from '@/components/AdminSafety';
+import AdminFaq, { AdminSupport } from '@/components/AdminHelp';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
@@ -20,7 +21,7 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'map';
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'help' | 'map';
 const TABS: { k: Tab; label: string; icon: string }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart' },
   { k: 'shops', label: 'المحلات', icon: 'store' },
@@ -28,6 +29,7 @@ const TABS: { k: Tab; label: string; icon: string }[] = [
   { k: 'books', label: 'الحسابات', icon: 'chart' },
   { k: 'accounts', label: 'المستخدمين', icon: 'users' },
   { k: 'reviews', label: 'التقييمات', icon: 'star' },
+  { k: 'help', label: 'المساعدة', icon: 'chat' },
   { k: 'map', label: 'الخريطة', icon: 'map' },
 ];
 
@@ -35,7 +37,7 @@ const TABS: { k: Tab; label: string; icon: string }[] = [
  * The admin panel, on the real database, in tabs:
  *  الرئيسية: the numbers and what needs action now (payments to confirm, shops waiting to be activated)
  *  المحلات: pending shops + every shop with its usage · المدفوعات: payments, history, plans and prices
- *  الحسابات: deleting barber accounts · التقييمات · الخريطة: map listings.
+ *  الحسابات: deleting barber accounts · التقييمات · المساعدة: support contacts and the FAQ bot · الخريطة: map listings.
  * The open tab is kept in the address (#shops) so a refresh stays on it.
  */
 function AdminPage() {
@@ -71,6 +73,7 @@ function AdminPage() {
         {tab === 'books' && <AdminBooks />}
         {tab === 'accounts' && <AdminAccounts />}
         {tab === 'reviews' && <><AdminSafety /><AdminReviews /><AdminReviewSuggestions /></>}
+        {tab === 'help' && <><AdminSupport /><AdminFaq /></>}
         {tab === 'map' && <AdminListings />}
       </main>
     </div>

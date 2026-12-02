@@ -6,15 +6,18 @@ import { useT } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 import ContactIconLink from './ContactIconLink';
 import SupportLinks from './SupportLinks';
+import FaqBot from './FaqBot';
 
 /**
  * «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens, with a small
  * «محتاج مساعدة؟» button next to it (master plan R8.9). It opens an in-app list: WhatsApp, e-mail and
- * the guide (`guide`, or «عن احلقلي» when the screen has none).
+ * the guide (`guide`, or «عن احلقلي» when the screen has none), and «أسئلة شائعة»: the FAQ help bot
+ * for a customer or a barber on `plan` (R24.1).
  */
-export default function FollowUs({ guide }: { guide?: ReactNode }) {
+export default function FollowUs({ guide, audience = 'customer', plan }: { guide?: ReactNode; audience?: 'customer' | 'barber'; plan?: string | null }) {
   const t = useT();
   const [help, setHelp] = useState(false);
+  const [faq, setFaq] = useState(false);
   const panel = useId();
   const social = !!(SOCIAL.facebook || SOCIAL.instagram);
   return (
@@ -34,6 +37,9 @@ export default function FollowUs({ guide }: { guide?: ReactNode }) {
         <div id={panel} className="help-panel grid gap-2" role="region" aria-label={t('محتاج مساعدة؟')}>
           <span className="small muted">{t('كلمنا على طول، أو اقرا الدليل.')}</span>
           <SupportLinks />
+          <button type="button" className="between link-row" aria-expanded={faq} onClick={() => setFaq(!faq)}>
+            <span className="row"><Icon name="chat" size={20} />{t('أسئلة شائعة')}</span><Icon name="chevron" size={18} /></button>
+          {faq && <FaqBot audience={audience} plan={plan} />}
           {guide ?? <Link href="/about" className="between"><span className="row"><Icon name="info" size={20} />{t('عن احلقلي')}</span><Icon name="chevron" size={18} /></Link>}
         </div>
       )}

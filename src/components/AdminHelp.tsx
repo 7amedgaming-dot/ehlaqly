@@ -1,0 +1,160 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
+import { call } from '@/lib/sb';
+import { resetSupport } from '@/lib/support-live';
+import { FAQ_SECTIONS, type Faq, type FaqSection } from './FaqBot';
+
+type PlanRow = { key: string; name: string };
+type Msg = { ok: boolean; t: string } | null;
+const AUDIENCE = { all: 'الكل', customer: 'الزباين', barber: 'الحلاقين' } as const;
+const EMPTY = { id: null as string | null, section: 'bookings' as FaqSection, audience: 'all' as Faq['audience'], plans: [] as string[],
+  q_ar: '', a_ar: '', q_en: '', a_en: '', sort: '100', active: true };
+
+/** «رقم ودعم احلقلي»: the WhatsApp and e-mail every «كلمنا» button uses (master plan R24.3). */
+export function AdminSupport() {
+  const [w, setW] = useState('');
+  const [e, setE] = useState('');
+  const [msg, setMsg] = useState<Msg>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    call<{ whatsapp?: string; email?: string }>('support_contacts').then((s) => { setW(s?.whatsapp ?? ''); setE(s?.email ?? ''); })
+      .catch((x) => setMsg({ ok: false, t: (x as Error).message }));
+  }, []);
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const s = await call<{ whatsapp?: string; email?: string }>('admin_set_support', { p_whatsapp: w, p_email: e });
+      setW(s?.whatsapp ?? ''); setE(s?.email ?? ''); resetSupport();
+      setMsg({ ok: true, t: 'اتحفظت وسايل التواصل.' });
+    } catch (x) { setMsg({ ok: false, t: (x as Error).message }); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="chat" size={22} />وسايل التواصل مع الدعم</h2>
+      <span className="muted small">بتظهر في «محتاج مساعدة؟» وفي البوت وفي آخر صفحات الموقع. سيب الخانة فاضية عشان تخفيها.</span>
+      <label className="grid gap-1 small">واتساب (بكود الدولة)
+        <input className="input num" dir="ltr" inputMode="tel" placeholder="201012345678" maxLength={20} value={w} onChange={(x) => setW(x.target.value)} /></label>
+      <label className="grid gap-1 small">الإيميل
+        <input className="input" dir="ltr" type="email" placeholder="support@example.com" maxLength={120} value={e} onChange={(x) => setE(x.target.value)} /></label>
+      <button className="btn" disabled={busy} onClick={save}>احفظ</button>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+    </section>
+  );
+}
+
+/**
+ * «الأسئلة الشائعة»: the help bot's questions and answers (master plan R24.2). The admin adds, edits,
+ * hides and deletes them, in Arabic (required) and English, for customers, barbers or everyone, and
+ * optionally only for some plans. The database checks every rule (migration faq_help_bot).
+ */
+export default function AdminFaq() {
+  const [list, setList] = useState<Faq[] | null>(null);
+  const [plans, setPlans] = useState<PlanRow[]>([]);
+  const [f, setF] = useState(EMPTY);
+  const [open, setOpen] = useState<FaqSection | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => call<Faq[]>('admin_faq_list').then(setList).catch((e) => setMsg({ ok: false, t: (e as Error).message })), []);
+  useEffect(() => { void load(); void call<PlanRow[]>('admin_plans').then(setPlans).catch(() => {}); }, [load]);
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true); setMsg(null);
+    try { await fn(); await load(); setMsg({ ok: true, t: ok }); return true; }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); return false; }
+    finally { setBusy(false); }
+  };
+  const save = async () => {
+    const ok = await run(() => call('admin_faq_save', {
+      p_id: f.id, p_section: f.section, p_audience: f.audience, p_plans: f.audience === 'customer' || !f.plans.length ? null : f.plans,
+      p_q_ar: f.q_ar, p_a_ar: f.a_ar, p_q_en: f.q_en, p_a_en: f.a_en, p_sort: Number(f.sort) || 100, p_active: f.active,
+    }), f.id ? 'اتعدّل السؤال.' : 'اتضاف السؤال.');
+    if (ok) setF(EMPTY);
+  };
+  const edit = (q: Faq) => {
+    setF({ id: q.id, section: q.section, audience: q.audience, plans: q.plans ?? [], q_ar: q.q_ar, a_ar: q.a_ar,
+      q_en: q.q_en ?? '', a_en: q.a_en ?? '', sort: String(q.sort), active: q.active });
+    setMsg(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const remove = (q: Faq) => {
+    if (!confirm(`تمسح السؤال «${q.q_ar}»؟ مش هينفع يرجع.`)) return;
+    void run(() => call('admin_faq_delete', { p_id: q.id }), 'اتمسح السؤال.');
+    if (f.id === q.id) setF(EMPTY);
+  };
+  const planName = (k: string) => plans.find((p) => p.key === k)?.name ?? k;
+  const label = (k: FaqSection) => FAQ_SECTIONS.find((s) => s.k === k)!.ar;
+
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="chat" size={22} />الأسئلة الشائعة (البوت)</h2>
+      <span className="muted small">البوت مش ذكاء اصطناعي: الزبون أو الحلاق بيختار القسم والسؤال ويشوف الإجابة اللي هنا. لو مالقاش إجابته بيلاقي زراير الواتساب والإيميل.</span>
+
+      <div className="grid gap-2">
+        <b>{f.id ? 'تعديل سؤال' : 'سؤال جديد'}</b>
+        <div className="row flex-wrap">
+          <select className="input" style={{ flex: '1 1 140px' }} aria-label="القسم" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value as FaqSection })}>
+            {FAQ_SECTIONS.map((s) => <option key={s.k} value={s.k}>{s.ar}</option>)}
+          </select>
+          <select className="input" style={{ flex: '1 1 140px' }} aria-label="مين يشوفه" value={f.audience}
+            onChange={(e) => setF({ ...f, audience: e.target.value as Faq['audience'] })}>
+            {(Object.keys(AUDIENCE) as Faq['audience'][]).map((k) => <option key={k} value={k}>{AUDIENCE[k]}</option>)}
+          </select>
+          <label className="row small" style={{ flex: '0 1 120px' }}>الترتيب
+            <input className="input num" dir="ltr" inputMode="numeric" maxLength={4} value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value.replace(/\D/g, '') })} /></label>
+        </div>
+        {f.audience !== 'customer' && plans.length > 0 && (
+          <div className="row flex-wrap small" role="group" aria-label="الباقات">
+            <span className="muted">للحلاقين على:</span>
+            {plans.map((p) => (
+              <label key={p.key} className="row" style={{ gap: 4 }}>
+                <input type="checkbox" checked={f.plans.includes(p.key)}
+                  onChange={(e) => setF({ ...f, plans: e.target.checked ? [...f.plans, p.key] : f.plans.filter((x) => x !== p.key) })} />{p.name}
+              </label>
+            ))}
+            <span className="muted">(ولا واحدة = كل الباقات)</span>
+          </div>
+        )}
+        <input className="input" placeholder="السؤال بالعربي" maxLength={200} value={f.q_ar} onChange={(e) => setF({ ...f, q_ar: e.target.value })} />
+        <textarea className="input" rows={3} placeholder="الإجابة بالعربي" maxLength={2000} value={f.a_ar} onChange={(e) => setF({ ...f, a_ar: e.target.value })} />
+        <input className="input" dir="ltr" placeholder="Question in English (optional)" maxLength={200} value={f.q_en} onChange={(e) => setF({ ...f, q_en: e.target.value })} />
+        <textarea className="input" dir="ltr" rows={3} placeholder="Answer in English (optional)" maxLength={2000} value={f.a_en} onChange={(e) => setF({ ...f, a_en: e.target.value })} />
+        <label className="row small"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />ظاهر في البوت</label>
+        <div className="row">
+          <button className="btn" disabled={busy || f.q_ar.trim().length < 3 || f.a_ar.trim().length < 3} onClick={save}>
+            <Icon name={f.id ? 'check' : 'plus'} size={18} />{f.id ? 'احفظ التعديل' : 'ضيف السؤال'}</button>
+          {f.id && <button className="btn ghost" disabled={busy} onClick={() => setF(EMPTY)}>إلغاء</button>}
+        </div>
+      </div>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+
+      {list === null ? <div className="empty">بنحمّل...</div> : list.length === 0 ? <span className="muted small">مفيش أسئلة لسه.</span> : FAQ_SECTIONS.map((s) => {
+        const qs = list.filter((q) => q.section === s.k);
+        if (!qs.length) return null;
+        return (
+          <div key={s.k} className="grid gap-1">
+            <button type="button" className="between link-row" aria-expanded={open === s.k} onClick={() => setOpen(open === s.k ? null : s.k)}>
+              <b className="row"><Icon name={s.icon} size={18} />{label(s.k)} <span className="muted small">({qs.length.toLocaleString('ar-EG')})</span></b>
+              <Icon name="chevron" size={18} /></button>
+            {open === s.k && qs.map((q) => (
+              <div key={q.id} className="qitem">
+                <div className="qmain">
+                  <b>{q.q_ar}</b>
+                  <span className="muted small">
+                    {' · '}{AUDIENCE[q.audience]}{q.plans ? ` · ${q.plans.map(planName).join('، ')}` : ''}
+                    {q.q_en ? '' : ' · من غير إنجليزي'}{q.active ? '' : ' · مخفي'}
+                  </span>
+                </div>
+                <span className="row">
+                  <button className="btn sm ghost" disabled={busy} onClick={() => edit(q)}>عدّل</button>
+                  <button className="btn sm ghost" disabled={busy} onClick={() => remove(q)}>امسح</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
