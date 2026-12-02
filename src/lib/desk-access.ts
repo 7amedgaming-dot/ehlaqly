@@ -7,7 +7,23 @@
 export type DeskSection = 'requests' | 'log' | 'shop' | 'stats' | 'pos' | 'queue' | 'accounts' | 'report' | 'invoices'
   | 'customers' | 'services' | 'products' | 'drinks' | 'custom';
 
-export function deskAllows(mode: string, tier: number, k: DeskSection): boolean {
+/** What a plan opens (plans.features, R5.8). The database checks the same list on every call. */
+export type PlanFeature = 'requests' | 'stats' | 'auto_accept' | 'pos' | 'queue' | 'accounts' | 'reports' | 'money'
+  | 'staff' | 'stock' | 'customers' | 'custom' | 'branches';
+
+/** The plan feature each desk section needs; null = every plan (the shop's own page and services). */
+export const SECTION_FEATURE: Record<DeskSection, PlanFeature | null> = {
+  requests: 'requests', log: 'requests', shop: null, services: null, stats: 'stats', pos: 'pos', invoices: 'pos',
+  queue: 'queue', accounts: 'accounts', report: 'reports', customers: 'customers', products: 'stock', drinks: 'stock',
+  custom: 'custom',
+};
+
+/**
+ * May this section open? From the plan's feature list when the desk has it (shop_entitlements / plans_public);
+ * until it loads, from the old mode / tier rule so the first paint matches.
+ */
+export function deskAllows(mode: string, tier: number, k: DeskSection, features?: readonly string[] | null): boolean {
+  if (features) { const f = SECTION_FEATURE[k]; return f === null || features.includes(f); }
   if (mode === 'simple') return k === 'requests' || k === 'log' || k === 'shop' || k === 'stats';
   if (k === 'custom') return tier === 1;
   return true;
@@ -24,7 +40,8 @@ export const FEATURE_ROWS: { label: string; needs: DeskSection[] }[] = [
   { label: 'تخصيص شكل المحل والفاتورة', needs: ['custom'] },
 ];
 
-export const hasFeature = (mode: string, tier: number, needs: DeskSection[]) => needs.every((k) => deskAllows(mode, tier, k));
+export const hasFeature = (mode: string, tier: number, needs: DeskSection[], features?: readonly string[] | null) =>
+  needs.every((k) => deskAllows(mode, tier, k, features));
 
 /** A button of the desk's bottom bar. */
 export type NavItem = { k: 'dash' | 'more' | 'requests' | 'log' | 'pos' | 'queue' | 'report'; label: string; icon: string };

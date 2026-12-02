@@ -12,6 +12,8 @@ export type PublicPlan = {
   key: PlanKey; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null;
   name_en?: string | null; icon?: string | null; max_staff?: number | null; max_chairs?: number | null;
   public_listing?: boolean; public_offer?: boolean; referral_rewards?: boolean;
+  /** What the plan opens (plans.features) and its colour, both set by the admin (R5.8, R5.11). */
+  features?: string[]; color?: string | null;
   month: PlanQuote; year: PlanQuote;
 };
 

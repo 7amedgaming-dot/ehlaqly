@@ -182,3 +182,23 @@ textarea.input { min-height: 90px; resize: vertical; }
   #print-labels .label-code { font-size: 7pt; letter-spacing: 0.5px; }
 }
 
+/* ---------- navigation (master plan R6.2, R6.3) ---------- */
+/* phone and tablet: a floating glass bar off the edges; «بيع» raised in the middle; the active page lit */
+.desk-nav .side-only { display: none; }
+@media (max-width: 47.99rem) {
+  .desk .desk-nav { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding-bottom: 0; max-width: 700px;
+    border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 30px -12px rgb(0 0 0 / .35); }
+  .desk { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+}
+/* computer: a sidebar on the start side with every section; the content beside it */
+@media (min-width: 64rem) {
+  .desk, .desk.wide { max-width: 1280px; grid-template-columns: 236px minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  .desk > * { grid-column: 2; }
+  .desk > .desk-nav { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 12px; display: flex; flex-direction: column; align-items: stretch;
+    gap: 2px; padding: 8px; max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: var(--r); }
+  .desk > .desk-nav button { justify-content: flex-start; min-height: 42px; padding: 6px 10px; font-size: .95rem; }
+  .desk > .desk-nav .more-btn { display: none; }
+  .desk > .desk-nav .side-only { display: flex; }
+  .desk > .desk-nav .side-h { display: block; font-size: 12px; color: var(--muted); padding: 10px 10px 2px; }
+  .desk > .desk-nav button.main .ico { background: var(--accent); color: var(--accent-ink); }
+}

@@ -585,7 +585,7 @@ describe('database: shop tiers', () => {
       `select register_owner('رضا', '01044444440', 'حلاق رضا', 'شبرا', 30.07, 31.24, '', array['رضا'], '{"hair":60}'::jsonb) as id`))!.id;
     const [m] = (await one<{ m: { mode: string; tier: number; limit: number; auto_accept: boolean }[] }>(`select my_shops() as m`))!.m;
     expect([m.mode, m.tier, m.limit, m.auto_accept]).toEqual(['simple', 3, 500, false]);
-    expect(await fails(`select shop_set_auto_accept($1, true)`, [small])).toMatch(/بسيستم/);
+    expect(await fails(`select shop_set_auto_accept($1, true)`, [small])).toMatch(/الاحترافي/);
     expect(await fails(`select shop_choose_tier($1, 'salon')`, [small])).toMatch(/مش موجودة/);
     await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [small]);
   });
@@ -2251,6 +2251,7 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     paid = (await one<{ id: string }>(`select plan_checkout($1, 'start', 'month', false, true, 'del-key-001') as id`, [shop2]))!.id;
     await db.query(`select settle_invoice($1, true, 'pm-del')`, [paid]);
     pending = (await one<{ o: { id: string } }>(`select plan_order($1, 'start', 'month', 'vodafone_cash') as o`, [shop2]))!.o.id;
+    await db.query(`update subscriptions set plan = 'pro' where shop_id = $1`, [shop2]);   // cashier invoices need a plan with money (R5.5)
     receipt = (await one<{ r: { id: string } }>(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street') as r`, [shop2]))!.r.id;
     // two customers: one request waiting, one accepted
     await as(K1); await one(`select ensure_profile('زبون أول', '01066666603')`);
@@ -2418,14 +2419,14 @@ describe('tier desks: each plan keeps its own features, on the server too', () =
   const sale = (key: string) => fails(`select pos_sell($1, $2, '[{"kind":"service","key":"hair"}]'::jsonb)`, [shop, key]);
   const day = `(now() at time zone 'Africa/Cairo')::date`;
 
-  it('«محل بسيط» can not use the POS, products or the customer book; plain receipts still work', async () => {
+  it('Basic can not use the POS, products, the customer book or receipts (R5.5)', async () => {
     await setPlan('start');
     expect((await one<{ t: number }>(`select shop_tier($1) as t`, [shop]))!.t).toBe(3);
     await as(OWNER);
-    expect(await sale('tier-sale-0001')).toMatch(/محل بسيستم/);
-    expect(await fails(`select shop_item_save($1, null, 'drink', 'قهوة', 15)`, [shop])).toMatch(/محل بسيستم/);
-    expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toMatch(/محل بسيستم/);
-    expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street')`, [shop])).toBeNull();
+    expect(await sale('tier-sale-0001')).toMatch(/الاحترافي/);
+    expect(await fails(`select shop_item_save($1, null, 'drink', 'قهوة', 15)`, [shop])).toMatch(/الاحترافي/);
+    expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toMatch(/الاحترافي/);
+    expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street')`, [shop])).toMatch(/الاحترافي/);
     // the team can still help any shop
     await as(ADMIN);
     expect(await fails(`select shop_customer_save($1, null, 'وليد', '01066666666')`, [shop])).toBeNull();
@@ -2436,8 +2437,8 @@ describe('tier desks: each plan keeps its own features, on the server too', () =
 
   it('«محل كبير» customises the desk and the invoice line; lower tiers are refused', async () => {
     await as(OWNER);
-    expect(await fails(`select shop_custom_set($1, array['drinks'], 'أهلاً بيك')`, [shop])).toMatch(/محل كبير/);
-    expect(await fails(`select shop_barber_report($1, ${day}, ${day})`, [shop])).toMatch(/محل كبير/);
+    expect(await fails(`select shop_custom_set($1, array['drinks'], 'أهلاً بيك')`, [shop])).toMatch(/بيزنس/);
+    expect(await fails(`select shop_barber_report($1, ${day}, ${day})`, [shop])).toMatch(/بيزنس/);
     await setPlan('chain');
     expect(await fails(`select shop_custom_set($1, array['nope'], '')`, [shop])).toMatch(/قسم مش معروف/);
     await db.query(`select shop_custom_set($1, array['drinks','products','drinks'], ' أهلاً بيك ')`, [shop]);
@@ -2583,14 +2584,14 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     }
   });
 
-  it('tiers: «محل بسيط» keeps simple expenses only; settings and consolidated books are «محل كبير»', async () => {
+  it('tiers: Basic has no money system (R5.5); settings and consolidated books are Business', async () => {
     await as(OWNER);
-    expect(await fails(`select acc_settings_set($1, 14, 0, 2, 'أهلاً', '{}')`, [shop])).toMatch(/محل كبير/);
-    expect(await fails(`select acc_consolidated(${day}, ${day})`)).toMatch(/محل كبير/);
+    expect(await fails(`select acc_settings_set($1, 14, 0, 2, 'أهلاً', '{}')`, [shop])).toMatch(/بيزنس/);
+    expect(await fails(`select acc_consolidated(${day}, ${day})`)).toMatch(/محل كبير|بيزنس/);
     await setPlan('start');
-    expect(await fails(`select acc_overview($1)`, [shop])).toMatch(/محل بسيستم/);
-    expect(await fails(`select acc_transfer($1, $2, $3, 1)`, [shop, cash, bank])).toMatch(/محل بسيستم/);
-    expect(await fails(`select shop_expense_add($1, 'rent', 1000)`, [shop])).toBeNull();   // simple expenses stay
+    expect(await fails(`select acc_overview($1)`, [shop])).toMatch(/الاحترافي/);
+    expect(await fails(`select acc_transfer($1, $2, $3, 1)`, [shop, cash, bank])).toMatch(/الاحترافي/);
+    expect(await fails(`select shop_expense_add($1, 'rent', 1000)`, [shop])).toMatch(/الاحترافي/);   // no money system on Basic
     await setPlan('chain');
     expect(await fails(`select acc_settings_set($1, 14, 0, 2, 'أهلاً', array['nope'])`, [shop])).toMatch(/كارت/);
     await db.query(`select acc_settings_set($1, 14, 10, 2, 'أهلاً', array['customers'])`, [shop]);
@@ -2801,7 +2802,7 @@ describe('phase 02: the four plans and their limits (plans_v2_system_tier)', () 
        from plans where active order by sort`)).rows;
     expect(rows).toEqual([
       { key: 'system', name_en: 'Ehlaqly System', max_staff: 5, max_chairs: 5, public_listing: false, referral_rewards: false, public_offer: false },
-      { key: 'start', name_en: 'Ehlaqly Basic', max_staff: null, max_chairs: null, public_listing: true, referral_rewards: true, public_offer: true },
+      { key: 'start', name_en: 'Ehlaqly Basic', max_staff: 1, max_chairs: null, public_listing: true, referral_rewards: true, public_offer: true },
       { key: 'pro', name_en: 'Ehlaqly Pro', max_staff: 15, max_chairs: 15, public_listing: true, referral_rewards: true, public_offer: true },
       { key: 'chain', name_en: 'Ehlaqly Business', max_staff: 50, max_chairs: 50, public_listing: true, referral_rewards: true, public_offer: true },
     ]);
@@ -4918,5 +4919,59 @@ describe('feature flags and the maintenance switch (feature_flags_maintenance)',
     await as(C2);
     expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toBeNull();
     await clearQueue();
+  });
+});
+
+describe('phase 02: one entitlements system (plan_features_entitlements)', () => {
+  const setPlan = (p: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, p]);
+  const planOf = async () => (await one<{ p: string }>(`select plan as p from subscriptions where shop_id = $1`, [shop]))!.p;
+
+  it('each plan lists what it opens; the desk reads it from shop_entitlements', async () => {
+    const f = (await db.query<{ key: string; features: string[]; color: string }>(`select key, features, color from plans where active order by sort`)).rows;
+    expect(f.find((x) => x.key === 'start')!.features).toEqual(['requests', 'stats']);
+    expect(f.find((x) => x.key === 'system')!.features).not.toContain('requests');
+    expect(f.find((x) => x.key === 'chain')!.features).toEqual(expect.arrayContaining(['custom', 'branches', 'auto_accept']));
+    expect(f.every((x) => /^#[0-9A-F]{6}$/i.test(x.color))).toBe(true);
+    await as(OWNER);
+    const e = (await one<{ e: { plan: string; features: string[] } }>(`select shop_entitlements($1) as e`, [shop]))!.e;
+    expect(e.plan).toBe(await planOf());
+    await as(C3);
+    expect(await fails(`select shop_entitlements($1)`, [shop])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
+  });
+
+  it('the admin changes what a plan opens and every server check follows at once', async () => {
+    const before = await planOf();
+    await as(OWNER);
+    expect(await fails(`select admin_set_plan_features('pro', array['requests'])`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const old = (await one<{ f: string[] }>(`select features as f from plans where key = 'pro'`))!.f;
+    try {
+      await setPlan('pro');
+      expect(await fails(`select admin_set_plan_features('pro', array['nope'])`)).toMatch(/مش معروفة/);
+      expect(await fails(`select admin_set_plan_features('pro', $1, 'blue')`, [old])).toMatch(/اللون/);
+      await db.query(`select admin_set_plan_features('pro', array_remove($1::text[], 'money'))`, [old]);
+      await as(OWNER);
+      expect(await fails(`select shop_expense_add($1, 'rent', 10)`, [shop])).toMatch(/plan|باقة/);
+      expect((await one<{ e: { features: string[] } }>(`select shop_entitlements($1) as e`, [shop]))!.e.features).not.toContain('money');
+    } finally {
+      await as(ADMIN); await db.query(`select admin_set_plan_features('pro', $1)`, [old]);
+      await setPlan(before);
+    }
+    await as(OWNER);
+    const id = (await one<{ id: string }>(`select shop_expense_add($1, 'rent', 10) as id`, [shop]))!.id;
+    await db.query(`select shop_expense_delete($1)`, [id]);
+  });
+
+  it('auto-accept needs the plan: Basic is manual only, and moving to Basic turns it off', async () => {
+    const before = await planOf();
+    try {
+      await setPlan('pro');
+      await as(OWNER);
+      await db.query(`select shop_set_auto_accept($1, true)`, [shop]);
+      await setPlan('start');
+      expect(await one(`select auto_accept from shops where id = $1`, [shop])).toEqual({ auto_accept: false });
+      expect(await fails(`select shop_set_auto_accept($1, true)`, [shop])).toMatch(/الاحترافي/);
+      expect(await fails(`select shop_set_auto_accept($1, false)`, [shop])).toBeNull();
+    } finally { await setPlan(before); }
   });
 });

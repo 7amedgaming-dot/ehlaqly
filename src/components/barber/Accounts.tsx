@@ -1,7 +1,7 @@
 'use client';
 import { useT } from '@/components/PrefsProvider';
 import { onlyDigits, onlyPhone } from '@/lib/format';
-import { Loading, softFail } from '@/components/ui';
+import { Loading, softFail, useDraft } from '@/components/ui';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -293,8 +293,8 @@ function Expenses({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: 
   const t = useT();
   const cats = o.categories.filter((c) => c.active);
   const [cat, setCat] = useState(cats[0]?.key ?? 'other');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
+  const [amount, setAmount] = useDraft(`acc-expense-amount:${shopId}`, '');   // R6.4
+  const [note, setNote] = useDraft(`acc-expense-note:${shopId}`, '');
   const [account, setAccount] = useState(cashId(o));
   const [monthly, setMonthly] = useState(false);
   const [day, setDay] = useState('1');

@@ -1,4 +1,5 @@
 'use client';
+import { scrollMemory } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -452,9 +453,17 @@ function DeskNav({ tab, setTab, plan, simple, badge, more, show }: { tab: Tab; s
   return (
     <nav className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
-        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}`} onClick={() => setTab(i.k)} aria-current={on(i.k) ? 'page' : undefined} aria-label={t(i.label)}>
-          <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num">{badge}</span>}</span>
+        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k)}
+          aria-current={on(i.k) ? 'page' : undefined} aria-label={i.k === 'requests' && badge > 0 ? t('{label}، {n} طلب جديد', { label: t(i.label), n: badge }) : t(i.label)}>
+          <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num" aria-hidden>{badge}</span>}</span>
           <span>{t(i.label)}</span>
+        </button>
+      ))}
+      {/* computers (R6.3): the bar becomes a sidebar with every section, so «المزيد» isn't needed there */}
+      {more.length > 0 && <span className="side-only side-h" aria-hidden>{t('كل الأقسام')}</span>}
+      {more.map((m) => (
+        <button key={`side-${m.k}`} className={`side-only${tab === m.k ? ' on' : ''}`} onClick={() => setTab(m.k as Tab)} aria-current={tab === m.k ? 'page' : undefined}>
+          <span className="ico"><Icon name={m.icon} size={20} /></span><span>{t(m.label)}</span>
         </button>
       ))}
     </nav>
@@ -482,9 +491,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   // the caller's role in this shop (owner, manager, cashier, accountant, barber): hides what it can't open (R26.1)
   const [access, setAccess] = useState<ShopAccess | null>(null);
   useEffect(() => { void call<ShopAccess>('shop_my_access', { p_shop: shop.id }).then(setAccess).catch(() => setAccess(null)); }, [shop.id]);
+  // what the plan opens (plans.features, R5.8): the same list the database checks on every call
+  const [features, setFeatures] = useState<string[] | null>(null);
+  useEffect(() => { void call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id }).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan]);
+  const has = (f: string) => (features ? features.includes(f) : !simple);
   const show = (k: Go) => {
     // the same rules as the plan comparison table (src/lib/desk-access.ts)
-    if (!deskAllows(shop.mode, shop.tier, k as DeskSection)) return false;
+    if (!deskAllows(shop.mode, shop.tier, k as DeskSection, features)) return false;
     if (!roleAllows(access, k)) return false;
     return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
@@ -520,7 +533,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
   const setTab = async (t: Tab) => {
     if (t !== tab && !(await leaveOk())) return;
-    setTabRaw(t); window.scrollTo({ top: 0 });
+    scrollMemory.save(tab); setTabRaw(t); scrollMemory.restore(t);   // each page keeps its own scroll position (R6.4)
     try { localStorage.setItem(lastKey, t); } catch { /* private mode */ }   // Pro / Business reopen here (deskStart)
   };
   // «جولة سريعة» (R9.17): once per device for the owner, again from «المحل»; only parts this plan shows
@@ -573,9 +586,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         owner={shop.owner} onExpense={() => { setAccStart('expenses'); void setTab('accounts'); }}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))} />}
       {tab === 'log' && <RequestLog shopId={shop.id} />}
-      {tab === 'stats' && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
+      {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
-      {tab === 'stats' && shop.owner && <StartExpenses shopId={shop.id} />}
+      {tab === 'stats' && shop.owner && has('money') && <StartExpenses shopId={shop.id} />}
       {tab === 'accounts' && !simple && show('accounts') && <Accounts key={accStart} shopId={shop.id} start={accStart} />}
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
@@ -596,7 +609,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'requests' && (
         <>
-          {simple && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
+          {simple && has('money') && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
           {!simple && (
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
               <span>{shop.auto_accept ? t('القبول التلقائي شغال: كل حجز بيدخل الدور على طول.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
@@ -688,7 +701,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           )}
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
           <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
-          <FollowUs audience="barber" plan={shop.plan} guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} />} />
+          <FollowUs audience="barber" plan={shop.plan} guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
           <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />{t('خروج')}</button>
         </div>
       )}
