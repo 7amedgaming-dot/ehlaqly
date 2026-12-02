@@ -7,6 +7,7 @@ import { money, n, type Item, type Service } from './pos-lib';
 import { useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
+import { StockCount, StockValue } from './StockCount';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
 async function uploadPhoto(shopId: string, file: File): Promise<string> {
@@ -179,6 +180,8 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
         {owner && <button className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} جديد</button>}</div>
       {!owner && <p className="note"><Icon name="alert" size={18} /><span>صاحب المحل بس اللي يضيف ويغيّر الأسعار والمخزون.</span></p>}
       {low.length > 0 && <p className="note warn"><Icon name="alert" size={18} /><span>قرب يخلص: {low.map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></p>}
+      {kind === 'product' && owner && <StockValue key={`v${items.length}`} shopId={shopId} />}
+      {kind === 'product' && <StockCount shopId={shopId} owner={owner} />}
       {edit === 'new' && <ItemForm shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />}
       {(items.filter((i) => i.kind === kind).length > 6) && <input className="input" placeholder="دوّر بالاسم أو التصنيف" value={q} onChange={(e) => setQ(e.target.value)} />}
       {!mine.length && edit !== 'new' && <div className="empty-ico"><Icon name={kind === 'product' ? 'store' : 'drop'} size={40} /><span>{kind === 'product' ? 'ضيف المنتجات اللي بتبيعها (جل، شمع، زيت...) وتابع مخزونها.' : 'ضيف المشروبات (شاي، قهوة، مياه...) عشان تتحسب في الفاتورة.'}</span></div>}
@@ -256,7 +259,7 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
 }
 
 type Move = { id: string; delta: number; reason: string; note: string; stock_after: number; created_at: string; receipt_no: number | null };
-const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت', return: 'مرتجع', damage: 'تالف', loss: 'مفقود', purchase: 'مشتريات', purchase_void: 'إلغاء مشتريات' };
+const REASON: Record<string, string> = { restock: 'وارد', adjust: 'جرد', sale: 'بيع', void: 'فاتورة اتلغت', return: 'مرتجع', damage: 'تالف', loss: 'مفقود', purchase: 'مشتريات', purchase_void: 'إلغاء مشتريات', count: 'جرد معتمد' };
 
 /** Stock in (a delivery) or a count correction, and the last moves. */
 function StockBox({ item, onDone }: { item: Item; onDone: () => void }) {

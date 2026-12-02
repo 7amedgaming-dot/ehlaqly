@@ -5,3 +5,9 @@
 Ran npm ci, the Vitest suite on an isolated in-memory PostgreSQL instance, the production Next build, TypeScript and the migration order check against origin/main. All 413 tests across 51 files passed. TypeScript was rerun after the build generated route declarations.
 
 The two new tests cover atomic rollback on a duplicate barcode, repeated catalog submission, preserving the initial stock, owner-only writes, packs, a changed pack size, stale count correction, empty stock, damage, loss, repeated submissions and the anonymous execute grant. Independent PostgreSQL connections and device scanners were not exercised by these tests. Production checks use read-only metadata and public pages.
+
+## Phase 11 costing and stock counts
+
+Ran TypeScript, the full Vitest suite (415 tests, 51 files, PGlite), the production Next build and the migration order check against origin/main. All passed.
+
+The two new DB tests cover shipping spread by value with exact rounding over three lines, the moving weighted average with and without stock on hand, a retried receipt that returns the first purchase without adding stock twice, unwinding the average on void, the valuation report, negative shipping, owner-only receipt and valuation, and anonymous grants. For stock counts they cover one live count per shop, staff counting, a refused staff approval, a locked count after submission, a sale during the count, a retried approval that adds no second move, a cancelled count that changes nothing, history order, an outsider refused, and the internal JSON helper revoked from browser roles. Concurrent connections are not exercised (PGlite is single-connection).

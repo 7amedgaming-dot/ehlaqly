@@ -614,6 +614,8 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
   const { items } = useItems(shopId);
   const [lines, setLines] = useState<{ item_id: string; qty: string; cost: string }[]>([]);
   const [paid, setPaid] = useState('');
+  const [ship, setShip] = useState('');
+  const [request, setRequest] = useState(() => crypto.randomUUID());
   const [pay, setPay] = useState('');
   const [account, setAccount] = useState(cashId(o));
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
@@ -621,9 +623,9 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
   const buy = async () => {
     setMsg(null);
     try {
-      await call('acc_purchase_add', { p_supplier: s.id, p_lines: lines.filter((l) => l.item_id && l.qty).map((l) => ({ item_id: l.item_id, qty: Number(l.qty), cost: num(l.cost) || 0 })),
-        p_paid: num(paid) || 0, p_account: account });
-      setLines([]); setPaid(''); setMsg({ ok: true, t: 'اتسجلت الفاتورة والمخزون زاد.' }); onChange();
+      await call('acc_purchase_receive', { p_supplier: s.id, p_lines: lines.filter((l) => l.item_id && l.qty).map((l) => ({ item_id: l.item_id, qty: Number(l.qty), cost: num(l.cost) || 0 })),
+        p_shipping: num(ship) || 0, p_paid: num(paid) || 0, p_account: account, p_note: '', p_day: null, p_request: request });
+      setLines([]); setPaid(''); setShip(''); setRequest(crypto.randomUUID()); setMsg({ ok: true, t: 'اتسجلت الفاتورة والمخزون زاد.' }); onChange();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
   const payNow = async () => {
@@ -635,7 +637,7 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
     if (!(await askConfirm('تلغي فاتورة الشراء؟ الكمية هتنقص من المخزون.'))) return;
     try { await call('acc_purchase_void', { p_purchase: id }); onChange(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
-  const tot = lines.reduce((a, l) => a + (Number(l.qty) || 0) * (num(l.cost) || 0), 0);
+  const tot = lines.reduce((a, l) => a + (Number(l.qty) || 0) * (num(l.cost) || 0), 0) + (num(ship) || 0);
   return (
     <div className="grid gap-2">
       {s.phone && <a className="btn sm ghost" style={{ justifySelf: 'start' }} href={`tel:${s.phone}`}><Icon name="phone" size={16} /><span className="num" dir="ltr">{s.phone}</span></a>}
@@ -653,6 +655,8 @@ function SupplierBox({ s, o, d, onChange }: { s: Supplier; o: Overview; d: numbe
       {products.length > 0 && <button className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => setLines((x) => [...x, { item_id: '', qty: '', cost: '' }])}><Icon name="plus" size={16} />صنف</button>}
       {lines.length > 0 && (
         <>
+          <label className="grid gap-1 small">مصاريف الشحن (بتتوزّع على تكلفة الأصناف)
+            <input className="input num" dir="ltr" inputMode="decimal" value={ship} onChange={(e) => setShip(e.target.value)} placeholder="0" /></label>
           <div className="between"><span>الإجمالي</span><b className="num">{fmt(tot, d)}</b></div>
           <div className="two-inputs">
             <input className="input num" dir="ltr" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="دفعت منها كام دلوقتي؟" />

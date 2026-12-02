@@ -4383,4 +4383,90 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await one(`select status from acc_staff where chair_id = $1`, [other])).toEqual({ status: 'left' });
     await db.query(`update chairs set profile_id = null where id = $1`, [c]);
   });
+  it('purchases: shipping spread by value into a moving weighted-average cost; retry-safe; void unwinds the cost (R18.6, R18.10)', async () => {
+    await as(PT);
+    const a = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'كريم متوسط', 60, p_cost => 10, p_opening_stock => 10) as i`, [shopT]))!.i.id;
+    const b = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'زيت متوسط', 50, p_cost => 20, p_opening_stock => 0) as i`, [shopT]))!.i.id;
+    const sp = (await one<{ id: string }>(`select acc_supplier_save($1, null, 'مورد المتوسط', null) as id`, [shopT]))!.id;
+    const key = '00000000-0000-0000-0000-0000f0110101';
+    const receive = (lines: unknown[], ship: number, req: string | null) => one<{ id: string }>(
+      `select acc_purchase_receive($1, $2::jsonb, $3, 0, null, 'فاتورة', null, $4) as id`, [sp, JSON.stringify(lines), ship, req]);
+    // 10 × 20 + 10 × 30 = 500, shipping 50 → 20 + 30 per line → 22 and 33 a unit
+    const pu = (await receive([{ item_id: a, qty: 10, cost: 20 }, { item_id: b, qty: 10, cost: 30 }], 50, key))!.id;
+    expect((await receive([{ item_id: a, qty: 10, cost: 20 }], 0, key))!.id).toBe(pu);   // retry: same purchase, no double stock
+    const item = (id: string) => one<{ stock: number; avg_cost: string; cost: number }>(`select stock, avg_cost, cost from shop_items where id = $1`, [id]);
+    expect(await item(a)).toMatchObject({ stock: 20, cost: 16 });            // (10 × 10 + 10 × 22) / 20 = 16
+    expect(Number((await item(a))!.avg_cost)).toBe(16);
+    expect(Number((await item(b))!.avg_cost)).toBe(33);                       // nothing on hand before: the landed cost
+    const p = (await one<{ total: string; shipping: string; lines: { shipping: number; unit_cost: number }[] }>(`select total, shipping, lines from acc_purchases where id = $1`, [pu]))!;
+    expect(Number(p.total)).toBe(550);
+    expect(p.lines.map((l) => Number(l.shipping))).toEqual([20, 30]);
+    const due = (await one<{ l: { id: string; due: number }[] }>(`select acc_suppliers_list($1) as l`, [shopT]))!.l.find((x) => x.id === sp)!.due;
+    expect(Number(due)).toBe(550);
+    // rounding: 3 lines, shipping 10 → shares still add up to 10
+    const c3 = (await receive([{ item_id: a, qty: 1, cost: 1 }, { item_id: a, qty: 1, cost: 1 }, { item_id: a, qty: 1, cost: 1 }], 10, null))!.id;
+    const l3 = (await one<{ lines: { shipping: number }[] }>(`select lines from acc_purchases where id = $1`, [c3]))!.lines;
+    expect(l3.reduce((s, l) => s + Number(l.shipping), 0)).toBeCloseTo(10, 2);
+    await db.query(`select acc_purchase_void($1)`, [c3]);
+    expect(Number((await item(a))!.avg_cost)).toBeCloseTo(16, 2);            // void unwinds back to the previous average
+    expect((await item(a))!.stock).toBe(20);
+    await db.query(`select acc_purchase_void($1)`, [pu]);
+    expect(await item(a)).toMatchObject({ stock: 10 });
+    expect(Number((await item(a))!.avg_cost)).toBeCloseTo(10, 2);
+    expect(await item(b)).toMatchObject({ stock: 0 });
+    // valuation report, owner only
+    const v = (await one<{ v: { total_value: number; items: { id: string; value: number }[] } }>(`select inventory_valuation($1) as v`, [shopT]))!.v;
+    expect(Number(v.items.find((x) => x.id === a)!.value)).toBeCloseTo(100, 2);
+    expect(await fails(`select acc_purchase_receive($1, '[{"item_id":"${a}","qty":1,"cost":1}]'::jsonb, -5, 0, null, '', null, null)`, [sp])).toMatch(/الشحن/);
+    await as(MG);
+    expect(await fails(`select inventory_valuation($1)`, [shopT])).toMatch(/صاحب المحل/);
+    expect(await fails(`select acc_purchase_receive($1, '[]'::jsonb, 0, 0, null, '', null, null)`, [sp])).toMatch(/صاحب المحل/);
+    expect(await one(`select has_function_privilege('anon','acc_purchase_receive(uuid,jsonb,numeric,numeric,uuid,text,date,uuid)','execute') as allowed`)).toEqual({ allowed: false });
+  });
+
+  it('stock count: staff count, the owner approves; differences land on today\'s stock with history (R18.8)', async () => {
+    const CW = '00000000-0000-0000-0000-0000000b0905';
+    const OUT = '00000000-0000-0000-0000-0000000b0906';
+    for (const id of [CW, OUT]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(CW); await one(`select ensure_profile('عداد', '01097140005')`);
+    await as(PT);
+    const ch = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;
+    await db.query(`update chairs set profile_id = $1 where id = $2`, [CW, ch]);
+    const it = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل الجرد', 40, p_cost => 15, p_opening_stock => 10) as i`, [shopT]))!.i.id;
+    await as(CW);
+    const c = (await one<{ c: { id: string; status: string; lines: { item_id: string; expected: number }[] } }>(`select stock_count_start($1, 'آخر الشهر') as c`, [shopT]))!.c;
+    expect(c.status).toBe('open');
+    expect(c.lines.find((l) => l.item_id === it)!.expected).toBe(10);
+    expect((await one<{ c: { id: string } }>(`select stock_count_start($1) as c`, [shopT]))!.c.id).toBe(c.id);   // one at a time
+    expect(await fails(`select stock_count_submit($1)`, [c.id])).toMatch(/صنف واحد/);
+    await db.query(`select stock_count_set($1, $2, 7)`, [c.id, it]);         // 3 missing on the shelf
+    expect(await fails(`select stock_count_set($1, $2, -1)`, [c.id, it])).toMatch(/العدد/);
+    expect(await fails(`select stock_count_decide($1, true)`, [c.id])).toMatch(/صاحب المحل/);   // staff can't approve
+    await db.query(`select stock_count_submit($1)`, [c.id]);
+    expect(await fails(`select stock_count_set($1, $2, 8)`, [c.id, it])).toMatch(/اتقفل/);
+    // a sale during the count: 10 → 9, the shelf difference (−3) still applies → 6
+    await as(PT);
+    await db.query(`update shop_items set stock = stock - 1 where id = $1`, [it]);
+    const before = (await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [it]))!.s;
+    await as(OUT); await one(`select ensure_profile('غريب', '01097140006')`);
+    expect(await fails(`select stock_count_get($1)`, [shopT])).toMatch(/مسموح|صاحب|الحلاق|العامل/);
+    await as(PT);
+    const done = (await one<{ c: { status: string } }>(`select stock_count_decide($1, true) as c`, [c.id]))!.c;
+    expect(done.status).toBe('approved');
+    await db.query(`select stock_count_decide($1, true)`, [c.id]);   // retry: no second move
+    expect((await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [it]))!.s).toBe(before - 3);
+    expect((await db.query(`select delta, reason from stock_moves where item_id = $1 and reason = 'count'`, [it])).rows).toEqual([{ delta: -3, reason: 'count' }]);
+    expect(await fails(`select stock_count_decide($1, false)`, [c.id])).toMatch(/اتقفل/);
+    // a cancelled count changes nothing
+    const c2 = (await one<{ c: { id: string } }>(`select stock_count_start($1) as c`, [shopT]))!.c;
+    await db.query(`select stock_count_set($1, $2, 0)`, [c2.id, it]);
+    await db.query(`select stock_count_decide($1, false)`, [c2.id]);
+    expect((await one<{ s: number }>(`select stock as s from shop_items where id = $1`, [it]))!.s).toBe(before - 3);
+    const h = (await one<{ g: { live: unknown; history: { status: string }[] } }>(`select stock_count_get($1) as g`, [shopT]))!.g;
+    expect(h.live).toBeNull();
+    expect(h.history.map((x) => x.status).slice(0, 2)).toEqual(['cancelled', 'approved']);
+    expect(await one(`select has_function_privilege('anon','stock_count_decide(uuid,boolean)','execute') as allowed`)).toEqual({ allowed: false });
+    expect(await one(`select has_function_privilege('authenticated','stock_count_json(stock_counts)','execute') as allowed`)).toEqual({ allowed: false });
+    await db.query(`update chairs set profile_id = null where id = $1`, [ch]);
+  });
 });
