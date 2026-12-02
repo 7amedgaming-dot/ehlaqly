@@ -107,3 +107,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 ## Owner update — 2026-12-02
 
 Owner update: the NEW-01–NEW-09 register governs the new UI changes. Keep payments behind verified merchant configuration, while continuing independent work.
+
+NEW-05: use one internal return-path validator across phone login and OAuth/linking. R9.6 keeps only the shop name and area in a per-account, per-tab draft.
+
+R10.13: record service completion through the same booking RPC. Direct only the invoice-now action to POS. Date-spanning unbilled lookup and ticket payment state are tracked independently.

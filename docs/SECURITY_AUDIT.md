@@ -79,3 +79,7 @@ Still open; each one gets its own PR with a failing test first:
 6. Last, with the owner's accounts: an isolated Railway / Supabase staging, then a backup and restore drill there (S-05, R30.1).
 Never copy live customer data into staging without a separately approved clean-up plan.
 
+
+## Owner update — 2026-12-02
+
+Sign-in, identity linking and the OAuth callback share the internal return-path validator with unit coverage. The registration draft stores only shop name and area in the current tab, keyed to the account, and is cleared after a successful submission. Review of the hosted Google tenant and the independent security regression remain open.

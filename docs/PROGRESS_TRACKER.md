@@ -131,3 +131,7 @@ Phase 12 part 5: the subscription screen gives shop owners read-only access to e
 ## Owner update — 2026-12-02
 
 Owner update baseline 2d5b7cc: 178 of 220 original requirements marked Done, leaving 42. NEW-01–09 are tracked separately. This phase 14 change adds external shop photo/hours/directions support and expanded ticket data.
+
+Phase 05 owner update: shared sign-in return-path checks and a basic shop registration draft. The plan selection from #164 is preserved. R9.5 remains open.
+
+Phase 06, R10.13 partial. The desk now provides an explicit invoice-now or invoice-later choice to roles with POS access. Basic shows service completion. Existing dashboard recovery covers today’s unbilled bookings.
