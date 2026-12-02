@@ -81,3 +81,5 @@ Owner updates NEW-01–09 are recorded in the master register. The 2d5b7cc produ
 Phase 05: local return-path validation consolidated and shop-name/area draft added. Authentication mechanisms and consent checks use the existing server contracts. The plan selection step from #164 is retained. Verification of the hosted Google tenant remains open.
 
 PR #164 merged while #165 was in CI. The reconciled registration keeps the plan step and uses a per-account, per-tab draft for shop name and area. Device-wide legacy draft keys are cleared on opening registration.
+
+Phase 05 #165 deployed at 1ee2bf8 (Railway 8241356735). Health, login, connect and barber routes returned 200. The 124-migration ledger matched main. Phase 06 begins with R10.13: choose invoice now or later on the accepted-booking card. The current unbilled list covers today only. Changing the historic ticket completion flag needs a separate review of rebooking, customer payment and reports.

@@ -141,3 +141,5 @@ For each ID record branch, commit, changed files, actual test command and outcom
 Owner update: verify and deploy NEW-02/04, then reconcile NEW-01/03 and proceed through NEW-05–09. See the master register for subrequirements and evidence.
 
 R9.6: plan selection and the account-scoped name and area draft are combined. NEW-05: Google identity and hosted configuration still require verification.
+
+R10.13: the choice appears on the accepted-booking card. Keep the checkbox open while deferred invoices across dates and the legacy paid flag need verification.
