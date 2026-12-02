@@ -8,8 +8,7 @@ Use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [
 > - [`MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), the conflicts C-00 … C-16 and the security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work.
 > - [`IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): the order of work (steps 1 – 9) and the owner's decisions.
 > - [`PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md): one line per phase, and the log of what was done.
-> - [`SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) and [`SECURITY_SAFE_EXECUTION_PLAN.md`](docs/SECURITY_SAFE_EXECUTION_PLAN.md): the security findings and the security work order.
-> - [`ehlaqly-2.0-audit.md`](docs/ehlaqly-2.0-audit.md): an older plan, kept for history.
+> - [`SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md): the security findings and the remaining security work.
 > - [`HANDOFF.md`](HANDOFF.md): where the work stands right now. Read it first; update it at the end of every session (AGENTS.md §0).
 >
 > On a conflict with a live rule the plan wins (#105). One phase at a time: a branch from `main`, a PR, CI green, merge, then apply the migrations from an up-to-date `main` (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan**, after all other work.

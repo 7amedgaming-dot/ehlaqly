@@ -21,3 +21,6 @@ android-app/android/app/google-services.json
 
 # local data snapshots (personal data, never commit)
 /backups/
+
+# local run settings for Claude Code (each machine has its own)
+.claude/launch.json

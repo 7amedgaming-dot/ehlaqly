@@ -67,3 +67,15 @@ No other finding. In particular:
 - Supabase → Authentication → Multi-Factor: TOTP must be **enabled** (it is on by default). Needed by the admin 2FA PR.
 - Supabase → Authentication → Rate limits: keep the defaults or lower.
 - Railway: no other change.
+
+## Remaining security work (from the old safe-execution plan, 2026-12-01)
+
+Still open; each one gets its own PR with a failing test first:
+1. OTP concurrency and replay tests against isolated PostgreSQL (today's tests mock the database).
+2. Every sign-in and account-recovery route: the same rate limits, no replay, no account enumeration (R27.4).
+3. RLS, SECURITY DEFINER functions, grants and service-role API routes: a least-privilege test matrix.
+4. Upload checks (signature, size, access), secrets exposure and `npm audit` in CI.
+5. Branch protection and required checks on `main`.
+6. Last, with the owner's accounts: an isolated Railway / Supabase staging, then a backup and restore drill there (S-05, R30.1).
+Never copy live customer data into staging without a separately approved clean-up plan.
+

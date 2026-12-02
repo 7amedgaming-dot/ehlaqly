@@ -80,3 +80,13 @@
 - **المفتاح:** `RESEND_API_KEY` في Railway هو المفتاح `ehlaqly-railway-2`، صلاحيته إرسال بس ومن `ehlaqly.com` بس.
 - **متغيرات `SMTP_*`:** لسه موجودة في Railway، بس مش بتتستخدم طول ما `RESEND_API_KEY` موجود.
 - **تجربة 18 نوفمبر:** كود تأكيد اتبعت لـ `ehlaqly@ehlaqly.com` ونجح.
+
+## Google Places (صور وتقييمات المحلات)
+
+1. تفعيل Places API (New) في المشروع المصرح به وضبط الفوترة والحصص وتنبيهات الاستهلاك في Google Cloud Console.
+2. تقييد المفتاح على Places API (New)، وتقييد مصدر طلباته إذا كانت بيئة الاستضافة توفر عنوان خروج ثابتًا. حفظه في متغير السيرفر `GOOGLE_MAPS_API_KEY`.
+3. ضبط `GOOGLE_NEARBY_ENABLED=1` على بيئة الاختبار المصرح بها. إضافة `google_nearby` من لوحة الإدارة تحت «المفاتيح والصيانة» وتفعيله بصلاحية Super Admin.
+4. التحقق من الاستعلامات والحصة وإسناد المصدر ببيانات Google الحقيقية في بيئة الاختبار. يظل المفتاح العام للتشغيل مغلقًا لحين التحقق.
+5. مراجعة مؤشرات Places API في Google Cloud. السيرفر يسجل حالة توقف المزود أو تجاوز الحصة فقط من دون المفاتيح أو إحداثيات العملاء في الرسالة. بيانات Google لا تُخزَّن في قاعدة التطبيق.
+
+[دليل Nearby Search](https://developers.google.com/maps/documentation/places/web-service/nearby-search) · [إسناد Google Maps](https://developers.google.com/maps/documentation/places/web-service/policies)
