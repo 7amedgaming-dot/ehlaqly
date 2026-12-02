@@ -1,3 +1,4 @@
+import { uiLocale } from '@/lib/i18n';
 import { matchesSearch } from '@/lib/search-text';
 
 /** The fields of a nearby shop the customer's search and filters look at. */
@@ -62,6 +63,6 @@ export function opensLabel(iso: string | null | undefined, now: Date = new Date(
     const when = diff <= 0 ? 'today' : diff === 1 ? 'tomorrow' : at.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'Africa/Cairo' });
     return `Opens ${when} at ${time}`;
   }
-  const when = diff <= 0 ? 'النهارده' : diff === 1 ? 'بكرة' : at.toLocaleDateString('ar-EG', { weekday: 'long', timeZone: 'Africa/Cairo' });
+  const when = diff <= 0 ? 'النهارده' : diff === 1 ? 'بكرة' : at.toLocaleDateString(uiLocale(), { weekday: 'long', timeZone: 'Africa/Cairo' });
   return `بيفتح ${when} الساعة ${time}`;
 }

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { call } from '@/lib/sb';
@@ -17,7 +18,7 @@ export default function BookWindowEditor({ shopId }: { shopId: string }) {
   const [w, setW] = useState<Window | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { void call<Window>('shop_book_window', { p_shop: shopId }).then(setW).catch(() => setW(null)); }, [shopId]);
+  useEffect(() => { void call<Window>('shop_book_window', { p_shop: shopId }).then(setW).catch(softFail(setW, null)); }, [shopId]);
   if (!w) return null;
   const save = async (next: Window) => {
     setBusy(true); setMsg(null);

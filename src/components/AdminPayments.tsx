@@ -1,4 +1,6 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
@@ -16,6 +18,7 @@ const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاب
  * subscription payments waiting for confirmation (check the money arrived, then confirm or reject).
  */
 export default function AdminPayments() {
+  const tr = useT();
   const [ok, setOk] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Pay[]>([]);
   const [t, setT] = useState<Targets>({});
@@ -45,40 +48,40 @@ export default function AdminPayments() {
 
   return (
     <div className="card grid gap-3">
-      <h2 className="h4"><Icon name="wallet" size={20} /> اشتراكات الحلاقين</h2>
+      <h2 className="h4"><Icon name="wallet" size={20} /> {tr('اشتراكات الحلاقين')}</h2>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
 
       <section className="grid gap-2">
-        <b>دفعات مستنية تأكيد ({rows.length})</b>
+        <b>{tr('دفعات مستنية تأكيد (')}{rows.length})</b>
         {rows.length ? rows.map((r) => (
           <div key={r.id} className="card grid gap-1.5">
-            <div className="between"><b>{r.shop}</b><b className="num">{r.egp.toLocaleString('ar-EG')} جنيه</b></div>
-            <span className="small">{r.plan} · {r.cycle === 'month' ? 'شهر' : 'سنة'} · {METHOD[r.method]}</span>
-            <span className="small">حوّل من: <b dir="ltr">{r.payer}</b>{r.ref ? <> · رقم العملية: <b dir="ltr">{r.ref}</b></> : ' · من غير رقم عملية'}</span>
+            <div className="between"><b>{r.shop}</b><b className="num">{r.egp.toLocaleString(uiLocale())} {tr('جنيه')}</b></div>
+            <span className="small">{r.plan} · {r.cycle === 'month' ? tr('شهر') : tr('سنة')} · {tr(METHOD[r.method])}</span>
+            <span className="small">{tr('حوّل من:')} <b dir="ltr">{r.payer}</b>{r.ref ? <> {tr('· رقم العملية:')} <b dir="ltr">{r.ref}</b></> : tr(' · من غير رقم عملية')}</span>
             {r.owner_phone && <a className="small underline num" dir="ltr" href={`tel:${r.owner_phone}`}>{r.owner_phone}</a>}
-            <span className="muted small">اتبعت {new Date(r.submitted_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}</span>
+            <span className="muted small">{tr('اتبعت')} {new Date(r.submitted_at).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo' })}</span>
             {r.has_receipt ? <AdminTransferReceipt invoice={r.id} />
-              : <span className="muted small">دفعة قديمة من غير صورة تحويل.</span>}
+              : <span className="muted small">{tr('دفعة قديمة من غير صورة تحويل.')}</span>}
             <div className="actions two">
-              <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); flushPush(); }, `اتأكدت دفعة «${r.shop}» والباقة اشتغلت.`)}>الفلوس وصلت · فعّل</button>
-              <button className="btn sm danger" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); flushPush(); }, 'اترفضت واتبلغ صاحب المحل.')}>ما وصلتش · ارفض</button>
+              <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); flushPush(); }, tr('اتأكدت دفعة «{shop}» والباقة اشتغلت.', { shop: r.shop }))}>{tr('الفلوس وصلت · فعّل')}</button>
+              <button className="btn sm danger" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); flushPush(); }, tr('اترفضت واتبلغ صاحب المحل.'))}>{tr('ما وصلتش · ارفض')}</button>
             </div>
-            <input className="input" placeholder="سبب الرفض (اختياري)" value={reason[r.id] ?? ''} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
+            <input className="input" placeholder={tr('سبب الرفض (اختياري)')} aria-label={tr('سبب الرفض (اختياري)')} value={reason[r.id] ?? ''} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
           </div>
-        )) : <span className="muted small">مفيش دفعات مستنية.</span>}
+        )) : <span className="muted small">{tr('مفيش دفعات مستنية.')}</span>}
       </section>
 
       <section className="grid gap-2">
-        <b>أرقام الدفع اللي بتظهر للحلاقين</b>
-        <label className="field"><span className="small muted">رقم فودافون كاش</span>
+        <b>{tr('أرقام الدفع اللي بتظهر للحلاقين')}</b>
+        <label className="field"><span className="small muted">{tr('رقم فودافون كاش')}</span>
           <input className="input num" dir="ltr" inputMode="numeric" value={t.vodafone ?? ''} onChange={(e) => setT((x) => ({ ...x, vodafone: onlyDigits(e.target.value, 11) }))} placeholder="01xxxxxxxxx" /></label>
-        <label className="field"><span className="small muted">عنوان إنستاباي (مثلاً name@instapay)</span>
+        <label className="field"><span className="small muted">{tr('عنوان إنستاباي (مثلاً name@instapay)')}</span>
           <input className="input" dir="ltr" value={t.instapay ?? ''} onChange={(e) => setT((x) => ({ ...x, instapay: e.target.value }))} /></label>
-        <label className="field"><span className="small muted">لينك الدفع من إنستاباي (اختياري)</span>
+        <label className="field"><span className="small muted">{tr('لينك الدفع من إنستاباي (اختياري)')}</span>
           <input className="input" dir="ltr" value={t.instapay_link ?? ''} onChange={(e) => setT((x) => ({ ...x, instapay_link: e.target.value }))} placeholder="https://ipn.eg/..." /></label>
-        <label className="field"><span className="small muted">الاسم اللي هيظهر للحلاق (اختياري)</span>
+        <label className="field"><span className="small muted">{tr('الاسم اللي هيظهر للحلاق (اختياري)')}</span>
           <input className="input" value={t.name ?? ''} onChange={(e) => setT((x) => ({ ...x, name: e.target.value }))} /></label>
-        <button className="btn sm" onClick={() => run(() => call('admin_set_pay_targets', { p_vodafone: t.vodafone ?? '', p_instapay: t.instapay ?? '', p_instapay_link: t.instapay_link ?? '', p_name: t.name ?? '' }), 'اتحفظت أرقام الدفع.')}>احفظ أرقام الدفع</button>
+        <button className="btn sm" onClick={() => run(() => call('admin_set_pay_targets', { p_vodafone: t.vodafone ?? '', p_instapay: t.instapay ?? '', p_instapay_link: t.instapay_link ?? '', p_name: t.name ?? '' }), tr('اتحفظت أرقام الدفع.'))}>{tr('احفظ أرقام الدفع')}</button>
       </section>
 
     </div>

@@ -186,7 +186,7 @@ export default function Landing() {
       <section className="lp-sec slim">
         <div className="lp-wrap grid gap-3">
           <h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2>
-          <div className="area-links">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">{t('حلاق في {area}', { area: a.name })}</Link>)}</div>
+          <div className="area-links">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">{t('حلاق في {area}', { area: t(a.name) })}</Link>)}</div>
         </div>
       </section>
 

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { softFail } from '@/components/ui';
 import SafetyActions from '@/components/SafetyActions';
 import { call } from '@/lib/sb';
 import { usePrefs } from './PrefsProvider';
@@ -18,7 +19,7 @@ export default function LiveReviews({ shopId, avg, count }: { shopId: string; av
   const [list, setList] = useState<Review[] | null>(null);
   const [sort, setSort] = useState<ReviewSort>('new');
   const [all, setAll] = useState(false);
-  const load = useCallback(() => call<Review[]>('shop_reviews', { p_shop: shopId, p_limit: 30, p_sort: sort }).then(setList).catch(() => setList([])), [shopId, sort]);
+  const load = useCallback(() => call<Review[]>('shop_reviews', { p_shop: shopId, p_limit: 30, p_sort: sort }).then(setList).catch(softFail(setList, [])), [shopId, sort]);
   useEffect(() => { void load(); }, [load]);
   if (!list) return null;
   if (!list.length && sort === 'new') {
@@ -40,8 +41,8 @@ export default function LiveReviews({ shopId, avg, count }: { shopId: string; av
       {shown.map((r) => (
         <article key={r.id} className="review">
           <div className="row"><span className="av sm" aria-hidden="true">{r.name.charAt(0)}</span>
-            <div className="flex-1"><b>{r.name}</b><div className="row small"><Stars n={r.stars} />
-              <span className="muted">{date(r.at)}{r.edited_at ? ` · ${t('اتعدّل في {date}', { date: date(r.edited_at) })}` : ''}</span></div></div></div>
+            <div className="flex-1"><b>{t(r.name)}</b><div className="row small"><Stars n={r.stars} />
+              <span className="muted">{date(r.at)}{r.edited_at ? t(' · {v0}', { v0: t('اتعدّل في {date}', { date: date(r.edited_at) }) }) : ''}</span></div></div></div>
           {r.comment && <p style={{ margin: 0 }}>{r.comment}</p>}
           {r.id && <SafetyActions kind="review" id={r.id} onBlock={() => void load()} />}
           {r.tags?.length ? <div className="chips">{r.tags.map((tag, i) => (

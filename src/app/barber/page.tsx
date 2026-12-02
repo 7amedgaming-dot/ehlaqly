@@ -1,4 +1,5 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
@@ -82,9 +83,9 @@ type State = {
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => svcList(k);
-const dayTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const dayTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const time = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
  * The barber's screen on the real database. Sign in → register the shop and pick its tier →
@@ -93,6 +94,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 
  * New requests ring and show a notification while this screen is open.
  */
 export default function BarberPage() {
+  const t = useT();
   const [shops, setShops] = useState<MyShop[] | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [gmail, setGmail] = useState(true);
@@ -113,16 +115,16 @@ export default function BarberPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  if (signedIn === null || (signedIn && shops === null)) return <Frame signedIn={false}><div className="empty">بنفتح...</div></Frame>;
+  if (signedIn === null || (signedIn && shops === null)) return <Frame signedIn={false}><div className="empty">{t('بنفتح...')}</div></Frame>;
   if (!signedIn) {
     return (
       <Frame signedIn={false}>
         <div className="card grid gap-3 text-center" style={{ maxWidth: 480, margin: '0 auto' }}>
           <span className="who-ico" style={{ justifySelf: 'center' }}><Icon name="scissors" size={40} /></span>
-          <h1 className="h3">حساب الحلاق</h1>
-          <p className="muted">اعمل حساب برقم موبايلك أو ادخل بحسابك، وبعدها سجّل محلك.</p>
-          <Link className="btn lg" href="/login?as=barber">اعمل حساب حلاق</Link>
-          <Link className="btn ghost" href="/login?as=barber&mode=signin">عندي حساب، ادخل</Link>
+          <h1 className="h3">{t('حساب الحلاق')}</h1>
+          <p className="muted">{t('اعمل حساب برقم موبايلك أو ادخل بحسابك، وبعدها سجّل محلك.')}</p>
+          <Link className="btn lg" href="/login?as=barber">{t('اعمل حساب حلاق')}</Link>
+          <Link className="btn ghost" href="/login?as=barber&mode=signin">{t('عندي حساب، ادخل')}</Link>
         </div>
       </Frame>
     );
@@ -145,7 +147,7 @@ function Frame({ children, signedIn, inDesk = false }: { children: React.ReactNo
           <span className="row">{signedIn && <HeaderTools />}{signedIn && !inDesk && <button className="btn sm ghost" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}>{t('خروج')}</button>}</span>
         </div>
       </header>
-      <main className="dash-inner dash-body">{children}</main>
+      <main id="main" tabIndex={-1} className="dash-inner dash-body">{children}</main>
     </div>
   );
 }
@@ -160,19 +162,20 @@ function usePublicPlans(enabled = true) {
 
 /** Tier cards: what each tier is for, its price and monthly customers. Loads the plans unless given them. */
 function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanKey) => void; loaded?: { plans: PublicPlan[] | null; failed: boolean } }) {
+  const t = useT();
   const own = usePublicPlans(!loaded);
   const { plans, failed } = loaded ?? own;
   const native = useNative();
   const ios = useIosApp();
-  if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? 'مقدرناش نجيب الباقات. جرّب تاني.' : 'بنجيب الباقات...'}</div>;
+  if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? t('مقدرناش نجيب الباقات. جرّب تاني.') : t('بنجيب الباقات...')}</div>;
   return (
     <div className="tier-pick">
       {/* the free trial picks among the plans in the public offer (not System, which is bought) */}
       {[...plans].filter((p) => p.public_offer !== false).reverse().map((p) => (
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
-          <b>{p.name}</b>
-          {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">في الشهر</span></span>}
+          <b>{t(p.name)}</b>
+          {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
           {ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
           <span className="small">{ticketsText(p)}</span>
           {staffText(p) && <span className="small">{staffText(p)}</span>}
@@ -202,7 +205,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
     setF((cur) => ({ ...cur, [key]: value }));
   };
   const here = () => {
-    const failed = () => setErr('مقدرناش نحدد مكانك. اختاره على الخريطة.');
+    const failed = () => setErr(t('مقدرناش نحدد مكانك. اختاره على الخريطة.'));
     if (!navigator.geolocation) return failed();
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       setErr(null);
@@ -212,7 +215,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!point) return setErr('حدد مكان المحل على الخريطة.');
+    if (!point) return setErr(t('حدد مكان المحل على الخريطة.'));
     setBusy(true);
     try {
       await call('register_owner', {
@@ -294,46 +297,48 @@ type Act = ReturnType<typeof useDesk>['act'];
 
 /** Who is this customer: new, a regular, or someone who booked before and didn't come. */
 function History({ r }: { r: Req }) {
-  if (r.no_shows > 0) return <span className="pill warn"><Icon name="alert" size={14} />مجاش {r.no_shows.toLocaleString('ar-EG')} مرة قبل كده</span>;
-  if (r.visits > 0) return <span className="pill ok"><Icon name="heart" size={14} />جالك {r.visits.toLocaleString('ar-EG')} مرة</span>;
-  return <span className="pill app">زبون جديد</span>;
+  const t = useT();
+  if (r.no_shows > 0) return <span className="pill warn"><Icon name="alert" size={14} />{t('مجاش')} {r.no_shows.toLocaleString(uiLocale())} {t('مرة قبل كده')}</span>;
+  if (r.visits > 0) return <span className="pill ok"><Icon name="heart" size={14} />{t('جالك')} {r.visits.toLocaleString(uiLocale())} {t('مرة')}</span>;
+  return <span className="pill app">{t('زبون جديد')}</span>;
 }
 
 function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: boolean; unread: boolean; shopId: string }) {
+  const t = useT();
   const [rejecting, setRejecting] = useState(false);
   const [proposing, setProposing] = useState(false);
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
-      <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{r.name}{r.people > 1 ? ` · ${r.people} أفراد` : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} جنيه</span></div>
+      <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} {t('جنيه')}</span></div>
       <div className="row flex-wrap"><History r={r} />
-        {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />جاي دلوقتي</span>}</div>
-      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />الزيارة دي ببلاش (كارت الولاء)</span>}
+        {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}</div>
+      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('الزيارة دي ببلاش (كارت الولاء)')}</span>}
       {r.members.map((m, i) => (
-        <span key={i} className="small">{r.people > 1 ? `الفرد ${i + 1}: ` : ''}{svcName(m.services)}
-          {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{m.note}»</span>}</span>
+        <span key={i} className="small">{r.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svcName(m.services)}
+          {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{t(m.note)}»</span>}</span>
       ))}
       {r.proposed_at
-        ? <span className="note warn small"><Icon name="clock" size={16} />اقترحت {dayTime(r.proposed_at)}: مستنيين رد الزبون (لحد 30 دقيقة).</span>
-        : <span className="muted small">الطلب من {time(r.requested_at)} · لو ما ردتش خلال 10 دقايق بيتلغي</span>}
+        ? <span className="note warn small"><Icon name="clock" size={16} />{t('اقترحت')} {dayTime(r.proposed_at)}{t(': مستنيين رد الزبون (لحد 30 دقيقة).')}</span>
+        : <span className="muted small">{t('الطلب من')} {time(r.requested_at)} {t('· لو ما ردتش خلال 10 دقايق بيتلغي')}</span>}
       <BookingChat group={r.request_id} unread={unread} />
       {proposing ? (
         <ProposeTime shopId={shopId} minutes={Math.max(30, Math.round(r.duration_min / Math.max(1, r.people)))} onCancel={() => setProposing(false)}
-          onPick={async (at) => { if (await act('shop_propose_time', { p_request: r.request_id, p_at: at }, 'اتبعت الميعاد للزبون.')) setProposing(false); }} />
+          onPick={async (at) => { if (await act('shop_propose_time', { p_request: r.request_id, p_at: at }, t('اتبعت الميعاد للزبون.'))) setProposing(false); }} />
       ) : rejecting ? (
         <div className="grid gap-2">
-          <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, 'اترفض الطلب.')}>{x}</button>)}</div>
-          <button className="btn sm ghost" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: '' }, 'اترفض الطلب.')}>ارفض من غير سبب</button>
+          <div className="chips">{REASONS.map((x) => <button key={x} className="chip" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: x }, t('اترفض الطلب.'))}>{x}</button>)}</div>
+          <button className="btn sm ghost" onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: false, p_reason: '' }, t('اترفض الطلب.'))}>{t('ارفض من غير سبب')}</button>
           <button className="btn sm ghost danger" onClick={async () => {
-            if (await askConfirm(`ترفض ${r.name} وتمنعه يحجز عندك تاني على احلقلي؟ تقدر ترجّعه من «سجل الطلبات».`, { ok: 'ارفض وامنعه' }))
-              await act('shop_block_request', { p_request: r.request_id }, 'اترفض، ومش هيقدر يحجز عندك تاني.');
-          }}><Icon name="lock" size={16} />ارفض وامنعه يحجز عندك</button>
-          <button className="btn sm ghost" onClick={() => { setRejecting(false); setProposing(true); }}><Icon name="clock" size={16} />اقترح ميعاد تاني بدل الرفض</button>
-          <button className="btn sm ghost" onClick={() => setRejecting(false)}>رجوع</button>
+            if (await askConfirm(t('ترفض {name} وتمنعه يحجز عندك تاني على احلقلي؟ تقدر ترجّعه من «سجل الطلبات».', { name: r.name }), { ok: t('ارفض وامنعه') }))
+              await act('shop_block_request', { p_request: r.request_id }, t('اترفض، ومش هيقدر يحجز عندك تاني.'));
+          }}><Icon name="lock" size={16} />{t('ارفض وامنعه يحجز عندك')}</button>
+          <button className="btn sm ghost" onClick={() => { setRejecting(false); setProposing(true); }}><Icon name="clock" size={16} />{t('اقترح ميعاد تاني بدل الرفض')}</button>
+          <button className="btn sm ghost" onClick={() => setRejecting(false)}>{t('رجوع')}</button>
         </div>
       ) : (
         <div className="actions two">
-          <button className={`btn big-ok${big ? ' xl' : ''}`} onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: true }, 'اتقبل الطلب')}><Icon name="check" size={24} />اقبل</button>
-          <button className={`btn big-no${big ? ' xl' : ''}`} onClick={() => setRejecting(true)}><Icon name="x" size={24} />ارفض</button>
+          <button className={`btn big-ok${big ? ' xl' : ''}`} onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: true }, t('اتقبل الطلب'))}><Icon name="check" size={24} />{t('اقبل')}</button>
+          <button className={`btn big-no${big ? ' xl' : ''}`} onClick={() => setRejecting(true)}><Icon name="x" size={24} />{t('ارفض')}</button>
         </div>
       )}
     </div>
@@ -342,6 +347,7 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
 
 /** «اقترح ميعاد تاني»: the shop's free slots for the next 7 days; the customer has to agree (master plan R10.9). */
 function ProposeTime({ shopId, minutes, onPick, onCancel }: { shopId: string; minutes: number; onPick: (at: string) => void; onCancel: () => void }) {
+  const t = useT();
   const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86400000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
   const [day, setDay] = useState(days[0]);
   const [slots, setSlots] = useState<{ at: string }[] | null>(null);
@@ -351,26 +357,27 @@ function ProposeTime({ shopId, minutes, onPick, onCancel }: { shopId: string; mi
   }, [shopId, day, minutes]);
   return (
     <div className="grid gap-2">
-      <b className="small">اختار ميعاد تبعته للزبون</b>
+      <b className="small">{t('اختار ميعاد تبعته للزبون')}</b>
       <div className="chips">{days.map((d) => (
         <button key={d} className={`chip${d === day ? ' on' : ''}`} onClick={() => setDay(d)}>
-          {new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' })}</button>))}</div>
-      {slots === null ? <span className="muted small">لحظة...</span> : !slots.length ? <span className="muted small">مفيش مواعيد فاضية اليوم ده.</span> : (
+          {new Date(d + 'T12:00:00').toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric' })}</button>))}</div>
+      {slots === null ? <span className="muted small">{t('لحظة...')}</span> : !slots.length ? <span className="muted small">{t('مفيش مواعيد فاضية اليوم ده.')}</span> : (
         <div className="chips">{slots.slice(0, 24).map((s) => <button key={s.at} className="chip" onClick={() => onPick(s.at)}>{time(s.at)}</button>)}</div>
       )}
-      <button className="btn sm ghost" onClick={onCancel}>رجوع</button>
+      <button className="btn sm ghost" onClick={onCancel}>{t('رجوع')}</button>
     </div>
   );
 }
 
 /** Big on/off switch: is the shop taking requests now. */
 function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
+  const t = useT();
   const [open, setOpen] = useState(shop.is_open);
   if (!shop.owner || !shop.is_verified) return null;
   return (
     <button className={`open-switch${open ? ' on' : ''}`} role="switch" aria-checked={open}
-      onClick={async () => { if (await act('shop_update', { p_shop: shop.id, p_is_open: !open }, open ? 'المحل اتقفل للطلبات.' : 'المحل مفتوح للطلبات.')) setOpen(!open); }}>
-      <span className="knob" /><span>{open ? 'مفتوح' : 'مقفول'}</span>
+      onClick={async () => { if (await act('shop_update', { p_shop: shop.id, p_is_open: !open }, open ? t('المحل اتقفل للطلبات.') : t('المحل مفتوح للطلبات.'))) setOpen(!open); }}>
+      <span className="knob" /><span>{open ? t('مفتوح') : t('مقفول')}</span>
     </button>
   );
 }
@@ -391,7 +398,7 @@ function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }: { sho
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {logo && <img src={logo} alt={t('لوجو المحل')} className="shop-logo" />}
           <div className="grid">
-          <h1 className="h3">{shop.name}</h1>
+          <h1 className="h3">{t(shop.name)}</h1>
           <span className="small muted">{shop.plan_name}{shop.state === 'trial' ? ' · ' + t('الشهر المجاني') : ''}</span>
           </div>
         </div>
@@ -510,7 +517,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   }, [shop.id, shop.owner]);
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
-  const leaveOk = async () => !shopUnsaved.current || askConfirm('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟', { ok: 'سيبها' });
+  const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
   const setTab = async (t: Tab) => {
     if (t !== tab && !(await leaveOk())) return;
     setTabRaw(t); window.scrollTo({ top: 0 });
@@ -539,7 +546,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
   // at its booked prices; paying there marks it paid with the invoice. Left unbilled, it waits on the dashboard.
   const finish = async (a: Accepted) => {
-    if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, simple ? 'الحجز خلص واتسجّل.' : 'خلص. اعمل الفاتورة.'))) return;
+    if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, simple ? t('الحجز خلص واتسجّل.') : t('خلص. اعمل الفاتورة.')))) return;
     if (simple) return;
     const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
     const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
@@ -559,7 +566,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
-      {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text="شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول." />}
+      {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
 
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
@@ -573,7 +580,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <MoreList items={more} shopName={shop.name} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+        <MoreList items={more} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
       {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}
@@ -592,32 +599,32 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {simple && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
           {!simple && (
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
-              <span>{shop.auto_accept ? 'القبول التلقائي شغال: كل حجز بيدخل الدور على طول.' : 'كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».'}</span></p>
+              <span>{shop.auto_accept ? t('القبول التلقائي شغال: كل حجز بيدخل الدور على طول.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
           )}
-          <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString('ar-EG')})</h2>
+          <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
           {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} shopId={shop.id} />)
             : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
-          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString('ar-EG')})</h2>}
+          {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString(uiLocale())})</h2>}
           <div className="desk-confirmed">
           {accepted.map((a) => (
             <div key={a.id} className="card grid gap-2 acc-card">
-              <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{a.name}</b><span className="num">{a.price} جنيه</span></div>
-              {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />ميعاد: {dayTime(a.scheduled_at)}</span>}
-              <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{a.note}»</span>}</span>
+              <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.price} {t('جنيه')}</span></div>
+              {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
+              <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
               {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('ببلاش: الزيارة العاشرة')}</span>}
               {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
               {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
                 <Icon name="bell" size={20} />{t('نادي الزبون')}
               </button>}
               <div className="icon-actions">
-                <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>اتصل</span></a>
+                <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>{t('اتصل')}</span></a>
                 {a.status === 'booked' ? (
-                  <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, 'الميعاد اتلغى واتبلغ الزبون.')}><Icon name="x" size={24} /><span>الغي</span></button>
+                  <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, t('الميعاد اتلغى واتبلغ الزبون.'))}><Icon name="x" size={24} /><span>{t('الغي')}</span></button>
                 ) : (
                   <>
                     <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>{t(simple ? 'خلص' : 'خلص واحسب')}</span></button>
-                    <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, 'اتسجل إنه مجاش.')}><Icon name="alert" size={24} /><span>مجاش</span></button>
+                    <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.'))}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
                   </>
                 )}
               </div>
@@ -657,9 +664,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
           {section === 'services' && shop.owner && simple && <ServicesManager key={`s${imported}`} shopId={shop.id} owner onChange={() => void reloadInfo()} />}
           {section === 'services' && shop.owner && simple && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
-          {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={shop.name} /></div>}
+          {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={t(shop.name)} /></div>}
           {section === 'team' && shop.owner && <SheetImport shopId={shop.id} kinds={['worker']} onDone={() => setImported((x) => x + 1)} />}
-          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><MyDevices /><ExportMyData />{!shop.owner && <MyPay shopId={shop.id} />}<Link href="/delete-account" className="btn ghost danger">مسح الحساب</Link></div>}
+          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><MyDevices /><ExportMyData />{!shop.owner && <MyPay shopId={shop.id} />}<Link href="/delete-account" className="btn ghost danger">{t('مسح الحساب')}</Link></div>}
           {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
@@ -682,7 +689,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
           <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
           <FollowUs guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} />} />
-          <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />خروج</button>
+          <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />{t('خروج')}</button>
         </div>
       )}
     </div>
@@ -695,86 +702,89 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
 /** The longest wait for a «now» booking; above it new ones are refused (master plan R11.8). */
 function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean; act: Act }) {
+  const t = useT();
   const [v, setV] = useState<string>('');
   useEffect(() => { void call<number | null>('shop_max_wait_get', { p_shop: shopId }).then((m) => setV(m == null ? '' : String(m))).catch(() => {}); }, [shopId]);
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="clock" size={22} />أقصى انتظار</h2>
-      <span className="muted small">لو الدور طوّل أكتر من كده، الحجز «دلوقتي» بيتقفل لوحده والزبون يقدر يحجز ميعاد. سيبه فاضي لو مش عايز حد.</span>
+      <h2 className="desk-h"><Icon name="clock" size={22} />{t('أقصى انتظار')}</h2>
+      <span className="muted small">{t('لو الدور طوّل أكتر من كده، الحجز «دلوقتي» بيتقفل لوحده والزبون يقدر يحجز ميعاد. سيبه فاضي لو مش عايز حد.')}</span>
       <div className="row">
-        <input className="input num" dir="ltr" inputMode="numeric" placeholder="مثلاً 60" value={v} disabled={!owner}
-          onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 3))} style={{ maxWidth: 120 }} aria-label="أقصى انتظار بالدقايق" />
-        <span className="small">دقيقة</span>
-        {owner && <button className="btn sm" onClick={() => act('shop_max_wait_set', { p_shop: shopId, p_min: v ? Number(v) : null }, v ? 'اتحفظ الحد.' : 'مفيش حد للانتظار.')}>احفظ</button>}
+        <input className="input num" dir="ltr" inputMode="numeric" placeholder={t('مثلاً 60')} value={v} disabled={!owner}
+          onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 3))} style={{ maxWidth: 120 }} aria-label={t('أقصى انتظار بالدقايق')} />
+        <span className="small">{t('دقيقة')}</span>
+        {owner && <button className="btn sm" onClick={() => act('shop_max_wait_set', { p_shop: shopId, p_min: v ? Number(v) : null }, v ? t('اتحفظ الحد.') : t('مفيش حد للانتظار.'))}>{t('احفظ')}</button>}
       </div>
     </section>
   );
 }
 
 function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: () => void }) {
+  const t = useT();
   const [auto, setAuto] = useState(shop.auto_accept);
   const pick = async (on: boolean) => {
-    if (await act('shop_set_auto_accept', { p_shop: shop.id, p_on: on }, on ? 'القبول التلقائي اشتغل.' : 'كل حجز هيستنى تأكيدك.')) { setAuto(on); reload(); }
+    if (await act('shop_set_auto_accept', { p_shop: shop.id, p_on: on }, on ? t('القبول التلقائي اشتغل.') : t('كل حجز هيستنى تأكيدك.'))) { setAuto(on); reload(); }
   };
   return (
     <section className="card grid gap-3">
-      <h2 className="desk-h"><Icon name="check" size={22} />إزاي الحجوزات تدخل؟</h2>
+      <h2 className="desk-h"><Icon name="check" size={22} />{t('إزاي الحجوزات تدخل؟')}</h2>
       <label className="opt-row"><input type="radio" name="accept" checked={!auto} onChange={() => pick(false)} disabled={!shop.owner} />
-        <span><b>أأكد الأول</b><span className="muted small">كل طلب بيرن عندك وإنت تقبل أو ترفض.</span></span></label>
+        <span><b>{t('أأكد الأول')}</b><span className="muted small">{t('كل طلب بيرن عندك وإنت تقبل أو ترفض.')}</span></span></label>
       <label className="opt-row"><input type="radio" name="accept" checked={auto} onChange={() => pick(true)} disabled={!shop.owner} />
-        <span><b>اقبل تلقائي</b><span className="muted small">الحجز يدخل الدور على طول ويوصلك إشعار. لو الباقة اتملت بيستنى تأكيدك.</span></span></label>
-      {!shop.owner && <span className="muted small">صاحب المحل بس اللي يغيّر الإعدادات.</span>}
+        <span><b>{t('اقبل تلقائي')}</b><span className="muted small">{t('الحجز يدخل الدور على طول ويوصلك إشعار. لو الباقة اتملت بيستنى تأكيدك.')}</span></span></label>
+      {!shop.owner && <span className="muted small">{t('صاحب المحل بس اللي يغيّر الإعدادات.')}</span>}
     </section>
   );
 }
 
 function QueueTab({ st, act }: { st: State; act: Act }) {
+  const t = useT();
   return (
     <div className="desk-queue">
       <section className="grid gap-3" aria-labelledby="desk-chairs-heading">
-      <h2 className="desk-h" id="desk-chairs-heading"><Icon name="chair" size={22} />الكراسي</h2>
+      <h2 className="desk-h" id="desk-chairs-heading"><Icon name="chair" size={22} />{t('الكراسي')}</h2>
       <div className="bchairs">
         {st.chairs.map((c) => (
           <div key={c.id} className={`bchair ${c.status}`}>
             <div className="row"><Icon name="chair" size={22} /><b className="flex-1">{c.barber}</b>
               <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
-                {c.status === 'busy' ? 'بيحلق' : c.status === 'free' ? 'فاضي' : c.status === 'waiting' ? 'مستني زبون' : 'استراحة'}</span></div>
+                {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون') : t('استراحة')}</span></div>
             <div className="bc-actions">
-              {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />خلص</button>}
-              {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />ابدأ اللي عليه الدور</button>}
+              {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />{t('خلص')}</button>}
+              {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
               {c.status === 'waiting' && <>
-                <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>وصل، ابدأ</button>
-                <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>مجاش</button>
+                <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>{t('وصل، ابدأ')}</button>
+                <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>{t('مجاش')}</button>
               </>}
-              {(c.status === 'free' || c.status === 'off') && <button className="btn sm ghost" onClick={() => act('shop_toggle_break', { p_chair: c.id })}>{c.status === 'off' ? 'رجع للشغل' : 'استراحة'}</button>}
+              {(c.status === 'free' || c.status === 'off') && <button className="btn sm ghost" onClick={() => act('shop_toggle_break', { p_chair: c.id })}>{c.status === 'off' ? t('رجع للشغل') : t('استراحة')}</button>}
             </div>
           </div>
         ))}
       </div>
       </section>
       <section className="grid gap-3" aria-labelledby="desk-queue-heading">
-      <h2 className="desk-h" id="desk-queue-heading"><Icon name="users" size={22} />الدور ({st.queue.length.toLocaleString('ar-EG')})</h2>
+      <h2 className="desk-h" id="desk-queue-heading"><Icon name="users" size={22} />{t('الدور (')}{st.queue.length.toLocaleString(uiLocale())})</h2>
       {st.queue.length ? st.queue.map((q) => (
         <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
-          <div className="qmain"><b>{q.name}</b>{q.services ? svcName(q.services) : ''} · يبدأ بعد حوالي {Math.ceil(q.start_min)} دقيقة</div>
-          {q.checked_in === false && <span className="pill warn">لسه موصلش</span>}
+          <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
+          {q.checked_in === false && <span className="pill warn">{t('لسه موصلش')}</span>}
           <span className="row" style={{ gap: 4 }}>
             {st.chairs.length > 1 && (
-              <select className="input sm" aria-label="انقله لكرسي" value="" style={{ width: 'auto' }}
-                onChange={(e) => { const v = e.target.value; if (v) void act('shop_queue_move', { p_ticket: q.id, p_chair: v === 'any' ? null : v }, 'اتنقل.'); }}>
-                <option value="">انقله لكرسي</option>
-                <option value="any">أي كرسي فاضي</option>
+              <select className="input sm" aria-label={t('انقله لكرسي')} value="" style={{ width: 'auto' }}
+                onChange={(e) => { const v = e.target.value; if (v) void act('shop_queue_move', { p_ticket: q.id, p_chair: v === 'any' ? null : v }, t('اتنقل.')); }}>
+                <option value="">{t('انقله لكرسي')}</option>
+                <option value="any">{t('أي كرسي فاضي')}</option>
                 {st.chairs.map((c) => <option key={c.id} value={c.id}>{c.barber}</option>)}
               </select>
             )}
-            <button className="btn sm ghost" onClick={() => act('shop_queue_skip', { p_ticket: q.id }, 'رجع لآخر الدور.')} title="آخر الدور">آخر الدور</button>
+            <button className="btn sm ghost" onClick={() => act('shop_queue_skip', { p_ticket: q.id }, t('رجع لآخر الدور.'))} title={t('آخر الدور')}>{t('آخر الدور')}</button>
             <button className="btn sm ghost danger" onClick={async () => {
               const why = await askText('سبب إلغاء دور ' + q.name + ' (الزبون هيشوفه)');
-              if (why?.trim()) await act('shop_queue_cancel', { p_ticket: q.id, p_reason: why }, 'اتلغى الدور.');
-            }}>الغي</button>
+              if (why?.trim()) await act('shop_queue_cancel', { p_ticket: q.id, p_reason: why }, t('اتلغى الدور.'));
+            }}>{t('الغي')}</button>
           </span>
         </div>
-      )) : <div className="empty-ico"><Icon name="users" size={40} /><span>الدور فاضي.</span></div>}
+      )) : <div className="empty-ico"><Icon name="users" size={40} /><span>{t('الدور فاضي.')}</span></div>}
       </section>
     </div>
   );
@@ -793,9 +803,9 @@ function LoyaltySetting({ shopId }: { shopId: string }) {
   };
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="gift" size={22} />كارت الولاء</h2>
+      <h2 className="desk-h"><Icon name="gift" size={22} />{t('كارت الولاء')}</h2>
       <label className="opt-row"><input type="checkbox" checked={on} onChange={flip} />
-        <span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.</span></span></label>
+        <span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">{t('الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.')}</span></span></label>
       {err && <p className="err">{err}</p>}
     </section>
   );
@@ -839,12 +849,12 @@ function JoinOrRegister({ onDone }: { onDone: () => void }) {
   return (
     <div className="grid gap-3">
       <div className="seg two">
-        <button className={`seg-btn${mode === 'own' ? ' on' : ''}`} onClick={() => setMode('own')}><Icon name="store" size={26} />عندي محل</button>
-        <button className={`seg-btn${mode === 'join' ? ' on' : ''}`} onClick={() => setMode('join')}><Icon name="users" size={26} />بشتغل في محل</button>
+        <button className={`seg-btn${mode === 'own' ? ' on' : ''}`} onClick={() => setMode('own')}><Icon name="store" size={26} />{t('عندي محل')}</button>
+        <button className={`seg-btn${mode === 'join' ? ' on' : ''}`} onClick={() => setMode('join')}><Icon name="users" size={26} />{t('بشتغل في محل')}</button>
       </div>
       {mode === 'own' ? <RegisterShop onDone={onDone} /> : (
         <div className="card grid gap-3" style={{ maxWidth: 480 }}>
-          <h1 className="h3">انضم لمحل بكود</h1>
+          <h1 className="h3">{t('انضم لمحل بكود')}</h1>
           <span className="muted small">{t('اطلب الكود من صاحب المحل. هتدخل الفريق بعد موافقته.')}</span>
           <input className="input num" dir="ltr" aria-label={t('كود الانضمام')} placeholder={t('كود الانضمام')} value={code} onChange={(e) => setCode(staffInviteInput(e.target.value))} />
           {err && <p className="err" role="alert">{t(err)}</p>}
@@ -861,6 +871,7 @@ function JoinOrRegister({ onDone }: { onDone: () => void }) {
 
 /** «محل بسيط»: write down expenses (rent, bills...) and see the month's income minus expenses. */
 function StartExpenses({ shopId }: { shopId: string }) {
+  const t = useT();
   const [tick, setTick] = useState(0);
   const [r, setR] = useState<{ income: number; expenses: number | null; profit: number | null } | null>(null);
   const to = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -869,8 +880,8 @@ function StartExpenses({ shopId }: { shopId: string }) {
   return (
     <div className="grid gap-3">
       {r && r.profit != null && (
-        <div className="kpi acc-net"><Icon name="chart" size={22} /><b className="num">{r.profit.toLocaleString('ar-EG')}</b>
-          <span>صافي الشهر = {r.income.toLocaleString('ar-EG')} دخل − {(r.expenses ?? 0).toLocaleString('ar-EG')} مصاريف</span></div>
+        <div className="kpi acc-net"><Icon name="chart" size={22} /><b className="num">{r.profit.toLocaleString(uiLocale())}</b>
+          <span>{t('صافي الشهر =')} {r.income.toLocaleString(uiLocale())} {t('دخل −')} {(r.expenses ?? 0).toLocaleString(uiLocale())} {t('مصاريف')}</span></div>
       )}
       <ExpensesPanel shopId={shopId} from={from} to={to} onChange={() => setTick((x) => x + 1)} />
     </div>

@@ -1,4 +1,5 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePrefs } from '@/components/PrefsProvider';
 import { useEffect, useMemo, useState } from 'react';
@@ -37,11 +38,11 @@ type Slot = { at: string; free: number };
 const KEEP = (slug: string) => `ehlaqly:pick:${slug}`;
 const CHAIR_LABEL: Record<string, string> = { free: 'فاضي', busy: 'بيحلق', waiting: 'مستني زبون', off: 'استراحة' };
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-const dayName = (d: Date, i: number) => (i === 0 ? 'النهارده' : i === 1 ? 'بكرة' : d.toLocaleDateString('ar-EG', { weekday: 'long', timeZone: 'Africa/Cairo' }));
+const dayName = (d: Date, i: number) => (i === 0 ? 'النهارده' : i === 1 ? 'بكرة' : d.toLocaleDateString(uiLocale(), { weekday: 'long', timeZone: 'Africa/Cairo' }));
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** 0 = Sunday, in Cairo time (same as the database's days off). */
 const cairoDow = (d: Date) => WEEKDAYS.indexOf(d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Africa/Cairo' }));
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**
  * A real shop's page: everything about the shop first (photos, place, hours, chairs, prices, payment),
@@ -154,9 +155,9 @@ export default function LiveShop({ slug }: { slug: string }) {
   const chosen = barbers.find((b) => b.chair_id === (tied ?? pref)) ?? null;
   const prefOk = !chosen || fits(chosen);
 
-  if (shop === undefined) return <div className="c-pad"><div className="empty">بنفتح المحل...</div></div>;
+  if (shop === undefined) return <div className="c-pad"><div className="empty">{t('بنفتح المحل...')}</div></div>;
   if (shop === null) {
-    return <div className="c-pad"><div className="empty">المحل ده مش متاح على احلقلي دلوقتي.<Link className="btn sm" href="/explore">شوف الحلاقين القريبين</Link></div></div>;
+    return <div className="c-pad"><div className="empty">{t('المحل ده مش متاح على احلقلي دلوقتي.')}<Link className="btn sm" href="/explore">{t('شوف الحلاقين القريبين')}</Link></div></div>;
   }
 
   const resize = (n: number) => {
@@ -177,12 +178,12 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   const send = async () => {
     setErr(null);
-    if (when === 'later' && !at) return setErr('اختار الساعة.');
-    if (!prefOk) return setErr(`${chosen!.barber} مش متاح للخدمات أو اليوم ده. اختار حلاق تاني أو «أي حلاق».`);
+    if (when === 'later' && !at) return setErr(t('اختار الساعة.'));
+    if (!prefOk) return setErr(t('{barber} مش متاح للخدمات أو اليوم ده. اختار حلاق تاني أو «أي حلاق».', { barber: chosen!.barber }));
     if (!signedIn || needPhone) {
-      if (name.trim().length < 2) return setErr('اكتب اسمك.');
-      if (!PHONE_RE.test(phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
-      if (!signedIn && !agree) return setErr('لازم توافق على الشروط وسياسة الخصوصية الأول.');
+      if (name.trim().length < 2) return setErr(t('اكتب اسمك.'));
+      if (!PHONE_RE.test(phone)) return setErr(t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'));
+      if (!signedIn && !agree) return setErr(t('لازم توافق على الشروط وسياسة الخصوصية الأول.'));
     }
     setBusy(true);
     try {
@@ -224,60 +225,60 @@ export default function LiveShop({ slug }: { slug: string }) {
     <div className="c-pad">
       {previewing && (
         <p className="note warn" role="status"><Icon name="eye" size={18} />
-          <span className="flex-1">دي معاينة: الزبون بيشوف محلك كده.{shop.preview ? ' المحل لسه مش ظاهر للزباين.' : ''} الحجز مقفول هنا.</span>
-          <Link href="/barber" className="btn sm ghost">رجوع للمحل</Link></p>
+          <span className="flex-1">{t('دي معاينة: الزبون بيشوف محلك كده.')}{shop.preview ? t(' المحل لسه مش ظاهر للزباين.') : ''} {t('الحجز مقفول هنا.')}</span>
+          <Link href="/barber" className="btn sm ghost">{t('رجوع للمحل')}</Link></p>
       )}
-      <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />رجوع</Link>
+      <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />{t('رجوع')}</Link>
 
       <div className="shop-gallery">
         {shown ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shown.src} alt={`صورة ${shop.name}`} />
+            <img src={shown.src} alt={t('صورة {name}', { name: shop.name })} />
             {gallery.length > 1 && (
-              <div className="gallery-dots" role="tablist" aria-label="صور المحل">
-                {gallery.map((_, i) => <button key={i} className={i === photo ? 'on' : ''} onClick={() => setPhoto(i)} aria-label={`صورة ${i + 1}`} />)}
+              <div className="gallery-dots" role="tablist" aria-label={t('صور المحل')}>
+                {gallery.map((_, i) => <button key={i} className={i === photo ? 'on' : ''} onClick={() => setPhoto(i)} aria-label={t('صورة {v0}', { v0: i + 1 })} />)}
               </div>
             )}
             {shown.credit && <small className="gallery-credit">Google Maps{shown.credit.author ? ` · ${shown.credit.author}` : ''}</small>}
           </>
         ) : (
-          <div className="gallery-empty"><Icon name="store" size={44} /><span className="muted small">لسه المحل ما رفعش صور</span></div>
+          <div className="gallery-empty"><Icon name="store" size={44} /><span className="muted small">{t('لسه المحل ما رفعش صور')}</span></div>
         )}
       </div>
 
       <div className="grid gap-1.5">
-        <h1 className="title big">{shop.name}{shop.badge && <span className="badge-ok" title="فريق احلقلي اتأكد من المحل"><Icon name="shield" size={16} />موثّق</span>}</h1>
+        <h1 className="title big">{t(shop.name)}{shop.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={16} />{t('موثّق')}</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small">
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
-          <span className="muted">{shop.rating_count ? `(${shop.rating_count} تقييم على احلقلي)` : ''}{g?.rating ? ` · ${g.rating.toFixed(1)} على Google (${g.ratingCount})` : ''}</span>
+          <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>
         </span>
         <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span><FavButton shopId={shop.id} /></span>
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
-        <a href="#book" className="btn"><Icon name="ticket" size={18} />احجز دورك</a>
-        <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />شاهد المكان</a>
+        <a href="#book" className="btn"><Icon name="ticket" size={18} />{t('احجز دورك')}</a>
+        <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('شاهد المكان')}</a>
       </div>
 
       <section className="card info-grid">
-        <div className="info-item"><Icon name="pin" size={20} /><span><b>المكان</b><span className="muted small">{g?.address || shop.area || 'على الخريطة'}</span></span></div>
-        <div className="info-item"><Icon name="clock" size={20} /><span><b>المواعيد</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}
+        <div className="info-item"><Icon name="pin" size={20} /><span><b>{t('المكان')}</b><span className="muted small">{g?.address || shop.area || t('على الخريطة')}</span></span></div>
+        <div className="info-item"><Icon name="clock" size={20} /><span><b>{t('المواعيد')}</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}
           {special.map((d) => <span key={d.day} className="small">{dayWords(d.day, prefs.lang)}: {d.closed ? t('أجازة') : `${hourWords(d.opens ?? '')} – ${hourWords(d.closes ?? '')}`}{d.label ? ` (${d.label})` : ''}</span>)}</span></div>
-        <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? 'كرسي' : 'كراسي'}</b><span className="muted small">{shop.is_open ? (freeNow ? `${freeNow} فاضي دلوقتي` : `${shop.queue_len} في الدور`) : 'المحل مقفول'}</span></span></div>
-        <div className="info-item"><Icon name="cash" size={20} /><span><b>الدفع</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).join(' · ')}</span></span></div>
-        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">مع احلقلي</span></span></div>}
+        <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? t('كرسي') : t('كراسي')}</b><span className="muted small">{shop.is_open ? (freeNow ? t('{freeNow} فاضي دلوقتي', { freeNow }) : t('{queue_len} في الدور', { queue_len: shop.queue_len })) : t('المحل مقفول')}</span></span></div>
+        <div className="info-item"><Icon name="cash" size={20} /><span><b>{t('الدفع')}</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).map((x) => t(x as string)).join(' · ')}</span></span></div>
+        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">{t('مع احلقلي')}</span></span></div>}
       </section>
 
       {g?.week && g.week.length > 0 && (
-        <details className="card"><summary><b>مواعيد الأسبوع</b> <span className="muted small">(من Google)</span></summary>
+        <details className="card"><summary><b>{t('مواعيد الأسبوع')}</b> <span className="muted small">{t('(من Google)')}</span></summary>
           <ul className="week-hours">{g.week.map((w) => <li key={w}>{w}</li>)}</ul>
         </details>
       )}
 
       <section className="card grid gap-2">
-        <b>الحلاقين</b>
+        <b>{t('الحلاقين')}</b>
         {barbers.length
           ? barbers.map((b) => <BarberCard key={b.chair_id} b={b} open={shop.is_open} />)
           : shop.chairs.map((c) => (
@@ -291,66 +292,66 @@ export default function LiveShop({ slug }: { slug: string }) {
       <LiveReviews shopId={shop.id} avg={Number(shop.rating_avg)} count={shop.rating_count} />
 
       <section className="shop-map">
-        <iframe title={`مكان ${shop.name} على الخريطة`} src={osm} loading="lazy" />
-        <small className="muted">الخريطة © مساهمو OpenStreetMap</small>
+        <iframe title={t('مكان {name} على الخريطة', { name: shop.name })} src={osm} loading="lazy" />
+        <small className="muted">{t('الخريطة © مساهمو OpenStreetMap')}</small>
       </section>
 
       {!shop.bookable || previewing ? (
-        <p className="note warn"><span>المحل ده مش بياخد حجوزات من احلقلي دلوقتي.</span></p>
+        <p className="note warn"><span>{t('المحل ده مش بياخد حجوزات من احلقلي دلوقتي.')}</span></p>
       ) : (
         <>
-          <h2 id="book" className="step-title"><span className="step-no num">1</span>عايز تروح امتى؟</h2>
+          <h2 id="book" className="step-title"><span className="step-no num">1</span>{t('عايز تروح امتى؟')}</h2>
           <div className="seg two">
             <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!shop.is_open} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
-              <Icon name="walk" size={24} />دلوقتي<span className="muted small">{shop.is_open ? 'أول دور' : opens ?? 'المحل مقفول'}</span></button>
+              <Icon name="walk" size={24} />{t('دلوقتي')}<span className="muted small">{shop.is_open ? t('أول دور') : opens ?? t('المحل مقفول')}</span></button>
             <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
-              <Icon name="clock" size={24} />اختار يوم وساعة<span className="muted small">ميعاد</span></button>
+              <Icon name="clock" size={24} />{t('اختار يوم وساعة')}<span className="muted small">{t('ميعاد')}</span></button>
           </div>
           {when === 'later' && (
             <div className="grid gap-2">
               <div className="day-pick">{days.map((dd, i) => (
                 <button type="button" key={i} className={`day-btn${day === i ? ' on' : ''}`} onClick={() => { setDay(i); setAt(null); }}>
-                  <b>{dayName(dd, i)}</b><span className="num small">{dd.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', timeZone: 'Africa/Cairo' })}</span>
+                  <b>{dayName(dd, i)}</b><span className="num small">{dd.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric', timeZone: 'Africa/Cairo' })}</span>
                 </button>
               ))}</div>
-              {slots === null ? <div className="muted small">بنشوف المواعيد الفاضية...</div>
+              {slots === null ? <div className="muted small">{t('بنشوف المواعيد الفاضية...')}</div>
                 : slots.length ? (
                   <div className="slot-grid">{slots.map((s) => {
                     const full = s.free < people;
                     return (
                       <button type="button" key={s.at} className={`slot${at === s.at ? ' on' : ''}`} disabled={full} onClick={() => setAt(s.at)} aria-pressed={at === s.at}>
-                        <span className="num">{hm(s.at)}</span>{full && <small>مليان</small>}
+                        <span className="num">{hm(s.at)}</span>{full && <small>{t('مليان')}</small>}
                       </button>
                     );
                   })}</div>
-                ) : <div className="muted small">مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.</div>}
-              <span className="muted small">الميعاد بياخد {minutes || 30} دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل: {shop.hours || 'كلّم المحل'}.</span>
+                ) : <div className="muted small">{t('مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.')}</div>}
+              <span className="muted small">{t('الميعاد بياخد')} {minutes || 30} {t('دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل:')} {shop.hours || t('كلّم المحل')}.</span>
             </div>
           )}
 
           <details className="card book-more">
-          <summary><b>{people > 1 ? `${people} أفراد` : 'فرد واحد'} · {orders.map((m) => m.map((k) => bySvc.get(k)?.name).join(' + ') || '—').join(' / ')}{chosen ? ` · ${chosen.barber}` : ''}</b>
-            <span className="muted small"> (غيّر الخدمة أو العدد أو الحلاق)</span></summary>
-          <h2 className="step-title"><span className="step-no num">2</span>كام فرد؟ <span className="muted small">(اختياري)</span></h2>
-          <div className="people-pick" role="group" aria-label="عدد الأفراد">
-            <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label="أقل"><Icon name="minus" size={26} /></button>
+          <summary><b>{people > 1 ? t('{people} أفراد', { people }) : t('فرد واحد')} · {orders.map((m) => m.map((k) => t(bySvc.get(k)?.name)).join(' + ') || '—').join(' / ')}{chosen ? ` · ${chosen.barber}` : ''}</b>
+            <span className="muted small"> {t('(غيّر الخدمة أو العدد أو الحلاق)')}</span></summary>
+          <h2 className="step-title"><span className="step-no num">2</span>{t('كام فرد؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
+          <div className="people-pick" role="group" aria-label={t('عدد الأفراد')}>
+            <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label={t('أقل')}><Icon name="minus" size={26} /></button>
             <div className="people-mid">
               <span className="people-icons" aria-hidden="true">{Array.from({ length: people }, (_, i) => <Icon key={i} name="user" size={22} />)}</span>
-              <b className="num">{people === 1 ? 'فرد واحد' : people === 2 ? 'فردين' : `${people} أفراد`}</b>
+              <b className="num">{people === 1 ? t('فرد واحد') : people === 2 ? t('فردين') : t('{people} أفراد', { people })}</b>
             </div>
-            <button className="step" onClick={() => resize(people + 1)} disabled={people >= MAX_PEOPLE} aria-label="أكتر"><Icon name="plus" size={26} /></button>
+            <button className="step" onClick={() => resize(people + 1)} disabled={people >= MAX_PEOPLE} aria-label={t('أكتر')}><Icon name="plus" size={26} /></button>
           </div>
           {people > 1 && (
             <div className="person-tabs" role="tablist">
               {orders.map((_, i) => (
                 <button key={i} role="tab" aria-selected={active === i} className={`person-tab${active === i ? ' on' : ''}`} onClick={() => setActive(i)}>
-                  <Icon name="user" size={18} />الفرد {i + 1}{orders[i].length ? ' ✓' : ''}
+                  <Icon name="user" size={18} />{t('الفرد')} {i + 1}{orders[i].length ? ' ✓' : ''}
                 </button>
               ))}
             </div>
           )}
 
-          <h2 className="step-title"><span className="step-no num">3</span>{people > 1 ? `خدمات الفرد ${active + 1}` : 'الخدمات'} <span className="muted small">(اختياري)</span></h2>
+          <h2 className="step-title"><span className="step-no num">3</span>{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('الخدمات')} <span className="muted small">{t('(اختياري)')}</span></h2>
           <div className="svc-grid three">
             {shop.services.map((sv) => {
               const on = orders[active]?.includes(sv.key);
@@ -358,8 +359,8 @@ export default function LiveShop({ slug }: { slug: string }) {
                 <button key={sv.key} className={`svc${on ? ' on' : ''}`} onClick={() => toggle(sv.key)} aria-pressed={on}>
                   {on && <span className="svc-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
                   <span className="svc-ico" aria-hidden="true"><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={24} /></span>
-                  <b>{sv.name}</b>
-                  <span className="num">{sv.price} جنيه</span>
+                  <b>{t(sv.name)}</b>
+                  <span className="num">{sv.price} {t('جنيه')}</span>
                 </button>
               );
             })}
@@ -367,34 +368,34 @@ export default function LiveShop({ slug }: { slug: string }) {
           {/* services are optional: skip, and the barber decides with you in the shop */}
           {orders[active]?.length ? (
             <button type="button" className="link-btn small" style={{ justifySelf: 'start' }}
-              onClick={() => setMembers((cur) => cur.map((m, i) => (i === active ? [] : m)))}>تخطي (هحدد الخدمة في المحل)</button>
-          ) : <span className="muted small">من غير خدمة: هتحددها مع الحلاق في المحل، والحجز بياخد نص ساعة.</span>}
+              onClick={() => setMembers((cur) => cur.map((m, i) => (i === active ? [] : m)))}>{t('تخطي (هحدد الخدمة في المحل)')}</button>
+          ) : <span className="muted small">{t('من غير خدمة: هتحددها مع الحلاق في المحل، والحجز بياخد نص ساعة.')}</span>}
 
           {orders[active]?.some((k) => ['hair', 'both', 'kids', 'beard'].includes(k)) && (
             <div className="card grid gap-2 style-pick">
-              <b className="row"><Icon name="scissors" size={18} />شكل القصة{people > 1 ? ` للفرد ${active + 1}` : ''} <span className="muted small">(اختياري)</span></b>
+              <b className="row"><Icon name="scissors" size={18} />{t('شكل القصة')}{people > 1 ? t(' للفرد {v0}', { v0: active + 1 }) : ''} <span className="muted small">{t('(اختياري)')}</span></b>
               <div className="style-grid">
                 {STYLES.filter((st) => (st.beard ? orders[active].some((k) => k === 'beard' || k === 'both') : orders[active].some((k) => k !== 'beard'))).map((st) => {
                   const on = looks[active]?.style === st.key;
                   return (
                     <button key={st.key} type="button" className={`style-chip${on ? ' on' : ''}`} aria-pressed={on}
                       onClick={() => setLooks((cur) => cur.map((l, i) => (i === active ? { ...l, style: on ? '' : st.key } : l)))}>
-                      <b>{st.name}</b><span>{st.en}</span>
+                      <b>{t(st.name)}</b><span>{st.en}</span>
                     </button>
                   );
                 })}
               </div>
-              <input className="input" maxLength={200} placeholder="ملاحظة للحلاق (مثلاً: خفيف من فوق، سيب الطول)" value={looks[active]?.note ?? ''}
+              <input className="input" maxLength={200} placeholder={t('ملاحظة للحلاق (مثلاً: خفيف من فوق، سيب الطول)')} aria-label={t('ملاحظة للحلاق (مثلاً: خفيف من فوق، سيب الطول)')} value={looks[active]?.note ?? ''}
                 onChange={(e) => setLooks((cur) => cur.map((l, i) => (i === active ? { ...l, note: e.target.value } : l)))} />
             </div>
           )}
 
           {barbers.length > 1 && (
             <>
-              <h2 className="step-title"><span className="step-no num">4</span>عايز حلاق معيّن؟ <span className="muted small">(اختياري)</span></h2>
-              <div className="barber-pick" role="radiogroup" aria-label="الحلاق">
+              <h2 className="step-title"><span className="step-no num">4</span>{t('عايز حلاق معيّن؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
+              <div className="barber-pick" role="radiogroup" aria-label={t('الحلاق')}>
                 <button type="button" role="radio" aria-checked={!chosen} disabled={!!tied} className={`barber-opt${!chosen ? ' on' : ''}`} onClick={() => setPref(null)}>
-                  <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="users" size={22} /></span><b>أي حلاق</b><span className="muted small">أسرع دور</span>
+                  <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="users" size={22} /></span><b>{t('أي حلاق')}</b><span className="muted small">{t('أسرع دور')}</span>
                 </button>
                 {barbers.map((b) => {
                   const ok = fits(b);
@@ -402,52 +403,52 @@ export default function LiveShop({ slug }: { slug: string }) {
                     <button type="button" key={b.chair_id} role="radio" aria-checked={chosen?.chair_id === b.chair_id} disabled={(!ok || (!!tied && tied !== b.chair_id)) && chosen?.chair_id !== b.chair_id}
                       className={`barber-opt${chosen?.chair_id === b.chair_id ? ' on' : ''}`} onClick={() => setPref(b.chair_id)}>
                       <BarberAvatar b={b} size={44} /><b>{b.barber}</b>
-                      <span className="muted small">{!ok ? (b.days_off.includes(visitDow) ? 'إجازة اليوم ده' : 'مش بيعمل الخدمة دي') : b.skills[0] ?? 'متاح'}</span>
+                      <span className="muted small">{!ok ? (b.days_off.includes(visitDow) ? t('إجازة اليوم ده') : t('مش بيعمل الخدمة دي')) : b.skills[0] ?? t('متاح')}</span>
                     </button>
                   );
                 })}
               </div>
-              {tied && chosen ? <span className="muted small">الخدمة دي بيعملها {chosen.barber}، فالحجز معاه.</span>
-                : chosen && <span className="muted small">لو اخترت حلاق معيّن، ممكن تستنى أكتر لحد ما يفضى.</span>}
+              {tied && chosen ? <span className="muted small">{t('الخدمة دي بيعملها')} {chosen.barber}{t('، فالحجز معاه.')}</span>
+                : chosen && <span className="muted small">{t('لو اخترت حلاق معيّن، ممكن تستنى أكتر لحد ما يفضى.')}</span>}
             </>
           )}
 
           </details>
 
-          <h2 className="step-title"><span className="step-no num">2</span>اسمك ورقمك</h2>
+          <h2 className="step-title"><span className="step-no num">2</span>{t('اسمك ورقمك')}</h2>
           <div className="summary">
-            {chosen && <div className="sum-row"><span>الحلاق</span><b>{chosen.barber}</b></div>}
-            <div className="sum-row"><span>الميعاد</span><b>{when === 'now' ? 'دلوقتي · أول دور' : at ? `${dayName(days[day], day)} الساعة ${hm(at)}` : 'لسه ما اخترتش'}</b></div>
+            {chosen && <div className="sum-row"><span>{t('الحلاق')}</span><b>{chosen.barber}</b></div>}
+            <div className="sum-row"><span>{t('الميعاد')}</span><b>{when === 'now' ? t('دلوقتي · أول دور') : at ? t('{v0} الساعة {v1}', { v0: dayName(days[day], day), v1: hm(at) }) : t('لسه ما اخترتش')}</b></div>
             {orders.map((m, i) => (
               <div key={i} className="picked-line">
-                {people > 1 && <b>الفرد {i + 1}</b>}
-                {m.length ? m.map((k) => <span key={k}>{bySvc.get(k)?.name}</span>) : <span className="muted">لسه ما اخترتش</span>}
+                {people > 1 && <b>{t('الفرد')} {i + 1}</b>}
+                {m.length ? m.map((k) => <span key={k}>{t(bySvc.get(k)?.name)}</span>) : <span className="muted">{t('لسه ما اخترتش')}</span>}
                 {looks[i]?.style && <span className="pill app">{styleName(looks[i].style)}</span>}
-                <b className="num">{totals[i].price} جنيه</b>
+                <b className="num">{totals[i].price} {t('جنيه')}</b>
               </div>
             ))}
             <div className="sum-row"><span>{t('المدة')}</span><b className="num">{visitMin
               ? (endsAt && at ? t('{min} دقيقة · من {from} لحد {to}', { min: visitMin, from: hm(at), to: hm(endsAt) }) : t('حوالي {min} دقيقة', { min: visitMin }))
               : t('بتتحدد مع الحلاق')}</b></div>
-            <div className="sum-row"><span>الحساب كله</span><b className="num">{total} جنيه</b></div>
+            <div className="sum-row"><span>{t('الحساب كله')}</span><b className="num">{total} {t('جنيه')}</b></div>
             {(!signedIn || needPhone) && (
               <div className="grid gap-2">
-                <span className="small">من غير كلمة سر. المحل بيكلمك على الرقم ده.</span>
-                <div className="field"><label htmlFor="bk-name">اسمك</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
-                <div className="field"><label htmlFor="bk-phone">رقم موبايلك</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} autoComplete="tel" /></div>
+                <span className="small">{t('من غير كلمة سر. المحل بيكلمك على الرقم ده.')}</span>
+                <div className="field"><label htmlFor="bk-name">{t('اسمك')}</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
+                <div className="field"><label htmlFor="bk-phone">{t('رقم موبايلك')}</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} autoComplete="tel" /></div>
                 {!signedIn && <TermsCheck id="bk-terms" checked={agree} onChange={setAgree} />}
               </div>
             )}
             <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'
-              ? 'الطلب بيروح للحلاق يأكد الميعاد. رقم دورك بيظهر قبل ميعادك بربع ساعة.'
+              ? t('الطلب بيروح للحلاق يأكد الميعاد. رقم دورك بيظهر قبل ميعادك بربع ساعة.')
               : shop.mode === 'simple'
-                ? 'الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.'
-                : 'الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.'}</span></p>
+                ? t('الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.')
+                : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
             {err && <p className="err" role="alert">{t(err)}</p>}
             <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at)}>
-              {busy ? 'بنبعت الطلب...' : when === 'later' && !at ? 'اختار الساعة' : when === 'later' ? 'احجز الميعاد' : people > 1 ? `احجز لـ ${people} أفراد` : 'احجز دورك'}
+              {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : when === 'later' ? t('احجز الميعاد') : people > 1 ? t('احجز لـ {people} أفراد', { people }) : t('احجز دورك')}
             </button>
-            <p className="muted small text-center">الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.</p>
+            <p className="muted small text-center">{t('الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.')}</p>
           </div>
         </>
       )}

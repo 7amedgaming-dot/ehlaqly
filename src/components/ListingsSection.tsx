@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { type Listing, listingsAvailable, nearbyListings, sendListingRequest, waNumber } from '@/lib/listings';
@@ -13,6 +14,7 @@ const mapsUrl = (l: Listing) => `https://www.google.com/maps/dir/?api=1&destinat
  * No queue or wait time is shown for them, because we don't know it.
  */
 export default function ListingsSection({ lat, lng, first }: { lat: number; lng: number; first?: boolean }) {
+  const t = useT();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(PAGE);
@@ -32,8 +34,8 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
   if (items && !items.length) {
     return first ? (
       <div className="empty">
-        مفيش حلاقين قريبين منك على الخريطة لسه.
-        <Link className="btn sm" href="/barbers">عندك محل؟ سجّله</Link>
+        {t('مفيش حلاقين قريبين منك على الخريطة لسه.')}
+        <Link className="btn sm" href="/barbers">{t('عندك محل؟ سجّله')}</Link>
       </div>
     ) : null;
   }
@@ -41,17 +43,17 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
   return (
     <section className="grid gap-2.5" aria-labelledby="listings-title">
       <div>
-        <h2 id="listings-title" className="h3">{first ? 'حلاقين حواليك' : 'حلاقين تانيين حواليك'}</h2>
-        <span className="muted small">محلات من الخريطة. التواصل متاح لو المحل ضايف رقم.</span>
+        <h2 id="listings-title" className="h3">{first ? t('حلاقين حواليك') : t('حلاقين تانيين حواليك')}</h2>
+        <span className="muted small">{t('محلات من الخريطة. التواصل متاح لو المحل ضايف رقم.')}</span>
       </div>
-      {!items && <div className="empty">بنجيب الحلاقين القريبين...</div>}
+      {!items && <div className="empty">{t('بنجيب الحلاقين القريبين...')}</div>}
       {items && <div className="shop-cards nearby-cards">{items.slice(0, shown).map((l) => (
         <article key={l.id} className="shop-card listing-card">
           <div className="shop-card-top">
             <span className="shop-thumb empty listing-thumb" aria-hidden="true"><Icon name="scissors" size={28} /></span>
             <span className="shop-card-main">
-              <b className="shop-card-name">{l.name}</b>
-              <span className="pill off" style={{ justifySelf: 'start' }}>{l.phone ? 'تواصل بالتليفون' : l.whatsapp ? 'تواصل بواتساب' : 'المكان على الخريطة'}</span>
+              <b className="shop-card-name">{t(l.name)}</b>
+              <span className="pill off" style={{ justifySelf: 'start' }}>{l.phone ? t('تواصل بالتليفون') : l.whatsapp ? t('تواصل بواتساب') : t('المكان على الخريطة')}</span>
             </span>
           </div>
           <div className="shop-card-facts">
@@ -59,21 +61,22 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
             {l.hours && <span><Icon name="clock" size={16} /><bdi dir="ltr">{l.hours}</bdi></span>}
           </div>
           <div className="listing-actions">
-            {l.phone && <a href={`tel:${l.phone}`} className="btn"><Icon name="phone" size={18} />اتصل بالمحل</a>}
-            {l.whatsapp && <a href={`https://wa.me/${waNumber(l.whatsapp)}`} target="_blank" rel="noreferrer" className={`btn${l.phone ? ' ghost' : ''}`}>واتساب</a>}
-            <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className={`btn${l.phone || l.whatsapp ? ' ghost' : ''}`}><Icon name="map" size={18} />افتح الخريطة</a>
+            {l.phone && <a href={`tel:${l.phone}`} className="btn"><Icon name="phone" size={18} />{t('اتصل بالمحل')}</a>}
+            {l.whatsapp && <a href={`https://wa.me/${waNumber(l.whatsapp)}`} target="_blank" rel="noreferrer" className={`btn${l.phone ? ' ghost' : ''}`}>{t('واتساب')}</a>}
+            <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className={`btn${l.phone || l.whatsapp ? ' ghost' : ''}`}><Icon name="map" size={18} />{t('افتح الخريطة')}</a>
           </div>
-          <button className="listing-claim" onClick={() => setClaim(l)}>ده محلك؟ سجّله على احلقلي أو اطلب نشيله</button>
+          <button className="listing-claim" onClick={() => setClaim(l)}>{t('ده محلك؟ سجّله على احلقلي أو اطلب نشيله')}</button>
         </article>
       ))}</div>}
-      {items && shown < items.length && <button className="btn ghost" onClick={() => setShown((n) => n + PAGE)}>وريني حلاقين أكتر</button>}
-      <p className="muted small text-center">بيانات المحلات دي من خريطة OpenStreetMap (© OpenStreetMap contributors).</p>
+      {items && shown < items.length && <button className="btn ghost" onClick={() => setShown((n) => n + PAGE)}>{t('وريني حلاقين أكتر')}</button>}
+      <p className="muted small text-center">{t('بيانات المحلات دي من خريطة OpenStreetMap (© OpenStreetMap contributors).')}</p>
       {claim && <ClaimDialog listing={claim} onClose={() => setClaim(null)} />}
     </section>
   );
 }
 
 function ClaimDialog({ listing, onClose }: { listing: Listing; onClose: () => void }) {
+  const t = useT();
   const [kind, setKind] = useState<'claim' | 'remove'>('claim');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -83,8 +86,8 @@ function ClaimDialog({ listing, onClose }: { listing: Listing; onClose: () => vo
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim().length < 2) return setErr('اكتب اسمك.');
-    if (!PHONE_RE.test(phone)) return setErr('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
+    if (name.trim().length < 2) return setErr(t('اكتب اسمك.'));
+    if (!PHONE_RE.test(phone)) return setErr(t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'));
     setBusy(true); setErr(null);
     try { await sendListingRequest(listing.id, kind, name, phone); setSent(true); }
     catch (e2) { setErr((e2 as Error).message); }
@@ -92,26 +95,26 @@ function ClaimDialog({ listing, onClose }: { listing: Listing; onClose: () => vo
   };
 
   return (
-    <div className="sheet-back" role="dialog" aria-modal="true" aria-label={`ده محلك؟ ${listing.name}`} onClick={onClose}>
+    <div className="sheet-back" role="dialog" aria-modal="true" aria-label={t('ده محلك؟ {name}', { name: listing.name })} onClick={onClose}>
       <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
-        <div className="between"><h2 className="h3">{listing.name}</h2><button type="button" className="btn sm ghost" onClick={onClose} aria-label="اقفل"><Icon name="x" size={18} /></button></div>
+        <div className="between"><h2 className="h3">{t(listing.name)}</h2><button type="button" className="btn sm ghost" onClick={onClose} aria-label={t('اقفل')}><Icon name="x" size={18} /></button></div>
         {sent ? (
           <>
-            <p className="note ok"><span>وصلنا طلبك. فريق احلقلي هيكلمك على <b dir="ltr" className="num">{phone}</b> يتأكد إنك صاحب المحل.</span></p>
-            {kind === 'claim' && <Link href="/login?as=barber&mode=signup" className="btn">سجّل محلك دلوقتي</Link>}
-            <button type="button" className="btn ghost" onClick={onClose}>تمام</button>
+            <p className="note ok"><span>{t('وصلنا طلبك. فريق احلقلي هيكلمك على')} <b dir="ltr" className="num">{phone}</b> {t('يتأكد إنك صاحب المحل.')}</span></p>
+            {kind === 'claim' && <Link href="/login?as=barber&mode=signup" className="btn">{t('سجّل محلك دلوقتي')}</Link>}
+            <button type="button" className="btn ghost" onClick={onClose}>{t('تمام')}</button>
           </>
         ) : (
           <>
             <div className="chips">
-              <button type="button" className={`chip big${kind === 'claim' ? ' on' : ''}`} onClick={() => setKind('claim')}>ده محلي، عايز أديره على احلقلي</button>
-              <button type="button" className={`chip big${kind === 'remove' ? ' on' : ''}`} onClick={() => setKind('remove')}>شيلوا محلي من القائمة</button>
+              <button type="button" className={`chip big${kind === 'claim' ? ' on' : ''}`} onClick={() => setKind('claim')}>{t('ده محلي، عايز أديره على احلقلي')}</button>
+              <button type="button" className={`chip big${kind === 'remove' ? ' on' : ''}`} onClick={() => setKind('remove')}>{t('شيلوا محلي من القائمة')}</button>
             </div>
-            <div className="field"><label htmlFor="cl-name">اسمك</label><input id="cl-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="field"><label htmlFor="cl-phone">رقم موبايلك</label><input id="cl-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} /></div>
+            <div className="field"><label htmlFor="cl-name">{t('اسمك')}</label><input id="cl-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} /></div>
+            <div className="field"><label htmlFor="cl-phone">{t('رقم موبايلك')}</label><input id="cl-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} /></div>
             {err && <p className="err" role="alert">{err}</p>}
-            <button className="btn lg" type="submit" disabled={busy}>{busy ? 'بنبعت...' : 'ابعت الطلب'}</button>
-            <span className="muted small">هنكلمك نتأكد إنك صاحب المحل قبل أي تغيير.</span>
+            <button className="btn lg" type="submit" disabled={busy}>{busy ? t('بنبعت...') : t('ابعت الطلب')}</button>
+            <span className="muted small">{t('هنكلمك نتأكد إنك صاحب المحل قبل أي تغيير.')}</span>
           </>
         )}
       </form>

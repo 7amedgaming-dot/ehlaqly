@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -12,19 +13,22 @@ export const DAY_NAME = ['الأحد', 'الاتنين', 'التلات', 'الأ
 const ar = (s: string) => s.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 /** «٣ العصر», «١٢ الضهر», «١١:٣٠ بالليل» (the same words the database writes for customers). */
+const isEn = () => typeof document !== 'undefined' && document.documentElement.lang === 'en';
+const dayName = (dow: number) => (isEn() ? translate('en', DAY_NAME[dow]) : DAY_NAME[dow]);
 export const hourWords = (t: string) => {
   const [h, m] = t.split(':').map(Number);
   const hh = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  if (isEn()) return `${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
   const part = h < 5 ? 'بالليل' : h < 12 ? 'الصبح' : h < 16 ? 'الضهر' : h < 19 ? 'العصر' : 'بالليل';
   return ar(`${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${part}`);
 };
-export const hoursText = (d: DayHours) => (d.closed ? 'مقفول' : `${hourWords(d.opens)} – ${hourWords(d.closes)}`);
+export const hoursText = (d: DayHours) => (d.closed ? (isEn() ? 'Closed' : 'مقفول') : `${hourWords(d.opens)} – ${hourWords(d.closes)}`);
 
 /** The week in one line, like the customer page shows it (shop_hours_text in SQL). */
 export function weekText(week: DayHours[]): string {
   const parts: string[] = [];
   let first = -1, last = -1, prev = '';
-  const flush = () => parts.push(`${first === last ? DAY_NAME[first] : `${DAY_NAME[first]} لـ ${DAY_NAME[last]}`}: ${prev}`);
+  const flush = () => parts.push(`${first === last ? dayName(first) : `${dayName(first)} ${isEn() ? 'to' : 'لـ'} ${dayName(last)}`}: ${prev}`);
   for (const dow of WEEK) {
     const d = week.find((x) => x.dow === dow);
     if (!d) return '';
@@ -33,7 +37,7 @@ export function weekText(week: DayHours[]): string {
     else if (cur !== prev) { flush(); first = dow; }
     prev = cur; last = dow;
   }
-  if (!parts.length) return `كل يوم ${prev}`;
+  if (!parts.length) return isEn() ? `Every day ${prev}` : `كل يوم ${prev}`;
   flush();
   return parts.join(' · ');
 }
@@ -103,6 +107,7 @@ export const loadWeek = (shopId: string) => call<DayHours[]>('shop_hours_get', {
 export default function HoursEditor({ shopId, owner, value, onChange }: {
   shopId: string; owner: boolean; value?: DayHours[] | null; onChange?: (w: DayHours[]) => void;
 }) {
+  const t = useT();
   const [own, setOwn] = useState<DayHours[] | null>(null);
   useEffect(() => { if (value === undefined) void loadWeek(shopId).then(setOwn); }, [shopId, value]);
   const week = value ?? own;
@@ -115,27 +120,27 @@ export default function HoursEditor({ shopId, owner, value, onChange }: {
   const can = owner && !!onChange;
   return (
     <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="clock" size={22} />مواعيد المحل</h2>
-      <span className="muted small">الزباين بيحجزوا مواعيد جوه الساعات دي بس. لو بتقفل بعد نص الليل، اكتب ساعة القفل عادي (مثلًا ٢ بالليل).</span>
+      <h2 className="desk-h"><Icon name="clock" size={22} />{t('مواعيد المحل')}</h2>
+      <span className="muted small">{t('الزباين بيحجزوا مواعيد جوه الساعات دي بس. لو بتقفل بعد نص الليل، اكتب ساعة القفل عادي (مثلًا ٢ بالليل).')}</span>
       {can && (
         <div className="row flex-wrap">
-          <button type="button" className="chip" onClick={allLike}>كل الأيام زي السبت</button>
-          <button type="button" className="chip" onClick={fridayPrayer}>الجمعة بعد الصلاة</button>
+          <button type="button" className="chip" onClick={allLike}>{t('كل الأيام زي السبت')}</button>
+          <button type="button" className="chip" onClick={fridayPrayer}>{t('الجمعة بعد الصلاة')}</button>
         </div>
       )}
       {WEEK.map((dow) => {
         const d = week.find((x) => x.dow === dow)!;
         return (
           <div key={dow} className={`hours-row${d.closed ? ' closed' : ''}`}>
-            <b>{DAY_NAME[dow]}</b>
+            <b>{t(DAY_NAME[dow])}</b>
             <label className="row small"><input type="checkbox" checked={!d.closed} disabled={!can} onChange={(e) => set(dow, { closed: !e.target.checked })}
-              aria-label={`${DAY_NAME[dow]} فاتح`} />{d.closed ? 'مقفول' : 'فاتح'}</label>
-            <input className="input num" type="time" dir="ltr" value={d.opens} disabled={!can || d.closed} onChange={(e) => set(dow, { opens: e.target.value })} aria-label={`فتح ${DAY_NAME[dow]}`} />
-            <input className="input num" type="time" dir="ltr" value={d.closes} disabled={!can || d.closed} onChange={(e) => set(dow, { closes: e.target.value })} aria-label={`قفل ${DAY_NAME[dow]}`} />
+              aria-label={t('{v0} فاتح', { v0: DAY_NAME[dow] })} />{d.closed ? t('مقفول') : t('فاتح')}</label>
+            <input className="input num" type="time" dir="ltr" value={d.opens} disabled={!can || d.closed} onChange={(e) => set(dow, { opens: e.target.value })} aria-label={t('فتح {v0}', { v0: DAY_NAME[dow] })} />
+            <input className="input num" type="time" dir="ltr" value={d.closes} disabled={!can || d.closed} onChange={(e) => set(dow, { closes: e.target.value })} aria-label={t('قفل {v0}', { v0: DAY_NAME[dow] })} />
           </div>
         );
       })}
-      <span className="small"><span className="muted">الزباين هيشوفوا: </span>{weekText(week)}</span>
+      <span className="small"><span className="muted">{t('الزباين هيشوفوا:')} </span>{weekText(week)}</span>
     </section>
   );
 }

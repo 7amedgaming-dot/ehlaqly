@@ -1,5 +1,7 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
+import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { call } from '@/lib/sb';
@@ -43,12 +45,12 @@ export default function AuditLog({ shopId }: { shopId: string }) {
       <h2 className="desk-h"><Icon name="shield" size={22} />{t('سجل العمليات')}</h2>
       <span className="muted small">{t('كل تعديل مهم بيتسجل هنا: مين، إمتى، وكان إيه وبقى إيه. محدش يقدر يعدّله أو يمسحه.')}</span>
       {err && <p className="err" role="alert">{err}</p>}
-      {!rows ? <div className="empty">{t('بنحمّل...')}</div> : !rows.length ? <div className="empty">{t('لسه مفيش عمليات متسجلة.')}</div> : (
+      {!rows ? <Loading /> : !rows.length ? <div className="empty">{t('لسه مفيش عمليات متسجلة.')}</div> : (
         <ul className="grid gap-2">
           {rows.map((r) => (
             <li key={r.id} className="team-row">
               <div className="between"><b>{t(ACTION[r.action] ?? r.action)}</b>
-                <span className="small muted num">{new Date(r.at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span></div>
+                <span className="small muted num">{new Date(r.at).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span></div>
               <span className="small">{r.actor_name ?? t('النظام')}{r.actor_role ? ` · ${t(ROLE_LABEL[r.actor_role])}` : ''}</span>
               {r.reason && <span className="small muted">{r.reason}</span>}
               {changes(r.before, r.after).map((c) => <span key={c} className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c}</span>)}

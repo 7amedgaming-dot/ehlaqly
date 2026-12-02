@@ -1,3 +1,4 @@
+import { uiLocale } from '@/lib/i18n';
 /**
  * The barber home's numbers (master plan §7): which cards exist, the periods, the change from the period before,
  * and the subscription-end banner. The numbers and every rule come from the database (shop_home_numbers,
@@ -68,5 +69,5 @@ export function subBanner(sub: HomeStatus['sub']): { level: 'soon' | 'close' | '
 export function subBannerText(b: { days: number; trial: boolean }): [string, { n: string } | undefined] {
   const what = b.trial ? 'الشهر المجاني' : 'الاشتراك';
   const when = b.days <= 0 ? 'النهارده' : b.days === 1 ? 'بكرة' : b.days === 2 ? 'بعد يومين' : 'بعد {n} أيام';
-  return [`${what} بيخلص ${when}.`, b.days > 2 ? { n: b.days.toLocaleString('ar-EG') } : undefined];
+  return [`${what} بيخلص ${when}.`, b.days > 2 ? { n: b.days.toLocaleString(uiLocale()) } : undefined];
 }

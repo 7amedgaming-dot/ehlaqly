@@ -91,7 +91,7 @@ function Settings() {
         <h2 id="s-lang" className="set-h">{t('اللغة')}</h2>
         <div className="set-group"><div className="set-row col">
           <div className="set-opts">
-            <button type="button" className="set-opt" aria-pressed={prefs.lang === 'ar'} onClick={() => set({ lang: 'ar' })} lang="ar">العربية</button>
+            <button type="button" className="set-opt" aria-pressed={prefs.lang === 'ar'} onClick={() => set({ lang: 'ar' })} lang="ar">{t('العربية')}</button>
             <button type="button" className="set-opt" aria-pressed={prefs.lang === 'en'} onClick={() => set({ lang: 'en' })} lang="en">English</button>
           </div>
           <span className="muted small">{t('شوية صفحات لسه بالعربي بس، وبنكمّل ترجمتها.')}</span>
@@ -159,7 +159,7 @@ export default function SettingsPage() {
         <HomeLogo sub={me.role === 'admin' ? t('لوحة الإدارة') : t('حساب المحل')} />
         <button className="btn sm ghost" style={{ width: 'auto' }} onClick={() => router.push(me.role ? HOME_OF[me.role] : '/')}><Icon name="arrowBack" size={18} />{t('رجوع')}</button>
       </div></header>
-      <main className="dash-inner dash-body grid gap-3" style={{ maxWidth: 640 }}>{me.role === 'admin' && <LinkWays />}<Settings />{me.role === 'admin' && <FollowUs />}</main>
+      <main id="main" tabIndex={-1} className="dash-inner dash-body grid gap-3" style={{ maxWidth: 640 }}>{me.role === 'admin' && <LinkWays />}<Settings />{me.role === 'admin' && <FollowUs />}</main>
     </div>
   );
 }

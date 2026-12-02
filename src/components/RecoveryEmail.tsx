@@ -59,12 +59,12 @@ export default function RecoveryEmail({ bare = false, onChange }: { bare?: boole
           {!bare && <span className="muted small">{t('اربط إيميل: تدخل بيه بنفس كلمة السر، ويوصلك عليه كود لو نسيتها.')}</span>}
           {!sent ? (
             <div className="row">
-              <input className="input" dir="ltr" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input className="input" dir="ltr" type="email" inputMode="email" autoComplete="email" placeholder="name@gmail.com" aria-label="name@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
               <button type="button" className="btn sm" disabled={busy || !email.includes('@')} onClick={send}>{busy ? '...' : t('ابعت كود')}</button>
             </div>
           ) : (
             <div className="row">
-              <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
+              <input className="input num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" aria-label="••••••"
                 value={code} onChange={(e) => setCode(onlyDigits(e.target.value, 6))} />
               <button type="button" className="btn sm" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? '...' : t('تأكيد')}</button>
             </div>

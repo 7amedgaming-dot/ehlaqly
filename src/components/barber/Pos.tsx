@@ -1,5 +1,7 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { onlyDigits, onlyPhone } from '@/lib/format';
+import { Loading, softFail } from '@/components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -27,6 +29,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   acc?: { tax_pct: number; service_pct: number; free_hand?: boolean; max_discount_pct?: number } | null;
   shopId: string; info: DeskInfo | null; prefill: Prefill; onClearPrefill: () => void; onSold?: () => void;
 }) {
+  const tr = useT();
   const { items, reload: reloadItems } = useItems(shopId);
   const [tab, setTab] = useState<TabK>('service');
   const [q, setQ] = useState('');
@@ -53,7 +56,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const [done, setDone] = useState<Invoice | null>(null);
   const key = useRef(saleKey());
 
-  useEffect(() => { setHeld(heldList(shopId)); void call<{ id: string; name: string }[]>('pos_accounts', { p_shop: shopId }).then(setAccounts).catch(() => setAccounts([])); }, [shopId]);
+  useEffect(() => { setHeld(heldList(shopId)); void call<{ id: string; name: string }[]>('pos_accounts', { p_shop: shopId }).then(setAccounts).catch(softFail(setAccounts, [])); }, [shopId]);
   const services = useMemo(() => (info?.services ?? []).filter((s) => s.offered), [info]);
   const priceOf = (k: string) => info?.services.find((s) => s.key === k);
 
@@ -95,10 +98,10 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   };
   const sell = async () => {
     setErr(null);
-    if (!cart.length) return setErr('السلة فاضية. دوس على اللي اتعمل أو اتباع.');
+    if (!cart.length) return setErr(tr('السلة فاضية. دوس على اللي اتعمل أو اتباع.'));
     const payments = SPLIT_PAYS.map((m) => ({ method: m, amount: Number(parts[m] || 0) })).filter((x) => x.amount > 0);
-    if (pay === 'split' && payments.reduce((a, x) => a + x.amount, 0) !== total) return setErr(`مجموع الأجزاء لازم يساوي ${n(total)} جنيه.`);
-    if (pay === 'credit' && !cust.id && !cust.phone) return setErr('الآجل لزبون متسجل بس: اختار الزبون أو اكتب رقمه.');
+    if (pay === 'split' && payments.reduce((a, x) => a + x.amount, 0) !== total) return setErr(tr('مجموع الأجزاء لازم يساوي {v0} جنيه.', { v0: n(total) }));
+    if (pay === 'credit' && !cust.id && !cust.phone) return setErr(tr('الآجل لزبون متسجل بس: اختار الزبون أو اكتب رقمه.'));
     setBusy(true);
     try {
       const r = await call<Invoice>('pos_sell', {
@@ -131,7 +134,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
     const c = code.trim();
     if (!/^[0-9A-Za-z-]{4,32}$/.test(c)) return false;
     const it = await call<{ id: string; kind: 'product' | 'drink'; name: string; price: number; track_stock: boolean; stock: number } | null>('shop_item_by_barcode', { p_shop: shopId, p_code: c }).catch(() => null);
-    if (!it) { setErr(`مفيش صنف بالباركود ${c}.`); return false; }
+    if (!it) { setErr(tr('مفيش صنف بالباركود {c}.', { c })); return false; }
     setCart((x) => addLine(x, { kind: it.kind, item_id: it.id, name: it.name, price: it.price, max: it.track_stock ? it.stock : null }));
     setErr(null); setQ('');
     return true;
@@ -142,37 +145,37 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   if (done) return <InvoiceView r={done} fresh onClose={() => setDone(null)} />;
 
   const cartBox = (
-    <aside className={`pos-cart${sheet ? ' open' : ''}`} aria-label="الحساب">
-      <div className="between pos-cart-head"><h2 className="desk-h"><Icon name="receipt" size={20} />الحساب ({n(count(cart))})</h2>
-        <button className="icon-btn pos-close" aria-label="اقفل" onClick={() => setSheet(false)}><Icon name="x" size={18} /></button></div>
-      {!cart.length ? <div className="empty small">لسه مفيش حاجة. دوس على الخدمة أو المنتج.</div> : (
+    <aside className={`pos-cart${sheet ? ' open' : ''}`} aria-label={tr('الحساب')}>
+      <div className="between pos-cart-head"><h2 className="desk-h"><Icon name="receipt" size={20} />{tr('الحساب (')}{n(count(cart))})</h2>
+        <button className="icon-btn pos-close" aria-label={tr('اقفل')} onClick={() => setSheet(false)}><Icon name="x" size={18} /></button></div>
+      {!cart.length ? <div className="empty small">{tr('لسه مفيش حاجة. دوس على الخدمة أو المنتج.')}</div> : (
         <div className="pos-lines">
           {cart.map((l) => (
             <div key={lineKey(l)} className="pos-line">
               <button type="button" className="pos-line-name link-btn" onClick={() => setEditing(editing === lineKey(l) ? null : lineKey(l))} aria-expanded={editing === lineKey(l)}>
-                <b>{l.name}</b><span className="small muted num">{money(unitPrice(l))}{l.own != null && l.own !== l.price ? ` (بدل ${money(l.price)})` : ''}{l.disc ? ` · خصم ${money(l.disc)}` : ''}{l.worker ? ` · ${l.worker}` : ''}</span></button>
+                <b>{tr(l.name)}</b><span className="small muted num">{money(unitPrice(l))}{l.own != null && l.own !== l.price ? tr(' (بدل {v0})', { v0: money(l.price) }) : ''}{l.disc ? tr(' · خصم {v0}', { v0: money(l.disc) }) : ''}{l.worker ? ` · ${l.worker}` : ''}</span></button>
               <span className="qty">
-                <button aria-label="أقل" onClick={() => setCart((c) => addLine(c, l, -1))}><Icon name="minus" size={16} /></button>
+                <button aria-label={tr('أقل')} onClick={() => setCart((c) => addLine(c, l, -1))}><Icon name="minus" size={16} /></button>
                 <b className="num">{n(l.qty)}</b>
-                <button aria-label="زيادة" disabled={l.max != null && l.qty >= l.max} onClick={() => setCart((c) => addLine(c, l, 1))}><Icon name="plus" size={16} /></button>
+                <button aria-label={tr('زيادة')} disabled={l.max != null && l.qty >= l.max} onClick={() => setCart((c) => addLine(c, l, 1))}><Icon name="plus" size={16} /></button>
               </span>
               <b className="num pos-line-total">{money(unitPrice(l) * l.qty - Math.min(l.disc ?? 0, unitPrice(l) * l.qty))}</b>
               {editing === lineKey(l) && (
                 <div className="pos-line-edit grid gap-2">
                   {acc?.free_hand && l.kind !== 'custom' && (
-                    <label className="between small"><span>السعر</span>
-                      <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 110 }} value={l.own ?? l.price} aria-label={`سعر ${l.name}`}
+                    <label className="between small"><span>{tr('السعر')}</span>
+                      <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 110 }} value={l.own ?? l.price} aria-label={tr('سعر {name}', { name: l.name })}
                         onChange={(e) => setLine(lineKey(l), { own: Number(e.target.value.replace(/[^\d]/g, '').slice(0, 6) || 0) })} /></label>
                   )}
-                  <label className="between small"><span>خصم السطر (جنيه أو %)</span>
-                    <input className="input num" dir="ltr" style={{ maxWidth: 110 }} defaultValue={l.disc ? String(l.disc) : ''} aria-label={`خصم ${l.name}`}
+                  <label className="between small"><span>{tr('خصم السطر (جنيه أو %)')}</span>
+                    <input className="input num" dir="ltr" style={{ maxWidth: 110 }} defaultValue={l.disc ? String(l.disc) : ''} aria-label={tr('خصم {name}', { name: l.name })}
                       onChange={(e) => setLine(lineKey(l), { disc: discountOf(unitPrice(l) * l.qty, e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6)) })} /></label>
                   {(l.disc ?? 0) >= unitPrice(l) * l.qty && unitPrice(l) > 0 && (
-                    <input className="input small" maxLength={80} value={l.free_reason ?? ''} placeholder="ببلاش ليه؟" aria-label="سبب إنه ببلاش"
+                    <input className="input small" maxLength={80} value={l.free_reason ?? ''} placeholder={tr('ببلاش ليه؟')} aria-label={tr('سبب إنه ببلاش')}
                       onChange={(e) => setLine(lineKey(l), { free_reason: e.target.value })} />
                   )}
                   {workers.length > 1 && (
-                    <div className="chips" aria-label="مين عملها (لحد ٣، والعمولة بتتقسم)">{workers.map((w) => {
+                    <div className="chips" aria-label={tr('مين عملها (لحد ٣، والعمولة بتتقسم)')}>{workers.map((w) => {
                       const cur = l.worker ? l.worker.split(' + ') : [];
                       const on = cur.includes(w);
                       const next = on ? cur.filter((x) => x !== w) : [...cur, w].slice(-3);
@@ -186,49 +189,49 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         </div>
       )}
       <div className="pos-sums">
-        <label className="pos-disc"><span>خصم</span><input className="input num" dir="ltr" value={disc} onChange={(e) => setDisc(e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6))} placeholder="0 أو 10%" aria-label="خصم بالجنيه أو بالنسبة" /></label>
-        {ld > 0 && <div className="between small muted"><span>خصم على السطور</span><span className="num">- {money(ld)}</span></div>}
-        {d > 0 && <div className="between small muted"><span>قبل الخصم {money(sub - ld)}</span><span className="num">- {money(d)}</span></div>}
-        <label className="pos-disc"><span>كود خصم</span><input className="input" dir="ltr" value={promo} maxLength={20} onChange={(e) => setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} placeholder="EID20" aria-label="كود خصم" /></label>
-        <label className="pos-disc"><span>بقشيش</span><input className="input num" dir="ltr" inputMode="numeric" value={tip} onChange={(e) => setTip(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="0" aria-label="بقشيش (برا الحساب)" /></label>
+        <label className="pos-disc"><span>{tr('خصم')}</span><input className="input num" dir="ltr" value={disc} onChange={(e) => setDisc(e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6))} placeholder={tr('0 أو 10%')} aria-label={tr('خصم بالجنيه أو بالنسبة')} /></label>
+        {ld > 0 && <div className="between small muted"><span>{tr('خصم على السطور')}</span><span className="num">- {money(ld)}</span></div>}
+        {d > 0 && <div className="between small muted"><span>{tr('قبل الخصم')} {money(sub - ld)}</span><span className="num">- {money(d)}</span></div>}
+        <label className="pos-disc"><span>{tr('كود خصم')}</span><input className="input" dir="ltr" value={promo} maxLength={20} onChange={(e) => setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} placeholder="EID20" aria-label={tr('كود خصم')} /></label>
+        <label className="pos-disc"><span>{tr('بقشيش')}</span><input className="input num" dir="ltr" inputMode="numeric" value={tip} onChange={(e) => setTip(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="0" aria-label={tr('بقشيش (برا الحساب)')} /></label>
         {pay === 'cash' && (
-          <label className="pos-disc"><span>الزبون دفع</span><input className="input num" dir="ltr" inputMode="numeric" value={given} onChange={(e) => setGiven(e.target.value.replace(/[^\d]/g, '').slice(0, 7))} placeholder={String(total)} aria-label="المبلغ اللي الزبون دفعه" /></label>
+          <label className="pos-disc"><span>{tr('الزبون دفع')}</span><input className="input num" dir="ltr" inputMode="numeric" value={given} onChange={(e) => setGiven(e.target.value.replace(/[^\d]/g, '').slice(0, 7))} placeholder={String(total)} aria-label={tr('المبلغ اللي الزبون دفعه')} /></label>
         )}
-        {pay === 'cash' && given !== '' && <div className="between small"><span>{change >= 0 ? 'الباقي للزبون' : 'لسه ناقص'}</span><b className="num">{money(Math.abs(change))}</b></div>}
-        {extra.service > 0 && <div className="between small muted"><span>خدمة {n(Number(acc!.service_pct))}%</span><span className="num">+ {money(extra.service)}</span></div>}
-        {extra.tax > 0 && <div className="between small muted"><span>ضريبة {n(Number(acc!.tax_pct))}%</span><span className="num">+ {money(extra.tax)}</span></div>}
+        {pay === 'cash' && given !== '' && <div className="between small"><span>{change >= 0 ? tr('الباقي للزبون') : tr('لسه ناقص')}</span><b className="num">{money(Math.abs(change))}</b></div>}
+        {extra.service > 0 && <div className="between small muted"><span>{tr('خدمة')} {n(Number(acc!.service_pct))}%</span><span className="num">+ {money(extra.service)}</span></div>}
+        {extra.tax > 0 && <div className="between small muted"><span>{tr('ضريبة')} {n(Number(acc!.tax_pct))}%</span><span className="num">+ {money(extra.tax)}</span></div>}
       </div>
       <CustomerPick shopId={shopId} value={cust} onChange={setCust} />
-      <div className="pos-pays" role="radiogroup" aria-label="الدفع">
-        {PAYS.map((p) => <button key={p.key} role="radio" aria-checked={pay === p.key} className={`pos-pay${pay === p.key ? ' on' : ''}`} onClick={() => setPay(p.key)}><Icon name={p.icon} size={20} />{p.label}</button>)}
+      <div className="pos-pays" role="radiogroup" aria-label={tr('الدفع')}>
+        {PAYS.map((p) => <button key={p.key} role="radio" aria-checked={pay === p.key} className={`pos-pay${pay === p.key ? ' on' : ''}`} onClick={() => setPay(p.key)}><Icon name={p.icon} size={20} />{tr(p.label)}</button>)}
       </div>
       {pay === 'split' && (
         <div className="grid gap-2 pos-split">
           {SPLIT_PAYS.map((m) => (
             <label key={m} className="between small"><span>{payLabel(m)}</span>
-              <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={parts[m] ?? ''} aria-label={`المبلغ ${payLabel(m)}`}
+              <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={parts[m] ?? ''} aria-label={tr('المبلغ {v0}', { v0: payLabel(m) })}
                 onChange={(e) => setParts((x) => ({ ...x, [m]: e.target.value.replace(/[^\d]/g, '').slice(0, 7) }))} /></label>
           ))}
-          <span className="small muted num">{`المتقسّم ${n(SPLIT_PAYS.reduce((a, m) => a + Number(parts[m] || 0), 0))} من ${n(total)}`}</span>
+          <span className="small muted num">{tr('المتقسّم {v0} من {v1}', { v0: n(SPLIT_PAYS.reduce((a, m) => a + Number(parts[m] || 0), 0)), v1: n(total) })}</span>
         </div>
       )}
       {pay === 'other' && accounts.length > 0 && (
-        <div className="chips" role="radiogroup" aria-label="الحساب">
-          {accounts.map((a) => <button key={a.id} type="button" role="radio" aria-checked={account === a.id} className={`chip${account === a.id ? ' on' : ''}`} onClick={() => setAccount(account === a.id ? null : a.id)}>{a.name}</button>)}
+        <div className="chips" role="radiogroup" aria-label={tr('الحساب')}>
+          {accounts.map((a) => <button key={a.id} type="button" role="radio" aria-checked={account === a.id} className={`chip${account === a.id ? ' on' : ''}`} onClick={() => setAccount(account === a.id ? null : a.id)}>{tr(a.name)}</button>)}
         </div>
       )}
-      {pay === 'credit' && <p className="note small"><Icon name="clock" size={16} /><span>الفاتورة كلها على الزبون، وبتتحصّل مرة واحدة من «الفواتير» ← «الآجل».</span></p>}
-      <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? 'أقل' : 'الزبون جه منين والحلاق'}</button>
+      {pay === 'credit' && <p className="note small"><Icon name="clock" size={16} /><span>{tr('الفاتورة كلها على الزبون، وبتتحصّل مرة واحدة من «الفواتير» ← «الآجل».')}</span></p>}
+      <button type="button" className="link-btn small" onClick={() => setMore((v) => !v)}>{more ? tr('أقل') : tr('الزبون جه منين والحلاق')}</button>
       {more && (
         <div className="grid gap-2">
-          <div className="chips">{PICK_SOURCES.map((s) => <button key={s.key} className={`chip${source === s.key ? ' on' : ''}`} onClick={() => setSource(source === s.key ? '' : s.key)}><Icon name={s.icon} size={16} />{s.label}</button>)}</div>
+          <div className="chips">{PICK_SOURCES.map((s) => <button key={s.key} className={`chip${source === s.key ? ' on' : ''}`} onClick={() => setSource(source === s.key ? '' : s.key)}><Icon name={s.icon} size={16} />{tr(s.label)}</button>)}</div>
           {(info?.barbers.length ?? 0) > 1 && <div className="chips">{info!.barbers.map((b) => <button key={b} className={`chip${barber === b ? ' on' : ''}`} onClick={() => setBarber(barber === b ? '' : b)}>{b}</button>)}</div>}
         </div>
       )}
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn ghost sm" disabled={!cart.length} onClick={hold}><Icon name="clock" size={16} />علّق الفاتورة وابدأ واحدة تانية</button>
+      <button className="btn ghost sm" disabled={!cart.length} onClick={hold}><Icon name="clock" size={16} />{tr('علّق الفاتورة وابدأ واحدة تانية')}</button>
       <button className="btn lg pos-paybtn" disabled={busy || !cart.length} onClick={sell}>
-        <Icon name="check" size={22} />{busy ? 'بنسجّل...' : `ادفع ${n(total)} جنيه`}
+        <Icon name="check" size={22} />{busy ? tr('بنسجّل...') : tr('ادفع {v0} جنيه', { v0: n(total) })}
       </button>
     </aside>
   );
@@ -238,19 +241,19 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
       <div className="pos-pick grid gap-3">
         {prefill && (
           <div className="note ok pos-ticket"><Icon name="ticket" size={18} />
-            <span className="grid"><b>حساب حجز: {prefill.name || 'زبون'}</b><span className="small">الحجز اتقفل. ضيف أي حاجة زيادة وبعدين ادفع عشان تطلع الفاتورة. لو سبته، هتلاقيه في الرئيسية تحت «من غير فاتورة».</span>
-              <span className="row flex-wrap"><button className="link-btn small" onClick={() => { onClearPrefill(); reset(); }}>من غير فاتورة</button></span></span></div>
+            <span className="grid"><b>{tr('حساب حجز:')} {prefill.name || tr('زبون')}</b><span className="small">{tr('الحجز اتقفل. ضيف أي حاجة زيادة وبعدين ادفع عشان تطلع الفاتورة. لو سبته، هتلاقيه في الرئيسية تحت «من غير فاتورة».')}</span>
+              <span className="row flex-wrap"><button className="link-btn small" onClick={() => { onClearPrefill(); reset(); }}>{tr('من غير فاتورة')}</button></span></span></div>
         )}
         {held.length > 0 && (
-          <div className="chips" aria-label="فواتير معلّقة">
-            {held.map((h) => <button key={h.id} type="button" className="chip" onClick={() => resume(h)}><Icon name="clock" size={14} />{h.name || 'معلّقة'} · {n(h.cart.reduce((a, l) => a + l.qty, 0))}</button>)}
+          <div className="chips" aria-label={tr('فواتير معلّقة')}>
+            {held.map((h) => <button key={h.id} type="button" className="chip" onClick={() => resume(h)}><Icon name="clock" size={14} />{h.name || tr('معلّقة')} · {n(h.cart.reduce((a, l) => a + l.qty, 0))}</button>)}
           </div>
         )}
         <div className="row">
-          <input className="input" dir="ltr" placeholder="باركود" aria-label="باركود" inputMode="numeric"
+          <input className="input" dir="ltr" placeholder={tr('باركود')} aria-label={tr('باركود')} inputMode="numeric"
             onKeyDown={(e) => { if (e.key === 'Enter') { const el = e.currentTarget; void byBarcode(el.value).then((ok) => { if (ok) el.value = ''; }); } }} />
           {typeof window !== 'undefined' && 'BarcodeDetector' in window && (
-            <button type="button" className="icon-btn" aria-label="اقرا الباركود بالكاميرا" onClick={() => setScan(true)}><Icon name="camera" size={20} /></button>
+            <button type="button" className="icon-btn" aria-label={tr('اقرا الباركود بالكاميرا')} onClick={() => setScan(true)}><Icon name="camera" size={20} /></button>
           )}
         </div>
         {scan && <CameraScan onCode={(c) => { setScan(false); void byBarcode(c); }} onClose={() => setScan(false)} />}
@@ -260,10 +263,10 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
               <Icon name={i} size={20} />{l}<span className="num small">{n(counts[k])}</span></button>
           ))}
         </div>
-        {list.length > 8 || q ? <input className="input" placeholder="دوّر بالاسم" value={q} onChange={(e) => setQ(e.target.value)} /> : null}
-        {(!info || (tab !== 'service' && !items)) ? <div className="empty">بنحمّل...</div> : !list.length ? (
+        {list.length > 8 || q ? <input className="input" placeholder={tr('دوّر بالاسم')} aria-label={tr('دوّر بالاسم')} value={q} onChange={(e) => setQ(e.target.value)} /> : null}
+        {(!info || (tab !== 'service' && !items)) ? <Loading /> : !list.length ? (
           <div className="empty-ico"><Icon name={tab === 'drink' ? 'drop' : 'store'} size={36} />
-            <span>{tab === 'service' ? 'مفيش خدمات شغالة.' : `مفيش ${tab === 'product' ? 'منتجات' : 'مشروبات'} لسه. ضيفها من «المزيد».`}</span></div>
+            <span>{tab === 'service' ? tr('مفيش خدمات شغالة.') : tr('مفيش {v0} لسه. ضيفها من «المزيد».', { v0: tab === 'product' ? 'منتجات' : 'مشروبات' })}</span></div>
         ) : (
           <div className="pos-tiles">
             {list.map((x) => {
@@ -271,10 +274,10 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
               const out = x.left != null && x.left <= 0;
               return (
                 <button key={x.k} className={`pos-tile${inCart ? ' on' : ''}${out ? ' out' : ''}`} disabled={out || (x.left != null && inCart >= x.left)}
-                  onClick={() => setCart((c) => addLine(c, x.line))} aria-label={`${x.line.name} ${x.line.price} جنيه`}>
+                  onClick={() => setCart((c) => addLine(c, x.line))} aria-label={tr('{name} {price} جنيه', { name: x.line.name, price: x.line.price })}>
                   {x.photo ? <img src={x.photo} alt="" /> : <Icon name={x.icon} size={28} />}
-                  <b>{x.line.name}</b><span className="num">{money(x.line.price)}</span>
-                  {x.left != null && <span className={`pos-left${x.left <= 3 ? ' low' : ''}`}>{out ? 'خلص' : `فاضل ${n(x.left)}`}</span>}
+                  <b>{tr(x.line.name)}</b><span className="num">{money(x.line.price)}</span>
+                  {x.left != null && <span className={`pos-left${x.left <= 3 ? ' low' : ''}`}>{out ? tr('خلص') : tr('فاضل {v0}', { v0: n(x.left) })}</span>}
                   {inCart > 0 && <span className="pos-badge num">{n(inCart)}</span>}
                 </button>
               );
@@ -283,20 +286,20 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         )}
         {custom ? (
           <div className="extra-row">
-            <input className="input" placeholder="حاجة تانية (مثلاً: زيت)" value={custom.name} maxLength={40} onChange={(e) => setCustom({ ...custom, name: e.target.value })} />
-            <input className="input num" dir="ltr" inputMode="numeric" placeholder="السعر" value={custom.price} onChange={(e) => setCustom({ ...custom, price: digits(e.target.value) })} />
-            <button className="icon-btn" aria-label="ضيف" onClick={() => {
+            <input className="input" placeholder={tr('حاجة تانية (مثلاً: زيت)')} aria-label={tr('حاجة تانية (مثلاً: زيت)')} value={custom.name} maxLength={40} onChange={(e) => setCustom({ ...custom, name: e.target.value })} />
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder={tr('السعر')} aria-label={tr('السعر')} value={custom.price} onChange={(e) => setCustom({ ...custom, price: digits(e.target.value) })} />
+            <button className="icon-btn" aria-label={tr('ضيف')} onClick={() => {
               if (!custom.name.trim() || custom.price === '') return;
               setCart((c) => addLine(c, { kind: 'custom', name: custom.name.trim(), price: Number(custom.price) })); setCustom(null);
             }}><Icon name="check" size={18} /></button>
           </div>
-        ) : <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => setCustom({ name: '', price: '' })}><Icon name="plus" size={16} />حاجة تانية بسعر</button>}
+        ) : <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => setCustom({ name: '', price: '' })}><Icon name="plus" size={16} />{tr('حاجة تانية بسعر')}</button>}
       </div>
       {cartBox}
       {sheet && <div className="pos-scrim" onClick={() => setSheet(false)} />}
       <div className="pos-bar">
-        <span className="save-total"><span className="small muted">{n(count(cart))} حاجة</span><b className="num">{n(total)} جنيه</b></span>
-        <button className="btn lg" disabled={!cart.length} onClick={() => setSheet(true)}><Icon name="receipt" size={22} />الحساب</button>
+        <span className="save-total"><span className="small muted">{n(count(cart))} {tr('حاجة')}</span><b className="num">{n(total)} {tr('جنيه')}</b></span>
+        <button className="btn lg" disabled={!cart.length} onClick={() => setSheet(true)}><Icon name="receipt" size={22} />{tr('الحساب')}</button>
       </div>
     </div>
   );
@@ -304,32 +307,33 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
 
 /** Optional customer: type a name or phone, pick from the book, or leave it for a new one. */
 function CustomerPick({ shopId, value, onChange }: { shopId: string; value: { id: string | null; name: string; phone: string }; onChange: (v: { id: string | null; name: string; phone: string }) => void }) {
+  const tr = useT();
   const [hits, setHits] = useState<Customer[]>([]);
   const [focus, setFocus] = useState(false);
   const term = (value.phone || value.name).trim();
   useEffect(() => {
     if (value.id || term.length < 2) { setHits([]); return; }
-    const t = setTimeout(() => void call<Customer[]>('shop_customer_search', { p_shop: shopId, p_q: term }).then(setHits).catch(() => setHits([])), 250);
+    const t = setTimeout(() => void call<Customer[]>('shop_customer_search', { p_shop: shopId, p_q: term }).then(setHits).catch(softFail(setHits, [])), 250);
     return () => clearTimeout(t);
   }, [shopId, term, value.id]);
   return (
     <div className="grid gap-2 pos-cust">
-      <span className="small muted">الزبون (اختياري)</span>
+      <span className="small muted">{tr('الزبون (اختياري)')}</span>
       {value.id ? (
-        <div className="between pos-cust-on"><span><Icon name="user" size={16} /> <b>{value.name || 'زبون'}</b> {value.phone && <span className="num small" dir="ltr">{value.phone}</span>}</span>
-          <button className="link-btn small" onClick={() => onChange({ id: null, name: '', phone: '' })}>غيّر</button></div>
+        <div className="between pos-cust-on"><span><Icon name="user" size={16} /> <b>{value.name || tr('زبون')}</b> {value.phone && <span className="num small" dir="ltr">{value.phone}</span>}</span>
+          <button className="link-btn small" onClick={() => onChange({ id: null, name: '', phone: '' })}>{tr('غيّر')}</button></div>
       ) : (
         <>
           <div className="two-inputs">
-            <input className="input" value={value.name} maxLength={60} placeholder="الاسم" onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)} onChange={(e) => onChange({ ...value, name: e.target.value })} />
-            <input className="input num" dir="ltr" inputMode="tel" value={value.phone} placeholder="01xxxxxxxxx" onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)}
+            <input className="input" value={value.name} maxLength={60} placeholder={tr('الاسم')} aria-label={tr('الاسم')} onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+            <input className="input num" dir="ltr" inputMode="tel" value={value.phone} placeholder="01xxxxxxxxx" aria-label="01xxxxxxxxx" onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 200)}
               onChange={(e) => onChange({ ...value, phone: onlyPhone(e.target.value, 16) })} />
           </div>
           {focus && hits.length > 0 && (
             <div className="pos-hits">
               {hits.slice(0, 5).map((c) => (
                 <button key={c.id} onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange({ id: c.id, name: c.name, phone: c.phone ?? '' }); setHits([]); }}>
-                  <b>{c.name || 'زبون'}</b> <span className="num small" dir="ltr">{c.phone}</span> <span className="small muted">· {n(c.visits ?? 0)} زيارة</span>
+                  <b>{c.name || tr('زبون')}</b> <span className="num small" dir="ltr">{c.phone}</span> <span className="small muted">· {n(c.visits ?? 0)} {tr('زيارة')}</span>
                 </button>
               ))}
             </div>
@@ -342,6 +346,7 @@ function CustomerPick({ shopId, value, onChange }: { shopId: string; value: { id
 
 /** R14.2 reads a barcode with the camera (BarcodeDetector, where the browser has it). */
 function CameraScan({ onCode, onClose }: { onCode: (c: string) => void; onClose: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -359,7 +364,7 @@ function CameraScan({ onCode, onClose }: { onCode: (c: string) => void; onClose:
           if (r[0]?.rawValue) { onCode(r[0].rawValue); return; }
           await new Promise((ok) => setTimeout(ok, 250));
         }
-      } catch { setErr('مش قادرين نفتح الكاميرا.'); }
+      } catch { setErr(t('مش قادرين نفتح الكاميرا.')); }
     })();
     return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
   }, [onCode]);
@@ -367,7 +372,7 @@ function CameraScan({ onCode, onClose }: { onCode: (c: string) => void; onClose:
     <div className="card grid gap-2">
       <video ref={ref} muted playsInline style={{ width: '100%', borderRadius: 12 }} />
       {err && <p className="err">{err}</p>}
-      <button className="btn ghost sm" onClick={onClose}>اقفل الكاميرا</button>
+      <button className="btn ghost sm" onClick={onClose}>{t('اقفل الكاميرا')}</button>
     </div>
   );
 }

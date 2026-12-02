@@ -37,7 +37,7 @@ function BookAgain() {
   return (
     <section className={`again${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>
-      <span className="muted">{last.shop} · {what}{days != null ? ` · ${t('من {n} يوم', { n: fmtNum(days, prefs.lang) })}` : ''}</span>
+      <span className="muted">{last.shop} · {what}{days != null ? t(' · {v0}', { v0: t('من {n} يوم', { n: fmtNum(days, prefs.lang) }) }) : ''}</span>
       <Link className="btn" href={`/s/${last.slug}#book`}>{t('احجز تاني في')}{' '}{last.shop}</Link>
     </section>
   );

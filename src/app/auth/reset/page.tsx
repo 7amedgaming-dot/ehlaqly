@@ -6,7 +6,8 @@ import { useSession } from '@/lib/session';
 import { sb, whoami } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
-import { newPasswordError } from '@/lib/password';
+import { newPasswordError } from '@/lib/password';
+
 import { useT } from '@/components/PrefsProvider';
 
 /**
@@ -47,7 +48,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="onb auth">
+    <main id="main" tabIndex={-1} className="onb auth">
       <section className="onb-in grid gap-3">
         <div className="auth-top"><HomeLogo size={38} /></div>
         <div className="auth-card grid gap-3">

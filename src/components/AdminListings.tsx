@@ -1,5 +1,7 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
+import { Loading } from '@/components/ui';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
 
@@ -11,6 +13,7 @@ type Stats = { total: number; with_phone: number; manual: number; open_requests:
  * «ده محلي» / removal requests. Every action is checked by the database (admin only).
  */
 export default function AdminListings() {
+  const t = useT();
   const [ok, setOk] = useState<boolean | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [reqs, setReqs] = useState<Req[]>([]);
@@ -29,50 +32,51 @@ export default function AdminListings() {
 
   if (!sbAvailable) return null;
   if (ok === false) {
-    return <div className="card"><h2 className="h4">الحلاقين على الخريطة</h2><p className="muted small">ادخل بحساب الإدارة الحقيقي عشان تضيف حلاقين.</p></div>;
+    return <div className="card"><h2 className="h4">{t('الحلاقين على الخريطة')}</h2><p className="muted small">{t('ادخل بحساب الإدارة الحقيقي عشان تضيف حلاقين.')}</p></div>;
   }
-  if (ok === null) return <div className="card muted">بنحمّل...</div>;
+  if (ok === null) return <Loading />;
 
   const act = async (r: Req, hide: boolean) => {
-    try { await call('admin_listing', { p_listing: r.listing_id, p_hidden: hide }); setMsg(hide ? `اتشال «${r.listing}» من القائمة.` : 'اتقفل الطلب.'); await load(); }
+    try { await call('admin_listing', { p_listing: r.listing_id, p_hidden: hide }); setMsg(hide ? t('اتشال «{listing}» من القائمة.', { listing: r.listing }) : t('اتقفل الطلب.')); await load(); }
     catch (e) { setMsg((e as Error).message); }
   };
 
   return (
     <>
       <div className="card grid gap-2">
-        <h2 className="h4">الحلاقين على الخريطة</h2>
+        <h2 className="h4">{t('الحلاقين على الخريطة')}</h2>
         {stats && (
           <div className="kpis" style={{ paddingBottom: 0 }}>
-            <div><span>محل ظاهر</span><b className="num">{stats.total}</b></div>
-            <div><span>ليهم رقم</span><b className="num">{stats.with_phone}</b></div>
-            <div><span>ضافهم الفريق</span><b className="num">{stats.manual}</b></div>
-            <div><span>طلبات مستنية</span><b className="num">{stats.open_requests}</b></div>
+            <div><span>{t('محل ظاهر')}</span><b className="num">{stats.total}</b></div>
+            <div><span>{t('ليهم رقم')}</span><b className="num">{stats.with_phone}</b></div>
+            <div><span>{t('ضافهم الفريق')}</span><b className="num">{stats.manual}</b></div>
+            <div><span>{t('طلبات مستنية')}</span><b className="num">{stats.open_requests}</b></div>
           </div>
         )}
         {msg && <p className="note" role="status"><span>{msg}</span></p>}
       </div>
-      <AddBarber onAdded={(name) => { setMsg(`اتضاف «${name}».`); void load(); }} />
+      <AddBarber onAdded={(name) => { setMsg(t('اتضاف «{name}».', { name })); void load(); }} />
       <div className="card grid gap-2">
-        <h2 className="h4">طلبات «ده محلي» والمسح</h2>
+        <h2 className="h4">{t('طلبات «ده محلي» والمسح')}</h2>
         {reqs.length ? reqs.map((r) => (
           <div key={r.id} className="confirm-row">
-            <div><b>{r.listing}</b> <span className={`pill ${r.kind === 'remove' ? 'busy' : 'app'}`}>{r.kind === 'remove' ? 'عايز يتشال' : 'ده محلي'}</span></div>
-            <span className="small">{r.name} · <a className="num underline" dir="ltr" href={`tel:${r.phone}`}>{r.phone}</a>{r.note ? ` · ${r.note}` : ''}</span>
-            <span className="muted small">كلّمه واتأكد إنه صاحب المحل قبل أي تغيير.</span>
+            <div><b>{r.listing}</b> <span className={`pill ${r.kind === 'remove' ? 'busy' : 'app'}`}>{r.kind === 'remove' ? t('عايز يتشال') : t('ده محلي')}</span></div>
+            <span className="small">{t(r.name)} · <a className="num underline" dir="ltr" href={`tel:${r.phone}`}>{r.phone}</a>{r.note ? ` · ${r.note}` : ''}</span>
+            <span className="muted small">{t('كلّمه واتأكد إنه صاحب المحل قبل أي تغيير.')}</span>
             <div className="row">
-              {r.kind === 'remove' && <button className="btn sm danger" onClick={() => act(r, true)}>اتأكدت، شيل المحل</button>}
-              <button className="btn sm ghost" onClick={() => act(r, false)}>{r.kind === 'claim' ? 'اتكلمنا، اقفل الطلب' : 'سيبه، اقفل الطلب'}</button>
+              {r.kind === 'remove' && <button className="btn sm danger" onClick={() => act(r, true)}>{t('اتأكدت، شيل المحل')}</button>}
+              <button className="btn sm ghost" onClick={() => act(r, false)}>{r.kind === 'claim' ? t('اتكلمنا، اقفل الطلب') : t('سيبه، اقفل الطلب')}</button>
             </div>
           </div>
-        )) : <span className="muted small">مفيش طلبات دلوقتي.</span>}
+        )) : <span className="muted small">{t('مفيش طلبات دلوقتي.')}</span>}
       </div>
-      <button className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => sb().auth.signOut().then(() => location.assign('/admin/login'))}>خروج من حساب الإدارة</button>
+      <button className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => sb().auth.signOut().then(() => location.assign('/admin/login'))}>{t('خروج من حساب الإدارة')}</button>
     </>
   );
 }
 
 function AddBarber({ onAdded }: { onAdded: (name: string) => void }) {
+  const t = useT();
   const [f, setF] = useState({ name: '', phone: '', whatsapp: '', address: '', hours: '', loc: '' });
   const [consent, setConsent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -90,11 +94,11 @@ function AddBarber({ onAdded }: { onAdded: (name: string) => void }) {
     e.preventDefault();
     setErr(null);
     const loc = parseLoc(f.loc);
-    if (f.name.trim().length < 2) return setErr('اكتب اسم المحل.');
-    if (!/^(01[0125]\d{8}|0[2-9]\d{7,8})$/.test(f.phone)) return setErr('رقم التليفون مش مظبوط.');
-    if (f.whatsapp && !PHONE_RE.test(f.whatsapp)) return setErr('رقم الواتساب لازم يكون موبايل.');
-    if (!loc) return setErr('حط مكان المحل: إحداثيات أو لينك من خرائط جوجل.');
-    if (!consent) return setErr('لازم الحلاق يوافق إن محله يظهر على احلقلي.');
+    if (f.name.trim().length < 2) return setErr(t('اكتب اسم المحل.'));
+    if (!/^(01[0125]\d{8}|0[2-9]\d{7,8})$/.test(f.phone)) return setErr(t('رقم التليفون مش مظبوط.'));
+    if (f.whatsapp && !PHONE_RE.test(f.whatsapp)) return setErr(t('رقم الواتساب لازم يكون موبايل.'));
+    if (!loc) return setErr(t('حط مكان المحل: إحداثيات أو لينك من خرائط جوجل.'));
+    if (!consent) return setErr(t('لازم الحلاق يوافق إن محله يظهر على احلقلي.'));
     setBusy(true);
     try {
       await call('admin_add_listing', {
@@ -109,22 +113,22 @@ function AddBarber({ onAdded }: { onAdded: (name: string) => void }) {
 
   return (
     <form className="card grid gap-2.5" onSubmit={submit} noValidate>
-      <h2 className="h4">ضيف حلاق</h2>
-      <span className="muted small">كلّم الحلاق الأول واستأذنه. هيظهر للزباين بزرار «اتصل» لحد ما يسجّل محله بنفسه.</span>
-      <input className="input" placeholder="اسم المحل" value={f.name} onChange={set('name')} aria-label="اسم المحل" />
+      <h2 className="h4">{t('ضيف حلاق')}</h2>
+      <span className="muted small">{t('كلّم الحلاق الأول واستأذنه. هيظهر للزباين بزرار «اتصل» لحد ما يسجّل محله بنفسه.')}</span>
+      <input className="input" placeholder={t('اسم المحل')} value={f.name} onChange={set('name')} aria-label={t('اسم المحل')} />
       <div className="row">
-        <input className="input num" dir="ltr" inputMode="numeric" placeholder="رقم التليفون" value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: onlyDigits(e.target.value, 11) }))} aria-label="رقم التليفون" />
-        <input className="input num" dir="ltr" inputMode="numeric" placeholder="واتساب (اختياري)" value={f.whatsapp} onChange={(e) => setF((x) => ({ ...x, whatsapp: onlyDigits(e.target.value, 11) }))} aria-label="رقم الواتساب" />
+        <input className="input num" dir="ltr" inputMode="numeric" placeholder={t('رقم التليفون')} value={f.phone} onChange={(e) => setF((x) => ({ ...x, phone: onlyDigits(e.target.value, 11) }))} aria-label={t('رقم التليفون')} />
+        <input className="input num" dir="ltr" inputMode="numeric" placeholder={t('واتساب (اختياري)')} value={f.whatsapp} onChange={(e) => setF((x) => ({ ...x, whatsapp: onlyDigits(e.target.value, 11) }))} aria-label={t('رقم الواتساب')} />
       </div>
-      <input className="input" placeholder="العنوان (الشارع والمنطقة)" value={f.address} onChange={set('address')} aria-label="العنوان" />
-      <input className="input" placeholder="المواعيد (مثلًا: 12 ظ – 12 بالليل)" value={f.hours} onChange={set('hours')} aria-label="المواعيد" />
+      <input className="input" placeholder={t('العنوان (الشارع والمنطقة)')} value={f.address} onChange={set('address')} aria-label={t('العنوان')} />
+      <input className="input" placeholder={t('المواعيد (مثلًا: 12 ظ – 12 بالليل)')} value={f.hours} onChange={set('hours')} aria-label={t('المواعيد')} />
       <div className="row">
-        <input className="input num" dir="ltr" placeholder="30.0444, 31.2357 أو لينك خرائط جوجل" value={f.loc} onChange={set('loc')} aria-label="مكان المحل" />
-        <button type="button" className="btn sm ghost" style={{ flex: 'none' }} onClick={here}>أنا في المحل</button>
+        <input className="input num" dir="ltr" placeholder={t('30.0444, 31.2357 أو لينك خرائط جوجل')} value={f.loc} onChange={set('loc')} aria-label={t('مكان المحل')} />
+        <button type="button" className="btn sm ghost" style={{ flex: 'none' }} onClick={here}>{t('أنا في المحل')}</button>
       </div>
-      <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>الحلاق وافق إن محله ورقمه يظهروا على احلقلي</span></label>
+      <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>{t('الحلاق وافق إن محله ورقمه يظهروا على احلقلي')}</span></label>
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn" type="submit" disabled={busy}>{busy ? 'بنضيف...' : 'ضيف الحلاق'}</button>
+      <button className="btn" type="submit" disabled={busy}>{busy ? t('بنضيف...') : t('ضيف الحلاق')}</button>
     </form>
   );
 }

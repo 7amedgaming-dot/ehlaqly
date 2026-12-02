@@ -1,4 +1,6 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
@@ -23,10 +25,11 @@ const STATUS: Record<string, { t: string; c: string }> = {
   cancelled: { t: 'اتلغى', c: 'off' }, rejected: { t: 'المحل اعتذر', c: 'off' }, expired: { t: 'المحل ما ردش', c: 'off' }, no_show: { t: 'مجتش', c: 'off' },
 };
 const svc = (keys: string[]) => svcList(keys);
-const when = (iso: string) => new Date(iso).toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** «حجوزاتي»: every real booking of the signed-in customer, live, in four tabs. */
 export default function MyBookings() {
+  const t = useT();
   const [signed, setSigned] = useState<boolean | null>(null);
   const [list, setList] = useState<Booking[] | null>(null);
   const [tab, setTab] = useState<Tab>('upcoming');
@@ -49,13 +52,13 @@ export default function MyBookings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list === null]);
 
-  if (signed === null) return <div className="c-pad"><div className="empty" aria-busy="true">بنفتح...</div></div>;
+  if (signed === null) return <div className="c-pad"><div className="empty" aria-busy="true">{t('بنفتح...')}</div></div>;
   if (!signed) {
     return (
       <div className="c-pad">
-        <h1 className="title">حجوزاتي</h1>
-        <div className="empty-ico"><Icon name="ticket" size={40} /><span>ادخل بحسابك عشان تشوف حجوزاتك.</span>
-          <Link className="btn sm" href="/login?as=customer&next=/bookings">دخول</Link></div>
+        <h1 className="title">{t('حجوزاتي')}</h1>
+        <div className="empty-ico"><Icon name="ticket" size={40} /><span>{t('ادخل بحسابك عشان تشوف حجوزاتك.')}</span>
+          <Link className="btn sm" href="/login?as=customer&next=/bookings">{t('دخول')}</Link></div>
       </div>
     );
   }
@@ -64,20 +67,20 @@ export default function MyBookings() {
 
   return (
     <div className="c-pad">
-      <h1 className="title">حجوزاتي</h1>
+      <h1 className="title">{t('حجوزاتي')}</h1>
       <div className="tool-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
-            <Icon name={t.i} size={18} />{t.l}{count(t.k) ? <span className="num"> ({count(t.k).toLocaleString('ar-EG')})</span> : null}
+            <Icon name={t.i} size={18} />{t.l}{count(t.k) ? <span className="num"> ({count(t.k).toLocaleString(uiLocale())})</span> : null}
           </button>
         ))}
       </div>
       {err && <p className="err">{err}</p>}
-      {!list ? <div className="empty" aria-busy="true">بنجيب حجوزاتك...</div>
+      {!list ? <div className="empty" aria-busy="true">{t('بنجيب حجوزاتك...')}</div>
         : !shown.length ? (
           <div className="empty-ico"><Icon name="ticket" size={40} />
-            <span>{tab === 'upcoming' ? 'مفيش حجوزات جاية.' : tab === 'in_progress' ? 'مفيش حلاقة شغالة دلوقتي.' : tab === 'completed' ? 'لسه مفيش زيارات خلصت.' : 'مفيش حجوزات اتلغت.'}</span>
-            {tab === 'upcoming' && <Link className="btn sm" href="/explore">احجز دلوقتي</Link>}
+            <span>{tab === 'upcoming' ? t('مفيش حجوزات جاية.') : tab === 'in_progress' ? t('مفيش حلاقة شغالة دلوقتي.') : tab === 'completed' ? t('لسه مفيش زيارات خلصت.') : t('مفيش حجوزات اتلغت.')}</span>
+            {tab === 'upcoming' && <Link className="btn sm" href="/explore">{t('احجز دلوقتي')}</Link>}
           </div>
         ) : shown.map((b) => {
           const st = STATUS[b.status] ?? { t: b.status, c: 'off' };
@@ -87,21 +90,21 @@ export default function MyBookings() {
                 <b className="row"><Icon name="store" size={18} />{b.shop}</b>
                 <span className={`pill ${st.c}`}>{st.t}</span>
               </div>
-              <span className="small muted">{b.scheduled_at ? `ميعاد: ${when(b.scheduled_at)}` : `اتطلب: ${when(b.requested_at)}`}{b.barber ? ` · الحلاق: ${b.barber}` : ''}</span>
+              <span className="small muted">{b.scheduled_at ? t('ميعاد: {v0}', { v0: when(b.scheduled_at) }) : t('اتطلب: {v0}', { v0: when(b.requested_at) })}{b.barber ? t(' · الحلاق: {barber}', { barber: b.barber }) : ''}</span>
               {b.services.map((s, i) => (
-                <span key={i} className="small">{b.people > 1 ? `الفرد ${i + 1}: ` : ''}{svc(s)}{b.styles[i] ? ` · ${styleName(b.styles[i])}` : ''}</span>
+                <span key={i} className="small">{b.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svc(s)}{b.styles[i] ? ` · ${styleName(b.styles[i])}` : ''}</span>
               ))}
               <div className="between">
-                <span className="num"><b>{b.price.toLocaleString('ar-EG')}</b> جنيه</span>
-                {b.numbers.length > 0 && <span className="num tk-mini">رقم {b.numbers.map((n) => `#${n}`).join(' و')}</span>}
+                <span className="num"><b>{b.price.toLocaleString(uiLocale())}</b> {t('جنيه')}</span>
+                {b.numbers.length > 0 && <span className="num tk-mini">{t('رقم')} {b.numbers.map((n) => `#${n}`).join(' و')}</span>}
               </div>
-              {b.reject_reason && <span className="small muted">السبب: {b.reject_reason}</span>}
+              {b.reject_reason && <span className="small muted">{t('السبب:')} {b.reject_reason}</span>}
               <div className="actions two">
-                <Link className="btn ghost" href={`/r/${b.request_id}`}><Icon name="ticket" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? 'التفاصيل' : 'تابع الحجز'}</Link>
+                <Link className="btn ghost" href={`/r/${b.request_id}`}><Icon name="ticket" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? t('التفاصيل') : t('تابع الحجز')}</Link>
                 <Link className="btn" href={b.tab === 'completed' || b.tab === 'cancelled' ? rebookLink(b.slug, b.services) : `/s/${b.slug}#book`}>
-                  <Icon name="plus" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? 'احجز تاني' : 'المحل'}</Link>
+                  <Icon name="plus" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? t('احجز تاني') : t('المحل')}</Link>
               </div>
-              {(b.tab === 'completed' || b.tab === 'cancelled') && <span className="muted small">نفس الخدمات بأسعار المحل النهارده.</span>}
+              {(b.tab === 'completed' || b.tab === 'cancelled') && <span className="muted small">{t('نفس الخدمات بأسعار المحل النهارده.')}</span>}
             </article>
           );
         })}

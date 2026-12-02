@@ -1,3 +1,4 @@
+import { uiLocale } from '@/lib/i18n';
 /**
  * The POS (كاشير) on the barber desk: shared types and the cart maths.
  * The server (pos_sell) prices every line again; these numbers are only what the barber sees.
@@ -128,9 +129,9 @@ export function heldSave(shop: string, list: Held[]) {
   try { localStorage.setItem(heldKey(shop), JSON.stringify(list.slice(0, 20))); } catch { /* private mode */ }
 }
 
-export const n = (x: number) => x.toLocaleString('ar-EG');
+export const n = (x: number) => x.toLocaleString(uiLocale());
 export const money = (x: number) => `${n(x)} ج`;
-export const fmtTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+export const fmtTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 export const cairoDay = (d = new Date()) => {
   const c = new Date(d.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
   return `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}-${String(c.getDate()).padStart(2, '0')}`;

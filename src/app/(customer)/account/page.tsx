@@ -1,4 +1,5 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -76,8 +77,8 @@ export default function AccountPage() {
       </section>
 
       <div className="kpi-row">
-        <Link href="/bookings" className="kpi"><Icon name="check" size={22} /><b className="num">{(visits?.done ?? 0).toLocaleString('ar-EG')}</b><span>{t('زيارة خلصت')}</span></Link>
-        <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString('ar-EG')}</b><span>{t('حجز جاي')}</span></Link>
+        <Link href="/bookings" className="kpi"><Icon name="check" size={22} /><b className="num">{(visits?.done ?? 0).toLocaleString(uiLocale())}</b><span>{t('زيارة خلصت')}</span></Link>
+        <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString(uiLocale())}</b><span>{t('حجز جاي')}</span></Link>
       </div>
 
       <LinkedAccounts />

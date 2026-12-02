@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -13,6 +14,7 @@ type Debts = { total: number; limit: number; customers: Debt[] };
  * customer here (0 = credit off).
  */
 export default function DebtsPanel({ shopId, owner }: { shopId: string; owner: boolean }) {
+  const t = useT();
   const [d, setD] = useState<Debts | null>(null);
   const [limit, setLimit] = useState('');
   const [method, setMethod] = useState<string>('cash');
@@ -26,37 +28,37 @@ export default function DebtsPanel({ shopId, owner }: { shopId: string; owner: b
 
   const collect = async (id: string, no: number) => {
     setBusy(true); setMsg(null);
-    try { await call('pos_collect', { p_receipt: id, p_pay: method }); setMsg({ ok: true, t: `اتحصّلت فاتورة #${n(no)}.` }); await load(); }
+    try { await call('pos_collect', { p_receipt: id, p_pay: method }); setMsg({ ok: true, t: t('اتحصّلت فاتورة #{v0}.', { v0: n(no) }) }); await load(); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
   };
   const saveLimit = async () => {
     setBusy(true); setMsg(null);
-    try { await call('acc_set_credit_limit', { p_shop: shopId, p_limit: Number(limit || 0) }); setMsg({ ok: true, t: 'اتحفظ ✓' }); await load(); }
+    try { await call('acc_set_credit_limit', { p_shop: shopId, p_limit: Number(limit || 0) }); setMsg({ ok: true, t: t('اتحفظ ✓') }); await load(); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
   };
 
   return (
     <section className="card grid gap-2">
-      <div className="between"><h2 className="desk-h"><Icon name="clock" size={22} />الآجل</h2><b className="num">{money(d.total)}</b></div>
+      <div className="between"><h2 className="desk-h"><Icon name="clock" size={22} />{t('الآجل')}</h2><b className="num">{money(d.total)}</b></div>
       {owner && (
-        <label className="between small"><span>أقصى آجل على الزبون الواحد (0 = مقفول)</span>
+        <label className="between small"><span>{t('أقصى آجل على الزبون الواحد (0 = مقفول)')}</span>
           <span className="row"><input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 110 }} value={limit}
-            onChange={(e) => setLimit(e.target.value.replace(/[^\d]/g, '').slice(0, 7))} aria-label="أقصى آجل على الزبون الواحد" />
-            <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || limit === String(d.limit)} onClick={() => void saveLimit()}>احفظ</button></span>
+            onChange={(e) => setLimit(e.target.value.replace(/[^\d]/g, '').slice(0, 7))} aria-label={t('أقصى آجل على الزبون الواحد')} />
+            <button type="button" className="btn sm" style={{ width: 'auto' }} disabled={busy || limit === String(d.limit)} onClick={() => void saveLimit()}>{t('احفظ')}</button></span>
         </label>
       )}
-      {d.customers.length === 0 ? <span className="small muted">مفيش حد عليه فلوس.</span> : (
+      {d.customers.length === 0 ? <span className="small muted">{t('مفيش حد عليه فلوس.')}</span> : (
         <>
-          <div className="chips" role="radiogroup" aria-label="التحصيل بـ">
+          <div className="chips" role="radiogroup" aria-label={t('التحصيل بـ')}>
             {SPLIT_PAYS.map((m) => <button key={m} type="button" role="radio" aria-checked={method === m} className={`chip${method === m ? ' on' : ''}`} onClick={() => setMethod(m)}>{payLabel(m)}</button>)}
           </div>
           {d.customers.map((c) => (
             <div key={c.id} className="grid gap-1">
-              <div className="between"><b>{c.name || 'زبون'}{c.phone ? <span className="num small muted" dir="ltr"> {c.phone}</span> : null}</b><b className="num">{money(c.owed)}</b></div>
+              <div className="between"><b>{c.name || t('زبون')}{c.phone ? <span className="num small muted" dir="ltr"> {c.phone}</span> : null}</b><b className="num">{money(c.owed)}</b></div>
               {c.invoices.map((i) => (
                 <div key={i.id} className="between small">
                   <span className="num">#{n(i.no)} · {fmtTime(i.at)} · {money(i.total)}</span>
-                  <button type="button" className="btn sm ghost" style={{ width: 'auto' }} disabled={busy} onClick={() => void collect(i.id, i.no)}>حصّل</button>
+                  <button type="button" className="btn sm ghost" style={{ width: 'auto' }} disabled={busy} onClick={() => void collect(i.id, i.no)}>{t('حصّل')}</button>
                 </div>
               ))}
             </div>

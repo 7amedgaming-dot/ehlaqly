@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '@/components/PrefsProvider';
 import { askText } from '@/components/Dialogs';
 import { call } from '@/lib/sb';
 
@@ -12,18 +13,19 @@ export const REVIEW_LABEL: Record<Exclude<ReviewStatus, null>, string> = {
  * fixes the shop and sends it back; activating it (admin_set_verified) clears the reason.
  */
 export default function AdminReviewShop({ shop, onDone, onError }: { shop: string; onDone: () => void; onError: (m: string) => void }) {
+  const t = useT();
   const review = async (action: 'hold' | 'refuse') => {
     const why = await askText(action === 'hold'
-      ? 'ليه هتوقف المحل مؤقتًا؟ صاحب المحل هيشوف السبب ده.'
-      : 'ليه المحل مرفوض؟ صاحب المحل هيشوف السبب ده.', { ok: action === 'hold' ? 'وقّفه' : 'ارفضه' });
+      ? t('ليه هتوقف المحل مؤقتًا؟ صاحب المحل هيشوف السبب ده.')
+      : t('ليه المحل مرفوض؟ صاحب المحل هيشوف السبب ده.'), { ok: action === 'hold' ? t('وقّفه') : t('ارفضه') });
     if (why === null) return;
     try { await call('admin_review_shop', { p_shop: shop, p_action: action, p_reason: why }); onDone(); }
     catch (e) { onError((e as Error).message); }
   };
   return (
     <>
-      <button type="button" className="chip" onClick={() => review('hold')}>وقّفه بسبب</button>
-      <button type="button" className="chip" onClick={() => review('refuse')}>ارفضه بسبب</button>
+      <button type="button" className="chip" onClick={() => review('hold')}>{t('وقّفه بسبب')}</button>
+      <button type="button" className="chip" onClick={() => review('refuse')}>{t('ارفضه بسبب')}</button>
     </>
   );
 }

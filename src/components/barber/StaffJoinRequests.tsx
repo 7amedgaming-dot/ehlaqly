@@ -41,7 +41,7 @@ export default function StaffJoinRequests({ shop, unlinked, onChange }: {
       <h3 className="h3">{t('طلبات الانضمام')}</h3>
       {pending.map((r) => (
         <div className="team-row" key={r.id}>
-          <b>{r.name}</b>
+          <b>{t(r.name)}</b>
           {unlinked.length > 0 && <label className="field small">{t('ضيفه أو اربطه بحلاق موجود')}
             <select className="input" value={target[r.id] ?? ''} disabled={busy !== null} onChange={(e) => setTarget({ ...target, [r.id]: e.target.value })}>
               <option value="">{t('ضيف حلاق جديد')}</option>

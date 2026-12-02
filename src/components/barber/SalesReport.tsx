@@ -1,4 +1,6 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -46,6 +48,8 @@ function span(r: Range) {
  *  - the owner only: profit and loss and the money accounts (AccReportCards, from «الحسابات»).
  */
 export default function Reports({ shopId, owner }: { shopId: string; owner: boolean }) {
+  const t = useT();
+  const tr = useT();
   const [r, setR] = useState<Range>('today');
   const { from, to } = useMemo(() => span(r), [r]);
   const [sales, setSales] = useState<Sales | null>(null);
@@ -65,32 +69,32 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
 
   return (
     <div className="grid gap-3" id="print-report">
-      <h2 className="desk-h"><Icon name="chart" size={22} />التقارير</h2>
+      <h2 className="desk-h"><Icon name="chart" size={22} />{t('التقارير')}</h2>
       <div className="range-seg no-print" role="tablist">
         {RANGES.map(([k, l]) => <button key={k} role="tab" aria-selected={r === k} className={r === k ? 'on' : ''} onClick={() => setR(k)}>{l}</button>)}
       </div>
       {err && <p className="err">{err}</p>}
-      {!people || !sales ? !err && <div className="empty">بنحسب...</div> : (
+      {!people || !sales ? !err && <div className="empty">{t('بنحسب...')}</div> : (
         <>
           <div className="kpi-grid">
-            <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(people.income)}</b><span>جنيه دخل</span></div>
-            <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(people.customers)}</b><span>زبون</span></div>
-            <div className="kpi"><Icon name="receipt" size={22} /><b className="num">{n(avg)}</b><span>متوسط الزبون</span></div>
-            <div className="kpi"><Icon name="phone" size={22} /><b className="num">{n(people.app_bookings)}</b><span>حجز من احلقلي</span></div>
-            <div className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(sales.invoices)}</b><span>فاتورة</span></div>
-            <div className="kpi"><Icon name="gift" size={22} /><b className="num">{n(sales.discount)}</b><span>جنيه خصومات</span></div>
-            <div className={`kpi${people.no_shows ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(people.no_shows)}</b><span>حجز مجاش</span></div>
+            <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(people.income)}</b><span>{t('جنيه دخل')}</span></div>
+            <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(people.customers)}</b><span>{t('زبون')}</span></div>
+            <div className="kpi"><Icon name="receipt" size={22} /><b className="num">{n(avg)}</b><span>{t('متوسط الزبون')}</span></div>
+            <div className="kpi"><Icon name="phone" size={22} /><b className="num">{n(people.app_bookings)}</b><span>{t('حجز من احلقلي')}</span></div>
+            <div className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(sales.invoices)}</b><span>{t('فاتورة')}</span></div>
+            <div className="kpi"><Icon name="gift" size={22} /><b className="num">{n(sales.discount)}</b><span>{t('جنيه خصومات')}</span></div>
+            <div className={`kpi${people.no_shows ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(people.no_shows)}</b><span>{t('حجز مجاش')}</span></div>
           </div>
 
           {r !== 'today' && people.by_day.length > 0 && (
             <section className="card grid gap-2">
-              <h3 className="desk-h"><Icon name="chart" size={20} />الدخل كل يوم</h3>
+              <h3 className="desk-h"><Icon name="chart" size={20} />{t('الدخل كل يوم')}</h3>
               <div className="day-bars">
                 {people.by_day.map((d) => (
-                  <div key={d.day} className="day-bar" title={`${d.n} زبون · ${d.amount} ج`}>
+                  <div key={d.day} className="day-bar" title={t('{n} زبون · {amount} ج', { n: d.n, amount: d.amount })}>
                     <span className="num small">{n(d.amount)}</span>
                     <i style={{ height: `${Math.max(6, (d.amount / maxDay) * 100)}%` }} />
-                    <span className="small muted num">{new Date(d.day + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' })}</span>
+                    <span className="small muted num">{new Date(d.day + 'T12:00:00').toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric' })}</span>
                   </div>
                 ))}
               </div>
@@ -98,15 +102,15 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
           )}
 
           <section className="card grid gap-2">
-            <h3 className="desk-h"><Icon name="pin" size={20} />الزباين جم منين</h3>
+            <h3 className="desk-h"><Icon name="pin" size={20} />{t('الزباين جم منين')}</h3>
             {PICK_SOURCES.map((s) => {
               const v = people.by_source[s.key];
               const pct = people.customers ? Math.round(((v?.n ?? 0) / people.customers) * 100) : 0;
               return (
                 <div key={s.key} className="bar-row">
-                  <span className="bar-label"><Icon name={s.icon} size={18} />{s.label}</span>
+                  <span className="bar-label"><Icon name={s.icon} size={18} />{t(s.label)}</span>
                   <span className="bar"><i style={{ width: `${pct}%` }} /></span>
-                  <span className="num small">{n(v?.n ?? 0)} · {n(v?.amount ?? 0)} ج</span>
+                  <span className="num small">{n(v?.n ?? 0)} · {n(v?.amount ?? 0)} {t('ج')}</span>
                 </div>
               );
             })}
@@ -114,21 +118,21 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
 
           {people.by_barber.length > 0 && (
             <section className="card grid gap-2">
-              <h3 className="desk-h"><Icon name="users" size={20} />كل حلاق</h3>
-              {people.by_barber.map((b) => <div key={b.barber} className="between"><span>{b.barber}</span><span className="num small">{n(b.n)} زبون · <b>{money(b.amount)}</b></span></div>)}
+              <h3 className="desk-h"><Icon name="users" size={20} />{t('كل حلاق')}</h3>
+              {people.by_barber.map((b) => <div key={b.barber} className="between"><span>{b.barber}</span><span className="num small">{n(b.n)} {t('زبون ·')} <b>{money(b.amount)}</b></span></div>)}
             </section>
           )}
 
           {people.top.length > 0 && (
             <section className="card grid gap-2">
-              <h3 className="desk-h"><Icon name="scissors" size={20} />أكتر شغل اتطلب</h3>
-              {people.top.map((t, i) => <div key={t.name} className="between"><span>{n(i + 1)}. {t.name}</span><b className="num">{n(t.n)} مرة</b></div>)}
+              <h3 className="desk-h"><Icon name="scissors" size={20} />{t('أكتر شغل اتطلب')}</h3>
+              {people.top.map((t, i) => <div key={t.name} className="between"><span>{n(i + 1)}. {tr(t.name)}</span><b className="num">{n(t.n)} {tr('مرة')}</b></div>)}
             </section>
           )}
 
           {sales.invoices > 0 && (
             <section className="card grid gap-2">
-              <h3 className="desk-h"><Icon name="receipt" size={20} />من الفواتير: الدخل من إيه</h3>
+              <h3 className="desk-h"><Icon name="receipt" size={20} />{t('من الفواتير: الدخل من إيه')}</h3>
               {kinds.map(([k, l, i]) => {
                 const v = sales.by_kind[k] ?? 0;
                 return (
@@ -141,22 +145,22 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
               })}
               {Object.keys(sales.by_pay).length > 0 && <hr />}
               {Object.entries(sales.by_pay).sort((a, b) => b[1].amount - a[1].amount).map(([k, v]) => (
-                <div key={k} className="between"><span><Icon name="wallet" size={16} /> {payLabel(k)}</span><span className="num small">{n(v.n)} فاتورة · <b>{money(v.amount)}</b></span></div>
+                <div key={k} className="between"><span><Icon name="wallet" size={16} /> {payLabel(k)}</span><span className="num small">{n(v.n)} {t('فاتورة ·')} <b>{money(v.amount)}</b></span></div>
               ))}
             </section>
           )}
 
           {sales.top_products.length > 0 && (
             <section className="card grid gap-2">
-              <h3 className="desk-h"><Icon name="store" size={20} />أكتر منتجات ومشروبات</h3>
-              {sales.top_products.map((t, i) => <div key={t.name + t.kind} className="between"><span>{n(i + 1)}. {t.name}</span><span className="num small">{n(t.n)} · <b>{money(t.amount)}</b></span></div>)}
+              <h3 className="desk-h"><Icon name="store" size={20} />{t('أكتر منتجات ومشروبات')}</h3>
+              {sales.top_products.map((t, i) => <div key={t.name + t.kind} className="between"><span>{n(i + 1)}. {tr(t.name)}</span><span className="num small">{n(t.n)} · <b>{money(t.amount)}</b></span></div>)}
             </section>
           )}
 
           {owner && <AccReportCards shopId={shopId} from={from} to={to} yearly={r === 'year'} />}
 
-          {sales.voided > 0 && <span className="muted small">{n(sales.voided)} فاتورة اتلغت ومش محسوبة.</span>}
-          {!people.customers && !sales.invoices && <div className="empty">مفيش شغل متسجل في المدة دي. كل بيعة من «بيع» وكل حجز بيخلص بيظهر هنا.</div>}
+          {sales.voided > 0 && <span className="muted small">{n(sales.voided)} {t('فاتورة اتلغت ومش محسوبة.')}</span>}
+          {!people.customers && !sales.invoices && <div className="empty">{t('مفيش شغل متسجل في المدة دي. كل بيعة من «بيع» وكل حجز بيخلص بيظهر هنا.')}</div>}
         </>
       )}
     </div>

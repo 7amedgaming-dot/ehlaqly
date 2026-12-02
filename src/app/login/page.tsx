@@ -39,7 +39,7 @@ function PhoneField({ country, setCountry, phone, setPhone, id }: {
       <div className="phone-row" dir="ltr">
         <select className="input country" value={country.code} aria-label={t('الدولة')}
           onChange={(e) => setCountry(COUNTRIES.find((c) => c.code === e.target.value) ?? DEFAULT_COUNTRY)}>
-          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial} {c.name}</option>)}
+          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} +{c.dial} {t(c.name)}</option>)}
         </select>
         <input id={id} className="input big num" inputMode="numeric" placeholder={country.code === 'EG' ? '01xxxxxxxxx' : t('رقمك')}
           value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 15))} autoComplete="tel-national" />

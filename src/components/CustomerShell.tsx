@@ -47,13 +47,13 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
               <Link key={tb.href} href={tb.href} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
                 {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
                 <Icon name={tb.icon} />
-                {tb.label}
+                {t(tb.label)}
               </Link>
             ))}
           </nav>
           <div className="c-header-actions">{showAccountTools(path) && <HeaderTools />}</div>
         </header>
-        <main className="c-main">{children}</main>
+        <main id="main" tabIndex={-1} className="c-main">{children}</main>
       </div>
     </CustomerOnly>
   );

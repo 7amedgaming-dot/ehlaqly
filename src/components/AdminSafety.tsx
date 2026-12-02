@@ -1,4 +1,6 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 
 import { useCallback, useEffect, useState } from 'react';
 import { call } from '@/lib/sb';
@@ -7,6 +9,7 @@ type Report = { id: number; kind: 'booking' | 'home' | 'review' | 'reply'; body:
 const LABEL = { booking: 'رسالة حجز', home: 'رسالة زيارة منزلية', review: 'تقييم', reply: 'رد محل' };
 
 export default function AdminSafety() {
+  const t = useT();
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
@@ -24,15 +27,15 @@ export default function AdminSafety() {
   };
 
   return <section className="card grid gap-3">
-    <h2 className="h3">بلاغات المحتوى</h2>
+    <h2 className="h3">{t('بلاغات المحتوى')}</h2>
     {error && <p className="err" role="alert">{error}</p>}
-    {reports?.length === 0 && <p className="muted small">مفيش بلاغات مفتوحة.</p>}
+    {reports?.length === 0 && <p className="muted small">{t('مفيش بلاغات مفتوحة.')}</p>}
     {reports?.map((report) => <article className="admin-shop" key={report.id}>
-      <div className="between"><b>{LABEL[report.kind]}</b><time dateTime={report.created_at}>{new Date(report.created_at).toLocaleDateString('ar-EG')}</time></div>
-      <p dir="auto" style={{ overflowWrap: 'anywhere' }}>{report.body || 'المحتوى غير متاح.'}</p>
+      <div className="between"><b>{t(LABEL[report.kind])}</b><time dateTime={report.created_at}>{new Date(report.created_at).toLocaleDateString(uiLocale())}</time></div>
+      <p dir="auto" style={{ overflowWrap: 'anywhere' }}>{report.body || t('المحتوى غير متاح.')}</p>
       <div className="chips">
-        <button type="button" className="btn sm danger" disabled={busy !== null} onClick={() => void resolve(report.id, true)}>اخفي المحتوى</button>
-        <button type="button" className="btn sm ghost" disabled={busy !== null} onClick={() => void resolve(report.id, false)}>اقفل البلاغ</button>
+        <button type="button" className="btn sm danger" disabled={busy !== null} onClick={() => void resolve(report.id, true)}>{t('اخفي المحتوى')}</button>
+        <button type="button" className="btn sm ghost" disabled={busy !== null} onClick={() => void resolve(report.id, false)}>{t('اقفل البلاغ')}</button>
       </div>
     </article>)}
   </section>;

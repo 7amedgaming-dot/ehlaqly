@@ -1,4 +1,6 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
+import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
@@ -13,6 +15,7 @@ const TEXT: Record<string, string> = {
 
 /** Home: the customer's current booking (real data), one tap to follow it. */
 export default function ActiveBanner() {
+  const t = useT();
   const [signed, setSigned] = useState(false);
   const [b, setB] = useState<B | null>(null);
   useEffect(() => { if (sbAvailable) void hasSession().then(setSigned); }, []);
@@ -26,11 +29,11 @@ export default function ActiveBanner() {
   if (!b) return null;
   const icon = b.status === 'called' ? 'bell' : b.status === 'serving' ? 'scissors' : b.status === 'requested' ? 'clock' : 'ticket';
   const sub = b.numbers.length ? `رقم #${b.numbers[0]}` : b.scheduled_at
-    ? new Date(b.scheduled_at).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
+    ? new Date(b.scheduled_at).toLocaleString(uiLocale(), { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) : '';
   return (
     <Link href={`/r/${b.request_id}`} className="banner">
       <span className="banner-ico" aria-hidden="true"><Icon name={icon} size={22} /></span>
-      <div style={{ flex: 1 }}><b>{TEXT[b.status] ?? 'عندك حجز'}</b><span>{b.shop}{sub ? ` · ${sub}` : ''}</span></div>
+      <div style={{ flex: 1 }}><b>{TEXT[b.status] ?? t('عندك حجز')}</b><span>{b.shop}{sub ? ` · ${sub}` : ''}</span></div>
       <Icon name="chevron" size={22} />
     </Link>
   );
