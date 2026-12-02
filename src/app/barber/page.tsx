@@ -75,6 +75,7 @@ import { askConfirm, askText } from '@/components/Dialogs';
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
+  main_shop_id?: string | null;
 };
 type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
@@ -100,6 +101,9 @@ export default function BarberPage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [gmail, setGmail] = useState(true);
   const [phoneOk, setPhoneOk] = useState(true);   // a barber account needs a phone number too
+  // the shop or branch the desk opens: the last one picked on this device (R7.1, R20.1)
+  const [pickId, setPickId] = useState<string | null>(() => { try { return localStorage.getItem(SHOP_KEY); } catch { return null; } });
+  const pickShop = (id: string) => { setPickId(id); try { localStorage.setItem(SHOP_KEY, id); } catch { /* private mode */ } };
   const load = useCallback(async () => {
     if (!sbAvailable) { setSignedIn(false); return; }
     // a customer's no-password session on this device is not a barber account
@@ -133,8 +137,33 @@ export default function BarberPage() {
   if (!shops!.length && !gmail) return <Frame signedIn><GmailGate onDone={load} /></Frame>;
   if (!shops!.length && !phoneOk) return <Frame signedIn><PhoneGate onDone={load} /></Frame>;
   if (!shops!.length) return <Frame signedIn><JoinOrRegister onDone={load} /></Frame>;
-  const shop = shops![0];
-  return <Frame signedIn inDesk><Desk shop={shop} reload={load} /></Frame>;
+  const shop = shops!.find((s) => s.id === pickId) ?? shops![0];
+  return (
+    <Frame signedIn inDesk>
+      {shops!.length > 1 && <ShopSwitch shops={shops!} current={shop.id} onPick={pickShop} />}
+      <Desk key={shop.id} shop={shop} reload={load} />
+    </Frame>
+  );
+}
+
+const SHOP_KEY = 'ehlaqly:desk-shop';
+
+/** More than one shop (a Business owner's branches, or shops the account works in): which desk to open. */
+function ShopSwitch({ shops, current, onPick }: { shops: MyShop[]; current: string; onPick: (id: string) => void }) {
+  const t = useT();
+  const mainName = (id: string | null | undefined) => shops.find((s) => s.id === id)?.name;
+  return (
+    <label className="field shop-switch">
+      <span className="small muted">{t('المحل أو الفرع')}</span>
+      <select className="input" value={current} onChange={(e) => onPick(e.target.value)}>
+        {shops.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.main_shop_id ? t('فرع {name} · {main}', { name: s.name, main: mainName(s.main_shop_id) ?? '' }) : s.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
 }
 
 /** inDesk: the shop desk, whose «المزيد» has sign-out; before a shop exists the header keeps «خروج». */

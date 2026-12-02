@@ -9,7 +9,7 @@ import { SITE } from '@/lib/site';
 
 type Refund = { egp: number; method: string; ref: string | null; reason: string; at: string };
 type PlanInvoice = {
-  id: string; number: number; created_at: string; settled_at: string | null; plan_name: string; plan_name_en: string | null;
+  id: string; number: number; kind?: 'plan' | 'branches'; branches?: string[]; created_at: string; settled_at: string | null; plan_name: string; plan_name_en: string | null;
   cycle: 'month' | 'year'; plan_change: 'upgrade' | 'downgrade' | null; period_start: string | null; period_end: string | null;
   egp: number; discount_pct: number; coupon: string | null; coupon_pct: number | null; coupon_amount: number | null;
   free_months: number | null; ref_credits: number; provider: string; payer_ref: string | null;
@@ -58,6 +58,7 @@ export default function PlanInvoicePage() {
               </section>
               <table className="plan-invoice-lines">
                 <tbody>
+                  {inv.kind === 'branches' && <tr><th>{t('رسوم الفروع')}</th><td>{(inv.branches ?? []).join('، ')}</td></tr>}
                   <tr><th>{t('الباقة')}</th><td>{inv.plan_name} · {inv.cycle === 'month' ? t('شهر') : t('سنة')}
                     {inv.plan_change === 'upgrade' ? ` · ${t('ترقية')}` : inv.plan_change === 'downgrade' ? ` · ${t('تخفيض')}` : ''}</td></tr>
                   <tr><th>{t('المدة')}</th><td>{day(inv.period_start)} – {day(inv.period_end)}</td></tr>

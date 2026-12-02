@@ -11,6 +11,7 @@ import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receip
 import { shrink } from './ShopEditor';
 import ShopRecordArchive from './ShopRecordArchive';
 import PlanPayments from './PlanPayments';
+import Branches, { BranchNote, type BranchInfo } from './Branches';
 import { planLabel } from '@/lib/plans';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
@@ -21,7 +22,7 @@ type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon';
-  plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
+  kind?: 'plan' | 'branches'; plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
 type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null } | null;
   pending: Invoice | null; last: Invoice[] | null; targets: Targets;
   scheduled?: { plan: string; cycle: 'month' | 'year'; effective_at: string } | null };
@@ -52,10 +53,12 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [refPct, setRefPct] = useState(0);   // old QR referral credits still unused: % off the next monthly payment (the database applies it)
   useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct)).catch(() => {}); }, [shopId]);
 
+  const [branches, setBranches] = useState<BranchInfo | null>(null);
   const load = useCallback(async () => {
     try {
-      const [p, s] = await Promise.all([call<Plan[]>('plans_public', { p_shop: shopId }), call<Status>('plan_status', { p_shop: shopId })]);
-      setPlans(p); setSt(s);
+      const [p, s, b] = await Promise.all([call<Plan[]>('plans_public', { p_shop: shopId }), call<Status>('plan_status', { p_shop: shopId }),
+        call<BranchInfo>('shop_branches', { p_shop: shopId }).catch(() => null)]);
+      setPlans(p); setSt(s); setBranches(b);
       setPick((x) => x ?? s.sub?.plan ?? p[0]?.key ?? null);
     } catch (e) { setErr((e as Error).message); }
   }, [shopId]);
@@ -83,6 +86,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   }, [quoteKey, pick, cycle, shopId]);
 
   if (!plans || !st) return err ? <ErrorNote error={err} /> : <Loading label={tr('بنحمّل الباقات...')} />;
+  // a branch runs on its main shop's subscription (R20.1): nothing to order here
+  if (branches?.is_branch) return <div className="grid gap-3"><BranchNote info={branches} /></div>;
 
   const order = async (method: 'vodafone_cash' | 'instapay' | 'coupon') => {
     if (!pick) return;
@@ -103,7 +108,12 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   // «ادفع بـ… بدل كده»: the same order with the other method (plan_order replaces an unpaid order)
   const switchMethod = async (inv: Invoice) => {
     setErr(null);
-    try { await call('plan_order', { p_shop: shopId, p_plan: inv.plan, p_cycle: inv.cycle, p_method: inv.provider === 'instapay' ? 'vodafone_cash' : 'instapay', p_coupon: inv.coupon ?? null }); await load(); }
+    const other = inv.provider === 'instapay' ? 'vodafone_cash' : 'instapay';
+    try {
+      if (inv.kind === 'branches') await call('branch_fees_order', { p_main: shopId, p_method: other });
+      else await call('plan_order', { p_shop: shopId, p_plan: inv.plan, p_cycle: inv.cycle, p_method: other, p_coupon: inv.coupon ?? null });
+      await load();
+    }
     catch (e) { setErr((e as Error).message); }
   };
 
@@ -145,14 +155,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         </div>
       ) : pending?.submitted_at ? (
         <div className="note ok"><Icon name="clock" size={20} />
-          <span><b>{tr('بنراجع دفعتك')}</b><br />{pending.plan_name} · {n(pending.egp)} {tr('جنيه بـ')}{tr(METHOD[pending.provider])}{pending.plan_change === 'downgrade'
+          <span><b>{tr('بنراجع دفعتك')}</b><br />{pending.kind === 'branches' ? tr('رسوم الفروع') : pending.plan_name} · {n(pending.egp)} {tr('جنيه بـ')}{tr(METHOD[pending.provider])}{pending.plan_change === 'downgrade'
             ? tr('. بعد تأكيد الدفع، الباقة الجديدة هتبدأ عند نهاية الباقة الحالية.')
             : tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}</span></div>
       ) : pending && !changing ? (
         <>
           <PayNow key={pending.id} inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
           <div className="row flex-wrap">
-            <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />{tr('غيّر الباقة')}</button>
+            {pending.kind !== 'branches' && <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />{tr('غيّر الباقة')}</button>}
             <button className="btn sm danger" disabled={busy} onClick={cancelOrder}><Icon name="x" size={16} />{tr('إلغي الطلب')}</button>
           </div>
         </>
@@ -242,6 +252,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         </>
       )}
       {err && <p className="err" role="alert">{err}</p>}
+      {branches && !pending && <Branches shopId={shopId} info={branches} onChange={() => { void load(); onChange?.(); }} />}
       <PlanPayments key={st.pending?.id ?? st.sub?.period_end ?? ''} shopId={shopId} />
       {['trial', 'active', 'grace'].includes(st.state) && <ShopRecordArchive shopId={shopId} />}
     </div>
@@ -295,7 +306,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="wallet" size={22} />{t('حوّل')} {n(inv.egp)} {t('جنيه بـ')}{t(METHOD[inv.provider])}</h2>
-      <span className="small muted">{inv.plan_name} · {inv.cycle === 'month' ? t('شهر') : t('سنة')}</span>
+      <span className="small muted">{inv.kind === 'branches' ? t('رسوم الفروع') : inv.plan_name} · {inv.cycle === 'month' ? t('شهر') : t('سنة')}</span>
       <ol className="grid gap-2 pay-steps">
         {vf ? (
           <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه على رقم فودافون كاش:')}

@@ -5248,3 +5248,65 @@ describe('payment history, plan invoices and logged refunds (R19.11)', () => {
     expect(adminRow).toMatchObject({ refunded: inv.egp, number: inv.number });
   });
 });
+
+describe('branches on Business, billed and synced to the main period (R20.1, R5.7)', () => {
+  it('opens branches only on Business, runs them on the main subscription, and bills extra branches to the main period end', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b2001';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(ADMIN);
+    await db.query("select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')");
+    await as(owner);
+    const main = (await one<{ id: string }>(`select register_owner('صاحب الفروع', '01097142001', 'المحل الرئيسي', 'الدقي', 30.05, 31.23, '', array['صاحب الفروع'], jsonb_build_object('hair', 90)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'pro', status = 'active', cycle = 'month', period_end = now() + interval '15 days', trial_ends_at = null where shop_id = $1`, [main]);
+    expect(await fails(`select branch_create($1, 'فرع المهندسين')`, [main])).toMatch(/بيزنس|باقة/);
+    await db.query(`update subscriptions set plan = 'chain' where shop_id = $1`, [main]);
+    await as(C1);
+    expect(await fails(`select branch_create($1, 'فرع غريب')`, [main])).toMatch(/صاحب المحل/);
+    await as(owner);
+    const branch = (await one<{ id: string }>(`select branch_create($1, 'فرع المهندسين', 'المهندسين') as id`, [main]))!.id;
+    expect(await fails(`select branch_create($1, 'فرع من فرع')`, [branch])).toMatch(/المحل الرئيسي/);
+    expect(await one(`select main_shop_id, is_verified, lat from shops where id = $1`, [branch])).toEqual({ main_shop_id: main, is_verified: true, lat: 30.05 });
+    expect(await one(`select price from shop_services where shop_id = $1 and key = 'hair'`, [branch])).toEqual({ price: 90 });
+
+    // nothing paid for the branch in a paid period: locked; the main shop runs
+    expect(await one(`select sub_state($1) as main, sub_state($2) as branch, (shop_plan($2)).key as plan`, [main, branch]))
+      .toEqual({ main: 'active', branch: 'ended', plan: 'chain' });
+    expect(await fails(`select plan_order($1, 'chain', 'month', 'instapay')`, [branch])).toMatch(/اشتراك المحل الرئيسي/);
+
+    // half a month left: about half of 1,000
+    const info = (await one<{ b: { per_branch: number; due_egp: number; branches: { id: string; state: string }[] } }>('select shop_branches($1) as b', [main]))!.b;
+    expect(info.per_branch).toBe(1000);
+    expect(info.due_egp).toBeGreaterThan(400);
+    expect(info.due_egp).toBeLessThan(560);
+    expect(info.branches).toEqual([expect.objectContaining({ id: branch, state: 'ended' })]);
+    expect(await fails(`select branch_fees_order($1, 'instapay')`, [branch])).toMatch(/المحل الرئيسي/);
+    const inv = (await one<{ o: { id: string; egp: number; kind: string } }>(`select branch_fees_order($1, 'instapay') as o`, [main]))!.o;
+    expect(inv).toMatchObject({ kind: 'branches', egp: info.due_egp });
+    await db.query(`select submit_subscription_transfer($1, '01011114444', 'BRANCH-2001', 'image/png', 'iVBORw0KGgoAAB2Q')`, [inv.id]);
+    await as(ADMIN);
+    await db.query(`select admin_confirm_payment($1, true)`, [inv.id]);
+    const end = (await one<{ period_end: string }>(`select period_end from subscriptions where shop_id = $1`, [main]))!.period_end;
+    expect(await one(`select branch_paid_until from shops where id = $1`, [branch])).toEqual({ branch_paid_until: end });
+    expect(await one(`select sub_state($1) as branch, plan from subscriptions where shop_id = $2`, [branch, main])).toEqual({ branch: 'active', plan: 'chain' });
+    await as(owner);
+    expect((await one<{ b: { due_egp: number } }>('select shop_branches($1) as b', [main]))!.b.due_egp).toBe(0);
+    expect(await fails(`select branch_fees_order($1, 'instapay')`, [main])).toMatch(/مفيش رسوم/);
+
+    // the next period: the branch is due again for a full month
+    await db.query(`update subscriptions set period_end = period_end + interval '1 month' where shop_id = $1`, [main]);
+    const next = (await one<{ b: { due_egp: number } }>('select shop_branches($1) as b', [main]))!.b;
+    expect(next.due_egp).toBe(1000);
+    expect(await one(`select sub_state($1) as branch`, [branch])).toEqual({ branch: 'active' });   // paid days still run
+
+    // the main shop leaves Business: the branch is locked, its data kept
+    await db.query(`update subscriptions set plan = 'pro' where shop_id = $1`, [main]);
+    expect(await one(`select sub_state($1) as branch`, [branch])).toEqual({ branch: 'ended' });
+    // a trial main shop: the branch runs on the trial
+    await db.query(`update subscriptions set plan = 'chain', status = 'trial', trial_ends_at = now() + interval '10 days', period_end = null where shop_id = $1`, [main]);
+    expect(await one(`select sub_state($1) as branch`, [branch])).toEqual({ branch: 'trial' });
+    const shops = (await one<{ s: { id: string; main_shop_id: string | null }[] }>('select my_shops() as s'))!.s;
+    expect(shops.map((x) => [x.id, x.main_shop_id])).toEqual([[main, null], [branch, main]]);
+    expect(await one(`select has_function_privilege('anon', 'branch_create(uuid,text,text)', 'execute') as anon_create,
+      has_function_privilege('authenticated', 'branch_fee_lines(uuid)', 'execute') as lines`)).toEqual({ anon_create: false, lines: false });
+  });
+});
