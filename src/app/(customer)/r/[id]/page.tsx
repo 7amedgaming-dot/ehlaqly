@@ -110,8 +110,8 @@ export default function RequestPage() {
       <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
       {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
-      <BookingTicketDetails key={id} id={id} customer={t(tickets[0].name)} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
-        area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets[0].no} />
+      <BookingTicketDetails key={id} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+        area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets.length === 1 ? tickets[0].no : null} />
       {['requested', 'booked', 'queued'].includes(tickets[0].status) && <NotifyPrompt text={t('شغّل الإشعارات عشان نبلغك لما المحل يرد ولما دورك يقرّب.')} />}
       <div className="tk">
         {status === 'booked' && (
@@ -146,8 +146,8 @@ export default function RequestPage() {
             <div className="grid gap-2">
               {tickets.filter((t) => ACTIVE.includes(t.status)).map((t) => (
                 <div key={t.id} className="between req-row">
-                  <span>{tickets.length > 1 ? tr('الفرد {group_index}', { group_index: t.group_index }) : tr('رقمك')}</span>
-                  <b className="tk-num num" style={{ fontSize: 40 }}>#{t.no}</b>
+                  {tickets.length > 1 && <span>{tr('الفرد {group_index}', { group_index: t.group_index })}</span>}
+                  {tickets.length > 1 && t.no != null && t.no > 0 && <b className="tk-num num" style={{ fontSize: 40 }}>#{t.no}</b>}
                   <span className="muted small">
                     {t.status === 'queued' && simple ? tr('المحل هيكلمك على رقمك') : t.status === 'queued' ? (starts[t.id] != null ? tr('الكرسي حوالي {v0}', { v0: clock(now + starts[t.id] * 60000) }) : tr('في الدور'))
                       : t.status === 'called' ? tr('دورك جه! روح المحل') : t.status === 'serving' ? tr('بتحلق دلوقتي') : tr('خلصت')}

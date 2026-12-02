@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
-import { SERVICES, styleName, svcList } from '@/lib/catalog';
+import { svcList } from '@/lib/catalog';
 import { rebookLink } from '@/lib/rebook';
 
 type Tab = 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
@@ -83,6 +83,7 @@ export default function MyBookings() {
             {tab === 'upcoming' && <Link className="btn sm" href="/explore">{t('احجز دلوقتي')}</Link>}
           </div>
         ) : shown.map((b) => {
+          const keys = [...new Set(b.services.flat())];
           const st = STATUS[b.status] ?? { t: b.status, c: 'off' };
           return (
             <article key={b.request_id} className="card grid gap-2 booking-card">
@@ -91,9 +92,7 @@ export default function MyBookings() {
                 <span className={`pill ${st.c}`}>{st.t}</span>
               </div>
               <span className="small muted">{b.scheduled_at ? t('ميعاد: {v0}', { v0: when(b.scheduled_at) }) : t('اتطلب: {v0}', { v0: when(b.requested_at) })}{b.barber ? t(' · الحلاق: {barber}', { barber: b.barber }) : ''}</span>
-              {b.services.map((s, i) => (
-                <span key={i} className="small">{b.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svc(s)}{b.styles[i] ? ` · ${styleName(b.styles[i])}` : ''}</span>
-              ))}
+              <span className="small">{b.people > 1 ? t('{people} أفراد', { people: b.people }) + ' · ' : ''}{keys.length ? svc(keys) : t('بتتحدد مع الحلاق')}</span>
               <div className="between">
                 <span className="num"><b>{b.price.toLocaleString(uiLocale())}</b> {t('جنيه')}</span>
                 {b.numbers.length > 0 && <span className="num tk-mini">{t('رقم')} {b.numbers.map((n) => `#${n}`).join(' و')}</span>}
@@ -101,10 +100,9 @@ export default function MyBookings() {
               {b.reject_reason && <span className="small muted">{t('السبب:')} {b.reject_reason}</span>}
               <div className="actions two">
                 <Link className="btn ghost" href={`/r/${b.request_id}`}><Icon name="ticket" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? t('التفاصيل') : t('تابع الحجز')}</Link>
-                <Link className="btn" href={b.tab === 'completed' || b.tab === 'cancelled' ? rebookLink(b.slug, b.services) : `/s/${b.slug}#book`}>
+                <Link className="btn" href={b.tab === 'completed' || b.tab === 'cancelled' ? rebookLink(b.slug, b.services) : `/s/${b.slug}`}>
                   <Icon name="plus" size={18} />{b.tab === 'completed' || b.tab === 'cancelled' ? t('احجز تاني') : t('المحل')}</Link>
               </div>
-              {(b.tab === 'completed' || b.tab === 'cancelled') && <span className="muted small">{t('نفس الخدمات بأسعار المحل النهارده.')}</span>}
             </article>
           );
         })}

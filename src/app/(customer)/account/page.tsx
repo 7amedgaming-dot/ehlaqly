@@ -1,5 +1,4 @@
 'use client';
-import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,9 +10,9 @@ import LinkWays from '@/components/LinkWays';
 import LinkedAccounts from '@/components/LinkedAccounts';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import FollowUs from '@/components/FollowUs';
-import { ExportMyData, MyDevices } from '@/components/MyDevices';
+import { ExportMyData } from '@/components/MyDevices';
 import CustomerGuide from '@/components/CustomerGuide';
-import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
+import { hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import { useT } from '@/components/PrefsProvider';
 
@@ -27,7 +26,6 @@ export default function AccountPage() {
   const [signed, setSigned] = useState<boolean | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
-  const [visits, setVisits] = useState<{ done: number; upcoming: number } | null>(null);
 
   useEffect(() => {
     if (!sbAvailable) { setSigned(false); return; }
@@ -37,8 +35,6 @@ export default function AccountPage() {
       const p = await myProfile();
       setMe(p);
       if (p) setVerified(!!p.phone_verified);
-      const list = await call<{ tab: string }[]>('my_bookings').catch(() => []);
-      setVisits({ done: list.filter((b) => b.tab === 'completed').length, upcoming: list.filter((b) => b.tab === 'upcoming' || b.tab === 'in_progress').length });
     });
   }, []);
 
@@ -76,27 +72,16 @@ export default function AccountPage() {
         {verified != null && <VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} />}
       </section>
 
-      <div className="kpi-row">
-        <Link href="/bookings" className="kpi"><Icon name="check" size={22} /><b className="num">{(visits?.done ?? 0).toLocaleString(uiLocale())}</b><span>{t('زيارة خلصت')}</span></Link>
-        <Link href="/bookings" className="kpi"><Icon name="clock" size={22} /><b className="num">{(visits?.upcoming ?? 0).toLocaleString(uiLocale())}</b><span>{t('حجز جاي')}</span></Link>
-      </div>
-
-      <LinkedAccounts />
-      <LinkWays />
-      <MyDevices />
-      <ExportMyData />
-      <CustomerGuide />
-      <MyFavorites />
-      <MyLoyalty />
-      <NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />
-
-      <section className="card grid gap-2">
-        <Link href="/about" className="between"><span className="row"><Icon name="info" size={20} />{t('عن احلقلي')}</span><Icon name="chevron" size={18} /></Link>
-        <Link href="/settings" className="between"><span className="row"><Icon name="gear" size={20} />{t('الإعدادات')}</span><Icon name="chevron" size={18} /></Link>
-        <Link href="/bookings" className="between"><span className="row"><Icon name="ticket" size={20} />{t('حجوزاتي')}</span><Icon name="chevron" size={18} /></Link>
+      <section className="card account-menu" aria-label={t('حسابي')}>
+        <Link href="/settings" className="account-row"><span className="row"><Icon name="gear" size={20} />{t('الإعدادات')}</span><Icon name="chevron" size={18} /></Link>
+        <Link href="/account/devices" className="account-row"><span className="row"><Icon name="user" size={20} />{t('الأجهزة المتصلة')}</span><Icon name="chevron" size={18} /></Link>
+        <details><summary className="account-row">{t('طرق تسجيل الدخول')}</summary><LinkedAccounts /><LinkWays /></details>
+        <details><summary className="account-row">{t('المفضلة')}</summary><MyFavorites /></details>
+        <details><summary className="account-row">{t('الولاء')}</summary><MyLoyalty /></details>
+        <details><summary className="account-row">{t('الإشعارات')}</summary><NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} /></details>
+        <details><summary className="account-row">{t('بيانات حسابك')}</summary><ExportMyData /></details>
+        <FollowUs guide={<CustomerGuide />} />
       </section>
-
-      <FollowUs />
 
       <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
         <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span>

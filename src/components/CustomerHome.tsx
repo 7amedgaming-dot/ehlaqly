@@ -3,17 +3,15 @@ import IosBookingActions from '@/components/IosBookingActions';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
-import { SERVICES, svcList } from '@/lib/catalog';
+import { svcList } from '@/lib/catalog';
 import ActiveBanner from '@/components/ActiveBanner';
 import Icon from '@/components/Icon';
-import InstallApp from '@/components/InstallApp';
 import NearbyBarbers from '@/components/NearbyBarbers';
-import NotifyPrompt from '@/components/NotifyPrompt';
 import RateLastVisit from '@/components/RateVisit';
-import MyLoyalty from '@/components/LoyaltyCard';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import { fmtNum } from '@/lib/i18n';
+import { rebookLink } from '@/lib/rebook';
 
 type Last = { shop: string; slug: string; tab: string; services: string[][]; people: number; finished_at: string | null };
 
@@ -38,16 +36,10 @@ function BookAgain() {
     <section className={`again${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>
       <span className="muted">{last.shop} · {what}{days != null ? t(' · {v0}', { v0: t('من {n} يوم', { n: fmtNum(days, prefs.lang) }) }) : ''}</span>
-      <Link className="btn" href={`/s/${last.slug}#book`}>{t('احجز تاني في')}{' '}{last.shop}</Link>
+      <Link className="btn" href={rebookLink(last.slug, last.services)}>{t('احجز تاني في')}{' '}{last.shop}</Link>
     </section>
   );
 }
-
-const QUICK = [
-  { href: '/explore', icon: 'pin', t: 'احجز دلوقتي', d: 'الحلاقين اللي جنبك' },
-  { href: '/bookings', icon: 'ticket', t: 'حجوزاتي', d: 'دورك ومواعيدك' },
-  { href: '/account', icon: 'gift', t: 'حسابي', d: 'الولاء والمفضلة' },
-];
 
 /**
  * Customer home: the customer's current booking first, quick actions, then the real barbers near them
@@ -68,28 +60,16 @@ export default function CustomerHome({ explore = false }: { explore?: boolean })
         </div>
       </header>
 
+      <NearbyBarbers />
       <ActiveBanner />
       <IosBookingActions />
 
       {!explore && (
         <>
-          <nav className="quick-grid" aria-label={t('اختصارات')}>
-            {QUICK.map((q) => (
-              <Link key={q.href} href={q.href} className="quick-card">
-                <span className="quick-ico"><Icon name={q.icon} size={24} /></span>
-                <b>{t(q.t)}</b>
-                <span className="muted small">{t(q.d)}</span>
-              </Link>
-            ))}
-          </nav>
-          <RateLastVisit />
           <BookAgain />
-          <NotifyPrompt />
-          <InstallApp compact />
-          <MyLoyalty />
+          <RateLastVisit />
         </>
       )}
-      <NearbyBarbers />
     </div>
   );
 }

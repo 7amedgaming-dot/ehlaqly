@@ -119,7 +119,11 @@ export default function LiveShop({ slug }: { slug: string }) {
   useEffect(() => {
     if (!shop || when !== 'later') return;
     setSlots(null);
-    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 }).then(setSlots).catch(() => setSlots([]));
+    let current = true;
+    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 })
+      .then((available) => { if (current) setSlots(available); })
+      .catch(() => { if (current) setSlots([]); });
+    return () => { current = false; };
   }, [shop, when, day, days, minutes]);
   // the chosen time stopped fitting (other services, or someone booked it): choose again
   useEffect(() => {
@@ -214,7 +218,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const gallery = [...shop.photos.map((src) => ({ src, credit: null as null | { author: string; authorUri: string | null } })),
     ...(g?.photos ?? []).map((p) => ({ src: `/api/places/photo?name=${encodeURIComponent(p.name)}`, credit: { author: p.author, authorUri: p.authorUri } }))];
   const freeNow = shop.chairs.filter((c) => c.status === 'free').length;
-  const open = g?.openNow ?? shop.is_open;
+  const open = shop.is_open;
   const opens = !open ? opensLabel(shop.opens_at, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
   const d = 0.004;
   const osm = `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - d},${shop.lat - d},${shop.lng + d},${shop.lat + d}&layer=mapnik&marker=${shop.lat},${shop.lng}`;
@@ -222,7 +226,7 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   const previewing = !!shop.preview || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1');
   return (
-    <div className="c-pad">
+    <div className="c-pad customer-shop">
       {previewing && (
         <p className="note warn" role="status"><Icon name="eye" size={18} />
           <span className="flex-1">{t('دي معاينة: الزبون بيشوف محلك كده.')}{shop.preview ? t(' المحل لسه مش ظاهر للزباين.') : ''} {t('الحجز مقفول هنا.')}</span>
@@ -258,7 +262,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
-        <a href="#book" className="btn"><Icon name="ticket" size={18} />{t('احجز دورك')}</a>
+        {shop.bookable && !previewing && <a href="#book" className="btn"><Icon name="ticket" size={18} />{t('اختار الخدمات')}</a>}
         <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('شاهد المكان')}</a>
       </div>
 
@@ -300,39 +304,8 @@ export default function LiveShop({ slug }: { slug: string }) {
         <p className="note warn"><span>{t('المحل ده مش بياخد حجوزات من احلقلي دلوقتي.')}</span></p>
       ) : (
         <>
-          <h2 id="book" className="step-title"><span className="step-no num">1</span>{t('عايز تروح امتى؟')}</h2>
-          <div className="seg two">
-            <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!shop.is_open} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
-              <Icon name="walk" size={24} />{t('دلوقتي')}<span className="muted small">{shop.is_open ? t('أول دور') : opens ?? t('المحل مقفول')}</span></button>
-            <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
-              <Icon name="clock" size={24} />{t('اختار يوم وساعة')}<span className="muted small">{t('ميعاد')}</span></button>
-          </div>
-          {when === 'later' && (
-            <div className="grid gap-2">
-              <div className="day-pick">{days.map((dd, i) => (
-                <button type="button" key={i} className={`day-btn${day === i ? ' on' : ''}`} onClick={() => { setDay(i); setAt(null); }}>
-                  <b>{dayName(dd, i)}</b><span className="num small">{dd.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric', timeZone: 'Africa/Cairo' })}</span>
-                </button>
-              ))}</div>
-              {slots === null ? <div className="muted small">{t('بنشوف المواعيد الفاضية...')}</div>
-                : slots.length ? (
-                  <div className="slot-grid">{slots.map((s) => {
-                    const full = s.free < people;
-                    return (
-                      <button type="button" key={s.at} className={`slot${at === s.at ? ' on' : ''}`} disabled={full} onClick={() => setAt(s.at)} aria-pressed={at === s.at}>
-                        <span className="num">{hm(s.at)}</span>{full && <small>{t('مليان')}</small>}
-                      </button>
-                    );
-                  })}</div>
-                ) : <div className="muted small">{t('مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.')}</div>}
-              <span className="muted small">{t('الميعاد بياخد')} {minutes || 30} {t('دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل:')} {shop.hours || t('كلّم المحل')}.</span>
-            </div>
-          )}
-
-          <details className="card book-more">
-          <summary><b>{people > 1 ? t('{people} أفراد', { people }) : t('فرد واحد')} · {orders.map((m) => m.map((k) => t(bySvc.get(k)?.name)).join(' + ') || '—').join(' / ')}{chosen ? ` · ${chosen.barber}` : ''}</b>
-            <span className="muted small"> {t('(غيّر الخدمة أو العدد أو الحلاق)')}</span></summary>
-          <h2 className="step-title"><span className="step-no num">2</span>{t('كام فرد؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
+          <section id="book" className="card booking-options grid gap-3">
+          <h2 className="step-title">{t('كام فرد؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
           <div className="people-pick" role="group" aria-label={t('عدد الأفراد')}>
             <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label={t('أقل')}><Icon name="minus" size={26} /></button>
             <div className="people-mid">
@@ -351,8 +324,8 @@ export default function LiveShop({ slug }: { slug: string }) {
             </div>
           )}
 
-          <h2 className="step-title"><span className="step-no num">3</span>{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('الخدمات')} <span className="muted small">{t('(اختياري)')}</span></h2>
-          <div className="svc-grid three">
+          <h2 className="step-title">{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('اختار الخدمات')} <span className="muted small">{t('(اختياري)')}</span></h2>
+          <div className="svc-grid customer-services">
             {shop.services.map((sv) => {
               const on = orders[active]?.includes(sv.key);
               return (
@@ -360,7 +333,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                   {on && <span className="svc-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
                   <span className="svc-ico" aria-hidden="true"><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={24} /></span>
                   <b>{t(sv.name)}</b>
-                  <span className="num">{sv.price} {t('جنيه')}</span>
+                  <span className="num">{sv.price} {t('جنيه')} · {t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
                 </button>
               );
             })}
@@ -392,7 +365,7 @@ export default function LiveShop({ slug }: { slug: string }) {
 
           {barbers.length > 1 && (
             <>
-              <h2 className="step-title"><span className="step-no num">4</span>{t('عايز حلاق معيّن؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
+              <h2 className="step-title">{t('عايز حلاق معيّن؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
               <div className="barber-pick" role="radiogroup" aria-label={t('الحلاق')}>
                 <button type="button" role="radio" aria-checked={!chosen} disabled={!!tied} className={`barber-opt${!chosen ? ' on' : ''}`} onClick={() => setPref(null)}>
                   <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="users" size={22} /></span><b>{t('أي حلاق')}</b><span className="muted small">{t('أسرع دور')}</span>
@@ -413,9 +386,39 @@ export default function LiveShop({ slug }: { slug: string }) {
             </>
           )}
 
-          </details>
+          </section>
+          <h2 className="step-title">{t('عايز تروح امتى؟')}</h2>
+          <div className="seg two">
+            <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!shop.is_open} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
+              <Icon name="walk" size={24} />{t('دلوقتي')}<span className="muted small">{shop.is_open ? t('أول دور') : opens ?? t('المحل مقفول')}</span></button>
+            <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
+              <Icon name="clock" size={24} />{t('اختار يوم وساعة')}<span className="muted small">{t('ميعاد')}</span></button>
+          </div>
+          {when === 'later' && (
+            <div className="grid gap-2">
+              <div className="day-pick">{days.map((dd, i) => (
+                <button type="button" key={i} className={`day-btn${day === i ? ' on' : ''}`} onClick={() => { setDay(i); setAt(null); }}>
+                  <b>{dayName(dd, i)}</b><span className="num small">{dd.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric', timeZone: 'Africa/Cairo' })}</span>
+                </button>
+              ))}</div>
+              {slots === null ? <div className="muted small">{t('بنشوف المواعيد الفاضية...')}</div>
+                : slots.length ? (
+                  <div className="slot-grid">{slots.map((s) => {
+                    const full = s.free < people;
+                    return (
+                      <button type="button" key={s.at} className={`slot${at === s.at ? ' on' : ''}`} disabled={full} onClick={() => setAt(s.at)} aria-pressed={at === s.at}>
+                        <span className="num">{hm(s.at)}</span>{full && <small>{t('مليان')}</small>}
+                      </button>
+                    );
+                  })}</div>
+                ) : <div className="muted small">{t('مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.')}</div>}
+              <span className="muted small">{t('الميعاد بياخد')} {minutes || 30} {t('دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل:')} {shop.hours || t('كلّم المحل')}.</span>
+            </div>
+          )}
 
-          <h2 className="step-title"><span className="step-no num">2</span>{t('اسمك ورقمك')}</h2>
+
+
+          <h2 className="step-title">{t('راجع الحجز')}</h2>
           <div className="summary">
             {chosen && <div className="sum-row"><span>{t('الحلاق')}</span><b>{chosen.barber}</b></div>}
             <div className="sum-row"><span>{t('الميعاد')}</span><b>{when === 'now' ? t('دلوقتي · أول دور') : at ? t('{v0} الساعة {v1}', { v0: dayName(days[day], day), v1: hm(at) }) : t('لسه ما اخترتش')}</b></div>
@@ -430,7 +433,7 @@ export default function LiveShop({ slug }: { slug: string }) {
             <div className="sum-row"><span>{t('المدة')}</span><b className="num">{visitMin
               ? (endsAt && at ? t('{min} دقيقة · من {from} لحد {to}', { min: visitMin, from: hm(at), to: hm(endsAt) }) : t('حوالي {min} دقيقة', { min: visitMin }))
               : t('بتتحدد مع الحلاق')}</b></div>
-            <div className="sum-row"><span>{t('الحساب كله')}</span><b className="num">{total} {t('جنيه')}</b></div>
+            <div className="sum-row"><span>{t('الإجمالي')}</span><b className="num">{orders.every((m) => m.length > 0) ? `${total} ${t('جنيه')}` : total ? `${total} ${t('جنيه')} + ${t('بتتحدد مع الحلاق')}` : t('بتتحدد مع الحلاق')}</b></div>
             {(!signedIn || needPhone) && (
               <div className="grid gap-2">
                 <span className="small">{t('من غير كلمة سر. المحل بيكلمك على الرقم ده.')}</span>

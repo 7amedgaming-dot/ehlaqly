@@ -1,5 +1,15 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'مفتاح google_nearby بيتحكّم في نتائج الحلاقين الخارجية. الحصة والاستهلاك في': 'The google_nearby flag controls external barber listings. Check quotas and usage in',
+  'راجع الحجز': 'Review booking',
+  'محلات خارج احلقلي': 'Shops outside Ehlaqly',
+  'الحجز عبر احلقلي غير متاح': 'Booking through Ehlaqly is unavailable',
+  'اختار الخدمات': 'Choose services',
+  'بيانات حسابك': 'Your account data',
+  'الولاء': 'Loyalty',
+  'طرق تسجيل الدخول': 'Sign-in methods',
+  'الأجهزة المتصلة': 'Connected devices',
+  'رقم الدور': 'Queue number',
   'وحدة البيع': 'Selling unit',
   'عدد الوحدات في العبوة': 'Units per pack',
   'تالف': 'Damaged',

@@ -29,6 +29,7 @@ async function googleDetails(placeId: string, key: string): Promise<{ place?: Go
   const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=ar&regionCode=EG`, {
     headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': DETAILS_FIELDS },
     cache: 'no-store',
+    signal: AbortSignal.timeout(2500),
   });
   if (!res.ok) return { status: res.status };
   return { place: (await res.json()) as GooglePlace, status: 200 };
@@ -41,8 +42,8 @@ export async function GET(req: NextRequest) {
   // each search can call Google once per shop: cap it per visitor
   if (!(await allow('nearby:' + clientIp(req.headers), 60, 40, true))) return Response.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
-  const lat = Number(req.nextUrl.searchParams.get('lat'));
-  const lng = Number(req.nextUrl.searchParams.get('lng'));
+  const lat = Number(req.nextUrl.searchParams.get('lat') || NaN);
+  const lng = Number(req.nextUrl.searchParams.get('lng') || NaN);
   const radius = Math.max(1, Math.min(30, Number(req.nextUrl.searchParams.get('radius') ?? 5) || 5));
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return Response.json({ error: 'INVALID_LOCATION' }, { status: 400 });
@@ -85,7 +86,7 @@ export async function GET(req: NextRequest) {
       const photo = g?.photos?.[0];
       return {
         id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km,
-        isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
+        placeId: s.google_place_id, isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
         offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere, badge: !!s.badge,
         services: s.services ?? [], serviceNames: s.service_names ?? [], featured: !!s.featured, opensAt: s.opens_at ?? null,
         rating: s.rating_count ? Number(s.rating_avg) : null, ratingCount: s.rating_count,
