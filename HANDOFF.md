@@ -40,7 +40,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 | Requirement | Phase | Waits for | Why |
 |---|---|---|---|
-| R6.5 branch management inside the system | 02 | phase 12 R20.2 – R20.3 | branches exist (R20.1); their management comes with R20.2 / R20.3 |
+| R6.5 branch management inside the system | 02 | phase 12 R20.3 | branches, billing and central view exist; moves, pause and archive come with R20.3 |
 | R11.8 queue per branch, part of it | 07 | phase 12 R20.2 | the queue per branch needs branches |
 | R18.3 prices per branch | 11 | unblocked by R20.1 | each branch is a shop with its own `shop_items` prices; check and close after R20.3 |
 | R18.5 several warehouses | 11 | unblocked by R20.1 | a branch's stock is its own warehouse; close with R18.9 |
@@ -62,7 +62,8 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 - #152 phase 03: debts on the home numbers, «حجز جديد» from the desk (`shop_desk_book`), walk-ins and desk bookings never count on the plan, each person orders their home cards.
 - Phase 12 parts 3–5 (other session, direct to `main`): staff limits on downgrade, prorated upgrades and scheduled downgrades, desk records readable after a downgrade.
 - Phase 12 part 6 (R19.11): `plan_payment_history`, numbered paid invoices (`invoices.number`), printable `/barber/plan-invoice/[id]` (browser «Save as PDF»), owner e-mails `receipt` / `refund`, `admin_refund_payment` + `plan_refunds` (locked, audited). Components `PlanPayments.tsx`, `RefundForm` in `AdminDashboard.tsx`.
-- Phase 12 part 7 (R20.1, R5.7): a branch = a shop with `shops.main_shop_id`; it runs on the main shop's subscription (`effective_subscription`); extra branch fees (`plans.branch_usd`) are paid to the main period end by one `kind = 'branches'` invoice; `Branches.tsx` in «الاشتراك»; the desk has a shop / branch switcher. Decision taken: the main shop is the one branch Business includes; leaving Business locks the branches (data kept) rather than blocking the downgrade.
+- Phase 12 part 7 (R20.1, R5.7): a branch = a shop with `shops.main_shop_id`; it runs on the main shop's subscription (`effective_subscription`); extra branch fees (`plans.branch_usd`) are paid to the main period end by one `kind = 'branches'` invoice; `Branches.tsx` in «الاشتراك»; the desk has a shop / branch switcher. Decision taken: the main shop is the one branch Business includes; leaving Business locks the branches (data kept) rather than blocking the downgrade (B-01 in `docs/IMPLEMENTATION_PLAN.md`).
+- Phase 12 part 8 (R20.2): «كل الفروع النهارده» (`branches_overview`) and branch managers (`branch_manager_set`) in «الاشتراك»; managers stay inside their branch.
 - Docs: `docs/roadmap.md` removed; the feature freeze section removed from `AGENTS.md`; this file added.
 
 ## What failed and why
@@ -73,7 +74,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. **Phase 12 branches**, one part per PR: R20.1 done (part 7). Next R20.2 branch data, central management and branch managers; then R20.3 moving staff and stock, pause and archive.
+1. **Phase 12 branches**, one part per PR: R20.1 (part 7) and R20.2 (part 8) done. Next R20.3: move staff and stock between branches with history, pause and archive.
 2. Then the items waiting on branches, before the next phase: R6.5 (phase 02), R18.3 branch prices, R18.5 warehouses, R18.9 transfers (phase 11), R11.8 queue per branch (phase 07).
 3. Then phase 04 → 08 in order, one PR each.
 4. Not checked in a browser: the plan invoice page and the admin refund form (signed-in screens). Open `/barber` → «الاشتراك» → «مدفوعاتك» as a seed owner after a confirmed payment.
