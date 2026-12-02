@@ -34,6 +34,21 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
 | 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6: flags and maintenance built; areas, banners and policy re-consent left), R27.4, R27.7, R27.8, R28.2, performance, tests, backups, release |
 
+## Waiting on another phase
+
+Skipped on purpose; finish each one as soon as the phase it waits for is done (rule in [AGENTS.md §0](AGENTS.md)).
+
+| Requirement | Phase | Waits for | Why |
+|---|---|---|---|
+| R5.7 Business extra branches billed | 02 | phase 12 R20.1 | there are no branches yet |
+| R6.5 branch management inside the system | 02 | phase 12 R20.1 – R20.3 | same |
+| R11.8 queue per branch, part of it | 07 | phase 12 R20.2 | the queue per branch needs branches |
+| R18.3 prices per branch | 11 | phase 12 R20.1 | same |
+| R18.5 several warehouses | 11 | phase 12 R20.1 | a warehouse per branch |
+| R18.9 branch stock transfers, central buying | 11 | phase 12 R20.3 | needs two branches |
+| R9.5 Google sign-in name and logo, own auth domain | 05 | the owner | settings in Google Cloud and Supabase, not code |
+| R26.3 admin 2FA required | 15 | the owner | built; the owner turns it on |
+
 ## Files involved
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
