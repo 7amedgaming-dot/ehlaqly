@@ -584,7 +584,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={() => { setAccStart('expenses'); void setTab('accounts'); }}
-        hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))} />}
+        hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
+        order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
       {tab === 'log' && <RequestLog shopId={shop.id} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}

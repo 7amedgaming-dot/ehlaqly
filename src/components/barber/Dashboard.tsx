@@ -9,7 +9,8 @@ import { svcList } from '@/lib/catalog';
 import { useT } from '@/components/PrefsProvider';
 import type { Sales } from './SalesReport';
 import { cairoDay, money, n, type Prefill } from './pos-lib';
-import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, type HomeNumbers, type HomeRange } from './home-lib';
+import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, moveCard, orderCards, type HomeNumbers, type HomeRange } from './home-lib';
+import DeskBooking from './DeskBooking';
 
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
@@ -21,14 +22,17 @@ export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'custome
 const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
-export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide }: {
+export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide, order = null, onOrder = () => {} }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
   owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
+  order?: string[] | null; onOrder?: (o: string[]) => void;
 }) {
   const tr = useT();
   const t = useT();
   const [d, setD] = useState<Dash | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [booking, setBooking] = useState(false);   // «حجز جديد» (R7.4)
+  const [note, setNote] = useState<string | null>(null);
   const load = useCallback(() => call<Dash>('shop_dashboard', { p_shop: shopId }).then((x) => { setD(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shopId}` }], 60000);
 
@@ -57,10 +61,13 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
           {show('requests') && <button className="btn" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{d ? ` (${n(d.requests)})` : ''}</button>}
           {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{d ? ` (${n(d.waiting)})` : ''}</button>}
           {show('pos') && <button className="btn ghost" onClick={() => onGo('pos')}><Icon name="receipt" size={20} />{t('فاتورة جديدة')}</button>}
+          {show('queue') && <button className="btn ghost" aria-expanded={booking} onClick={() => setBooking(!booking)}><Icon name="plus" size={20} />{t('حجز جديد')}</button>}
           {owner && onExpense && show('accounts') && <button className="btn ghost" onClick={onExpense}><Icon name="wallet" size={20} />{t('مصروف جديد')}</button>}
         </div>
       </section>
-      <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} onReport={show('report') ? () => onGo('report') : undefined} />
+      {note && <p className="note ok" role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
+      {booking && <DeskBooking shopId={shopId} onClose={() => setBooking(false)} onDone={(m) => { setBooking(false); setNote(m); void load(); }} />}
+      <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />
       {!d ? <Loading label={t('بنحمّل النهارده...')} /> : (
         <>
           <div className="dash-kpis">
@@ -115,7 +122,8 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
  * «الأرقام» (master plan R7.2–R7.5): numbers only, for a period, each next to the period before it.
  * Expenses and profit come back only for the owner. Each person hides the cards they don't want (shop_home_cards_set).
  */
-function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; hide: string[] | null; onHide: (h: string[]) => void; onReport?: () => void }) {
+function HomeNumbersCard({ shopId, hide, onHide, order, onOrder, onReport }: { shopId: string; hide: string[] | null; onHide: (h: string[]) => void;
+  order: string[] | null; onOrder: (o: string[]) => void; onReport?: () => void }) {
   const t = useT();
   const [r, setR] = useState<HomeRange>('day');
   const today = cairoDay();
@@ -134,7 +142,12 @@ function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; h
     return () => { live = false; };
   }, [shopId, from, to, ok]);
   const hidden = new Set(hide ?? []);
-  const cards = HOME_CARDS.filter((c) => d && d.cur[c.k] != null);
+  const cards = orderCards(HOME_CARDS.filter((c) => d && d.cur[c.k] != null), order);
+  const move = async (k: string, dir: -1 | 1) => {
+    const next = moveCard(cards.map((c) => c.k), k, dir);
+    onOrder(next);
+    try { onOrder(await call<string[]>('shop_home_cards_order_set', { p_shop: shopId, p_order: next })); } catch (e) { setErr((e as Error).message); }
+  };
   const toggle = async (k: string) => {
     const next = hidden.has(k) ? [...hidden].filter((x) => x !== k) : [...hidden, k];
     try { onHide(await call<string[]>('shop_home_cards_set', { p_shop: shopId, p_hide: next })); } catch (e) { setErr((e as Error).message); }
@@ -161,9 +174,15 @@ function HomeNumbersCard({ shopId, hide, onHide, onReport }: { shopId: string; h
       {!ok && <p className="err">{t('اختار مدة صح، سنة على الأكتر.')}</p>}
       {editing && d && (
         <div className="grid gap-1">
-          <span className="small muted">{t('الكروت اللي تظهر لك إنت بس:')}</span>
-          <div className="chips">{cards.map((c) => (
-            <button key={c.k} type="button" className={`chip${hidden.has(c.k) ? '' : ' on'}`} aria-pressed={!hidden.has(c.k)} onClick={() => void toggle(c.k)}>{t(c.label)}</button>))}</div>
+          <span className="small muted">{t('الكروت اللي تظهر لك إنت بس، وترتيبها:')}</span>
+          <ol className="card-order">{cards.map((c, i) => (
+            <li key={c.k} className="between">
+              <button type="button" className={`chip${hidden.has(c.k) ? '' : ' on'}`} aria-pressed={!hidden.has(c.k)} onClick={() => void toggle(c.k)}>{t(c.label)}</button>
+              <span className="row">
+                <button type="button" className="icon-btn" disabled={i === 0} aria-label={t('طلّع {name} لفوق', { name: t(c.label) })} onClick={() => void move(c.k, -1)}><Icon name="chevronUp" size={16} /></button>
+                <button type="button" className="icon-btn" disabled={i === cards.length - 1} aria-label={t('نزّل {name} لتحت', { name: t(c.label) })} onClick={() => void move(c.k, 1)}><Icon name="chevronDown" size={16} /></button>
+              </span>
+            </li>))}</ol>
         </div>
       )}
       {err && <p className="err">{err}</p>}

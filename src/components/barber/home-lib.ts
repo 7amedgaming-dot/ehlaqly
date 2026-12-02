@@ -13,6 +13,7 @@ export const HOME_CARDS = [
   { k: 'drinks', label: 'المشروبات', icon: 'drop' },
   { k: 'customers', label: 'الزباين', icon: 'users' },
   { k: 'cash', label: 'الكاش', icon: 'wallet' },
+  { k: 'debts', label: 'الآجل على الزباين', icon: 'clock' },
   { k: 'expenses', label: 'المصاريف', icon: 'receipt' },
   { k: 'profit', label: 'الربح', icon: 'chart' },
 ] as const;
@@ -25,9 +26,25 @@ export type HomeStatus = {
   hidden_reasons: string[];
   sub: { state: string; ends_at: string | null; days_left: number | null; auto_renew: boolean } | null;
   hide: string[];
+  /** this person's own card order (R7.5); empty = the default order */
+  order?: string[];
 };
 
 export type HomeRange = 'day' | 'week' | 'month' | 'year' | 'custom';
+
+/** The cards in this person's order (R7.5): the saved ones first, the rest after in the default order. */
+export function orderCards<T extends { k: string }>(cards: readonly T[], order: readonly string[] | null | undefined): T[] {
+  const pos = new Map((order ?? []).map((k, i) => [k, i]));
+  return [...cards].sort((a, b) => (pos.get(a.k) ?? 99 + cards.indexOf(a)) - (pos.get(b.k) ?? 99 + cards.indexOf(b)));
+}
+
+/** Moves one card up (-1) or down (+1) and returns the new full order. */
+export function moveCard(keys: readonly string[], k: string, dir: -1 | 1): string[] {
+  const a = [...keys]; const i = a.indexOf(k); const j = i + dir;
+  if (i < 0 || j < 0 || j >= a.length) return a;
+  [a[i], a[j]] = [a[j], a[i]];
+  return a;
+}
 export const HOME_RANGES: [HomeRange, string][] = [['day', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['year', 'السنة دي'], ['custom', 'مدة تختارها']];
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
