@@ -94,7 +94,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-12 | Plan: no external queue screen | Done (#104) | 2026-12-01 |
 | C-13 | Plan: no public review replies | Done (#104) | 2026-12-01 |
 | C-14 | Plan: no taxes | Done (#107) | 2026-12-01 |
-| C-15 | Plan: bank transfer as a payment method | Not started (phase 12) | 2026-12-01 |
+| C-15 | Owner clarification: InstaPay for the bank account and Vodafone Cash for the wallet, both on the same number | Configured and verified through the live payment settings | 2026-12-02 |
 | C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |
 
 ## Current reconciliation and remaining execution
