@@ -5349,3 +5349,71 @@ describe('branch data, central management and branch managers (R20.2)', () => {
     expect(await one('select role from chairs where id = $1', [chair])).toEqual({ role: 'barber' });
   });
 });
+
+describe('moving staff and stock between branches, pause and archive (R20.3)', () => {
+  it('moves a worker and stock with history, and pauses or archives a branch only when it has no live bookings', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b2004';
+    const worker = '00000000-0000-0000-0000-0000000b2005';
+    const stranger = '00000000-0000-0000-0000-0000000b2006';
+    for (const id of [owner, worker, stranger]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(worker); await one(`select ensure_profile('عامل متنقل', '01097142005')`);
+    await as(stranger);
+    const other = (await one<{ id: string }>(`select register_owner('غريب', '01097142006', 'محل غريب', 'شبرا', 30.1, 31.24, '', array['غريب'], jsonb_build_object('hair', 50)) as id`))!.id;
+    await as(owner);
+    const main = (await one<{ id: string }>(`select register_owner('صاحب النقل', '01097142004', 'محل النقل', 'الدقي', 30.05, 31.23, '', array['صاحب النقل'], jsonb_build_object('hair', 70)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'chain', status = 'trial', trial_ends_at = now() + interval '20 days' where shop_id = $1`, [main]);
+    const b1 = (await one<{ id: string }>(`select branch_create($1, 'فرع أول') as id`, [main]))!.id;
+    const b2 = (await one<{ id: string }>(`select branch_create($1, 'فرع تاني') as id`, [main]))!.id;
+    const chair = (await one<{ id: string }>(`insert into chairs (shop_id, position, barber_name, profile_id, role, commission_pct) values ($1, 7, 'عامل متنقل', $2, 'manager', 30) returning id`, [b1, worker]))!.id;
+    await db.query(`insert into acc_staff (chair_id, shop_id, salary_monthly, code) values ($1, $2, 4000, 'W7')`, [chair, b1]);
+
+    // a worker with a live booking can't move; then moves with role, commission and staff file
+    const ticket = (await one<{ id: string }>(`insert into tickets (shop_id, chair_id, name, source, services, duration_min, price, status)
+      values ($1, $2, 'زبون', 'walk_in', array['hair'], 30, 70, 'queued') returning id`, [b1, chair]))!.id;
+    expect(await fails('select branch_move_worker($1, $2)', [chair, b2])).toMatch(/عليه زباين/);
+    await db.query(`update tickets set status = 'cancelled' where id = $1`, [ticket]);
+    expect(await fails('select branch_move_worker($1, $2)', [chair, other])).toMatch(/صاحب المحل|نفس المحل/);
+    const moved = (await one<{ id: string }>('select branch_move_worker($1, $2, $3) as id', [chair, b2, 'نقل للفرع التاني']))!.id;
+    expect(await one('select shop_id, profile_id, role, commission_pct from chairs where id = $1', [moved]))
+      .toEqual({ shop_id: b2, profile_id: worker, role: 'manager', commission_pct: 30 });
+    expect(await one('select profile_id, status from chairs where id = $1', [chair])).toEqual({ profile_id: null, status: 'off' });
+    expect(await one('select a.status as old, b.status as new, b.salary_monthly as salary from acc_staff a, acc_staff b where a.chair_id = $1 and b.chair_id = $2', [chair, moved]))
+      .toEqual({ old: 'left', new: 'active', salary: '4000.00' });
+
+    // stock: out of one branch at its average cost, into the other, matched by name or made there
+    const item = (await one<{ id: string }>(`insert into shop_items (shop_id, kind, name, price, cost, avg_cost, stock) values ($1, 'product', 'جل شعر', 60, 30, 30, 10) returning id`, [b1]))!.id;
+    expect(await fails('select branch_move_stock($1, $2, 11)', [item, b2])).toMatch(/مش كفاية/);
+    expect(await fails('select branch_move_stock($1, $2, 0)', [item, b2])).toMatch(/الكمية/);
+    const r = (await one<{ r: { from: { stock: number }; to: { id: string; stock: number; avg_cost: string } } }>('select branch_move_stock($1, $2, 4) as r', [item, b2]))!.r;
+    expect(r.from.stock).toBe(6);
+    expect(r.to.stock).toBe(4);
+    expect(Number(r.to.avg_cost)).toBe(30);
+    await db.query('select branch_move_stock($1, $2, 2)', [item, b2]);
+    expect(await one('select stock from shop_items where id = $1', [r.to.id])).toEqual({ stock: 6 });
+    expect(await one(`select count(*)::int as n from stock_moves where item_id in ($1, $2) and reason in ('transfer_out', 'transfer_in')`, [item, r.to.id])).toEqual({ n: 4 });
+    // each branch prices its own copy (R18.3 prices per branch)
+    await db.query('update shop_items set price = 75 where id = $1', [r.to.id]);
+    expect(await one('select (select price from shop_items where id = $1) as here, (select price from shop_items where id = $2) as there', [item, r.to.id]))
+      .toEqual({ here: 60, there: 75 });
+
+    // pause and archive: locked, not billed, out of the central view; brought back
+    await db.query(`insert into tickets (shop_id, name, source, services, duration_min, price, status) values ($1, 'زبون', 'walk_in', array['hair'], 30, 70, 'queued')`, [b2]);
+    expect(await fails(`select branch_set_status($1, 'paused')`, [b2])).toMatch(/زباين أو حجوزات/);
+    await db.query(`update tickets set status = 'cancelled' where shop_id = $1`, [b2]);
+    await db.query(`select branch_set_status($1, 'paused', 'تجديدات')`, [b2]);
+    expect(await one('select sub_state($1) as st, is_open from shops where id = $1', [b2])).toEqual({ st: 'ended', is_open: false });
+    expect(await fails(`select branch_set_status($1, 'paused')`, [main])).toMatch(/للفروع بس/);
+    await db.query(`select branch_set_status($1, 'archived')`, [b1]);
+    const view = (await one<{ v: { shops: { id: string }[] } }>('select branches_overview($1) as v', [main]))!.v;
+    expect(view.shops.map((s) => s.id)).toEqual([main, b2]);
+    await db.query(`select branch_set_status($1, 'active')`, [b2]);
+    expect(await one('select sub_state($1) as st', [b2])).toEqual({ st: 'trial' });
+
+    const log = (await one<{ l: { kind: string }[] }>('select branch_transfer_log($1) as l', [b2]))!.l;
+    expect(log.map((x) => x.kind).sort()).toEqual(['staff', 'status', 'status', 'status', 'stock', 'stock']);
+    expect(await fails(`update branch_transfers set note = 'x' where main_shop_id = $1`, [main])).toMatch(/مبيتعدلش/);
+    await as(worker);
+    expect(await fails('select branch_transfer_log($1)', [b2])).toMatch(/صاحب المحل/);
+    expect(await fails(`select branch_set_status($1, 'paused')`, [b2])).toMatch(/صاحب المحل/);
+  });
+});
