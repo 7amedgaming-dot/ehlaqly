@@ -4679,3 +4679,134 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await db.query(`update app_settings set value = $1::jsonb where key = 'launch_offer'`, [JSON.stringify(before)]);
   });
 });
+
+describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)', () => {
+  const S1 = '00000000-0000-0000-0000-00000000ad51';
+  const SUP = '00000000-0000-0000-0000-00000000ad52';
+  const ACC = '00000000-0000-0000-0000-00000000ad53';
+  const MKT = '00000000-0000-0000-0000-00000000ad54';
+  const claims = (c: Record<string, unknown> | null) => db.query(`select set_config('request.jwt.claims', $1, false)`, [c ? JSON.stringify(c) : '']);
+  const aal2 = (minutesAgo = 0) => claims({ aal: 'aal2', amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - minutesAgo * 60 }] });
+
+  beforeAll(async () => {
+    const people: [string, string, string][] = [[S1, 'مدير عام', '01077770051'], [SUP, 'دعم', '01077770052'], [ACC, 'محاسب', '01077770053'], [MKT, 'تسويق', '01077770054']];
+    for (const [id, name, phone] of people) {
+      await db.query('insert into auth.users values ($1)', [id]);
+      await as(id); await one(`select ensure_profile($1, $2)`, [name, phone]);
+      await db.query(`update profiles set phone_verified = true where id = $1`, [id]);
+    }
+    await claims(null);
+  });
+
+  it('an admin made by hand (no role row) is a super admin, so the current sign-in keeps working', async () => {
+    await as(ADMIN);
+    expect(await one(`select platform_me()->>'role' as r, is_admin() as a`)).toEqual({ r: 'super_admin', a: true });
+    await as(C1);
+    expect(await one(`select platform_me() as m, whoami()->>'is_admin' as a`)).toEqual({ m: null, a: 'false' });
+  });
+
+  it('a super admin gives roles by phone; each role reaches only its own sections', async () => {
+    await as(ADMIN);
+    for (const [phone, role] of [['01077770051', 'super_admin'], ['01077770052', 'support'], ['01077770053', 'accountant'], ['01077770054', 'marketing']]) {
+      await one(`select admin_set_role($1, $2)`, [phone, role]);
+    }
+    expect(await fails(`select admin_set_role('01077770052', 'owner')`)).toMatch(/الدور/);
+    await as(S1); expect(await fails(`select admin_set_role('01077770051', null)`)).toMatch(/بنفسك/); await as(ADMIN);   // own account
+    const ov = (await one<{ v: boolean; ph: string }>(`select phone_verified as v, phone as ph from profiles where id = $1`, [OWNER]))!;
+    await db.query(`update profiles set phone_verified = true where id = $1`, [OWNER]);
+    try { expect(await fails(`select admin_set_role($1, 'support')`, [ov.ph])).toMatch(/حلاق/); }   // the shop owner
+    finally { await db.query(`update profiles set phone_verified = $2 where id = $1`, [OWNER, ov.v]); }
+    expect(await fails(`select admin_set_role('01077779999', 'support')`)).toMatch(/مفيش حساب/);
+    // true = allowed, false = refused for lack of permission; any other error fails the test
+    const can = async (uid: string, sql: string) => {
+      await as(uid); const e = await fails(sql);
+      if (e === null) return true;
+      expect(e).toMatch(/مش مسموح/);
+      return false;
+    };
+    // support: accounts and moderation, never money or prices
+    expect(await can(SUP, `select admin_safety_reports()`)).toBe(true);
+    expect(await can(SUP, `select admin_accounts()`)).toBe(true);
+    expect(await can(SUP, `select admin_pending_payments()`)).toBe(false);
+    expect(await can(SUP, `select admin_set_plan_limits('pro', null, null)`)).toBe(false);
+    expect(await can(SUP, `select admin_audit_log()`)).toBe(false);
+    expect(await can(SUP, `select admin_set_role('01077770053', null)`)).toBe(false);
+    await as(SUP); expect(await one(`select is_admin() as a, whoami()->>'is_admin' as w`)).toEqual({ a: false, w: 'true' });
+    // accountant: payments and books
+    expect(await can(ACC, `select admin_pending_payments()`)).toBe(true);
+    expect(await can(ACC, `select admin_books(current_date - 30, current_date)`)).toBe(true);
+    expect(await can(ACC, `select admin_coupons()`)).toBe(false);
+    expect(await can(ACC, `select admin_launch_offer()`)).toBe(true);
+    expect(await can(SUP, `select admin_launch_offer()`)).toBe(false);
+    expect(await can(ACC, `select admin_accounts()`)).toBe(false);
+    // marketing: coupons and map listings
+    expect(await can(MKT, `select admin_coupons()`)).toBe(true);
+    expect(await can(MKT, `select admin_listing_stats()`)).toBe(true);
+    expect(await can(MKT, `select admin_books(current_date - 30, current_date)`)).toBe(false);
+    expect(await can(MKT, `select admin_delete_account('${C1}')`)).toBe(false);
+    // only a super admin manages staff
+    expect(await can(S1, `select admin_staff_list()`)).toBe(true);
+  });
+
+  it('2FA: with a factor, admin work needs aal2; sensitive work needs a code from the last 15 minutes', async () => {
+    await db.exec(`create table if not exists auth.mfa_factors (user_id uuid, status text)`);
+    await db.query(`insert into auth.mfa_factors values ($1, 'verified')`, [S1]);
+    try {
+      await as(S1);
+      await claims({ aal: 'aal1' });
+      expect(await fails(`select admin_stats()`)).toMatch(/كود التحقق/);
+      expect(await one(`select is_admin() as a, (platform_me()->>'aal_ok')::boolean as ok`)).toEqual({ a: false, ok: false });
+      await aal2();
+      expect(await fails(`select admin_stats()`)).toBeNull();
+      const before = (await one<{ p: { max_staff: number | null; max_chairs: number | null } }>(
+        `select x as p from jsonb_array_elements(admin_plans()) x where x->>'key' = 'pro'`))!.p;
+      expect(await fails(`select admin_set_plan_limits('pro', $1, $2)`, [before.max_staff, before.max_chairs])).toBeNull();
+      await aal2(30);   // the code was entered 30 minutes ago
+      expect(await fails(`select admin_stats()`)).toBeNull();
+      expect(await fails(`select admin_set_plan_limits('pro', $1, $2)`, [before.max_staff, before.max_chairs])).toMatch(/تاني/);
+
+      // the switch: only from an aal2 session, then every platform account needs 2FA
+      await claims(null); await as(ADMIN);
+      expect(await fails(`select admin_mfa_require(true)`)).toMatch(/فعّل/);
+      await as(S1); await aal2();
+      expect(await one(`select admin_mfa_require(true) as on`)).toEqual({ on: true });
+      await claims(null); await as(ADMIN);
+      expect(await one(`select is_admin() as a`)).toEqual({ a: false });
+      expect(await fails(`select admin_stats()`)).toMatch(/كود التحقق/);
+      await as(S1); await aal2();
+      expect(await one(`select admin_mfa_require(false) as on`)).toEqual({ on: false });
+    } finally {
+      await claims(null);
+      await db.query(`delete from auth.mfa_factors where user_id = $1`, [S1]);
+    }
+    await as(ADMIN);
+    expect(await one(`select is_admin() as a`)).toEqual({ a: true });
+  });
+
+  it('the audit log keeps who changed what, before and after, and can never be changed', async () => {
+    await as(ADMIN);
+    const p = (await one<{ p: { max_staff: number | null; max_chairs: number | null } }>(
+      `select x as p from jsonb_array_elements(admin_plans()) x where x->>'key' = 'pro'`))!.p;
+    await db.query(`select admin_set_plan_limits('pro', 7, 9)`);
+    await db.query(`select admin_set_plan_limits('pro', $1, $2)`, [p.max_staff, p.max_chairs]);
+    const log = (await one<{ l: { actor: string; actor_role: string; action: string; target_id: string; before: { max_chairs: number }; after: { max_chairs: number } }[] }>(
+      `select admin_audit_log(5, null, 'plans') as l`))!.l;
+    const change = log.find((r) => r.after?.max_chairs === 9)!;
+    expect(change).toMatchObject({ actor: ADMIN, actor_role: 'super_admin', action: 'update', target_id: 'pro' });
+    expect(change.before.max_chairs).toBe(p.max_chairs);
+    // role changes are logged too
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'platform_roles' and target_id = $1`, [SUP]))!.n).toBeGreaterThan(0);
+    // nobody edits or deletes it
+    expect(await fails(`update platform_audit_log set actor = null`)).toMatch(/مينفعش/);
+    expect(await fails(`delete from platform_audit_log`)).toMatch(/مينفعش/);
+    expect(await fails(`truncate platform_audit_log`)).toMatch(/مينفعش/);
+    // a shop owner's own change is not a platform action
+    const n0 = (await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'shops'`))!.n;
+    await as(OWNER); await db.query(`select shop_max_wait_set($1, null)`, [shop]);
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'shops'`))!.n).toBe(n0);
+    // customers and support cannot read it
+    await as(C1); expect(await fails(`select admin_audit_log()`)).toMatch(/مسموح/);
+    // the browser roles have no grant on the table at all
+    expect(await one(`select count(*)::int as n from information_schema.role_table_grants where table_name = 'platform_audit_log' and grantee in ('anon','authenticated','PUBLIC')`)).toEqual({ n: 0 });
+  });
+});
