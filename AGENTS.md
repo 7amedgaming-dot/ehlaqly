@@ -15,7 +15,9 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 - **At the end of every AI session** (yours, or the other team member's): update `HANDOFF.md` so the next session can carry on without asking. Keep the same six headings; replace what is out of date, don't just append.
 - **When your tokens or context are about to run out and the session will close:** stop the work at once, tell the person «هوقف الشغل دلوقتي عشان الـ tokens خلصت، وهحدّث HANDOFF.md», and use what is left to update `HANDOFF.md` (and commit it on the current branch). A half-done change is fine if the handoff says exactly where it stopped.
 - Commit `HANDOFF.md` with the work, or as its own small `docs:` commit.
-- **A requirement that needs a later phase:** if a requirement can't be built until another phase is done (for example, a phase 04 item that needs something phase 12 builds), don't build half of it and don't stop. Skip it and carry on with the rest of the phase, and:
+- **A requirement that needs another phase:** if a requirement can't be built until something from another phase exists, don't build half of it and don't stop. Decide by size:
+  - **Small** (one function, table, column or screen part, about one PR's work): build that piece first, in its own PR (named after its own phase and requirement), merge it, then come back and finish the requirement.
+  - **Big** (a whole phase or most of one, e.g. branches in phase 12): skip the requirement and carry on with the rest of the phase, and:
   1. add it to «Waiting on another phase» in `HANDOFF.md`: the requirement, what it needs, and the phase that brings it;
   2. leave its row in `docs/MASTER_REQUIREMENTS.md` ⬜ with «waits for phase NN (R…)»;
   3. when that phase is done, go back and finish every requirement waiting on it **before** starting the next phase, then remove it from the list.
