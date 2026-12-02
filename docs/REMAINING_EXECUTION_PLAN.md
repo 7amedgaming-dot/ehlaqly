@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–8: 169/220 Done in the register. Ticked items below are done; the register stays the source of truth.
+> Updated 2026-12-02 after phases 01–03 (#150 – #152) and phase 12 parts 3–9: 174/220 Done in the register. Ticked items below are done; the register stays the source of truth.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -37,7 +37,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R6.2** — Floating glassmorphism bar, clear labels, highlight «بيع», the active page and the request count
 - [x] **R6.3** — Sidebar on computers
 - [x] **R6.4** — Remember the last page, scroll position and drafts
-- [ ] **R6.5** — Branch management only inside the system
+- [x] **R6.5** — Branch management only inside the system
 
 ### Phase 03 — 3 pending (6/9 marked Done)
 - [x] **R7.3** — Sales of services, products and drinks; expenses, profit, debts, cash
@@ -82,13 +82,13 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R26.4** — Protected audit log (who, when, action, before / after)
 
 ### Phase 11 — 8 pending (2/10 marked Done)
-- [ ] **R18.3** — Barcode, units and conversions, variants, prices per branch
+- [x] **R18.3** — Barcode, units and conversions, variants, prices per branch
 - [x] **R18.4** — Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost
-- [ ] **R18.5** — Several warehouses
+- [x] **R18.5** — Several warehouses
 - [x] **R18.6** — Purchase orders, partial receipt, shipping on cost, returns, attachments
 - [x] **R18.7** — Supplier record, statements, payments
 - [x] **R18.8** — Stock count with owner approval
-- [ ] **R18.9** — Branch stock transfers, central buying
+- [x] **R18.9** — Branch stock transfers, central buying
 - [x] **R18.10** — Moving weighted average cost; reports; labels
 
 ### Phase 12 — 10 pending (4/14 marked Done)
@@ -101,7 +101,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R19.11** — Payment history, invoices PDF, e-mail; manual refund logged
 - [x] **R20.1** — Business only; one branch included; extra branches billed, synced to the main period
 - [x] **R20.2** — Each branch has its own data; central management; branch managers
-- [ ] **R20.3** — Move staff and stock between branches keeping history; pause; archive
+- [x] **R20.3** — Move staff and stock between branches keeping history; pause; archive
 
 ### Phase 13 — 3 pending (7/10 marked Done)
 - [ ] **R21.5** — Code, link, QR, image, PDF, print; log of accepted / pending / refused

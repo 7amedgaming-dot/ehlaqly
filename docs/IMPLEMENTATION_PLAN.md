@@ -32,10 +32,10 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 |---|---|---|---|---|
 | 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles merged (#126) |
-| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 done except R6.5 (waits for branch management); 04 left: R8.2, R8.6, R8.9, R8.12 |
+| 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | ✅ 01 (#150) and 03 (#152) done; 02 ✅ done (R6.5 closed with phase 12 part 9); 04 left: R8.2, R8.6, R8.9, R8.12 |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
 | 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
-| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 12: 12/14 (grace, temporary activation, launch offer dates, upgrade / downgrade, staff limits, payment history, branches billed, branch management; left R20.3). 13: 7/10 |
+| 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 12: ✅ 14/14 (grace, temporary activation, launch offer dates, upgrade / downgrade, staff limits, payment history, branches: billing, management, moves, pause, archive). 13: 7/10 |
 | 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | ✅ 14 done (FAQ bot #145). 15 admin: roles and 2FA (#140), flags and maintenance (#143) built; R25.x mostly left |
 | 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit merged (#131); review post-audit migrations |
 | 9 | **Staging, backups, launch** (last) | S-05, R27.8, R30.1, R31.2 | Everything | ⬜ A Railway staging service and a separate Supabase project with test data only; daily backups and a tested restore; the rollback plan; then launch with the owner's yes. Needs the owner's accounts |
