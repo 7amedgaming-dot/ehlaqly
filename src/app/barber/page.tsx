@@ -644,15 +644,21 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
-  // «خلص» closes the booking (the customer is free to book again, the queue moves) and opens it in the POS
-  // at its booked prices; paying there marks it paid with the invoice. Left unbilled, it waits on the dashboard.
-  const finish = async (a: Accepted) => {
-    if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, simple ? t('الحجز خلص واتسجّل.') : t('خلص. اعمل الفاتورة.')))) return;
-    if (simple) return;
-    const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
-    const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
-    setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, prices, discount: Math.min(free, a.price) });
-    setTab('pos');
+  // The dashboard lists today's finished bookings without an invoice, so checkout can happen later.
+  const finishing = useRef(new Set<string>());
+  const finish = async (a: Accepted, billNow: boolean) => {
+    if (finishing.current.has(a.id)) return;
+    finishing.current.add(a.id);
+    try {
+      if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, t('الحجز خلص واتسجّل.')))) return;
+      if (!billNow || simple || !show('pos')) return;
+      const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
+      const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
+      setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, prices, discount: Math.min(free, a.price) });
+      setTab('pos');
+    } finally {
+      finishing.current.delete(a.id);
+    }
   };
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
@@ -725,7 +731,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                   <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, t('الميعاد اتلغى واتبلغ الزبون.'))}><Icon name="x" size={24} /><span>{t('الغي')}</span></button>
                 ) : (
                   <>
-                    <button className="ia ok" onClick={() => finish(a)}><Icon name="check" size={24} /><span>{t(simple ? 'خلص' : 'خلص واحسب')}</span></button>
+                    {!simple && show('pos') ? <>
+                      <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
+                      <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="clock" size={24} /><span>{t('خلص والفاتورة بعدين')}</span></button>
+                    </> : <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="check" size={24} /><span>{t('تم تقديم الخدمة')}</span></button>}
                     <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.'))}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
                   </>
                 )}
