@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated: 2026-12-02, after #153 and the live check (`main` at `ff17f20`).
+Last updated: 2026-12-02, phase 12 part 6 (R19.11) — the session that continues phases 12 and 11.
 
 ## The goal
 
@@ -14,9 +14,9 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **165 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Register: **166 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
 - Phase work runs **one PR at a time** from `main`. No phase PR is open now.
-- The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`).
+- The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session continues phase 12 (part 6 = R19.11), then branches (R20.1 – R20.3), then the phase 11 and 02 items waiting on branches.
 
 | Phase | State | Left |
 |---|---|---|
@@ -30,7 +30,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 14 | ✅ done | — |
 | 11 Stock and suppliers | 7 / 10 | R18.3, R18.5, R18.9: need branches |
-| 12 Subscriptions and branches | 10 / 14 | R19.11 payment history; R20.1 – R20.3 branches |
+| 12 Subscriptions and branches | 11 / 14 | R20.1 – R20.3 branches |
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
 | 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6: flags and maintenance built; areas, banners and policy re-consent left), R27.4, R27.7, R27.8, R28.2, performance, tests, backups, release |
 
@@ -53,7 +53,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest `20261212000234_shop_record_archive.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (latest `20261212000235_plan_payment_history_refunds.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
 
 ## What changed (this round)
@@ -62,6 +62,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 - #151 phase 02: `plans.features` + `require_feature` is the one entitlements system (`require_tier` reads it); Basic has no money system, one linked person, no auto-accept; plan colours; floating bar on phones, sidebar on computers; scroll position and drafts.
 - #152 phase 03: debts on the home numbers, «حجز جديد» from the desk (`shop_desk_book`), walk-ins and desk bookings never count on the plan, each person orders their home cards.
 - Phase 12 parts 3–5 (other session, direct to `main`): staff limits on downgrade, prorated upgrades and scheduled downgrades, desk records readable after a downgrade.
+- Phase 12 part 6 (R19.11): `plan_payment_history`, numbered paid invoices (`invoices.number`), printable `/barber/plan-invoice/[id]` (browser «Save as PDF»), owner e-mails `receipt` / `refund`, `admin_refund_payment` + `plan_refunds` (locked, audited). Components `PlanPayments.tsx`, `RefundForm` in `AdminDashboard.tsx`.
 - Docs: `docs/roadmap.md` removed; the feature freeze section removed from `AGENTS.md`; this file added.
 
 ## What failed and why
@@ -72,6 +73,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Start **phase 04** from `main`: R8.2, R8.6, R8.9, R8.12 (barber self-delete with confirmation, review and a recovery period; the plan wins over the old «admin only» rule). One PR, merge, apply its migration.
-2. Then phases 05 → 08 in order, one PR each.
-3. Before each phase, re-read this file and the register rows; after each merge, update this file.
+1. **Phase 12 branches (R20.1 – R20.3)**, one part per PR: R20.1 branches on Business (one included, extra branches billed and synced to the main period), R20.2 branch data and branch managers, R20.3 moving staff and stock, pause and archive.
+2. Then the items waiting on branches, before the next phase: R5.7, R6.5 (phase 02), R18.3 branch prices, R18.5 warehouses, R18.9 transfers (phase 11), R11.8 queue per branch (phase 07).
+3. Then phase 04 → 08 in order, one PR each.
+4. Not checked in a browser: the plan invoice page and the admin refund form (signed-in screens). Open `/barber` → «الاشتراك» → «مدفوعاتك» as a seed owner after a confirmed payment.

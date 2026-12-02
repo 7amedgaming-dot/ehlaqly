@@ -10,6 +10,7 @@ import { flushPush } from '@/lib/push';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from './ShopEditor';
 import ShopRecordArchive from './ShopRecordArchive';
+import PlanPayments from './PlanPayments';
 import { planLabel } from '@/lib/plans';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
@@ -241,15 +242,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         </>
       )}
       {err && <p className="err" role="alert">{err}</p>}
-      {st.last?.length ? (
-        <section className="grid gap-2">
-          <h2 className="desk-h"><Icon name="receipt" size={20} />{tr('مدفوعاتك')}</h2>
-          {st.last.map((i) => (
-            <div key={i.id} className="qitem"><span className={`pill ${i.status === 'paid' ? 'ok' : 'busy'}`}>{i.status === 'paid' ? tr('اتأكد') : tr('اترفض')}</span>
-              <div className="qmain"><b>{i.plan_name} · {i.cycle === 'month' ? tr('شهر') : tr('سنة')}</b>{n(i.egp)} {tr('جنيه ·')} {METHOD[i.provider as keyof typeof METHOD] ?? i.provider} · {day(i.created_at)}{i.reject_reason ? ` · ${i.reject_reason}` : ''}</div></div>
-          ))}
-        </section>
-      ) : null}
+      <PlanPayments key={st.pending?.id ?? st.sub?.period_end ?? ''} shopId={shopId} />
       {['trial', 'active', 'grace'].includes(st.state) && <ShopRecordArchive shopId={shopId} />}
     </div>
   );

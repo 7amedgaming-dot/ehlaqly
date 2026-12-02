@@ -8,6 +8,8 @@ import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import AdminReviewShop from '@/components/AdminReviewShop';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
+import { flushPush } from '@/lib/push';
+import { latinDigits } from '@/lib/format';
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString(uiLocale());
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
@@ -343,24 +345,80 @@ export function AdminReviewSuggestions() {
 }
 
 /* ============================================================ payment history */
-type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean };
+type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean;
+  number: number | null; refunded: number };
 export function AdminPaymentHistory() {
   const t = useT();
   const ok = useAdmin();
   const [list, setList] = useState<Pay[] | null>(null);
-  useEffect(() => { if (ok) void call<Pay[]>('admin_payment_history', { p_limit: 50 }).then(setList).catch(softFail(setList, [])); }, [ok]);
+  const [refunding, setRefunding] = useState<string | null>(null);
+  const load = useCallback(() => { void call<Pay[]>('admin_payment_history', { p_limit: 50 }).then(setList).catch(softFail(setList, [])); }, []);
+  useEffect(() => { if (ok) load(); }, [ok, load]);
   if (!ok || !list) return null;
   return (
     <section className="card grid gap-2">
       <h2 className="h3 row"><Icon name="receipt" size={22} />{t('سجل المدفوعات')}</h2>
       {!list.length && <span className="muted small">{t('لسه مفيش مدفوعات.')}</span>}
       {list.map((p) => (
-        <div key={p.id} className="qitem">
-          <span className={`pill ${p.status === 'paid' ? 'ok' : 'busy'}`}>{p.status === 'paid' ? t('اتأكد') : t('اترفض')}</span>
-          <div className="qmain"><b>{p.shop} · {n(p.egp)} {t('ج')}</b>{p.plan} · {p.cycle === 'year' ? t('سنة') : t('شهر')} · {p.method === 'instapay' ? t('إنستاباي') : t('فودافون كاش')}{p.payer ? t(' · من {payer}', { payer: p.payer }) : ''}{p.reason ? ` · ${p.reason}` : ''}{p.has_receipt && <AdminTransferReceipt invoice={p.id} />}</div>
-          <span className="small muted">{day(p.at)}</span>
+        <div key={p.id} className="grid gap-1.5">
+          <div className="qitem">
+            <span className={`pill ${p.status === 'paid' ? 'ok' : 'busy'}`}>{p.status === 'paid' ? t('اتأكد') : t('اترفض')}</span>
+            <div className="qmain"><b>{p.shop} · {n(p.egp)} {t('ج')}{p.number ? ` · #${p.number}` : ''}</b>{p.plan} · {p.cycle === 'year' ? t('سنة') : t('شهر')} · {p.method === 'instapay' ? t('إنستاباي') : t('فودافون كاش')}{p.payer ? t(' · من {payer}', { payer: p.payer }) : ''}{p.reason ? ` · ${p.reason}` : ''}
+              {p.refunded > 0 && <span className="small"> · {t('اترجع {n} ج', { n: n(p.refunded) })}</span>}
+              {p.has_receipt && <AdminTransferReceipt invoice={p.id} />}</div>
+            <span className="small muted">{day(p.at)}</span>
+          </div>
+          {p.status === 'paid' && (
+            <div className="row gap-2">
+              <a className="btn sm ghost" href={`/barber/plan-invoice/${p.id}`} target="_blank" rel="noopener"><Icon name="receipt" size={16} />{t('الفاتورة')}</a>
+              {p.refunded < p.egp && refunding !== p.id && <button className="btn sm ghost" onClick={() => setRefunding(p.id)}>{t('سجّل استرداد')}</button>}
+            </div>
+          )}
+          {refunding === p.id && <RefundForm pay={p} onDone={() => { setRefunding(null); load(); }} />}
         </div>
       ))}
     </section>
+  );
+}
+
+/** Logs money احلقلي already sent back by hand (R19.11). The database caps it at what is left on the invoice. */
+function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
+  const t = useT();
+  const left = pay.egp - pay.refunded;
+  const [egp, setEgp] = useState(String(left));
+  const [method, setMethod] = useState('vodafone_cash');
+  const [ref, setRef] = useState('');
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true); setErr(null);
+    try {
+      await call('admin_refund_payment', { p_invoice: pay.id, p_egp: Number(latinDigits(egp)) || 0, p_method: method, p_ref: ref, p_reason: reason });
+      flushPush(); onDone();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card grid gap-2">
+      <span className="small">{t('سجّل فلوس رجعت لصاحب المحل بالفعل. الاسترداد مبيتعدلش بعد ما يتسجل، ومش بيوقف الباقة لوحده.')}</span>
+      <label className="field"><span className="small muted">{t('المبلغ (فاضل {n} ج)', { n: n(left) })}</span>
+        <input className="input num" dir="ltr" inputMode="numeric" value={egp} onChange={(e) => setEgp(e.target.value)} /></label>
+      <label className="field"><span className="small muted">{t('رجعت إزاي')}</span>
+        <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <option value="vodafone_cash">{t('فودافون كاش')}</option>
+          <option value="instapay">{t('إنستاباي')}</option>
+          <option value="bank">{t('تحويل بنكي')}</option>
+          <option value="cash">{t('كاش')}</option>
+        </select></label>
+      <label className="field"><span className="small muted">{t('رقم العملية (اختياري)')}</span>
+        <input className="input" dir="ltr" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></label>
+      <label className="field"><span className="small muted">{t('السبب')}</span>
+        <input className="input" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} /></label>
+      {err && <p className="err" role="alert">{err}</p>}
+      <div className="actions two">
+        <button className="btn sm danger" disabled={busy} onClick={() => void save()}>{busy ? t('لحظة...') : t('سجّل الاسترداد')}</button>
+        <button className="btn sm ghost" disabled={busy} onClick={onDone}>{t('رجوع')}</button>
+      </div>
+    </div>
   );
 }

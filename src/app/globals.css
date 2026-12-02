@@ -396,6 +396,13 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; inset: 0; display: grid; place-content: center; }
 }
+.plan-invoice-lines { width: 100%; border-collapse: collapse; }
+.plan-invoice-lines th, .plan-invoice-lines td { text-align: start; padding: 8px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.plan-invoice-lines th { font-weight: 500; color: var(--muted); width: 38%; }
+.plan-invoice-lines tr.total th, .plan-invoice-lines tr.total td { color: var(--ink); border-bottom-width: 2px; }
+@media print {
+  .print-area.plan-invoice { place-content: start stretch; padding: 12mm; border: 0; box-shadow: none; background: #fff; color: #000; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .flip { transform: scaleX(-1); }
 

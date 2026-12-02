@@ -1082,7 +1082,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
       .toEqual({ legacy: false, public_receipt: false, email_queue: false });
     const claimed = (await one<{ events: { id: string; invoice: string; event: string; attempt: number }[] }>(
       'select claim_subscription_payment_emails() as events'))!.events.filter((event) => event.invoice === o.id);
-    expect(claimed.map((e) => e.event).sort()).toEqual(['paid', 'submitted']);
+    expect(claimed.map((e) => e.event).sort()).toEqual(['paid', 'receipt', 'submitted']);
     expect(await one('select claim_subscription_payment_emails() as events')).toEqual({ events: [] });
     await db.query('select finish_subscription_payment_email($1, $2, true)', [claimed[0].id, claimed[0].attempt]);
     await db.query('select finish_subscription_payment_email($1, $2, false)', [claimed[1].id, claimed[1].attempt]);
@@ -5165,5 +5165,86 @@ describe('owner access to locked desk records (R19.9)', () => {
     expect(await fails("select shop_record_archive($1, 'shop_items', 0)", [id])).toMatch(/صاحب المحل/);
     expect(await one(`select has_function_privilege('anon','shop_record_archive(uuid,text,integer)','execute') as open`))
       .toEqual({ open: false });
+  });
+});
+
+describe('payment history, plan invoices and logged refunds (R19.11)', () => {
+  it('numbers paid invoices, pages the history, prints for the owner only, and caps refunds at what was paid', async () => {
+    const owner = '00000000-0000-0000-0000-0000000b1912';
+    await db.query('insert into auth.users (id) values ($1)', [owner]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('صاحب الفواتير', '01097141912', 'محل الفواتير', 'الدقي', 30.05, 31.23, '', array['صاحب الفواتير'], jsonb_build_object('hair', 80)) as id`))!.id;
+    await db.query(`update subscriptions set plan = 'pro', status = 'active', cycle = 'month', period_end = now() - interval '9 days' where shop_id = $1`, [id]);
+    await as(ADMIN);
+    await db.query("select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')");
+    const order = async (ref: string, image: string) => {
+      await as(owner);
+      const inv = (await one<{ id: string }>(`select plan_order($1, 'pro', 'month', 'instapay')->>'id' as id`, [id]))!.id;
+      await db.query(`select submit_subscription_transfer($1, '01011113333', $2, 'image/png', $3)`, [inv, ref, image]);
+      await as(ADMIN);
+      return inv;
+    };
+    const refused = await order('REFUSE-1912', 'iVBORw0KGgoAAABX');
+    await db.query(`select admin_confirm_payment($1, false, 'ما وصلتش')`, [refused]);
+    const paid = await order('PAID-1912', 'iVBORw0KGgoAAABY');
+    await db.query(`select admin_confirm_payment($1, true)`, [paid]);
+
+    const inv = (await one<{ number: string | null; egp: number }>(`select number, egp from invoices where id = $1`, [paid]))!;
+    expect(inv.number).not.toBeNull();
+    expect(await one(`select number from invoices where id = $1`, [refused])).toEqual({ number: null });
+    expect(await fails(`update invoices set number = number + 1000 where id = $1`, [paid])).toMatch(/رقم الفاتورة/);
+
+    // the owner's copy is queued; it goes to the owner's real e-mail once there is one
+    await db.query(`update subscription_payment_emails set sent_at = now() where invoice_id <> $1 and sent_at is null`, [paid]);
+    const ownerMail = async () => ((await one<{ e: { invoice: string; event: string; to: string | null }[] }>(
+      'select claim_subscription_payment_emails() as e'))!.e).filter((e) => e.invoice === paid && e.event === 'receipt');
+    expect(await ownerMail()).toEqual([expect.objectContaining({ to: null })]);
+    await db.query(`insert into recovery_emails (user_id, email) values ($1, 'owner1912@example.com')`, [owner]);
+    await db.query(`update subscription_payment_emails set retry_at = now() where invoice_id = $1 and event = 'receipt'`, [paid]);
+    expect(await ownerMail()).toEqual([expect.objectContaining({ to: 'owner1912@example.com' })]);
+
+    // refunds: payments admins only, a reason, never more than was paid, never edited
+    const refund = `select admin_refund_payment($1, $2, 'vodafone_cash', 'RF-1', $3) as r`;
+    await as(owner);
+    expect(await fails(refund, [paid, 100, 'سبب'])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(refund, [refused, 100, 'سبب'])).toMatch(/مدفوعة بس/);
+    expect(await fails(refund, [paid, 100, ''])).toMatch(/سبب الاسترداد/);
+    expect(await fails(refund, [paid, inv.egp + 1, 'كتير'])).toMatch(/أكبر من اللي فاضل/);
+    expect((await one<{ r: { left: number } }>(refund, [paid, 100, 'خصم متفق عليه']))!.r.left).toBe(inv.egp - 100);
+    expect((await one<{ r: { left: number } }>(refund, [paid, inv.egp - 100, 'إلغاء الاشتراك']))!.r.left).toBe(0);
+    expect(await fails(refund, [paid, 1, 'تاني'])).toMatch(/أكبر من اللي فاضل/);
+    expect(await fails(`update plan_refunds set egp = 1 where invoice_id = $1`, [paid])).toMatch(/مبيتعدلش/);
+    expect(await fails(`delete from plan_refunds where invoice_id = $1`, [paid])).toMatch(/مبيتعدلش/);
+    expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'plan_refunds' and after->>'invoice_id' = $1`, [paid]))
+      .toEqual({ n: 2 });
+    expect(await one(`select count(*)::int as n from subscription_payment_emails where invoice_id = $1 and event = 'refund'`, [paid]))
+      .toEqual({ n: 2 });
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title = 'رجّعنالك فلوس'`, [owner])).toEqual({ n: 2 });
+    expect(await one(`select has_table_privilege('authenticated', 'plan_refunds', 'select') as open`)).toEqual({ open: false });
+
+    // history: newest first, paged, with what was refunded
+    await as(owner);
+    const page = async (before: string | null, limit: number) => (await one<{ h: { items: { id: string; status: string; refunded: number; created_at: string }[]; more: boolean } }>(
+      'select plan_payment_history($1, $2, $3) as h', [id, before, limit]))!.h;
+    const all = await page(null, 20);
+    expect(all.items.map((x) => x.id)).toEqual([paid, refused]);
+    expect(all.items[0]).toMatchObject({ status: 'paid', refunded: inv.egp });
+    const first = await page(null, 1);
+    expect(first.more).toBe(true);
+    expect((await page(first.items[0].created_at, 1)).items.map((x) => x.id)).toEqual([refused]);
+
+    // the printable invoice: the owner or a payments admin, paid invoices only
+    const printed = (await one<{ p: { number: string; shop: { name: string }; refunded: number; refunds: unknown[] } }>('select plan_invoice($1) as p', [paid]))!.p;
+    expect(printed).toMatchObject({ number: inv.number, shop: { name: 'محل الفواتير' }, refunded: inv.egp });
+    expect(printed.refunds).toHaveLength(2);
+    expect(await fails('select plan_invoice($1)', [refused])).toMatch(/بعد ما الدفعة تتأكد/);
+    await as(C1);
+    expect(await fails('select plan_invoice($1)', [paid])).toMatch(/صاحب المحل/);
+    expect(await fails('select plan_payment_history($1)', [id])).toMatch(/صاحب المحل/);
+    await as(ADMIN);
+    expect((await one<{ p: { number: string } }>('select plan_invoice($1) as p', [paid]))!.p.number).toBe(inv.number);
+    const adminRow = ((await one<{ h: { id: string; refunded: number; number: string }[] }>('select admin_payment_history(200) as h'))!.h).find((x) => x.id === paid);
+    expect(adminRow).toMatchObject({ refunded: inv.egp, number: inv.number });
   });
 });
