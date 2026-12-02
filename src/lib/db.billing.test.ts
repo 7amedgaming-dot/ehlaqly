@@ -4263,6 +4263,25 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await one(`select has_function_privilege('anon','shop_stock_entry(uuid,text,int,boolean,int,int,uuid)','execute') as allowed`)).toEqual({ allowed: false });
   });
 
+  it('variants keep distinct prices, stock and names on the actual POS receipt (R18.3)', async () => {
+    await as(PT);
+    const variant = (label: string, price: number, seq: number) =>
+      db.query<{ i: { id: string; name: string; variant: string } }>(
+        `select shop_catalog_save_variant($1,null,'product','زيت', $2,null,'','',null,true,2,true,4,null,'زجاجة',6,$3,$4) as i`,
+        [shopT, price, '11000000-0000-0000-0000-' + String(seq).padStart(12, '0'), label]);
+    const small = (await variant('صغير', 25, 1)).rows[0].i;
+    const large = (await variant('كبير', 40, 2)).rows[0].i;
+    expect(large.id).not.toBe(small.id);
+    await expect(variant('  صغير  ', 30, 3)).rejects.toThrow(/متسجل/);
+    expect((await variant('صغير', 25, 1)).rows[0].i.id).toBe(small.id);
+    const sale = await one<{ r: { id: string; total: number } }>(
+      `select pos_sell($1,'variant-sale-0001',$2::jsonb) as r`, [shopT, JSON.stringify([{ kind: 'product', item_id: small.id, qty: 2 }])]);
+    expect(sale!.r.total).toBe(50);
+    expect(await one(`select items->0->>'name' as name from receipts where id=$1`, [sale!.r.id])).toEqual({ name: 'زيت · صغير' });
+    expect(await one(`select stock from shop_items where id=$1`, [large.id])).toEqual({ stock: 4 });
+    expect(await one(`select stock from shop_items where id=$1`, [small.id])).toEqual({ stock: 2 });
+  });
+
   it('phase 10 part 1: worker record and status, advance in instalments, tips per worker (R17.1, R17.6)', async () => {
     await as(PT);
     const c = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and barber_name = 'حلاق الوردية'`, [shopT]))!.id;

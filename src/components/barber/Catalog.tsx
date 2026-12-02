@@ -203,7 +203,7 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
   const t = useT();
   const [request] = useState(() => crypto.randomUUID());
   const [f, setF] = useState({
-    name: item?.name ?? '', price: item ? String(item.price) : '', cost: item?.cost != null ? String(item.cost) : '',
+    name: item?.variant_group ?? item?.name ?? '', variant: item?.variant ?? '', price: item ? String(item.price) : '', cost: item?.cost != null ? String(item.cost) : '',
     description: item?.description ?? '', category: item?.category ?? '', low: String(item?.low_stock ?? 3), opening: '',
     barcode: item?.barcode ?? '', unit: item?.unit_name ?? 'قطعة', pack: String(item?.pack_size ?? 1),
   });
@@ -218,11 +218,11 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
     if (f.price === '') return setErr('اكتب السعر.');
     setBusy(true);
     try {
-      await call('shop_catalog_save', {
+      await call('shop_catalog_save_variant', {
         p_shop: shopId, p_id: item?.id ?? null, p_kind: kind, p_name: f.name, p_price: Number(f.price), p_cost: f.cost === '' ? null : Number(f.cost),
         p_description: f.description, p_category: f.category, p_photo: photo, p_track_stock: track, p_low_stock: Number(f.low) || 0,
         p_active: active, p_opening_stock: Number(f.opening) || 0,
-        p_barcode: f.barcode.trim() || null, p_unit: f.unit, p_pack: Number(f.pack), p_request: request,
+        p_barcode: f.barcode.trim() || null, p_unit: f.unit, p_pack: Number(f.pack), p_request: request, p_variant: f.variant,
       });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -231,6 +231,7 @@ function ItemForm({ shopId, kind, item, onDone, onCancel }: { shopId: string; ki
     <section className="card grid gap-3 mg-form">
       <div className="between"><b>{item ? item.name : kind === 'product' ? 'منتج جديد' : 'مشروب جديد'}</b><Toggle on={active} onClick={() => setActive(!active)} label="متاح للبيع" /></div>
       <input className="input" placeholder={kind === 'product' ? 'الاسم (مثلاً: جل شعر)' : 'الاسم (مثلاً: شاي)'} maxLength={40} value={f.name} onChange={set('name')} />
+      <label className="field">{t('نوع الصنف (اختياري، مثلاً الحجم أو اللون)')}<input className="input" maxLength={24} value={f.variant} onChange={set('variant')} /></label>
       <div className="two-inputs">
         <label className="field"><span className="small muted">سعر البيع (جنيه)</span><input className="input num" dir="ltr" inputMode="numeric" value={f.price} onChange={set('price', true)} /></label>
         <label className="field"><span className="small muted">التكلفة (اختياري)</span><input className="input num" dir="ltr" inputMode="numeric" value={f.cost} onChange={set('cost', true)} /></label>

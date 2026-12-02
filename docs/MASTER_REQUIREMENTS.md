@@ -253,7 +253,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 |---|---|---|---|---|
 | R18.1 | No supplies consumption at all | Exists: none was ever built | ✅ Done | grep `consumption` / recipes = 0 |
 | R18.2 | Products and drinks with stock, cost and sale price | Exists | ✅ Done | `shop_items`, `stock_moves` (`20261204000000_pos.sql:91,110`) |
-| R18.3 | Barcode, units and conversions, variants, prices per branch | Partial. The catalog saves barcode and opening stock atomically. Stock entries support packs and base units. Variants and branch pricing remain open | ⬜ To do | `catalog_packs_and_stock_entries`, Catalog.tsx, DB billing tests |
+| R18.3 | Barcode, units and conversions, variants, prices per branch | Partial. The catalog saves barcode and opening stock atomically. Stock entries support packs and base units. Variants have individual barcodes, prices, stock and receipt names. Branch pricing remains open | ⬜ To do | `catalog_packs_and_stock_entries`, Catalog.tsx, DB billing tests |
 | R18.4 | Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost | Partial. Sales, restocks, low-stock alerts, damaged and lost stock with signed history. Expiry remains open | ⬜ To do | `shop_item_stock` (`20261204000000_pos.sql:182`) |
 | R18.5 | Several warehouses | Missing | ⬜ To do | grep `warehouse` = 0 |
 | R18.6 | Purchase orders, partial receipt, shipping on cost, returns, attachments | Partial. Supplier invoices spread shipping over line cost by value and are retry-safe (`acc_purchase_receive`). Purchase orders, partial receipt, purchase returns and attachments remain open | ⬜ To do | `inventory_costing_and_counts`, Accounts.tsx, DB billing tests |

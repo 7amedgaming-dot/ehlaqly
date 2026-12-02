@@ -29,6 +29,7 @@ export const EN: Record<string, string> = {
   'بمتوسط التكلفة': "At average cost",
   'بسعر البيع': "At selling price",
   'أصناف من غير تكلفة': "Items without a cost",
+  'نوع الصنف (اختياري، مثلاً الحجم أو اللون)': 'Variant (optional, e.g. size or colour)',
   // In-app confirm / question sheet
   'اختياري': 'Optional',
   'تمام': 'OK',

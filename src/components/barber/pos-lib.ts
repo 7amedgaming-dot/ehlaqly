@@ -10,6 +10,7 @@ export const SPLIT_PAYS = ['cash', 'card', 'wallet', 'other'] as const;
 export type Item = {
   id: string; kind: 'product' | 'drink'; name: string; description: string; category: string; photo_url: string | null;
   cost: number | null; price: number; track_stock: boolean; stock: number; low_stock: number; active: boolean; low: boolean;
+  variant_group?: string | null; variant?: string | null;
   unit_name?: string; pack_size?: number;
   barcode?: string | null;
 };

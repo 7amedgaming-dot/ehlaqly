@@ -94,3 +94,5 @@ Baseline CI passed for `9ae21de`. Railway production deployment 8211254429 succe
 R18.3 and R18.4 remain open. Catalog saves and stock movements now support packing units, retry-safe stock entries, and explicit damage and loss reasons. No existing receipt or stock balance is rewritten. See the release and test reports for verification.
 
 Phase 11 part 2 (`inventory_costing_and_counts`): R18.8 stock count with owner approval done. Weighted-average cost, shipping spread on supplier invoices and the stock valuation report added (R18.6 and R18.10 stay partial). Register: 136/220 Done.
+
+R18.3 catalog variants give each size or colour a separate SKU in the existing product table. Prior receipts retain their recorded names. Branch pricing depends on phase 12.
