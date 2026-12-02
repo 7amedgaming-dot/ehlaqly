@@ -1,25 +1,25 @@
 # Remaining execution plan — 2026-12-02
-Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
+Baseline: [`093e94c`](https://github.com/mediazone2025-web/ehlaqly/commit/093e94cfe93e4bbdbd56bed5665e2082934da28e). Master register: **138/220 Done (62.7%), 82 To do**. Phases 09 and 10 are complete in the register. Phase 11 is 5/10. See the [tracker](PROGRESS_TRACKER.md) for GitHub evidence and the remaining release checks.
 
 ## Execution order
-1. Verify baseline CI, migration ledger, branch policy and test environment through approved read-only checks. Reconcile the historical live-DB migration note before shipping more DB code.
-2. Phase 11: inventory foundations, purchasing, stock count, costing/reporting; coordinate branch features with Phase 12.
+1. Use the verified GitHub Actions runs at `4214c16`, `1493b42` and `4264358`, plus the [catalog variants run](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46797368619). The repository records migration ledger coverage through `…201`. Recheck branch policy and any fresh production evidence through an authorized operator when needed.
+2. Continue Phase 11 with expiry, warehouse balances, and remaining reports and labels. #142 completed purchase orders, partial receipts, returns, attachments and supplier statements. Coordinate branch pricing and transfers with Phase 12.
 3. Phase 12: subscriptions, payments, branch isolation and branch billing; then finish cross-branch inventory and prices.
 4. Complete 13–14 (referrals, FAQ), then reconcile 01–08 remaining requirements.
 5. Complete 15, regression, staging, restore drill and release readiness review. Escalate risks requiring a backup before a destructive operation; do not run such operations on production.
    
 ## Phase 11 work packages and acceptance criteria
-Existing evidence in register: `shop_items`, `stock_moves`, `shop_item_stock`, `acc_purchases`, `acc_suppliers`. Before editing, inspect their latest definitions, POS sale/void/return functions, permissions, tests and migration order. Do not recreate existing models.
+Existing foundations include `shop_items`, `stock_moves`, `shop_item_stock`, `acc_purchases` and `acc_suppliers`. `4214c16` adds pack-aware catalog and movements (R18.3/R18.4 partial). [#138](https://github.com/mediazone2025-web/ehlaqly/pull/138) closes R18.8 and advances R18.6/R18.10 with freight allocation, receipt retry, weighted-average cost and stock valuation. `bba469a` adds separate SKUs for product variants (R18.3 remains open for branch pricing). Inspect current definitions and regression tests before extending them.
 | Package | Requirements | Acceptance |
 |---|---|---|
-| 11A catalog & stock invariants | R18.3, R18.4 | Preserve item IDs and historical receipts; explicit positive conversion factors, unique barcode scope, variant handling; no negative stock under concurrent checkout; low stock, expiry, damage/loss tests |
-| 11B warehouses and purchase receipts | R18.5, R18.6, R18.7 | Scoped warehouse balances; partial receipt idempotency; supplier balances reconcile, freight allocation and return reversals; unauthorized cross-shop access fails |
-| 11C inventory count & costing | R18.8, R18.10 | Draft count, owner approval, audited adjustments, weighted average cost with decimal-safe arithmetic and defined zero-stock behavior; valuation/report and label tests |
+| 11A catalog & stock invariants | R18.3, R18.4 | Preserve item IDs and historical receipts; explicit positive conversion factors, unique barcode scope and regression for variant SKUs; no negative stock under concurrent checkout; low stock, expiry, damage/loss tests |
+| 11B warehouses and purchase receipts | R18.5, regression for R18.6/R18.7 | Scoped warehouse balances; partial receipt idempotency; supplier balances reconcile, freight allocation and return reversals; unauthorized cross-shop access fails |
+| 11C inventory costing, reports and labels | R18.10 (partial), regression for R18.8 | Keep owner approval and stock history covered. Complete reports and label printing. Verify rounding and zero-stock behavior, independent PostgreSQL concurrency, and signed-in owner UI in an authorized environment |
 | 11D branch integration | R18.9 and branch-specific parts of R18.3 | Depends on R20.1–R20.3; explicit source/destination authorization, transactional transfer and history. Do not mark completed before branch integration is tested. |
    
 Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integration; test duplicate retries, negative quantities, concurrent sales, purchase returns, rounding, branch/tenant isolation and plan restrictions. Keep no supplies-consumption feature (R18.1). No destructive production tests. Preserve original invoice amounts and reversals. No schema migration is provided by this document.
 
-## Full remaining requirement checklist (85)
+## Full remaining requirement checklist (82)
 ### Phase 01 — 5 pending (9/14 marked Done)
 - [ ] **R3.4** — One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing)
 - [ ] **R3.5** — Arabic and English, RTL / LTR
@@ -79,13 +79,10 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions
 - [ ] **R26.4** — Protected audit log (who, when, action, before / after)
 
-### Phase 11 — 8 pending (2/10 marked Done)
+### Phase 11 — 5 pending (5/10 marked Done)
 - [ ] **R18.3** — Barcode, units and conversions, variants, prices per branch
 - [ ] **R18.4** — Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost
 - [ ] **R18.5** — Several warehouses
-- [ ] **R18.6** — Purchase orders, partial receipt, shipping on cost, returns, attachments
-- [ ] **R18.7** — Supplier record, statements, payments
-- [ ] **R18.8** — Stock count with owner approval
 - [ ] **R18.9** — Branch stock transfers, central buying
 - [ ] **R18.10** — Moving weighted average cost; reports; labels
 
@@ -130,6 +127,12 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R30.1** — Daily backups; tested restore; rollback plan
 - [ ] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
 - [ ] **R31.2** — No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes
+
+## Open implementation work in review
+
+[#140](https://github.com/mediazone2025-web/ehlaqly/pull/140) proposes named platform roles, MFA and privileged audit logging under R26.2–R26.4 and S-06. Custom roles remain outside its scope. Keep the requirement counts tied to `main`. Replace the shared migration timestamp `20261212000202` with a unique timestamp after #142's `…210`, confirm the integrated checks and plan owner MFA enrollment and verification separately.
+
+- [#143](https://github.com/mediazone2025-web/ehlaqly/pull/143) adds feature flags and maintenance mode under R25.6, with areas, banners and policy re-consent remaining. It depends on #140. Its Actions run failed on the duplicate migration timestamp. See the [tracker](PROGRESS_TRACKER.md) for migration sequencing.
 
 ## Per-change evidence
 For each ID record branch, commit, changed files, actual test command and outcome, DB migration ID and application verification, UI check, known limitations, deployment state. Never mark Done solely because build or a PR succeeds. Follow the current owner authorization and repository release gates.

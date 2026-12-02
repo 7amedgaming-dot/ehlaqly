@@ -1,5 +1,5 @@
 # Rollback plan — readiness draft
-Baseline: `9ae21de`, 2026-12-02. Not an executed recovery drill. Repository documents say Railway deploys each push to main and staging is deferred; obtain owner authorization and verify actual configuration before any release or recovery. No production database operations are authorized by this document.
+Baseline: `093e94c`, 2026-12-02. Not an executed recovery drill. Repository documents say Railway deploys each push to main and staging is deferred; obtain owner authorization and verify actual configuration before any release or recovery. No production database operations are authorized by this document.
 
 ## Before release
 - Record current application commit, deployment identifier and migration ledger through authorized read-only checks.
@@ -7,6 +7,10 @@ Baseline: `9ae21de`, 2026-12-02. Not an executed recovery drill. Repository docu
 - Ensure a usable encrypted backup, restricted access, recovery point and recovery time objectives agreed with the owner; confirm restoration in an isolated environment.
 - Verify TypeScript, Vitest, build, migration ordering, security and money tests on isolated data.
 - Document forward-fix or explicit reversible migration for each change; do not modify already-applied migrations.
+
+## Phase 11 compatibility
+
+The repository records migrations `…200` and `…201` through the deployment of `1493b42`. Migration `…201` retains the `acc_purchase_add` signature. A candidate application rollback would preserve the additive schema and movement history. Validate behavior with purchases and counts already recorded, including valuation and stock reconciliation, before using this recovery option. The subsequent #142 adds migration `…210` for orders, returns and supplier statements. Include existing partial receipts and returns in compatibility checks. See [deployment evidence](DEPLOYMENT_REPORT.md).
 
 ## Stop conditions
 Failed critical checks, migration mismatch, unauthorized data exposure, negative stock, duplicated invoice/commission, or material financial reconciliation failures. Halt additional releases and involve the owner.
@@ -19,7 +23,7 @@ Failed critical checks, migration mismatch, unauthorized data exposure, negative
 5. Verify sign-in, booking, POS, stock, subscriptions, payroll, role isolation and reconciliation; record incident and follow-up evidence.
 
 ## Readiness checklist
-- [x] All 103 repository migration filenames at 9ae21de present in the production ledger (2026-12-02). This did not compare every live function body.
+- [x] The [deployment report](DEPLOYMENT_REPORT.md) records the ledger through `…201` at `1493b42` (2026-12-02). Function-by-function parity has not been checked.
 - [ ] Staging provisioned
 - [ ] Backup validated and restoration rehearsed
 - [ ] Rollback compatibility tested

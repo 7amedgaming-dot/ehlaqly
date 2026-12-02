@@ -1,6 +1,6 @@
 # EHLAQLY 2.0 — تقرير الفحص الفني وخطة التنفيذ (المرحلة صفر)
 
-> ⚠️ **وثيقة قديمة (نوفمبر ٢٠٢٦)، متسابة للتاريخ بس.** فيها حاجات اتعملت أو اتغيرت (Vercel ← Railway، والأرقام). الحالة الحالية في `README.md` و`CLAUDE.md`، والـ feature freeze في `AGENTS.md`.
+> ⚠️ **وثيقة قديمة (نوفمبر ٢٠٢٦)، متسابة للتاريخ بس.** فيها حاجات اتعملت أو اتغيرت (Vercel ← Railway، والأرقام). الحالة الحالية في `README.md` و`CLAUDE.md`، والـ feature freeze في `AGENTS.md`. متابعة الخطة الحالية في [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md) و[`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md)، وترتيب الشغل المتبقي في [`REMAINING_EXECUTION_PLAN.md`](REMAINING_EXECUTION_PLAN.md).
 
 التاريخ: نوفمبر 2026. **محدش عدّل الكود في المرحلة دي.** التقرير مبني على فحص الكود وقاعدة البيانات الحقيقية.
 

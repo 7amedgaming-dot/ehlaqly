@@ -4,7 +4,8 @@ Source: the owner's master plan `Ehlaqly_Master_Plan.md` (15 phases, sections 3�
 This file is step 1 of the plan's «القسم الرابع»: an audit of the code as it is on `main` at `f4b84d4`, and a numbered register.
 No app code, database or migration was changed for this step.
 
-> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. The ordinary development workflow is documented in `AGENTS.md`.
+> **Scope of this 2026-12-02 review:** documentation on a separate branch for review only. This review authorizes no merge, deployment, migration or production database changes.
 
 Read it together with:
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the order of work, and what the owner must decide first.
@@ -14,7 +15,7 @@ Read it together with:
 
 1. **Feature freeze: lifted for this plan** by #105 (merged 2026-12-01, approved by Maher). Work outside the plan still follows `AGENTS.md` §0. See conflict **C-00**.
 2. **Owner decisions.** For every conflict below, the plan wins (#105). C-09 has a narrower owner decision. The state of each is in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), "Decisions". No requirement is Blocked on a decision any more.
-3. **Security first.** S-01 … S-04 are fixed. S-06 (admin 2FA, audit log) is still open. S-05 (staging) is moved to the very end, before launch (owner's decision, 2026-12-02): phases 09 – 12 go on without it.
+3. **Security first.** S-01 … S-04 are fixed. S-06 (admin 2FA, audit log) is still open on main, with changes proposed in [#140](https://github.com/mediazone2025-web/ehlaqly/pull/140). S-05 (staging) is moved to the very end, before launch (owner's decision, 2026-12-02): phases 09 – 12 go on without it.
 
 ## How to read the register
 
@@ -254,11 +255,11 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R18.1 | No supplies consumption at all | Exists: none was ever built | ✅ Done | grep `consumption` / recipes = 0 |
 | R18.2 | Products and drinks with stock, cost and sale price | Exists | ✅ Done | `shop_items`, `stock_moves` (`20261204000000_pos.sql:91,110`) |
 | R18.3 | Barcode, units and conversions, variants, prices per branch | Partial. The catalog saves barcode and opening stock atomically. Stock entries support packs and base units. Variants have individual barcodes, prices, stock and receipt names. Branch pricing remains open | ⬜ To do | `catalog_packs_and_stock_entries`, Catalog.tsx, DB billing tests |
-| R18.4 | Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost | Partial. Sales, restocks, low-stock alerts, damaged and lost stock with signed history. Expiry remains open | ⬜ To do | `shop_item_stock` (`20261204000000_pos.sql:182`) |
+| R18.4 | Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost | Partial. Sales, restocks, low-stock alerts, damaged and lost stock with signed history. Expiry remains open | ⬜ To do | `shop_item_stock` and `4214c16` (migration `…200`) |
 | R18.5 | Several warehouses | Missing | ⬜ To do | grep `warehouse` = 0 |
 | R18.6 | Purchase orders, partial receipt, shipping on cost, returns, attachments | Purchase orders with partial and full receipt at the ordered cost (`acc_po_*`), shipping spread over line cost, retry-safe receipts, purchase returns capped per purchase that unwind cost and lower what is owed (`acc_purchase_return`), invoice photo (`acc_purchase_attach`) | ✅ Done | `inventory_costing_and_counts`, `purchase_orders_returns_statement`, SupplierExtras.tsx, DB billing tests |
 | R18.7 | Supplier record, statements, payments | Supplier record and payments (accounting), statement for any period with opening balance, running balance and closing balance (`acc_supplier_statement`); what is owed counts returns | ✅ Done | `20261212000210_purchase_orders_returns_statement.sql`, SupplierExtras.tsx, DB billing tests |
-| R18.8 | Stock count with owner approval | Staff start and fill a count against a snapshot; only the owner approves (difference applied to today's stock as a `count` move) or cancels; one count at a time; retry-safe | ✅ Done | `stock_counts`, `stock_count_*` (`20261212000201_inventory_costing_and_counts.sql`), StockCount.tsx, DB billing tests |
+| R18.8 | Stock count with owner approval | Staff start and fill a count against a snapshot; only the owner approves (difference applied to today's stock as a `count` move) or cancels; one count at a time; retry-safe | ✅ Done | `stock_counts`, `stock_count_*` (`20261212000201_inventory_costing_and_counts.sql`), StockCount.tsx, [#138](https://github.com/mediazone2025-web/ehlaqly/pull/138), [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46795576220) |
 | R18.9 | Branch stock transfers, central buying | Missing | ⬜ To do | — |
 | R18.10 | Moving weighted average cost; reports; labels | Partial. Moving weighted-average cost on purchase receipt and its unwind on void; owner stock valuation report (`inventory_valuation`). Label printing and further inventory reports remain open | ⬜ To do | `inventory_costing_and_counts`, StockCount.tsx, DB billing tests |
 
@@ -428,4 +429,4 @@ These come before any phase. Fixes are allowed under the freeze. Each one needs 
 | S-06 | Process | No admin 2FA and no protected audit log. Needed before the admin can change plans, money and accounts more widely | R26.3, R26.4 | Phase 15, but before any new admin power ships |
 
 ## Reconciliation checkpoint — 2026-12-02
-At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. Phase 09 (24/24) and 10 (9/9) are recorded complete; this is not an independent runtime or production verification. See `REMAINING_EXECUTION_PLAN.md` for the complete unresolved-ID list and next work packages; keep this register as the source of truth. Phase 11 is next, with branch-dependent work coordinated with Phase 12. No requirement flags were changed by this reconciliation.
+At `9ae21de` the register contained 135 Done and 85 To do. At `093e94c` it contains **138 Done (62.7%) and 82 To do out of 220**. Only Phase 09 (24/24) and Phase 10 (9/9) have every requirement marked Done. Phase 11 is 5/10 after #138 completed R18.8 and #142 completed R18.6/R18.7. This reconciliation preserves all flags. Open proposals #140 and #143 are tracked in the [progress tracker](PROGRESS_TRACKER.md). See the [remaining checklist](REMAINING_EXECUTION_PLAN.md) and [evidence and verification limits](PROGRESS_TRACKER.md).

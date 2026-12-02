@@ -1,17 +1,18 @@
 # Progress tracker
 
-> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. The ordinary development workflow is documented in `AGENTS.md`.
+> **Scope of this 2026-12-02 review:** documentation on a separate branch for review only. This review authorizes no merge, deployment, migration or production database changes.
 
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 To do (220 total). These are register flags, not independently verified test or deployment results.
+Last reconciled on 2026-12-02 against `093e94c`. The register has **138 Done, 82 To do (220 total, 62.7%)**. Two of 15 phases have every requirement marked Done. The initial open list was empty. #140, #142 and #143 opened during the review. #142 merged before the final snapshot.
 
 ## Step 1 — audit and register
 
 | Item | Status | Evidence |
 |---|---|---|
-| Read the master plan (sections 3–31) | Implemented | this PR |
+| Read the master plan (sections 3–31) | Recorded in initial audit | #100 and the master register |
 | Audit the code against every section | Implemented | `MASTER_REQUIREMENTS.md` |
 | Conflicts list for the owner (C-00 … C-16) | Implemented | `MASTER_REQUIREMENTS.md`, "Conflicts" |
 | Critical security list (S-01 … S-06) | Implemented | `MASTER_REQUIREMENTS.md`, "Security findings" |
@@ -35,20 +36,20 @@ Last reconciled: 2026-12-02, against `9ae21de`. Requirement count: 135 Done, 85 
 | 05 | Auth and onboarding | In Progress | 13 / 4 / 0 | #110, #122, #125, #130, #133, #135 | — | see the register, R9 |
 | 06 | Bookings | In Progress | 12 / 5 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
 | 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
-| 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
+| 08 | Shop system and roles | In Progress | 6 / 10 / 0 | #126, #132 changes in main ancestry (PR closed) | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
-| 11 | Stock and suppliers | In Progress | 5 / 5 / 0 | — | — | after 10 |
+| 11 | Stock and suppliers | In Progress | 5 / 5 / 0 | `4214c16`, #138, `bba469a`, #142 | — | expiry, warehouses, labels and reports, branch pricing and transfers |
 | 12 | Subscriptions and branches | Pending | 4 / 10 / 0 | — | — | after 11 |
 | 13 | Referrals and promo codes | In Progress | 7 / 3 / 0 | #128 | — | campaigns |
 | 14 | Customer, reviews, FAQ | In Progress | 17 / 3 / 0 | #108, #110, #127, #134 | — | FAQ bot (R24) |
-| 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | — | 2FA, E2E tests; staging is the last step |
+| 15 | Admin, security, performance, release | In Progress | 6 / 18 / 0 | #101, #102, #106, #131 | #140, #143 | 2FA, E2E tests; staging is the last step |
 
-On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
+On 2026-12-01 the batch of 13 PRs (#120 and #124–#135) was integrated into `main`. #132 is closed with GitHub reporting `merged=false`. Its head `fc77da6` is an ancestor of the reviewed `main`. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
 
 ### Live database
 
-On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and deployed but **not applied** to the live database. The deployed sign-up code writes `profiles.terms_version`, which exists only after `…137`. Apply them from an up-to-date `main`: `node scripts/db-migrate.cjs`. Run `--check` after every merge that adds a migration.
+The 2026-12-01 tracker recorded unapplied migrations `…136`–`…148`. Later [deployment evidence](DEPLOYMENT_REPORT.md) records a ledger match through `…159` at `9ae21de` and through `…201` at `1493b42`. The latter includes the Phase 11 inventory migrations. This review read the recorded evidence without connecting to the live database.
 
 ## Log
 
@@ -71,7 +72,7 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 | 2026-12-01 | Phase 04: «المزيد» list, sound tone, help menu, one plan picker (R8.1, R8.7 – R8.9) | #121 |
 | 2026-12-01 | Phase 05: no account probing at sign-up; terms consent (R9.2, R9.8) | #122 |
 | 2026-12-01 | Phase 04: shop logo (R8.5) | #123 |
-| 2026-12-01 | The 13 open PRs merged together; migrations renumbered 139 – 148 | #120, #124 – #135 |
+| 2026-12-01 | The batch of 13 PRs was integrated; migrations renumbered 139 – 148 | #120, #124 – #135 |
 | 2026-12-02 | Review fixes (trial kept on early payment, staff pay hidden from managers), one receipt per order (R19.5), plan end reminders (R19.6), booking window per shop (R10.4), admin plan limits (R5.10), smaller header logo (R3.2); register as a checklist | direct to `main` |
 | 2026-12-02 | Phase 09: split payment (R14.7), credit and debts with collection (R14.8) | direct to `main` |
 | 2026-12-02 | Phase 09: returns as credit notes with restock and refund (R15.7); edit an invoice keeping the original (R15.6); managers may void older invoices | direct to `main` |
@@ -82,19 +83,25 @@ On 2026-12-01 migrations `20261212000136` – `20261212000148` were merged and d
 | 2026-12-02 | Phase 10 part 4 (register marked complete): pay slips approve / pay / print and final settlement (R17.7); the worker's own «فلوسي» with leave and advance requests (R17.8) | direct to `main` |
 
 ## Reconciliation checkpoint (2026-12-02)
-- Baseline `9ae21de`: 135/220 Done (61.4%), 85 remaining; 43 in phases 01–08, 8 in 11, 10 in 12, 3 in 13, 3 in 14, 18 in 15.
-- Phase 09: `16e06fb`; Phase 10: `c50099c`, `252ef75`, `c5c54dc`, `9ae21de`. No open PRs at baseline. Railway commit status reported success; latest GitHub CI and actual migration application were not independently verified.
-- Next: phase 11, see `REMAINING_EXECUTION_PLAN.md`. Phase 09/10 register flags are not changed; complete regression and database checks before release.
-- The database note above is historical, not proof that migrations remain unapplied today. Obtain a read-only migration-ledger comparison through an authorized operator; do not apply production migrations on this review branch.
 
-## Phase 11 execution
+| Revision | Requirements and outcome | Evidence |
+|---|---|---|
+| `9ae21de` | Historical baseline: 135 Done, 85 open. Phases 09 and 10 complete in the register | [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46766835965) |
+| `4214c16` | Phase 11 part 1: R18.3/R18.4 advanced with atomic catalog saves, packing units, and stock damage/loss. Variants, branch prices and expiry remain open | [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46785066655) · [Test report](TEST_REPORT.md) |
+| `1493b42` | [#138](https://github.com/mediazone2025-web/ehlaqly/pull/138) completed R18.8. Freight allocation, receipt retry, weighted-average cost and valuation advance R18.6 and R18.10 | [PR CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46795576220) · [Main CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46795859430) |
+| `4264358` | [#139](https://github.com/mediazone2025-web/ehlaqly/pull/139) records deployment evidence for `1493b42`. 136 Done, 84 open | [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46796223851) · [Deployment evidence](DEPLOYMENT_REPORT.md) |
+| `bba469a` | R18.3 advances with one SKU per product variant and historical receipt names preserved. Branch pricing remains open. Counts remain 136/84. Main CI passed with 416 tests | [Main CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46797368619) · [Test report](TEST_REPORT.md) |
+| `093e94c` | [#142](https://github.com/mediazone2025-web/ehlaqly/pull/142) merged, completing R18.6/R18.7. Initial head `4179a08` conflicted. The author's update `d5cd6b2` resolved the conflict and passed 418 tests, TypeScript, build and migration ordering | [Integrated PR CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46797858936) · [Main CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46798128083) |
 
-Baseline CI passed for `9ae21de`. Railway production deployment 8211254429 succeeded. Both /api/health and /barber returned 200. Supabase reported every repository migration through 159 applied. PR #132 is closed, with its head included in main history. The Phase 09/10 register flags still require end-to-end release verification.
+### Open implementation PRs at the reconciliation snapshot
 
-R18.3 and R18.4 remain open. Catalog saves and stock movements now support packing units, retry-safe stock entries, and explicit damage and loss reasons. No existing receipt or stock balance is rewritten. See the release and test reports for verification.
+| PR | Requirement coverage | CI and integration |
+|---|---|---|
+| [#140](https://github.com/mediazone2025-web/ehlaqly/pull/140) | R26.2 partial (five named platform roles, custom pending), R26.3 MFA/step-up with activation pending, R26.4 protected admin audit log, S-06 | GitHub marks the file merge clean. [Original CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46797097499) passed 419 tests on the earlier base. Its migration shares the timestamp `20261212000202` with catalog variants on `main` |
+| [#143](https://github.com/mediazone2025-web/ehlaqly/pull/143) | R25.6 partial: feature flags and maintenance mode. Areas, banners and policy re-consent remain open | Stacked on #140. GitHub can merge the files, but [CI failed](https://github.com/mediazone2025-web/ehlaqly/actions/runs/46797598720) on duplicate migration timestamps (421 passed, 1 failed); build skipped |
 
-Phase 11 part 2 (`inventory_costing_and_counts`): R18.8 stock count with owner approval done. Weighted-average cost, shipping spread on supplier invoices and the stock valuation report added (R18.6 and R18.10 stay partial). Register: 136/220 Done.
+Coordinate the order across the two remaining PRs. #142's `…210` is now on main. Assign fresh unique timestamps after it to the remaining migration files in dependency order. Validate the final combined revision before considering release.
 
-R18.3 catalog variants give each size or colour a separate SKU in the existing product table. Prior receipts retain their recorded names. Branch pricing depends on phase 12.
+GitHub Actions logs for #138 and `4264358` show 415 passing tests across 51 files. TypeScript and Next.js build passed. The migration-order step passed on the PR and is configured to skip push runs. Signed-in owner browser checks, independent PostgreSQL concurrency, and release readiness remain unverified.
 
-Phase 11 part 3 (`purchase_orders_returns_statement`): R18.6 and R18.7 done (purchase orders with partial receipt, purchase returns, invoice photos, supplier statement). Register: 138/220 Done. Open in phase 11: R18.3 branch prices, R18.4 expiry, R18.5 warehouses, R18.9 branch transfers (need phase 12 branches), R18.10 labels.
+See the [82 remaining IDs and acceptance criteria](REMAINING_EXECUTION_PLAN.md). Phase 11 has five open IDs. Branch-dependent work remains coordinated with Phase 12.

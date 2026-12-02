@@ -2,8 +2,9 @@
 
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
 
-> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
-Status on 2026-12-02 (`9ae21de`): 135/220 requirements recorded Done; phases 09 and 10 marked complete, phases 01–08 partially complete, phases 11–15 unfinished. Earlier phase PRs merged; next implementation phase is 11. Baseline CI and the live migration ledger were checked against 9ae21de. See DEPLOYMENT_REPORT.md for the scope of production checks. See `REMAINING_EXECUTION_PLAN.md`.
+> **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. The ordinary development workflow is documented in `AGENTS.md`.
+> **Scope of this 2026-12-02 review:** documentation on a separate branch for review only. This review authorizes no merge, deployment, migration or production database changes.
+Status on 2026-12-02 at `093e94c`: **138/220 Done, 82 to do**. Phases 09 and 10 are complete in the register. Phase 11 is in progress (5/10) after catalog and stock changes in `4214c16` costing and counting in #138 (`1493b42`), and catalog variants in `bba469a`. #142 merged with R18.6/R18.7 after its author resolved the initial conflict and integrated CI passed. Continue the remaining stock and supplier work and coordinate cross-branch inventory with Phase 12. [Tracker](PROGRESS_TRACKER.md) · [Remaining checklist](REMAINING_EXECUTION_PLAN.md) · [Deployment evidence](DEPLOYMENT_REPORT.md).
 
 ## Gate 0: what must happen before any feature phase
 
@@ -19,7 +20,7 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 
 - Straight to `main`, one phase or less per commit (owner's decision, 2026-12-02: no PRs). Railway deploys every push, so run `tsc`, `vitest`, `next build` and `node scripts/migration-order.cjs check origin/main` first, then apply the migrations from an up-to-date `main`.
 - Business rules go in SQL migrations made with `node scripts/new-migration.cjs`. Before changing a function, copy its live version: `node scripts/db-map.cjs NAME`.
-- Apply migrations only from an up-to-date `main` after merge.
+- Apply production migrations only as part of an authorized release from the exact current `main` revision.
 - Keep plan keys, subscription ids and historical invoices. Rename; don't re-key.
 - Prices and limits live only in the `plans` table and admin settings. Never in UI code.
 - Each phase needs DB tests in `src/lib/db.billing.test.ts`, plus `tsc`, `vitest` and `next build` green.
@@ -28,16 +29,16 @@ These come from `CLAUDE.md`, `AGENTS.md` and the plan.
 
 ## Order of work (the plan's «القسم الرابع»)
 
-| Step | Content | Phases (prompts) | Depends on | Status (2026-12-01) |
+| Step | Content | Phases (prompts) | Depends on | Status (2026-12-02) |
 |---|---|---|---|---|
 | 1 | Audit, security, critical fixes | — | — | ✅ Audit; S-01 … S-04 fixed. Backups and staging moved to step 9 |
 | 2 | Infrastructure, auth, DB, permissions, plans | 02, 05 (auth part), 08 (roles part) | Gate 0; C-02, C-03, C-09 | Plans and System tier merged (#111); phone-only sign-up (#110); terms consent (#122). Roles merged (#126) |
 | 3 | Identity, design, navigation, More, dashboard | 01, 02 (nav), 03, 04 | Step 2 | Navigation per plan (#112), «المزيد» (#121), logo (#123) merged. Dashboard (#124) and devices/export (#129) merged. Design tokens, sidebar not started |
 | 4 | Bookings, queue, chairs | 06, 07 | Step 2 (limits) | Mostly merged (#108, #113 – #119). Left: drag and drop, auto close, filters by service / barber |
-| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 merged (#126, #132). ✅ 09 and 10 done (2026-12-02). 11 next |
+| 5 | Money, admin system, invoices, staff, stock | 08, 09, 10, 11 | Steps 2 and 4 | 08 is partial (#126 and #132 changes on main). 09 and 10 complete in the register. 11 in progress (5/10), including R18.8 via #138 and R18.6/R18.7 via #142 |
 | 6 | Subscriptions, payment, branches, referrals, promo codes | 12, 13 | Step 2; C-04 … C-08, C-15 | 13 partly implemented (#128 merged); 12 has 4/14 requirements recorded Done |
 | 7 | Customer app and admin | 14, 15 (admin part) | Steps 2–6 | 3 tabs merged (#108). Search and reviews merged (#127, #134). FAQ bot not started |
-| 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit merged (#131); review post-audit migrations |
+| 8 | Independent review, security, performance, tests, rollback plan | 15 | Everything | Security audit merged (#131). [#140](https://github.com/mediazone2025-web/ehlaqly/pull/140) proposes platform roles, MFA and audit logging. Resolve its migration timestamp collision and verify integrated checks. #143 depends on #140 and advances feature flags/maintenance (R25.6) |
 | 9 | **Staging, backups, launch** (last) | S-05, R27.8, R30.1, R31.2 | Everything | ⬜ A Railway staging service and a separate Supabase project with test data only; daily backups and a tested restore; the rollback plan; then launch with the owner's yes. Needs the owner's accounts |
 
 ## Phase by phase: what is new versus what exists
@@ -55,8 +56,8 @@ The size is a rough count of requirements still Pending or Blocked in the regist
 | 07 | Queue and chairs | queue, walk-ins, chair status, customer view | chair limits, drag and drop, wait limit, auto close; remove TV screen (C-12) | M |
 | 08 | Shop system and roles | shifts, customers, loyalty (every 10th visit) | roles (manager, cashier, accountant), audit log, CRM tags and merge, global search | L |
 | 09 | POS, invoices, accounts ✅ | sale, void, money accounts, ledger, P&L, CSV | split payment, credit (آجل) and debts, returns, edit with history, PDF, 58 / 80 mm, barcode | done |
-| 10 | Staff and payroll ✅ | salary + commission %, advances, bonuses, payouts | pay types and cycles, attendance rules, leave, payslip PDF, worker self-service | XL |
-| 11 | Stock and suppliers | items, stock moves, purchases, suppliers | warehouses, units, stock count, transfers, weighted average cost | XL |
+| 10 | Staff and payroll ✅ | salary + commission %, advances, bonuses, payouts | pay types and cycles, attendance rules, leave, payslip PDF, worker self-service | done |
+| 11 | Stock and suppliers | Pack-aware stock entries, damage/loss, item variants, weighted average, valuation, owner-approved counts, purchase orders, receipts, returns and supplier statements | Expiry, warehouses, labels and reporting, branch pricing and transfers | 5 pending |
 | 12 | Subscriptions and branches | manual payment with proof, admin confirm, coupons | 7-day temporary activation, 7-day grace, upgrade / downgrade, bank transfer, branch billing | XL |
 | 13 | Referrals and promo codes | QR referrals, shop referrals, % coupons | new reward rules (C-04, C-05), one-use codes, amount / free-period codes, campaigns | L |
 | 14 | Customer, reviews, FAQ | nearby, shop page, booking, reviews, favourites | 3 tabs, phone-only sign-in (C-09), no reply (C-13), FAQ bot | L |
@@ -98,6 +99,6 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |
 
 ## Current reconciliation and remaining execution
-- See `REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
+- See `REMAINING_EXECUTION_PLAN.md` for all 82 unresolved requirement IDs and Phase 11 acceptance criteria.
 - The repository's direct-to-main workflow and deferred staging are recorded decisions; this reconciliation is isolated in a review branch. No merge, deploy or live migration is authorized by this review. Resolve any conflicting instructions with the owner before release.
 - Do not mark requirements Done solely because a PR merged or a build passed.
