@@ -27,3 +27,21 @@ Failed critical checks, migration mismatch, unauthorized data exposure, negative
 - [ ] Owner release approval
 
 No backup or restoration was performed in this review.
+## First response switches (no deploy needed)
+- **Stop new bookings and sign-ups:** admin «الأمان» → «المفاتيح والصيانة» → `maintenance` on, with a message (after `20261212000222_feature_flags_maintenance`). Shops keep serving the customers already booked.
+- **Roll back the app only:** Railway → the service → Deployments → the last good deployment → «Redeploy». Safe when the database changes since then are additive (all phase 15 ones are: the old screens never call the new functions).
+
+## Phase 15 changes and how to undo each
+Every undo is a **new** migration on `main` (never edit an applied one). Run it only with the owner's approval, after a backup.
+
+| Migration | What it changes | Undo (forward migration) | Data kept |
+|---|---|---|---|
+| `20261212000136_security_audit_fixes` | `push_subscribe` accepts only push services; table check on `push_subs`; `pay_read` policy limited | Re-create `push_subscribe` from `20261121000000_shop_tools.sql`; `alter table push_subs drop constraint push_subs_endpoint_service`; re-create `pay_read using (true)` (re-opens F-01 / F-02, so only as a last resort) | Rows with a non-push endpoint were deleted on apply; browsers re-register by themselves |
+| `20261212000221_platform_roles_mfa_audit` | Platform roles, `is_admin()` with 2FA, 34 `admin_*` functions check `platform_can`, audit log triggers | Re-create `is_admin()` and `whoami()` from `20261115000000_init.sql` / `20261116000200_admin_listings.sql`, and each `admin_*` function from the file `node scripts/db-map.cjs NAME` printed before this migration (the migration names it above each function). Drop the `platform_audit` triggers if they slow writes. Keep the tables | `platform_roles` and `platform_audit_log` stay (the log can never be deleted, by design) |
+| `20261212000222_feature_flags_maintenance` | `feature_flags`, `maintenance_guard` triggers on `tickets` and `shops` | `drop trigger maintenance_guard on tickets; drop trigger maintenance_guard on shops;` (or just turn `maintenance` off) | `feature_flags` stays |
+
+## Admin locked out by 2FA
+If the owner loses the authenticator app:
+1. Supabase dashboard → Authentication → Users → the owner's account → remove the MFA factor. With no factor and the switch off, the password session works again.
+2. If the switch «2FA required» is on, also run in the SQL editor: `update app_settings set value = 'false' where key = 'admin_mfa_required';` (this change is written to the audit log with no actor).
+3. Sign in, enroll a new authenticator app in «الأمان», and turn the switch on again.

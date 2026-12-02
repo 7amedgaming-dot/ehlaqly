@@ -66,7 +66,6 @@ export const PAYS: { key: Pay; label: string; icon: string }[] = [
 ];
 const PAY_NAMES: Record<string, string> = { cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'تاني', vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', split: 'مقسّم', credit: 'آجل' };
 export const payLabel = (k: string) => PAY_NAMES[k] ?? k;
-export const KIND_LABEL: Record<string, string> = { service: 'خدمات', product: 'منتجات', drink: 'مشروبات', custom: 'تاني' };
 
 export const lineKey = (l: Pick<Line, 'kind' | 'key' | 'item_id' | 'name' | 'price'>) =>
   l.kind === 'service' ? `s:${l.key}` : l.kind === 'custom' ? `c:${l.name}:${l.price}` : `i:${l.item_id}`;

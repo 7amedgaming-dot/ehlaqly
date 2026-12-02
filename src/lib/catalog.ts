@@ -13,8 +13,6 @@ export const SERVICES: Record<ServiceKey, { name: string; durationMin: number; b
   thread: { name: 'فتلة', durationMin: 10, basePrice: 30 },
 };
 export const SERVICE_KEYS = Object.keys(SERVICES) as ServiceKey[];
-/** The everyday services (prefilled prices for a new shop). */
-export const MAIN_KEYS: ServiceKey[] = ['hair', 'beard', 'both', 'kids'];
 export const MAX_PEOPLE = 5;
 
 /** Picture for each service, so people who don't read can still choose. */
