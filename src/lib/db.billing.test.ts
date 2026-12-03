@@ -159,7 +159,7 @@ describe('short shop registration and optional setup', () => {
     await as(barber);
     await one(`select shop_service_configure($1, 'hair', 'قصة جديدة', 88, true, '', null, 45)`, [shortShop]);
     expect(await one(`select shop_public((select slug from shops where id = $1))->'services' as services`, [shortShop]))
-      .toEqual({ services: [{ key: 'hair', name: 'قصة جديدة', price: 88, duration_min: 45 }] });
+      .toEqual({ services: [{ key: 'hair', name: 'قصة جديدة', price: 88, duration_min: 45, category: null }] });
     expect(await one(`select shop_setup_get($1)->>'services' as completed`, [shortShop])).toEqual({ completed: 'true' });
     await as(customer);
     const priced = (await one<{ id: string }>(`select book($1, '[["hair"]]'::jsonb)->>'request_id' as id`, [shortShop]))!.id;
@@ -6051,6 +6051,34 @@ describe('phase 07: service timer on the desk (R11.5)', () => {
       expect(pub.customer).toBeNull();
     } finally {
       await clearQueue();
+    }
+  });
+});
+
+describe('phase 08: service categories (R13.5)', () => {
+  it('the owner groups services into categories; the desk and the shop page see them; nobody else may set them', async () => {
+    await as(OWNER);
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    const cats = async () => Object.fromEntries((await one<{ l: { key: string; category: string | null }[] }>(
+      `select shop_service_list($1) as l`, [shop]))!.l.map((x) => [x.key, x.category]));
+    try {
+      expect(await one(`select shop_service_category_set($1, 'hair', '  قص   وتسريح ') as c`, [shop])).toEqual({ c: 'قص وتسريح' });
+      await db.query(`select shop_service_category_set($1, 'beard', 'دقن')`, [shop]);
+      expect(await cats()).toMatchObject({ hair: 'قص وتسريح', beard: 'دقن' });
+      expect(await fails(`select shop_service_category_set($1, 'hair', $2)`, [shop, 'ت'.repeat(31)])).toMatch(/30 حرف/);
+      expect(await fails(`select shop_service_category_set($1, 'no-such-service', 'x')`, [shop])).toMatch(/مش موجودة/);
+      await as(C3);
+      const pub = (await one<{ p: { services: { key: string; category: string | null }[] } }>(`select shop_public($1) as p`, [slug]))!.p.services;
+      expect(pub.find((x) => x.key === 'hair')?.category).toBe('قص وتسريح');
+      expect(await fails(`select shop_service_category_set($1, 'hair', 'x')`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(WORKER);
+      expect(await fails(`select shop_service_category_set($1, 'hair', 'x')`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      expect(await one(`select shop_service_category_set($1, 'beard', '') as c`, [shop])).toEqual({ c: null });
+      expect((await cats()).beard).toBeNull();
+    } finally {
+      await as(OWNER);
+      await db.query(`delete from shop_service_categories where shop_id = $1`, [shop]);
     }
   });
 });
