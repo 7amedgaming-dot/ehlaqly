@@ -152,3 +152,5 @@ R11.8 part 1 merged in #173 at `a2e1be0`. Part 2 (2026-12-03): `shop_queue_state
 R11.2 part 1 (2026-12-03): chair names, order, break / out of service (migration 248). 483 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Branch `feat/phase07-chair-states` pushed; its PR opens after #175 merges.
 
 R11.8 production verified 2026-12-03: #173 and #175 merged, migrations 246 and 247 applied, none pending; cron `ehlaqly-hours` present; Railway 8257219511 succeeded; home, barber and explore return 200.
+
+R11.2: part 1 production verified (#176 at `1c2a9a6`, migration 248 applied, Railway 8257366084, public routes 200). Part 2 (fixed or changing worker; the worker keeps their record and picks a seat per day, migration 249): 485 tests, TypeScript, build and migration order passed. Not checked in a browser.

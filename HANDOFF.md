@@ -71,8 +71,8 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 ## Next step
 
 1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 part 1 (chair names, order, break / out of service, migration 248) is in its PR: merge it only together with applying 248, because the desk's break buttons call the new `shop_chair_state`. Next: R11.2 part 2 (fixed or changing worker), R11.4, R11.5. Then phases 08, 13, 15 in order.
-3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
+2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 part 1 is live (#176, migration 248, Railway 8257366084). R11.2 part 2 (fixed or changing worker, migration 249) is in its PR; after merge apply 249, check live, mark R11.2 done. Next: R11.4 (drag and drop), R11.5 (service timer). Then phases 08, 13, 15 in order.
+3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
 

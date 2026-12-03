@@ -5855,3 +5855,43 @@ describe('phase 07: chair names, order and states (R11.2 part 1)', () => {
     } finally { await db.query(`update chairs set status = 'free' where id = $1`, [a.id]); }
   });
 });
+
+describe('phase 07: a fixed or a changing worker per chair (R11.2 part 2)', () => {
+  type Ch = { id: string; fixed_seat: boolean; seat: string | null };
+  const desk = async () => {
+    await as(OWNER);
+    return (await one<{ s: { chairs: Ch[] } }>(`select shop_state($1) as s`, [shop]))!.s.chairs;
+  };
+
+  it('a worker on a changing chair picks today’s seat; their records stay theirs', async () => {
+    const [a, b] = await desk();
+    expect(a.fixed_seat).toBe(true);
+    try {
+      await as(OWNER);
+      expect(await fails(`select shop_chair_seat($1, 'كرسي 3')`, [a.id])).toMatch(/ثابت/);
+      await as(WORKER);
+      expect(await fails(`select shop_chair_fixed($1, false)`, [a.id])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      await db.query(`select shop_chair_fixed($1, false)`, [a.id]);
+      await db.query(`select shop_chair_fixed($1, false)`, [b.id]);
+      await db.query(`select shop_chair_seat($1, '  كرسي 3 ')`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)).toEqual(expect.objectContaining({ fixed_seat: false, seat: 'كرسي 3' }));
+      // two workers can't sit on the same seat the same day
+      expect(await fails(`select shop_chair_seat($1, 'كرسي 3')`, [b.id])).toMatch(/قاعد عليه/);
+      // yesterday's seat is gone today
+      await db.query(`update chairs set seat_day = seat_day - 1 where id = $1`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)!.seat).toBeNull();
+      expect(await fails(`select shop_chair_seat($1, 'كرسي 3')`, [b.id])).toBeNull();
+      // empty = no seat today; back to fixed clears it
+      await db.query(`select shop_chair_seat($1, '')`, [b.id]);
+      expect((await desk()).find((c) => c.id === b.id)!.seat).toBeNull();
+      await db.query(`select shop_chair_seat($1, 'الشباك')`, [b.id]);
+      await db.query(`select shop_chair_fixed($1, true)`, [b.id]);
+      expect((await desk()).find((c) => c.id === b.id)).toEqual(expect.objectContaining({ fixed_seat: true, seat: null }));
+      await as(C3);
+      expect(await fails(`select shop_chair_seat($1, 'x')`, [a.id])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
+    } finally {
+      await db.query(`update chairs set fixed_seat = true, seat = null, seat_day = null where shop_id = $1`, [shop]);
+    }
+  });
+});
