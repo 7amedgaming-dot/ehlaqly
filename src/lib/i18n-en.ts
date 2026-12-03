@@ -1168,6 +1168,8 @@ export const EN: Record<string, string> = {
   "الحجز خلص واتسجّل.": "The booking is finished and recorded.",
   "خلص. اعمل الفاتورة.": "Done. Make the invoice.",
   "شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.": "Turn on notifications so every new request rings on your phone even when Ehlaqly is closed.",
+  "الحجز اتلغى واتبلغ الزبون.": "The booking was cancelled and the customer was notified.",
+  "اكتب سبب الإلغاء.": "Enter a reason for cancellation.",
   "القبول التلقائي شغال.": "Auto-accept is on.",
   "كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».": "You confirm every booking first. You can change this in «Shop».",
   "اتصل": "Call",

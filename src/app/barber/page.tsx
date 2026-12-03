@@ -69,6 +69,7 @@ import BookWindowEditor from '@/components/barber/BookWindowEditor';
 import Debts from '@/components/barber/Debts';
 import { MyPay } from '@/components/barber/PaySlips';
 import SheetImport from '@/components/barber/SheetImport';
+import { bookingWhatsApp } from '@/lib/phone';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 
@@ -716,32 +717,40 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
           {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString(uiLocale())})</h2>}
           <div className="desk-confirmed">
-          {accepted.map((a) => (
-            <div key={a.id} className="card grid gap-2 acc-card">
-              <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.price} {t('جنيه')}</span></div>
-              {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
-              <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
-              {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('ببلاش: الزيارة العاشرة')}</span>}
-              {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
-              {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
-                <Icon name="bell" size={20} />{t('نادي الزبون')}
-              </button>}
-              <div className="icon-actions">
-                <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>{t('اتصل')}</span></a>
-                {a.status === 'booked' ? (
-                  <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'cancel' }, t('الميعاد اتلغى واتبلغ الزبون.'))}><Icon name="x" size={24} /><span>{t('الغي')}</span></button>
-                ) : (
-                  <>
-                    {!simple && show('pos') ? <>
-                      <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
-                      <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="clock" size={24} /><span>{t('خلص والفاتورة بعدين')}</span></button>
-                    </> : <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="check" size={24} /><span>{t('تم تقديم الخدمة')}</span></button>}
-                    <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.'))}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
-                  </>
-                )}
+          {accepted.map((a) => {
+            const whatsapp = bookingWhatsApp(a.phone);
+            return (
+              <div key={a.id} className="card grid gap-2 acc-card">
+                <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.price} {t('جنيه')}</span></div>
+                {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
+                <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
+                {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('ببلاش: الزيارة العاشرة')}</span>}
+                {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
+                {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
+                  <Icon name="bell" size={20} />{t('نادي الزبون')}
+                </button>}
+                <div className="icon-actions">
+                  {a.phone && <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>{t('اتصل')}</span></a>}
+                  {whatsapp && <a className="ia call" href={whatsapp} target="_blank" rel="noreferrer"><Icon name="chat" size={24} /><span>{t('واتساب')}</span></a>}
+                  {['booked', 'queued', 'called'].includes(a.status) && (
+                    <button className="ia no" onClick={async () => {
+                      const reason = await askText(t('اكتب سبب الإلغاء.'), { ok: t('الغي'), required: true });
+                      if (reason?.trim()) await act('shop_queue_cancel', { p_ticket: a.id, p_reason: reason.trim() }, t('الحجز اتلغى واتبلغ الزبون.'));
+                    }}><Icon name="x" size={24} /><span>{t('الغي')}</span></button>
+                  )}
+                  {a.status !== 'booked' && (
+                    <>
+                      {!simple && show('pos') ? <>
+                        <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
+                        <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="clock" size={24} /><span>{t('خلص والفاتورة بعدين')}</span></button>
+                      </> : <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="check" size={24} /><span>{t('تم تقديم الخدمة')}</span></button>}
+                      <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.'))}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           </div>
           <RecentBookingChats shop={shop.id} />
         </>
@@ -892,7 +901,7 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
             )}
             <button className="btn sm ghost" onClick={() => act('shop_queue_skip', { p_ticket: q.id }, t('رجع لآخر الدور.'))} title={t('آخر الدور')}>{t('آخر الدور')}</button>
             <button className="btn sm ghost danger" onClick={async () => {
-              const why = await askText('سبب إلغاء دور ' + q.name + ' (الزبون هيشوفه)');
+              const why = await askText(t('اكتب سبب الإلغاء.'), { ok: t('الغي'), required: true });
               if (why?.trim()) await act('shop_queue_cancel', { p_ticket: q.id, p_reason: why }, t('اتلغى الدور.'));
             }}>{t('الغي')}</button>
           </span>

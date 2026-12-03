@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTRIES, DEFAULT_COUNTRY, phoneLogin, profilePhone, toE164 } from './phone';
+import { bookingWhatsApp, COUNTRIES, DEFAULT_COUNTRY, phoneLogin, profilePhone, toE164 } from './phone';
 
 const c = (code: string) => COUNTRIES.find((x) => x.code === code)!;
 
@@ -22,5 +22,15 @@ describe('phone numbers', () => {
     expect(profilePhone('+201001234567')).toBe('01001234567');
     expect(profilePhone('+966501234567')).toBe('+966501234567');
     expect(phoneLogin('+201001234567')).toBe('201001234567@phone.ehlaqly.app');
+  });
+});
+
+describe('booking contact', () => {
+  it('links valid stored Egyptian and international numbers to WhatsApp', () => {
+    expect(bookingWhatsApp('٠١٠ ١٢٣٤ ٥٦٧٨')).toBe('https://wa.me/201012345678');
+    expect(bookingWhatsApp('+971 501234567')).toBe('https://wa.me/971501234567');
+    expect(bookingWhatsApp('02 1234 5678')).toBeNull();
+    expect(bookingWhatsApp('call01012345678')).toBeNull();
+    expect(bookingWhatsApp(null)).toBeNull();
   });
 });

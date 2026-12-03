@@ -3143,6 +3143,38 @@ describe('queue: skip to the end, cancel with a reason (queue_skip_cancel)', () 
   });
 });
 
+describe('booking cancellation before service', () => {
+  it('requires a shop reason for an appointment and keeps members already being served', async () => {
+    await db.query('begin');
+    try {
+      const group = (await one<{ id: string }>(`select gen_random_uuid() as id`))!.id;
+      const { rows: tickets } = await db.query<{ id: string }>(`
+        insert into tickets (shop_id, customer_id, group_id, group_index, group_size,
+          name, source, services, duration_min, price, status, scheduled_at)
+        select $1, $2, $3, member, 3, 'Booking cancellation fixture', 'app', array['hair'], 30, 80,
+          case member when 1 then 'booked' when 2 then 'called' else 'serving' end, now() + interval '2 days'
+        from generate_series(1,3) member returning id`, [shop, C1, group]);
+      await as(OWNER);
+      await db.query('savepoint reason_required');
+      expect(await fails(`select shop_close_ticket($1,'cancel')`, [tickets[0].id])).toMatch(/سبب الإلغاء/);
+      await db.query('rollback to savepoint reason_required');
+      await db.query(`select shop_queue_cancel($1, ' المحل هيقفل بدري ')`, [tickets[0].id]);
+      expect(await one(`select status, reject_reason from tickets where id=$1`, [tickets[0].id]))
+        .toEqual({ status: 'cancelled', reject_reason: 'المحل هيقفل بدري' });
+
+      await as(C1);
+      await db.query(`select cancel($1)`, [tickets[1].id]);
+      const { rows } = await db.query<{ status: string }>(`select status from tickets where group_id=$1 order by group_index`, [group]);
+      expect(rows.map((row) => row.status)).toEqual(['cancelled','cancelled','serving']);
+      await db.query('savepoint already_serving');
+      expect(await fails(`select cancel($1)`, [tickets[2].id])).toMatch(/بعد بدء الخدمة/);
+      await db.query('rollback to savepoint already_serving');
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('queue: move a waiting customer to a chair (queue_move_chair)', () => {
   it('sets the preferred chair of this shop only, or any chair', async () => {
     await clearQueue(); await setUsed(0);

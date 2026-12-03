@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { rebookLink } from '@/lib/rebook';
 import { call, hasSession, sb } from '@/lib/sb';
+import { bookingWhatsApp } from '@/lib/phone';
 import { clock } from '@/lib/format';
 import { svcLabel } from '@/lib/catalog';
 import { ticketEstimate } from '@/components/ticket-details';
@@ -30,7 +31,9 @@ type T = { id: string; no: number | null; status: string; services: string[]; pr
 type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
+const CANCELLABLE = ['requested', 'booked', 'queued', 'called'];
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
+const ONGOING = [...ACTIVE, 'requested', 'booked'];
 
 /**
  * The customer's booking request on the live database. «قيد التأكيد» until the barber answers:
@@ -101,11 +104,13 @@ export default function RequestPage() {
   }, [doneId]);
 
   // «غيّر الحجز» = cancel this one, then book again on the shop page with the same services (today's prices)
+  const cancellableTicket = tickets?.find((row) => CANCELLABLE.includes(row.status));
   const cancel = async () => {
+    if (!cancellableTicket || !tickets) return;
     const change = askCancel === 'change';
     try {
-      await call('cancel', { p_ticket: tickets![0].id }); setAskCancel(false);
-      if (change && shop) { router.push(rebookLink(shop.slug, tickets!.map((x) => x.services))); return; }
+      await call('cancel', { p_ticket: cancellableTicket.id }); setAskCancel(false);
+      if (change && shop) { router.push(rebookLink(shop.slug, tickets.map((x) => x.services))); return; }
       await load();
     } catch (e) { setErr((e as Error).message); }
   };
@@ -118,7 +123,8 @@ export default function RequestPage() {
     return <div className="c-pad"><div className="empty">{t('مش لاقيين الطلب ده على الجهاز ده.')}<Link className="btn sm" href="/explore">{t('شوف الحلاقين القريبين')}</Link></div></div>;
   }
 
-  const status = tickets[0].status;
+  const status = tickets.find((row) => ONGOING.includes(row.status))?.status ?? tickets[0].status;
+  const whatsapp = bookingWhatsApp(ticketShop?.phone);
   const total = tickets.reduce((a, t) => a + t.price, 0);
   const shopLink = shop ? <Link className="btn ghost" href={rebookLink(shop.slug, tickets.map((x) => x.services))}>{t('احجز تاني في')} {t(shop.name)}</Link> : null;
 
@@ -132,6 +138,7 @@ export default function RequestPage() {
       <section className="card grid gap-2" aria-label={t('الخدمات')}>
         {tickets.map((row) => <div key={row.id} className="grid gap-1">
           {tickets.length > 1 && <b>{t('الفرد {group_index}', { group_index: row.group_index })}</b>}
+          {row.status === 'cancelled' && tickets.length > 1 && <span className="muted small">{t('الطلب اتلغى')}{row.reject_reason && ` · ${row.reject_reason}`}</span>}
           <span>{row.services.length ? row.services.map((key) => t(svcLabel(key))).join(' + ') : t('الخدمة تتحدد في المحل')}</span>
           {row.preferred_chair_id && barbers[row.preferred_chair_id] && <span className="small muted">{t('الحلاق المختار')} · {barbers[row.preferred_chair_id]}</span>}
         </div>)}
@@ -176,7 +183,7 @@ export default function RequestPage() {
                   {tickets.length > 1 && row.no != null && row.no > 0 && <b className="tk-num num" style={{ fontSize: 40 }}>#{row.no}</b>}
                   <span className="muted small">
                     {row.status === 'queued' && simple ? t('المحل هيكلمك على رقمك') : row.status === 'queued' ? (estimate ? t('الكرسي حوالي {v0}', { v0: clock(now + estimate.minutes * 60000) }) : t('وقت الانتظار لسه مش متاح'))
-                      : row.status === 'called' ? t('دورك جه! روح المحل') : row.status === 'serving' ? t('بتحلق دلوقتي') : t('خلصت')}
+                      : row.status === 'called' ? t('دورك جه! روح المحل') : row.status === 'serving' ? t('بتحلق دلوقتي') : row.status === 'cancelled' ? t('الطلب اتلغى') : t('خلصت')}
                   </span>
                   {row.status === 'queued' && estimate?.ahead != null && <span className="small muted">{t('قدامك {count} في دور الكرسي', { count: estimate.ahead })}</span>}
                 </div>
@@ -193,17 +200,21 @@ export default function RequestPage() {
           </>
         )}
         {status === 'expired' && <div className="big-no"><Icon name="clock" size={26} />{t('المحل ما ردش على الطلب')}</div>}
-        {status === 'cancelled' && <div className="big-no"><Icon name="x" size={26} />{t('الطلب اتلغى')}</div>}
+        {status === 'cancelled' && <>
+          <div className="big-no"><Icon name="x" size={26} />{t('الطلب اتلغى')}</div>
+          {tickets.length === 1 && tickets[0].reject_reason && <p>{t('السبب:')} {tickets[0].reject_reason}</p>}
+        </>}
         {status === 'paid' && <div className="big-ok"><Icon name="check" size={26} />{t('خلصت. نعيمًا!')}</div>}
 
         <div className="sum-row"><span>{tickets.length > 1 ? t('{length} أفراد', { length: tickets.length }) : t('الحساب')}</span><b className="num">{total} {t('جنيه')}</b></div>
       </div>
 
       {ticketShop?.phone && <a className="btn ghost" href={`tel:${ticketShop.phone}`}><Icon name="phone" size={20} />{t('اتصل بالمحل')}</a>}
+      {whatsapp && <a className="btn ghost" href={whatsapp} target="_blank" rel="noreferrer"><Icon name="chat" size={20} />{t('واتساب')}</a>}
       <IosBookingActions ticket={id} />
       {ticketShop?.chat_open && <BookingChat key={id} group={id} unread={badges[id] ?? false} />}
 
-      {(status === 'requested' || status === 'booked' || status === 'queued') && (askCancel ? (
+      {cancellableTicket && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>
           <span>{askCancel === 'change'
             ? t('التغيير بيلغي الحجز ده، وبعدين تختار الميعاد أو الخدمات الجديدة وتبعت طلب جديد بأسعار النهارده. نكمل؟')
@@ -214,8 +225,8 @@ export default function RequestPage() {
           </div>
         </div>
       ) : (
-        <div className={`actions${status === 'queued' ? '' : ' two'}`}>
-          {status !== 'queued' && shop && <button className="btn ghost" onClick={() => setAskCancel('change')}><Icon name="clock" size={20} />{t('غيّر الحجز')}</button>}
+        <div className={`actions${status === 'queued' || status === 'called' ? '' : ' two'}`}>
+          {(status === 'requested' || status === 'booked') && shop && <button className="btn ghost" onClick={() => setAskCancel('change')}><Icon name="clock" size={20} />{t('غيّر الحجز')}</button>}
           <button className="btn ghost" onClick={() => setAskCancel('cancel')}><Icon name="x" size={20} />{t('الغي')} {status === 'requested' ? t('الطلب') : status === 'booked' ? t('الميعاد') : t('الحجز')}</button>
         </div>
       ))}
