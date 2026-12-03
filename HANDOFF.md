@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-03. R10.14, R10.3 and R10.6 deployed; R10.10 merged (#172); R11.8 part 1 in a PR.
+Last updated 2026-12-03. R10.14, R10.3 and R10.6 deployed; R10.10 merged (#172); R11.8 part 1 merged (#173), part 2 in a PR.
 
 ## The goal
 
@@ -71,8 +71,8 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 ## Next step
 
 1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Phase 07 was started in parallel by the owner's choice (2026-12-03): R11.8 part 1 (auto close with the hours, close warning) is in a PR; after merge apply migration 246. Next: R11.8 part 2 (the queue closes and reopens with «أقصى انتظار», shown to customers), then R11.2, R11.4, R11.5. R11.8 part 2 is PR #175. R11.2 part 1 (chair names, order, break / out of service, migration 248) is done on branch `feat/phase07-chair-states`, pushed without a PR: open it after #175 merges (merge `main` into it first). Then R11.2 part 2 (fixed or changing worker), R11.4, R11.5. Then phases 08, 13, 15 in order.
-3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
+2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 part 1 merged in #173; check that migration 246 is applied (not recorded). R11.8 part 2 (`shop_queue_state`, migration 247) merged in #175 at `93e03c3`. Migrations 246 and 247 still need applying from an up-to-date `main` (the `D:\ehlaqly` checkout has no `.env.local`); then check live and mark R11.8 done. R11.2 part 1 (chair names, order, break / out of service, migration 248) is in its PR: merge it only together with applying 248, because the desk's break buttons call the new `shop_chair_state`. Next: R11.2 part 2 (fixed or changing worker), R11.4, R11.5. Then phases 08, 13, 15 in order.
+3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
 
@@ -99,3 +99,5 @@ R10.6 merged in #170 at `2df3587`. Migration 244 applied, Railway 8256364996 pas
 R10.10 tested locally. All 478 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised the required staff reason, cancellation of a called customer, and contact links. Next: PR CI, migration 245, production checks, and R10.13.
 
 R11.8 part 1 (branch `feat/phase07-auto-close`): owner decided auto close means both the hours and the wait limit. Built: `shops.auto_close`, `shops_hours_tick` (pg_cron `ehlaqly-hours`, every minute, acts only on a change of hours so manual control stays), `shop_open_items` and the warning in `OpenSwitch`, setting «القفل التلقائي» in «المحل». 481 tests, TypeScript, build and migration order passed. Two sessions worked phase 06 at the same time on 2026-12-03 and duplicated R10.6 / R10.10 (#171 closed); check open PRs and remote branches before starting a part.
+
+R11.8 part 2 (branch `feat/phase07-wait-limit-close`): `shop_queue_state(shop)` for anyone; the shop page and the desk use it. The old max-wait test only checked the refusal when chairs were busy (`shop_estimate` returns nothing when every chair is off); the new test makes every chair busy for an hour.

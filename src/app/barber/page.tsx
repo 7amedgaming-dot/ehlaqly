@@ -858,7 +858,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean; act: Act }) {
   const t = useT();
   const [v, setV] = useState<string>('');
+  const [busy, setBusy] = useState<number | null>(null);   // R11.8: «now» bookings closed by the wait limit right now (minutes)
   useEffect(() => { void call<number | null>('shop_max_wait_get', { p_shop: shopId }).then((m) => setV(m == null ? '' : String(m))).catch(() => {}); }, [shopId]);
+  useEffect(() => {
+    void call<{ reason: string | null; wait_min: number } | null>('shop_queue_state', { p_shop: shopId })
+      .then((q) => setBusy(q?.reason === 'busy' ? q.wait_min : null)).catch(() => {});
+  }, [shopId]);
   return (
     <section className="card grid gap-2">
       <h2 className="desk-h"><Icon name="clock" size={22} />{t('أقصى انتظار')}</h2>
@@ -869,6 +874,8 @@ function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean
         <span className="small">{t('دقيقة')}</span>
         {owner && <button className="btn sm" onClick={() => act('shop_max_wait_set', { p_shop: shopId, p_min: v ? Number(v) : null }, v ? t('اتحفظ الحد.') : t('مفيش حد للانتظار.'))}>{t('احفظ')}</button>}
       </div>
+      {busy != null && <p className="note busy" role="status"><Icon name="alert" size={18} />
+        <span>{t('الحجز «دلوقتي» مقفول لوحده دلوقتي: الانتظار حوالي {w} دقيقة. هيرجع يفتح لوحده لما الانتظار يقل، والمواعيد شغالة.', { w: busy })}</span></p>}
     </section>
   );
 }

@@ -1,5 +1,7 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'زحمة: الانتظار أكتر من {limit} دقيقة': 'Busy: the wait is over {limit} minutes',
+  'الحجز «دلوقتي» مقفول لوحده دلوقتي: الانتظار حوالي {w} دقيقة. هيرجع يفتح لوحده لما الانتظار يقل، والمواعيد شغالة.': '«Now» bookings are closed on their own: the wait is about {w} minutes. They reopen by themselves when the wait drops; appointments still work.',
   'عطلان': 'Out of service',
   'اسم الكرسي (سيبه فاضي لو من غير اسم)': 'Chair name (leave empty for none)',
   'اتحفظ اسم الكرسي.': 'Chair name saved.',
