@@ -73,7 +73,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [barbers, setBarbers] = useState<Barber[]>([]);
-  const [pref, setPref] = useState<string | null>(null);
+  const [barberChoices, setBarberChoices] = useState<(string | null)[]>([null]);
   const [own, setOwn] = useState<Record<string, string>>({});   // service key → the one barber who does it   // chosen barber (chair id), null = whoever is free
 
   // the days a customer may pick: the shop's own booking window (R10.4), 14 days by default, 30 at most on screen
@@ -95,10 +95,10 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));
     try {
-      const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as { people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null; pref?: string | null } | null;
-      if (kept) { setPeople(kept.people); setMembers(kept.members); if (kept.when) setWhen(kept.when); if (kept.at) setAt(kept.at); if (kept.pref) setPref(kept.pref); }
+      const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as { people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null; pref?: string | null; prefs?: (string | null)[] } | null;
+      if (kept) { setPeople(kept.people); setMembers(kept.members); if (kept.when) setWhen(kept.when); if (kept.at) setAt(kept.at); setBarberChoices(kept.prefs ?? [kept.pref ?? null]); }
       const asked = new URLSearchParams(location.search).get('barber');
-      if (asked && /^[0-9a-f-]{36}$/.test(asked)) setPref(asked);
+      if (asked && /^[0-9a-f-]{36}$/.test(asked)) setBarberChoices((cur) => [asked, ...cur.slice(1)]);
     } catch { /* nothing kept */ }
     hasSession().then(async (yes) => {
       setSignedIn(yes);
@@ -109,8 +109,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   }, [slug]);
 
   useEffect(() => {
-    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, pref })); } catch { /* ignore */ }
-  }, [slug, people, members, when, at, pref]);
+    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, prefs: barberChoices })); } catch { /* ignore */ }
+  }, [slug, people, members, when, at, barberChoices]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
   // the longest person's services: the appointment holds the chair that long (+5 minutes, in the database)
@@ -151,13 +151,18 @@ export default function LiveShop({ slug }: { slug: string }) {
   // the visit's length: people are served side by side when chairs are free, so the longest person sets it
   const visitMin = Math.max(0, ...totals.map((x) => x.min));
   const endsAt = when === 'later' && at && visitMin ? new Date(new Date(at).getTime() + visitMin * 60000).toISOString() : null;
-  // barbers who do every chosen service and work that day (Cairo weekday of the visit)
-  const visitDow = cairoDow(when === 'later' && at ? new Date(at) : new Date());
-  const wanted = [...new Set(orders.flat())];
-  const fits = (b: Barber) => !b.days_off.includes(visitDow) && wanted.every((k) => b.services.some((x) => x.key === k));
-  const tied = wanted.map((k) => own[k]).find(Boolean) ?? null;   // a barber's own service is booked with them
-  const chosen = barbers.find((b) => b.chair_id === (tied ?? pref)) ?? null;
-  const prefOk = !chosen || fits(chosen);
+  const visitDow = cairoDow(when === 'later' ? (at ? new Date(at) : days[day]) : new Date());
+  const fits = (barber: Barber, services: string[]) => !barber.days_off.includes(visitDow)
+    && services.every((key) => barber.services.some((service) => service.key === key));
+  const choices = orders.map((services, index) => {
+    const linked = [...new Set(services.map((key) => own[key]).filter(Boolean))];
+    const chairId = linked[0] ?? barberChoices[index] ?? null;
+    return { linked, chairId, barber: barbers.find((barber) => barber.chair_id === chairId) };
+  });
+  const tied = choices[active]?.linked[0];
+  const chosen = choices[active]?.barber;
+  const chooseBarber = (chairId: string | null) =>
+    setBarberChoices((current) => Array.from({ length: people }, (_, index) => index === active ? chairId : current[index] ?? null));
 
   if (shop === undefined) return <div className="c-pad"><div className="empty">{t('بنفتح المحل...')}</div></div>;
   if (shop === null) {
@@ -167,6 +172,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const resize = (n: number) => {
     const next = Math.max(1, Math.min(MAX_PEOPLE, n));
     setPeople(next);
+    setBarberChoices((cur) => cur.slice(0, next));
     setMembers((cur) => Array.from({ length: next }, (_, i) => cur[i] ?? []));
     setLooks((cur) => Array.from({ length: next }, (_, i) => cur[i] ?? { style: '', note: '' }));
     setActive((a) => Math.min(a, next - 1));
@@ -176,14 +182,18 @@ export default function LiveShop({ slug }: { slug: string }) {
     if (m.includes(k)) return m.filter((x) => x !== k);
     if (k === 'both') return [...m.filter((x) => x !== 'hair' && x !== 'beard'), k];
     if (k === 'hair' || k === 'beard') return [...m.filter((x) => x !== 'both'), k];
-    if (own[k]) setPref(own[k]);
     return [...m, k];
   }));
 
   const send = async () => {
     setErr(null);
     if (when === 'later' && !at) return setErr(t('اختار الساعة.'));
-    if (!prefOk) return setErr(t('{barber} مش متاح للخدمات أو اليوم ده. اختار حلاق تاني أو «أي حلاق».', { barber: chosen!.barber }));
+    const invalid = choices.findIndex(({ linked, chairId, barber }, index) =>
+      linked.length > 1 || (chairId !== null && (!barber || !fits(barber, orders[index]))));
+    if (invalid !== -1) {
+      setActive(invalid);
+      return setErr(t('راجع اختيار الخدمات والحلاق للفرد {number}.', { number: (invalid + 1).toLocaleString(uiLocale()) }));
+    }
     if (!signedIn || needPhone) {
       if (name.trim().length < 2) return setErr(t('اكتب اسمك.'));
       if (!PHONE_RE.test(phone)) return setErr(t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'));
@@ -194,7 +204,8 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (!signedIn || needPhone) { await guestSignIn(name, phone); setSignedIn(true); setNeedPhone(false); }
       const requestId = `r-${shop.id.slice(0, 8)}-${Date.now().toString(36)}`;
       const r = await call<{ request_id: string }>('book', {
-        p_shop: shop.id, p_members: orders, p_pref_chair: tied ?? (chosen ? chosen.chair_id : null), p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
+        p_shop: shop.id, p_members: orders.map((services, index) => ({ services, chair_id: choices[index].chairId })),
+        p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
         p_at: when === 'later' ? at : null,
       });
       const picked = looks.slice(0, people);
@@ -364,14 +375,14 @@ export default function LiveShop({ slug }: { slug: string }) {
             <>
               <h2 className="step-title">{t('عايز حلاق معيّن؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
               <div className="barber-pick" role="radiogroup" aria-label={t('الحلاق')}>
-                <button type="button" role="radio" aria-checked={!chosen} disabled={!!tied} className={`barber-opt${!chosen ? ' on' : ''}`} onClick={() => setPref(null)}>
+                <button type="button" role="radio" aria-checked={!chosen} disabled={!!tied} className={`barber-opt${!chosen ? ' on' : ''}`} onClick={() => chooseBarber(null)}>
                   <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="users" size={22} /></span><b>{t('أي حلاق')}</b><span className="muted small">{t('أسرع دور')}</span>
                 </button>
                 {barbers.map((b) => {
-                  const ok = fits(b);
+                  const ok = fits(b, orders[active] ?? []);
                   return (
                     <button type="button" key={b.chair_id} role="radio" aria-checked={chosen?.chair_id === b.chair_id} disabled={(!ok || (!!tied && tied !== b.chair_id)) && chosen?.chair_id !== b.chair_id}
-                      className={`barber-opt${chosen?.chair_id === b.chair_id ? ' on' : ''}`} onClick={() => setPref(b.chair_id)}>
+                      className={`barber-opt${chosen?.chair_id === b.chair_id ? ' on' : ''}`} onClick={() => chooseBarber(b.chair_id)}>
                       <BarberAvatar b={b} size={44} /><b>{b.barber}</b>
                       <span className="muted small">{!ok ? (b.days_off.includes(visitDow) ? t('إجازة اليوم ده') : t('مش بيعمل الخدمة دي')) : b.skills[0] ?? t('متاح')}</span>
                     </button>
@@ -417,12 +428,12 @@ export default function LiveShop({ slug }: { slug: string }) {
 
           <h2 className="step-title">{t('راجع الحجز')}</h2>
           <div className="summary">
-            {chosen && <div className="sum-row"><span>{t('الحلاق')}</span><b>{chosen.barber}</b></div>}
             <div className="sum-row"><span>{t('الميعاد')}</span><b>{when === 'now' ? t('دلوقتي · أول دور') : at ? t('{v0} الساعة {v1}', { v0: dayName(days[day], day), v1: hm(at) }) : t('لسه ما اخترتش')}</b></div>
             {orders.map((m, i) => (
               <div key={i} className="picked-line">
                 {people > 1 && <b>{t('الفرد')} {i + 1}</b>}
                 {m.length ? m.map((k) => <span key={k}>{t(bySvc.get(k)?.name)}</span>) : <span className="muted">{t('لسه ما اخترتش')}</span>}
+                {choices[i]?.barber && <span className="pill">{choices[i].barber?.barber}</span>}
                 {looks[i]?.style && <span className="pill app">{styleName(looks[i].style)}</span>}
                 <b className="num">{totals[i].price} {t('جنيه')}</b>
               </div>

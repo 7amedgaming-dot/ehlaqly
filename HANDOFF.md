@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated: 2026-12-02, phase 05 done except R9.5 (owner settings) — the session that continues phases 12 and 11.
+Last updated 2026-12-03. R10.14 deployed; R10.3 in development.
 
 ## The goal
 
@@ -14,8 +14,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **181 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
-- Phase work runs **one PR at a time** from `main`. No phase PR is open now.
+- Register: **182 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Phase work runs **one PR at a time** from `main`. The archive PR #168 is merged. The next PR covers R10.3.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
 | Phase | State | Left |
@@ -25,7 +25,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 03 Home and dashboard | ✅ done (#152) | — |
 | 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
-| 06 Bookings | 12 / 17 | R10.3, R10.6, R10.10, R10.13, R10.14 (filter by service / barber, archive) |
+| 06 Bookings | 13 / 17 | R10.3, R10.6, R10.10, R10.13 |
 | 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
 | 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 11, 12, 14 | ✅ done | — |
@@ -70,7 +70,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Start **phase 06** from `main`: R10.3, R10.6, R10.10, R10.13, R10.14. One PR, merge, apply its migration.
+1. Continue **phase 06**: R10.3, R10.6, R10.10, R10.13. One PR per part, merge, apply its migration.
 2. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.
 3. Not checked in a browser (signed-in screens, tests only): plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
@@ -88,4 +88,8 @@ Phase 06 #166 is live at 0824139 (Railway 8241537708). Health, barber, and booki
 
 On 2026-12-03 the R10.14 branch completed the request archive with 7/30/90/365-day windows, server-side filters and 50-row pages. Migration 242 keeps the old `shop_request_log` for existing clients. All 474 local tests passed, as did TypeScript, the Next.js build, migration ordering and an isolated browser check of the period, service and barber filters and next/previous page navigation. The local build used fixture configuration, and the public plan fetch logged a network warning while completing.
 
-Next, open the history PR once draft Paymob PR #167 is resolved. Paymob is waiting for a separate HTTPS test environment and sandbox merchant credentials. Recheck migration ordering against latest main and confirm CI before merging. Apply migration 242 from current main and verify the live archive; the production database still ends at migration 240 as last checked.
+R10.14 merged in #168 at `5a0523c`. Migration 242 applied, none pending. Railway 8255973297 and public route smoke passed. The history RPC and index exist with authenticated-only execute access.
+
+NEW-09 is Deferred by Owner. Draft #167 was closed without merging and the branch is retained. The next branch `feat/phase06-booking-members` extends per-person choice (R10.3).
+
+R10.3 local checks: 475 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised single and group submission, distinct barber choices, draft reload, and cancellation. Resume with R10.6 only after #168’s successor is deployed and migration 243 is verified.
