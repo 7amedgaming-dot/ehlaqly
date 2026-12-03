@@ -34,7 +34,7 @@ Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | In Progress | 15 / 2 / 0 | #108, #113 – #116, #166, #168, #169, #170 | — | R10.10, R10.13 |
-| 07 | Queue and chairs | In Progress | 6 / 2 / 0 | #104, #117 – #119, #173, #175 – #177 | — | R11.4 drag and drop, R11.5 service timer |
+| 07 | Queue and chairs | In Progress | 7 / 1 / 0 | #104, #117 – #119, #173, #175 – #177, #179 | — | R11.5 service timer (waits for #174, R10.13: pay now or later overlaps) |
 | 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
@@ -158,3 +158,5 @@ R11.2: part 1 production verified (#176 at `1c2a9a6`, migration 248 applied, Rai
 R11.2 production verified 2026-12-03: #176 and #177 merged, migrations 248 and 249 applied, none pending; Railway 8257521757; home, barber, explore and health return 200.
 
 R11.4 (2026-12-03): drag and drop and «قدّم» in the desk queue (`shop_queue_reorder`, migration 250). 486 tests, TypeScript, build and migration order passed. Not checked in a browser.
+
+R11.4 production verified 2026-12-03: #179 merged, migration 250 applied, none pending; the live desk bundle calls `shop_queue_reorder`; public routes 200. (GitHub still listed Railway deployment 8257726447 as in progress at 14:02 UTC.)

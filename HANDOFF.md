@@ -26,7 +26,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
 | 06 Bookings | 15 / 17 | R10.10, R10.13 |
-| 07 Queue and chairs | 6 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
+| 07 Queue and chairs | 7 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
 | 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 11, 12, 14 | ✅ done | — |
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
@@ -71,7 +71,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 ## Next step
 
 1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 is done and verified live (#176, #177, migrations 248 / 249, Railway 8257521757). R11.4 drag and drop (migration 250) is in its PR; after merge apply 250 and check live. Next: R11.5 (service timer). Then phases 08, 13, 15 in order.
+2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 is done and verified live (#176, #177, migrations 248 / 249, Railway 8257521757). R11.4 is done and verified live (#179, migration 250). Next: R11.5 (service timer, edit services before invoice, several workers, pay now or later). Start it after #174 (R10.13 deferred invoices) merges: they overlap on paying later. Note: #174 adds `20261212000247_deferred_booking_invoices.sql`, but 247 is already taken and applied (`20261212000247_queue_state_wait_limit.sql`); it must be renumbered after 250 (`node scripts/new-migration.cjs`) before merging. Then phases 08, 13, 15 in order.
 3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
