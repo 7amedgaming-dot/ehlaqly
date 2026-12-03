@@ -81,7 +81,7 @@ type MyShop = {
 type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
-  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null }[];
+  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
@@ -898,6 +898,22 @@ function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: 
   );
 }
 
+/** R11.5: how long the service has run, and how much is left or over. Ticks every second. */
+function ServiceTimer({ started, ends }: { started: string; ends?: string | null }) {
+  const t = useT();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const run = Math.max(0, Math.floor((now - new Date(started).getTime()) / 1000));
+  const left = ends ? Math.round((new Date(ends).getTime() - now) / 60000) : null;
+  const mmss = `${Math.floor(run / 60)}:${String(run % 60).padStart(2, '0')}`;
+  return (
+    <span className={`small ${left != null && left < 0 ? 'pill warn' : 'muted'}`} role="timer" aria-live="off">
+      <Icon name="clock" size={14} /> <span className="num" dir="ltr">{mmss}</span>
+      {left != null && (left >= 0 ? <> · {t('فاضل حوالي {m} دقيقة', { m: left })}</> : <> · {t('عدّى الوقت بـ {m} دقيقة', { m: -left })}</>)}
+    </span>
+  );
+}
+
 function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
   const t = useT();
   // R11.4: drag a waiting customer onto another one to put them right before; «قدّم» does the same without a mouse
@@ -914,6 +930,8 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
               <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
                 {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون')
                   : c.off_reason === 'out_of_service' ? t('عطلان') : t('استراحة')}</span></div>
+            {c.status === 'busy' && c.started_at && <span className="row" style={{ gap: 6 }}>
+              {c.customer && <b className="small">{t(c.customer)}</b>}<ServiceTimer started={c.started_at} ends={c.ends_at} /></span>}
             {c.fixed_seat === false && <span className="small muted"><Icon name="chair" size={14} /> {c.seat
               ? t('قاعد النهارده على: {seat}', { seat: c.seat }) : t('لسه ماختارش كرسي النهارده')}</span>}
             <div className="bc-actions">
