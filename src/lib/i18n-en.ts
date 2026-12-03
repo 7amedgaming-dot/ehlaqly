@@ -2008,6 +2008,8 @@ export const EN: Record<string, string> = {
   "ضريبة": "Tax",
   "المبلغ {v0}": "Amount {v0}",
   "المتقسّم {v0} من {v1}": "Split {v0} of {v1}",
+  "عليه {v0} آجل": "Owes {v0} on credit",
+  "التحصيل من «الفواتير» ← «الآجل».": "Collect it from «Invoices» → «Credit».",
   "الفاتورة كلها على الزبون، وبتتحصّل مرة واحدة من «الفواتير» ← «الآجل».": "The whole invoice is on credit, collected once from «Invoices» → «Credit».",
   "الزبون جه منين والحلاق": "Where the customer came from, and the barber",
   "علّق الفاتورة وابدأ واحدة تانية": "Hold the invoice and start another",
