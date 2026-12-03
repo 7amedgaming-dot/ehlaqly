@@ -4250,6 +4250,35 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
   });
 
+  it('manual service cost: owner only, private, counted in the profit summary (R13.6)', async () => {
+    await as(PT);
+    const day = `(now() at time zone 'Africa/Cairo')::date`;
+    type Sm = { sales: number; cogs: number; goods_cost: number; services_cost: number; gross: number; net: number };
+    const summary = async () => (await one<{ s: Sm }>(`select acc_report($1, ${day}, ${day}) -> 'summary' as s`, [shopT]))!.s;
+    await db.query(`select shop_service_cost_set($1, 'hair', 12)`, [shopT]);
+    expect((await one<{ c: Record<string, number> }>(`select shop_service_costs_get($1) as c`, [shopT]))!.c).toEqual({ hair: 12 });
+    expect(await fails(`select shop_service_cost_set($1, 'hair', -1)`, [shopT])).toMatch(/التكلفة من 0/);
+    expect(await fails(`select shop_service_cost_set($1, 'no-such-service', 5)`, [shopT])).toMatch(/مش موجودة/);
+    await as(MG);
+    expect(await fails(`select shop_service_cost_set($1, 'hair', 1)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    expect(await fails(`select shop_service_costs_get($1)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    await as(PT);   // even the owner reads the table only through the function: no browser policy
+    await db.exec('set role app_user');
+    try { expect((await db.query(`select cost from shop_service_costs where shop_id = $1`, [shopT])).rows.length).toBe(0); }
+    finally { await db.exec('reset role'); }
+    try {
+      const before = await summary();   // the current cost counts for the whole period, earlier sales included
+      await db.query(`select pos_sell($1, 'svc-cost-0001', '[{"kind":"service","key":"hair","qty":2}]'::jsonb)`, [shopT]);
+      const after = await summary();
+      expect(after.services_cost - before.services_cost).toBe(24);
+      expect(after.cogs).toBe(after.goods_cost + after.services_cost);
+      expect(after.gross).toBe(after.sales - after.cogs);
+    } finally {
+      await db.query(`select shop_service_cost_set($1, 'hair', null)`, [shopT]);
+    }
+    expect((await one<{ c: Record<string, number> }>(`select shop_service_costs_get($1) as c`, [shopT]))!.c).toEqual({});
+  });
+
   it('the customer file shows what the customer owes; collected or voided credit drops out (R13.2)', async () => {
     await as(PT);
     const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
