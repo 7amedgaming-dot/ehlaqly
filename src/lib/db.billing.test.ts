@@ -4250,6 +4250,26 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
   });
 
+  it('the customer file shows what the customer owes; collected or voided credit drops out (R13.2)', async () => {
+    await as(PT);
+    const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
+    await db.query(`select acc_set_credit_limit($1, 1000)`, [shopT]);
+    try {
+      const a = (await one<{ r: { id: string; customer_id: string } }>(`select pos_sell($1, 'file-debt-001', ${hair}, 0, 'credit', null, 'مديون', '01097147777') as r`, [shopT]))!.r;
+      const b = (await one<{ r: { id: string } }>(`select pos_sell($1, 'file-debt-002', ${hair}, 0, 'credit', null, 'مديون', '01097147777') as r`, [shopT]))!.r;
+      await db.query(`select pos_sell($1, 'file-debt-003', ${hair}, 0, 'cash', null, 'مديون', '01097147777')`, [shopT]);
+      type Debt = { owed: number; invoices: { id: string; total: number }[] };
+      const debt = async () => (await one<{ g: { debt: Debt } }>(`select shop_customer_get($1) as g`, [a.customer_id]))!.g.debt;
+      expect(await debt()).toMatchObject({ owed: 160, invoices: [{ id: a.id, total: 80 }, { id: b.id, total: 80 }] });
+      await db.query(`select pos_collect($1, 'cash')`, [a.id]);
+      expect(await debt()).toMatchObject({ owed: 80, invoices: [{ id: b.id }] });
+      await db.query(`select pos_collect($1, 'wallet')`, [b.id]);
+      expect(await debt()).toEqual({ owed: 0, invoices: [] });
+    } finally {
+      await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
+    }
+  });
+
   it('returns: partial, restock only good items, never more than sold, refund leaves the account; void rules (R15.7)', async () => {
     await as(PT);
     const gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل', 60, p_opening_stock => 5) as i`, [shopT]))!.i.id;

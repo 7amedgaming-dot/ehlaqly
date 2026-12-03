@@ -18,7 +18,8 @@ type Card = { id: string; name: string; phone: string | null; notes: string; tag
 type Detail = { id: string; name: string; phone: string | null; notes: string; created_at: string; visits: number; spent: number;
   tags: string[]; auto_tag: string | null; bookings: { done: number; no_show: number } | null;
   reviews: { stars: number; comment: string; created_at: string }[];
-  top: { name: string; kind: string; n: number }[]; invoices: Invoice[] };
+  top: { name: string; kind: string; n: number }[]; invoices: Invoice[];
+  debt: { owed: number; invoices: { id: string; no: number; total: number; at: string }[] } };
 type Row = Customer & { tags?: string[]; auto_tag?: string | null };
 
 /** دفتر الزباين: add, search by name or phone, tags (R13.3), visit history, what they had, total spent, private notes. */
@@ -183,6 +184,22 @@ function CustomerCard({ shopId, id, onBack, onSaved }: { shopId: string; id: str
             <div className="kpi"><Icon name="ticket" size={20} /><b className="num">{n(d.visits)}</b><span>{t('زيارة')}</span></div>
             <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(d.spent)}</b><span>{t('جنيه صرفهم')}</span></div>
           </div>
+          {d.debt?.owed > 0 && (
+            <section className="card grid gap-2">
+              <h2 className="desk-h"><Icon name="clock" size={20} />{t('عليه {v0} آجل', { v0: money(d.debt.owed) })}</h2>
+              {d.debt.invoices.map((x) => {
+                const r = d.invoices.find((i) => i.id === x.id);
+                return (
+                  <button key={x.id} className="qitem receipt-row" disabled={!r} onClick={() => r && setInv(r)}>
+                    <span className="qno num">#{x.no}</span>
+                    <div className="qmain"><b>{fmtTime(x.at)}</b></div>
+                    <b className="num">{money(x.total)}</b>
+                  </button>
+                );
+              })}
+              <p className="small muted">{t('التحصيل من «الفواتير» ← «الآجل».')}</p>
+            </section>
+          )}
           {d.bookings && (d.bookings.done > 0 || d.bookings.no_show > 0) && (
             <div className="kpi-row">
               <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(d.bookings.done)}</b><span>{t('حجز على احلقلي')}</span></div>
