@@ -1,5 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'عطلان': 'Out of service',
+  'اسم الكرسي (سيبه فاضي لو من غير اسم)': 'Chair name (leave empty for none)',
+  'اتحفظ اسم الكرسي.': 'Chair name saved.',
+  'سمّي': 'Name',
+  'قدّم الكرسي': 'Move the chair up',
+  'أخّر الكرسي': 'Move the chair down',
+  'قدّم': 'Up',
+  'أخّر': 'Down',
   'لسه فيه {r} طلب، {w} في الدور، {s} بيحلق، {a} ميعاد النهارده{shift}. القفل بيوقف الطلبات الجديدة بس، والدور الحالي مكمّل. تقفل؟': 'Still open: {r} requests, {w} waiting, {s} in the chair, {a} appointments today{shift}. Closing only stops new requests; the current queue carries on. Close?',
   '، والوردية لسه مفتوحة': ', and the cash shift is still open',
   'القفل التلقائي': 'Auto close',

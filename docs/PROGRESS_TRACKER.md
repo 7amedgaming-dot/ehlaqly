@@ -146,3 +146,5 @@ R10.6 shipped in #170 at `2df3587`. Migration 244 applied; no pending migrations
 R10.10 tested with 478 local tests and isolated browser checks of customer and staff cancellation and booking contact. Pending merge, migration 245 and deployment.
 
 R11.8 part 1 (2026-12-03): auto close and open with the working hours (owner setting, manual control kept) and the open-items warning before closing; migration 246. 481 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Pending PR CI, migration 246 and live checks. Part 2 (wait limit closes the queue) is next.
+
+R11.2 part 1 (2026-12-03): chair names, order, break / out of service (migration 248). 483 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Branch `feat/phase07-chair-states` pushed; its PR opens after #175 merges.

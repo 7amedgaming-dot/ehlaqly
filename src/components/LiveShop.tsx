@@ -24,7 +24,7 @@ type Svc = { key: string; name: string; duration_min: number; price: number };
 type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean;
-  services: Svc[]; chairs: { id: string; barber: string; status: string }[]; queue_len: number; free_chairs: number;
+  services: Svc[]; chairs: { id: string; barber: string; status: string; label?: string | null; off_reason?: string | null }[]; queue_len: number; free_chairs: number;
   preview?: boolean;   // the owner looking at a shop customers can't see yet
   google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean; badge?: boolean;
   featured?: boolean; opens_at?: string | null;   // opens_at: when a closed shop opens next
@@ -297,8 +297,9 @@ export default function LiveShop({ slug }: { slug: string }) {
         {barbers.length
           ? barbers.map((b) => <BarberCard key={b.chair_id} b={b} open={shop.is_open} />)
           : shop.chairs.map((c) => (
-            <div key={c.id} className="between small"><span><Icon name="user" size={16} /> {c.barber}</span>
-              <span className={`pill ${c.status === 'free' ? 'ok' : c.status === 'busy' ? 'busy' : c.status === 'waiting' ? 'warn' : 'off'}`}>{shop.is_open ? CHAIR_LABEL[c.status] : '—'}</span></div>
+            <div key={c.id} className="between small"><span><Icon name="user" size={16} /> {c.label ? <>{c.label} · </> : null}{c.barber}</span>
+              <span className={`pill ${c.status === 'free' ? 'ok' : c.status === 'busy' ? 'busy' : c.status === 'waiting' ? 'warn' : 'off'}`}>
+                {!shop.is_open ? '—' : c.status === 'off' && c.off_reason === 'out_of_service' ? t('عطلان') : t(CHAIR_LABEL[c.status])}</span></div>
           ))}
       </section>
 

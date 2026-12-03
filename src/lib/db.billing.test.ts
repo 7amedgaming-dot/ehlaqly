@@ -5743,3 +5743,70 @@ describe('phase 07: auto close with the hours, and a warning on open items (R11.
     await clearQueue();
   });
 });
+
+describe('phase 07: chair names, order and states (R11.2 part 1)', () => {
+  type Ch = { id: string; position: number; label: string | null; status: string; off_reason: string | null };
+  const desk = async () => {
+    await as(OWNER);
+    return (await one<{ s: { chairs: Ch[] } }>(`select shop_state($1) as s`, [shop]))!.s.chairs;
+  };
+
+  it('the owner names chairs and changes their order; staff set break or out of service', async () => {
+    await clearQueue();
+    const before = await desk();
+    expect(before.length).toBeGreaterThan(1);
+    const [a, b] = before;
+    try {
+      await as(WORKER);
+      expect(await fails(`select shop_chair_label($1, 'الشباك')`, [a.id])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      await db.query(`select shop_chair_label($1, '  الشباك  ')`, [a.id]);
+      expect(await fails(`select shop_chair_label($1, $2)`, [a.id, 'x'.repeat(31)])).toMatch(/30/);
+      await db.query(`select shop_chair_move($1, 1)`, [a.id]);
+      let now = await desk();
+      expect(now.map((c) => c.id).slice(0, 2)).toEqual([b.id, a.id]);
+      expect(now.find((c) => c.id === a.id)!.label).toBe('الشباك');
+      expect(await fails(`select shop_chair_move($1, -1)`, [b.id])).toBeNull();   // already first: nothing moves
+      expect((await desk())[0].id).toBe(b.id);
+
+      await as(OWNER);
+      await db.query(`select shop_chair_state($1, 'out_of_service')`, [a.id]);
+      now = await desk();
+      expect(now.find((c) => c.id === a.id)).toEqual(expect.objectContaining({ status: 'off', off_reason: 'out_of_service' }));
+      expect(await fails(`select shop_chair_state($1, 'nap')`, [a.id])).toMatch(/مش مظبوط/);
+      await db.query(`select shop_chair_state($1, 'break')`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)!.off_reason).toBe('break');
+      await db.query(`select shop_chair_state($1, 'free')`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)).toEqual(expect.objectContaining({ status: 'free', off_reason: null }));
+
+      // the old break switch keeps working and records a break
+      await db.query(`select shop_toggle_break($1)`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)).toEqual(expect.objectContaining({ status: 'off', off_reason: 'break' }));
+      await db.query(`select shop_toggle_break($1)`, [a.id]);
+
+      // customers see the name and why a chair is not working
+      await db.query(`select shop_chair_state($1, 'out_of_service')`, [a.id]);
+      await as(null);
+      const slug = (await one<{ s: string }>(`select slug as s from shops where id = $1`, [shop]))!.s;
+      const pub = (await one<{ p: { chairs: Ch[] } }>(`select shop_public($1) as p`, [slug]))!.p.chairs;
+      expect(pub.find((c) => c.id === a.id)).toEqual(expect.objectContaining({ label: 'الشباك', off_reason: 'out_of_service' }));
+      await as(C3);
+      expect(await fails(`select shop_chair_state($1, 'free')`, [a.id])).toMatch(/مش مسموح|صاحب المحل|الفريق|مش بتاعك/);
+    } finally {
+      await as(OWNER);
+      await db.query(`update chairs set status = 'free', off_reason = null, label = null where shop_id = $1`, [shop]);
+      for (const c of before) await db.query(`update chairs set position = -1 - position where id = $1`, [c.id]);
+      for (const c of before) await db.query(`update chairs set position = $2 where id = $1`, [c.id, c.position]);
+    }
+  });
+
+  it('a busy chair cannot be taken out of service', async () => {
+    await clearQueue();
+    const [a] = await desk();
+    await db.query(`update chairs set status = 'busy' where id = $1`, [a.id]);
+    try {
+      await as(OWNER);
+      expect(await fails(`select shop_chair_state($1, 'break')`, [a.id])).toMatch(/مشغول/);
+    } finally { await db.query(`update chairs set status = 'free' where id = $1`, [a.id]); }
+  });
+});
