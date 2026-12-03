@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-03. R10.14 deployed; R10.3 in development.
+Last updated 2026-12-03. R10.14 deployed; R10.3 merged (#169), migration 243 not applied yet; R10.6 in a PR.
 
 ## The goal
 
@@ -70,9 +70,10 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Continue **phase 06**: R10.3, R10.6, R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.
-3. Not checked in a browser (signed-in screens, tests only): plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
+1. Someone with `.env.local` applies migrations 243 (R10.3) and, after the R10.6 PR merges, 244 from an up-to-date `main`, then checks Railway and marks R10.3 / R10.6 done. The checkout at `D:\ehlaqly` has no `.env.local`.
+2. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
+3. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.
+4. Not checked in a browser (signed-in screens, tests only): the R10.6 accept setting, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
 
@@ -92,4 +93,6 @@ R10.14 merged in #168 at `5a0523c`. Migration 242 applied, none pending. Railway
 
 NEW-09 is Deferred by Owner. Draft #167 was closed without merging and the branch is retained. The next branch `feat/phase06-booking-members` extends per-person choice (R10.3).
 
-R10.3 local checks: 475 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised single and group submission, distinct barber choices, draft reload, and cancellation. Resume with R10.6 only after #168’s successor is deployed and migration 243 is verified.
+R10.3 local checks: 475 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised single and group submission, distinct barber choices, draft reload, and cancellation. R10.3 merged in #169 at `e8db0dc`; migration 243 still waits for a checkout with `.env.local`.
+
+R10.6 (owner said to start it locally while 243 waits): `book` now auto-accepts only when the plan has the `auto_accept` feature, not by plan mode (migration 244, `20261212000244_auto_accept_by_plan_feature.sql`). The desk shows «إزاي الحجوزات تدخل؟» only to plans with the feature. 477 tests, TypeScript, build and migration order passed. Not checked in a browser.

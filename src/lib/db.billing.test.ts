@@ -5064,6 +5064,62 @@ describe('phase 02: one entitlements system (plan_features_entitlements)', () =>
   });
 });
 
+describe('phase 06: accepting requests follows the plan (R10.6)', () => {
+  const setPlan = (p: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, p]);
+  const planOf = async () => (await one<{ p: string }>(`select plan as p from subscriptions where shop_id = $1`, [shop]))!.p;
+  const featuresOf = async (k: string) => (await one<{ f: string[] }>(`select features as f from plans where key = $1`, [k]))!.f;
+  const bookStatus = async () => {
+    await as(C2);
+    return (await one<{ r: { status: string } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shop]))!.r.status;
+  };
+
+  it('the plan feature, not the plan mode, decides auto-accept', async () => {
+    const before = await planOf();
+    const start = await featuresOf('start');
+    const pro = await featuresOf('pro');
+    try {
+      await clearQueue();
+      // The admin opens auto-accept on Basic: the owner may switch it on, and bookings then skip the tap.
+      await as(ADMIN);
+      await db.query(`select admin_set_plan_features('start', $1::text[] || array['auto_accept'])`, [start]);
+      await setPlan('start');
+      await as(OWNER);
+      await db.query(`select shop_set_auto_accept($1, true)`, [shop]);
+      expect(await bookStatus()).toBe('accepted');
+      await clearQueue();
+
+      // A Pro plan without the feature: a switch left on from before never accepts on its own.
+      await setPlan('pro');
+      await db.query(`update plans set features = array_remove(features, 'auto_accept') where key = 'pro'`);
+      expect(await bookStatus()).toBe('requested');
+      await as(OWNER);
+      expect((await one<{ m: { id: string; auto_accept: boolean }[] }>(`select my_shops() as m`))!.m
+        .find((x) => x.id === shop)!.auto_accept).toBe(false);
+    } finally {
+      await db.query(`update plans set features = $1 where key = 'pro'`, [pro]);
+      await as(ADMIN); await db.query(`select admin_set_plan_features('start', $1)`, [start]);
+      await db.query(`update shops set auto_accept = false where id = $1`, [shop]);
+      await setPlan(before);
+      await clearQueue();
+    }
+  });
+
+  it('System takes no platform requests; its desk books by hand', async () => {
+    const before = await planOf();
+    try {
+      await clearQueue();
+      await setPlan('system');
+      await as(C2);
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/مش بياخد حجوزات/);
+      await as(OWNER);
+      expect(await fails(`select shop_desk_book($1, 'كريم', '01012345678', array['hair'])`, [shop])).toBeNull();
+    } finally {
+      await setPlan(before);
+      await clearQueue();
+    }
+  });
+});
+
 describe('phase 03: the barber home — debts, «حجز جديد», card order (desk_booking_and_home)', () => {
   const used = async () => (await one<{ n: number }>(`select coalesce((select tickets from shop_usage where shop_id = $1 and month = month_key(now())), 0)::int as n`, [shop]))!.n;
   const setPlan = (p: string) => db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shop, p]);

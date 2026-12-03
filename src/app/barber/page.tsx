@@ -705,7 +705,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'requests' && (
         <>
           {simple && has('money') && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
-          {!simple && (
+          {has('auto_accept') && (
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
               <span>{shop.auto_accept ? t('القبول التلقائي شغال: كل حجز بيدخل الدور على طول.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
           )}
@@ -786,7 +786,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
               {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
-              {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+              {has('auto_accept') && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {!simple && <MaxWaitSetting shopId={shop.id} owner={shop.owner} act={act} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}

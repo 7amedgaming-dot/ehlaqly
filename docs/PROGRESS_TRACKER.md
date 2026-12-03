@@ -140,3 +140,7 @@ R10.14 production verified 2026-12-03. PR #168 merged at `5a0523c`; migration 24
 NEW-09 deferred by owner. #167 is closed with its branch retained.
 
 R10.3: Tested locally with 475 tests and an isolated browser. Existing booking calls remain supported. Pending merge, migration 243 and live verification.
+
+R10.3 merged in #169 at `e8db0dc`; migration 243 not yet applied (the checkout used on 2026-12-03 has no `.env.local`).
+
+R10.6 (2026-12-03): `book` auto-accepts by the plan's `auto_accept` feature instead of the plan mode (migration 244); the desk shows the accept setting only when the plan has the feature. 477 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Pending merge, migrations 243 and 244, and live verification.
