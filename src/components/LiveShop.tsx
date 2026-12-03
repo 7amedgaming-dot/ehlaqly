@@ -20,7 +20,7 @@ import { rememberRef } from '@/lib/referral';
 import { parseAgain } from '@/lib/rebook';
 import { opensLabel } from '@/lib/shop-filters';
 
-type Svc = { key: string; name: string; duration_min: number; price: number };
+type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean;
@@ -125,6 +125,12 @@ export default function LiveShop({ slug }: { slug: string }) {
   }, [slug, people, members, when, at, barberChoices]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
+  // R13.5: priced services grouped by the shop's categories (in first-seen order), uncategorised last
+  const svcGroups = useMemo(() => {
+    const priced = (shop?.services ?? []).filter((sv) => sv.price > 0);
+    const names = [...new Set(priced.map((sv) => sv.category ?? null))].sort((a, b) => (a === null ? 1 : b === null ? -1 : 0));
+    return names.map((name) => ({ name, items: priced.filter((sv) => (sv.category ?? null) === name) }));
+  }, [shop]);
   // the longest person's services: the appointment holds the chair that long (+5 minutes, in the database)
   const minutes = Math.max(0, ...members.slice(0, people).map((m) => m.reduce((a, k) => a + (bySvc.get(k)?.duration_min ?? 0), 0)));
 
@@ -349,19 +355,24 @@ export default function LiveShop({ slug }: { slug: string }) {
           )}
 
           <h2 className="step-title">{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('اختار الخدمات')}</h2>
-          <div className="svc-grid customer-services">
-            {shop.services.filter((sv) => sv.price > 0).map((sv) => {
-              const on = orders[active]?.includes(sv.key);
-              return (
-                <button key={sv.key} className={`svc${on ? ' on' : ''}`} onClick={() => toggle(sv.key)} aria-pressed={on}>
-                  {on && <span className="svc-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
-                  <span className="svc-ico" aria-hidden="true"><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={24} /></span>
-                  <b>{t(sv.name)}</b>
-                  <span className="num">{sv.price} {t('جنيه')} · {t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
-                </button>
-              );
-            })}
-          </div>
+          {svcGroups.map((g) => (
+            <div key={g.name ?? '-'} className="grid gap-2">
+              {svcGroups.length > 1 && <h3 className="small muted">{g.name ?? t('خدمات تانية')}</h3>}
+              <div className="svc-grid customer-services">
+                {g.items.map((sv) => {
+                  const on = orders[active]?.includes(sv.key);
+                  return (
+                    <button key={sv.key} className={`svc${on ? ' on' : ''}`} onClick={() => toggle(sv.key)} aria-pressed={on}>
+                      {on && <span className="svc-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
+                      <span className="svc-ico" aria-hidden="true"><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={24} /></span>
+                      <b>{t(sv.name)}</b>
+                      <span className="num">{sv.price} {t('جنيه')} · {t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
           {/* R9.10: every person needs at least one service with a price and a time */}
           {!orders[active]?.length && <span className="muted small">{t('اختار خدمة واحدة على الأقل لكل فرد.')}</span>}
 

@@ -18,6 +18,7 @@ export type Item = {
 export type Service = {
   key: string; name: string; duration_min: number; price: number; custom: boolean; chair_id: string | null;
   listed: boolean; active: boolean; offered: boolean; description: string; photo_url: string | null;
+  /** R13.5 the owner's category, if any */ category?: string | null;
 };
 export type Line = {
   kind: Kind; key?: string; item_id?: string; name: string; price: number; qty: number; max?: number | null;
