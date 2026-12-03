@@ -81,7 +81,7 @@ type MyShop = {
 type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
-  chairs: { id: string; position: number; barber: string; status: string }[];
+  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
@@ -788,7 +788,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       )}
 
       <GuidedTour shopId={shop.id} open={tour} steps={tourSteps} onGo={(k) => void setTab(k as Tab)} onClose={() => setTour(false)} />
-      {tab === 'queue' && st && <QueueTab st={st} act={act} />}
+      {tab === 'queue' && st && <QueueTab st={st} act={act} owner={shop.owner} />}
 
       {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
 
@@ -898,18 +898,19 @@ function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: 
   );
 }
 
-function QueueTab({ st, act }: { st: State; act: Act }) {
+function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
   const t = useT();
   return (
     <div className="desk-queue">
       <section className="grid gap-3" aria-labelledby="desk-chairs-heading">
       <h2 className="desk-h" id="desk-chairs-heading"><Icon name="chair" size={22} />{t('الكراسي')}</h2>
       <div className="bchairs">
-        {st.chairs.map((c) => (
+        {st.chairs.map((c, i) => (
           <div key={c.id} className={`bchair ${c.status}`}>
-            <div className="row"><Icon name="chair" size={22} /><b className="flex-1">{c.barber}</b>
+            <div className="row"><Icon name="chair" size={22} /><b className="flex-1"><span className="num">{(i + 1).toLocaleString(uiLocale())}</span> · {c.label ? <>{c.label} · </> : null}{c.barber}</b>
               <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
-                {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون') : t('استراحة')}</span></div>
+                {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون')
+                  : c.off_reason === 'out_of_service' ? t('عطلان') : t('استراحة')}</span></div>
             <div className="bc-actions">
               {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />{t('خلص')}</button>}
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
@@ -917,7 +918,19 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
                 <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>{t('وصل، ابدأ')}</button>
                 <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>{t('مجاش')}</button>
               </>}
-              {(c.status === 'free' || c.status === 'off') && <button className="btn sm ghost" onClick={() => act('shop_toggle_break', { p_chair: c.id })}>{c.status === 'off' ? t('رجع للشغل') : t('استراحة')}</button>}
+              {c.status === 'free' && <>
+                <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'break' })}>{t('استراحة')}</button>
+                <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'out_of_service' })}>{t('عطلان')}</button>
+              </>}
+              {c.status === 'off' && <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'free' })}>{t('رجع للشغل')}</button>}
+              {owner && <>
+                <button className="btn sm ghost" onClick={async () => {
+                  const name = await askText(t('اسم الكرسي (سيبه فاضي لو من غير اسم)'));
+                  if (name !== null) await act('shop_chair_label', { p_chair: c.id, p_label: name }, t('اتحفظ اسم الكرسي.'));
+                }}><Icon name="edit" size={16} />{t('سمّي')}</button>
+                {i > 0 && <button className="btn sm ghost" aria-label={t('قدّم الكرسي')} onClick={() => act('shop_chair_move', { p_chair: c.id, p_dir: -1 })}>{t('قدّم')}</button>}
+                {i < st.chairs.length - 1 && <button className="btn sm ghost" aria-label={t('أخّر الكرسي')} onClick={() => act('shop_chair_move', { p_chair: c.id, p_dir: 1 })}>{t('أخّر')}</button>}
+              </>}
             </div>
           </div>
         ))}

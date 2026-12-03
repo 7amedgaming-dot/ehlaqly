@@ -67,7 +67,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R11.2** — Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service
 - [ ] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
 - [ ] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
-- [ ] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
+- [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
 ### Phase 08 — 10 pending (6/16 marked Done)
 - [ ] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
