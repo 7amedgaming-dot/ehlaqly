@@ -143,3 +143,5 @@ Owner update: verify and deploy NEW-02/04, then reconcile NEW-01/03 and proceed 
 R9.6: plan selection and the account-scoped name and area draft are combined. NEW-05: Google identity and hosted configuration still require verification.
 
 R10.13: the choice appears on the accepted-booking card. Keep the checkbox open while deferred invoices across dates and the legacy paid flag need verification.
+
+R10.14 has a range, server search/filtering and cursor paging in the review branch. Local SQL and browser checks passed. Leave it open until merge, migration and production verification.

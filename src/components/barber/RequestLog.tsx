@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
+import { svcLabel } from '@/lib/catalog';
 import { useT } from '@/components/PrefsProvider';
 
-type Row = { request_id: string; name: string; phone: string | null; people: number; requested_at: string; scheduled_at: string | null; price: number; status: string };
+type Row = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; status: string };
 
 /** How each request ended, in plain words. */
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -26,6 +27,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 const when = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /** Groups of statuses for the filter. */
+const HISTORY_WINDOWS = [7, 30, 90, 365] as const;
+
 const GROUPS: { k: string; label: string; has: string[] }[] = [
   { k: 'all', label: 'الكل', has: [] },
   { k: 'new', label: 'جديدة', has: ['requested'] },
@@ -33,27 +36,45 @@ const GROUPS: { k: string; label: string; has: string[] }[] = [
   { k: 'done', label: 'مكتملة', has: ['done', 'paid'] },
   { k: 'off', label: 'ملغاة', has: ['rejected', 'expired', 'cancelled', 'no_show'] },
 ];
-const matches = (q: string, name: string, phone: string | null) => {
-  const x = q.trim();
-  return !x || name.includes(x) || (phone ?? '').replace(/\D/g, '').includes(x.replace(/\D/g, '') || '\u0000');
-};
+type Cursor = { requested_at: string; request_id: string };
+type HistoryPage = { rows: Row[]; hasMore: boolean; services: string[]; barbers: { id: string; name: string }[] };
 
 /**
- * «سجل الطلبات»: the shop's platform booking requests of the last 30 days and how each one ended (list, with
+ * «سجل الطلبات»: the most recent shop booking requests within the selected period and how each one ended (list, with
  * search and a status filter), and the calendar of timed bookings by day, week or month (master plan R10.14).
  */
 export default function RequestLog({ shopId }: { shopId: string }) {
   const t = useT();
   const [view, setView] = useState<'list' | 'cal'>('list');
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [page, setPage] = useState<HistoryPage | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('all');
+  const [days, setDays] = useState<(typeof HISTORY_WINDOWS)[number]>(30);
+  const [service, setService] = useState('');
+  const [barber, setBarber] = useState('');
+  const [pages, setPages] = useState<Cursor[]>([]);
+  const cursor = pages.at(-1);
   useEffect(() => {
-    void call<Row[]>('shop_request_log', { p_shop: shopId, p_days: 30 }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
-  }, [shopId]);
-  const g = GROUPS.find((x) => x.k === group)!;
-  const shown = (rows ?? []).filter((r) => (!g.has.length || g.has.includes(r.status)) && matches(q, r.name, r.phone));
+    if (view !== 'list') return;
+    let current = true;
+    setPage(null);
+    setErr(null);
+    const timer = setTimeout(() => {
+      void call<HistoryPage>('shop_request_history', {
+        p_shop: shopId,
+        p_days: days,
+        p_query: q.trim(),
+        p_statuses: GROUPS.find((entry) => entry.k === group)?.has ?? [],
+        p_service: service || null,
+        p_barber: barber || null,
+        p_before: cursor?.requested_at ?? null,
+        p_before_id: cursor?.request_id ?? null,
+      }).then((result) => { if (current) setPage(result); })
+        .catch((e: Error) => { if (current) setErr(e.message); });
+    }, 180);
+    return () => { current = false; clearTimeout(timer); };
+  }, [shopId, q, group, days, service, barber, cursor, view]);
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="clock" size={22} />{t('سجل الطلبات')}</h2>
@@ -63,13 +84,37 @@ export default function RequestLog({ shopId }: { shopId: string }) {
       </div>
       {view === 'cal' ? <Calendar shopId={shopId} /> : (
         <>
-          <span className="muted small">{t('طلبات الحجز اللي جاتلك من احلقلي في آخر 30 يوم.')}</span>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر بالاسم أو الرقم')} aria-label={t('دوّر بالاسم أو الرقم')} />
-          <div className="chips">{GROUPS.map((x) => <button key={x.k} className={`chip${group === x.k ? ' on' : ''}`} onClick={() => setGroup(x.k)}>{t(x.label)}</button>)}</div>
-          {rows === null && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
-          {err && <p className="err">{err}</p>}
-          {rows && !shown.length && !err && <div className="empty small">{t('مفيش طلبات هنا.')}</div>}
-          {shown.map((r) => {
+          <label className="field">
+            {t('مدة سجل الطلبات')}
+            <select className="input" value={days} onChange={(e) => {
+              const range = HISTORY_WINDOWS.find((value) => value === Number(e.target.value));
+              if (range) { setDays(range); setService(''); setPages([]); }
+            }}>
+              {HISTORY_WINDOWS.map((range) => <option key={range} value={range}>{t('آخر {days} يوم', { days: range.toLocaleString(uiLocale()) })}</option>)}
+            </select>
+          </label>
+          <div className="two-inputs">
+            <label className="field">{t('الخدمات')}
+              <select className="input" value={service} disabled={!page} onChange={(e) => { setService(e.target.value); setPages([]); }}>
+                <option value="">{t('كل الخدمات')}</option>
+                {(page?.services ?? []).map((key) => <option key={key} value={key}>{t(svcLabel(key))}</option>)}
+              </select>
+            </label>
+            <label className="field">{t('الحلاق المختار أو المسجل')}
+              <select className="input" value={barber} disabled={!page} onChange={(e) => { setBarber(e.target.value); setPages([]); }}>
+                <option value="">{t('كل الحلاقين')}</option>
+                {(page?.barbers ?? []).map((worker) => <option key={worker.id} value={worker.id}>{worker.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <input className="input" value={q} maxLength={60} onChange={(e) => { setQ(e.target.value); setPages([]); }}
+            placeholder={t('دوّر بالاسم أو الرقم')} aria-label={t('دوّر بالاسم أو الرقم')} />
+          <div className="chips">{GROUPS.map((x) => <button key={x.k} className={`chip${group === x.k ? ' on' : ''}`}
+            aria-pressed={group === x.k} onClick={() => { setGroup(x.k); setPages([]); }}>{t(x.label)}</button>)}</div>
+          {!page && !err && <div className="empty small" aria-busy="true">{t('لحظة...')}</div>}
+          {err && <p className="err" role="alert">{err}</p>}
+          {page && !page.rows.length && <div className="empty small">{t('مفيش طلبات هنا.')}</div>}
+          {page?.rows.map((r) => {
             const s = STATUS[r.status] ?? { label: r.status, cls: '' };
             return (
               <article key={r.request_id} className="between" style={{ gap: 8 }}>
@@ -81,6 +126,13 @@ export default function RequestLog({ shopId }: { shopId: string }) {
               </article>
             );
           })}
+          {(pages.length > 0 || page?.hasMore) && <div className="actions two">
+            <button type="button" className="btn ghost" disabled={!pages.length || !page} onClick={() => setPages((old) => old.slice(0, -1))}>{t('الصفحة السابقة')}</button>
+            <button type="button" className="btn ghost" disabled={!page?.hasMore} onClick={() => {
+              const last = page?.rows.at(-1);
+              if (last) setPages((old) => [...old, { requested_at: last.requested_at, request_id: last.request_id }]);
+            }}>{t('الصفحة التالية')}</button>
+          </div>}
         </>
       )}
       <BlockedCustomers shopId={shopId} />

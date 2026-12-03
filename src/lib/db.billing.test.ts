@@ -2885,6 +2885,47 @@ describe('«سجل الطلبات» (shop_request_log)', () => {
     await as(C3);
     expect(await fails(`select shop_request_log($1)`, [shop])).toMatch(/مسموح/);
   });
+
+  it('filters the request archive for staff and pages tied timestamps without losing groups', async () => {
+    await db.query('begin');
+    try {
+      const worker = (await one<{ id: string }>(
+        `select id from chairs where shop_id = $1 order by position limit 1`, [shop]))!.id;
+      await db.query(`
+        with groups as (
+          select gen_random_uuid() as id from generate_series(1, 53)
+        )
+        insert into tickets (shop_id, group_id, group_index, group_size, name, phone, source, services,
+          duration_min, price, preferred_chair_id, status, requested_at)
+        select $1, g.id, member.idx, 2, 'Archive fixture', '01012223334', 'app', array[member.svc], 30, 50,
+          case when member.idx = 2 then $2::uuid end, 'expired', now() - interval '40 days'
+        from groups g cross join (values (1, 'hair'), (2, 'beard')) as member(idx, svc)`, [shop, worker]);
+      await as(OWNER);
+      type Page = { rows: { request_id: string; requested_at: string; people: number; price: number }[];
+        hasMore: boolean; services: string[]; barbers: { id: string }[] };
+      const page = async (days: number, at: string | null = null, id: string | null = null) =>
+        (await one<{ result: Page }>(`select shop_request_history($1, $2, '12223334', array['expired'],
+          'beard', $3, $4, $5) as result`, [shop, days, worker, at, id]))!.result;
+
+      expect((await page(30)).rows).toHaveLength(0);
+      const recent = await page(90);
+      expect(recent.rows).toHaveLength(50);
+      expect(recent.hasMore).toBe(true);
+      expect(recent.rows.every((row) => row.people === 2 && row.price === 100)).toBe(true);
+      expect(recent.services).toContain('beard');
+      expect(recent.barbers.map((barber) => barber.id)).toContain(worker);
+
+      const last = recent.rows.at(-1)!;
+      const older = await page(90, last.requested_at, last.request_id);
+      expect(older.rows).toHaveLength(3);
+      expect(older.hasMore).toBe(false);
+      expect(new Set([...recent.rows, ...older.rows].map((row) => row.request_id)).size).toBe(53);
+      await as(C3);
+      expect(await fails(`select shop_request_history($1)`, [shop])).toMatch(/مسموح/);
+    } finally {
+      await db.query('rollback');
+    }
+  });
 });
 
 describe('a shop stops a customer from booking with it (shop_customer_blocks)', () => {

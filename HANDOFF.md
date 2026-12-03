@@ -83,3 +83,9 @@ Phase 05: local return-path validation consolidated and shop-name/area draft add
 PR #164 merged while #165 was in CI. The reconciled registration keeps the plan step and uses a per-account, per-tab draft for shop name and area. Device-wide legacy draft keys are cleared on opening registration.
 
 Phase 05 #165 deployed at 1ee2bf8 (Railway 8241356735). Health, login, connect and barber routes returned 200. The 124-migration ledger matched main. Phase 06 begins with R10.13: choose invoice now or later on the accepted-booking card. The current unbilled list covers today only. Changing the historic ticket completion flag needs a separate review of rebooking, customer payment and reports.
+
+Phase 06 #166 is live at 0824139 (Railway 8241537708). Health, barber, and bookings returned 200.
+
+On 2026-12-03 the R10.14 branch completed the request archive with 7/30/90/365-day windows, server-side filters and 50-row pages. Migration 242 keeps the old `shop_request_log` for existing clients. All 474 local tests passed, as did TypeScript, the Next.js build, migration ordering and an isolated browser check of the period, service and barber filters and next/previous page navigation. The local build used fixture configuration, and the public plan fetch logged a network warning while completing.
+
+Next, open the history PR once draft Paymob PR #167 is resolved. Paymob is waiting for a separate HTTPS test environment and sandbox merchant credentials. Recheck migration ordering against latest main and confirm CI before merging. Apply migration 242 from current main and verify the live archive; the production database still ends at migration 240 as last checked.
