@@ -455,6 +455,29 @@ function ProposeTime({ shopId, minutes, onPick, onCancel }: { shopId: string; mi
   );
 }
 
+type OpenItems = { requests: number; waiting: number; serving: number; appointments: number; open_shift: boolean };
+
+/** Close and open with the working hours (R11.8); the owner can still switch by hand at any time. */
+function AutoCloseSetting({ shop, act }: { shop: MyShop; act: Act }) {
+  const t = useT();
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void sb().from('shops').select('auto_close').eq('id', shop.id).maybeSingle()
+      .then(({ data }) => setOn(Boolean((data as { auto_close?: boolean } | null)?.auto_close)));
+  }, [shop.id]);
+  if (on === null) return null;
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="clock" size={22} />{t('القفل التلقائي')}</h2>
+      <label className="opt-row"><input type="checkbox" checked={on} disabled={!shop.owner} onChange={async (e) => {
+        const v = e.target.checked;
+        if (await act('shop_auto_close_set', { p_shop: shop.id, p_on: v }, v ? t('المحل هيقفل ويفتح مع مواعيد الشغل.') : t('القفل والفتح بإيدك بس.'))) setOn(v);
+      }} />
+        <span><b>{t('اقفل وافتح مع مواعيد الشغل')}</b><span className="muted small">{t('الطلبات بتقفل لوحدها مع آخر الوقت وبتفتح مع أوله. تقدر تفتح أو تقفل بإيدك في أي وقت.')}</span></span></label>
+    </section>
+  );
+}
+
 /** Big on/off switch: is the shop taking requests now. */
 function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   const t = useT();
@@ -462,7 +485,15 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   if (!shop.owner || !shop.is_verified) return null;
   return (
     <button className={`open-switch${open ? ' on' : ''}`} role="switch" aria-checked={open}
-      onClick={async () => { if (await act('shop_update', { p_shop: shop.id, p_is_open: !open }, open ? t('المحل اتقفل للطلبات.') : t('المحل مفتوح للطلبات.'))) setOpen(!open); }}>
+      onClick={async () => {
+        if (open) {   // R11.8: say what is still open before closing
+          const i = await call<OpenItems>('shop_open_items', { p_shop: shop.id }).catch(() => null);
+          if (i && (i.requests + i.waiting + i.serving + i.appointments > 0 || i.open_shift)
+            && !(await askConfirm(t('لسه فيه {r} طلب، {w} في الدور، {s} بيحلق، {a} ميعاد النهارده{shift}. القفل بيوقف الطلبات الجديدة بس، والدور الحالي مكمّل. تقفل؟',
+              { r: i.requests, w: i.waiting, s: i.serving, a: i.appointments, shift: i.open_shift ? t('، والوردية لسه مفتوحة') : '' }), { ok: t('اقفل') }))) return;
+        }
+        if (await act('shop_update', { p_shop: shop.id, p_is_open: !open }, open ? t('المحل اتقفل للطلبات.') : t('المحل مفتوح للطلبات.'))) setOpen(!open);
+      }}>
       <span className="knob" /><span>{open ? t('مفتوح') : t('مقفول')}</span>
     </button>
   );
@@ -798,6 +829,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {!simple && <MaxWaitSetting shopId={shop.id} owner={shop.owner} act={act} />}
+              {shop.owner && <AutoCloseSetting shop={shop} act={act} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
               {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}

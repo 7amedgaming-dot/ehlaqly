@@ -122,3 +122,5 @@ R10.6 uses the effective plan in the desk and at request acceptance, including o
 R10.10 uses the existing staff cancellation guard with a reason and the existing authorized booking contact responses. The customer can cancel remaining pre-service members without changing those already in service.
 
 R10.13 records completion separately from payment for staff POS checkout. The unbilled list is shop-scoped and POS-only. Legacy completed rows and receipt totals retain their original treatment.
+
+Owner decision, 2026-12-03: R11.8 closes requests with working hours and reopens them at the next opening. Waiting-time limits also close and reopen the live queue. Manual open and close remain available.

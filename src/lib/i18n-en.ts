@@ -1,5 +1,12 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'لسه فيه {r} طلب، {w} في الدور، {s} بيحلق، {a} ميعاد النهارده{shift}. القفل بيوقف الطلبات الجديدة بس، والدور الحالي مكمّل. تقفل؟': 'Still open: {r} requests, {w} waiting, {s} in the chair, {a} appointments today{shift}. Closing only stops new requests; the current queue carries on. Close?',
+  '، والوردية لسه مفتوحة': ', and the cash shift is still open',
+  'القفل التلقائي': 'Auto close',
+  'المحل هيقفل ويفتح مع مواعيد الشغل.': 'The shop will close and open with its working hours.',
+  'القفل والفتح بإيدك بس.': 'You open and close by hand only.',
+  'اقفل وافتح مع مواعيد الشغل': 'Close and open with the working hours',
+  'الطلبات بتقفل لوحدها مع آخر الوقت وبتفتح مع أوله. تقدر تفتح أو تقفل بإيدك في أي وقت.': 'Requests close on their own when your hours end and open when they start. You can still open or close by hand at any time.',
   'الحلاق المختار أو المسجل': 'Selected or recorded barber',
   'ظاهر آخر 300 طلب في المدة دي.': 'Showing the latest 300 requests in this period.',
   'آخر {days} يوم': 'Last {days} days',

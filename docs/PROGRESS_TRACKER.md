@@ -145,4 +145,8 @@ R10.6 shipped in #170 at `2df3587`. Migration 244 applied; no pending migrations
 
 R10.10 shipped in #172 at `155147e`. Migration 245 applied and Railway 8256669940 passed four public route checks. All 478 tests and local browser checks for staff and customer cancellation passed.
 
-R10.13 tested locally with 479 tests and browser fixtures for immediate and deferred invoices. Pending CI, merge, migration 246 and production rollout.
+R11.8 part 1: PR #173 merged at `a2e1be0`. Migration 246 applied. Working-hours automation and the close warning passed CI. Railway 8256897041 and the live schedule check passed. The waiting-time limit part remains open.
+
+R10.13 branch now follows #173. Migration 247 awaits the combined checks and rollout.
+
+Combined checks: 482 tests, build, and isolated browser checks for deferred invoices, direct checkout and the working-hours settings.

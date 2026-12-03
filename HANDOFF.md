@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-03. R10.14, R10.3, R10.6 and R10.10 deployed.
+Last updated 2026-12-03. R10.10 deployed; the hours part of R11.8 merged; R10.13 updated for the new main.
 
 ## The goal
 
@@ -70,9 +70,9 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Continue **phase 06**: R10.13. One PR per part, merge, apply its migration.
-2. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.
-3. Not checked in a browser (signed-in screens, tests only): plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
+1. Finish **phase 06**: R10.13, migration 247, then continue phase 07.
+2. Next in phase 07: R11.8 part 2 (automatic queue availability with the wait limit), R11.2, R11.4 and R11.5. Then phases 08, 13 and 15.
+3. Isolated browser checks still needed for the R11.8 settings and close warning, plan invoice, admin refund, branches and owner settings.
 
 ## Owner update — 2026-12-02
 
@@ -96,6 +96,10 @@ R10.3 merged in #169 at `e8db0dc`. All 475 local tests passed, including isolate
 
 R10.6 merged in #170 at `2df3587`. Migration 244 applied, Railway 8256364996 passed four public route checks, and 476 tests and four local plan browser checks passed. Current branch `feat/phase06-booking-cancellation` covers R10.10.
 
-R10.10 merged in #172 at `155147e`. Migration 245 applied, Railway 8256669940 passed four route checks, and 478 tests and browser fixtures passed. Current branch `feat/phase06-deferred-booking-invoices` covers R10.13.
+R10.10 merged in #172 at `155147e`. Migration 245 applied, Railway 8256669940 passed four route checks, and 478 tests and browser fixtures passed.
 
-R10.13 local evidence: 479 tests, TypeScript, Next.js build, and migration ordering passed. Browser fixtures verified Basic completion, immediate/deferred POS checkout, and older invoice paging. Next: PR CI, migration 246 from synchronized main, public production checks, then Phase 07.
+R11.8 part 1 merged in #173 at `a2e1be0`. Migration 246 applied. Auto close by hours is off by default, keeps existing turns and warns about open work. CI and Railway 8256897041 passed. The live hourly job entry is active on a one-minute schedule; no shop settings were changed during verification. Check active PRs and remote branches before starting each part.
+
+R10.13’s branch merges latest main and moves its unapplied migration to 247. Before the merge, 479 tests and browser fixtures for immediate and deferred checkout passed. Re-run against the combined work.
+
+After merging main, 482 local tests, TypeScript, build and migration order passed. The new browser fixture passed the hours automation preference and close warning. Immediate/deferred checkout and paging passed again. Awaiting the R10.13 PR and migration 247.
