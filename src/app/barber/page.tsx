@@ -81,7 +81,7 @@ type MyShop = {
 type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
-  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null }[];
+  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
@@ -911,6 +911,8 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
               <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
                 {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون')
                   : c.off_reason === 'out_of_service' ? t('عطلان') : t('استراحة')}</span></div>
+            {c.fixed_seat === false && <span className="small muted"><Icon name="chair" size={14} /> {c.seat
+              ? t('قاعد النهارده على: {seat}', { seat: c.seat }) : t('لسه ماختارش كرسي النهارده')}</span>}
             <div className="bc-actions">
               {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />{t('خلص')}</button>}
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
@@ -923,7 +925,14 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
                 <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'out_of_service' })}>{t('عطلان')}</button>
               </>}
               {c.status === 'off' && <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'free' })}>{t('رجع للشغل')}</button>}
+              {c.fixed_seat === false && <button className="btn sm ghost" onClick={async () => {
+                const seat = await askText(t('قاعد على أنهي كرسي النهارده؟ (سيبه فاضي لو مش قاعد)'));
+                if (seat !== null) await act('shop_chair_seat', { p_chair: c.id, p_seat: seat }, t('اتحفظ الكرسي بتاع النهارده.'));
+              }}>{t('غيّر الكرسي')}</button>}
               {owner && <>
+                <button className="btn sm ghost" onClick={() => act('shop_chair_fixed', { p_chair: c.id, p_fixed: c.fixed_seat === false },
+                  c.fixed_seat === false ? t('الحلاق بقى على كرسي ثابت.') : t('الحلاق بقى بيغيّر كرسيه.'))}>
+                  {c.fixed_seat === false ? t('خليه ثابت') : t('كرسيه بيتغير')}</button>
                 <button className="btn sm ghost" onClick={async () => {
                   const name = await askText(t('اسم الكرسي (سيبه فاضي لو من غير اسم)'));
                   if (name !== null) await act('shop_chair_label', { p_chair: c.id, p_label: name }, t('اتحفظ اسم الكرسي.'));

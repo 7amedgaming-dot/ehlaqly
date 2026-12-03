@@ -1,5 +1,14 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'قاعد النهارده على: {seat}': 'Sitting today at: {seat}',
+  'لسه ماختارش كرسي النهارده': 'No seat chosen today',
+  'قاعد على أنهي كرسي النهارده؟ (سيبه فاضي لو مش قاعد)': 'Which seat today? (leave empty for none)',
+  'اتحفظ الكرسي بتاع النهارده.': 'Today’s seat saved.',
+  'غيّر الكرسي': 'Change seat',
+  'الحلاق بقى على كرسي ثابت.': 'The barber now has a fixed chair.',
+  'الحلاق بقى بيغيّر كرسيه.': 'The barber now changes seats.',
+  'خليه ثابت': 'Make fixed',
+  'كرسيه بيتغير': 'Changes seats',
   'زحمة: الانتظار أكتر من {limit} دقيقة': 'Busy: the wait is over {limit} minutes',
   'الحجز «دلوقتي» مقفول لوحده دلوقتي: الانتظار حوالي {w} دقيقة. هيرجع يفتح لوحده لما الانتظار يقل، والمواعيد شغالة.': '«Now» bookings are closed on their own: the wait is about {w} minutes. They reopen by themselves when the wait drops; appointments still work.',
   'عطلان': 'Out of service',
