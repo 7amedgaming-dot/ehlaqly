@@ -120,3 +120,5 @@ R10.3 extends the existing `book` contract with per-person service and barber se
 R10.6 uses the effective plan in the desk and at request acceptance, including older shops with a stale auto-accept setting. System desk bookings continue through the existing internal flow.
 
 R10.10 uses the existing staff cancellation guard with a reason and the existing authorized booking contact responses. The customer can cancel remaining pre-service members without changing those already in service.
+
+- 2026-12-03, R11.8 (owner): «auto close» means both: requests close and open with the working hours, and the queue closes while the wait is over «أقصى انتظار» and reopens when it drops. Manual open / close always stays possible.

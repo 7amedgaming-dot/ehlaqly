@@ -144,3 +144,5 @@ R10.3: #169 deployed at `e8db0dc` (Railway 8256168610). Migration 243 applied, n
 R10.6 shipped in #170 at `2df3587`. Migration 244 applied; no pending migrations. Railway deploy 8256364996 and four public route checks passed. The plan choices were exercised in a local browser.
 
 R10.10 tested with 478 local tests and isolated browser checks of customer and staff cancellation and booking contact. Pending merge, migration 245 and deployment.
+
+R11.8 part 1 (2026-12-03): auto close and open with the working hours (owner setting, manual control kept) and the open-items warning before closing; migration 246. 481 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Pending PR CI, migration 246 and live checks. Part 2 (wait limit closes the queue) is next.

@@ -5667,3 +5667,79 @@ describe('ready product and drink lists (R9.15)', () => {
     expect(await fails(`select item_presets_add($1, $2::jsonb)`, [shop, JSON.stringify([{ id: tea.id, price: 15 }])])).toMatch(/صاحب المحل/);
   });
 });
+
+describe('phase 07: auto close with the hours, and a warning on open items (R11.8)', () => {
+  const today = `(now() at time zone 'Africa/Cairo')::date`;
+  const closeToday = () => db.query(`insert into shop_special_days (shop_id, day, closed) values ($1, ${today}, true)
+                                     on conflict (shop_id, day) do update set closed = true, opens = null, closes = null`, [shop]);
+  const reopenToday = () => db.query(`delete from shop_special_days where shop_id = $1 and day = ${today}`, [shop]);
+  const openAllDay = () => db.query(`insert into shop_special_days (shop_id, day, closed, opens, closes) values ($1, ${today}, false, '00:00', '00:00')
+                                     on conflict (shop_id, day) do update set closed = false, opens = '00:00', closes = '00:00'`, [shop]);
+  const isOpen = async () => (await one<{ o: boolean }>(`select is_open as o from shops where id = $1`, [shop]))!.o;
+  const notes = async (title: string) =>
+    (await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = $2`, [OWNER, title]))!.n;
+
+  it('only the owner switches auto close, and the shop closes and opens with its hours', async () => {
+    await clearQueue();
+    await openAllDay();
+    await as(C3);
+    expect(await fails(`select shop_auto_close_set($1, true)`, [shop])).toMatch(/صاحب المحل/);
+    await as(OWNER);
+    await db.query(`select shop_update($1, true)`, [shop]);
+    await db.query(`select shop_auto_close_set($1, true)`, [shop]);
+    expect(await one(`select auto_close from shops where id = $1`, [shop])).toEqual({ auto_close: true });
+    try {
+      await db.query(`select shop_add_walk_in($1, array['hair'], null, 'ضيف')`, [shop]);
+      const before = await notes('المحل اتقفل للطلبات');
+
+      // the hours end: the shop stops taking requests and the owner hears what is still open
+      await closeToday();
+      await db.query(`select shops_hours_tick()`);
+      expect(await isOpen()).toBe(false);
+      expect(await notes('المحل اتقفل للطلبات')).toBe(before + 1);
+      expect((await one<{ b: string }>(`select body as b from notifications where user_id = $1 and title = 'المحل اتقفل للطلبات'
+                                        order by created_at desc limit 1`, [OWNER]))!.b).toMatch(/1/);
+
+      // manual control: the owner opens again after hours, and the next ticks leave it open
+      await as(OWNER); await db.query(`select shop_update($1, true)`, [shop]);
+      await db.query(`select shops_hours_tick()`);
+      expect(await isOpen()).toBe(true);
+
+      // the owner closes by hand during the day; the hours start again: the shop opens
+      await db.query(`select shop_update($1, false)`, [shop]);
+      await openAllDay();
+      await db.query(`select shops_hours_tick()`);
+      expect(await isOpen()).toBe(true);
+    } finally {
+      await reopenToday();
+      await as(OWNER);
+      await db.query(`select shop_auto_close_set($1, false)`, [shop]);
+      await db.query(`select shop_update($1, true)`, [shop]);
+      await clearQueue();
+    }
+  });
+
+  it('a shop without auto close is never touched by the tick', async () => {
+    await as(OWNER); await db.query(`select shop_update($1, true)`, [shop]);
+    await db.query(`update shops set hours_open_seen = true where id = $1`, [shop]);
+    await closeToday();
+    try {
+      await db.query(`select shops_hours_tick()`);
+      expect(await isOpen()).toBe(true);
+    } finally { await reopenToday(); }
+  });
+
+  it('lists what is still open before closing, for staff only', async () => {
+    await clearQueue();
+    await as(OWNER);
+    await db.query(`select shop_add_walk_in($1, array['hair'], null, 'ضيف')`, [shop]);
+    await db.query(`select shop_add_walk_in($1, array['hair'], null, 'ضيف تاني')`, [shop]);
+    const items = (await one<{ i: Record<string, number | boolean> }>(`select shop_open_items($1) as i`, [shop]))!.i;
+    expect(Number(items.waiting) + Number(items.serving)).toBe(2);
+    expect(items).toEqual(expect.objectContaining({ requests: 0, appointments: 0 }));
+    expect(typeof items.open_shift).toBe('boolean');
+    await as(C3);
+    expect(await fails(`select shop_open_items($1)`, [shop])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
+    await clearQueue();
+  });
+});
