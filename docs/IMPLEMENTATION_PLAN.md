@@ -111,4 +111,4 @@ NEW-05: use one internal return-path validator across phone login and OAuth/link
 
 R10.13: record service completion through the same booking RPC. Direct only the invoice-now action to POS. Date-spanning unbilled lookup and ticket payment state are tracked independently.
 
-R10.14: use the existing request history RPC for explicit time windows, with the existing row limit visible when reached.
+R10.14 extends the request log through the staff-scoped `shop_request_history` RPC. Keep the older RPC for old clients.

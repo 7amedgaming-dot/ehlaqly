@@ -144,4 +144,4 @@ R9.6: plan selection and the account-scoped name and area draft are combined. NE
 
 R10.13: the choice appears on the accepted-booking card. Keep the checkbox open while deferred invoices across dates and the legacy paid flag need verification.
 
-R10.14: selectable periods implemented. Keep the checkbox open for service/barber filters and older-page navigation.
+R10.14 has a range, server search/filtering and cursor paging in the review branch. Local SQL and browser checks passed. Leave it open until merge, migration and production verification.

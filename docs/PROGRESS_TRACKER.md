@@ -136,3 +136,5 @@ Phase 05 owner update: shared sign-in return-path checks and a basic shop regist
 Phase 06, R10.13 partial. The desk now provides an explicit invoice-now or invoice-later choice to roles with POS access. Basic shows service completion. Existing dashboard recovery covers today’s unbilled bookings.
 
 Phase 06 R10.14 partial: select a 7-, 30-, 90- or 365-day period on the existing request history list. Keep the calendar and status filters.
+
+R10.14 branch includes service and recorded-barber filters, up to one year of history, and 50-row cursor pagination. Passed 474 local tests, TypeScript, the production build with fixture configuration, migration ordering, and an isolated browser test. Production rollout awaits the PR slot and migration 242.
