@@ -26,7 +26,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
 | 06 Bookings | 15 / 17 | R10.10, R10.13 |
-| 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
+| 07 Queue and chairs | 5 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
 | 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 11, 12, 14 | ✅ done | — |
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
@@ -71,7 +71,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 ## Next step
 
 1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 part 1 merged in #173; check that migration 246 is applied (not recorded). R11.8 part 2 (`shop_queue_state`, migration 247) merged in #175 at `93e03c3`. Migrations 246 and 247 still need applying from an up-to-date `main` (the `D:\ehlaqly` checkout has no `.env.local`); then check live and mark R11.8 done. R11.2 part 1 (chair names, order, break / out of service, migration 248) is in its PR: merge it only together with applying 248, because the desk's break buttons call the new `shop_chair_state`. Next: R11.2 part 2 (fixed or changing worker), R11.4, R11.5. Then phases 08, 13, 15 in order.
+2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 part 1 (chair names, order, break / out of service, migration 248) is in its PR: merge it only together with applying 248, because the desk's break buttons call the new `shop_chair_state`. Next: R11.2 part 2 (fixed or changing worker), R11.4, R11.5. Then phases 08, 13, 15 in order.
 3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02

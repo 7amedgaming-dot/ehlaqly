@@ -34,7 +34,7 @@ Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | In Progress | 15 / 2 / 0 | #108, #113 – #116, #166, #168, #169, #170 | — | R10.10, R10.13 |
-| 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
+| 07 | Queue and chairs | In Progress | 5 / 3 / 0 | #104, #117 – #119, #173, #175 | — | R11.2 (part 1 in #176, part 2 fixed / changing worker), R11.4 drag and drop, R11.5 service timer |
 | 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
@@ -150,3 +150,5 @@ R11.8 part 1 (2026-12-03): auto close and open with the working hours (owner set
 R11.8 part 1 merged in #173 at `a2e1be0`. Part 2 (2026-12-03): `shop_queue_state` (migration 247); the shop page closes «دلوقتي» while the wait is over the limit and the desk shows it. 482 tests, TypeScript, build and migration order passed. Not checked in a browser. Pending PR CI, migration 247 (and 246 if not yet applied) and live checks; then R11.8 is done.
 
 R11.2 part 1 (2026-12-03): chair names, order, break / out of service (migration 248). 483 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Branch `feat/phase07-chair-states` pushed; its PR opens after #175 merges.
+
+R11.8 production verified 2026-12-03: #173 and #175 merged, migrations 246 and 247 applied, none pending; cron `ehlaqly-hours` present; Railway 8257219511 succeeded; home, barber and explore return 200.
