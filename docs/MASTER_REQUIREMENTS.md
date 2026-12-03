@@ -191,7 +191,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R13.3 | Tags new / regular / VIP / custom; merge duplicates after preview | Exists: `shop_customers.tags` (VIP and the shop's own words); new / regular from the visits; filter in search; `shop_customer_duplicates`, `shop_customer_merge_preview`, `shop_customer_merge` (owner, `p_confirm`, logged with both cards) | ✅ Done | `20261212000141_shop_crm_shifts_search.sql`; `Customers.tsx` |
 | R13.4 | Points and rewards, customisable | Partial: every 10th visit free | ⬜ To do | `20261124000000_style_loyalty.sql:1-2`; `20261212000119_loyalty_default_on` |
 | R13.5 | Service categories, options, bundles, price per worker | Partial: per-worker commission rates only | ⬜ To do | `acc_staff.rates` (`20261212000000_accounting.sql:532`) |
-| R13.6 | Optional manual cost; no supplies consumption | Partial: `cost` on items | ⬜ To do | `shop_items.cost` (`20261204000000_pos.sql:99`) |
+| R13.6 | Optional manual cost; no supplies consumption | Products and drinks have `cost`; services now have an optional manual cost the owner types (private table, owner only), counted with the cost of goods in the profit summary («تكلفة الخدمات»). No supplies consumption (R18.1) | ✅ Done | `shop_items.cost` (`20261204000000_pos.sql:99`); `shop_service_costs`, `shop_service_cost_set`, `shop_service_costs_get`, `acc_report` summary `services_cost` (`20261212000253_service_manual_cost.sql`); «التكلفة عليك» in `src/components/barber/Catalog.tsx`; test «manual service cost» |
 | R13.7 | Historical prices kept; archive / pause services | Exists: receipts store line prices; `active` switch | ✅ Done | `receipts.items`; `shop_services.active` (`20261204000000_pos.sql:11`) |
 
 ## 14. POS — Phase 09

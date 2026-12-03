@@ -35,7 +35,7 @@ Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | In Progress | 15 / 2 / 0 | #108, #113 – #116, #166, #168, #169, #170 | — | R10.10, R10.13 |
 | 07 | Queue and chairs | In Progress | 7 / 1 / 0 | #104, #117 – #119, #173, #175 – #177, #179, #181 | — | R11.5: only pay now or later, which is R10.13 (#174) |
-| 08 | Shop system and roles | In Progress | 8 / 8 / 0 | #126, #132, phase 08 part 1 | — | custom roles, admin audit (phase 15) |
+| 08 | Shop system and roles | In Progress | 9 / 7 / 0 | #126, #132, #183, phase 08 part 2 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | ✅ Done (2026-12-02) | 10 / 0 / 0 | #138, #142, #146, phase 12 part 9 | — | — |
@@ -166,3 +166,7 @@ R11.5 (2026-12-03): service timer on the desk (migration 251). Editing services 
 R11.5 timer production verified 2026-12-03: #181 merged, migration 251 applied, none pending; the live desk bundle has the timer; public routes 200.
 
 R13.2 (2026-12-03): the customer file shows the debt (open credit invoices and the total owed), migration 252. Phase 08 started.
+
+R13.2 production verified 2026-12-03: #183 merged, migration 252 applied, none pending; `shop_customer_get` live has `debt` (authenticated only); the live bundle has the debt card; public routes 200.
+
+R13.6 (2026-12-03): optional manual cost per service (`shop_service_costs`, owner only, private), counted in the profit summary; migration 253.

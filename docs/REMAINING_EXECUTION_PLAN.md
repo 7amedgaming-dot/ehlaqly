@@ -75,7 +75,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
 - [ ] **R13.4** — Points and rewards, customisable
 - [ ] **R13.5** — Service categories, options, bundles, price per worker
-- [ ] **R13.6** — Optional manual cost; no supplies consumption
+- [x] **R13.6** — Optional manual cost; no supplies consumption
 - [ ] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
 - [ ] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
 - [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions
