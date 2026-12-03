@@ -24,7 +24,7 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
   useEffect(() => { if (help && sbAvailable) call<{ title: string; url: string }[]>('help_videos').then(setVideos).catch(() => setVideos([])); }, [help]);
   const social = !!(SOCIAL.facebook || SOCIAL.instagram);
   return (
-    <section className="card grid gap-2">
+    <section className="card grid gap-2 follow-us">
       <div className="between">
         <b>{t(social ? 'تابعنا' : 'احلقلي')}</b>
         <button type="button" className="btn sm ghost help-btn" aria-expanded={help} aria-controls={panel} onClick={() => setHelp(!help)}>
