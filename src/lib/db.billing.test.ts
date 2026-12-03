@@ -5937,3 +5937,31 @@ describe('phase 07: drag and drop in the queue (R11.4)', () => {
     }
   });
 });
+
+describe('phase 07: service timer on the desk (R11.5)', () => {
+  it('a busy chair tells staff when the service started and who is in it; others see no name', async () => {
+    await clearQueue();
+    await as(OWNER);
+    await db.query(`select shop_add_walk_in($1, array['hair'], null, 'زبون العداد')`, [shop]);
+    const tk = (await one<{ id: string; chair_id: string }>(
+      `select id, chair_id from tickets where shop_id = $1 and name = 'زبون العداد'`, [shop]))!;
+    if (!tk.chair_id) {   // the walk-in waits: start it on the first free chair
+      const free = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and status = 'free' order by position limit 1`, [shop]))!.id;
+      await db.query(`select shop_start_next($1)`, [free]);
+    }
+    try {
+      const chairs = (await one<{ s: { chairs: { status: string; started_at: string | null; customer: string | null; ends_at: string | null }[] } }>(
+        `select shop_state($1) as s`, [shop]))!.s.chairs;
+      const c = chairs.find((x) => x.status === 'busy')!;
+      expect(c.started_at).toBeTruthy();
+      expect(c.customer).toBe('زبون العداد');
+      expect(c.ends_at).not.toBeNull();
+      await as(C3);
+      const pub = (await one<{ s: { chairs: { status: string; started_at: string | null; customer: string | null }[] } }>(
+        `select shop_state($1) as s`, [shop]))!.s.chairs.find((x) => x.status === 'busy')!;
+      expect(pub.customer).toBeNull();
+    } finally {
+      await clearQueue();
+    }
+  });
+});

@@ -160,3 +160,5 @@ R11.2 production verified 2026-12-03: #176 and #177 merged, migrations 248 and 2
 R11.4 (2026-12-03): drag and drop and «قدّم» in the desk queue (`shop_queue_reorder`, migration 250). 486 tests, TypeScript, build and migration order passed. Not checked in a browser.
 
 R11.4 production verified 2026-12-03: #179 merged, migration 250 applied, none pending; the live desk bundle calls `shop_queue_reorder`; public routes 200. (GitHub still listed Railway deployment 8257726447 as in progress at 14:02 UTC.)
+
+R11.5 (2026-12-03): service timer on the desk (migration 251). Editing services before the invoice and several workers per line already existed. Pay now or later waits for R10.13 (#174). 487 tests (the two source-scanning tests time out at 5 s on this slow disk and pass with a longer timeout), TypeScript, build and migration order passed. Not checked in a browser.
