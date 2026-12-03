@@ -112,3 +112,7 @@ NEW-05: use one internal return-path validator across phone login and OAuth/link
 R10.13: record service completion through the same booking RPC. Direct only the invoice-now action to POS. Date-spanning unbilled lookup and ticket payment state are tracked independently.
 
 R10.14 extends the request log through the staff-scoped `shop_request_history` RPC. Keep the older RPC for old clients.
+
+Owner decision, 2026-12-03: NEW-09 is deferred. Retain `codex/paymob-test` and plan records. Manual payments are the current flow.
+
+R10.3 extends the existing `book` contract with per-person service and barber selections, retaining legacy calls. The server uses the existing shop lock and barber eligibility trigger.

@@ -2295,6 +2295,7 @@ export const EN: Record<string, string> = {
   "بنفتح المحل...": "Opening the shop...",
   "المحل ده مش متاح على احلقلي دلوقتي.": "This shop isn't available on Ehlaqly right now.",
   "اختار الساعة.": "Pick the time.",
+  "راجع اختيار الخدمات والحلاق للفرد {number}.": "Review the services and barber for person {number}.",
   "{barber} مش متاح للخدمات أو اليوم ده. اختار حلاق تاني أو «أي حلاق».": "{barber} isn't available for these services or this day. Pick another barber or «Any barber».",
   "دي معاينة: الزبون بيشوف محلك كده.": "This is a preview: customers see your shop like this.",
   " المحل لسه مش ظاهر للزباين.": " The shop isn't visible to customers yet.",

@@ -174,6 +174,50 @@ describe('short shop registration and optional setup', () => {
   });
 });
 
+describe('barber choice per booking member', () => {
+  it('reserves each member independently and rolls back a conflicting reserved chair', async () => {
+    const owner = '00000000-0000-0000-0000-000000009760';
+    const customer = '00000000-0000-0000-0000-000000009761';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users (id) values ($1), ($2)', [owner, customer]);
+      await as(owner);
+      const shopId = (await one<{ id: string }>(`select register_owner('سامي','01097600000','صالون الحجز الجماعي','الدقي',30.03,31.21,
+        '', array['سامي','كريم'], '{"hair":80,"beard":40}'::jsonb) as id`))!.id;
+      const { rows: chairs } = await db.query<{ id: string }>(`select id from chairs where shop_id=$1 order by position`, [shopId]);
+      const appointment = (await one<{ at: string }>(`select now() + interval '2 days' as at`))!.at;
+      await as(customer);
+      await one(`select ensure_profile('عميل الحجز', '01297610000')`);
+      const order = (second: string) => JSON.stringify([
+        { services: ['hair'], chair_id: chairs[0].id },
+        { services: ['beard'], chair_id: second },
+      ]);
+      await db.query('savepoint before_conflict');
+      expect(await fails(`select book($1, $2, p_at => $3)`, [shopId, order(chairs[0].id), appointment]))
+        .toMatch(/الحلاق ده عنده حجز/);
+      await db.query('rollback to savepoint before_conflict');
+      expect(await one(`select count(*)::int as n from tickets where shop_id=$1`, [shopId])).toEqual({ n: 0 });
+
+      await db.query('savepoint before_wrong_shop');
+      expect(await fails(`select book($1, $2)`, [shopId, order('00000000-0000-0000-0000-000000009769')]))
+        .toMatch(/الحلاق ده مش في المحل/);
+      await db.query('rollback to savepoint before_wrong_shop');
+
+      const group = (await one<{ id: string }>(`select book($1, $2, p_at => $3, p_request_id => 'member-choice')->>'request_id' as id`,
+        [shopId, order(chairs[1].id), appointment]))!.id;
+      expect(await one(`select book($1, $2, p_at => $3, p_request_id => 'member-choice')->>'request_id' as id`,
+        [shopId, order(chairs[1].id), appointment])).toEqual({ id: group });
+      const tickets = await db.query(`select services, price, preferred_chair_id from tickets where group_id=$1 order by group_index`, [group]);
+      expect(tickets.rows).toEqual([
+        { services: ['hair'], price: 80, preferred_chair_id: chairs[0].id },
+        { services: ['beard'], price: 40, preferred_chair_id: chairs[1].id },
+      ]);
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('booking calls and messages', () => {
   const barber = '00000000-0000-0000-0000-000000009510';
   const customer = '00000000-0000-0000-0000-000000009511';

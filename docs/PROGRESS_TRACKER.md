@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. Requirement count: 181 Done, 38 To do (220 total; R8.9 partial). Checked live on 2026-12-02 at `ff17f20`: every migration applied (none pending), every function and table in the migrations exists in the live DB, RLS on every table; Railway deployed `02e447f` and `ff17f20` successfully (the #151 and #152 deploys were cancelled by the next push, which includes them); phase 01–03 CSS is in the live build.
+Last reconciled 2026-12-03 at `5a0523c`. Original register: **182/220 done (82.7%)**, 38 open. Current scope: **183/228 (80.3%)** when counting the 220 original rows and eight active owner updates, with NEW-04 shipped and exercised on isolated fixtures. These are requirement counts, with release readiness tracked separately. Deferred NEW-09 is outside both denominators.
 
 ## Step 1 — audit and register
 
@@ -33,7 +33,7 @@ Last reconciled: 2026-12-02, after Phase 03 and the Phase 12 plan-change work. R
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124, #152 | — | — |
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
-| 06 | Bookings | In Progress | 12 / 5 / 0 | #108, #113 – #116 | — | filters by service / barber, archive |
+| 06 | Bookings | In Progress | 13 / 4 / 0 | #108, #113 – #116, #166, #168 | — | R10.3, R10.6, R10.10, R10.13 |
 | 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
@@ -135,6 +135,8 @@ Phase 05 owner update: shared sign-in return-path checks and a basic shop regist
 
 Phase 06, R10.13 partial. The desk now provides an explicit invoice-now or invoice-later choice to roles with POS access. Basic shows service completion. Existing dashboard recovery covers today’s unbilled bookings.
 
-Phase 06 R10.14 partial: select a 7-, 30-, 90- or 365-day period on the existing request history list. Keep the calendar and status filters.
+R10.14 production verified 2026-12-03. PR #168 merged at `5a0523c`; migration 242 applied, none pending. Railway 8255973297: health, barber, bookings and explore HTTP 200. The filter and paging flow passed in an isolated browser, and the live catalog confirmed the RPC and authenticated-only grant. No customer data was written to exercise the archive.
 
-R10.14 branch includes service and recorded-barber filters, up to one year of history, and 50-row cursor pagination. Passed 474 local tests, TypeScript, the production build with fixture configuration, migration ordering, and an isolated browser test. Production rollout awaits the PR slot and migration 242.
+NEW-09 deferred by owner. #167 is closed with its branch retained.
+
+R10.3: Tested locally with 475 tests and an isolated browser. Existing booking calls remain supported. Pending merge, migration 243 and live verification.
