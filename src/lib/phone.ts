@@ -48,6 +48,14 @@ export function toE164(c: Country, typed: string): string | null {
 /** An international number (E.164). */
 export const isE164 = (p: string) => /^\+[1-9]\d{7,14}$/.test(p);
 
+export function bookingWhatsApp(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const normalized = latinDigits(phone).replace(/[\s()-]/g, '');
+  if (!/^\+?\d+$/.test(normalized)) return null;
+  const international = normalized.startsWith('+') ? normalized : toE164(DEFAULT_COUNTRY, normalized);
+  return international && isE164(international) ? `https://wa.me/${international.slice(1)}` : null;
+}
+
 /** What we keep on the profile: Egyptian numbers stay local (01…), others international. */
 export const profilePhone = (e164: string) => (e164.startsWith('+20') ? '0' + e164.slice(3) : e164);
 
