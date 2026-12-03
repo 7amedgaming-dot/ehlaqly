@@ -471,7 +471,7 @@ describe('loyalty starts enabled', () => {
       select $1, $2, 'زبون الولاء', 'app', array['hair'], 80, 30, case when i=1 then 'done' else 'paid' end, now()-interval '1 day'
       from generate_series(1,9) i`, [id, customer]);
     expect(await one(`select shop_loyalty($1) as status, my_loyalty()->0->>'stamps' as stamps`, [id]))
-      .toEqual({ status: { stamps: 9, free_next: true }, stamps: '9' });
+      .toMatchObject({ status: { stamps: 9, free_next: true, every: 10 }, stamps: '9' });
     await db.query(`update tickets set status='paid' where shop_id=$1 and status='done'`, [id]);
     const booking = (await one<{ b: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[["hair"]]') as b`, [id]))!.b;
     await as(owner);
@@ -484,7 +484,47 @@ describe('loyalty starts enabled', () => {
       .toEqual({ status: 'done', pay_discount: 80, loyalty_reward: true });
     expect(await one(`select (pos_sell($1,'loyalty-test-001','[{"kind":"service","key":"hair"}]',p_ticket=>$2)->>'total')::int as total`, [id, booking.ticket_ids[0]])).toEqual({ total: 0 });
     await as(customer);
-    expect(await one(`select shop_loyalty($1) as status`, [id])).toEqual({ status: { stamps: 0, free_next: false } });
+    expect(await one(`select shop_loyalty($1) as status`, [id])).toMatchObject({ status: { stamps: 0, free_next: false } });
+  });
+
+  it('the owner sets the number of visits and the gift: percent, amount or free first service (R13.4)', async () => {
+    const owner = '00000000-0000-0000-0000-000000009541', customer = '00000000-0000-0000-0000-000000009542';
+    await db.query('insert into auth.users (id) values ($1),($2)', [owner, customer]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('سامي','01095410000','صالون الهدايا','الدقي',30,31,'',array['سامي'],'{"hair":80}'::jsonb) as id`))!.id;
+    await one(`select shop_choose_tier($1,'pro')`, [id]);
+    await one(`select shop_update($1,p_auto_advance=>false)`, [id]);
+    expect(await fails(`select shop_loyalty_config($1, 2, 'free_service', 0)`, [id])).toMatch(/من 3 لـ 30/);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'gold', 0)`, [id])).toMatch(/نوع الهدية/);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'percent', 120)`, [id])).toMatch(/نسبة الخصم/);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'amount', 0)`, [id])).toMatch(/مبلغ الخصم/);
+    await as(C1);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'free_service', 0)`, [id])).toMatch(/صاحب المحل/);
+    await as(owner);
+    expect((await one<{ c: unknown }>(`select shop_loyalty_config($1, 3, 'percent', 50) as c`, [id]))!.c).toEqual({ every: 3, reward: 'percent', value: 50 });
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id=$1`, [id]))!.id;
+    await as(customer); await one(`select ensure_profile('زبون الهدية','01095420000')`);
+    await db.query(`insert into tickets(shop_id, customer_id, name, source, services, price, duration_min, status, finished_at)
+      select $1, $2, 'زبون الهدية', 'app', array['hair'], 80, 30, 'paid', now()-interval '1 day' from generate_series(1,2)`, [id, customer]);
+    expect(await one(`select shop_loyalty($1) as l`, [id])).toEqual({ l: { stamps: 2, free_next: true, every: 3, reward: 'percent', value: 50 } });
+    const booking = (await one<{ b: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[["hair"]]') as b`, [id]))!.b;
+    await as(owner);
+    await one(`select shop_respond($1,true)`, [booking.request_id]);
+    await one(`select shop_start_next($1)`, [chair]);
+    await one(`select shop_arrived($1)`, [chair]);
+    await one(`select shop_finish($1)`, [chair]);
+    expect(await one(`select pay_discount, loyalty_reward from tickets where id=$1`, [booking.ticket_ids[0]]))
+      .toEqual({ pay_discount: 40, loyalty_reward: true });
+    expect(await one(`select (pos_sell($1,'loyalty-pct-0001','[{"kind":"service","key":"hair"}]',p_ticket=>$2)->>'total')::int as total`, [id, booking.ticket_ids[0]])).toEqual({ total: 40 });
+    // a fixed amount is capped at the service price
+    await one(`select shop_loyalty_config($1, 3, 'amount', 500)`, [id]);
+    expect(await one(`select loyalty_gift($1, 80) as g`, [id])).toEqual({ g: 80 });
+    await one(`select shop_loyalty_config($1, 3, 'amount', 30)`, [id]);
+    expect(await one(`select loyalty_gift($1, 80) as g`, [id])).toEqual({ g: 30 });
+    await one(`select shop_loyalty_config($1, 3, 'free_service', 99)`, [id]);
+    expect(await one(`select loyalty_value as v from shops where id=$1`, [id])).toEqual({ v: 0 });
+    await as(customer);
+    expect(await one(`select shop_loyalty($1) as l`, [id])).toMatchObject({ l: { stamps: 0, free_next: false } });
   });
 });
 
@@ -1496,7 +1536,7 @@ describe('haircut style and loyalty card', () => {
                       values ($1, $2, 8000 + $3::int, 'مينا', 'app', array['hair'], 30, 90, 'paid', 8000 + $3::int, now())`, [shop, C3, i]);
     }
     await as(C3);
-    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toEqual({ stamps: 9, free_next: true });
+    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toMatchObject({ stamps: 9, free_next: true });
     expect((await one<{ l: { stamps: number }[] }>(`select my_loyalty() as l`))!.l[0].stamps).toBe(9);
     const tk = (await one<{ id: string }>(
       `insert into tickets (shop_id, customer_id, group_index, no, name, source, services, duration_min, price, status, queue_pos)
@@ -1507,7 +1547,7 @@ describe('haircut style and loyalty card', () => {
     await db.query(`select shop_close_ticket($1, 'done')`, [tk]);
     expect(await one(`select status, pay_discount, paid_total from tickets where id = $1`, [tk])).toEqual({ status: 'paid', pay_discount: 90, paid_total: 0 });
     await as(C3);
-    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toEqual({ stamps: 0, free_next: false });
+    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toMatchObject({ stamps: 0, free_next: false });
     await as(OWNER);
     await db.query(`select shop_set_loyalty($1, false)`, [shop]);
     await as(C3);

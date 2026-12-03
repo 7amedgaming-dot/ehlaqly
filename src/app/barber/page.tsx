@@ -72,6 +72,7 @@ import SheetImport from '@/components/barber/SheetImport';
 import { bookingWhatsApp } from '@/lib/phone';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
+import { loyaltyGift, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -398,7 +399,7 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} {t('جنيه')}</span></div>
       <div className="row flex-wrap"><History r={r} />
         {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}</div>
-      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('الزيارة دي ببلاش (كارت الولاء)')}</span>}
+      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء في الزيارة دي')}</span>}
       {r.members.map((m, i) => (
         <span key={i} className="small">{r.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svcName(m.services)}
           {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{t(m.note)}»</span>}</span>
@@ -686,7 +687,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, t('الحجز خلص واتسجّل.')))) return;
       if (!billNow || simple || !show('pos')) return;
       const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
-      const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
+      let free = 0;
+      if (a.free_visit) {   // the same gift the database gives (loyalty_gift); the sale applies it again on the server
+        const { data } = await sb().from('shops').select('loyalty_reward, loyalty_value').eq('id', shop.id).maybeSingle();
+        free = loyaltyGift({ reward: data?.loyalty_reward, value: data?.loyalty_value }, prices[a.services[0]] ?? 0);
+      }
       setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, prices, discount: Math.min(free, a.price) });
       setTab('pos');
     } finally {
@@ -755,7 +760,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.price} {t('جنيه')}</span></div>
                 {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
                 <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
-                {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('ببلاش: الزيارة العاشرة')}</span>}
+                {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء')}</span>}
                 {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
                 {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
                   <Icon name="bell" size={20} />{t('نادي الزبون')}
@@ -1002,20 +1007,53 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
 /** Owner turns the loyalty card on/off: every 10th finished visit is free (the first service). */
 function LoyaltySetting({ shopId }: { shopId: string }) {
   const t = useT();
+  const text = useLoyaltyText();
   const [on, setOn] = useState<boolean | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { void sb().from('shops').select('loyalty10').eq('id', shopId).maybeSingle().then(({ data }) => setOn(!!data?.loyalty10)); }, [shopId]);
+  const [rule, setRule] = useState<{ every: string; reward: 'free_service' | 'percent' | 'amount'; value: string }>({ every: '10', reward: 'free_service', value: '' });
+  const [saved, setSaved] = useState<LoyaltyRule>({});
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => {
+    void sb().from('shops').select('loyalty10, loyalty_every, loyalty_reward, loyalty_value').eq('id', shopId).maybeSingle().then(({ data }) => {
+      setOn(!!data?.loyalty10);
+      if (data) {
+        const r = { every: data.loyalty_every ?? 10, reward: data.loyalty_reward ?? 'free_service', value: data.loyalty_value ?? 0 };
+        setSaved(r); setRule({ every: String(r.every), reward: r.reward, value: r.value ? String(r.value) : '' });
+      }
+    });
+  }, [shopId]);
   if (on === null) return null;
   const flip = async () => {
-    setErr(null);
-    try { await call('shop_set_loyalty', { p_shop: shopId, p_on: !on }); setOn(!on); } catch (e) { setErr((e as Error).message); }
+    setMsg(null);
+    try { await call('shop_set_loyalty', { p_shop: shopId, p_on: !on }); setOn(!on); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
+  const save = async () => {
+    setMsg(null);
+    try {
+      const r = await call<LoyaltyRule>('shop_loyalty_config', { p_shop: shopId, p_every: Number(rule.every), p_reward: rule.reward, p_value: Number(rule.value || 0) });
+      setSaved(r); setMsg({ ok: true, t: t('اتحفظ ✓') });
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  const rewards: [LoyaltyRule['reward'] & string, string][] = [['free_service', 'أول خدمة ببلاش'], ['percent', 'خصم نسبة'], ['amount', 'خصم مبلغ']];
   return (
     <section className="card grid gap-2">
       <h2 className="desk-h"><Icon name="gift" size={22} />{t('كارت الولاء')}</h2>
       <label className="opt-row"><input type="checkbox" checked={on} onChange={flip} />
-        <span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">{t('الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.')}</span></span></label>
-      {err && <p className="err">{err}</p>}
+        <span><b>{text(saved)}</b><span className="muted small">{t('الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة اللي بتختارها بياخد الهدية على أول خدمة، والطلب بيظهرلك عليه «هدية الولاء». ده بيرجّع الزباين ليك.')}</span></span></label>
+      {on && (
+        <>
+          <label className="field"><span className="small muted">{t('الهدية في الزيارة رقم (من 3 لـ 30)')}</span>
+            <input className="input num" dir="ltr" inputMode="numeric" value={rule.every} onChange={(e) => setRule({ ...rule, every: e.target.value.replace(/\D/g, '').slice(0, 2) })} /></label>
+          <div className="chips" role="radiogroup" aria-label={t('نوع الهدية')}>
+            {rewards.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={rule.reward === k} className={`chip${rule.reward === k ? ' on' : ''}`} onClick={() => setRule({ ...rule, reward: k })}>{t(l)}</button>)}
+          </div>
+          {rule.reward !== 'free_service' && (
+            <label className="field"><span className="small muted">{rule.reward === 'percent' ? t('نسبة الخصم ٪ (من 5 لـ 100)') : t('مبلغ الخصم بالجنيه')}</span>
+              <input className="input num" dir="ltr" inputMode="numeric" value={rule.value} onChange={(e) => setRule({ ...rule, value: e.target.value.replace(/\D/g, '').slice(0, 5) })} /></label>
+          )}
+          <button className="btn sm" style={{ justifySelf: 'start' }} onClick={save}>{t('احفظ')}</button>
+        </>
+      )}
+      {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
     </section>
   );
 }

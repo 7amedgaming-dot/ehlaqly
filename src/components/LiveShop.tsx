@@ -11,7 +11,7 @@ import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import TermsCheck from '@/components/TermsCheck';
 import LiveReviews from '@/components/LiveReviews';
-import { Stamps } from '@/components/LoyaltyCard';
+import { Stamps, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 import { hourWords, hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
 import { dayWords, type SpecialDay } from '@/components/barber/SpecialDaysEditor';
 import { flushPush } from '@/lib/push';
@@ -59,7 +59,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
   const [looks, setLooks] = useState<{ style: string; note: string }[]>([{ style: '', note: '' }]);
-  const [loyalty, setLoyalty] = useState<{ stamps: number; free_next: boolean } | null>(null);
+  const [loyalty, setLoyalty] = useState<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>(null);
+  const loyaltyText = useLoyaltyText();
   const [active, setActive] = useState(0);
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [day, setDay] = useState(0);
@@ -94,7 +95,7 @@ export default function LiveShop({ slug }: { slug: string }) {
     call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
       setShop(s);
       if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
-      if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
+      if (s) call<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).then((w) => { if (w) setAhead(w.ahead_days); }).catch(() => {});
       if (s && !s.is_open) setWhen('later');
       if (s) call<typeof qs>('shop_queue_state', { p_shop: s.id }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
@@ -294,7 +295,7 @@ export default function LiveShop({ slug }: { slug: string }) {
           {special.map((d) => <span key={d.day} className="small">{dayWords(d.day, prefs.lang)}: {d.closed ? t('أجازة') : `${hourWords(d.opens ?? '')} – ${hourWords(d.closes ?? '')}`}{d.label ? ` (${d.label})` : ''}</span>)}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? t('كرسي') : t('كراسي')}</b><span className="muted small">{shop.is_open ? (freeNow ? t('{freeNow} فاضي دلوقتي', { freeNow }) : t('{queue_len} في الدور', { queue_len: shop.queue_len })) : t('المحل مقفول')}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>{t('الدفع')}</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).map((x) => t(x as string)).join(' · ')}</span></span></div>
-        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">{t('مع احلقلي')}</span></span></div>}
+        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('كارت الولاء')}</b><span className="muted small">{loyaltyText(loyalty ?? {})}</span></span></div>}
       </section>
 
       {g?.week && g.week.length > 0 && (
@@ -314,7 +315,7 @@ export default function LiveShop({ slug }: { slug: string }) {
           ))}
       </section>
 
-      {signedIn && loyalty && <Stamps stamps={loyalty.stamps} freeNext={loyalty.free_next} />}
+      {signedIn && loyalty && <Stamps stamps={loyalty.stamps} freeNext={loyalty.free_next} rule={loyalty} />}
 
       <LiveReviews shopId={shop.id} avg={Number(shop.rating_avg)} count={shop.rating_count} />
 
