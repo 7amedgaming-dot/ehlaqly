@@ -34,7 +34,7 @@ Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | In Progress | 15 / 2 / 0 | #108, #113 – #116, #166, #168, #169, #170 | — | R10.10, R10.13 |
-| 07 | Queue and chairs | In Progress | 7 / 1 / 0 | #104, #117 – #119, #173, #175 – #177, #179 | — | R11.5 service timer (waits for #174, R10.13: pay now or later overlaps) |
+| 07 | Queue and chairs | In Progress | 7 / 1 / 0 | #104, #117 – #119, #173, #175 – #177, #179, #181 | — | R11.5: only pay now or later, which is R10.13 (#174) |
 | 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
@@ -162,3 +162,5 @@ R11.4 (2026-12-03): drag and drop and «قدّم» in the desk queue (`shop_queu
 R11.4 production verified 2026-12-03: #179 merged, migration 250 applied, none pending; the live desk bundle calls `shop_queue_reorder`; public routes 200. (GitHub still listed Railway deployment 8257726447 as in progress at 14:02 UTC.)
 
 R11.5 (2026-12-03): service timer on the desk (migration 251). Editing services before the invoice and several workers per line already existed. Pay now or later waits for R10.13 (#174). 487 tests (the two source-scanning tests time out at 5 s on this slow disk and pass with a longer timeout), TypeScript, build and migration order passed. Not checked in a browser.
+
+R11.5 timer production verified 2026-12-03: #181 merged, migration 251 applied, none pending; the live desk bundle has the timer; public routes 200.
