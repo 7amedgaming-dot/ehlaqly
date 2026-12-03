@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-03. R10.14, R10.3 and R10.6 deployed.
+Last updated 2026-12-03. R10.14, R10.3, R10.6 and R10.10 deployed.
 
 ## The goal
 
@@ -14,8 +14,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **184 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
-- Phase work runs **one PR at a time** from `main`. PRs #168 through #170 are deployed. The next PR covers R10.10.
+- Register: **185 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Phase work runs **one PR at a time** from `main`. PRs #168–#170 and #172 are deployed. The next PR covers R10.13.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
 | Phase | State | Left |
@@ -25,7 +25,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 03 Home and dashboard | ✅ done (#152) | — |
 | 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
-| 06 Bookings | 15 / 17 | R10.10, R10.13 |
+| 06 Bookings | 16 / 17 | R10.13 |
 | 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
 | 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 11, 12, 14 | ✅ done | — |
@@ -70,7 +70,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
+1. Continue **phase 06**: R10.13. One PR per part, merge, apply its migration.
 2. Then phases 07, 08, 13, 15 in order. Phase 07 R11.8: only auto close and the close warning are left.
 3. Not checked in a browser (signed-in screens, tests only): plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
@@ -96,4 +96,6 @@ R10.3 merged in #169 at `e8db0dc`. All 475 local tests passed, including isolate
 
 R10.6 merged in #170 at `2df3587`. Migration 244 applied, Railway 8256364996 passed four public route checks, and 476 tests and four local plan browser checks passed. Current branch `feat/phase06-booking-cancellation` covers R10.10.
 
-R10.10 tested locally. All 478 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised the required staff reason, cancellation of a called customer, and contact links. Next: PR CI, migration 245, production checks, and R10.13.
+R10.10 merged in #172 at `155147e`. Migration 245 applied, Railway 8256669940 passed four route checks, and 478 tests and browser fixtures passed. Current branch `feat/phase06-deferred-booking-invoices` covers R10.13.
+
+R10.13 local evidence: 479 tests, TypeScript, Next.js build, and migration ordering passed. Browser fixtures verified Basic completion, immediate/deferred POS checkout, and older invoice paging. Next: PR CI, migration 246 from synchronized main, public production checks, then Phase 07.

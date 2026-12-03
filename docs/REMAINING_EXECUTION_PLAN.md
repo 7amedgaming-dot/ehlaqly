@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-03 after the R10.6 rollout (#170): 184/220 Done in the register. NEW-09 is Deferred by Owner and stays outside the current scope. Ticked items below are done; the register stays the source of truth.
+> Updated 2026-12-03 after the R10.10 rollout (#172): 185/220 Done in the register. NEW-09 is Deferred by Owner and stays outside the current scope. Ticked items below are done; the register stays the source of truth.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -56,10 +56,10 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R9.10** — No booking without a valid price or time
 - [x] **R9.15** — Ready product and drink lists
 
-### Phase 06 — 2 pending (15/17 marked Done)
+### Phase 06 — 1 pending (16/17 marked Done)
 - [x] **R10.3** — Several people and services; a service and barber per person
 - [x] **R10.6** — Basic manual only; Pro / Business manual or auto; System internal manual
-- [ ] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp
+- [x] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp
 - [ ] **R10.13** — Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later
 - [x] **R10.14** — Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive
 
@@ -144,4 +144,4 @@ R9.6: plan selection and the account-scoped name and area draft are combined. NE
 
 R10.13: the choice appears on the accepted-booking card. Keep the checkbox open while deferred invoices across dates and the legacy paid flag need verification.
 
-R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. Next: cancellation reasons and contact (R10.10), then historical deferred invoices (R10.13).
+R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped in #172. Next: historical deferred invoices and separate service/payment state (R10.13).

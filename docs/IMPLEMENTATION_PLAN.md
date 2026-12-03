@@ -120,3 +120,5 @@ R10.3 extends the existing `book` contract with per-person service and barber se
 R10.6 uses the effective plan in the desk and at request acceptance, including older shops with a stale auto-accept setting. System desk bookings continue through the existing internal flow.
 
 R10.10 uses the existing staff cancellation guard with a reason and the existing authorized booking contact responses. The customer can cancel remaining pre-service members without changing those already in service.
+
+R10.13 records completion separately from payment for staff POS checkout. The unbilled list is shop-scoped and POS-only. Legacy completed rows and receipt totals retain their original treatment.

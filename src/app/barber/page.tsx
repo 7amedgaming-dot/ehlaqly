@@ -652,7 +652,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     if (finishing.current.has(a.id)) return;
     finishing.current.add(a.id);
     try {
-      if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, t('الحجز خلص واتسجّل.')))) return;
+      if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: has('pos') ? 'checkout' : 'done' }, t('الحجز خلص واتسجّل.')))) return;
       if (!billNow || simple || !show('pos')) return;
       const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
       const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;

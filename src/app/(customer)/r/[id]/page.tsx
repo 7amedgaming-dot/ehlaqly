@@ -27,7 +27,7 @@ function icsLink(at: string, shop: string) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
 }
 
-type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
+type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
 type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
@@ -59,7 +59,7 @@ export default function RequestPage() {
     try {
       if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
       const { data, error } = await sb().from('tickets')
-        .select('id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id').eq('group_id', id).order('group_index');
+        .select('id,no,status,services,price,reject_reason,checkout_managed,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id').eq('group_id', id).order('group_index');
       if (error) throw error;
       const rows = (data ?? []) as T[];
       setErr(null);
@@ -123,7 +123,9 @@ export default function RequestPage() {
     return <div className="c-pad"><div className="empty">{t('مش لاقيين الطلب ده على الجهاز ده.')}<Link className="btn sm" href="/explore">{t('شوف الحلاقين القريبين')}</Link></div></div>;
   }
 
-  const status = tickets.find((row) => ONGOING.includes(row.status))?.status ?? tickets[0].status;
+  const inProgress = tickets.find((row) => ONGOING.includes(row.status) && !(row.status === 'done' && row.checkout_managed));
+  const finishedAtCheckout = !inProgress && tickets.some((row) => row.status === 'done' && row.checkout_managed);
+  const status = inProgress?.status ?? (finishedAtCheckout ? 'done' : tickets[0].status);
   const whatsapp = bookingWhatsApp(ticketShop?.phone);
   const total = tickets.reduce((a, t) => a + t.price, 0);
   const shopLink = shop ? <Link className="btn ghost" href={rebookLink(shop.slug, tickets.map((x) => x.services))}>{t('احجز تاني في')} {t(shop.name)}</Link> : null;
@@ -171,7 +173,7 @@ export default function RequestPage() {
           </>
         )}
 
-        {ACTIVE.includes(status) && (
+        {ACTIVE.includes(status) && !finishedAtCheckout && (
           <>
             <div className="big-ok"><Icon name="check" size={26} />{t('المحل قبل حجزك')}</div>
             <div className="grid gap-2">
@@ -204,7 +206,7 @@ export default function RequestPage() {
           <div className="big-no"><Icon name="x" size={26} />{t('الطلب اتلغى')}</div>
           {tickets.length === 1 && tickets[0].reject_reason && <p>{t('السبب:')} {tickets[0].reject_reason}</p>}
         </>}
-        {status === 'paid' && <div className="big-ok"><Icon name="check" size={26} />{t('خلصت. نعيمًا!')}</div>}
+        {(status === 'paid' || finishedAtCheckout) && <div className="big-ok"><Icon name="check" size={26} />{t('خلصت. نعيمًا!')}</div>}
 
         <div className="sum-row"><span>{tickets.length > 1 ? t('{length} أفراد', { length: tickets.length }) : t('الحساب')}</span><b className="num">{total} {t('جنيه')}</b></div>
       </div>
@@ -232,7 +234,7 @@ export default function RequestPage() {
       ))}
       {doneId && rated === false && <RateForm ticketId={doneId} shop={t(shop?.name)} onDone={() => setRated(true)} />}
       {doneId && rated === true && <MyVisitReview ticketId={doneId} />}
-      {['rejected', 'expired', 'cancelled', 'paid'].includes(status) && (
+      {(['rejected', 'expired', 'cancelled', 'paid'].includes(status) || finishedAtCheckout) && (
         <div className="actions">
           <Link className="btn" href="/explore">{t('شوف حلاقين تانيين قريبين')}</Link>
           {shopLink}
