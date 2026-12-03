@@ -116,3 +116,5 @@ R10.14 extends the request log through the staff-scoped `shop_request_history` R
 Owner decision, 2026-12-03: NEW-09 is deferred. Retain `codex/paymob-test` and plan records. Manual payments are the current flow.
 
 R10.3 extends the existing `book` contract with per-person service and barber selections, retaining legacy calls. The server uses the existing shop lock and barber eligibility trigger.
+
+R10.6 uses the effective plan in the desk and at request acceptance, including older shops with a stale auto-accept setting. System desk bookings continue through the existing internal flow.

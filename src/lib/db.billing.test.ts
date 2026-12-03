@@ -218,6 +218,56 @@ describe('barber choice per booking member', () => {
   });
 });
 
+describe('booking acceptance per effective plan', () => {
+  it('reads the current entitlement even with a stale flag, and keeps System booking internal', async () => {
+    const owner = '00000000-0000-0000-0000-000000009770';
+    const customer = '00000000-0000-0000-0000-000000009771';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users (id) values ($1), ($2)', [owner, customer]);
+      await as(owner);
+      const shopId = (await one<{ id: string }>(`select register_owner('سامي','01097700000','صالون القبول','الدقي',30.03,31.21,
+        '', array['سامي'], '{"hair":80}'::jsonb) as id`))!.id;
+      await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
+        select $1, day, time '00:00', time '00:00' from generate_series(0, 6) day`, [shopId]);
+      await as(customer);
+      await one(`select ensure_profile('عميل القبول','01297710000')`);
+      const choosePlan = (plan: string) => db.query(`update subscriptions set plan=$2, status='active',
+        period_end=now()+interval '3 months' where shop_id=$1`, [shopId, plan]);
+      const bookStatus = async () => {
+        await as(customer);
+        const booking = (await one<{ status: string }>(`select book($1, '[["hair"]]')->>'status' as status`, [shopId]))!.status;
+        await db.query(`update tickets set status='cancelled' where shop_id=$1 and customer_id=$2`, [shopId, customer]);
+        return booking;
+      };
+      expect(await bookStatus()).toBe('requested');
+      await choosePlan('pro');
+      await as(owner);
+      await db.query(`select shop_set_auto_accept($1,true)`, [shopId]);
+      expect(await bookStatus()).toBe('accepted');
+      await db.query(`update plans set features=array_remove(features,'auto_accept') where key='pro'`);
+      expect(await one(`select auto_accept from shops where id=$1`, [shopId])).toEqual({ auto_accept: true });
+      expect(await bookStatus()).toBe('requested');
+
+      await choosePlan('chain');
+      await as(owner);
+      await db.query(`select shop_set_auto_accept($1,false)`, [shopId]);
+      expect(await bookStatus()).toBe('requested');
+      await as(owner);
+      await db.query(`select shop_set_auto_accept($1,true)`, [shopId]);
+      expect(await bookStatus()).toBe('accepted');
+
+      await choosePlan('system');
+      expect(await one(`select shop_bookable($1) as bookable`, [shopId])).toEqual({ bookable: false });
+      await as(owner);
+      expect(await one(`select shop_desk_book($1,'عميل داخل المحل',null,array['hair'])->>'status' as status`, [shopId]))
+        .toEqual({ status: 'queued' });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('booking calls and messages', () => {
   const barber = '00000000-0000-0000-0000-000000009510';
   const customer = '00000000-0000-0000-0000-000000009511';

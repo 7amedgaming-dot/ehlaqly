@@ -577,6 +577,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   // what the plan opens (plans.features, R5.8): the same list the database checks on every call
   const [features, setFeatures] = useState<string[] | null>(null);
   useEffect(() => { void call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id }).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan]);
+  const canAutoAccept = features?.includes('auto_accept') ?? false;
   const has = (f: string) => (features ? features.includes(f) : !simple);
   const show = (k: Go) => {
     // the same rules as the plan comparison table (src/lib/desk-access.ts)
@@ -705,9 +706,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'requests' && (
         <>
           {simple && has('money') && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
-          {!simple && (
+          {canAutoAccept && (
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
-              <span>{shop.auto_accept ? t('القبول التلقائي شغال: كل حجز بيدخل الدور على طول.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
+              <span>{shop.auto_accept ? t('القبول التلقائي شغال.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
           )}
           <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
           {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} shopId={shop.id} />)
@@ -786,7 +787,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
               {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
-              {!simple && <AcceptSetting shop={shop} act={act} reload={reload} />}
+              {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {!simple && <MaxWaitSetting shopId={shop.id} owner={shop.owner} act={act} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}

@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled 2026-12-03 at `5a0523c`. Original register: **182/220 done (82.7%)**, 38 open. Current scope: **183/228 (80.3%)** when counting the 220 original rows and eight active owner updates, with NEW-04 shipped and exercised on isolated fixtures. These are requirement counts, with release readiness tracked separately. Deferred NEW-09 is outside both denominators.
+Last reconciled 2026-12-03 at `e8db0dc`. Original register: **183/220 done (83.2%)**, 37 open. Current scope: **184/228 (80.7%)** when counting the 220 original rows and eight active owner updates, with NEW-04 shipped and exercised on isolated fixtures. These are requirement counts, with release readiness tracked separately. Deferred NEW-09 is outside both denominators.
 
 ## Step 1 — audit and register
 
@@ -33,7 +33,7 @@ Last reconciled 2026-12-03 at `5a0523c`. Original register: **182/220 done (82.7
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124, #152 | — | — |
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
-| 06 | Bookings | In Progress | 13 / 4 / 0 | #108, #113 – #116, #166, #168 | — | R10.3, R10.6, R10.10, R10.13 |
+| 06 | Bookings | In Progress | 14 / 3 / 0 | #108, #113 – #116, #166, #168, #169 | — | R10.6, R10.10, R10.13 |
 | 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
 | 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
@@ -139,4 +139,6 @@ R10.14 production verified 2026-12-03. PR #168 merged at `5a0523c`; migration 24
 
 NEW-09 deferred by owner. #167 is closed with its branch retained.
 
-R10.3: Tested locally with 475 tests and an isolated browser. Existing booking calls remain supported. Pending merge, migration 243 and live verification.
+R10.3: #169 deployed at `e8db0dc` (Railway 8256168610). Migration 243 applied, none pending. All 475 local tests and isolated browser booking flows passed. Public health, barber, bookings and explore endpoints returned 200. Existing booking calls remain supported.
+
+R10.6: Tested locally with 476 tests and plan-specific browser checks. PR CI, migration 244 and live confirmation are pending.

@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-03 after the R10.14 rollout (#168): 182/220 Done in the register. NEW-09 is Deferred by Owner and stays outside the current scope. Ticked items below are done; the register stays the source of truth.
+> Updated 2026-12-03 after the R10.3 rollout (#169): 183/220 Done in the register. NEW-09 is Deferred by Owner and stays outside the current scope. Ticked items below are done; the register stays the source of truth.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -56,8 +56,8 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R9.10** — No booking without a valid price or time
 - [x] **R9.15** — Ready product and drink lists
 
-### Phase 06 — 4 pending (13/17 marked Done)
-- [ ] **R10.3** — Several people and services; a service and barber per person
+### Phase 06 — 3 pending (14/17 marked Done)
+- [x] **R10.3** — Several people and services; a service and barber per person
 - [ ] **R10.6** — Basic manual only; Pro / Business manual or auto; System internal manual
 - [ ] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp
 - [ ] **R10.13** — Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later
@@ -144,4 +144,4 @@ R9.6: plan selection and the account-scoped name and area draft are combined. NE
 
 R10.13: the choice appears on the accepted-booking card. Keep the checkbox open while deferred invoices across dates and the legacy paid flag need verification.
 
-R10.14 shipped in #168. Next in Phase 06: per-person services and worker (R10.3), acceptance policies (R10.6), cancellation reasons and contact (R10.10), and historical deferred invoices (R10.13).
+R10.14 and R10.3 shipped in #168 and #169. Next in Phase 06: acceptance policies (R10.6), cancellation reasons and contact (R10.10), and historical deferred invoices (R10.13).
