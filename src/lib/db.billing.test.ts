@@ -5895,3 +5895,45 @@ describe('phase 07: a fixed or a changing worker per chair (R11.2 part 2)', () =
     }
   });
 });
+
+describe('phase 07: drag and drop in the queue (R11.4)', () => {
+  const order = async () => (await db.query<{ name: string }>(
+    `select name from tickets where shop_id = $1 and status = 'queued' order by queue_pos, id`, [shop])).rows.map((r) => r.name);
+  const idOf = async (name: string) => (await one<{ id: string }>(
+    `select id from tickets where shop_id = $1 and status = 'queued' and name = $2`, [shop, name]))!.id;
+
+  it('staff move a waiting customer before another one or to the end; the customer moved back is told', async () => {
+    await clearQueue();
+    await db.query(`update chairs set status = 'busy', ticket_id = null, ends_at = now() + interval '60 minutes' where shop_id = $1`, [shop]);
+    try {
+      await as(OWNER);
+      for (const n of ['أ', 'ب', 'ج']) await db.query(`select shop_add_walk_in($1, array['hair'], null, $2)`, [shop, n]);
+      expect(await order()).toEqual(['أ', 'ب', 'ج']);
+      await db.query(`select shop_queue_reorder($1, $2)`, [await idOf('ج'), await idOf('أ')]);
+      expect(await order()).toEqual(['ج', 'أ', 'ب']);
+      await db.query(`select shop_queue_reorder($1, null)`, [await idOf('أ')]);
+      expect(await order()).toEqual(['ج', 'ب', 'أ']);
+      // a new walk-in still joins at the end
+      await db.query(`select shop_add_walk_in($1, array['hair'], null, 'د')`, [shop]);
+      expect(await order()).toEqual(['ج', 'ب', 'أ', 'د']);
+      // a booked customer moved back hears about it
+      const r = await request(C2, '[["hair"]]'); await respond(r.request_id, true);
+      const name = (await one<{ n: string }>(`select name as n from tickets where id = $1`, [r.ticket_ids[0]]))!.n;
+      const before = (await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'دورك اتأخر'`, [C2]))!.n;
+      await as(OWNER);
+      await db.query(`select shop_queue_reorder($1, $2)`, [await idOf('ج'), r.ticket_ids[0]]);   // ج moves later: no customer to tell
+      await db.query(`select shop_queue_reorder($1, $2)`, [r.ticket_ids[0], await idOf('ج')]);   // C2 moves earlier: not told
+      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'دورك اتأخر'`, [C2]))!.n).toBe(before);
+      await db.query(`select shop_queue_reorder($1, null)`, [r.ticket_ids[0]]);   // C2 to the end: told
+      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'دورك اتأخر'`, [C2]))!.n).toBe(before + 1);
+      expect((await order()).at(-1)).toBe(name);
+
+      expect(await fails(`select shop_queue_reorder($1, $1)`, [await idOf('ب')])).toMatch(/مش مظبوط/);
+      await as(C3);
+      expect(await fails(`select shop_queue_reorder($1, null)`, [await idOf('ب')])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
+    } finally {
+      await db.query(`update chairs set status = 'free', ticket_id = null, ends_at = null where shop_id = $1`, [shop]);
+      await clearQueue();
+    }
+  });
+});
