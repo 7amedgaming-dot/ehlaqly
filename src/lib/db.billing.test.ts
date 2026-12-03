@@ -5743,3 +5743,48 @@ describe('phase 07: auto close with the hours, and a warning on open items (R11.
     await clearQueue();
   });
 });
+
+describe('phase 07: the queue closes and reopens with the wait limit (R11.8 part 2)', () => {
+  type QState = { now_open: boolean; reason: string | null; wait_min: number; limit: number | null };
+  const state = async () => (await one<{ s: QState }>(`select shop_queue_state($1) as s`, [shop]))!.s;
+
+  it('anyone sees whether «now» bookings are taken, and why not', async () => {
+    await clearQueue(); await setUsed(0);
+    // every chair busy for another hour: the next people wait about an hour
+    await db.query(`update chairs set status = 'busy', ticket_id = null, ends_at = now() + interval '60 minutes' where shop_id = $1`, [shop]);
+    try {
+      await as(OWNER);
+      await db.query(`select shop_update($1, true)`, [shop]);
+      await db.query(`select shop_max_wait_set($1, 15)`, [shop]);
+      await as(null);
+      expect(await state()).toEqual(expect.objectContaining({ now_open: true, reason: null, limit: 15 }));
+
+      // the wait passes the limit: closed by itself, and booking agrees
+      const first = await request(C1, '[["hair"]]'); await respond(first.request_id, true);
+      await as(null);
+      const busy = await state();
+      expect(busy.wait_min).toBeGreaterThan(15);
+      expect(busy).toEqual(expect.objectContaining({ now_open: false, reason: 'busy' }));
+      await as(C3);
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/زحمة/);
+
+      // the wait drops (the chairs free up): open again by itself
+      await db.query(`update chairs set status = 'free', ticket_id = null, ends_at = null where shop_id = $1`, [shop]);
+      await clearQueue();
+      await as(C3);
+      expect(await state()).toEqual(expect.objectContaining({ now_open: true, reason: null }));
+
+      // manual control: the owner closes the shop by hand
+      await as(OWNER); await db.query(`select shop_update($1, false)`, [shop]);
+      await as(null);
+      expect(await state()).toEqual(expect.objectContaining({ now_open: false, reason: 'closed' }));
+      expect(await one(`select shop_queue_state(gen_random_uuid()) as s`)).toEqual({ s: null });
+    } finally {
+      await as(OWNER);
+      await db.query(`select shop_max_wait_set($1, null)`, [shop]);
+      await db.query(`select shop_update($1, true)`, [shop]);
+      await db.query(`update chairs set status = 'free', ticket_id = null, ends_at = null where shop_id = $1`, [shop]);
+      await clearQueue();
+    }
+  });
+});
