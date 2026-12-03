@@ -73,7 +73,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
 - [ ] **R12.2** — Global search, favourites, own layout, sidebar
 - [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
-- [ ] **R13.4** — Points and rewards, customisable
+- [x] **R13.4** — Points and rewards, customisable
 - [ ] **R13.5** — Service categories, options, bundles, price per worker
 - [x] **R13.6** — Optional manual cost; no supplies consumption
 - [ ] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
