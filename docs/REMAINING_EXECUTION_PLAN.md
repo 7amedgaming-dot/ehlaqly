@@ -65,7 +65,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 
 ### Phase 07 — 4 pending (4/8 marked Done)
 - [x] **R11.2** — Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service
-- [ ] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
+- [x] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
 - [ ] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
 - [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
