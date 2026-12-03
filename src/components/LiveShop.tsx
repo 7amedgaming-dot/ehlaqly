@@ -78,6 +78,16 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   // the days a customer may pick: the shop's own booking window (R10.4), 14 days by default, 30 at most on screen
   const [ahead, setAhead] = useState(14);
+  // R11.8: are «now» bookings taken right now (closed by hand / with the hours, or the wait is over the shop's limit)
+  const [qs, setQs] = useState<{ now_open: boolean; reason: 'closed' | 'busy' | null; wait_min: number; limit: number | null } | null>(null);
+  const shopId = shop?.id;
+  useEffect(() => {
+    if (!shopId) return;
+    const id = setInterval(() => {
+      void call<typeof qs>('shop_queue_state', { p_shop: shopId }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
+    }, 60000);
+    return () => clearInterval(id);
+  }, [shopId]);
   const days = useMemo(() => Array.from({ length: Math.min(Math.max(ahead, 1), 30) }, (_, i) => new Date(Date.now() + i * 86400000)), [ahead]);
 
   useEffect(() => {
@@ -87,6 +97,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s) call<{ stamps: number; free_next: boolean } | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).then((w) => { if (w) setAhead(w.ahead_days); }).catch(() => {});
       if (s && !s.is_open) setWhen('later');
+      if (s) call<typeof qs>('shop_queue_state', { p_shop: s.id }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s) call<SpecialDay[]>('shop_special_days_get', { p_shop: s.id }).then((l) => setSpecial(l.slice(0, 3))).catch(() => {});
       if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
@@ -397,8 +408,9 @@ export default function LiveShop({ slug }: { slug: string }) {
           </section>
           <h2 className="step-title">{t('عايز تروح امتى؟')}</h2>
           <div className="seg two">
-            <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!shop.is_open} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
-              <Icon name="walk" size={24} />{t('دلوقتي')}<span className="muted small">{shop.is_open ? t('أول دور') : opens ?? t('المحل مقفول')}</span></button>
+            <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!(qs ? qs.now_open : shop.is_open)} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
+              <Icon name="walk" size={24} />{t('دلوقتي')}<span className="muted small">{!shop.is_open ? opens ?? t('المحل مقفول')
+                : qs?.reason === 'busy' ? t('زحمة: الانتظار أكتر من {limit} دقيقة', { limit: qs.limit ?? 0 }) : t('أول دور')}</span></button>
             <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
               <Icon name="clock" size={24} />{t('اختار يوم وساعة')}<span className="muted small">{t('ميعاد')}</span></button>
           </div>

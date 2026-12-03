@@ -146,3 +146,5 @@ R10.6 shipped in #170 at `2df3587`. Migration 244 applied; no pending migrations
 R10.10 tested with 478 local tests and isolated browser checks of customer and staff cancellation and booking contact. Pending merge, migration 245 and deployment.
 
 R11.8 part 1 (2026-12-03): auto close and open with the working hours (owner setting, manual control kept) and the open-items warning before closing; migration 246. 481 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Pending PR CI, migration 246 and live checks. Part 2 (wait limit closes the queue) is next.
+
+R11.8 part 1 merged in #173 at `a2e1be0`. Part 2 (2026-12-03): `shop_queue_state` (migration 247); the shop page closes «دلوقتي» while the wait is over the limit and the desk shows it. 482 tests, TypeScript, build and migration order passed. Not checked in a browser. Pending PR CI, migration 247 (and 246 if not yet applied) and live checks; then R11.8 is done.
