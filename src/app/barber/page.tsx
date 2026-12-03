@@ -900,6 +900,9 @@ function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: 
 
 function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
   const t = useT();
+  // R11.4: drag a waiting customer onto another one to put them right before; «قدّم» does the same without a mouse
+  const [drag, setDrag] = useState<string | null>(null);
+  const moveBefore = (id: string, before: string) => { if (id !== before) void act('shop_queue_reorder', { p_ticket: id, p_before: before }, t('اترتب الدور.')); };
   return (
     <div className="desk-queue">
       <section className="grid gap-3" aria-labelledby="desk-chairs-heading">
@@ -947,11 +950,16 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
       </section>
       <section className="grid gap-3" aria-labelledby="desk-queue-heading">
       <h2 className="desk-h" id="desk-queue-heading"><Icon name="users" size={22} />{t('الدور (')}{st.queue.length.toLocaleString(uiLocale())})</h2>
-      {st.queue.length ? st.queue.map((q) => (
-        <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
+      {st.queue.length ? st.queue.map((q, i) => (
+        <div key={q.id} className={`qitem${drag === q.id ? ' dragging' : ''}`} draggable
+          onDragStart={(e) => { setDrag(q.id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
+          onDragOver={(e) => { if (drag && drag !== q.id) e.preventDefault(); }}
+          onDrop={(e) => { e.preventDefault(); if (drag) moveBefore(drag, q.id); setDrag(null); }}
+          title={t('اسحبه فوق زبون تاني عشان يبقى قبله')}><span className="qno num">#{q.no}</span>
           <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
           {q.checked_in === false && <span className="pill warn">{t('لسه موصلش')}</span>}
           <span className="row" style={{ gap: 4 }}>
+            {i > 0 && <button className="btn sm ghost" aria-label={t('قدّمه خطوة في الدور')} onClick={() => moveBefore(q.id, st.queue[i - 1].id)}>{t('قدّم')}</button>}
             {st.chairs.length > 1 && (
               <select className="input sm" aria-label={t('انقله لكرسي')} value="" style={{ width: 'auto' }}
                 onChange={(e) => { const v = e.target.value; if (v) void act('shop_queue_move', { p_ticket: q.id, p_chair: v === 'any' ? null : v }, t('اتنقل.')); }}>

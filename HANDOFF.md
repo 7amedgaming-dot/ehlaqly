@@ -71,7 +71,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 ## Next step
 
 1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 is done and verified live (#176, #177, migrations 248 / 249, Railway 8257521757). Next: R11.4 (drag and drop), R11.5 (service timer). Then phases 08, 13, 15 in order.
+2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 is done and verified live (#176, #177, migrations 248 / 249, Railway 8257521757). R11.4 drag and drop (migration 250) is in its PR; after merge apply 250 and check live. Next: R11.5 (service timer). Then phases 08, 13, 15 in order.
 3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02

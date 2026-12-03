@@ -375,6 +375,8 @@ select.input, select.chip { appearance: auto; }
 .bc-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .bc-actions .btn { flex: 1; min-height: 52px; font-size: 16px; }
 .qitem { display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; flex-wrap: wrap; }
+.qitem[draggable='true'] { cursor: grab; }
+.qitem.dragging { opacity: .5; }
 .qno { font-family: var(--f-display); font-size: 24px; min-width: 46px; }
 .qmain { flex: 1; min-width: 160px; font-size: 14px; } .qmain b { display: block; font-size: 15px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }

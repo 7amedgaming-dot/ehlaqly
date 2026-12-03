@@ -156,3 +156,5 @@ R11.8 production verified 2026-12-03: #173 and #175 merged, migrations 246 and 2
 R11.2: part 1 production verified (#176 at `1c2a9a6`, migration 248 applied, Railway 8257366084, public routes 200). Part 2 (fixed or changing worker; the worker keeps their record and picks a seat per day, migration 249): 485 tests, TypeScript, build and migration order passed. Not checked in a browser.
 
 R11.2 production verified 2026-12-03: #176 and #177 merged, migrations 248 and 249 applied, none pending; Railway 8257521757; home, barber, explore and health return 200.
+
+R11.4 (2026-12-03): drag and drop and «قدّم» in the desk queue (`shop_queue_reorder`, migration 250). 486 tests, TypeScript, build and migration order passed. Not checked in a browser.
