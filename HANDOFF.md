@@ -71,7 +71,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 ## Next step
 
 1. Continue **phase 06**: R10.10, R10.13. One PR per part, merge, apply its migration.
-2. Phase 07 was started in parallel by the owner's choice (2026-12-03): R11.8 part 1 (auto close with the hours, close warning) is in a PR; after merge apply migration 246. Next: R11.8 part 2 (the queue closes and reopens with «أقصى انتظار», shown to customers), then R11.2, R11.4, R11.5. Then phases 08, 13, 15 in order.
+2. Phase 07 was started in parallel by the owner's choice (2026-12-03): R11.8 part 1 (auto close with the hours, close warning) is in a PR; after merge apply migration 246. Next: R11.8 part 2 (the queue closes and reopens with «أقصى انتظار», shown to customers), then R11.2, R11.4, R11.5. R11.8 part 2 is PR #175. R11.2 part 1 (chair names, order, break / out of service, migration 248) is done on branch `feat/phase07-chair-states`, pushed without a PR: open it after #175 merges (merge `main` into it first). Then R11.2 part 2 (fixed or changing worker), R11.4, R11.5. Then phases 08, 13, 15 in order.
 3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
