@@ -1490,3 +1490,36 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
   .c-main { max-width: 72rem; padding: 16px 0 32px; }
   .c-explore .c-main { max-width: none; }
 }
+
+/* Compact customer home – selected concept 01. */
+.compact-home { gap: 12px; }
+.compact-home .home-hello { gap: 4px; }
+.compact-home .home-hello > div { min-width: 0; overflow-wrap: anywhere; }
+.compact-home .home-hello .title { font-size: 19px; }
+.compact-nearby { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.compact-location > div { min-width: 0; }
+.compact-location .h3 { font-size: 16px; }
+.compact-location .btn { flex: none; min-height: 40px; padding: 6px 10px; }
+.compact-search { display: flex; align-items: center; gap: 8px; padding-inline: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; }
+.compact-search > svg { flex: none; color: var(--muted); }
+.compact-search .input { border: 0; background: transparent; padding: 8px 0; min-width: 0; min-height: 44px; font-size: 14px; }
+.compact-search:focus-within { outline: 2px solid var(--accent); }
+.compact-nearby-sort { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
+.compact-nearby-sort .input, .compact-nearby-sort .btn { min-width: 0; min-height: 44px; font-size: 12px; padding: 6px 9px; border-radius: 14px; }
+.compact-nearby-sort .btn { white-space: nowrap; }
+.compact-quick-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.compact-quick-filters .chip { font-size: 12px; min-height: 40px; padding: 4px 10px; }
+.compact-filter-panel .more-filters-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.compact-filter-panel .input { min-width: 0; font-size: 13px; }
+.compact-nearby .shop-card { padding: 10px; gap: 7px; border-radius: 16px; }
+.compact-nearby .shop-card-link { gap: 6px; grid-template-columns: minmax(0,1fr); }
+.compact-nearby .shop-card-top { gap: 10px; align-items: center; }
+.compact-nearby .shop-thumb { width: 76px; height: 76px; flex: none; border-radius: 12px; }
+.compact-nearby .shop-card-main { gap: 2px; }
+.compact-nearby .shop-card-name { font-size: 16px; }
+.compact-nearby .shop-card-facts { font-size: 12px; gap: 4px 8px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.compact-nearby .shop-card-main .status { font-size: 12px; }
+.compact-nearby .shop-card-actions .btn { min-height: 44px; font-size: 13px; }
+.compact-nearby .offer { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 767px) { .compact-home { padding-top: 8px; } }
+@media (min-width: 768px) { .compact-home { gap: 16px; } .compact-nearby-sort { max-width: 36rem; } }

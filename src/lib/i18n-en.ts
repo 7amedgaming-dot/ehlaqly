@@ -1,6 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
   'مسافة مباشرة': 'Straight-line distance',
+  'افتح الصورة على Google Maps': 'Open photo on Google Maps',
+  'اختار سؤالك من مساعد إحلقلي، أو تواصل مع الدعم.': 'Choose a question in the Ehlaqly assistant, or contact support.',
+  'رتّب حسب': 'Sort by',
+  'تصاعدي': 'Ascending',
+  'تنازلي': 'Descending',
+  'الكراسي الفاضية': 'Free chairs',
+  'فلاتر': 'Filters',
   'فاضل حوالي {m} دقيقة': 'about {m} min left',
   'عدّى الوقت بـ {m} دقيقة': '{m} min over',
   'اترتب الدور.': 'Queue reordered.',

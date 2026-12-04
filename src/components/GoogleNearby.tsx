@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { usePrefs } from './PrefsProvider';
 import { matchesSearch } from '@/lib/search-text';
 import { rankExternalPlaces, type externalPlaces } from '@/lib/external-places';
-import { fmtDist } from '@/lib/format';
 
 type Result = { state: string; places: ReturnType<typeof externalPlaces> };
 
@@ -28,6 +27,8 @@ export default function GoogleNearby({ lat, lng, radius, linked, query, fallback
   if (result.state !== 'ok' || !result.places.length) return fallback;
   const places = rankExternalPlaces(result.places, lat, lng, radius).filter((place) => !linked.includes(place.id) && matchesSearch(place.name + ' ' + (place.address ?? ''), query));
   if (!places.length) return query.trim() ? null : fallback;
+  const kilometers = new Intl.NumberFormat(prefs.lang, { style: 'unit', unit: 'kilometer', maximumFractionDigits: 1 });
+  const meters = new Intl.NumberFormat(prefs.lang, { style: 'unit', unit: 'meter', maximumFractionDigits: 0 });
   return <section className="grid gap-2" aria-labelledby="google-nearby">
     <div className="between"><h2 className="h3" id="google-nearby">{t('محلات خارج احلقلي')}</h2><span className="google-attribution" translate="no">Google Maps</span></div>
     <div className="shop-cards nearby-cards">
@@ -36,14 +37,16 @@ export default function GoogleNearby({ lat, lng, radius, linked, query, fallback
         const maps = 'https://www.google.com/maps/dir/?' + new URLSearchParams({ api: '1', destination, destination_place_id: p.id });
         return <article className="shop-card listing-card" key={p.id}>
           <b>{p.name}</b>
-          {p.photo && <figure>
+          {p.photo?.sourceUrl && <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="google-nearby-photo" src={'/api/places/photo?name=' + encodeURIComponent(p.photo.name)} alt="" loading="lazy" />
+            <a href={p.photo.sourceUrl} target="_blank" rel="noreferrer" aria-label={t('افتح الصورة على Google Maps')}>
+              <img className="google-nearby-photo" src={'/api/places/photo?name=' + encodeURIComponent(p.photo.name)} alt="" loading="lazy" />
+            </a>
             {p.photo.credits.length > 0 && <figcaption className="small muted">{p.photo.credits.map((credit) =>
               <span key={credit.name}>{credit.url ? <a href={credit.url} target="_blank" rel="noreferrer">{credit.name}</a> : credit.name}{' '}</span>)}</figcaption>}
           </figure>}
           {p.hours.length > 0 && <details><summary>{t('المواعيد')}</summary><ul>{p.hours.map((day) => <li key={day}>{day}</li>)}</ul></details>}
-          <span className="small muted">{fmtDist(p.distanceKm)} · {t('مسافة مباشرة')}</span>
+          <span className="small muted">{p.distanceKm < 1 ? meters.format(p.distanceKm * 1000) : kilometers.format(p.distanceKm)} · {t('مسافة مباشرة')}</span>
           {p.address && <span className="small muted">{p.address}</span>}
           {p.rating !== null && <span className="small">★ {p.rating.toFixed(1)}{p.ratingCount && ` (${p.ratingCount})`}</span>}
           <span className="small muted">{t('الحجز عبر احلقلي غير متاح')}</span>
