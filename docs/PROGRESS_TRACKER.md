@@ -52,6 +52,8 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 
 ## Log
 
+2026-12-04: #205 deployed at `1fcb527`. Cold Chrome with identical fixture data measured 17,850 fewer initial JavaScript transfer bytes on admin home. Booking, customer search and report tabs were retested after the split, and production admin and health returned 200.
+
 2026-12-04: #204 deployed at `73c5020` after green main CI. All 142 migrations through 259 are applied, with none pending. Isolated database and browser checks covered booking pagination and masked customer search. Live read-only checks confirmed grants and the index, and the admin route and health returned 200.
 
 2026-12-04: #203 deployed at `220e154` with green CI. Isolated sharing, single and batch print, and PDF preserve the discount but omit the coupon code. Live health and barber route passed. A separate shop-owner fixture verified persistence of the shop toggle, the subscription tab, remote session sign-out and the FAQ in Help.

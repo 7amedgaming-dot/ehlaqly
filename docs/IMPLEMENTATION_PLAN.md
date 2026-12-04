@@ -121,6 +121,8 @@ R25.2: export the authorized dashboard statistics and aggregate books for the se
 
 R25.1: expose booking reference, shop, status, and time to platform support and admins through an explicit permission and a stable cursor. Customer search follows the existing account-read permission and returns a masked phone number.
 
+R27.7: use the same request key when the customer or desk retries an unchanged booking. Persist the desk result in the same transaction as the booking, protect complete service-duration overlap using the existing shop lock, and verify POS retry does not accrue a second commission.
+
 R27.4: normalize recovery, email signup and protected identity-link initiation before lookup and delivery. Apply caller and destination limits before accepting each request, and reserve OTP attempts atomically before comparing mail codes. Preserve development echo and review the current unverified phone fallback separately.
 
 R25.4 uses Cairo date boundaries and an opt-in featured sort. Preserve the default customer sort and the older admin RPC.
