@@ -32,6 +32,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 13 Referrals | 10 / 10 | — |
 | 15 Admin, security, release | 14 / 24 | remaining admin areas, authentication review, performance, release gates |
 
+PR #211 passed the five isolated Chromium workflow checks and deployed at fbe1a02. Health, account, barber and admin returned 200. The owner confirmed the two new invoice source labels and asked to keep the production fixture data until backups are ready.
+
 ## Waiting on another phase
 
 Skipped on purpose; finish each one as soon as the phase it waits for is done (rule in [AGENTS.md §0](AGENTS.md)).
@@ -45,7 +47,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest applied: `20261212000263_coupon_campaigns.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (latest applied: `20261212000264_shop_support_sessions.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
 
 ## What changed (this round)

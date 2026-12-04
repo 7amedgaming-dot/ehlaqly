@@ -7,7 +7,8 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import { flushPush } from '@/lib/push';
-import { PICK_SOURCES, SOURCES, type DeskInfo } from './ReceiptDesk';
+import { PICK_SOURCES } from '@/lib/receipt-source';
+import type { DeskInfo } from './ReceiptDesk';
 import { useItems } from './Catalog';
 import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
@@ -18,7 +19,7 @@ import {
 } from './pos-lib';
 
 type TabK = 'service' | 'product' | 'drink';
-type Src = (typeof SOURCES)[number]['key'];
+type Src = (typeof PICK_SOURCES)[number]['key'];
 const digits = (v: string, len = 5) => onlyDigits(v, len);
 
 /**

@@ -50,13 +50,15 @@ describe('POS cart', () => {
   });
 
   it('customer invoice text shows quantities, discount and payment without the coupon', () => {
-    const r = { no: 7, shop_name: 'صالون', created_at: '2026-11-19T10:00:00Z', discount: 10, total: 190, pay_method: 'wallet', promo: 'PRIVATE-COUPON',
+    const r = { no: 7, shop_name: 'صالون', created_at: '2026-11-19T10:00:00Z', discount: 10, total: 190, pay_method: 'wallet', source: 'phone', source_kind: 'direct', promo: 'PRIVATE-COUPON',
       items: [{ name: 'قص شعر', price: 80 }, { name: 'جل', price: 60, qty: 2, total: 120 }] } as unknown as Invoice;
     const t = invoiceText(r);
     expect(t).toContain('#7');
     expect(t).toContain('جل × 2: 120 ج');
     expect(t).toContain('خصم: 10 ج');
     expect(t).toContain('محفظة');
+    expect(t).toContain('زيارة مباشرة');
+    expect(invoiceText({ ...r, source_kind: null })).toContain('اتصل بالتليفون');
     expect(t).not.toContain('PRIVATE-COUPON');
   });
 });

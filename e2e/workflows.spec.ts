@@ -138,3 +138,43 @@ for (const plan of ['basic', 'pro'] as const) {
     expect(attempts[0]).toEqual(attempts[1]);
   });
 }
+
+test('invoice sources show two new labels and keep older receipt labels', async ({ context, page }) => {
+  const receipts = [
+    { id: '00000000-0000-0000-0000-000000000031', no: 31, customer_name: 'حجز تجريبي', source: 'street', source_kind: 'booking' },
+    { id: '00000000-0000-0000-0000-000000000032', no: 32, customer_name: 'زيارة تجريبية', source: 'app', source_kind: 'direct' },
+    { id: '00000000-0000-0000-0000-000000000033', no: 33, customer_name: 'فاتورة سابقة', source: 'phone', source_kind: null },
+  ].map((r) => ({
+    ...r, created_at: '2026-12-04T11:00:00Z', shop_name: 'صالون الاختبار',
+    items: [{ name: 'قص شعر', price: 80 }], total: 80, discount: 0, pay_method: 'cash',
+  }));
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_invoice') {
+      const { p_receipt } = route.request().postDataJSON();
+      return route.fulfill({ json: receipts.find((r) => r.id === p_receipt) });
+    }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true,
+        owner: true, state: 'active', plan: 'pro', tier: 2, mode: 'system', plan_name: 'Pro', used: 1, limit: 100 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      shop_invoices: receipts, shop_debts: { total: 0, limit: 0, customers: [] }, shop_state: { chairs: [], queue: [] },
+      desk_favorites_get: [], shop_requests: [], shop_accepted: [],
+      shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [], photos: [] },
+      shop_unbilled_history: { rows: [], hasMore: false },
+      shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+        bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await page.setViewportSize({ width: 390, height: 850 });
+  await openFixture(page, '/barber');
+  await page.getByRole('button', { name: 'المزيد', exact: true }).click();
+  await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
+  for (const [no, label] of [[31, 'حجز إحلقلي'], [32, 'زيارة مباشرة'], [33, 'اتصل بالتليفون']] as const) {
+    await page.locator('.receipt-row').filter({ hasText: `#${no}` }).click();
+    await expect(page.locator('#print-receipt').getByText(label, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'رجوع للفواتير', exact: true }).click();
+  }
+});
