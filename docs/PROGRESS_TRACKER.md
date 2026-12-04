@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Reconciled on 2026-12-04 against the master register. Original scope has 204/220 marked done and 16 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
+Reconciled on 2026-12-04 against the master register. Original scope has 205/220 marked done and 15 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
