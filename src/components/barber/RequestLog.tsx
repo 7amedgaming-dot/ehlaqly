@@ -43,9 +43,9 @@ type HistoryPage = { rows: Row[]; hasMore: boolean; services: string[]; barbers:
  * «سجل الطلبات»: the most recent shop booking requests within the selected period and how each one ended (list, with
  * search and a status filter), and the calendar of timed bookings by day, week or month (master plan R10.14).
  */
-export default function RequestLog({ shopId }: { shopId: string }) {
+export default function RequestLog({ shopId, start = 'list' }: { shopId: string; start?: 'list' | 'cal' }) {
   const t = useT();
-  const [view, setView] = useState<'list' | 'cal'>('list');
+  const [view, setView] = useState(start);
   const [page, setPage] = useState<HistoryPage | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');

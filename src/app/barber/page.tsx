@@ -31,7 +31,7 @@ import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import FollowUs from '@/components/FollowUs';
 import { CheckIn, OffersPanel, QrPanel, ReferralPanel, ReviewsPanel, TeamPanel } from '@/components/barber/ShopTools';
-import Dashboard, { type Go } from '@/components/barber/Dashboard';
+import Dashboard, { type DeskTile, type Go } from '@/components/barber/Dashboard';
 import RequestLog from '@/components/barber/RequestLog';
 import Pos from '@/components/barber/Pos';
 import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
@@ -45,7 +45,7 @@ import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Usage from '@/components/barber/Usage';
 import SimpleStats from '@/components/barber/SimpleStats';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
-import Accounts from '@/components/barber/Accounts';
+import Accounts, { type AccountSection } from '@/components/barber/Accounts';
 import { ExpensesPanel } from '@/components/barber/ShopTools';
 import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
@@ -682,8 +682,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [home, setHome] = useState<HomeStatus | null>(null);
   const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(() => {}); }, [shop.id]);
   useEffect(() => { reloadHome(); }, [reloadHome, shop.is_verified, shop.state, identity]);
-  const [accStart, setAccStart] = useState<'today' | 'expenses'>('today');
+  const [accStart, setAccStart] = useState<AccountSection>('today');
   useEffect(() => { if (tab !== 'accounts') setAccStart('today'); }, [tab]);
+  const [logView, setLogView] = useState<'list' | 'cal'>('list');
+  useEffect(() => { if (tab !== 'log') setLogView('list'); }, [tab]);
   useEffect(() => { reloadIdentity(); }, [reloadIdentity, shop.is_verified]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const reloadSetup = useCallback(() => {
@@ -692,8 +694,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
-  const setTab = async (t: Tab) => {
+  const setTab = async (t: Tab, configure?: () => void) => {
     if (t !== tab && !(await leaveOk())) return;
+    configure?.();
     scrollMemory.save(tab); setTabRaw(t); scrollMemory.restore(t);   // each page keeps its own scroll position (R6.4)
     try { localStorage.setItem(lastKey, t); } catch { /* private mode */ }   // Pro / Business reopen here (deskStart)
   };
@@ -739,6 +742,35 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   };
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
+  const shortcuts: DeskTile[] = [];
+  const accounts = (sub: AccountSection) => () => void setTab('accounts', () => setAccStart(sub));
+  const shopSection = (next: string) => () => void setTab('shop', () => {
+    setSectionState(next);
+    try { sessionStorage.setItem('ehlaqly:shop-section', next); } catch { /* private mode */ }
+  });
+  if (show('requests')) {
+    shortcuts.push(
+      { key: 'calendar', label: 'المواعيد', icon: 'calendar', open: () => void setTab('log', () => setLogView('cal')) },
+      { key: 'history', label: 'سجل الطلبات', icon: 'clock', open: () => void setTab('log', () => setLogView('list')) },
+    );
+  }
+  if (shop.owner && show('accounts')) {
+    shortcuts.push(
+      { key: 'money', label: 'الخزنة', icon: 'cash', open: accounts('money') },
+      { key: 'expenses', label: 'المصاريف', icon: 'receipt', open: accounts('expenses') },
+      { key: 'payroll', label: 'الحضور والمرتبات', icon: 'users', open: accounts('staff') },
+      { key: 'suppliers', label: 'المشتريات والموردين', icon: 'store', open: accounts('suppliers') },
+    );
+  }
+  if (show('products')) shortcuts.push({ key: 'inventory', label: 'المخزون', icon: 'store', open: () => void setTab('products') });
+  if (show('shop')) {
+    if (shop.owner) shortcuts.push(
+      { key: 'team', label: 'الفريق', icon: 'users', open: shopSection('team') },
+      { key: 'loyalty', label: 'الولاء', icon: 'star', open: shopSection('offers') },
+    );
+    if (can(access, 'audit')) shortcuts.push({ key: 'audit', label: 'سجل العمليات', icon: 'shield', open: shopSection('audit') });
+    shortcuts.push({ key: 'settings', label: 'إعدادات المحل', icon: 'gear', open: shopSection('info') });
+  }
   return (
     <ShopLogo.Provider value={logo}>
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
@@ -755,10 +787,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
-        owner={shop.owner} onExpense={() => { setAccStart('expenses'); void setTab('accounts'); }}
+        owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
-      {tab === 'log' && <RequestLog shopId={shop.id} />}
+      {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && has('money') && <StartExpenses shopId={shop.id} />}

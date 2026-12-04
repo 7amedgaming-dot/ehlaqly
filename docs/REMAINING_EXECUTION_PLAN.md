@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-04: the register has 193/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
+> Updated 2026-12-04: the register has 195/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -21,15 +21,15 @@ Existing evidence in register: `shop_items`, `stock_moves`, `shop_item_stock`, `
    
 Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integration; test duplicate retries, negative quantities, concurrent sales, purchase returns, rounding, branch/tenant isolation and plan restrictions. Keep no supplies-consumption feature (R18.1). No destructive production tests. Preserve original invoice amounts and reversals. No schema migration is provided by this document.
 
-## Full remaining requirement checklist (85)
-### Phase 01 — 5 pending (9/14 marked Done)
+## Requirement checklist from the original audit
+### Phase 01 — 14/14 marked Done
 - [x] **R3.4** — One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing)
 - [x] **R3.5** — Arabic and English, RTL / LTR
 - [x] **R3.8** — Responsive on phone, tablet and computer; safe areas; navigation never covers content
 - [x] **R3.9** — Loading, empty and error states on every screen
 - [x] **R3.10** — Accessibility and keyboard use
 
-### Phase 02 — 8 pending (8/16 marked Done)
+### Phase 02 — 16/16 marked Done
 - [x] **R5.5** — Basic: platform visibility and manual accept only; no money system, staff, stock or chairs
 - [x] **R5.7** — Business: everything in Pro; one branch included; extra branches 1,000 / 10,000 EGP each
 - [x] **R5.8** — One server-side entitlements system (not just hidden buttons)
@@ -39,38 +39,38 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R6.4** — Remember the last page, scroll position and drafts
 - [x] **R6.5** — Branch management only inside the system
 
-### Phase 03 — 3 pending (6/9 marked Done)
+### Phase 03 — 9/9 marked Done
 - [x] **R7.3** — Sales of services, products and drinks; expenses, profit, debts, cash
 - [x] **R7.4** — Shortcuts: add invoice, expense, booking
 - [x] **R7.5** — Reorder / hide cards per user and permission
 
-### Phase 04 — 4 pending (8/12 marked Done)
+### Phase 04 — 12/12 marked Done
 - [x] **R8.2** — Owner and shop data on one screen; edit name, address, photos, cover and their order
 - [x] **R8.6** — Customise cards and navigation without changing brand colours; synced per user; reset
 - [x] **R8.9** — Small «محتاج مساعدة؟» next to «تابعنا», opening WhatsApp / e-mail / chatbot / guide / videos
 - [x] **R8.12** — Delete account with confirmation, review and a recovery period
 
-### Phase 05 — 4 pending (13/17 marked Done)
+### Phase 05 — 16/17 marked Done
 - [ ] **R9.5** — Ehlaqly name and logo on Google sign-in; own auth domain; safe redirect URLs
 - [x] **R9.6** — Quick sign-up: shop name + phone, then plan, then finish later with autosave
 - [x] **R9.10** — No booking without a valid price or time
 - [x] **R9.15** — Ready product and drink lists
 
-### Phase 06 — complete (17/17 marked Done)
+### Phase 06 — 17/17 marked Done
 - [x] **R10.3** — Several people and services; a service and barber per person
 - [x] **R10.6** — Basic manual only; Pro / Business manual or auto; System internal manual
 - [x] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp
 - [x] **R10.13** — Basic «تم تقديم الخدمة»; Pro / Business finish + invoice now or later
 - [x] **R10.14** — Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive
 
-### Phase 07 — complete (8/8 marked Done)
+### Phase 07 — 8/8 marked Done
 - [x] **R11.2** — Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service
 - [x] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
 - [x] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
 - [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
-### Phase 08 — 5 pending (11/16 marked Done)
-- [ ] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
+### Phase 08 — 12/16 marked Done
+- [x] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
 - [x] **R12.2** — Global search, favourites, own layout, sidebar
 - [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
 - [x] **R13.4** — Points and rewards, customisable
@@ -81,7 +81,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions
 - [x] **R26.4** — Protected audit log (who, when, action, before / after)
 
-### Phase 11 — 8 pending (2/10 marked Done)
+### Phase 11 — 10/10 marked Done
 - [x] **R18.3** — Barcode, units and conversions, variants, prices per branch
 - [x] **R18.4** — Stock down on sale, up on receipt; no selling below zero; minimum alert; expiry; damaged / lost
 - [x] **R18.5** — Several warehouses
@@ -91,7 +91,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R18.9** — Branch stock transfers, central buying
 - [x] **R18.10** — Moving weighted average cost; reports; labels
 
-### Phase 12 — 10 pending (4/14 marked Done)
+### Phase 12 — 14/14 marked Done
 - [x] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
 - [x] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
 - [x] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
@@ -103,17 +103,17 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R20.2** — Each branch has its own data; central management; branch managers
 - [x] **R20.3** — Move staff and stock between branches keeping history; pause; archive
 
-### Phase 13 — 3 pending (7/10 marked Done)
-- [ ] **R21.5** — Code, link, QR, image, PDF, print; log of accepted / pending / refused
+### Phase 13 — 8/10 marked Done
+- [x] **R21.5** — Code, link, QR, image, PDF, print; log of accepted / pending / refused
 - [ ] **R21.9** — Campaigns with budget and stats
 - [ ] **R21.10** — Stop self-referral, duplicates and fakes; review suspicious ones
 
-### Phase 14 — 3 pending (17/20 marked Done)
+### Phase 14 — 20/20 marked Done
 - [x] **R24.1** — FAQ bot with no AI, by section, per user type and plan
 - [x] **R24.2** — Admin edits FAQ in Arabic and English
 - [x] **R24.3** — WhatsApp and e-mail fallback; support details editable
 
-### Phase 15 — 18 pending (6/24 marked Done)
+### Phase 15 — 7/24 marked Done
 - [ ] **R25.1** — Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews
 - [ ] **R25.2** — Numbers, charts and reports; export PDF / Excel / CSV
 - [ ] **R25.3** — Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch

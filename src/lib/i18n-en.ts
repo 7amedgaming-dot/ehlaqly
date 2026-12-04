@@ -8,6 +8,8 @@ export const EN: Record<string, string> = {
   'نهاية التمييز': 'Featured end date',
   'الترتيب، الأصغر يظهر الأول': 'Display order, lowest first',
   'الغي التمييز': 'Remove featured status',
+  'الحضور والمرتبات': 'Attendance and payroll',
+  'المشتريات والموردين': 'Purchases and suppliers',
   'نزّل صورة الدعوة': 'Download invitation image',
   'صورة الدعوة': 'Invitation image',
   'مقدرناش نجهّز صورة الدعوة.': 'Could not prepare the invitation image.',

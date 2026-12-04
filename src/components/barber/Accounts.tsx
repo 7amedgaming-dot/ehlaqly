@@ -18,7 +18,8 @@ import {
   type Account, type AccSettings, type Overview, type Shift,
 } from './acc-lib';
 
-type Sub = 'today' | 'money' | 'expenses' | 'staff' | 'suppliers' | 'settings';
+export type AccountSection = 'today' | 'money' | 'expenses' | 'staff' | 'suppliers' | 'settings';
+type Sub = AccountSection;
 const SUBS: { k: Sub; label: string; icon: string; owner: boolean }[] = [
   { k: 'today', label: 'اليوم', icon: 'clock', owner: false },
   { k: 'money', label: 'الخزنة', icon: 'wallet', owner: true },
