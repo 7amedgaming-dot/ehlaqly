@@ -1,7 +1,7 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
 import { loginOwner, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
-import { recoveryStarted } from '@/lib/server/recovery';
+import { privateCodeStarted } from '@/lib/server/recovery';
 
 /**
  * «نسيت كلمة السر» by e-mail: an e-mail account, or an e-mail linked to a phone account in «حسابي»
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   }
 
   if (!body.code) {
-    return recoveryStarted({ sent: true, email: maskEmail(email) }, async () => {
+    return privateCodeStarted({ sent: true, email: maskEmail(email) }, async () => {
       const owner = await loginOwner(email);
       return owner ? issueMailCode(null, email, 'email_reset', ip) : null;
     });

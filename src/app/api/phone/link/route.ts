@@ -1,10 +1,11 @@
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, issueCode, otpOn } from '@/lib/server/otp';
 import { phoneOwner, releaseGuestPhone, requestUser } from '@/lib/server/accounts';
+import { privateCodeStarted } from '@/lib/server/recovery';
 
 /**
  * Signed in (Google / Apple / Facebook / e-mail): add a phone to the account, proven by a code.
- *   { phone }        → a code is sent to it (refused if the number already belongs to another account)
+ *   { phone }        → request a code with the same reply for any syntactically valid number
  *   { phone, code }  → the number is saved on the account as verified; it can then sign in with
  *                      phone + the account's password, and «نسيت كلمة السر» works by phone
  * Codes off (no PHONE_CHECK sender yet): { phone } saves the number as NOT confirmed — it shows in
@@ -13,6 +14,7 @@ import { phoneOwner, releaseGuestPhone, requestUser } from '@/lib/server/account
  */
 export const dynamic = 'force-dynamic';
 const TAKEN = 'الرقم ده مربوط بحساب تاني.';
+const INVALID_CODE = 'الكود مش صالح. اطلب كود جديد لو محتاج.';
 
 export async function POST(req: Request) {
   const me = await requestUser(req);
@@ -58,12 +60,11 @@ export async function POST(req: Request) {
     if (error) return Response.json({ error: error.code === '23505' ? TAKEN : 'حصلت مشكلة. جرّب تاني.' }, { status: error.code === '23505' ? 409 : 500 });
     return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
   }
-  const owner = await phoneOwner(phone).catch(() => undefined);
-  if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
-  if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
-
   const db = admin();
   if (!otpOn()) {   // no code sender yet: keep the number, not confirmed
+    const owner = await phoneOwner(phone).catch(() => undefined);
+    if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
+    if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
     const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
     if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
     const { error } = await db.from('profiles').update({ phone: profilePhone(phone), phone_verified: false }).eq('id', me.id);
@@ -72,13 +73,22 @@ export async function POST(req: Request) {
   }
 
   if (!body.code) {
-    const r = await issueCode(phone, 'link', clientIp(req.headers));
-    if (r.error) return Response.json({ error: r.error }, { status: r.status });
-    return Response.json({ sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+    const ip = clientIp(req.headers);
+    if (!(await allow(`phone-link-ip:${ip}`, 900, 12)) || !(await allow(`phone-link-user:${me.id}`, 900, 6))
+      || !(await allow(`phone-link-number:${phone}`, 900, 6))) {
+      return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
+    }
+    return privateCodeStarted({ sent: true }, async () => {
+      const owner = await phoneOwner(phone);
+      return owner && owner !== me.id ? null : issueCode(phone, 'link', ip);
+    });
   }
 
   const bad = await checkCode(phone, 'link', String(body.code));
-  if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
+  if (bad) return Response.json({ error: INVALID_CODE, code: true }, { status: 400 });
+  const owner = await phoneOwner(phone).catch(() => undefined);
+  if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
+  if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
   const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
   if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
   await releaseGuestPhone(profilePhone(phone), me.id);

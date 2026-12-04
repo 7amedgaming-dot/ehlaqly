@@ -119,7 +119,7 @@ R25.8: keep tickets in «محتاج مساعدة؟» for signed-in users and the
 
 R25.2: export the authorized dashboard statistics and aggregate books for the selected period. Use UTF-8 CSV, Excel XML and a dedicated print layout for browser Save as PDF. Keep the existing monthly revenue CSV for accounting imports.
 
-R27.4: normalize recovery initiation responses and move lookup and delivery after the response in production. Preserve code verification and development echo; signup and identity linking are reviewed independently.
+R27.4: normalize recovery, email signup and protected identity-link initiation before lookup and delivery. Apply caller and destination limits before accepting each request, and reserve OTP attempts atomically before comparing mail codes. Preserve development echo and review the current unverified phone fallback separately.
 
 R25.4 uses Cairo date boundaries and an opt-in featured sort. Preserve the default customer sort and the older admin RPC.
 
