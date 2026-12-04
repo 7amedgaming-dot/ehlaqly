@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-04: the register has 202/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
+> Updated 2026-12-04: the register has 203/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -69,7 +69,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
 - [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
-### Phase 08 — 12/16 marked Done
+### Phase 08 — 13/16 marked Done
 - [x] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
 - [x] **R12.2** — Global search, favourites, own layout, sidebar
 - [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
@@ -77,7 +77,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R13.5** — Service categories, options, bundles, price per worker
 - [x] **R13.6** — Optional manual cost; no supplies consumption
 - [ ] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
-- [ ] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
+- [x] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
 - [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions
 - [x] **R26.4** — Protected audit log (who, when, action, before / after)
 

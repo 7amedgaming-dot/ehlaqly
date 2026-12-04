@@ -4238,6 +4238,48 @@ describe('phase 14: reviews — suggestions, edit with a date, sort, hide with a
   });
 });
 
+describe('coupon campaigns (R21.9)', () => {
+  it('caps issuance, stores a batch once, pauses unused codes and counts subscriptions', async () => {
+    await db.query('begin');
+    try {
+      await as(ADMIN);
+      const id = (await one<{ id: string }>("select admin_campaign_create('حملة تجريبية',250,100,current_date+3) as id"))!.id;
+      const batch = '00000000-0000-0000-0000-000000019290';
+      const issue = 'select admin_campaign_issue($1,$2,$3) as codes';
+      const first = (await one<{ codes: string[] }>(issue, [id, 2, batch]))!.codes;
+      expect(first).toHaveLength(2);
+      expect(new Set(first).size).toBe(2);
+      expect(await one(issue, [id, 2, batch])).toEqual({ codes: first });
+      await db.query('savepoint campaign_over_budget');
+      expect(await fails(issue, [id, 1, '00000000-0000-0000-0000-000000019291'])).toMatch(/ميزانية/);
+      await db.query('rollback to savepoint campaign_over_budget');
+      expect((await one<{ result: unknown }>('select admin_campaign_codes($1) as result', [id]))!.result).toEqual({ items: first, hasMore: false });
+
+      await db.query('select admin_campaign_set_active($1,false)', [id]);
+      await as(OWNER);
+      await db.query('savepoint campaign_paused');
+      expect(await fails("select coupon_check($1,$2,'pro','month')", [shop, first[0]])).toMatch(/مش صحيح/);
+      await db.query('rollback to savepoint campaign_paused');
+      await as(ADMIN);
+      await db.query('select admin_campaign_set_active($1,true)', [id]);
+      await as(OWNER);
+      expect(await one("select (coupon_check($1,$2,'pro','month')->>'amount')::int as amount", [shop, first[0]])).toEqual({ amount: 100 });
+      await db.query('savepoint campaign_owner_blocked');
+      expect(await fails('select admin_campaigns()')).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint campaign_owner_blocked');
+
+      await as(ADMIN);
+      await db.query(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,provider,status,settled_at,coupon,coupon_amount)
+        values ($1,'pro','month',2,50,now(),100,'instapay','paid',now(),$2,100)`, [shop, first[0]]);
+      const stats = await one(`select (c->>'paid')::int as paid, (c->>'allocated_egp')::int as allocated,
+        (c->>'redeemed_face_egp')::int as redeemed from jsonb_array_elements(admin_campaigns()) c where c->>'id'=$1`, [id]);
+      expect(stats).toEqual({ paid: 1, allocated: 200, redeemed: 100 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('phase 13: referral rewards and promo codes (20261212000148_referral_rewards_and_promo_codes.sql)', () => {
   const PA = '00000000-0000-0000-0000-000000d13001';
   const PB = '00000000-0000-0000-0000-000000d13002';
