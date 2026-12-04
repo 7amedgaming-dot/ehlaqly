@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import { onlyDigits, onlyPhone } from '@/lib/format';
+import { PICK_SOURCES, sourceLabel, type ReceiptSourceKind } from '@/lib/receipt-source';
 
 export type DeskInfo = {
   name: string; area: string; hours: string; offer: string | null; photos: string[];
@@ -14,28 +15,18 @@ export type DeskInfo = {
   barbers: string[];
 };
 export type Receipt = {
-  id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; source: Source;
+  id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; source: Source; source_kind?: ReceiptSourceKind | null;
   items: { key: string | null; name: string; price: number }[]; discount: number; total: number; pay_method: string;
   note: string; created_at: string; shop_name?: string; shop_area?: string;
 };
 type Source = 'street' | 'regular' | 'app' | 'phone' | 'home';
 
-export const SOURCES: { key: Source; label: string; icon: string }[] = [
-  { key: 'street', label: 'من الشارع', icon: 'walk' },
-  { key: 'regular', label: 'زبون دايم', icon: 'heart' },
-  { key: 'app', label: 'حجز احلقلي', icon: 'phone' },
-  { key: 'phone', label: 'اتصل بالتليفون', icon: 'bell' },
-  { key: 'home', label: 'في البيت', icon: 'home' },
-];
 const PAYS = [
   { key: 'cash', label: 'كاش', icon: 'cash' },
   { key: 'vodafone_cash', label: 'فودافون كاش', icon: 'wallet' },
   { key: 'instapay', label: 'إنستاباي', icon: 'bank' },
   { key: 'card', label: 'كارت', icon: 'card' },
 ];
-/** The sources a barber can pick now: «في البيت» stays only as a label for old receipts (home visits were removed). */
-export const PICK_SOURCES = SOURCES.filter((s) => s.key !== 'home');
-export const sourceLabel = (k: string) => SOURCES.find((s) => s.key === k)?.label ?? k;
 const payLabel = (k: string) => PAYS.find((p) => p.key === k)?.label ?? k;
 const fmtTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
@@ -186,7 +177,7 @@ function ReceiptRow({ r, onOpen }: { r: Receipt; onOpen: () => void }) {
   return (
     <button className="qitem receipt-row" onClick={onOpen}>
       <span className="qno num">#{r.no}</span>
-      <div className="qmain"><b>{r.customer_name || t('زبون')}</b>{r.items.map((i) => i.name).join(' + ')} · {sourceLabel(r.source)}</div>
+      <div className="qmain"><b>{r.customer_name || t('زبون')}</b>{r.items.map((i) => i.name).join(' + ')} · {t(sourceLabel(r.source, r.source_kind))}</div>
       <b className="num">{r.total} {t('ج')}</b>
     </button>
   );
@@ -196,7 +187,7 @@ function ReceiptRow({ r, onOpen }: { r: Receipt; onOpen: () => void }) {
 export function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void }) {
   const t = useT();
   const lines = r.items.map((i) => `${i.name}: ${i.price} ج`).join('\n');
-  const text = `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه\nشكرًا لزيارتك 🙏 · احلقلي`;
+  const text = `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${t(sourceLabel(r.source, r.source_kind))}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه\nشكرًا لزيارتك 🙏 · احلقلي`;
   const wa = r.customer_phone
     ? `https://wa.me/${r.customer_phone.startsWith('+') ? r.customer_phone.slice(1) : '2' + r.customer_phone}?text=${encodeURIComponent(text)}`
     : `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -207,7 +198,7 @@ export function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void })
         <header><b>{r.shop_name ?? t('فاتورة')}</b>{r.shop_area && <span className="small muted">{r.shop_area}</span>}</header>
         <div className="between small"><span>{t('فاتورة رقم')} <b className="num">#{r.no}</b></span><span className="muted">{fmtTime(r.created_at)}</span></div>
         {(r.customer_name || r.customer_phone) && <div className="small">{t('الزبون:')} {r.customer_name || '—'} {r.customer_phone && <span className="num" dir="ltr">{r.customer_phone}</span>}</div>}
-        <div className="small muted">{sourceLabel(r.source)}{r.barber ? t(' · الحلاق: {barber}', { barber: r.barber }) : ''} · {payLabel(r.pay_method)}</div>
+        <div className="small muted">{t(sourceLabel(r.source, r.source_kind))}{r.barber ? t(' · الحلاق: {barber}', { barber: r.barber }) : ''} · {payLabel(r.pay_method)}</div>
         <hr />
         {r.items.map((i, k) => <div key={k} className="between"><span>{t(i.name)}</span><span className="num">{i.price} {t('ج')}</span></div>)}
         {r.discount > 0 && <div className="between muted"><span>{t('خصم')}</span><span className="num">- {r.discount} {t('ج')}</span></div>}

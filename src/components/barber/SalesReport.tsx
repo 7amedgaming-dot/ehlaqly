@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { AccReportCards } from './Accounts';
-import { PICK_SOURCES } from './ReceiptDesk';
+import { SOURCES } from '@/lib/receipt-source';
 import { cairoDay, money, n, payLabel } from './pos-lib';
 
 export type Sales = {
@@ -103,7 +103,7 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
 
           <section className="card grid gap-2">
             <h3 className="desk-h"><Icon name="pin" size={20} />{t('الزباين جم منين')}</h3>
-            {PICK_SOURCES.map((s) => {
+            {SOURCES.filter((s) => s.key !== 'home' || people.by_source.home).map((s) => {
               const v = people.by_source[s.key];
               const pct = people.customers ? Math.round(((v?.n ?? 0) / people.customers) * 100) : 0;
               return (

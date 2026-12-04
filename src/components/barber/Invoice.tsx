@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
-import { sourceLabel } from './ReceiptDesk';
+import { sourceLabel } from '@/lib/receipt-source';
 import { useReceiptHeader, useReceiptNote, useReceiptSettings } from './Customize';
 import { useShopLogoUrl } from './shop-logo';
 import { SPLIT_PAYS, cairoDay, fmtTime, invoiceText, money, n, payLabel, saleKey, type Invoice, type InvoiceLine } from './pos-lib';
@@ -32,7 +32,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
   const [cur, setCur] = useState(r);
   const [mode, setMode] = useState<'view' | 'return' | 'edit'>('view');
   useEffect(() => { setCur(r); setMode('view'); }, [r]);
-  const text = invoiceText(cur);
+  const text = invoiceText(cur, tr(sourceLabel(cur.source, cur.source_kind)));
   const wa = cur.customer_phone
     ? `https://wa.me/${cur.customer_phone.startsWith('+') ? cur.customer_phone.slice(1) : '2' + cur.customer_phone}?text=${encodeURIComponent(text)}`
     : `https://wa.me/?text=${encodeURIComponent(text)}`;
@@ -56,7 +56,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
         <div className="between small"><span>{cur.kind === 'return' ? tr('مرتجع رقم') : tr('فاتورة رقم')} <b className="num">#{cur.no}</b></span><span className="muted">{fmtTime(cur.created_at)}</span></div>
         {(cur.kind === 'return' || cur.replaces) && cur.note && <div className="small">{tr(cur.note)}</div>}
         {(cur.customer_name || cur.customer_phone) && <div className="small">{tr('الزبون:')} {cur.customer_name || '—'} {cur.customer_phone && <span className="num" dir="ltr">{cur.customer_phone}</span>}</div>}
-        <div className="small muted">{sourceLabel(cur.source)}{cur.barber ? tr(' · الحلاق: {barber}', { barber: cur.barber }) : ''}</div>
+        <div className="small muted">{tr(sourceLabel(cur.source, cur.source_kind))}{cur.barber ? tr(' · الحلاق: {barber}', { barber: cur.barber }) : ''}</div>
         <hr />
         {cur.items.map((i, k) => {
           const q = i.qty ?? 1;
@@ -255,6 +255,7 @@ function BatchPrint({ list, onDone }: { list: Invoice[]; onDone: () => void }) {
         <article key={r.id} className={`receipt paper-${look.paper}${r.voided_at ? ' voided' : ''}`}>
           <header><b>{r.shop_name ?? tr('فاتورة')}</b>{look.address && <span className="small">{look.address}</span>}</header>
           <div className="between small"><span>{r.kind === 'return' ? tr('مرتجع') : tr('فاتورة')} #{r.no}</span><span>{fmtTime(r.created_at)}</span></div>
+          <div className="small muted">{tr(sourceLabel(r.source, r.source_kind))}</div>
           {r.items.map((i, k) => <div key={k} className="inv-line"><span>{tr(i.name)}{(i.qty ?? 1) !== 1 ? ` × ${i.qty}` : ''}</span><span className="num">{money(i.total ?? i.price)}</span></div>)}
           {r.discount > 0 && <div className="between muted"><span>{tr('خصم')}</span><span className="num">- {money(r.discount)}</span></div>}
           <div className="between receipt-total"><b>{tr('الإجمالي')}</b><b className="num">{n(r.total)}</b></div>

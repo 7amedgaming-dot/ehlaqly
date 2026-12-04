@@ -1,3 +1,4 @@
+import { sourceLabel, type ReceiptSourceKind } from '@/lib/receipt-source';
 import { uiLocale } from '@/lib/i18n';
 /**
  * The POS (كاشير) on the barber desk: shared types and the cart maths.
@@ -30,7 +31,7 @@ export type InvoiceLine = { kind?: Kind; key?: string | null; item_id?: string; 
   disc?: number; free_reason?: string; worker?: string; list_price?: number };
 export type Invoice = {
   id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; customer_id: string | null;
-  source: string; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
+  source: string; source_kind?: ReceiptSourceKind | null; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
   ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
   payments?: { method: string; amount: number }[] | null; credit_paid_at?: string | null;
   kind?: 'sale' | 'return'; return_of?: string | null; replaces?: string | null;
@@ -139,8 +140,8 @@ export const cairoDay = (d = new Date()) => {
 };
 
 /** Plain text of an invoice, for WhatsApp or the phone's share sheet. */
-export function invoiceText(r: Invoice): string {
+export function invoiceText(r: Invoice, source = sourceLabel(r.source, r.source_kind)): string {
   const lines = r.items.map((i) => `${i.name}${(i.qty ?? 1) > 1 ? ` × ${i.qty}` : ''}: ${i.total ?? i.price * (i.qty ?? 1)} ج`).join('\n');
-  return `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${fmtTime(r.created_at)}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه (${payLabel(r.pay_method)})\nشكرًا لزيارتك · احلقلي`;
+  return `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${fmtTime(r.created_at)}\n${source}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه (${payLabel(r.pay_method)})\nشكرًا لزيارتك · احلقلي`;
 }
 

@@ -2188,6 +2188,8 @@ export const EN: Record<string, string> = {
   "من الشارع": "Walk-in",
   "زبون دايم": "Regular customer",
   "حجز احلقلي": "Ehlaqly booking",
+  "حجز إحلقلي": "Ehlaqly booking",
+  "زيارة مباشرة": "Direct visit",
   "اتصل بالتليفون": "Phone call",
   "في البيت": "At home",
   "كاش": "Cash",

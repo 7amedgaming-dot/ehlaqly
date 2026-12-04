@@ -1288,13 +1288,13 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
     await as(OWNER);
     const r = (await one<{ r: { no: number; total: number; source: string; customer_phone: string | null; items: { name: string; price: number }[] } }>(
       `select shop_receipt_create($1, '[{"key":"hair"},{"name":"زيت شعر","price":30}]'::jsonb, 'street') as r`, [shop]))!.r;
-    expect(r.total).toBe(110);
+    expect(r).toMatchObject({ total: 110, source: 'street', source_kind: 'direct' });
     expect(r.items.map((i) => i.name)).toEqual(['قص شعر', 'زيت شعر']);
     expect(r.customer_phone).toBeNull();
     const r2 = (await one<{ r: { no: number; total: number } }>(
       `select shop_receipt_create($1, '[{"key":"beard"}]'::jsonb, 'regular', 'حسن', '010 1234 5678', 10, 'cash', 'سيد') as r`, [shop]))!.r;
     expect(r2.no).toBe(r.no + 1);
-    expect(r2.total).toBe(30);
+    expect(r2).toMatchObject({ total: 30, source: 'regular', source_kind: 'direct' });
     expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street', '', '123')`, [shop])).toMatch(/رقم الموبايل/);
     expect(await fails(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street', '', null, 500)`, [shop])).toMatch(/الخصم/);
     expect(await fails(`select shop_receipt_create($1, '[]'::jsonb, 'street')`, [shop])).toMatch(/الشغل/);
@@ -1318,7 +1318,8 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
     expect(mid.customers).toBe(before.customers + 1);
     expect(mid.income).toBe(before.income + 80);
     expect(mid.by_source.app.n).toBeGreaterThanOrEqual(1);
-    await db.query(`select shop_receipt_create($1, '[{"key":"hair","price":80}]'::jsonb, 'app', 'عمر', null, 0, 'cash', '', '', $2)`, [shop, tk]);
+    const linked = await one(`select shop_receipt_create($1, '[{"key":"hair","price":80}]'::jsonb, 'street', 'عمر', null, 0, 'cash', '', '', $2) as r`, [shop, tk]);
+    expect(linked).toMatchObject({ r: { source: 'street', source_kind: 'booking' } });
     const after = (await one<{ r: { customers: number; income: number } }>(`select shop_report($1, $2::date, $2::date) as r`, [shop, d]))!.r;
     expect(after.customers).toBe(mid.customers);
     expect(after.income).toBe(mid.income);
@@ -2354,7 +2355,7 @@ describe('POS: services, products, drinks, one-call sale, customers and sales re
     await as(WORKER);
     const before = await report();
     const r = await sell('sale-tkt-0001', [{ kind: 'service', key: 'hair' }, { kind: 'drink', item_id: tea }], { ticket: t, pay: 'card' });
-    expect(r).toMatchObject({ ticket_id: t, total: 90, source: 'app', customer_name: 'زبون الحجز' });
+    expect(r).toMatchObject({ ticket_id: t, total: 90, source: 'app', source_kind: 'direct', customer_name: 'زبون الحجز' });
     expect(await one(`select status, paid_total, pay_method from tickets where id = $1`, [t])).toEqual({ status: 'paid', paid_total: 90, pay_method: 'card' });
     const L = JSON.stringify([{ kind: 'service', key: 'hair' }]);
     expect(await fails(`select pos_sell($1, 'sale-tkt-0002', $2::jsonb, p_ticket => $3)`, [shop, L, t])).toMatch(/اتعمله فاتورة/);
@@ -4689,7 +4690,7 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select pos_return($1, '[{"i":1,"qty":1,"restock":true}]'::jsonb, 'cash', '')`, [sale.id])).toMatch(/سبب/);
     const ret = (await one<{ r: { id: string; kind: string; total: number; return_of: string } }>(
       `select pos_return($1, '[{"i":1,"qty":2,"restock":true}]'::jsonb, 'cash', 'مقاس غلط') as r`, [sale.id]))!.r;
-    expect(ret).toMatchObject({ kind: 'return', total: -108, return_of: sale.id });   // 2 × 60, less 10 %
+    expect(ret).toMatchObject({ kind: 'return', total: -108, return_of: sale.id, source_kind: 'direct' });   // 2 × 60, less 10 %
     expect(await stock()).toBe(4);
     expect(await one(`select kind, amount::int as a from acc_ledger where receipt_id = $1`, [ret.id])).toEqual({ kind: 'refund', a: 108 });
     // the last one is damaged: refunded, not restocked; a 4th can't come back
