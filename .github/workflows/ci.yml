@@ -23,6 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npx tsc --noEmit -p .
       - run: npx vitest run
       - run: npx next build
