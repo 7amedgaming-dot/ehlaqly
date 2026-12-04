@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-04. The PWA update, private support tickets and admin report exports are deployed (#199–#201).
+Last updated 2026-12-04. The PWA update, private support tickets, admin report exports and identity-code hardening are deployed (#199–#202).
 
 ## The goal
 

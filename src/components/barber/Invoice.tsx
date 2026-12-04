@@ -74,13 +74,13 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
         <hr />
         <div className="between receipt-total"><b>{tr('الإجمالي')}</b><b className="num">{n(cur.total)} {tr('جنيه')}</b></div>
         <div className="between small"><span>{tr('الدفع')}</span><b>{cur.pay_label || payLabel(cur.pay_method)}</b></div>
-        {cur.promo && <div className="between small muted"><span>{tr('كود الخصم')}</span><span dir="ltr">{cur.promo}</span></div>}
         {(cur.tip ?? 0) > 0 && <div className="between small muted"><span>{tr('بقشيش (برا الحساب)')}</span><span className="num">{money(cur.tip ?? 0)}</span></div>}
         {cur.payments?.map((x) => <div key={x.method} className="between small muted"><span>{payLabel(x.method)}</span><span className="num">{money(x.amount)}</span></div>)}
         {cur.pay_method === 'credit' && <div className="between small"><span>{tr('الآجل')}</span><b>{cur.credit_paid_at ? tr('اتحصّل') : tr('لسه عليه')}</b></div>}
         {prints != null && prints > 1 && <div className="small muted">{tr('نسخة رقم')} {n(prints)}</div>}
         <footer className="small muted">{note || look.footer || tr('شكرًا لزيارتك')} {tr('· احلقلي')}</footer>
       </article>
+      {cur.promo && <div className="between small muted no-print"><span>{tr('كود الخصم')}</span><span dir="ltr">{cur.promo}</span></div>}
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions two">
         <button className="btn ghost" onClick={share}><Icon name="share" size={20} />{tr('ابعتها')}</button>
@@ -256,6 +256,7 @@ function BatchPrint({ list, onDone }: { list: Invoice[]; onDone: () => void }) {
           <header><b>{r.shop_name ?? tr('فاتورة')}</b>{look.address && <span className="small">{look.address}</span>}</header>
           <div className="between small"><span>{r.kind === 'return' ? tr('مرتجع') : tr('فاتورة')} #{r.no}</span><span>{fmtTime(r.created_at)}</span></div>
           {r.items.map((i, k) => <div key={k} className="inv-line"><span>{tr(i.name)}{(i.qty ?? 1) !== 1 ? ` × ${i.qty}` : ''}</span><span className="num">{money(i.total ?? i.price)}</span></div>)}
+          {r.discount > 0 && <div className="between muted"><span>{tr('خصم')}</span><span className="num">- {money(r.discount)}</span></div>}
           <div className="between receipt-total"><b>{tr('الإجمالي')}</b><b className="num">{n(r.total)}</b></div>
           {r.voided_at && <div className="small">{tr('ملغية')}</div>}
           <footer className="small">{look.footer || tr('شكرًا لزيارتك')}</footer>
