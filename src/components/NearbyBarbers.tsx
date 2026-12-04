@@ -22,13 +22,14 @@ type NearbyShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean; badge?: boolean;
   placeId?: string | null; isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
   minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
-  services?: string[]; serviceNames?: string[]; featured?: boolean; opensAt?: string | null;
+  services?: string[]; serviceNames?: string[]; featured?: boolean; featuredOrder?: number | null; opensAt?: string | null;
 };
 type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shops: NearbyShop[] };
 
 
 const SORTS: { k: Sort; label: string }[] = [
   { k: 'near', label: 'المسافة' }, { k: 'top', label: 'التقييم' }, { k: 'cheap', label: 'السعر' }, { k: 'chairs', label: 'الكراسي الفاضية' },
+  { k: 'featured', label: 'المحلّات المميّزة' },
 ];
 const shopOpen = (x: NearbyShop) => x.isOpen;
 const shopRating = (x: NearbyShop) => x.rating;

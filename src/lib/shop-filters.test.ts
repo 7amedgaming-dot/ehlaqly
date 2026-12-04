@@ -55,6 +55,12 @@ describe('customer shop search and filters', () => {
     expect(activeFilterCount(NO_FILTERS)).toBe(0);
     expect(activeFilterCount({ ...NO_FILTERS, q: 'x', sort: 'top', openNow: true, service: 'hair', maxPrice: 100 })).toBe(3);
   });
+
+  it('uses the configured featured order only when that sort is selected', () => {
+    const ranked = [list[0], { ...list[1], featuredOrder: 12 }, { ...list[2], featuredOrder: 4 }];
+    expect(names(filterShops(ranked, NO_FILTERS, view))).toEqual(names(list));
+    expect(names(filterShops(ranked, { ...NO_FILTERS, sort: 'featured' }, view))).toEqual([list[2].name, list[1].name, list[0].name]);
+  });
 });
 
 describe('closed shop opening time', () => {

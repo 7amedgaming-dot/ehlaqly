@@ -1,5 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'المحلّات المميّزة': 'Featured shops',
+  'عدّل تمييز المحل': 'Edit featured dates',
+  'جدول تمييز المحل': 'Schedule featured dates',
+  'المحل المميّز بيظهر بعلامة في التواريخ المحددة. الزبون يقدر يختار ترتيب المحلّات المميّزة من البحث.': 'Featured shops are marked during the scheduled dates. Customers can choose the featured order in search.',
+  'بداية التمييز': 'Featured start date',
+  'نهاية التمييز': 'Featured end date',
+  'الترتيب، الأصغر يظهر الأول': 'Display order, lowest first',
+  'الغي التمييز': 'Remove featured status',
   'نزّل صورة الدعوة': 'Download invitation image',
   'صورة الدعوة': 'Invitation image',
   'مقدرناش نجهّز صورة الدعوة.': 'Could not prepare the invitation image.',
