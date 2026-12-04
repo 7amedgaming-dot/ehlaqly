@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { externalPlaces } from './external-places';
+import { externalPlaces, nearbyDistanceKm, rankExternalPlaces } from './external-places';
 
 it('keeps one real business per Place ID and leaves missing facts empty', () => {
   const first = { id: 'A', displayName: { text: 'Barber' } };
@@ -25,4 +25,12 @@ it('keeps an attributed photo from the same place and optional opening hours', (
   }]);
   expect(shop).toMatchObject({ location: { latitude: 30, longitude: 31 }, hours: ['Monday: 10 AM – 7 PM'],
     photo: { name: 'places/shop/photos/valid', credits: [{ name: 'Photographer', url: 'https://example.com/author' }] } });
+});
+
+it('ranks nearby shops by coordinates and excludes out-of-radius or unknown positions', () => {
+  const place = (id: string, latitude?: number) => ({ id, displayName: { text: id }, location: latitude === undefined ? undefined : { latitude, longitude: 31 } });
+  const shops = externalPlaces([place('far', 30.1), place('middle', 30.006), place('near', 30.001), place('unknown')]);
+  expect(rankExternalPlaces(shops, 30, 31, 1).map(p => p.id)).toEqual(['near', 'middle']);
+  expect(nearbyDistanceKm(30, 31, { latitude: 30, longitude: 31 })).toBe(0);
+  expect(nearbyDistanceKm(30, 31, { latitude: 30.001, longitude: 31 })).toBeCloseTo(0.111, 3);
 });
