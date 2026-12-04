@@ -58,6 +58,7 @@ import ShopSetup from '@/components/barber/ShopSetup';
 import LogoEditor from '@/components/barber/LogoEditor';
 import { ShopLogo, useShopLogo, useShopLogoUrl } from '@/components/barber/shop-logo';
 import MoreList from '@/components/barber/MoreList';
+import { orderMore } from '@/lib/more-order';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
@@ -562,10 +563,18 @@ const MORE: { k: Go | 'stats' | 'log'; label: string; icon: string }[] = [
   { k: 'shop', label: 'إعدادات المحل', icon: 'gear' },
 ];
 
-/** Bottom tabs on mobile, a section bar at the top on desktop: per plan (deskNav, master plan §6). */
-function DeskNav({ tab, setTab, items, badge, more }: { tab: Tab; setTab: (t: Tab) => void; items: BarItem[]; badge: number; more: typeof MORE }) {
+/** Bottom tabs on mobile and a searchable sidebar on desktop (master plan §6). */
+function DeskNav({ tab, setTab, items, badge, sections, favorites }: {
+  tab: Tab; setTab: (t: Tab) => void; items: BarItem[]; badge: number; sections: BarItem[]; favorites: BarItem[];
+}) {
   const t = useT();
-  const on = (k: string) => tab === k || (k === 'more' && more.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
+  const on = (k: string) => tab === k || (k === 'more' && sections.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
+  const side = sections.filter(section => !favorites.some(favorite => favorite.k === section.k));
+  const shortcut = (m: BarItem) => (
+    <button key={m.k} className={`side-only${tab === m.k ? ' on' : ''}`} onClick={() => setTab(m.k as Tab)} aria-current={tab === m.k ? 'page' : undefined}>
+      <span className="ico"><Icon name={m.icon} size={20} /></span><span>{t(m.label)}</span>
+    </button>
+  );
   return (
     <nav className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
@@ -575,13 +584,13 @@ function DeskNav({ tab, setTab, items, badge, more }: { tab: Tab; setTab: (t: Ta
           <span>{t(i.label)}</span>
         </button>
       ))}
-      {/* computers (R6.3): the bar becomes a sidebar with every section, so «المزيد» isn't needed there */}
-      {more.length > 0 && <span className="side-only side-h" aria-hidden>{t('كل الأقسام')}</span>}
-      {more.map((m) => (
-        <button key={`side-${m.k}`} className={`side-only${tab === m.k ? ' on' : ''}`} onClick={() => setTab(m.k as Tab)} aria-current={tab === m.k ? 'page' : undefined}>
-          <span className="ico"><Icon name={m.icon} size={20} /></span><span>{t(m.label)}</span>
-        </button>
-      ))}
+      <button className={`side-only${tab === 'more' ? ' on' : ''}`} onClick={() => setTab('more')} aria-current={tab === 'more' ? 'page' : undefined}>
+        <span className="ico"><Icon name="search" size={20} /></span>{t('دوّر في المحل')}
+      </button>
+      {favorites.length > 0 && <span className="side-only side-h">{t('المفضلة')}</span>}
+      {favorites.map(shortcut)}
+      {side.length > 0 && <span className="side-only side-h">{t('كل الأقسام')}</span>}
+      {side.map(shortcut)}
     </nav>
   );
 }
@@ -625,6 +634,36 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     (k) => baseBar.some((b) => b.k === k) || (k === 'stats' ? simple : show(k as Go)));
   const bar = barItems.map((i) => i.k);
   const more = MORE.filter((m) => !bar.includes(m.k) && (m.k === 'stats' ? simple : show(m.k as Go)));
+  const [favoriteKeys, setFavoriteKeys] = useState<string[] | null>(null);
+  const [favoriteError, setFavoriteError] = useState(false);
+  const [savingFavorites, setSavingFavorites] = useState(false);
+  const favoriteSave = useRef(false);
+  useEffect(() => {
+    let current = true;
+    void call<string[]>('desk_favorites_get', { p_shop: shop.id })
+      .then(keys => { if (current) setFavoriteKeys(keys); })
+      .catch(() => { if (current) setFavoriteError(true); });
+    return () => { current = false; };
+  }, [shop.id]);
+  const sections = orderMore([...baseBar.filter(m => m.k !== 'more' && !bar.includes(m.k) &&
+    !more.some(section => section.k === m.k) && (m.k === 'dash' || show(m.k as Go))), ...more], prefs.more);
+  const favoriteOptions = [...barItems.filter(m => m.k !== 'more' && (m.k === 'dash' || show(m.k as Go))), ...sections];
+  const favorites = (favoriteKeys ?? []).flatMap(key => favoriteOptions.filter(section => section.k === key));
+  const toggleFavorite = async (key: string) => {
+    if (!favoriteKeys || favoriteSave.current) return;
+    favoriteSave.current = true;
+    setSavingFavorites(true);
+    setFavoriteError(false);
+    try {
+      const keys = favoriteKeys.includes(key) ? favoriteKeys.filter(k => k !== key) : [...favoriteKeys, key];
+      setFavoriteKeys(await call<string[]>('desk_favorites_set', { p_shop: shop.id, p_keys: keys }));
+    } catch {
+      setFavoriteError(true);
+    } finally {
+      favoriteSave.current = false;
+      setSavingFavorites(false);
+    }
+  };
   const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const lastKey = `ehlaqly:desk-tab:${shop.id}`;
@@ -706,7 +745,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
-      <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} more={more} />
+      <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
+        favorites={favorites.filter(m => !bar.includes(m.k))} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
@@ -726,7 +766,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <MoreList items={more} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+        <MoreList items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+          favorites={{ items: favorites, options: favoriteOptions, keys: favoriteKeys, busy: savingFavorites, error: favoriteError, toggle: toggleFavorite }}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
       {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}

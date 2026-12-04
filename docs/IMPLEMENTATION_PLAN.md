@@ -111,6 +111,8 @@ NEW-05: use one internal return-path validator across phone login and OAuth/link
 
 R10.13 and R11.5: the booking RPC records operational completion for POS plans. Invoice-now opens the same POS cart used for deferred bookings. Register revenue when POS issues the invoice and keep the earned loyalty discount. Migration 256 safeguards older clients and the dashboard history requires POS access.
 
+R12.2 uses the existing shop-scoped search and per-user favorite RPCs. Keep the compact «المزيد» search for mobile and show the same search from the desktop sidebar.
+
 R10.14 extends the request log through the staff-scoped `shop_request_history` RPC. Keep the older RPC for old clients.
 
 Owner decision, 2026-12-03: NEW-09 is deferred. Retain `codex/paymob-test` and plan records. Manual payments are the current flow.
