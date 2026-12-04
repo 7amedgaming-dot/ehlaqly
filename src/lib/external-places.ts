@@ -50,3 +50,19 @@ export function externalPlaces(input: RawPlace[]) {
   }
   return [...byId.values()];
 }
+
+/** Straight-line distance in km; not a driving route or an ETA. */
+export function nearbyDistanceKm(lat: number, lng: number, location: { latitude: number; longitude: number }): number {
+  const rad = Math.PI / 180;
+  const a = Math.sin((location.latitude - lat) * rad / 2) ** 2 +
+    Math.cos(lat * rad) * Math.cos(location.latitude * rad) * Math.sin((location.longitude - lng) * rad / 2) ** 2;
+  return 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+export function rankExternalPlaces(places: ReturnType<typeof externalPlaces>, lat: number, lng: number, radius: number) {
+  return places.flatMap(place => {
+    if (!place.location) return [];
+    const distanceKm = nearbyDistanceKm(lat, lng, place.location);
+    return distanceKm <= radius ? [{ ...place, distanceKm }] : [];
+  }).sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
+}
