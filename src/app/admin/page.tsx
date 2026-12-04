@@ -23,6 +23,7 @@ const AdminPaymentHistory = lazy(() => import('@/components/AdminDashboard').the
 const AdminListings = lazy(() => import('@/components/AdminListings'));
 const AdminPlans = lazy(() => import('@/components/AdminPlans'));
 const AdminCoupons = lazy(() => import('@/components/AdminCoupons'));
+const AdminCampaigns = lazy(() => import('@/components/AdminCampaigns'));
 const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
 const AdminBooks = lazy(() => import('@/components/AdminBooks'));
 const AdminBookings = lazy(() => import('@/components/AdminBookings'));
@@ -101,7 +102,7 @@ function AdminPage() {
           {tab === 'payments' && (<>
             {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
             {can(me, 'plans.read') && <AdminPlans />}
-            {can(me, 'coupons') && <><AdminCoupons /><AdminReferrals /></>}
+            {can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers /><AdminAccounts /></>}

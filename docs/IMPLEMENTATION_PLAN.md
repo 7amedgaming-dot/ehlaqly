@@ -125,6 +125,8 @@ R27.7: use the same request key when the customer or desk retries an unchanged b
 
 R21.10: serialize invitation link edits and reject cycles. Let a platform reviewer flag or clear a reward with a reason, and surface a fully refunded first payment or same owner as review signals. Record the decision in the platform audit log.
 
+R21.9: issue unique, fixed-EGP subscription coupons whose batch face value stays within the campaign's budget. Pause future use without canceling orders that already used the code. Report counts and face value without treating the coupon's nominal value as an accounting expense.
+
 R27.4: normalize recovery, email signup and protected identity-link initiation before lookup and delivery. Apply caller and destination limits before accepting each request, and reserve OTP attempts atomically before comparing mail codes. Preserve development echo and review the current unverified phone fallback separately.
 
 R25.4 uses Cairo date boundaries and an opt-in featured sort. Preserve the default customer sort and the older admin RPC.

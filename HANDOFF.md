@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-04. The PWA update, support tickets, admin reports, identity-code hardening, invoice-copy privacy, admin lookup/load, booking retries and referral reviews are deployed (#199–#207).
+Last updated 2026-12-04. The PWA update, support tickets, admin reports, identity-code hardening, invoice-copy privacy, admin lookup/load, booking retries, referral reviews and custom platform roles are deployed (#199–#208).
 
 ## The goal
 
@@ -14,7 +14,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **202 / 220 done**. The production ledger was checked after #207: all 144 migrations through 261 applied, none pending.
+- Register: **203 / 220 done**. The production ledger was checked after #208: all 145 migrations through 262 applied, none pending.
 - Phase work runs **one PR at a time** from `main`. R10.10 was released in #172 (migration 245). PR #189 adds GPS proximity behind both Google Places opt-ins. PR #193 patched the test dependencies and added the CI dependency audit.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
@@ -27,7 +27,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
 | 06 Bookings | 17 / 17 | — |
 | 07 Queue and chairs | 8 / 8 | — |
-| 08 Shop system and roles | 12 / 16 | remaining R13.5, R26.1 and R26.2 custom roles, owner activation for R26.3 |
+| 08 Shop system and roles | 13 / 16 | remaining R13.5, custom roles within a shop (R26.1), owner activation for R26.3 |
 | 09, 10, 11, 12, 14 | ✅ done | — |
 | 13 Referrals | 9 / 10 | R21.9 campaigns |
 | 15 Admin, security, release | 13 / 24 | remaining admin areas, authentication review, performance, release gates |
@@ -45,7 +45,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest applied: `20261212000261_referral_review.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (latest applied: `20261212000262_custom_platform_roles.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
 
 ## What changed (this round)
