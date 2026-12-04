@@ -4258,6 +4258,48 @@ describe('phase 13: referral rewards and promo codes (20261212000148_referral_re
     for (const id of [shopA, shopB]) await db.query(`select admin_set_verified($1, true)`, [id]);
   });
 
+  it('blocks referral cycles and audits authorized reviews of fully refunded payments', async () => {
+    await db.query('begin');
+    try {
+      const code = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
+      const apply = 'select shop_apply_referral($1,$2)';
+      const ownerC = '00000000-0000-0000-0000-000000d13003';
+      await db.query('insert into auth.users (id) values ($1)', [ownerC]);
+      await as(ownerC);
+      const shopC = (await one<{ id: string }>(`select register_owner('حسن', '01097130003', 'صالون حسن',
+        'المعادي', 29.96, 31.26, '', array['حسن'], '{"hair":80}'::jsonb) as id`))!.id;
+      await as(PA);
+      await db.query(apply, [shopA, code(shopB)]);
+      await as(PB);
+      await db.query(apply, [shopB, code(shopC)]);
+      await as(ownerC);
+      await db.query('savepoint invitation_cycle');
+      expect(await fails(apply, [shopC, code(shopA)])).toMatch(/حلقة دعوات/);
+      await db.query('rollback to savepoint invitation_cycle');
+
+      await as(ADMIN);
+      const reward = (await one<{ id: string }>(`insert into shop_rewards(shop_id,kind,ref,months,status) values ($1,'invite',$2,1,'applied') returning id`, [shopB, shopA]))!.id;
+      const invoice = (await one<{ id: string }>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,provider,status,settled_at)
+        values ($1,'pro','month',2,50,now(),100,'instapay','paid',now()) returning id`, [shopA]))!.id;
+      await db.query(`insert into plan_refunds(invoice_id,egp,method,reason) values ($1,100,'instapay','استرداد تجريبي')`, [invoice]);
+      const read = async () => (await one<{ state: { rewards: { id: string; flags: string[]; status: string; review: unknown }[] } }>(
+        'select admin_referral_settings() as state'))!.state.rewards.find((r) => r.id === reward);
+      expect(await read()).toMatchObject({ flags: ['first_payment_refunded'], status: 'applied', review: null });
+      await as(C1);
+      await db.query('savepoint denied_referral_review');
+      expect(await fails("select admin_review_referral_reward($1,'cleared','تمت المراجعة')", [reward])).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint denied_referral_review');
+      await as(ADMIN);
+      await db.query("select admin_review_referral_reward($1,'follow_up','استرداد بالكامل')", [reward]);
+      expect(await read()).toMatchObject({ status: 'applied', review: { decision: 'follow_up', note: 'استرداد بالكامل' } });
+      expect(await one(`select count(*)::int as n from platform_audit_log
+        where target_table='referral_reward_reviews' and target_id=$1 and actor=$2`, [reward, ADMIN])).toEqual({ n: 1 });
+      expect(await one("select has_function_privilege('anon','admin_review_referral_reward(uuid,text,text)','execute') as allowed")).toEqual({ allowed: false });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+
   it('10 new customers who finish a first service give the shop one free month; 9 give nothing', async () => {
     const trialEnd = (await sub(shopA)).trial_ends_at;
     for (let i = 1; i <= 10; i++) {

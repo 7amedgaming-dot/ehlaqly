@@ -1,5 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'اتراجعت': 'Reviewed',
+  'تحتاج متابعة': 'Needs follow-up',
+  'المحلّين لنفس المالك': 'Both shops have the same owner',
+  'أول دفعة اترجعت بالكامل': 'First payment was fully refunded',
+  'اكتب سبب قرار المراجعة.': 'Enter the reason for the review decision.',
+  'اكتب سبب رفض المكافأة.': 'Enter the reason for refusing the reward.',
+  'عرض المكافآت اللي تحتاج مراجعة': 'Show rewards that need review',
+  'مفيش مكافآت محتاجة مراجعة.': 'No rewards need review.',
   'سجل الحجوزات': 'Booking history',
   'مرجع الحجز': 'Booking reference',
   'حالة الحجز': 'Booking status',

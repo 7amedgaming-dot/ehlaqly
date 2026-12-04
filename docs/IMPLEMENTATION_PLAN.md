@@ -123,6 +123,8 @@ R25.1: expose booking reference, shop, status, and time to platform support and 
 
 R27.7: use the same request key when the customer or desk retries an unchanged booking. Persist the desk result in the same transaction as the booking, protect complete service-duration overlap using the existing shop lock, and verify POS retry does not accrue a second commission.
 
+R21.10: serialize invitation link edits and reject cycles. Let a platform reviewer flag or clear a reward with a reason, and surface a fully refunded first payment or same owner as review signals. Record the decision in the platform audit log.
+
 R27.4: normalize recovery, email signup and protected identity-link initiation before lookup and delivery. Apply caller and destination limits before accepting each request, and reserve OTP attempts atomically before comparing mail codes. Preserve development echo and review the current unverified phone fallback separately.
 
 R25.4 uses Cairo date boundaries and an opt-in featured sort. Preserve the default customer sort and the older admin RPC.
