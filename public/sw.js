@@ -1,25 +1,26 @@
 /*
  * احلقلي service worker.
  * - Opens fast: the app's built files (/_next/static, hashed, never change) are kept on the phone.
- * - Pages always come fresh from the network; with no internet, the last copy or an offline page shows.
+ * - Live pages and API responses are never stored by the worker. Offline navigations show the fallback.
+ * - Drafts stay in the browser's existing draft storage; the worker never queues an action.
  * - Ready for notifications ("leave now", "your turn"): shows a push message and opens the right page on tap.
  * Bump VERSION when this file changes.
  */
-const VERSION = 'v3';   // v3: new logo icons
+const VERSION = 'v4';
 const STATIC = `ehlaqly-static-${VERSION}`;
-const PAGES = `ehlaqly-pages-${VERSION}`;
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
 
+async function clearLegacyCaches() {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((key) => key.startsWith('ehlaqly-') && key !== STATIC).map((key) => caches.delete(key)));
+}
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('ehlaqly-') && k !== STATIC && k !== PAGES).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil(clearLegacyCaches().then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -30,24 +31,26 @@ self.addEventListener('fetch', (event) => {
 
   // Built files have a hash in their name: keep them, they never change.
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
-    event.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(STATIC).then((c) => c.put(req, copy)); }
-        return res;
-      })),
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(STATIC);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      const response = await fetch(req);
+      if (response.ok) await cache.put(req, response.clone()).catch(() => {});
+      return response;
+    })());
     return;
   }
 
-  // Pages: network first so people always get the latest version and live data.
+  // Do not replay a live page from either Cache Storage or the browser HTTP cache.
   if (req.mode === 'navigate') {
+    // A request still running in the previous worker can recreate its cache after activation.
+    event.waitUntil(clearLegacyCaches().catch(() => {}));
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(PAGES).then((c) => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('/offline.html'))),
+      fetch(req, { cache: 'no-store' }).catch(async () => {
+        const cache = await caches.open(STATIC);
+        return await cache.match('/offline.html') ?? Response.error();
+      }),
     );
   }
 });

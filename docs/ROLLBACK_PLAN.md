@@ -26,7 +26,7 @@ Failed critical checks, migration mismatch, unauthorized data exposure, negative
 - [ ] Recovery owner and escalation path confirmed
 - [ ] Owner release approval
 
-No backup or restoration was performed in this review.
+2026-12-04: the production Supabase project is on Free, and its dashboard reports that scheduled backups are unavailable. No backup or restoration was performed during verification. The isolated restore exercise remains open.
 ## First response switches (no deploy needed)
 - **Stop new bookings and sign-ups:** admin «الأمان» → «المفاتيح والصيانة» → `maintenance` on, with a message (after `20261212000222_feature_flags_maintenance`). Shops keep serving the customers already booked.
 - **Roll back the app only:** Railway → the service → Deployments → the last good deployment → «Redeploy». Safe when the database changes since then are additive (all phase 15 ones are: the old screens never call the new functions).
