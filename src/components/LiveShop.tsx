@@ -36,6 +36,11 @@ type Google = {
   openNow?: boolean | null; week?: string[]; photos?: { name: string; author: string; authorUri: string | null }[];
 };
 type Slot = { at: string; free: number };
+type Look = { style: string; note: string };
+type BookingDraft = {
+  people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null;
+  pref?: string | null; prefs?: (string | null)[]; day?: string; looks?: Look[];
+};
 const KEEP = (slug: string) => `ehlaqly:pick:${slug}`;
 const CHAIR_LABEL: Record<string, string> = { free: 'فاضي', busy: 'بيحلق', waiting: 'مستني زبون', off: 'استراحة' };
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -59,7 +64,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [photo, setPhoto] = useState(0);
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
-  const [looks, setLooks] = useState<{ style: string; note: string }[]>([{ style: '', note: '' }]);
+  const [looks, setLooks] = useState<Look[]>([{ style: '', note: '' }]);
+  const [draftReady, setDraftReady] = useState(false);
   const [loyalty, setLoyalty] = useState<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>(null);
   const loyaltyText = useLoyaltyText();
   const [active, setActive] = useState(0);
@@ -93,13 +99,18 @@ export default function LiveShop({ slug }: { slug: string }) {
     return () => clearInterval(id);
   }, [shopId]);
   const days = useMemo(() => Array.from({ length: Math.min(Math.max(ahead, 1), 30) }, (_, i) => new Date(Date.now() + i * 86400000)), [ahead]);
+  const selectedDay = days[day];
 
   useEffect(() => {
     call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
       setShop(s);
       if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
       if (s) call<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
-      if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).then((w) => { if (w) setAhead(w.ahead_days); }).catch(() => {});
+      if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).catch(() => null).then((w) => {
+        const window = Math.min(Math.max(w?.ahead_days ?? 14, 1), 30);
+        setAhead(window);
+        setDay((current) => Math.min(current, window - 1));
+      });
       if (s && !s.is_open) setWhen('later');
       if (s) call<typeof qs>('shop_queue_state', { p_shop: s.id }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
@@ -110,11 +121,21 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));
     try {
-      const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as { people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null; pref?: string | null; prefs?: (string | null)[] } | null;
-      if (kept) { setPeople(kept.people); setMembers(kept.members); if (kept.when) setWhen(kept.when); if (kept.at) setAt(kept.at); setBarberChoices(kept.prefs ?? [kept.pref ?? null]); }
+      const kept = JSON.parse(sessionStorage.getItem(KEEP(slug)) || 'null') as BookingDraft | null;
+      if (kept) {
+        setPeople(kept.people); setMembers(kept.members);
+        if (kept.when) setWhen(kept.when);
+        if (kept.at) setAt(kept.at);
+        setBarberChoices(kept.prefs ?? [kept.pref ?? null]);
+        if (kept.looks) setLooks(kept.looks);
+        const savedDay = kept.day ?? (kept.at ? dayKey(new Date(kept.at)) : '');
+        const offset = (Date.parse(savedDay) - Date.parse(dayKey(new Date()))) / 86400000;
+        if (Number.isInteger(offset)) setDay(Math.max(0, Math.min(offset, 29)));
+      }
       const asked = new URLSearchParams(location.search).get('barber');
       if (asked && /^[0-9a-f-]{36}$/.test(asked)) setBarberChoices((cur) => [asked, ...cur.slice(1)]);
     } catch { /* nothing kept */ }
+    setDraftReady(true);
     hasSession().then(async (yes) => {
       setSignedIn(yes);
       if (!yes) return;
@@ -124,8 +145,9 @@ export default function LiveShop({ slug }: { slug: string }) {
   }, [slug]);
 
   useEffect(() => {
-    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, prefs: barberChoices })); } catch { /* ignore */ }
-  }, [slug, people, members, when, at, barberChoices]);
+    if (!draftReady || !selectedDay) return;
+    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, prefs: barberChoices, day: dayKey(selectedDay), looks })); } catch { /* ignore */ }
+  }, [slug, people, members, when, at, barberChoices, selectedDay, looks, draftReady]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
   // R13.5: priced services grouped by the shop's categories (in first-seen order), uncategorised last
@@ -138,14 +160,14 @@ export default function LiveShop({ slug }: { slug: string }) {
   const minutes = Math.max(0, ...members.slice(0, people).map((m) => m.reduce((a, k) => a + (bySvc.get(k)?.duration_min ?? 0), 0)));
 
   useEffect(() => {
-    if (!shop || when !== 'later') return;
+    if (!shop || when !== 'later' || !selectedDay) return;
     setSlots(null);
     let current = true;
-    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 })
+    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(selectedDay), p_minutes: minutes || 30 })
       .then((available) => { if (current) setSlots(available); })
       .catch(() => { if (current) setSlots([]); });
     return () => { current = false; };
-  }, [shop, when, day, days, minutes]);
+  }, [shop, when, selectedDay, minutes]);
   // the chosen time stopped fitting (other services, or someone booked it): choose again
   useEffect(() => {
     if (at && slots && !slots.some((x) => x.at === at && x.free >= people)) setAt(null);
@@ -247,7 +269,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (code === 'booking_active') {
         try { const last = localStorage.getItem('ehlaqly:request'); if (last) router.push(`/r/${last}`); } catch { /* ignore */ }
       }
-      if (code === 'slot_full') call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 }).then(setSlots).catch(() => {});
+      if (code === 'slot_full' && selectedDay) call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(selectedDay), p_minutes: minutes || 30 }).then(setSlots).catch(() => {});
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -464,7 +486,7 @@ export default function LiveShop({ slug }: { slug: string }) {
 
           <h2 className="step-title">{t('راجع الحجز')}</h2>
           <div className="summary">
-            <div className="sum-row"><span>{t('الميعاد')}</span><b>{when === 'now' ? t('دلوقتي · أول دور') : at ? t('{v0} الساعة {v1}', { v0: dayName(days[day], day), v1: hm(at) }) : t('لسه ما اخترتش')}</b></div>
+            <div className="sum-row"><span>{t('الميعاد')}</span><b>{when === 'now' ? t('دلوقتي · أول دور') : at && selectedDay ? t('{v0} الساعة {v1}', { v0: dayName(selectedDay, day), v1: hm(at) }) : t('لسه ما اخترتش')}</b></div>
             {orders.map((m, i) => (
               <div key={i} className="picked-line">
                 {people > 1 && <b>{t('الفرد')} {i + 1}</b>}
