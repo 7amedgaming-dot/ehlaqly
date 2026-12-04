@@ -23,6 +23,7 @@ const AdminPaymentHistory = lazy(() => import('@/components/AdminDashboard').the
 const AdminListings = lazy(() => import('@/components/AdminListings'));
 const AdminPlans = lazy(() => import('@/components/AdminPlans'));
 const AdminCoupons = lazy(() => import('@/components/AdminCoupons'));
+const AdminNotices = lazy(() => import('@/components/AdminNotices'));
 const AdminCampaigns = lazy(() => import('@/components/AdminCampaigns'));
 const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
 const AdminBooks = lazy(() => import('@/components/AdminBooks'));
@@ -38,7 +39,7 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'security';
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'security';
 const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
   { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
@@ -49,6 +50,7 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
   { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
+  { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
   { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
 
@@ -114,6 +116,7 @@ function AdminPage() {
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
           </>}
           {tab === 'map' && <AdminListings />}
+          {tab === 'notices' && can(me, 'platform') && <AdminNotices />}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </Suspense>}
       </main>

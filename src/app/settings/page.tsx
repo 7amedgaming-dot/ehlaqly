@@ -38,6 +38,7 @@ const TOPICS: { k: Topic; label: string; hint: string; who: ('customer' | 'barbe
   { k: 'move', label: 'اتحرك دلوقتي', hint: 'لما يبقى وقت تنزل من البيت', who: ['customer'] },
   { k: 'turn', label: 'دورك جه', hint: 'لما دورك ييجي ولما الحلاقة تبدأ', who: ['customer'] },
   { k: 'offers', label: 'العروض', hint: 'عروض المحلات اللي حلقت فيها وتذكير الحلاقة', who: ['customer'] },
+  { k: 'announcements', label: 'أخبار إحلقلي', hint: 'الإشعارات العامة من إحلقلي', who: ['customer', 'barber'] },
   { k: 'chat', label: 'الرسايل', hint: 'رسايل الشات بين الزبون والحلاق', who: ['customer', 'barber'] },
   { k: 'request', label: 'طلب حجز جديد', hint: 'كل طلب أو ميعاد جديد للمحل', who: ['barber'] },
   { k: 'payment', label: 'الدفع', hint: 'لما زبون يقول إنه دفع، والاشتراك', who: ['barber'] },

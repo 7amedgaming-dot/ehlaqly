@@ -69,6 +69,7 @@ async function flush() {
   const dead: string[] = [], deadTokens: string[] = [];
   let sent = 0;
   const urlOf = (n: Row) => {
+    if (n.kind === 'announcement') return '/';
     const forShop = n.shop_id && ownerOf.get(n.shop_id) === n.user_id;
     return forShop ? '/barber' : '/bookings';
   };

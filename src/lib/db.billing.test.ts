@@ -6479,3 +6479,57 @@ describe('phase 08: service categories (R13.5)', () => {
     }
   });
 });
+
+describe('scheduled platform group notices (R25.7)', () => {
+  it('restricts dispatch, preserves the template version, uses saved language, and respects offers settings', async () => {
+    await db.query('begin');
+    try {
+      await as(C1);
+      await db.query('savepoint notice_denied');
+      expect(await fails('select admin_platform_notices()')).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint notice_denied');
+      expect(await one(`select
+        has_function_privilege('anon','dispatch_platform_notices()','execute') as anon,
+        has_function_privilege('authenticated','dispatch_platform_notices()','execute') as member,
+        has_function_privilege('service_role','dispatch_platform_notices()','execute') as server`))
+        .toEqual({ anon: false, member: false, server: true });
+
+      await as(ADMIN);
+      const t = (await one<{ id: string }>(`select admin_notice_template_save(null,'Fixture group','تنبيه التجربة','Fixture alert','النص الأول','First body') as id`))!.id;
+      const first = '00000000-0000-0000-0000-000000000a11';
+      const cancel = '00000000-0000-0000-0000-000000000a12';
+      for (const id of [first, cancel]) {
+        await db.query(`select admin_notice_schedule($1,$2,'customers',now() + interval '1 minute')`, [id, t]);
+      }
+      expect(await one(`select admin_notice_schedule($1,$2,'customers',now() + interval '1 minute') as id`, [first, t])).toEqual({ id: first });
+      await db.query('select admin_notice_cancel($1)', [cancel]);
+      await db.query(`select admin_notice_template_save($1,'Fixture group','تنبيه معدل','Edited alert','نص جديد','New body')`, [t]);
+      expect(await one(`select dispatch_platform_notices() as queued`)).toEqual({ queued: 0 });
+
+      await db.query(`insert into user_settings(user_id,prefs)
+        select id,'{"notify":{"announcements":false}}'::jsonb from profiles where role='customer'
+        on conflict(user_id) do update set prefs=excluded.prefs`);
+      const ar = '00000000-0000-0000-0000-000000000b11';
+      const en = '00000000-0000-0000-0000-000000000b12';
+      const optedOut = '00000000-0000-0000-0000-000000000b13';
+      for (const [id, prefs] of [[ar, { lang: 'ar' }], [en, { lang: 'en' }], [optedOut, { notify: { offers: false } }]] as const) {
+        await db.query('insert into auth.users(id) values ($1)', [id]);
+        await db.query('insert into profiles(id) values ($1)', [id]);
+        await db.query(`insert into user_settings(user_id,prefs) values ($1,$2)
+          on conflict(user_id) do update set prefs=excluded.prefs`, [id, JSON.stringify(prefs)]);
+      }
+      await db.query(`update platform_notice_schedule set scheduled_at=now() where id in ($1,$2)`, [first, cancel]);
+      expect(await one(`select dispatch_platform_notices() as queued`)).toEqual({ queued: 2 });
+      expect(await one(`select dispatch_platform_notices() as queued`)).toEqual({ queued: 0 });
+      expect((await db.query(`select user_id,title,body from notifications
+        where kind='announcement' and title in ('تنبيه التجربة','Fixture alert','تنبيه معدل','Edited alert') order by user_id`)).rows).toEqual([
+        { user_id: ar, title: 'تنبيه التجربة', body: 'النص الأول' },
+        { user_id: en, title: 'Fixture alert', body: 'First body' },
+      ]);
+      expect(await one(`select queued,dispatched_at is not null as ready from platform_notice_schedule where id=$1`, [first]))
+        .toEqual({ queued: 2, ready: true });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
