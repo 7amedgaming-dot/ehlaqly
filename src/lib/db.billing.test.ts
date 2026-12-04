@@ -185,6 +185,10 @@ describe('barber choice per booking member', () => {
       const shopId = (await one<{ id: string }>(`select register_owner('سامي','01097600000','صالون الحجز الجماعي','الدقي',30.03,31.21,
         '', array['سامي','كريم'], '{"hair":80,"beard":40}'::jsonb) as id`))!.id;
       const { rows: chairs } = await db.query<{ id: string }>(`select id from chairs where shop_id=$1 order by position`, [shopId]);
+      // This test checks chair conflicts, not opening hours. Keep the fixture open all week.
+      await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
+        select $1, d, time '00:00', time '00:00' from generate_series(0, 6) d
+        on conflict (shop_id, dow) do update set opens = excluded.opens, closes = excluded.closes`, [shopId]);
       const appointment = (await one<{ at: string }>(`select now() + interval '2 days' as at`))!.at;
       await as(customer);
       await one(`select ensure_profile('عميل الحجز', '01297610000')`);

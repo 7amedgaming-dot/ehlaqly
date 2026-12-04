@@ -43,6 +43,15 @@ describe('customer shop search and filters', () => {
     expect(names(filterShops(all, { ...NO_FILTERS, maxKm: 1 }, view))).toEqual(['صالون أحمد', 'تجربة']);
   });
 
+  it('sorts both directions and keeps unknown prices and ratings last', () => {
+    expect(names(filterShops(list, { ...NO_FILTERS, sort: 'near', direction: 'desc' }, view))).toEqual(['Barber Max', 'حلاق كريم', 'صالون أحمد']);
+    expect(names(filterShops(list, { ...NO_FILTERS, sort: 'top', direction: 'asc' }, view))).toEqual(['حلاق كريم', 'صالون أحمد', 'Barber Max']);
+    expect(names(filterShops(list, { ...NO_FILTERS, sort: 'cheap', direction: 'desc' }, view))).toEqual(['صالون أحمد', 'حلاق كريم', 'Barber Max']);
+    const chairs = [{ ...list[0], freeChairs: 3 }, list[1], list[2]];
+    expect(names(filterShops(chairs, { ...NO_FILTERS, sort: 'chairs', direction: 'desc' }, view))).toEqual(['صالون أحمد', 'Barber Max', 'حلاق كريم']);
+    expect(names(filterShops(chairs, { ...NO_FILTERS, sort: 'chairs', direction: 'asc' }, view))).toEqual(['حلاق كريم', 'Barber Max', 'صالون أحمد']);
+  });
+
   it('counts the filters that are on', () => {
     expect(activeFilterCount(NO_FILTERS)).toBe(0);
     expect(activeFilterCount({ ...NO_FILTERS, q: 'x', sort: 'top', openNow: true, service: 'hair', maxPrice: 100 })).toBe(3);
