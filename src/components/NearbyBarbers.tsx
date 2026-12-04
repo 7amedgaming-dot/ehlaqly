@@ -118,7 +118,6 @@ export default function NearbyBarbers() {
   const all = data?.shops ?? [];
   const shops = filterShops(all, filters, { open: shopOpen, rating: shopRating });
   const moreOn = activeFilterCount(filters);
-  const direction = filters.direction ?? (filters.sort === 'top' || filters.sort === 'chairs' ? 'desc' : 'asc');
   const nextRadius = RADII.find((r) => r > radius);
 
   return (
@@ -141,10 +140,9 @@ export default function NearbyBarbers() {
         <div className="nearby-controls">
           <label className="compact-search"><Icon name="search" size={19} /><span className="sr-only">{t('ابحث باسم المحل أو المنطقة أو الخدمة')}</span><input className="input" type="search" value={filters.q} onChange={(e) => set({ q: e.target.value })} placeholder={t('ابحث باسم المحل أو المنطقة أو الخدمة')} /></label>
           <div className="compact-nearby-sort" role="group" aria-label={t('رتّب وفلتر')}>
-            <select className="input" aria-label={t('رتّب حسب')} value={filters.sort} onChange={(e) => { const sort = e.target.value as Sort; set({ sort, direction: sort === 'top' || sort === 'chairs' ? 'desc' : 'asc' }); }}>
+            <select className="input" aria-label={t('رتّب حسب')} value={filters.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
               {SORTS.map((f) => <option key={f.k} value={f.k}>{t(f.label)}</option>)}
             </select>
-            <button type="button" className="btn sm ghost" aria-label={t(direction === 'asc' ? 'تصاعدي' : 'تنازلي')} onClick={() => set({ direction: direction === 'asc' ? 'desc' : 'asc' })}>{direction === 'asc' ? '↑' : '↓'} {t(direction === 'asc' ? 'تصاعدي' : 'تنازلي')}</button>
             <button type="button" className="btn sm ghost" aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}>{t('فلاتر')}{moreOn > 0 ? ` (${moreOn})` : ''}</button>
           </div>
           <div className="compact-quick-filters"><button type="button" className={`chip${filters.openNow ? ' on' : ''}`} aria-pressed={filters.openNow} onClick={() => set({ openNow: !filters.openNow })}><Icon name="clock" size={14} />{t('مفتوح دلوقتي')}</button><button type="button" className={`chip${filters.freeChair ? ' on' : ''}`} aria-pressed={filters.freeChair} onClick={() => set({ freeChair: !filters.freeChair })}><Icon name="chair" size={14} />{t('فيه كرسي فاضي')}</button></div>
