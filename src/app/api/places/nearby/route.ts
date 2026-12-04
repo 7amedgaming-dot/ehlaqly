@@ -18,14 +18,7 @@ export async function GET(req: NextRequest) {
   }
   if (!(await allow('google-nearby:' + clientIp(req.headers), 60, 10, true))) return response('limited');
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !anon) return response('off');
-    const flags = await fetch(`${url}/rest/v1/rpc/app_flags`, {
-      method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' },
-      body: '{}', cache: 'no-store', signal: AbortSignal.timeout(2000),
-    });
-    if (!flags.ok || (await flags.json()).google_nearby?.on !== true) return response('off');
+    // Server environment is the explicit deployment-level opt-in and kill switch.
     const upstream = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
       method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(4000),
       headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key,
