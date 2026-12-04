@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Loading, softFail } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import { askConfirm, askText } from '@/components/Dialogs';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import AdminReviewShop from '@/components/AdminReviewShop';
 import AdminShopSupport from '@/components/AdminShopSupport';
@@ -23,7 +24,7 @@ function useAdmin() {
 }
 
 /* ============================================================ all shops */
-type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
+type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
   state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
   used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
@@ -36,11 +37,19 @@ export function AdminShops({ canFeature, canEdit, canSupport }: { canFeature: bo
   const [list, setList] = useState<Shop[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [featuredShop, setFeaturedShop] = useState<string | null>(null);
+  const [identityShop, setIdentityShop] = useState<string | null>(null);
   const [supportShop, setSupportShop] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   if (!ok) return null;
   const run = async (fn: string, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
+  const setControl = async (shop: Shop, action: 'suspend' | 'restore' | 'hide' | 'show') => {
+    const needsReason = action === 'suspend' || action === 'restore';
+    const reason = needsReason ? await askText(tr(action === 'suspend' ? 'سبب تعليق المحل' : 'سبب إعادة تفعيل المحل'), { required: true }) : null;
+    if (needsReason && reason === null) return;
+    if (action === 'hide' && !await askConfirm(tr('تخفي المحل من البحث وصفحته العامة؟'))) return;
+    await run('admin_shop_set_control', { p_shop: shop.id, p_action: action, p_reason: reason });
+  };
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
@@ -61,17 +70,27 @@ export function AdminShops({ canFeature, canEdit, canSupport }: { canFeature: bo
               {s.usage_pct != null && <span className={`pill ${s.usage_pct >= 100 ? 'busy' : s.usage_pct >= 70 ? 'warn' : 'ok'}`}>{n(s.usage_pct)}%</span>}</span>
           )}
           {!s.deleted_at && <div className="chips">
-            {canEdit && <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? tr('ظاهر للزباين') : tr('مخفي · فعّله')}</button>}
+            {canEdit && <button className="chip" type="button" aria-expanded={identityShop === s.id}
+              onClick={() => setIdentityShop(identityShop === s.id ? null : s.id)}>{tr('عدّل بيانات المحل')}</button>}
+            {canEdit && <button className="chip" onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>
+              {tr(s.is_verified ? 'الغي اعتماد المحل' : 'اعتمد المحل')}</button>}
+            {canEdit && <button className="chip" type="button" onClick={() => void setControl(s, s.admin_hidden ? 'show' : 'hide')}>
+              {tr(s.admin_hidden ? 'اظهر المحل للزبائن' : 'اخفي المحل عن الزبائن')}</button>}
+            {canEdit && <button className="chip" type="button" onClick={() => void setControl(s, s.admin_suspended ? 'restore' : 'suspend')}>
+              {tr(s.admin_suspended ? 'رجّع المحل' : 'علّق المحل')}</button>}
             {canEdit && <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? tr('موثّق') : tr('علّمه موثّق')}</button>}
             {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
               onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
               <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
             {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('عادي')}</button>}
             {canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
-            {s.is_verified && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
+            {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
             {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
               onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
           </div>}
+          {s.admin_suspended && <span className="pill busy">{tr('المحل معلّق')}</span>}
+          {s.admin_hidden && <span className="pill warn">{tr('المحل مخفي عن الزبائن')}</span>}
+          {canEdit && !s.deleted_at && identityShop === s.id && <ShopIdentityForm shop={s} onDone={() => { setIdentityShop(null); void load(); }} />}
           {canFeature && !s.deleted_at && featuredShop === s.id && <FeaturedSchedule shop={s} onSave={() => { setFeaturedShop(null); void load(); }} />}
           {canSupport && !s.deleted_at && supportShop === s.id && <AdminShopSupport shopId={s.id} />}
         </div>
@@ -79,6 +98,28 @@ export function AdminShops({ canFeature, canEdit, canSupport }: { canFeature: bo
       <span className="muted small">{tr('المحل المميّز بيظهر بعلامة في التواريخ المحددة. الزبون يقدر يختار ترتيب المحلّات المميّزة من البحث.')}</span>
     </section>
   );
+}
+
+function ShopIdentityForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(shop.name);
+  const [area, setArea] = useState(shop.area);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return <form className="grid gap-2" onSubmit={(e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    void call('admin_shop_edit_identity', { p_shop: shop.id, p_name: name, p_area: area })
+      .then(onDone).catch((error: Error) => setError(error.message)).finally(() => setBusy(false));
+  }}>
+    <div className="two-inputs">
+      <label className="field">{t('اسم المحل')}<input className="input" value={name} required minLength={2} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field">{t('المنطقة')}<input className="input" value={area} maxLength={160} onChange={(e) => setArea(e.target.value)} /></label>
+    </div>
+    {error && <p className="err" role="alert">{t(error)}</p>}
+    <button className="btn sm" disabled={busy || (name === shop.name && area === shop.area)}>{t('احفظ')}</button>
+  </form>;
 }
 
 function FeaturedSchedule({ shop, onSave }: { shop: Shop; onSave: () => void }) {

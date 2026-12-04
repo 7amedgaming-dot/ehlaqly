@@ -69,6 +69,60 @@ beforeAll(async () => {
   await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop]);
 }, 30_000); // Apply the full migration history before timing individual tests.
 
+describe('audited shop controls (R25.3)', () => {
+  it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
+    await db.query('begin');
+    try {
+      const data = (await one<{ slug: string; state: string }>('select slug,sub_state(id) as state from shops where id=$1',[shop]))!;
+      const publicShop = () => one('select shop_public($1) as item', [data.slug]);
+      const pin = () => one(`select count(*)::int as n from nearby_shops_ranked(29.96,31.25,4) result where result->>'id'=$1`, [shop]);
+      const set = (action: string, reason: string | null = null) => db.query('select admin_shop_set_control($1,$2,$3)', [shop, action, reason]);
+      await as(C1);
+      expect(await publicShop()).toMatchObject({ item: { id: shop } });
+      expect(await pin()).toEqual({ n: 1 });
+      await db.query('savepoint no_shop_admin');
+      expect(await fails("select admin_shop_set_control($1,'hide')", [shop])).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint no_shop_admin');
+      expect(await one(`select
+        has_table_privilege('authenticated','shop_moderation_actions','select') as can_read,
+        has_function_privilege('anon','admin_shop_set_control(uuid,text,text)','execute') as can_change`)).toEqual({ can_read: false, can_change: false });
+
+      await as(ADMIN);
+      await db.query('savepoint missing_shop_reason');
+      expect(await fails("select admin_shop_set_control($1,'suspend','  ')", [shop])).toMatch(/سبب/);
+      await db.query('rollback to savepoint missing_shop_reason');
+      await set('hide');
+      await set('hide');
+      await set('suspend', '  مراجعة بيانات  ');
+      await set('show');
+      await as(C1);
+      expect(await publicShop()).toEqual({ item: null });
+      expect(await pin()).toEqual({ n: 0 });
+      expect(await one('select barber_public($1) as barber', [chair0])).toEqual({ barber: null });
+      expect(await one('select shop_queue_state($1) as queue', [shop])).toEqual({ queue: null });
+      expect(await one('select shop_slots($1,current_date + 1) as times', [shop])).toEqual({ times: [] });
+      expect(await one('select shop_bookable($1) as bookable', [shop])).toEqual({ bookable: false });
+      await as(OWNER);
+      expect(await publicShop()).toMatchObject({ item: { preview: true, bookable: false } });
+      expect(await one('select shop_home_status($1) as home', [shop])).toMatchObject({ home: { visible: false, hidden_reasons: ['held'] } });
+
+      await as(ADMIN);
+      await set('restore', 'المراجعة خلصت');
+      await db.query('select admin_shop_edit_identity($1,$2,$3)', [shop, 'صالون تجربة معدل', 'المعادي']);
+      expect(await one('select is_verified,sub_state(id) as state from shops where id=$1',[shop])).toEqual({ is_verified: true, state: data.state });
+      expect((await db.query(`select action,reason from shop_moderation_actions where shop_id=$1 order by action`, [shop])).rows).toEqual([
+        { action: 'hide', reason: null }, { action: 'restore', reason: 'المراجعة خلصت' },
+        { action: 'show', reason: null }, { action: 'suspend', reason: 'مراجعة بيانات' },
+      ]);
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table='shop_moderation_actions'`)).toEqual({ n: 4 });
+      await as(C1);
+      expect(await publicShop()).toMatchObject({ item: { name: 'صالون تجربة معدل', bookable: true } });
+      expect(await pin()).toEqual({ n: 1 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
 describe('featured shop schedules (R25.4)', () => {
   it('limits scheduling to listings admins and publishes the order only during the Cairo date window', async () => {
     await db.query('begin');
