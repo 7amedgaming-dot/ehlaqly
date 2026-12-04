@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-05. `main` is at `8a2b69f` (#213). Live DB: every migration through `20261212000266_scheduled_platform_notices.sql` applied, none pending (`db-migrate.cjs --check`, 2026-12-05).
+Last updated 2026-12-05. `main` is at `a95c8f0` (#214). Live DB: every migration through `20261212000267_shop_moderation_controls.sql` applied, none pending (`db-migrate.cjs --check`, 2026-12-05).
 
 ## The goal
 
@@ -14,15 +14,15 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **206 done, 13 to do, 1 blocked** (R26.3, waits for the owner).
-- Open PR: **#214** phase 15, R25.3 (shop suspension separate from visibility, audited reasons, migration 267). CI green, mergeable.
+- Register (rows `R…` in the master register, counted 2026-12-05): **207 done, 12 to do, 1 blocked** (R26.3, waits for the owner). Some plan files still say 206; the register rows are the truth.
+- No open PRs. #214 (R25.3 part 1) merged at `a95c8f0`, migration 267 applied.
 
 | Phase | State | Left |
 |---|---|---|
 | 01 – 04, 06, 07, 09 – 14 | ✅ done | — |
 | 05 Auth and onboarding | 16 / 17 | R9.5: the owner's Google Cloud / Supabase settings |
 | 08 Shop system and roles | 13 / 16 | R13.5 (options, bundles, price per worker), R26.1 (custom shop role), R26.3 (owner turns 2FA on) |
-| 15 Admin, security, release | 14 / 24 | R25.3 (#214), R25.6, R25.7 (live check only), R27.4, R29.1, R31.1; last: R28.2, R27.8, R30.1, R31.2 |
+| 15 Admin, security, release | 15 / 24 | R25.3 part 2 (a custom plan / limits for one shop), R25.6, R27.4, R29.1, R31.1; last: R28.2, R27.8, R30.1, R31.2 |
 
 Owner items NEW-01 – NEW-08 are tracked in the register; NEW-09 (Paymob) is deferred by the owner.
 
@@ -47,6 +47,7 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 ## What changed (this round)
 
 - #199 – #213 (2026-12-04): PWA live pages out of offline storage (R29.2), support tickets (R25.8), admin reports and exports (R25.2), identity-code hardening and private recovery (R27.4 part), invoice copies without coupons (NEW-08), admin booking/customer lookup and lazy tabs (R25.1, R29.1 part), desk booking retries (R27.7), referral review (R21.10), custom platform roles (R26.2), coupon campaigns (R21.9), read-only support sessions (R25.5), CI browser workflows and booking draft (NEW-03, R31.1 part), invoice source labels (NEW-08 C), scheduled bilingual notices (R25.7, migration 266).
+- #214 (R25.3 part 1): `shops.admin_hidden` and `shops.admin_suspended` are separate from approval and the plan; `admin_shop_set_control` (suspend / restore need a 3 – 180 character reason) logs to `shop_moderation_actions` + `platform_audit_log`; `admin_shop_edit_identity` edits name / area; hidden or suspended shops drop out of `shops_read`, `nearby_shops`, `shop_public`, `shop_slots`, `shop_queue_state`, and the owner sees the reason `held`. Reviewed before merge: every redefined function started from its live version. Not changed: `shop_estimate` still answers for a hidden shop (only a wait estimate, no booking possible).
 - 2026-12-05: this file rewritten (it still pointed at R25.4 / migration 257); AGENTS.md §0 now asks for an update every hour of work.
 
 ## What failed and why
@@ -58,8 +59,8 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## Next step
 
-1. Merge #214 (R25.3), apply migration 267 from an up-to-date `main`, check Railway and the admin screen, mark R25.3 done.
-2. R25.7: migration 266 is applied; run the live check and mark it done.
+1. R25.3 part 2: an admin sets a custom plan / staff and chair limits for one shop (today only the plan-wide `admin_set_plan_limits` exists), audited like part 1. Then R25.3 is done.
+2. Check the #214 admin buttons in a browser as an admin (hide / show, suspend / restore with a reason, edit name / area) on a seed shop, and put it back.
 3. R26.1 custom shop role (own permission list on top of `shop_role_perms` / `require_shop_perm`).
 4. R13.5 rest: service options, bundles, price per worker.
 5. R25.6 rest: areas, banners, policy versions with re-consent.
