@@ -5305,6 +5305,35 @@ describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)
     expect(await can(S1, `select admin_staff_list()`)).toBe(true);
   });
 
+  it('supports named custom platform roles without privileged delegation and refreshes permissions server-side', async () => {
+    await db.query('begin');
+    try {
+      await as(ADMIN);
+      await db.query('savepoint no_platform_delegation');
+      expect(await fails("select admin_save_custom_role(null,'غير مسموح',array['platform'])")).toMatch(/صلاحيات/);
+      await db.query('rollback to savepoint no_platform_delegation');
+      const custom = (await one<{ id: string }>("select admin_save_custom_role(null,'متابعة الحجوزات',array['bookings.read','bookings.read']) as id"))!.id;
+      await db.query("select admin_set_role('01077770052',$1)", [`custom:${custom}`]);
+      await as(SUP);
+      expect(await one("select platform_me()->>'role_label' as name, platform_me()->'perms' as perms, is_admin() as broad")).toEqual({
+        name: 'متابعة الحجوزات', perms: ['bookings.read'], broad: false,
+      });
+      expect(await fails('select admin_bookings()')).toBeNull();
+      await db.query('savepoint denied_custom_edit');
+      expect(await fails("select admin_save_custom_role(null,'إدارة',array['accounts.read'])")).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint denied_custom_edit');
+      await as(ADMIN);
+      await db.query("select admin_save_custom_role($1,'قراءة المستخدمين',array['accounts.read'])", [custom]);
+      await as(SUP);
+      expect(await one("select platform_can('bookings.read') as old, platform_can('accounts.read') as current")).toEqual({ old: false, current: true });
+      await as(ADMIN);
+      expect(await one("select has_table_privilege('authenticated','platform_custom_roles','select') as allowed")).toEqual({ allowed: false });
+      expect(await one("select count(*)::int as n from platform_audit_log where target_table='platform_custom_roles' and target_id=$1", [custom])).toEqual({ n: 2 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+
   it('2FA: with a factor, admin work needs aal2; sensitive work needs a code from the last 15 minutes', async () => {
     await db.exec(`create table if not exists auth.mfa_factors (user_id uuid, status text)`);
     await db.query(`insert into auth.mfa_factors values ($1, 'verified')`, [S1]);

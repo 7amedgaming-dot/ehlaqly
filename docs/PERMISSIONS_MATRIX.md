@@ -42,7 +42,8 @@ Rules:
 - **2FA:** a platform account that has a verified factor, or every one once `admin_mfa_required` is on, needs an `aal2` session; without it every admin function refuses (code `mfa_required`) and `is_admin()` is false in RLS. Turning the switch on needs an `aal2` session (no self lock-out).
 - **Sensitive** permissions also need the code entered in the last 15 minutes (code `mfa_recent`), once the account has a factor.
 - **Audit:** every change by a platform account to the tables above is in `platform_audit_log` (who, role, 2FA level, before / after); nobody can change or delete it.
-- Not built: a «custom» platform role (R26.2) and a time-limited support session into a shop (R25.5).
+- Platform custom roles (migration 262) grant only explicitly selected capabilities. Role administration, global shop edit access, account deletion and plan edits stay with built-in roles.
+- Time-limited support sessions into a shop (R25.5) remain open.
 
 ## Required evidence per operation
 - RPC/route identifier; authenticated/anon grants; RLS and SECURITY DEFINER search_path.
