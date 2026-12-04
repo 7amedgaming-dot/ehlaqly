@@ -678,13 +678,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
-  // The dashboard lists today's finished bookings without an invoice, so checkout can happen later.
+  // The dashboard keeps finished bookings available for checkout across dates.
   const finishing = useRef(new Set<string>());
   const finish = async (a: Accepted, billNow: boolean) => {
     if (finishing.current.has(a.id)) return;
     finishing.current.add(a.id);
     try {
-      if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'done' }, t('الحجز خلص واتسجّل.')))) return;
+      if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: has('pos') ? 'checkout' : 'done' }, t('الحجز خلص واتسجّل.')))) return;
       if (!billNow || simple || !show('pos')) return;
       const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
       let free = 0;

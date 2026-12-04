@@ -272,6 +272,82 @@ describe('booking acceptance per effective plan', () => {
   });
 });
 
+describe('deferred booking invoices', () => {
+  it('completes service without adding income, finds earlier bookings, and records the invoice once', async () => {
+    const owner = '00000000-0000-0000-0000-000000009780';
+    const customer = '00000000-0000-0000-0000-000000009781';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users (id) values ($1), ($2)', [owner, customer]);
+      await as(owner);
+      const shopId = (await one<{ id: string }>(`select register_owner('سامي','01097800000','صالون الفواتير المؤجلة','الدقي',30.03,31.21,
+        '', array['سامي'], '{"hair":80}'::jsonb) as id`))!.id;
+      await db.query(`update subscriptions set plan='pro', status='active', period_end=now()+interval '3 months' where shop_id=$1`, [shopId]);
+      await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
+        select $1, day, time '00:00', time '00:00' from generate_series(0, 6) day`, [shopId]);
+      await as(customer);
+      await one(`select ensure_profile('عميل الفاتورة','01297810000')`);
+      const ticket = (await one<{ id: string }>(`select book($1,'[["hair"]]')->'ticket_ids'->>0 as id`, [shopId]))!.id;
+      await as(owner);
+      const group = (await one<{ id: string }>(`select group_id as id from tickets where id=$1`, [ticket]))!.id;
+      await db.query(`select shop_respond($1, true)`, [group]);
+
+      await db.query(`select shop_close_ticket($1, 'checkout')`, [ticket]);
+      expect(await one(`select status, checkout_managed, paid_total, pay_method from tickets where id=$1`, [ticket]))
+        .toEqual({ status: 'done', checkout_managed: true, paid_total: null, pay_method: null });
+      const income = () => one(`select (shop_report($1, current_date-2,current_date+1)->>'income')::int as total`, [shopId]);
+      expect(await income()).toEqual({ total: 0 });
+      await db.query(`update tickets set finished_at=now()-interval '1 day' where id=$1`, [ticket]);
+      expect(await one(`select shop_unbilled_history($1)->'rows'->0->>'id' as id`, [shopId])).toEqual({ id: ticket });
+
+      await as(customer);
+      await db.query('savepoint no_customer_payment');
+      expect(await fails(`select pay($1, 'cash')`, [ticket])).toMatch(/المحل هو اللي هيصدر الفاتورة/);
+      await db.query('rollback to savepoint no_customer_payment');
+      expect(await one(`select book($1,'[["hair"]]')->>'status' as status`, [shopId])).toEqual({ status: 'requested' });
+
+      await as(owner);
+      const sell = () => one(`select pos_sell($1,'checkout-9780','[{"kind":"service","key":"hair"}]'::jsonb,p_ticket=>$2)->>'id' as id`, [shopId,ticket]);
+      const invoice = await sell();
+      expect(await sell()).toEqual(invoice);
+      expect(await one(`select shop_unbilled_history($1)->'rows' as rows`, [shopId])).toEqual({ rows: [] });
+      expect(await income()).toEqual({ total: 80 });
+
+      await db.query(`insert into tickets (shop_id, name, source, services, duration_min, price, status, checkout_managed, finished_at)
+        select $1,'Deferred fixture','app',array['hair'],30,80,'done',true,now()-interval '7 days'
+        from generate_series(1,27)`, [shopId]);
+      type Page = { rows: { id: string; at: string }[]; hasMore: boolean };
+      const first = (await one<{ page: Page }>(`select shop_unbilled_history($1) as page`, [shopId]))!.page;
+      expect(first.rows).toHaveLength(25);
+      expect(first.hasMore).toBe(true);
+      const last = first.rows.at(-1)!;
+      const second = (await one<{ page: Page }>(`select shop_unbilled_history($1,$2,$3) as page`, [shopId,last.at,last.id]))!.page;
+      expect(second.rows).toHaveLength(2);
+      expect(second.hasMore).toBe(false);
+      expect(new Set([...first.rows, ...second.rows].map((row) => row.id)).size).toBe(27);
+
+      await db.query(`select shop_loyalty_config($1, 3, 'percent', 25)`, [shopId]);
+      await db.query(`insert into tickets (shop_id, customer_id, name, source, services, duration_min, price, status, finished_at)
+        values ($1,$2,'Previous visit','app',array['hair'],30,80,'paid',now()-interval '3 days')`, [shopId, customer]);
+      const next = (await one<{ id: string; group_id: string }>(`select id,group_id from tickets where shop_id=$1 and customer_id=$2 and status='requested'`, [shopId, customer]))!;
+      await db.query(`select shop_respond($1, true)`, [next.group_id]);
+      await db.query(`select shop_close_ticket($1, 'checkout')`, [next.id]);
+      expect(await one(`select pay_discount from tickets where id=$1`, [next.id])).toEqual({ pay_discount: 20 });
+      await db.query(`select shop_loyalty_config($1, 3, 'percent', 50)`, [shopId]);
+      expect(await one(`select (pos_sell($1,'checkout-9781','[{"kind":"service","key":"hair"}]'::jsonb,p_ticket=>$2)->>'total')::int as total`,
+        [shopId, next.id])).toEqual({ total: 60 });
+
+      await as(customer);
+      await db.query('savepoint no_other_shop_access');
+      expect(await fails(`select shop_unbilled_history($1)`, [shopId])).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint no_other_shop_access');
+      expect(await one(`select has_function_privilege('anon', 'shop_unbilled_history(uuid,timestamptz,uuid)', 'execute') as allowed`)).toEqual({ allowed: false });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('booking calls and messages', () => {
   const barber = '00000000-0000-0000-0000-000000009510';
   const customer = '00000000-0000-0000-0000-000000009511';

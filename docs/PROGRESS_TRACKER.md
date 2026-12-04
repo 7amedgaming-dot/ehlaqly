@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6%)**, 36 open. Current scope: **185/228 (81.1%)** when counting the 220 original rows and eight active owner updates, with NEW-04 shipped and exercised on isolated fixtures. These are requirement counts, with release readiness tracked separately. Deferred NEW-09 is outside both denominators.
+Reconciled on 2026-12-04 against the master register. Original scope has 190/220 marked done and 30 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
@@ -33,9 +33,9 @@ Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124, #152 | — | — |
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
-| 06 | Bookings | In Progress | 15 / 2 / 0 | #108, #113 – #116, #166, #168, #169, #170 | — | R10.10, R10.13 |
+| 06 | Bookings | In Progress | 16 / 1 / 0 | #108, #113 – #116, #166, #168, #169, #170, #172 | #174 | R10.13 |
 | 07 | Queue and chairs | In Progress | 7 / 1 / 0 | #104, #117 – #119, #173, #175 – #177, #179, #181 | — | R11.5: only pay now or later, which is R10.13 (#174) |
-| 08 | Shop system and roles | In Progress | 10 / 6 / 0 | #126, #132, #183, #184, #185, phase 08 part 4 | — | custom roles, admin audit (phase 15) |
+| 08 | Shop system and roles | In Progress | 10 / 6 / 0 | #126, #132, #183, #184, #185, #187 | — | sections, options, bundles, worker prices and custom roles |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | ✅ Done (2026-12-02) | 10 / 0 / 0 | #138, #142, #146, phase 12 part 9 | — | — |
@@ -143,7 +143,7 @@ R10.3: #169 deployed at `e8db0dc` (Railway 8256168610). Migration 243 applied, n
 
 R10.6 shipped in #170 at `2df3587`. Migration 244 applied; no pending migrations. Railway deploy 8256364996 and four public route checks passed. The plan choices were exercised in a local browser.
 
-R10.10 tested with 478 local tests and isolated browser checks of customer and staff cancellation and booking contact. Pending merge, migration 245 and deployment.
+R10.10 shipped in #172 with migration 245 and the recorded production checks. Earlier local tests covered staff/customer cancellation and booking contact.
 
 R11.8 part 1 (2026-12-03): auto close and open with the working hours (owner setting, manual control kept) and the open-items warning before closing; migration 246. 481 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Pending PR CI, migration 246 and live checks. Part 2 (wait limit closes the queue) is next.
 

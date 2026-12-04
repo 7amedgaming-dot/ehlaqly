@@ -15,7 +15,6 @@ import DeskBooking from './DeskBooking';
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
   upcoming: { id: string; name: string; at: string; scheduled: boolean; status: string; no: number; services: string[]; price: number }[];
-  unbilled: { id: string; name: string; at: string; no: number; phone: string | null; services: string[]; price: number }[];
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
 export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
@@ -81,18 +80,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
               <Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
           )}
 
-          {d.unbilled.length > 0 && (
-            <section className="grid gap-2">
-              <h2 className="desk-h"><Icon name="receipt" size={20} />{t('خلصوا ومحتاجين فاتورة')}</h2>
-              {d.unbilled.map((t) => (
-                <button key={t.id} className="qitem receipt-row" onClick={() => onBill({ ticketId: t.id, name: t.name, phone: t.phone, services: t.services, total: t.price })}>
-                  <span className="qno num">#{t.no}</span>
-                  <div className="qmain"><b>{t.name || tr('زبون')}</b>{svcList(t.services)} · {hm(t.at)}</div>
-                  <span className="pill app">{tr('احسب')}</span>
-                </button>
-              ))}
-            </section>
-          )}
+          {show('pos') && <UnbilledBookings key={shopId} shopId={shopId} refresh={d} onBill={onBill} />}
 
           <section className="grid gap-2">
             <h2 className="desk-h"><Icon name="clock" size={20} />{t('الجاي (')}{n(d.upcoming.length)})</h2>
@@ -116,6 +104,60 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
       {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
     </div>
   );
+}
+
+type Unbilled = {
+  id: string; name: string; at: string; no: number | null; phone: string | null;
+  services: string[]; price: number; pay_discount: number | null;
+};
+
+function UnbilledBookings({ shopId, refresh, onBill }: { shopId: string; refresh: Dash; onBill: (p: Prefill) => void }) {
+  const t = useT();
+  const [previous, setPrevious] = useState<Pick<Unbilled, 'at' | 'id'>[]>([]);
+  const [page, setPage] = useState<{ rows: Unbilled[]; hasMore: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const cursor = previous.at(-1);
+  useEffect(() => {
+    let current = true;
+    void call<{ rows: Unbilled[]; hasMore: boolean }>('shop_unbilled_history', {
+      p_shop: shopId, p_before: cursor?.at ?? null, p_before_id: cursor?.id ?? null,
+    }).then((result) => {
+      if (current) { setPage(result); setError(null); }
+    }).catch((err) => {
+      if (current) { setPage(null); setError((err as Error).message); }
+    });
+    return () => { current = false; };
+  }, [cursor, refresh, shopId]);
+
+  if (!previous.length && !error && !page?.rows.length) return null;
+  return <section className="grid gap-2">
+    <h2 className="desk-h"><Icon name="receipt" size={20} />{t('خلصوا ومحتاجين فاتورة')}</h2>
+    {error && <p className="err" role="alert">{error}</p>}
+    {!page && !error && <Loading />}
+    {page?.rows.map((entry) => (
+      <button key={entry.id} className="qitem receipt-row" onClick={() => onBill({
+        ticketId: entry.id, name: entry.name, phone: entry.phone, services: entry.services,
+        total: entry.price, discount: entry.pay_discount ?? 0,
+      })}>
+        {entry.no !== null && <span className="qno num">#{entry.no}</span>}
+        <div className="qmain">
+          <b>{entry.name || t('زبون')}</b>{svcList(entry.services)} · {new Date(entry.at).toLocaleString(uiLocale(), {
+            day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo',
+          })}
+        </div>
+        <span className="pill app">{t('احسب')}</span>
+      </button>
+    ))}
+    {(previous.length > 0 || page?.hasMore) && <div className="actions two">
+      <button className="btn sm ghost" disabled={!previous.length} onClick={() => {
+        setPage(null); setPrevious((stack) => stack.slice(0, -1));
+      }}>{t('الصفحة السابقة')}</button>
+      <button className="btn sm ghost" disabled={!page?.hasMore} onClick={() => {
+        const last = page?.rows.at(-1);
+        if (last) { setPage(null); setPrevious((stack) => [...stack, { at: last.at, id: last.id }]); }
+      }}>{t('الصفحة التالية')}</button>
+    </div>}
+  </section>;
 }
 
 /**

@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-03. Phase 07 done except R11.5 «pay now or later» (waits for #174, R10.13). Phase 08: R13.2 customer debts done and live (#183, migration 252); R13.6 service cost done and live (#184, migration 253); R13.4 custom loyalty done and live (#185, migration 254); part 4 is R13.5 service categories (migration 255).
+Last updated 2026-12-04. PR #174 is synchronized with current main and renumbers the deferred invoice migration to 256. R10.13 and the remaining checkout portion of R11.5 await release verification.
 
 ## The goal
 
@@ -14,8 +14,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **190 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
-- Phase work runs **one PR at a time** from `main`. PRs #168 through #170 are deployed. The next PR covers R10.10.
+- Register: **190 / 220 done**. The production ledger was checked before #174: all 138 migrations through 255 matched the repository.
+- Phase work runs **one PR at a time** from `main`. R10.10 was released in #172 (migration 245). PR #189 adds GPS proximity behind both Google Places opt-ins. PR #193 patched the test dependencies and added the CI dependency audit.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
 | Phase | State | Left |
@@ -25,7 +25,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 03 Home and dashboard | ✅ done (#152) | — |
 | 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
-| 06 Bookings | 15 / 17 | R10.10, R10.13 |
+| 06 Bookings | 16 / 17 | R10.13, PR #174 |
 | 07 Queue and chairs | 7 / 8 | R11.5: only «pay now or later», which is R10.13 (#174) |
 | 08 Shop system and roles | 10 / 16 | R12.1, R12.2, R13.5 service categories, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 11, 12, 14 | ✅ done | — |
@@ -45,7 +45,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest `20261212000240_phase_05_onboarding.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (latest on main before #174: `20261212000255_service_categories.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
 
 ## What changed (this round)
@@ -70,8 +70,8 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. **Phase 08** (started 2026-12-03): R13.2 customer debts (#183, migration 252), R13.6 service manual cost (#184, migration 253), R13.4 custom loyalty (#185, migration 254), R13.5 part 1 categories (migration 255). Next parts: R13.5 options, bundles, price per worker; R12.1 / R12.2, R26.1 / R26.2 custom roles. Phase 06 has only R10.13 left, in the other session's PR #174: its migration `20261212000247_deferred_booking_invoices.sql` clashes with the applied 247 and must be renumbered after the latest before merging.
-2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 is done and verified live (#176, #177, migrations 248 / 249, Railway 8257521757). R11.4 is done and verified live (#179, migration 250). R11.5: the service timer is live (#181, migration 251); editing services before the invoice and several workers per line already existed; only «pay now or later» is left and it is R10.13 (#174). After #174 merges, check it covers R11.5's pay later and mark R11.5 done. Note: #174 adds `20261212000247_deferred_booking_invoices.sql`, but 247 is already taken and applied (`20261212000247_queue_state_wait_limit.sql`); it must be renumbered after 250 (`node scripts/new-migration.cjs`) before merging. Then phases 08, 13, 15 in order.
+1. Verify #174 CI, apply migration 256 from synchronized main immediately after merge, and verify the Railway deployment, ledger, and booking and POS behavior.
+2. After #174, resume phase 08 (R12.1, R12.2, remaining R13.5, and R26.1–R26.2), then phases 13 and 15. Google consent branding and production Google Places activation need owner-managed configuration. Paymob is deferred.
 3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
