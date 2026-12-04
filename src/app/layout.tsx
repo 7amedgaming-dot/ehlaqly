@@ -10,6 +10,7 @@ import MaintenanceBanner from '@/components/MaintenanceBanner';
 import ChunkReload from '@/components/ChunkReload';
 import AppLinks from '@/components/AppLinks';
 import ReferralClaim from '@/components/ReferralClaim';
+import SupportChatLauncher from '@/components/SupportChatLauncher';
 import { PwaSetup } from '@/components/InstallApp';
 import { PrefsProvider } from '@/components/PrefsProvider';
 import { PREFS_BOOT } from '@/lib/prefs';
@@ -60,7 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChunkReload />
         <AppLinks />
         <PwaSetup />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><Intro /><MaintenanceBanner />{children}<RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><Intro /><MaintenanceBanner />{children}<SupportChatLauncher /><RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );
