@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-04. R12.1 and R12.2, R21.5, R25.4, GPS and deferred checkout have verified deployments. This security PR addresses only recovery initiation in R27.4.
+Last updated 2026-12-04. Password recovery initiation is deployed (#198). The PWA update removes old cached live pages and is awaiting production verification.
 
 ## The goal
 

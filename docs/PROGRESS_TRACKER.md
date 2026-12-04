@@ -52,6 +52,8 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 
 ## Log
 
+2026-12-04: #198 deployed at `28d1847` after green main CI. The reset initiation tests cover uniform replies and delivery after the response. Sign-up and identity linking remain open in R27.4. Supabase Free lacks scheduled project backups for this project.
+
 2026-12-04: #197 scheduled shop featuring at `91fae24`. All 499 tests, type-check, build and dependency audit passed in CI. Migration 257 applied, 140 recorded, none pending. Railway Wait for CI was enabled and the deployment moved from WAITING to SUCCESS after main CI passed. Discovery and health returned 200.
 
 2026-12-04: R12.1 shipped in #196 at `c4383fe`. The isolated mobile/desktop desk offered the sections for the fixture role and opened the calendar and cash subviews. Railway reported success.

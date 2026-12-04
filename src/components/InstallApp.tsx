@@ -12,10 +12,30 @@ const listeners = new Set<() => void>();
 
 /** Registers the service worker once and keeps Android's "install" prompt for our own button. */
 export function PwaSetup() {
+  const t = useT();
+  const [updateReady, setUpdateReady] = useState(false);
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => { /* the site still works without it */ });
-    }
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
+    const workers = navigator.serviceWorker;
+    let previous = workers.controller;
+    const onChange = () => {
+      if (!nativeApp() && previous && workers.controller && previous !== workers.controller) setUpdateReady(true);
+      previous = workers.controller;
+    };
+    const registration = workers.register('/sw.js', { updateViaCache: 'none' }).catch(() => null);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void registration.then(r => r?.update()).catch(() => {});
+      }
+    };
+    workers.addEventListener('controllerchange', onChange);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      workers.removeEventListener('controllerchange', onChange);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+  useEffect(() => {
     const onPrompt = (e: Event) => { e.preventDefault(); deferred = e as InstallEvent; listeners.forEach((l) => l()); };
     const onInstalled = () => { deferred = null; listeners.forEach((l) => l()); };
     window.addEventListener('beforeinstallprompt', onPrompt);
@@ -51,7 +71,13 @@ export function PwaSetup() {
       sub?.data.subscription.unsubscribe();
     };
   }, []);
-  return null;
+  if (!updateReady) return null;
+  return (
+    <div className="note row pwa-update" role="status">
+      <span>{t('فيه نسخة جديدة من احلقلي.')}</span>
+      <button type="button" className="btn sm ghost" onClick={() => location.reload()}>{t('حدّث دلوقتي')}</button>
+    </div>
+  );
 }
 
 const isStandalone = () =>

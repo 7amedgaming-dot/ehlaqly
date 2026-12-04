@@ -59,8 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ChunkReload />
         <AppLinks />
-        <PwaSetup />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><Intro /><MaintenanceBanner />{children}<RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner />{children}<RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );
