@@ -101,7 +101,7 @@ function AdminPage() {
         {me?.aal_ok && <Suspense fallback={<Loading />}>
           {tab === 'home' && can(me, 'stats') && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
           {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')}
-            canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} /></>)}
+            canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} /></>)}
           {tab === 'payments' && (<>
             {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
             {can(me, 'plans.read') && <AdminPlans />}

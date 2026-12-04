@@ -97,6 +97,8 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-15 | Owner clarification: InstaPay for the bank account and Vodafone Cash for the wallet, both on the same number | Configured and verified through the live payment settings | 2026-12-02 |
 | C-16 | Plan: 10 minutes for every request | Done (#108) | 2026-12-01 |
 | B-01 | Branches (R20.1, R5.7): the main shop is the one branch Business includes; each extra branch is billed to the main shop's period end; a main shop that leaves Business has its branches locked with their data kept (the downgrade is not blocked). Taken by the agent from the plan text; the owner can change it | Done (phase 12 part 7) | 2026-12-02 |
+| B-02 | Backups (R30.1): no paid Supabase plan for now, so no scheduled backups and no restore drill. Owner's decision | Deferred | 2026-12-05 |
+| B-03 | Per-shop plan (R25.3): an admin plan change applies to the running period with no invoice; the next renewal is quoted on the new plan. Per-shop limits sit on top of the plan, empty = the plan's value. Taken by the agent; the owner can change it | Done | 2026-12-05 |
 
 ## Current reconciliation and remaining execution
 - See `REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
