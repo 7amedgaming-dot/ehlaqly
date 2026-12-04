@@ -113,6 +113,8 @@ R10.13 and R11.5: the booking RPC records operational completion for POS plans. 
 
 R12.2 uses the existing shop-scoped search and per-user favorite RPCs. Keep the compact «المزيد» search for mobile and show the same search from the desktop sidebar.
 
+R21.5 keeps the existing invitation code and reward history, and adds the same PNG poster for downloading, printing or saving as PDF.
+
 R10.14 extends the request log through the staff-scoped `shop_request_history` RPC. Keep the older RPC for old clients.
 
 Owner decision, 2026-12-03: NEW-09 is deferred. Retain `codex/paymob-test` and plan records. Manual payments are the current flow.

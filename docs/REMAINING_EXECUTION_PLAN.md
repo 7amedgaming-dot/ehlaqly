@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-04: the register has 192/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
+> Updated 2026-12-04: the register has 193/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -56,7 +56,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R9.10** — No booking without a valid price or time
 - [x] **R9.15** — Ready product and drink lists
 
-### Phase 06 — 1 pending (16/17 marked Done)
+### Phase 06 — complete (17/17 marked Done)
 - [x] **R10.3** — Several people and services; a service and barber per person
 - [x] **R10.6** — Basic manual only; Pro / Business manual or auto; System internal manual
 - [x] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp
@@ -69,9 +69,9 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
 - [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
-### Phase 08 — 10 pending (6/16 marked Done)
+### Phase 08 — 5 pending (11/16 marked Done)
 - [ ] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
-- [ ] **R12.2** — Global search, favourites, own layout, sidebar
+- [x] **R12.2** — Global search, favourites, own layout, sidebar
 - [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
 - [x] **R13.4** — Points and rewards, customisable
 - [ ] **R13.5** — Service categories, options, bundles, price per worker
