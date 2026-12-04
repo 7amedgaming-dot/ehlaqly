@@ -1456,3 +1456,37 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .google-attribution { font: 400 14px Roboto, sans-serif; color: var(--ink); white-space: nowrap; }
 
 .google-nearby-photo { display: block; width: 100%; max-height: 10rem; object-fit: cover; border-radius: .5rem; }
+
+/* Responsive customer account: allow intrinsic content to shrink instead of widening the page. */
+.c-app, .c-main { min-inline-size: 0; inline-size: 100%; }
+.c-pad { grid-template-columns: minmax(0, 1fr); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.c-pad > *, .account-menu > *, .account-menu details > * { min-inline-size: 0; }
+.account-page { max-inline-size: 52rem; margin-inline: auto; }
+.account-heading, .account-profile { flex-wrap: wrap; }
+.account-heading > *, .account-profile > * { min-inline-size: 0; max-inline-size: 100%; }
+.account-identity { flex: 1 1 12rem; min-inline-size: 0; }
+.account-identity > .who-ico { flex: none; }
+.account-identity-text { min-inline-size: 0; overflow-wrap: anywhere; }
+.account-verification { min-inline-size: 0; max-inline-size: 100%; }
+.account-verification > .pill { white-space: normal; overflow-wrap: anywhere; text-align: start; max-inline-size: 100%; min-height: 36px; }
+.account-menu .account-row { overflow-wrap: anywhere; }
+.account-row > .row { min-inline-size: 0; }
+.account-row svg { flex-shrink: 0; }
+.follow-us { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.follow-us > .between { flex-wrap: wrap; }
+.follow-us .help-btn { max-inline-size: 100%; white-space: normal; }
+.follow-us .help-panel { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+@media (max-width: 479px) {
+  .account-profile { align-items: flex-start; }
+  .account-identity { flex-basis: 100%; }
+}
+@media (min-width: 1024px) {
+  .c-app { max-width: 90rem; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .c-top { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 20px; padding: 24px 16px; min-height: 100dvh; border: 0; border-inline-end: 1px solid var(--line); }
+  .c-top .bottom-nav { flex-direction: column; align-items: stretch; box-shadow: none; }
+  .c-top .bottom-nav a { padding: 12px; }
+  .c-top .bottom-nav a::before { display: none; }
+  .c-top .c-header-actions { min-width: 0; }
+  .c-main { max-width: 72rem; padding: 16px 0 32px; }
+  .c-explore .c-main { max-width: none; }
+}

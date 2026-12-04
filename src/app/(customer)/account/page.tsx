@@ -44,10 +44,10 @@ export default function AccountPage() {
     router.push('/');
   };
 
-  if (signed === null) return <div className="c-pad"><div className="empty" aria-busy="true">{t('بنفتح...')}</div></div>;
+  if (signed === null) return <div className="c-pad account-page"><div className="empty" aria-busy="true">{t('بنفتح...')}</div></div>;
   if (!signed) {
     return (
-      <div className="c-pad">
+      <div className="c-pad account-page">
         <h1 className="title">{t('حسابي')}</h1>
         <div className="empty-ico"><Icon name="user" size={40} /><span>{t('ادخل بحسابك عشان تحجز وتتابع حجوزاتك.')}</span>
           <Link className="btn sm" href="/login?as=customer&next=/account">{t('دخول')}</Link></div>
@@ -60,16 +60,16 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="c-pad">
-      <div className="between">
+    <div className="c-pad account-page">
+      <div className="between account-heading">
         <h1 className="title">{t('حسابي')}</h1>
         <button className="btn sm ghost" onClick={signOut}><Icon name="logout" size={16} />{t('خروج')}</button>
       </div>
 
-      <section className="card between">
-        <div className="row"><span className="who-ico sm"><Icon name="user" size={26} /></span>
-          <div><b>{me?.full_name || '—'}</b><div className="muted num" dir="ltr" style={{ textAlign: 'end' }}>{me?.phone ?? ''}</div></div></div>
-        {verified != null && <VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} />}
+      <section className="card between account-profile">
+        <div className="row account-identity"><span className="who-ico sm"><Icon name="user" size={26} /></span>
+          <div className="account-identity-text"><b>{me?.full_name || '—'}</b><div className="muted num" dir="ltr" style={{ textAlign: 'end' }}>{me?.phone ?? ''}</div></div></div>
+        {verified != null && <div className="account-verification"><VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} /></div>}
       </section>
 
       <section className="card account-menu" aria-label={t('حسابي')}>
