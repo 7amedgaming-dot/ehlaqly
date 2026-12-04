@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Reconciled on 2026-12-04 against the master register. Original scope has 203/220 marked done and 17 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
+Reconciled on 2026-12-04 against the master register. Original scope has 204/220 marked done and 16 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
@@ -40,7 +40,7 @@ Reconciled on 2026-12-04 against the master register. Original scope has 203/220
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | ✅ Done (2026-12-02) | 10 / 0 / 0 | #138, #142, #146, phase 12 part 9 | — | — |
 | 12 | Subscriptions and branches | ✅ Done (2026-12-02) | 14 / 0 / 0 | #147, #148, #158, #159, #160; direct to main; part 9 (R20.3) | — | — |
-| 13 | Referrals and promo codes | In Progress | 9 / 1 / 0 | #128, #195, #207 | — | campaigns |
+| 13 | Referrals and promo codes | ✅ Done | 10 / 0 / 0 | #128, #195, #207, #209 | — | — |
 | 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
 | 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
 
@@ -51,6 +51,8 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
+
+2026-12-04: #209 deployed at `d979f90` after green main CI. Migration 263 applied, 146 total and none pending. The isolated browser retried a coupon batch with the same key. Read-only production checks confirmed RLS, grants and the campaign audit trigger. Admin and health returned 200.
 
 2026-12-04: #208 deployed at `35f9474` after green main CI. Migration 262 applied, 145 total and none pending. The isolated browser assigned a custom booking role. Read-only production checks confirmed the role-management RPC grants, protected table and audit trigger. Admin and health returned 200.
 

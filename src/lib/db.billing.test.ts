@@ -5376,6 +5376,34 @@ describe('platform roles, admin 2FA and the audit log (platform_roles_mfa_audit)
     }
   });
 
+  it('keeps read-only shop support sessions isolated by shop and operator and enforces expiry', async () => {
+    await db.query('begin');
+    try {
+      await as(ADMIN);
+      await db.query("select admin_set_role('01077770052','support')");
+      await as(SUP);
+      const first = (await one<{ id: string }>("select admin_shop_support_start($1,'فحص انتظار محل') as id", [shop]))!.id;
+      expect(await one("select admin_shop_support_view($1)->>'id' as active", [shop])).toEqual({ active: first });
+      expect(await one("select admin_shop_support_view(gen_random_uuid()) as other")).toEqual({ other: null });
+      await as(ADMIN);
+      expect(await one("select admin_shop_support_view($1) as other", [shop])).toEqual({ other: null });
+      await db.query('savepoint deny_cross_operator_end');
+      expect(await fails('select admin_shop_support_end($1)', [first])).toMatch(/مش موجودة/);
+      await db.query('rollback to savepoint deny_cross_operator_end');
+      await as(SUP);
+      await db.query('select admin_shop_support_end($1)', [first]);
+      expect(await one("select admin_shop_support_view($1) as ended", [shop])).toEqual({ ended: null });
+      const second = (await one<{ id: string }>("select admin_shop_support_start($1,'جلسة متابعة') as id", [shop]))!.id;
+      await db.query("update shop_support_sessions set started_at=now()-interval '16 minutes', expires_at=now()-interval '1 minute' where id=$1", [second]);
+      expect(await one("select admin_shop_support_view($1) as expired", [shop])).toEqual({ expired: null });
+      await as(ADMIN);
+      expect(await one("select has_table_privilege('authenticated','shop_support_sessions','select') as allowed")).toEqual({ allowed: false });
+      expect(await one("select count(*)::int as n from platform_audit_log where target_table='shop_support_sessions' and target_id=$1", [first])).toEqual({ n: 2 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+
   it('2FA: with a factor, admin work needs aal2; sensitive work needs a code from the last 15 minutes', async () => {
     await db.exec(`create table if not exists auth.mfa_factors (user_id uuid, status text)`);
     await db.query(`insert into auth.mfa_factors values ($1, 'verified')`, [S1]);
