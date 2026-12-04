@@ -8,6 +8,7 @@ import Icon from '@/components/Icon';
 import ContactIconLink from './ContactIconLink';
 import SupportLinks from './SupportLinks';
 import FaqBot from './FaqBot';
+import SupportTickets from './SupportTickets';
 
 /**
  * «تابعنا»: احلقلي's Facebook and Instagram pages, at the bottom of the account screens, with a small
@@ -19,6 +20,7 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
   const t = useT();
   const [help, setHelp] = useState(false);
   const [faq, setFaq] = useState(false);
+  const [tickets, setTickets] = useState(false);
   const panel = useId();
   const [videos, setVideos] = useState<{ title: string; url: string }[]>([]);
   useEffect(() => { if (help && sbAvailable) call<{ title: string; url: string }[]>('help_videos').then(setVideos).catch(() => setVideos([])); }, [help]);
@@ -43,6 +45,10 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
           <button type="button" className="between link-row" aria-expanded={faq} onClick={() => setFaq(!faq)}>
             <span className="row"><Icon name="chat" size={20} />{t('أسئلة شائعة')}</span><Icon name="chevron" size={18} /></button>
           {faq && <FaqBot audience={audience} plan={plan} />}
+          <button type="button" className="between link-row" aria-expanded={tickets} onClick={() => setTickets(!tickets)}>
+            <span className="row"><Icon name="ticket" size={20} />{t('طلبات الدعم')}</span><Icon name="chevron" size={18} />
+          </button>
+          {tickets && <SupportTickets />}
           {videos.length > 0 && (
             <div className="grid gap-1">
               <span className="row small muted"><Icon name="monitor" size={18} />{t('فيديوهات الشرح')}</span>

@@ -347,7 +347,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R25.5 | Logged, time-limited support session into a shop | Missing | ⬜ To do | — |
 | R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Partial: feature flags (`feature_flags`, `app_flags`, `flag_on`, super admin `admin_set_flag`, audited) and maintenance mode (message on every screen; new customer bookings and new shops refused in SQL, the team and walk-ins not) exist. Areas, banners and policy versions with re-consent are not built | ⬜ To do | `20261212000222_feature_flags_maintenance.sql`; `src/components/AdminFlags.tsx`, `MaintenanceBanner.tsx` |
 | R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | ⬜ To do | — |
-| R25.8 | Support tickets | Missing | ⬜ To do | — |
+| R25.8 | Support tickets | Customers and shop users can open and follow a private ticket in «محتاج مساعدة؟». Platform support can browse, reply, close and reopen. | ⬜ To do | Migration 258, `SupportTickets.tsx`, isolated browser and DB permission/retry tests. Production verification pending. |
 
 ## 26. Permissions — Phase 08 / 15
 
@@ -379,7 +379,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R28.1 | Remove dead code and unused libraries after checking every use | Done (2026-12-02): an import graph of `src/` found no unimported file; 7 exports nothing used were removed after a repo-wide search (`KIND_LABEL` in pos-lib, `MAIN_KEYS`, `hasEnglish`, `fmtDate`, `isPhone`, `showPhone`, `PlanCycle`); every dependency in `package.json` is imported | ✅ Done | phase 15 dead-code PR |
 | R28.2 | Remove unsuitable logs and test data before launch | Partial: `seed-dev --remove` exists | ⬜ To do | `scripts/seed-dev.cjs` |
 | R29.1 | Measure before and after; lazy loading; pagination; indexes | Pending | ⬜ To do | — |
-| R29.2 | Service worker, install, update, offline drafts only | Fresh live pages, local drafts, a neutral offline screen and an explicit refresh after a worker update. The worker removes its old page cache. | ⬜ To do | Browser fixture tested upgrade from v3, offline navigation and retained drafts. Production smoke pending. |
+| R29.2 | Service worker, install, update, offline drafts only | Fresh live pages, local drafts, a neutral offline screen and an explicit refresh after worker updates. Old page caches are purged. | ✅ Done | #199 at `16473f0`; browser upgrade from v3, offline navigation and retained drafts; Railway success and live worker v4 |
 | R30.1 | Daily backups; tested restore; rollback plan | Blocked: Supabase production is on Free and scheduled project backups are unavailable. A restore exercise still needs an isolated destination and an approved backup method. | ⬜ To do | Supabase production Backups dashboard checked 2026-12-04; `docs/ROLLBACK_PLAN.md` |
 | R30.2 | Staged migrations that keep ids; no orphans | Exists: ordered migrations, CI order check | ✅ Done | `scripts/new-migration.cjs`, `src/lib/migrations.test.ts` |
 | R31.1 | Unit / integration / E2E / security / money tests on separate data, per plan | Partial: Vitest + PGlite DB tests; no E2E | ⬜ To do | `src/lib/db.billing.test.ts`, `src/lib/*.test.ts` (21 files) |

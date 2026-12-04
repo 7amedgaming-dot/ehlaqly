@@ -100,6 +100,57 @@ describe('featured shop schedules (R25.4)', () => {
   });
 });
 
+describe('private support tickets (R25.8)', () => {
+  it('preserves ownership, staff permissions, retry-safe replies, and closure', async () => {
+    await db.query('begin');
+    try {
+      const key = '00000000-0000-0000-0000-000000019001';
+      const reply = '00000000-0000-0000-0000-000000019002';
+      await as(C1);
+      const created = (await one<{ id: string }>(`select support_ticket_create($1,'حجز تجريبي','رسالة صاحب الطلب') as id`, [key]))!;
+      expect(await one(`select support_ticket_create($1,'حجز تجريبي','رسالة صاحب الطلب') as id`, [key])).toEqual(created);
+      expect(await one(`select (support_ticket_read($1)->'messages'->0->>'from_staff')::boolean as staff`, [created.id])).toEqual({ staff: false });
+      expect(await one(`select jsonb_array_length(support_ticket_list()->'items') as n`)).toEqual({ n: 1 });
+
+      await as(C2);
+      expect(await one(`select jsonb_array_length(support_ticket_list()->'items') as n`)).toEqual({ n: 0 });
+      for (const [sql, args] of [
+        ['select support_ticket_read($1)', [created.id]],
+        ['select support_ticket_reply($1,$2,$3)', [created.id, reply, 'رد غير مسموح']],
+        ["select support_ticket_set_status($1,'resolved')", [created.id]],
+        ['select support_ticket_list(true)', []],
+      ] as const) {
+        await db.query('savepoint access_denied');
+        expect(await fails(sql, [...args])).toMatch(/مش متاح|مش مسموح/);
+        await db.query('rollback to savepoint access_denied');
+      }
+
+      expect(await one(`select has_function_privilege('anon','support_ticket_create(uuid,text,text)','execute') as allowed`)).toEqual({ allowed: false });
+      expect(await one(`select has_table_privilege('authenticated','support_ticket_messages','select') as allowed`)).toEqual({ allowed: false });
+      expect(await one(`select 'support.tickets' = any(platform_role_perms('support')) as allowed`)).toEqual({ allowed: true });
+
+      await as(ADMIN);
+      expect(await one(`select jsonb_array_length(support_ticket_list(true,'open')->'items') as n`)).toEqual({ n: 1 });
+      for (const attempt of [1, 2]) {
+        await db.query(`select support_ticket_reply($1,$2,$3)`, [created.id, reply, 'رد فريق الدعم']);
+        expect(await one(`select jsonb_array_length(support_ticket_read($1)->'messages') as n`, [created.id])).toEqual({ n: 2 });
+      }
+      await db.query(`select support_ticket_set_status($1,'resolved')`, [created.id]);
+      expect(await one(`select jsonb_array_length(support_ticket_list(true,'open')->'items') as n`)).toEqual({ n: 0 });
+      await as(C1);
+      expect(await one(`select support_ticket_read($1)->>'status' as status`, [created.id])).toEqual({ status: 'resolved' });
+      await db.query('savepoint closed_reply');
+      expect(await fails(`select support_ticket_reply($1,$2,'رد جديد')`, [created.id, reply])).toMatch(/افتح الطلب/);
+      await db.query('rollback to savepoint closed_reply');
+      await db.query(`select support_ticket_set_status($1,'open')`, [created.id]);
+      await db.query(`select support_ticket_reply($1,$2,'رد جديد')`, [created.id, reply]);
+      expect(await one(`select jsonb_array_length(support_ticket_read($1)->'messages') as n`, [created.id])).toEqual({ n: 3 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);
