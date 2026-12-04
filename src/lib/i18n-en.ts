@@ -1,5 +1,10 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'رتّب حسب': 'Sort by',
+  'تصاعدي': 'Ascending',
+  'تنازلي': 'Descending',
+  'الكراسي الفاضية': 'Free chairs',
+  'فلاتر': 'Filters',
   'فاضل حوالي {m} دقيقة': 'about {m} min left',
   'عدّى الوقت بـ {m} دقيقة': '{m} min over',
   'اترتب الدور.': 'Queue reordered.',
