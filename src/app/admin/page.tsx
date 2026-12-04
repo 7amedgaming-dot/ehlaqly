@@ -1,27 +1,37 @@
 'use client';
 import { useT } from '@/components/PrefsProvider';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import RoleGate from '@/components/RoleGate';
 import Icon from '@/components/Icon';
-import AdminListings from '@/components/AdminListings';
+import AdminStats from '@/components/AdminStats';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
-import AdminPlans from '@/components/AdminPlans';
-import AdminCoupons, { AdminReferrals } from '@/components/AdminCoupons';
-import AdminBooks from '@/components/AdminBooks';
-import AdminBookings from '@/components/AdminBookings';
-import AdminCustomers from '@/components/AdminCustomers';
-import AdminSafety from '@/components/AdminSafety';
-import AdminFaq, { AdminHelpVideos, AdminSupport } from '@/components/AdminHelp';
-import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
 import { sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import AdminSecurity, { MfaCode } from '@/components/AdminSecurity';
 import { can, platformMe, type PlatformMe, type PlatformPerm } from '@/lib/platform';
-import SupportTickets from '@/components/SupportTickets';
+import { Loading } from '@/components/ui';
+
+const AdminShops = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminShops })));
+const AdminAccounts = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminAccounts })));
+const AdminReviews = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminReviews })));
+const AdminReviewSuggestions = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminReviewSuggestions })));
+const AdminPaymentHistory = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminPaymentHistory })));
+const AdminListings = lazy(() => import('@/components/AdminListings'));
+const AdminPlans = lazy(() => import('@/components/AdminPlans'));
+const AdminCoupons = lazy(() => import('@/components/AdminCoupons'));
+const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
+const AdminBooks = lazy(() => import('@/components/AdminBooks'));
+const AdminBookings = lazy(() => import('@/components/AdminBookings'));
+const AdminCustomers = lazy(() => import('@/components/AdminCustomers'));
+const AdminSafety = lazy(() => import('@/components/AdminSafety'));
+const AdminFaq = lazy(() => import('@/components/AdminHelp'));
+const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
+const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
+const SupportTickets = lazy(() => import('@/components/SupportTickets'));
 
 export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
@@ -85,7 +95,7 @@ function AdminPage() {
         </nav>
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
-        {me?.aal_ok && <>
+        {me?.aal_ok && <Suspense fallback={<Loading />}>
           {tab === 'home' && can(me, 'stats') && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
           {tab === 'shops' && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')} /></>)}
           {tab === 'payments' && (<>
@@ -103,7 +113,7 @@ function AdminPage() {
           </>}
           {tab === 'map' && <AdminListings />}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
-        </>}
+        </Suspense>}
       </main>
     </div>
   );
