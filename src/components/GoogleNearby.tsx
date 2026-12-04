@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { usePrefs } from './PrefsProvider';
 import { matchesSearch } from '@/lib/search-text';
-import type { externalPlaces } from '@/lib/external-places';
+import { rankExternalPlaces, type externalPlaces } from '@/lib/external-places';
+import { fmtDist } from '@/lib/format';
 
 type Result = { state: string; places: ReturnType<typeof externalPlaces> };
 
@@ -25,7 +26,7 @@ export default function GoogleNearby({ lat, lng, radius, linked, query, fallback
   }, [lat, lng, radius, prefs.lang]);
   if (!result) return null;
   if (result.state !== 'ok' || !result.places.length) return fallback;
-  const places = result.places.filter((place) => !linked.includes(place.id) && matchesSearch(place.name + ' ' + (place.address ?? ''), query));
+  const places = rankExternalPlaces(result.places, lat, lng, radius).filter((place) => !linked.includes(place.id) && matchesSearch(place.name + ' ' + (place.address ?? ''), query));
   if (!places.length) return query.trim() ? null : fallback;
   return <section className="grid gap-2" aria-labelledby="google-nearby">
     <div className="between"><h2 className="h3" id="google-nearby">{t('محلات خارج احلقلي')}</h2><span className="google-attribution" translate="no">Google Maps</span></div>
@@ -42,6 +43,7 @@ export default function GoogleNearby({ lat, lng, radius, linked, query, fallback
               <span key={credit.name}>{credit.url ? <a href={credit.url} target="_blank" rel="noreferrer">{credit.name}</a> : credit.name}{' '}</span>)}</figcaption>}
           </figure>}
           {p.hours.length > 0 && <details><summary>{t('المواعيد')}</summary><ul>{p.hours.map((day) => <li key={day}>{day}</li>)}</ul></details>}
+          <span className="small muted">{fmtDist(p.distanceKm)} · {t('مسافة مباشرة')}</span>
           {p.address && <span className="small muted">{p.address}</span>}
           {p.rating !== null && <span className="small">★ {p.rating.toFixed(1)}{p.ratingCount && ` (${p.ratingCount})`}</span>}
           <span className="small muted">{t('الحجز عبر احلقلي غير متاح')}</span>
