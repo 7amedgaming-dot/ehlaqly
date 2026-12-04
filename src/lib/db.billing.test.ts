@@ -6587,3 +6587,80 @@ describe('scheduled platform group notices (R25.7)', () => {
     }
   });
 });
+
+describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
+  it('overrides one shop\'s limits and plan with a reason, logs both, and refuses everyone else', async () => {
+    await db.query('begin');
+    try {
+      const planNow = async () => (await one<{ plan: string }>('select plan from subscriptions where shop_id=$1', [shop]))!.plan;
+      const from = await planNow();
+      const base = (await one<{ t: number | null; c: number | null }>(
+        'select monthly_tickets as t, max_chairs as c from plans where key=$1', [from]))!;
+      const chairs = (await one<{ n: number }>('select count(*)::int as n from chairs where shop_id=$1', [shop]))!.n;
+
+      await as(C1);
+      await db.query('savepoint plan_denied');
+      expect(await fails(`select admin_shop_set_limits($1, null, null, 5, 'سبب كافي')`, [shop])).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint plan_denied');
+      await db.query('savepoint plan_denied2');
+      expect(await fails(`select admin_shop_set_plan($1, 'chain', 'سبب كافي')`, [shop])).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint plan_denied2');
+      expect(await one(`select
+        has_table_privilege('authenticated','shop_plan_overrides','select') as overrides,
+        has_table_privilege('authenticated','shop_plan_admin_changes','select') as changes,
+        has_function_privilege('anon','admin_shop_set_plan(uuid,text,text)','execute') as anon_plan,
+        has_function_privilege('authenticated','plan_for_shop(uuid,text)','execute') as helper`))
+        .toEqual({ overrides: false, changes: false, anon_plan: false, helper: false });
+
+      await as(ADMIN);
+      await db.query('savepoint no_reason');
+      expect(await fails(`select admin_shop_set_limits($1, null, null, 5, '  ')`, [shop])).toMatch(/سبب/);
+      await db.query('rollback to savepoint no_reason');
+
+      // a smaller chair limit and a monthly limit just for this shop
+      await db.query(`select admin_shop_set_limits($1, null, $2, 7, ' عرض خاص ')`, [shop, chairs]);
+      expect(await one('select ticket_limit($1) as n', [shop])).toEqual({ n: 7 });
+      expect(await one('select (shop_plan($1)).max_chairs as c', [shop])).toEqual({ c: chairs });
+      await db.query('savepoint chair_limit');
+      const err = await db.query(`insert into chairs (shop_id, position, barber_name) values ($1, 300, 'زيادة')`, [shop])
+        .then(() => null, (e: { hint?: string }) => e);
+      expect(err?.hint).toBe('plan_limit');
+      await db.query('rollback to savepoint chair_limit');
+      const row = (await one<{ list: { id: string; limit: number; overrides: { monthly_tickets: number; reason: string } }[] }>(
+        'select admin_shops() as list'))!.list.find((s) => s.id === shop)!;
+      expect(row).toMatchObject({ limit: 7, overrides: { monthly_tickets: 7, reason: 'عرض خاص' } });
+      await as(OWNER);
+      expect(await one('select (shop_entitlements($1)->>\'monthly_tickets\')::int as t', [shop])).toEqual({ t: 7 });
+      expect(await one(`select (x->>'limit')::int as t from jsonb_array_elements(my_shops()) x where x->>'id'=$1`, [shop])).toEqual({ t: 7 });
+
+      // all empty: back to the plan
+      await as(ADMIN);
+      await db.query(`select admin_shop_set_limits($1, null, null, null, 'رجوع للباقة')`, [shop]);
+      expect(await one('select ticket_limit($1) as n, (shop_plan($1)).max_chairs as c', [shop])).toEqual({ n: base.t, c: base.c });
+      expect(await one('select count(*)::int as n from shop_plan_overrides where shop_id=$1', [shop])).toEqual({ n: 0 });
+
+      // the plan itself, for the running period
+      await db.query(`select admin_shop_set_plan($1, 'chain', 'ترقية من الإدارة')`, [shop]);
+      expect(await planNow()).toBe('chain');
+      await db.query(`select admin_shop_set_plan($1, 'chain', 'نفس الباقة')`, [shop]);   // no change, no log line
+      await db.query(`select admin_shop_set_limits($1, 0, null, null, 'من غير عمال')`, [shop]);
+      const workers = (await one<{ n: number }>('select plan_worker_count($1) as n', [shop]))!.n;
+      if (workers > 0) {
+        await db.query('savepoint too_many');
+        expect(await fails(`select admin_shop_set_plan($1, $2, 'تخفيض')`, [shop, from])).toMatch(/عدد العمال/);
+        await db.query('rollback to savepoint too_many');
+      }
+      await db.query(`select admin_shop_set_limits($1, null, null, null, 'رجوع للباقة')`, [shop]);
+      await db.query(`select admin_shop_set_plan($1, $2, 'رجوع للباقة الأصلية')`, [shop, from]);
+      expect(await planNow()).toBe(from);
+
+      // one transaction: created_at ties, so compare as a sorted list
+      const log = (await db.query<{ r: string }>(`select concat_ws('|', kind, from_plan, to_plan, max_staff, monthly_tickets) as r
+        from shop_plan_admin_changes where shop_id=$1`, [shop])).rows.map((x) => x.r).sort();
+      expect(log).toEqual(['limits', 'limits', 'limits|0', 'limits|7', `plan|${from}|chain`, `plan|chain|${from}`].sort());
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table='shop_plan_overrides'`)).toEqual({ n: 4 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});

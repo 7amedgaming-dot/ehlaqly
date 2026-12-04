@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Reconciled on 2026-12-04 against the master register. Original scope has 206/220 marked done and 14 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
+Reconciled on 2026-12-05 against the master register. Original scope has 208/220 marked done and 12 open (one of them blocked on the owner). Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
@@ -212,3 +212,5 @@ R13.4 (2026-12-03): customisable loyalty card (visit number 3 – 30; gift free 
 R13.4 production verified 2026-12-03: #185 merged, migration 254 applied, none pending; `shop_finish`, `shop_close_ticket` and `pos_sell` live use `loyalty_gift`; no shop's rule changed (all on the default); the live bundle calls `shop_loyalty_config`; public routes 200.
 
 R13.5 part 1 (2026-12-03): service categories (`shop_service_categories`, owner only), shown grouped on the desk and the shop page; migration 255. Options, bundles and price per worker left.
+
+R25.3 done (2026-12-05): part 1 #214 merged at `a95c8f0`, migration 267 applied, Railway deploy succeeded, public routes 200. Part 2: per-shop plan change and per-shop staff / chair / monthly limits with a reason and a locked log (migration 308, «الباقة والحدود» in the admin shop card). 529 tests, migration order passed locally. Owner decision: no paid Supabase for now, so backups and the restore drill (R30.1) are deferred.
