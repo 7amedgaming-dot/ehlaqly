@@ -6,6 +6,7 @@ import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
+import { askText } from '@/components/Dialogs';
 
 type Kind = 'pct' | 'amount' | 'period';
 type Coupon = { code: string; kind: Kind; pct: number | null; amount: number | null; months: number | null; plans: string[] | null;
@@ -115,9 +116,15 @@ export default function AdminCoupons() {
   );
 }
 
-type Reward = { id: string; shop: string; kind: 'customers' | 'invite' | 'invited'; months: number; status: 'pending' | 'applied' | 'refused'; note: string; at: string };
+type ReviewDecision = 'cleared' | 'follow_up';
+type Reward = {
+  id: string; shop: string; kind: 'customers' | 'invite' | 'invited'; months: number; status: 'pending' | 'applied' | 'refused'; note: string; at: string;
+  counterparty?: string | null; flags?: string[]; review?: { decision: ReviewDecision; note: string; at: string } | null;
+};
 const KIND_LABEL = { customers: '١٠ زباين جداد', invite: 'دعا محل', invited: 'اتدعى من محل' } as const;
 const STATUS_LABEL = { pending: 'مستنية', applied: 'اتضافت', refused: 'اترفضت' } as const;
+const REVIEW_LABEL = { cleared: 'اتراجعت', follow_up: 'تحتاج متابعة' } as const;
+const FLAG_LABEL: Record<string, string> = { same_owner: 'المحلّين لنفس المالك', first_payment_refunded: 'أول دفعة اترجعت بالكامل' };
 
 /**
  * «مكافآت الدعوات»: what an invited shop gets (the inviter always gets one month), and the log of every
@@ -129,6 +136,7 @@ export function AdminReferrals() {
   const [months, setMonths] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const load = useCallback(() => call<{ invitee_months: number; rewards: Reward[] }>('admin_referral_settings')
     .then((x) => { setS(x); setMonths(String(x.invitee_months)); }).catch((e) => setMsg({ ok: false, t: (e as Error).message })), []);
   useEffect(() => { void load(); }, [load]);
@@ -139,6 +147,17 @@ export function AdminReferrals() {
     finally { setBusy(false); }
   };
   if (!s) return msg ? <p className="err">{msg.t}</p> : null;
+  const rewards = flaggedOnly
+    ? s.rewards.filter((r) => r.review?.decision === 'follow_up' || (r.review?.decision !== 'cleared' && r.flags?.length))
+    : s.rewards;
+  const reviewReward = async (reward: Reward, decision: ReviewDecision) => {
+    const note = await askText(t('اكتب سبب قرار المراجعة.'), { ok: t(REVIEW_LABEL[decision]), required: true });
+    if (note !== null) await run(() => call('admin_review_referral_reward', { p_reward: reward.id, p_decision: decision, p_note: note }));
+  };
+  const refuse = async (reward: Reward) => {
+    const note = await askText(t('اكتب سبب رفض المكافأة.'), { ok: t('ارفضها'), required: true });
+    if (note !== null) await run(() => call('admin_reward_refuse', { p_id: reward.id, p_note: note }));
+  };
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="gift" size={22} />{t('مكافآت الدعوات')}</h2>
@@ -152,14 +171,23 @@ export function AdminReferrals() {
           onClick={() => run(() => call('admin_set_invitee_reward', { p_months: Number(months) }), t('اتحفظ. المحلات اللي كتبت الكود قبل كده بتاخد اللي اتوعدت بيه.'))}>{t('احفظ')}</button>
       </div>
       {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
-      {s.rewards.length === 0 ? <span className="muted small">{t('مفيش مكافآت لسه.')}</span> : s.rewards.map((r) => (
-        <div key={r.id} className="qitem">
-          <span className={`pill ${r.status === 'applied' ? 'ok' : 'busy'}`}>{t(STATUS_LABEL[r.status])}</span>
-          <div className="qmain"><b>{r.shop}</b>{t(KIND_LABEL[r.kind])} · {n(r.months)} {t('شهر ·')} {day(r.at)}{r.note ? ` · ${r.note}` : ''}</div>
-          {r.status === 'pending' && (
-            <button className="btn sm ghost" disabled={busy} onClick={() => run(() => call('admin_reward_refuse', { p_id: r.id, p_note: '' }))}>{t('ارفضها')}</button>
-          )}
-        </div>
+      <label className="row small"><input type="checkbox" checked={flaggedOnly} onChange={(event) => setFlaggedOnly(event.target.checked)} />
+        {t('عرض المكافآت اللي تحتاج مراجعة')}</label>
+      {rewards.length === 0 ? <span className="muted small">{t(flaggedOnly ? 'مفيش مكافآت محتاجة مراجعة.' : 'مفيش مكافآت لسه.')}</span> : rewards.map((r) => (
+        <article key={r.id} className="admin-shop">
+          <div className="between">
+            <b>{r.shop}{r.counterparty ? ` · ${r.counterparty}` : ''}</b>
+            <span className={`pill ${r.status === 'applied' ? 'ok' : 'busy'}`}>{t(STATUS_LABEL[r.status])}</span>
+          </div>
+          <span className="small muted">{t(KIND_LABEL[r.kind])} · {n(r.months)} {t('شهر ·')} {day(r.at)}{r.note ? ` · ${r.note}` : ''}</span>
+          {r.flags?.map((flag) => <span className="small muted" key={flag}>{t(FLAG_LABEL[flag] ?? flag)}</span>)}
+          {r.review && <span className="small">{t(REVIEW_LABEL[r.review.decision])} · {day(r.review.at)} · {r.review.note}</span>}
+          <div className="chips">
+            <button className="btn sm ghost" disabled={busy} onClick={() => void reviewReward(r, 'cleared')}>{t('اتراجعت')}</button>
+            <button className="btn sm ghost" disabled={busy} onClick={() => void reviewReward(r, 'follow_up')}>{t('تحتاج متابعة')}</button>
+            {r.status === 'pending' && <button className="btn sm ghost danger" disabled={busy} onClick={() => void refuse(r)}>{t('ارفضها')}</button>}
+          </div>
+        </article>
       ))}
     </section>
   );

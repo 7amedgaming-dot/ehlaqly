@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-04: the register has 200/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
+> Updated 2026-12-04: the register has 201/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -113,7 +113,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R24.2** — Admin edits FAQ in Arabic and English
 - [x] **R24.3** — WhatsApp and e-mail fallback; support details editable
 
-### Phase 15 — 12/24 marked Done
+### Phase 15 — 13/24 marked Done
 - [x] **R25.1** — Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews
 - [x] **R25.2** — Numbers, charts and reports; export PDF / Excel / CSV
 - [ ] **R25.3** — Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch
@@ -123,7 +123,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R25.7** — Notifications to groups, scheduled; bilingual templates
 - [x] **R25.8** — Support tickets
 - [ ] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
-- [ ] **R27.7** — Transactions, idempotency, no double bookings / commissions
+- [x] **R27.7** — Transactions, idempotency, no double bookings / commissions
 - [ ] **R27.8** — Tests only on staging; no destructive tests on production
 - [x] **R28.1** — Remove dead code and unused libraries after checking every use
 - [ ] **R28.2** — Remove unsuitable logs and test data before launch
