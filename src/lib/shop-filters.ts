@@ -4,10 +4,10 @@ import { matchesSearch } from '@/lib/search-text';
 /** The fields of a nearby shop the customer's search and filters look at. */
 export type FilterableShop = {
   name: string; area: string; distanceKm: number; everywhere?: boolean; isOpen: boolean; freeChairs: number;
-  minPrice: number | null; rating: number | null; services?: string[]; serviceNames?: string[];
+  minPrice: number | null; rating: number | null; featuredOrder?: number | null; services?: string[]; serviceNames?: string[];
 };
 
-export type Sort = 'near' | 'top' | 'cheap' | 'chairs';
+export type Sort = 'near' | 'top' | 'cheap' | 'chairs' | 'featured';
 export type ShopFilters = {
   q: string;                 // shop name, area or service
   sort: Sort;
@@ -45,7 +45,15 @@ export function filterShops<S extends FilterableShop>(list: S[], f: ShopFilters,
     return true;
   });
   const first = (a: S, b: S) => Number(!!b.everywhere) - Number(!!a.everywhere);
-  const value = (s: S): number | null => f.sort === 'top' ? view.rating(s) : f.sort === 'cheap' ? s.minPrice : f.sort === 'chairs' ? (view.open(s) ? s.freeChairs : 0) : s.distanceKm;
+  const value = (s: S): number | null => {
+    switch (f.sort) {
+      case 'top': return view.rating(s);
+      case 'cheap': return s.minPrice;
+      case 'chairs': return view.open(s) ? s.freeChairs : 0;
+      case 'featured': return s.featuredOrder ?? null;
+      default: return s.distanceKm;
+    }
+  };
   return out.sort((a, b) => {
     const pinned = first(a, b);
     if (pinned) return pinned;

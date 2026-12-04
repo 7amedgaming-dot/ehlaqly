@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Reconciled on 2026-12-04 against the master register. Original scope has 194/220 marked done and 26 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
+Reconciled on 2026-12-04 against the master register. Original scope has 195/220 marked done and 25 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
@@ -35,7 +35,7 @@ Reconciled on 2026-12-04 against the master register. Original scope has 194/220
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | ✅ Done | 17 / 0 / 0 | #108, #113 – #116, #166, #168 – #170, #172, #174 | — | — |
 | 07 | Queue and chairs | ✅ Done | 8 / 0 / 0 | #104, #117 – #119, #173, #175 – #177, #179, #181, #174 | — | — |
-| 08 | Shop system and roles | In Progress | 11 / 5 / 0 | #126, #132, #183 – #185, #187, #194 | — | section grid, service options/bundles/worker prices, custom roles and MFA activation |
+| 08 | Shop system and roles | In Progress | 12 / 4 / 0 | #126, #132, #183 – #185, #187, #194, #196 | — | remaining service options/bundles/worker prices, custom roles and MFA activation |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | ✅ Done (2026-12-02) | 10 / 0 / 0 | #138, #142, #146, phase 12 part 9 | — | — |
@@ -51,6 +51,8 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
+
+2026-12-04: R12.1 shipped in #196 at `c4383fe`. The isolated mobile/desktop desk offered the sections for the fixture role and opened the calendar and cash subviews. Railway reported success.
 
 2026-12-04: R21.5 shipped in #195 at `f3146e9`. The isolated owner browser downloaded the invitation image and printed the same poster to PDF. Railway reported success.
 
