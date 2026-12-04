@@ -121,6 +121,8 @@ R10.6 uses the effective plan in the desk and at request acceptance, including o
 
 R10.10 uses the existing staff cancellation guard with a reason and the existing authorized booking contact responses. The customer can cancel remaining pre-service members without changing those already in service.
 
-R10.13 records completion separately from payment for staff POS checkout. The unbilled list is shop-scoped and POS-only. Legacy completed rows and receipt totals retain their original treatment.
+- 2026-12-03, R11.8 (owner): «auto close» means both: requests close and open with the working hours, and the queue closes while the wait is over «أقصى انتظار» and reopens when it drops. Manual open / close always stays possible.
+- 2026-12-03, R11.2 (owner): «a fixed or changing worker» means the worker keeps their own record (account, commission, attendance, pay, bookings stay on their chairs row) and a changing worker sits on a different physical seat each day. No record moves to another worker.
 
-Owner decision, 2026-12-03: R11.8 closes requests with working hours and reopens them at the next opening. Waiting-time limits also close and reopen the live queue. Manual open and close remain available.
+
+R10.13: cashier-managed completion does not count as a sale before invoicing. The POS-only list covers earlier completed visits and preserves all existing invoice and loyalty behavior.

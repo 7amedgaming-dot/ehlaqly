@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-03. R10.10 deployed; the hours part of R11.8 merged; R10.13 updated for the new main.
+Last updated 2026-12-03. Phase 07 done except R11.5 «pay now or later» (waits for #174, R10.13). Phase 08: R13.2 customer debts done and live (#183, migration 252); R13.6 service cost done and live (#184, migration 253); R13.4 custom loyalty done and live (#185, migration 254); part 4 is R13.5 service categories (migration 255).
 
 ## The goal
 
@@ -14,8 +14,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **185 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
-- Phase work runs **one PR at a time** from `main`. PRs #168–#170 and #172 are deployed. The next PR covers R10.13.
+- Register: **190 / 220 done**. The live DB has every migration on `main` applied (`node scripts/db-migrate.cjs --check`: none pending).
+- Phase work runs **one PR at a time** from `main`. PRs #168 through #170 are deployed. The next PR covers R10.10.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
 | Phase | State | Left |
@@ -25,9 +25,9 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 03 Home and dashboard | ✅ done (#152) | — |
 | 04 More and settings | ✅ done (phase 04 PR) | — |
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
-| 06 Bookings | 16 / 17 | R10.13 |
-| 07 Queue and chairs | 4 / 8 | R11.2 chair states, R11.4 drag and drop, R11.5 service timer, R11.8 auto close and close warning (each branch already has its own queue) |
-| 08 Shop system and roles | 7 / 16 | R12.1, R12.2, R13.2, R13.4 points, R13.5 service categories, R13.6, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
+| 06 Bookings | 15 / 17 | R10.10, R10.13 |
+| 07 Queue and chairs | 7 / 8 | R11.5: only «pay now or later», which is R10.13 (#174) |
+| 08 Shop system and roles | 10 / 16 | R12.1, R12.2, R13.5 service categories, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
 | 09, 10, 11, 12, 14 | ✅ done | — |
 | 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
 | 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6: flags and maintenance built; areas, banners and policy re-consent left), R27.4, R27.7, R27.8, R28.2, performance, tests, backups, release |
@@ -70,9 +70,9 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Finish **phase 06**: R10.13, migration 247, then continue phase 07.
-2. Next in phase 07: R11.8 part 2 (automatic queue availability with the wait limit), R11.2, R11.4 and R11.5. Then phases 08, 13 and 15.
-3. Isolated browser checks still needed for the R11.8 settings and close warning, plan invoice, admin refund, branches and owner settings.
+1. **Phase 08** (started 2026-12-03): R13.2 customer debts (#183, migration 252), R13.6 service manual cost (#184, migration 253), R13.4 custom loyalty (#185, migration 254), R13.5 part 1 categories (migration 255). Next parts: R13.5 options, bundles, price per worker; R12.1 / R12.2, R26.1 / R26.2 custom roles. Phase 06 has only R10.13 left, in the other session's PR #174: its migration `20261212000256_deferred_booking_invoices.sql` clashes with the applied 247 and must be renumbered after the latest before merging.
+2. Phase 07 runs in parallel by the owner's choice (2026-12-03). R11.8 is done and verified live (#173, #175, migrations 246 / 247, Railway 8257219511). R11.2 is done and verified live (#176, #177, migrations 248 / 249, Railway 8257521757). R11.4 is done and verified live (#179, migration 250). R11.5: the service timer is live (#181, migration 251); editing services before the invoice and several workers per line already existed; only «pay now or later» is left and it is R10.13 (#174). After #174 merges, check it covers R11.5's pay later and mark R11.5 done. Note: #174 adds `20261212000256_deferred_booking_invoices.sql`, but 247 is already taken and applied (`20261212000247_queue_state_wait_limit.sql`); it must be renumbered after 250 (`node scripts/new-migration.cjs`) before merging. Then phases 08, 13, 15 in order.
+3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
 ## Owner update — 2026-12-02
 
@@ -96,10 +96,11 @@ R10.3 merged in #169 at `e8db0dc`. All 475 local tests passed, including isolate
 
 R10.6 merged in #170 at `2df3587`. Migration 244 applied, Railway 8256364996 passed four public route checks, and 476 tests and four local plan browser checks passed. Current branch `feat/phase06-booking-cancellation` covers R10.10.
 
-R10.10 merged in #172 at `155147e`. Migration 245 applied, Railway 8256669940 passed four route checks, and 478 tests and browser fixtures passed.
+R10.10 tested locally. All 478 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised the required staff reason, cancellation of a called customer, and contact links. Next: PR CI, migration 245, production checks, and R10.13.
 
-R11.8 part 1 merged in #173 at `a2e1be0`. Migration 246 applied. Auto close by hours is off by default, keeps existing turns and warns about open work. CI and Railway 8256897041 passed. The live hourly job entry is active on a one-minute schedule; no shop settings were changed during verification. Check active PRs and remote branches before starting each part.
+R11.8 part 1 (branch `feat/phase07-auto-close`): owner decided auto close means both the hours and the wait limit. Built: `shops.auto_close`, `shops_hours_tick` (pg_cron `ehlaqly-hours`, every minute, acts only on a change of hours so manual control stays), `shop_open_items` and the warning in `OpenSwitch`, setting «القفل التلقائي» in «المحل». 481 tests, TypeScript, build and migration order passed. Two sessions worked phase 06 at the same time on 2026-12-03 and duplicated R10.6 / R10.10 (#171 closed); check open PRs and remote branches before starting a part.
 
-R10.13’s branch merges latest main and moves its unapplied migration to 247. Before the merge, 479 tests and browser fixtures for immediate and deferred checkout passed. Re-run against the combined work.
+R11.8 part 2 (branch `feat/phase07-wait-limit-close`): `shop_queue_state(shop)` for anyone; the shop page and the desk use it. The old max-wait test only checked the refusal when chairs were busy (`shop_estimate` returns nothing when every chair is off); the new test makes every chair busy for an hour.
 
-After merging main, 482 local tests, TypeScript, build and migration order passed. The new browser fixture passed the hours automation preference and close warning. Immediate/deferred checkout and paging passed again. Awaiting the R10.13 PR and migration 247.
+
+2026-12-04: R10.10 is live (#172). R10.13 (#174) reconciled with main through migration 255. The deferred invoice migration is 256 and preserves configurable loyalty. R11.5 depends on the R10.13 production checks.

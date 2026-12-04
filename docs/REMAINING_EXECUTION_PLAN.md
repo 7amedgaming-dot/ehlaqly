@@ -64,18 +64,18 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R10.14** — Tabs new / confirmed / done / cancelled; search; filters; list + day / week / month calendar; archive
 
 ### Phase 07 — 4 pending (4/8 marked Done)
-- [ ] **R11.2** — Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service
-- [ ] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
+- [x] **R11.2** — Chair names, numbers, order; fixed or changing worker; free / busy / break / out of service
+- [x] **R11.4** — Appointment priority; drag and drop; skip to end; move chairs; cancel with reason
 - [ ] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
-- [ ] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
+- [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
 ### Phase 08 — 10 pending (6/16 marked Done)
 - [ ] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
 - [ ] **R12.2** — Global search, favourites, own layout, sidebar
-- [ ] **R13.2** — Customer file: visits, invoices, services, debts, reviews
-- [ ] **R13.4** — Points and rewards, customisable
+- [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
+- [x] **R13.4** — Points and rewards, customisable
 - [ ] **R13.5** — Service categories, options, bundles, price per worker
-- [ ] **R13.6** — Optional manual cost; no supplies consumption
+- [x] **R13.6** — Optional manual cost; no supplies consumption
 - [ ] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
 - [ ] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
 - [ ] **R26.3** — Admin 2FA required; re-check for sensitive actions

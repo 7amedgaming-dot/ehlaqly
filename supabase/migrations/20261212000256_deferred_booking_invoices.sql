@@ -24,7 +24,7 @@ begin
   if p_outcome in ('done', 'checkout') then
     if p_outcome = 'checkout' then perform require_feature(t.shop_id, 'pos'); end if;
     reward := loyalty_free_next(t.shop_id, t.customer_id);
-    if reward and cardinality(t.services) > 0 then disc := least(t.price, coalesce(svc_price(s, t.services[1]), 0)); end if;
+    if reward and cardinality(t.services) > 0 then disc := loyalty_gift(t.shop_id, least(t.price, coalesce(svc_price(s, t.services[1]), 0))); end if;
     if p_outcome = 'checkout' then
       update tickets set status = 'done', finished_at = now(), loyalty_reward = reward, pay_discount = disc,
         checkout_managed = true, pay_method = null, paid_total = null, chair_id = null where id = t.id;
@@ -33,7 +33,7 @@ begin
         pay_discount = disc, paid_total = t.price - disc, chair_id = null where id = t.id;
     end if;
     perform notify_user(t.customer_id, t.shop_id, 'ok', 'نعيمًا!',
-      case when disc > 0 then 'الحلاقة دي كانت ببلاش من كارت الولاء. قيّم المحل من الأبليكيشن.' else 'خلصت الحلاقة. قيّم المحل من الأبليكيشن.' end);
+      case when disc > 0 then 'الزيارة دي عليها هدية كارت الولاء. قيّم المحل من الأبليكيشن.' else 'خلصت الحلاقة. قيّم المحل من الأبليكيشن.' end);
   else
     update tickets set status = 'no_show', chair_id = null where id = t.id;
     update profiles set no_shows = no_shows + 1 where id = t.customer_id;

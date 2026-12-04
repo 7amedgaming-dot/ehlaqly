@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Last reconciled 2026-12-03 at `155147e`. Original register: **185/220 done (84.1%)**, 35 open. Current scope: **186/228 (81.6%)** when counting the 220 original rows and eight active owner updates, with NEW-04 shipped and exercised on isolated fixtures. These are requirement counts, with release readiness tracked separately. Deferred NEW-09 is outside both denominators.
+Last reconciled 2026-12-03 at `2df3587`. Original register: **184/220 done (83.6%)**, 36 open. Current scope: **185/228 (81.1%)** when counting the 220 original rows and eight active owner updates, with NEW-04 shipped and exercised on isolated fixtures. These are requirement counts, with release readiness tracked separately. Deferred NEW-09 is outside both denominators.
 
 ## Step 1 — audit and register
 
@@ -33,9 +33,9 @@ Last reconciled 2026-12-03 at `155147e`. Original register: **185/220 done (84.1
 | 03 | Home and dashboard | ✅ Done (2026-12-02) | 9 / 0 / 0 | #124, #152 | — | — |
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
-| 06 | Bookings | In Progress | 16 / 1 / 0 | #108, #113 – #116, #166, #168 – #170, #172 | — | R10.13 |
-| 07 | Queue and chairs | In Progress | 4 / 4 / 0 | #104, #117 – #119 | — | drag and drop, auto close |
-| 08 | Shop system and roles | In Progress | 7 / 9 / 0 | #126, #132 | — | custom roles, admin audit (phase 15) |
+| 06 | Bookings | In Progress | 15 / 2 / 0 | #108, #113 – #116, #166, #168, #169, #170 | — | R10.10, R10.13 |
+| 07 | Queue and chairs | In Progress | 7 / 1 / 0 | #104, #117 – #119, #173, #175 – #177, #179, #181 | — | R11.5: only pay now or later, which is R10.13 (#174) |
+| 08 | Shop system and roles | In Progress | 10 / 6 / 0 | #126, #132, #183, #184, #185, phase 08 part 4 | — | custom roles, admin audit (phase 15) |
 | 09 | POS, invoices, accounts | ✅ Done (2026-12-02) | 24 / 0 / 0 | direct to `main` (16e06fb, CI green) | — | — |
 | 10 | Staff and payroll | ✅ Done (2026-12-02) | 9 / 0 / 0 | direct to `main` | — | — |
 | 11 | Stock and suppliers | ✅ Done (2026-12-02) | 10 / 0 / 0 | #138, #142, #146, phase 12 part 9 | — | — |
@@ -143,10 +143,41 @@ R10.3: #169 deployed at `e8db0dc` (Railway 8256168610). Migration 243 applied, n
 
 R10.6 shipped in #170 at `2df3587`. Migration 244 applied; no pending migrations. Railway deploy 8256364996 and four public route checks passed. The plan choices were exercised in a local browser.
 
-R10.10 shipped in #172 at `155147e`. Migration 245 applied and Railway 8256669940 passed four public route checks. All 478 tests and local browser checks for staff and customer cancellation passed.
+R10.10 tested with 478 local tests and isolated browser checks of customer and staff cancellation and booking contact. Pending merge, migration 245 and deployment.
 
-R11.8 part 1: PR #173 merged at `a2e1be0`. Migration 246 applied. Working-hours automation and the close warning passed CI. Railway 8256897041 and the live schedule check passed. The waiting-time limit part remains open.
+R11.8 part 1 (2026-12-03): auto close and open with the working hours (owner setting, manual control kept) and the open-items warning before closing; migration 246. 481 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Pending PR CI, migration 246 and live checks. Part 2 (wait limit closes the queue) is next.
 
-R10.13 branch now follows #173. Migration 247 awaits the combined checks and rollout.
+R11.8 part 1 merged in #173 at `a2e1be0`. Part 2 (2026-12-03): `shop_queue_state` (migration 247); the shop page closes «دلوقتي» while the wait is over the limit and the desk shows it. 482 tests, TypeScript, build and migration order passed. Not checked in a browser. Pending PR CI, migration 247 (and 246 if not yet applied) and live checks; then R11.8 is done.
 
-Combined checks: 482 tests, build, and isolated browser checks for deferred invoices, direct checkout and the working-hours settings.
+R11.2 part 1 (2026-12-03): chair names, order, break / out of service (migration 248). 483 tests, TypeScript, build and migration order passed locally. Not checked in a browser. Branch `feat/phase07-chair-states` pushed; its PR opens after #175 merges.
+
+R11.8 production verified 2026-12-03: #173 and #175 merged, migrations 246 and 247 applied, none pending; cron `ehlaqly-hours` present; Railway 8257219511 succeeded; home, barber and explore return 200.
+
+R11.2: part 1 production verified (#176 at `1c2a9a6`, migration 248 applied, Railway 8257366084, public routes 200). Part 2 (fixed or changing worker; the worker keeps their record and picks a seat per day, migration 249): 485 tests, TypeScript, build and migration order passed. Not checked in a browser.
+
+R11.2 production verified 2026-12-03: #176 and #177 merged, migrations 248 and 249 applied, none pending; Railway 8257521757; home, barber, explore and health return 200.
+
+R11.4 (2026-12-03): drag and drop and «قدّم» in the desk queue (`shop_queue_reorder`, migration 250). 486 tests, TypeScript, build and migration order passed. Not checked in a browser.
+
+R11.4 production verified 2026-12-03: #179 merged, migration 250 applied, none pending; the live desk bundle calls `shop_queue_reorder`; public routes 200. (GitHub still listed Railway deployment 8257726447 as in progress at 14:02 UTC.)
+
+R11.5 (2026-12-03): service timer on the desk (migration 251). Editing services before the invoice and several workers per line already existed. Pay now or later waits for R10.13 (#174). 487 tests (the two source-scanning tests time out at 5 s on this slow disk and pass with a longer timeout), TypeScript, build and migration order passed. Not checked in a browser.
+
+R11.5 timer production verified 2026-12-03: #181 merged, migration 251 applied, none pending; the live desk bundle has the timer; public routes 200.
+
+R13.2 (2026-12-03): the customer file shows the debt (open credit invoices and the total owed), migration 252. Phase 08 started.
+
+R13.2 production verified 2026-12-03: #183 merged, migration 252 applied, none pending; `shop_customer_get` live has `debt` (authenticated only); the live bundle has the debt card; public routes 200.
+
+R13.6 (2026-12-03): optional manual cost per service (`shop_service_costs`, owner only, private), counted in the profit summary; migration 253.
+
+R13.6 production verified 2026-12-03: #184 merged, migration 253 applied, none pending; `shop_service_costs` has RLS and no browser access; `acc_report` live has `services_cost`; the live bundle calls `shop_service_costs_get`; public routes 200.
+
+R13.4 (2026-12-03): customisable loyalty card (visit number 3 – 30; gift free / percent / amount on the first service), migration 254. The three places that give the gift (`shop_finish`, `shop_close_ticket`, `pos_sell`) use `loyalty_gift`.
+
+R13.4 production verified 2026-12-03: #185 merged, migration 254 applied, none pending; `shop_finish`, `shop_close_ticket` and `pos_sell` live use `loyalty_gift`; no shop's rule changed (all on the default); the live bundle calls `shop_loyalty_config`; public routes 200.
+
+R13.5 part 1 (2026-12-03): service categories (`shop_service_categories`, owner only), shown grouped on the desk and the shop page; migration 255. Options, bundles and price per worker left.
+
+
+2026-12-04: R10.10 deployed in #172 (migration 245; four public route checks). R10.13 (#174) reconciled with main through migration 255. Pending combined checks and production deployment of migration 256.

@@ -52,7 +52,7 @@ export default function CustomerHome({ explore = false }: { explore?: boolean })
   const hello = hour < 12 ? t('صباح الخير') : t('مساء الخير');
 
   return (
-    <div className={explore ? 'c-pad explore-page' : 'c-pad'}>
+    <div className={explore ? 'c-pad explore-page compact-home' : 'c-pad compact-home'}>
       <header className="home-hello">
         <div className="grid gap-1">
           <h1 className="title">{explore ? t('احجز دورك عند الحلاق') : me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello}</h1>
