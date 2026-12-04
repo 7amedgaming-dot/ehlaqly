@@ -100,6 +100,50 @@ describe('featured shop schedules (R25.4)', () => {
   });
 });
 
+describe('desk booking retry protection (R27.7)', () => {
+  it('commits one ticket, replays the original result, and refuses unauthorized or changed attempts', async () => {
+    await db.query('begin');
+    try {
+      const sql = "select shop_desk_book_retryable($1, $2, $3, null, array['hair']) as result";
+      const params = [shop, 'desk-fixture-retry', 'عميل تجريبي'];
+      await as(C1);
+      await db.query('savepoint denied_desk_booking');
+      expect(await fails(sql, params)).toMatch(/مش مسموح|المحل/);
+      await db.query('rollback to savepoint denied_desk_booking');
+      await as(OWNER);
+      const first = await one(sql, params);
+      expect(await one(sql, params)).toEqual(first);
+      expect(await one('select count(*)::int as n from tickets where shop_id=$1 and name=$2', [shop, params[2]])).toEqual({ n: 1 });
+      await db.query('savepoint desk_booking_changed');
+      expect(await fails(sql, [shop, params[1], 'عميل آخر'])).toMatch(/بيانات مختلفة/);
+      await db.query('rollback to savepoint desk_booking_changed');
+      expect(await one("select relrowsecurity as protected from pg_class where oid='desk_booking_requests'::regclass")).toEqual({ protected: true });
+      expect(await one("select has_table_privilege('authenticated','desk_booking_requests','select') as allowed")).toEqual({ allowed: false });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+
+  it('protects a chair across overlapping service durations for both desk RPC versions', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query("select shop_service_minutes($1,'hair',60)", [shop]);
+      const start = "slot_of(now() + interval '2 days')";
+      await db.query(`select shop_desk_book($1, 'حجز طويل', null, array['hair'], ${start}, $2)`, [shop, chair0]);
+      const overlap = `select shop_desk_book_retryable($1, 'desk-retry-overlap', 'حجز متداخل', null, array['hair'], ${start} + interval '30 minutes', $2)`;
+      await db.query('savepoint desk_booking_overlap');
+      expect(await fails(overlap, [shop, chair0])).toMatch(/الحلاق ده عنده حجز/);
+      await db.query('rollback to savepoint desk_booking_overlap');
+      const other = (await one<{ id: string }>('select id from chairs where shop_id=$1 and id <> $2 limit 1', [shop, chair0]))!.id;
+      expect(await fails(overlap, [shop, other])).toBeNull();
+      expect(await one("select count(*)::int as n from tickets where shop_id=$1 and name='حجز متداخل'", [shop])).toEqual({ n: 1 });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('platform booking history (R25.1)', () => {
   it('requires the bookings permission, pages consistently and returns only operational fields', async () => {
     await db.query('begin');
@@ -2878,7 +2922,10 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     await db.query(`update chairs set commission_pct = 40 where id = $1`, [chair.id]);
     await db.query(`select acc_staff_set($1, 3000, '{"hair": 50}'::jsonb)`, [chair.id]);
     const s0 = (await one<{ s: { commission: number; due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s;
-    await one(`select pos_sell($1, 'acc-staff-001', '[{"kind":"service","key":"hair"},{"kind":"service","key":"beard"}]'::jsonb, p_barber => $2)`, [shop, chair.name]);
+    const sale = `select pos_sell($1, 'acc-staff-001', '[{"kind":"service","key":"hair"},{"kind":"service","key":"beard"}]'::jsonb, p_barber => $2) as receipt`;
+    const original = (await one<{ receipt: { id: string } }>(sale, [shop, chair.name]))!.receipt;
+    const retried = (await one<{ receipt: { id: string; repeat: boolean } }>(sale, [shop, chair.name]))!.receipt;
+    expect(retried).toMatchObject({ id: original.id, repeat: true });
     await db.query(`select acc_staff_move($1, 'advance', 500, null, $2, 'سلفة')`, [chair.id, cash]);
     await db.query(`select acc_staff_move($1, 'deduction', 100)`, [chair.id]);
     const st = (await one<{ s: { commission: number; salary: number; advances: number; deductions: number; due: number } }>(`select acc_staff_statement($1) as s`, [chair.id]))!.s;

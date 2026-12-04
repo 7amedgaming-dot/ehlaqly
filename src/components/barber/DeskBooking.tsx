@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { Button, useDraft } from '@/components/ui';
@@ -8,6 +8,7 @@ import { errorCode } from '@/lib/errors';
 import { latinDigits } from '@/lib/format';
 import { useDeskInfo } from './ReceiptDesk';
 import { cairoDay, n } from './pos-lib';
+import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
 
 /** Half-hour times of a day the shop can book, 9 AM to 11:30 PM (the same grid as shop_slots). */
 const TIMES = Array.from({ length: 30 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
@@ -26,27 +27,37 @@ export default function DeskBooking({ shopId, onDone, onClose }: { shopId: strin
   const [name, setName, clearName] = useDraft(`desk-book-name:${shopId}`, '');
   const [phone, setPhone, clearPhone] = useDraft(`desk-book-phone:${shopId}`, '');
   const [svcs, setSvcs, clearSvcs] = useDraft<string[]>(`desk-book-svcs:${shopId}`, []);
-  const [when, setWhen] = useState<'now' | 'later'>('now');
-  const [day, setDay] = useState(cairoDay());
-  const [time, setTime] = useState('15:00');
+  const [when, setWhen, clearWhen] = useDraft<'now' | 'later'>(`desk-book-when:${shopId}`, 'now');
+  const [day, setDay, clearDay] = useDraft(`desk-book-day:${shopId}`, cairoDay());
+  const [time, setTime, clearTime] = useDraft(`desk-book-time:${shopId}`, '15:00');
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const attempt = useRef<BookingAttempt | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const offered = info?.services.filter((s) => s.offered) ?? [];
   const toggle = (k: string) => setSvcs((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]));
   const total = offered.filter((s) => svcs.includes(s.key)).reduce((a, s) => a + s.price, 0);
 
   const save = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true); setErr(null);
     try {
-      const r = await call<{ no: number | null; status: string }>('shop_desk_book', {
-        p_shop: shopId, p_name: name, p_phone: latinDigits(phone), p_services: svcs,
+      const args = {
+        p_shop: shopId, p_name: name.trim(), p_phone: latinDigits(phone).replace(/[^0-9+]/g, ''), p_services: svcs,
         p_at: when === 'later' ? cairoIso(day, time) : null,
-      });
+      };
+      const storageKey = `ehlaqly:desk-book-attempt:${shopId}`;
+      attempt.current = await bookingAttempt(storageKey, attempt.current, args);
+      const r = await call<{ no: number | null; status: string }>('shop_desk_book_retryable', { ...args, p_request_id: attempt.current.key });
       clearName(); clearPhone(); clearSvcs();
+      clearWhen(); clearDay(); clearTime();
+      attempt.current = null;
+      clearBookingAttempt(storageKey);
       onDone(r.status === 'booked' ? t('الميعاد اتحجز. هيدخل الدور قبل ميعاده بربع ساعة.') : t('اتضاف للدور برقم {no}.', { no: n(r.no ?? 0) }));
     } catch (e) {
       setErr(errorCode(e) === 'slot_full' ? t('الميعاد ده اتملى. اختار ميعاد تاني.') : (e as Error).message);
-    } finally { setBusy(false); }
+    } finally { submitting.current = false; setBusy(false); }
   };
 
   return (

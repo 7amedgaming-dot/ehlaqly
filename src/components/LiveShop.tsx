@@ -2,9 +2,9 @@
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePrefs } from '@/components/PrefsProvider';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
+import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
@@ -19,6 +19,7 @@ import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/F
 import { rememberRef } from '@/lib/referral';
 import { parseAgain } from '@/lib/rebook';
 import { opensLabel } from '@/lib/shop-filters';
+import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 type PublicShop = {
@@ -72,6 +73,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [needPhone, setNeedPhone] = useState(false);
   const [agree, setAgree] = useState(false);   // a new account on this device needs the terms first (R9.8)
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const attempt = useRef<BookingAttempt | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [barberChoices, setBarberChoices] = useState<(string | null)[]>([null]);
@@ -204,6 +207,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   }));
 
   const send = async () => {
+    if (submitting.current) return;
     setErr(null);
     if (when === 'later' && !at) return setErr(t('اختار الساعة.'));
     const invalid = choices.findIndex(({ linked, chairId, barber }, index) =>
@@ -217,18 +221,24 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (!PHONE_RE.test(phone)) return setErr(t('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.'));
       if (!signedIn && !agree) return setErr(t('لازم توافق على الشروط وسياسة الخصوصية الأول.'));
     }
+    submitting.current = true;
     setBusy(true);
     try {
       if (!signedIn || needPhone) { await guestSignIn(name, phone); setSignedIn(true); setNeedPhone(false); }
-      const requestId = `r-${shop.id.slice(0, 8)}-${Date.now().toString(36)}`;
-      const r = await call<{ request_id: string }>('book', {
+      const args = {
         p_shop: shop.id, p_members: orders.map((services, index) => ({ services, chair_id: choices[index].chairId })),
-        p_mode: 'walk', p_travel_min: 10, p_request_id: requestId,
+        p_mode: 'walk', p_travel_min: 10,
         p_at: when === 'later' ? at : null,
-      });
+      };
+      const { data: { session } } = await sb().auth.getSession();
+      const storageKey = `ehlaqly:booking-attempt:${slug}`;
+      attempt.current = await bookingAttempt(storageKey, attempt.current, { ...args, account: session?.user.id });
+      const r = await call<{ request_id: string }>('book', { ...args, p_request_id: attempt.current.key });
       const picked = looks.slice(0, people);
       if (picked.some((l) => l.style || l.note.trim())) await call('set_request_style', { p_request: r.request_id, p_items: picked }).catch(() => {});
       try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
+      attempt.current = null;
+      clearBookingAttempt(storageKey);
       flushPush();
       router.push(`/r/${r.request_id}`);
     } catch (e) {
@@ -239,6 +249,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       }
       if (code === 'slot_full') call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(days[day]), p_minutes: minutes || 30 }).then(setSlots).catch(() => {});
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
