@@ -1,105 +1,68 @@
 # HANDOFF
 
-Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
+Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-04. The PWA update, support tickets, admin reports, identity-code hardening, invoice-copy privacy, admin lookup/load, booking retries, referral reviews, custom platform roles and coupon campaigns are deployed (#199–#209).
+Last updated 2026-12-05. `main` is at `8a2b69f` (#213). Live DB: every migration through `20261212000266_scheduled_platform_notices.sql` applied, none pending (`db-migrate.cjs --check`, 2026-12-05).
 
 ## The goal
 
 Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md)) to production standard, so احلقلي can launch and be sold to barber shops:
 - every requirement built in the database first (SQL functions + RLS), then the UI;
-- tested (DB tests in `src/lib/db.billing.test.ts`), with CI green;
-- merged one phase at a time, migrations applied to the live DB after each merge;
+- tested (DB tests in `src/lib/db.billing.test.ts`, browser checks in `e2e/`), with CI green;
+- one PR at a time from `main`, migrations applied to the live DB right after each merge;
 - staging, backups and the rollback plan come last, after everything else.
 
 ## Where things stand
 
-- Register: **205 / 220 done**. The production ledger was checked after #212: all 148 migrations through 265 applied, none pending.
-- Phase work runs **one PR at a time** from `main`. R10.10 was released in #172 (migration 245). PR #189 adds GPS proximity behind both Google Places opt-ins. PR #193 patched the test dependencies and added the CI dependency audit.
-- The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
+- Register: **206 done, 13 to do, 1 blocked** (R26.3, waits for the owner).
+- Open PR: **#214** phase 15, R25.3 (shop suspension separate from visibility, audited reasons, migration 267). CI green, mergeable.
 
 | Phase | State | Left |
 |---|---|---|
-| 01 Design and identity | ✅ done (#150) | — |
-| 02 Navigation and plans | ✅ done (#151, phase 12 parts 7 and 9) | — |
-| 03 Home and dashboard | ✅ done (#152) | — |
-| 04 More and settings | ✅ done (phase 04 PR) | — |
-| 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
-| 06 Bookings | 17 / 17 | — |
-| 07 Queue and chairs | 8 / 8 | — |
-| 08 Shop system and roles | 13 / 16 | remaining R13.5, custom roles within a shop (R26.1), owner activation for R26.3 |
-| 09, 10, 11, 12, 14 | ✅ done | — |
-| 13 Referrals | 10 / 10 | — |
-| 15 Admin, security, release | 14 / 24 | remaining admin areas, authentication review, performance, release gates |
+| 01 – 04, 06, 07, 09 – 14 | ✅ done | — |
+| 05 Auth and onboarding | 16 / 17 | R9.5: the owner's Google Cloud / Supabase settings |
+| 08 Shop system and roles | 13 / 16 | R13.5 (options, bundles, price per worker), R26.1 (custom shop role), R26.3 (owner turns 2FA on) |
+| 15 Admin, security, release | 14 / 24 | R25.3 (#214), R25.6, R25.7 (live check only), R27.4, R29.1, R31.1; last: R28.2, R27.8, R30.1, R31.2 |
 
-PR #211 passed the five isolated Chromium workflow checks and deployed at fbe1a02. Health, account, barber and admin returned 200. The owner confirmed the two new invoice source labels and asked to keep the production fixture data until backups are ready.
+Owner items NEW-01 – NEW-08 are tracked in the register; NEW-09 (Paymob) is deferred by the owner.
 
 ## Waiting on another phase
 
-Skipped on purpose; finish each one as soon as the phase it waits for is done (rule in [AGENTS.md §0](AGENTS.md)).
+Skipped on purpose; finish each one as soon as the thing it waits for is done (rule in [AGENTS.md §0](AGENTS.md)).
 
 | Requirement | Phase | Waits for | Why |
 |---|---|---|---|
 | R9.5 Google sign-in name and logo, own auth domain | 05 | the owner | settings in Google Cloud and Supabase, not code |
-| R26.3 admin 2FA required | 15 | the owner | built; the owner turns it on |
+| R26.3 admin 2FA required | 15 | the owner | built; the owner enrolls an authenticator and turns it on |
+| R30.1 backups and tested restore | 15 | the owner | Supabase is on Free (no scheduled backups); needs a paid plan or an approved backup method |
 
 ## Files involved
 
-- Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`.
+- Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/SECURITY_AUDIT.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest applied: `20261212000265_invoice_source_labels.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
-- Recent code: `src/components/ui.tsx` (shared states, drafts, scroll memory), `src/lib/desk-access.ts` (plan features → desk sections), `src/lib/i18n-en.ts` (English for every screen), `src/components/barber/DeskBooking.tsx`, `src/app/barber/page.tsx`.
+- Database: `supabase/migrations/` (latest applied: `20261212000266_scheduled_platform_notices.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Phase 15 admin: `src/app/admin`, `src/components/AdminDashboard.tsx`, `AdminFlags.tsx`, `MaintenanceBanner.tsx`.
+- Shop roles (R26.1): `20261212000140_shop_roles_audit_log.sql`, `src/lib/shop-roles.ts`.
 
 ## What changed (this round)
 
-- #150 phase 01: design tokens and shared components, English on every client screen (codemod into `t()`), loading / empty / error states, skip link and labels, two tests that keep English and accessibility from slipping.
-- #151 phase 02: `plans.features` + `require_feature` is the one entitlements system (`require_tier` reads it); Basic has no money system, one linked person, no auto-accept; plan colours; floating bar on phones, sidebar on computers; scroll position and drafts.
-- #152 phase 03: debts on the home numbers, «حجز جديد» from the desk (`shop_desk_book`), walk-ins and desk bookings never count on the plan, each person orders their home cards.
-- Phase 12 parts 3–5 (other session, direct to `main`): staff limits on downgrade, prorated upgrades and scheduled downgrades, desk records readable after a downgrade.
-- Phase 12 part 6 (R19.11): `plan_payment_history`, numbered paid invoices (`invoices.number`), printable `/barber/plan-invoice/[id]` (browser «Save as PDF»), owner e-mails `receipt` / `refund`, `admin_refund_payment` + `plan_refunds` (locked, audited). Components `PlanPayments.tsx`, `RefundForm` in `AdminDashboard.tsx`.
-- Phase 12 part 7 (R20.1, R5.7): a branch = a shop with `shops.main_shop_id`; it runs on the main shop's subscription (`effective_subscription`); extra branch fees (`plans.branch_usd`) are paid to the main period end by one `kind = 'branches'` invoice; `Branches.tsx` in «الاشتراك»; the desk has a shop / branch switcher. Decision taken: the main shop is the one branch Business includes; leaving Business locks the branches (data kept) rather than blocking the downgrade (B-01 in `docs/IMPLEMENTATION_PLAN.md`).
-- Phase 12 part 8 (R20.2): «كل الفروع النهارده» (`branches_overview`) and branch managers (`branch_manager_set`) in «الاشتراك»; managers stay inside their branch.
-- Phase 12 part 9 (R20.3): `branch_move_worker`, `branch_move_stock`, `branch_set_status` (pause / archive / bring back) with the locked `branch_transfers` log; «نقل بين الفروع» in «كل الفروع النهارده». Closed with it: R6.5, R18.3 (prices per branch), R18.5 (a warehouse per branch), R18.9 (transfers; central buying = the main shop buys and transfers).
-- Phase 04: owner card + photo cover / order in «بيانات المحل» (R8.2); bottom bar pins (`prefs.bar`, `pinNav`, R8.6); «فيديوهات الشرح» (`help_videos`, admin «المساعدة», R8.9); barber / owner self-delete with a 30-day recovery period (`account_deletion_start` / `_cancel` / `_status`, cron `flushDueAccountDeletions` in `/api/push/flush`, R8.12, C-11).
-- Phase 05: bookings need a priced service (`book`, hints `service_needed` / `service_unpriced`, R9.10; the old «skip» is gone); ready product / drink lists (`item_presets`, R9.15); quick sign-up with a device draft, then the plan (R9.6).
-- Docs: `docs/roadmap.md` removed; the feature freeze section removed from `AGENTS.md`; this file added.
+- #199 – #213 (2026-12-04): PWA live pages out of offline storage (R29.2), support tickets (R25.8), admin reports and exports (R25.2), identity-code hardening and private recovery (R27.4 part), invoice copies without coupons (NEW-08), admin booking/customer lookup and lazy tabs (R25.1, R29.1 part), desk booking retries (R27.7), referral review (R21.10), custom platform roles (R26.2), coupon campaigns (R21.9), read-only support sessions (R25.5), CI browser workflows and booking draft (NEW-03, R31.1 part), invoice source labels (NEW-08 C), scheduled bilingual notices (R25.7, migration 266).
+- 2026-12-05: this file rewritten (it still pointed at R25.4 / migration 257); AGENTS.md §0 now asks for an update every hour of work.
 
 ## What failed and why
 
-- **Stacked phase PRs conflicted.** Phases 02 and 03 were opened on top of 01 while another session pushed phase 12 to `main`. Each merge to `main` broke the stack, and two migrations collided on a timestamp (renumbered to `…230`, `…232`). **Rule now:** one phase PR at a time, from `main`, merged before the next starts.
-- **The signed-in barber desk was not checked in a browser.** Signing in a seed account from a script was blocked in that session. The desk changes are covered by tests only; open `/barber` as a seed owner (`0159999xxxx`, password in `.env.local`) to look.
-- Checked live on 2026-12-02: the register matches the code; every migration is applied and every function exists in the live DB; Railway serves `02e447f` / `ff17f20` with phases 01–03 in the build.
+- **Stacked phase PRs conflicted** (phases 02 / 03 on top of 01 while phase 12 went to `main`; two migrations collided). **Rule:** one PR at a time, from `main`, merged before the next starts.
+- **Two sessions did the same work** on 2026-12-03 (R10.6 / R10.10, #171 closed). **Rule:** check open PRs and remote branches before starting a part.
+- **HANDOFF went stale**: it was only updated at the end of sessions, and sessions stopped without it. **Rule now:** update it every hour of work (AGENTS.md §0).
+- Signed-in screens are mostly covered by tests, not a browser: R11.8 auto close, chair states, plan invoice page, admin refund form, branch screens, bar pins, self-delete, ready lists, sign-up steps. Open `/barber` as a seed owner (`0159999xxxx`, password in `.env.local`) to look.
 
 ## Next step
 
-1. Verify R25.4 CI, apply migration 257 from synchronized main immediately after merge, and verify Railway. R12.1 was deployed in #196.
-2. Continue phase 08 (remaining R13.5 and R26.1–R26.2), then phases 13 and 15. Google consent branding, admin MFA and Google Places activation require owner-managed configuration. Paymob is deferred.
-3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
-
-## Owner update — 2026-12-02
-
-Owner updates NEW-01–09 are recorded in the master register. The 2d5b7cc production migration ledger matched all 123 repository migrations, with none pending. Phase 14 PR #163 merged at ba30845 and Railway deployed it as 8237114503. Health, discovery, bookings and the Google route returned 200. Google remains disabled in production. Browser fixtures exercised the ticket reference, queue and worker details. Merchant, live Google settings, native devices, staging and restore drills still need independent verification.
-
-Phase 05: local return-path validation consolidated and shop-name/area draft added. Authentication mechanisms and consent checks use the existing server contracts. The plan selection step from #164 is retained. Verification of the hosted Google tenant remains open.
-
-PR #164 merged while #165 was in CI. The reconciled registration keeps the plan step and uses a per-account, per-tab draft for shop name and area. Device-wide legacy draft keys are cleared on opening registration.
-
-Phase 05 #165 deployed at 1ee2bf8 (Railway 8241356735). Health, login, connect and barber routes returned 200. The 124-migration ledger matched main. Phase 06 begins with R10.13: choose invoice now or later on the accepted-booking card. The current unbilled list covers today only. Changing the historic ticket completion flag needs a separate review of rebooking, customer payment and reports.
-
-Phase 06 #166 is live at 0824139 (Railway 8241537708). Health, barber, and bookings returned 200.
-
-On 2026-12-03 the R10.14 branch completed the request archive with 7/30/90/365-day windows, server-side filters and 50-row pages. Migration 242 keeps the old `shop_request_log` for existing clients. All 474 local tests passed, as did TypeScript, the Next.js build, migration ordering and an isolated browser check of the period, service and barber filters and next/previous page navigation. The local build used fixture configuration, and the public plan fetch logged a network warning while completing.
-
-R10.14 merged in #168 at `5a0523c`. Migration 242 applied, none pending. Railway 8255973297 and public route smoke passed. The history RPC and index exist with authenticated-only execute access.
-
-NEW-09 is Deferred by Owner. Draft #167 was closed without merging and the branch is retained.
-
-R10.3 merged in #169 at `e8db0dc`. All 475 local tests passed, including isolated browser verification. Migration 243 applied and Railway 8256168610 completed with all public route checks passing. The next branch `feat/phase06-booking-acceptance` is R10.6.
-
-R10.6 merged in #170 at `2df3587`. Migration 244 applied, Railway 8256364996 passed four public route checks, and 476 tests and four local plan browser checks passed. Current branch `feat/phase06-booking-cancellation` covers R10.10.
-
-R10.10 tested locally. All 478 tests, TypeScript, Next.js build and migration ordering passed. The isolated browser exercised the required staff reason, cancellation of a called customer, and contact links. Next: PR CI, migration 245, production checks, and R10.13.
-
-R11.8 part 1 (branch `feat/phase07-auto-close`): owner decided auto close means both the hours and the wait limit. Built: `shops.auto_close`, `shops_hours_tick` (pg_cron `ehlaqly-hours`, every minute, acts only on a change of hours so manual control stays), `shop_open_items` and the warning in `OpenSwitch`, setting «القفل التلقائي» in «المحل». 481 tests, TypeScript, build and migration order passed. Two sessions worked phase 06 at the same time on 2026-12-03 and duplicated R10.6 / R10.10 (#171 closed); check open PRs and remote branches before starting a part.
-
-R11.8 part 2 (branch `feat/phase07-wait-limit-close`): `shop_queue_state(shop)` for anyone; the shop page and the desk use it. The old max-wait test only checked the refusal when chairs were busy (`shop_estimate` returns nothing when every chair is off); the new test makes every chair busy for an hour.
+1. Merge #214 (R25.3), apply migration 267 from an up-to-date `main`, check Railway and the admin screen, mark R25.3 done.
+2. R25.7: migration 266 is applied; run the live check and mark it done.
+3. R26.1 custom shop role (own permission list on top of `shop_role_perms` / `require_shop_perm`).
+4. R13.5 rest: service options, bundles, price per worker.
+5. R25.6 rest: areas, banners, policy versions with re-consent.
+6. R27.4 and `docs/SECURITY_AUDIT.md` remaining items 1 – 5 (OTP replay tests, no account enumeration on phone sign-up / linking, RLS least-privilege matrix, upload checks, branch protection).
+7. R29.1 performance on the other screens; R31.1 per-plan browser and money tests.
+8. Last, before launch: R28.2 remove seed / test data, R27.8 staging, R30.1 backups + restore drill, R31.2 release gate with the owner's yes.

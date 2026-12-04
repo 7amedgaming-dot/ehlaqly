@@ -9,7 +9,7 @@ Use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [
 > - [`IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): the order of work (steps 1 – 9) and the owner's decisions.
 > - [`PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md): one line per phase, and the log of what was done.
 > - [`SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md): the security findings and the remaining security work.
-> - [`HANDOFF.md`](HANDOFF.md): where the work stands right now. Read it first; update it at the end of every session (AGENTS.md §0).
+> - [`HANDOFF.md`](HANDOFF.md): where the work stands right now. Read it first; update it every hour of work and at the end of every session (AGENTS.md §0).
 >
 > On a conflict with a live rule the plan wins (#105). One phase at a time: a branch from `main`, a PR, CI green, merge, then apply the migrations from an up-to-date `main` (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan**, after all other work.
 
