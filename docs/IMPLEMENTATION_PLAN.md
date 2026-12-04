@@ -127,6 +127,8 @@ R21.10: serialize invitation link edits and reject cycles. Let a platform review
 
 R21.9: issue unique, fixed-EGP subscription coupons whose batch face value stays within the campaign's budget. Pause future use without canceling orders that already used the code. Report counts and face value without treating the coupon's nominal value as an accounting expense.
 
+R25.5: permit a 15-minute, read-only operational support view per operator and shop. Record the reason and open/close in the platform audit log. No customer contact data is included in the session view.
+
 R27.4: normalize recovery, email signup and protected identity-link initiation before lookup and delivery. Apply caller and destination limits before accepting each request, and reserve OTP attempts atomically before comparing mail codes. Preserve development echo and review the current unverified phone fallback separately.
 
 R25.4 uses Cairo date boundaries and an opt-in featured sort. Preserve the default customer sort and the older admin RPC.

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import AdminReviewShop from '@/components/AdminReviewShop';
+import AdminShopSupport from '@/components/AdminShopSupport';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 import { flushPush } from '@/lib/push';
 import { latinDigits } from '@/lib/format';
@@ -27,7 +28,7 @@ type Shop = { id: string; name: string; slug: string; area: string; is_verified:
   used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
-export function AdminShops({ canFeature }: { canFeature: boolean }) {
+export function AdminShops({ canFeature, canEdit, canSupport }: { canFeature: boolean; canEdit: boolean; canSupport: boolean }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
@@ -35,6 +36,7 @@ export function AdminShops({ canFeature }: { canFeature: boolean }) {
   const [list, setList] = useState<Shop[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [featuredShop, setFeaturedShop] = useState<string | null>(null);
+  const [supportShop, setSupportShop] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   if (!ok) return null;
@@ -59,16 +61,19 @@ export function AdminShops({ canFeature }: { canFeature: boolean }) {
               {s.usage_pct != null && <span className={`pill ${s.usage_pct >= 100 ? 'busy' : s.usage_pct >= 70 ? 'warn' : 'ok'}`}>{n(s.usage_pct)}%</span>}</span>
           )}
           {!s.deleted_at && <div className="chips">
-            <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? tr('ظاهر للزباين') : tr('مخفي · فعّله')}</button>
-            <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? tr('موثّق') : tr('علّمه موثّق')}</button>
+            {canEdit && <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? tr('ظاهر للزباين') : tr('مخفي · فعّله')}</button>}
+            {canEdit && <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? tr('موثّق') : tr('علّمه موثّق')}</button>}
             {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
               onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
               <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
-            <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('عادي')}</button>
-            {s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
+            {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('عادي')}</button>}
+            {canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
             {s.is_verified && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
+            {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
+              onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
           </div>}
           {canFeature && !s.deleted_at && featuredShop === s.id && <FeaturedSchedule shop={s} onSave={() => { setFeaturedShop(null); void load(); }} />}
+          {canSupport && !s.deleted_at && supportShop === s.id && <AdminShopSupport shopId={s.id} />}
         </div>
       ))}
       <span className="muted small">{tr('المحل المميّز بيظهر بعلامة في التواريخ المحددة. الزبون يقدر يختار ترتيب المحلّات المميّزة من البحث.')}</span>
