@@ -20,12 +20,20 @@ it.each([[429, 'limited'], [503, 'unavailable']])('handles Google status %i with
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://fixture.invalid');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test-anon');
   const fetchSpy = vi.fn()
-    .mockResolvedValueOnce(Response.json({ google_nearby: { on: true } }))
     .mockResolvedValueOnce(new Response('private upstream detail', { status }));
   vi.stubGlobal('fetch', fetchSpy);
   expect((await GET(new NextRequest('http://localhost/?lng=31'))).status).toBe(400);
   const result = await GET(new NextRequest('http://localhost/?lat=30&lng=31'));
   expect(await result.json()).toEqual({ state, places: [] });
   expect(result.headers.get('Cache-Control')).toBe('no-store');
-  expect(fetchSpy).toHaveBeenCalledTimes(2);
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+});
+
+it('keeps discovery off when server opt-in is disabled even with a key', async () => {
+  vi.stubEnv('GOOGLE_MAPS_API_KEY', 'test-key');
+  vi.stubEnv('GOOGLE_NEARBY_ENABLED', '0');
+  const fetchSpy = vi.fn();
+  vi.stubGlobal('fetch', fetchSpy);
+  expect(await (await GET(new NextRequest('http://localhost/?lat=30&lng=31'))).json()).toEqual({ state: 'off', places: [] });
+  expect(fetchSpy).not.toHaveBeenCalled();
 });
