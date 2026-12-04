@@ -1,6 +1,7 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
 import { loginOwner, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { recoveryStarted } from '@/lib/server/recovery';
 
 /**
  * «نسيت كلمة السر» by e-mail: an e-mail account, or an e-mail linked to a phone account in «حسابي»
@@ -17,18 +18,18 @@ export async function POST(req: Request) {
   const email = normEmail(String(body.email ?? ''));
   if (!emailOk(email) || /@(phone|demo)\.ehlaqly\.app$/.test(email)) return Response.json({ error: 'الإيميل مش مظبوط.' }, { status: 400 });
   const ip = clientIp(req.headers);
-  if (!(await allow(`pwmail:${ip}`, 900, 20))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
-
-  const uid = await loginOwner(email).catch(() => null);
-  if (!body.code) {
-    if (uid) {
-      const r = await issueMailCode(null, email, 'email_reset', ip);
-      if (r.error) return Response.json({ error: r.error }, { status: r.status });
-      if (r.devCode) return Response.json({ sent: true, email: maskEmail(email), devCode: r.devCode }, { headers: tokenHeaders });
-    }
-    return Response.json({ sent: true, email: maskEmail(email) });
+  if (!(await allow(`pwmail:${ip}`, 900, 20)) || !(await allow(`pwmail-email:${email}`, 900, 10))) {
+    return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
   }
 
+  if (!body.code) {
+    return recoveryStarted({ sent: true, email: maskEmail(email) }, async () => {
+      const owner = await loginOwner(email);
+      return owner ? issueMailCode(null, email, 'email_reset', ip) : null;
+    });
+  }
+
+  const uid = await loginOwner(email).catch(() => null);
   const password = String(body.password ?? '');
   if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
   const c = await checkMailCode(null, 'email_reset', String(body.code), email);

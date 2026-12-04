@@ -115,6 +115,8 @@ R12.1 exposes operational destinations from the existing dashboard grid. Calenda
 
 R12.2 uses the existing shop-scoped search and per-user favorite RPCs. Keep the compact «المزيد» search for mobile and show the same search from the desktop sidebar.
 
+R27.4: normalize recovery initiation responses and move lookup and delivery after the response in production. Preserve code verification and development echo; signup and identity linking are reviewed independently.
+
 R25.4 uses Cairo date boundaries and an opt-in featured sort. Preserve the default customer sort and the older admin RPC.
 
 R21.5 keeps the existing invitation code and reward history, and adds the same PNG poster for downloading, printing or saving as PDF.

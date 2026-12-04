@@ -42,6 +42,7 @@ describe('SMS providers', () => {
 
 // ---- routes, with fakes ----
 const fake = vi.hoisted(() => ({
+  after: [] as (() => Promise<void>)[],
   owner: null as string | null,
   emails: {} as Record<string, string>,
   unfinished: new Set<string>(),
@@ -65,6 +66,11 @@ const fake = vi.hoisted(() => ({
   linkedEmail: {} as Record<string, string>,
 }));
 
+vi.mock('next/server', async original => ({
+  ...(await original<typeof import('next/server')>()),
+  after: (job: () => Promise<void>) => { fake.after.push(job); },
+}));
+
 vi.mock('@/lib/server/mail', async (orig) => ({
   ...(await orig<typeof import('@/lib/server/mail')>()),
   mailOn: () => true,
@@ -86,6 +92,7 @@ vi.mock('@/lib/server/accounts', () => ({
 }));
 vi.mock('@/lib/server/otp', () => ({
   allow: async () => true,
+  devEcho: () => false,
   clientIp: () => 'test',
   otpOn: () => fake.otpOn,
   codeChannel: () => 'sms',
@@ -109,6 +116,7 @@ const req = (body: unknown, headers: Record<string, string> = {}) =>
   new Request('http://x/api', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
 beforeEach(() => {
+  fake.after.length = 0;
   fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
   fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset();
@@ -269,13 +277,17 @@ describe('POST /api/password/email (forgot password → code on the proven e-mai
   it('answers the same whether or not the number has an account or an e-mail; sends only to the proven one', async () => {
     const { POST } = await import('@/app/api/password/email/route');
     const none = await (await POST(req({ phone: P }) as never)).json();
+    await fake.after.shift()!();
     fake.owner = 'u1';
     const noMail = await (await POST(req({ phone: P }) as never)).json();
+    await fake.after.shift()!();
     fake.recovery = 'owner@gmail.com';
     fake.mailIssue.mockResolvedValueOnce({ error: null, status: 200 });
     const withMail = await (await POST(req({ phone: P }) as never)).json();
     expect(none).toEqual(noMail);
     expect(withMail).toEqual(none);
+    expect(fake.mailIssue).not.toHaveBeenCalled();
+    await fake.after.shift()!();
     expect(fake.mailIssue).toHaveBeenCalledTimes(1);
     expect(fake.mailIssue).toHaveBeenCalledWith(P, 'owner@gmail.com', 'email_reset', 'test');
   });
@@ -283,11 +295,14 @@ describe('POST /api/password/email (forgot password → code on the proven e-mai
   it('a send limit does not reveal the account either', async () => {
     const { POST } = await import('@/app/api/password/email/route');
     const none = await (await POST(req({ phone: P }) as never)).json();
+    await fake.after.shift()!();
     fake.owner = 'u1'; fake.recovery = 'owner@gmail.com';
     fake.mailIssue.mockResolvedValueOnce({ error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 });
     const r = await POST(req({ phone: P }) as never);
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual(none);
+    await fake.after.shift()!();
+    expect(fake.mailIssue).toHaveBeenCalledTimes(1);
   });
 
   it('step 2 checks the code without using it; step 3 sets the password (old sessions end) only with the right code', async () => {

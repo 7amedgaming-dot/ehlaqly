@@ -3,6 +3,7 @@ import { isE164, phoneLogin } from '@/lib/phone';
 import { allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, issueMailCode, mailOn } from '@/lib/server/mail';
 import { phoneOwner, recoveryEmailFor, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { recoveryStarted } from '@/lib/server/recovery';
 
 /**
  * «نسيت كلمة السر» by e-mail, for a phone account.
@@ -26,18 +27,16 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
   }
 
-  const uid = await phoneOwner(phone).catch(() => null);
-  const email = uid ? await recoveryEmailFor(uid).catch(() => null) : null;
-
   if (!body.code) {
-    if (uid && email) {
-      // limits (one a minute, 4 per 15 min) are kept inside; their errors aren't shown, so nothing leaks
-      const r = await issueMailCode(phone, email, 'email_reset', ip);
-      if (r.devCode) return Response.json({ sent: true, message: SENT, devCode: r.devCode }, { headers: tokenHeaders });
-    }
-    return Response.json({ sent: true, message: SENT }, { headers: tokenHeaders });
+    return recoveryStarted({ sent: true, message: SENT }, async () => {
+      const owner = await phoneOwner(phone);
+      const address = owner ? await recoveryEmailFor(owner) : null;
+      return address ? issueMailCode(phone, address, 'email_reset', ip) : null;
+    });
   }
 
+  const uid = await phoneOwner(phone).catch(() => null);
+  const email = uid ? await recoveryEmailFor(uid).catch(() => null) : null;
   const keep = body.password === undefined;   // step 2: only check the code
   const c = await checkMailCode(phone, 'email_reset', String(body.code), undefined, { keep });
   if (c.error || !uid || !email || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
