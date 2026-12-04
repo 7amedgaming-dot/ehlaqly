@@ -1504,7 +1504,7 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .compact-search > svg { flex: none; color: var(--muted); }
 .compact-search .input { border: 0; background: transparent; padding: 8px 0; min-width: 0; min-height: 44px; font-size: 14px; }
 .compact-search:focus-within { outline: 2px solid var(--accent); }
-.compact-nearby-sort { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: stretch; }
+.compact-nearby-sort { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
 .compact-nearby-sort .input, .compact-nearby-sort .btn { min-width: 0; min-height: 44px; font-size: 12px; padding: 6px 9px; border-radius: 14px; }
 .compact-nearby-sort .btn { white-space: nowrap; }
 .compact-quick-filters { display: flex; gap: 6px; flex-wrap: wrap; }
