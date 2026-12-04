@@ -341,13 +341,13 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
 | R25.1 | Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews | Partial | ⬜ To do | `src/app/admin/page.tsx`; `Admin*.tsx` components |
-| R25.2 | Numbers, charts and reports; export PDF / Excel / CSV | Partial | ⬜ To do | `src/components/AdminDashboard.tsx`, `AdminBooks.tsx` |
+| R25.2 | Numbers, charts and reports; export PDF / Excel / CSV | Dashboard numbers and aggregate books export CSV, Excel XML and browser PDF for the selected period. | ⬜ To do | `AdminReportExport.tsx`; isolated mobile and desktop export checks. Production verification pending. |
 | R25.3 | Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch | Partial | ⬜ To do | `20261128000000_admin_tools` |
 | R25.4 | Featured shops with dates and order | Listing admins schedule inclusive Cairo dates and priority. Customers can select featured order, with nearest-first the default. | ✅ Done | #197 at `91fae24`; migration 257 applied; isolated admin form, SQL authorization and ordering tests, live discovery/health 200 |
 | R25.5 | Logged, time-limited support session into a shop | Missing | ⬜ To do | — |
 | R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Partial: feature flags (`feature_flags`, `app_flags`, `flag_on`, super admin `admin_set_flag`, audited) and maintenance mode (message on every screen; new customer bookings and new shops refused in SQL, the team and walk-ins not) exist. Areas, banners and policy versions with re-consent are not built | ⬜ To do | `20261212000222_feature_flags_maintenance.sql`; `src/components/AdminFlags.tsx`, `MaintenanceBanner.tsx` |
 | R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | ⬜ To do | — |
-| R25.8 | Support tickets | Customers and shop users can open and follow a private ticket in «محتاج مساعدة؟». Platform support can browse, reply, close and reopen. | ⬜ To do | Migration 258, `SupportTickets.tsx`, isolated browser and DB permission/retry tests. Production verification pending. |
+| R25.8 | Support tickets | Customers and shop users can open and follow a private ticket in «محتاج مساعدة؟». Platform support can browse, reply, close and reopen. | ✅ Done | #200 at `0adbd50`; isolated browser and DB permission/retry tests; migration 258 applied; live RLS and grants checked read-only; Railway and live health passed. |
 
 ## 26. Permissions — Phase 08 / 15
 

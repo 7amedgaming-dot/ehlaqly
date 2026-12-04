@@ -18,3 +18,18 @@ describe('accounting helpers', () => {
     expect(charges(200, 0, 0)).toEqual({ service: 0, tax: 0 });
   });
 });
+
+describe('accounting CSV export', () => {
+  const columns = [{ key: 'value', label: 'القيمة' }];
+
+  it('keeps report text literal in spreadsheets while retaining numeric values', () => {
+    const rows = ['@account', ' =text', '＋text', '\tnote', -12.5, 'القاهرة, وسط البلد'].map((value) => ({ value }));
+    expect(toCsv(rows, columns, { literalText: true }).split('\r\n')).toEqual([
+      '\ufeffالقيمة', "'@account", "' =text", "'＋text", "'\tnote", '-12.5', '"القاهرة, وسط البلد"',
+    ]);
+  });
+
+  it('preserves existing CSV formatting for callers without literalText', () => {
+    expect(toCsv([{ value: '-12.5' }], columns)).toBe('\ufeffالقيمة\r\n-12.5');
+  });
+});

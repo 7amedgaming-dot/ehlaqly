@@ -83,14 +83,14 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <>
-          {tab === 'home' && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
+          {tab === 'home' && can(me, 'stats') && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
           {tab === 'shops' && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')} /></>)}
           {tab === 'payments' && (<>
             {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
             {can(me, 'plans.read') && <AdminPlans />}
             {can(me, 'coupons') && <><AdminCoupons /><AdminReferrals /></>}
           </>)}
-          {tab === 'books' && <AdminBooks />}
+          {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && <AdminAccounts />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
