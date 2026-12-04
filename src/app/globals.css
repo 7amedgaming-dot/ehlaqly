@@ -1490,15 +1490,3 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
   .c-main { max-width: 72rem; padding: 16px 0 32px; }
   .c-explore .c-main { max-width: none; }
 }
-
-/* Database-backed FAQ assistant, available from customer and barber screens. */
-.support-chat-launcher { position: fixed; inset-inline-end: max(12px, env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 65; display: grid; justify-items: end; gap: 8px; pointer-events: none; }
-.support-chat-launcher > * { pointer-events: auto; }
-.support-chat-toggle { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; background: var(--surface); color: var(--text); box-shadow: 0 4px 20px #0002; font: inherit; cursor: pointer; }
-.support-chat-toggle:focus-visible, .support-chat-heading button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.support-chat-panel { width: min(380px, calc(100vw - 24px)); max-height: min(65dvh, 560px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 8px 32px #0003; overflow: hidden; }
-.support-chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.support-chat-heading h2 { font-size: 16px; font-weight: 700; margin: 0; }
-.support-chat-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px; }
-@media (min-width: 768px) { .support-chat-launcher { bottom: 20px; inset-inline-end: 20px; } }
-@media (max-width: 400px) { .support-chat-toggle { padding: 9px 11px; font-size: 12px; } }
