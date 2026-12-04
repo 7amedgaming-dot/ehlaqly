@@ -121,9 +121,9 @@ export async function checkCode(phone: string, purpose: Purpose, code: string): 
   const day = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { data: today } = await db.from('otp_codes').select('attempts').eq('phone', phone).gte('created_at', day);
   if ((today ?? []).reduce((n, r) => n + (r.attempts ?? 0), 0) >= TRIES_PER_DAY) return 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.';
-  const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at')
-    .eq('phone', phone).eq('purpose', purpose).is('consumed_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (!row) return 'اطلب كود جديد.';
+  const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at, consumed_at')
+    .eq('phone', phone).eq('purpose', purpose).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
+  if (!row || row.consumed_at) return 'اطلب كود جديد.';
   if (new Date(row.expires_at).getTime() < Date.now()) return 'الكود خلص. اطلب كود جديد.';
   if (row.attempts >= MAX_TRIES) return 'جربت كتير. اطلب كود جديد.';
   const { data: took } = await db.from('otp_codes').update({ attempts: row.attempts + 1 })

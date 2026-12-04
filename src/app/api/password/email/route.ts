@@ -3,7 +3,7 @@ import { isE164, phoneLogin } from '@/lib/phone';
 import { allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, issueMailCode, mailOn } from '@/lib/server/mail';
 import { phoneOwner, recoveryEmailFor, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
-import { recoveryStarted } from '@/lib/server/recovery';
+import { privateCodeStarted } from '@/lib/server/recovery';
 
 /**
  * «نسيت كلمة السر» by e-mail, for a phone account.
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!body.code) {
-    return recoveryStarted({ sent: true, message: SENT }, async () => {
+    return privateCodeStarted({ sent: true, message: SENT }, async () => {
       const owner = await phoneOwner(phone);
       const address = owner ? await recoveryEmailFor(owner) : null;
       return address ? issueMailCode(phone, address, 'email_reset', ip) : null;

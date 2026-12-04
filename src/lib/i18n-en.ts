@@ -24,6 +24,7 @@ export const EN: Record<string, string> = {
   'نسبة الغياب (%)': 'No-show rate (%)',
   'نسبة القبول (%)': 'Acceptance rate (%)',
   'آخر 3 شهور': 'Last 3 months',
+  'الكود مش صالح. اطلب كود جديد لو محتاج.': 'This code is invalid. Request a new one if needed.',
   'تذاكر الدعم': 'Support tickets',
   'طلبات الدعم': 'Support requests',
   'طلبات الدعم بتاعتك': 'Your support requests',

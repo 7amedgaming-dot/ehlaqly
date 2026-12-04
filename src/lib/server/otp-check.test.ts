@@ -15,14 +15,14 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
   private filters: ((r: Row) => boolean)[] = [];
   private single = false;
   private max = Infinity;
-  private desc: string | null = null;
+  private desc: string[] = [];
   constructor(private table: string) {}
   select() { return this; }
   update(p: Row) { this.op = 'update'; this.patch = p; return this; }
   eq(c: string, v: unknown) { this.filters.push((r) => r[c] === v); return this; }
   is(c: string, v: unknown) { this.filters.push((r) => (r[c] ?? null) === v); return this; }
   gte(c: string, v: string) { this.filters.push((r) => String(r[c]) >= v); return this; }
-  order(c: string) { this.desc = c; return this; }
+  order(c: string) { this.desc.push(c); return this; }
   limit(n: number) { this.max = n; return this; }
   maybeSingle() { this.single = true; return this; }
   private async run() {
@@ -32,7 +32,13 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
       for (const r of rows) Object.assign(r, this.patch);
       return { data: rows.map((r) => ({ id: r.id })), error: null };
     }
-    if (this.desc) rows = [...rows].sort((a, b) => String(b[this.desc!]).localeCompare(String(a[this.desc!])));
+    rows = [...rows].sort((a, b) => {
+      for (const col of this.desc) {
+        const difference = String(b[col]).localeCompare(String(a[col]));
+        if (difference) return difference;
+      }
+      return 0;
+    });
     rows = rows.slice(0, this.max).map((r) => ({ ...r }));
     return { data: this.single ? rows[0] ?? null : rows, error: null };
   }
@@ -53,6 +59,7 @@ vi.mock('@supabase/supabase-js', () => ({
 }));
 
 const { checkCode, CHECKS_PER_15_MIN, TRIES_PER_DAY } = await import('./otp');
+const { checkMailCode } = await import('./mail');
 
 const PHONE = '+201000000001';
 const SECRET = 'test-otp-secret';
@@ -61,6 +68,15 @@ let n = 0;
 function addCode(code: string, phone = PHONE, attempts = 0) {
   db.otp_codes.push({
     id: `c${++n}`, phone, purpose: 'reset', code_hash: hashOf(code, phone), attempts, consumed_at: null,
+    created_at: new Date(Date.now() + n).toISOString(), expires_at: new Date(Date.now() + 600_000).toISOString(),
+  });
+}
+
+const EMAIL = 'mail@fixture.test';
+function addMailCode(code: string) {
+  db.otp_codes.push({
+    id: `c${++n}`, phone: null, email: EMAIL, purpose: 'email_signup', attempts: 0, consumed_at: null,
+    code_hash: createHmac('sha256', SECRET).update(`|email_signup|${EMAIL}|${code}`).digest('hex'),
     created_at: new Date(Date.now() + n).toISOString(), expires_at: new Date(Date.now() + 600_000).toISOString(),
   });
 }
@@ -81,6 +97,13 @@ describe('checkCode (S-01: tries taken atomically)', () => {
     expect(await checkCode(PHONE, 'reset', '123456')).toBe('اطلب كود جديد.');
   });
 
+  it('does not reopen a previously issued phone code once a newer code is used', async () => {
+    addCode('111111');
+    addCode('222222');
+    expect(await checkCode(PHONE, 'reset', '222222')).toBeNull();
+    expect(await checkCode(PHONE, 'reset', '111111')).toBe('اطلب كود جديد.');
+  });
+
   it('parallel wrong guesses at one code: at most MAX_TRIES (5) are compared', async () => {
     addCode('123456');
     const guesses = Array.from({ length: 10 }, (_, i) => String(100000 + i));
@@ -98,6 +121,29 @@ describe('checkCode (S-01: tries taken atomically)', () => {
     // only one check can take the last try; the 4 checks can't all be compared
     expect(answers.filter((a) => a === null).length + answers.filter((a) => a === 'الكود مش مظبوط.' || a === 'جربت كتير. اطلب كود جديد.').length).toBe(1);
     expect(db.otp_codes[0].attempts).toBe(TRIES_PER_DAY);
+  });
+});
+
+describe('mail code checks', () => {
+  const verify = (code: string) => checkMailCode(null, 'email_signup', code, EMAIL);
+
+  it('reserves a single attempt when checks overlap and counts failures accurately', async () => {
+    addMailCode('123456');
+    await Promise.all(Array.from({ length: 5 }, () => verify('000000')));
+    expect(db.otp_codes[0].attempts).toBe(1);
+    for (let i = 0; i < 4; i++) await verify('000000');
+    expect((await verify('123456')).error).toBeTruthy();
+    expect(db.otp_codes[0].attempts).toBe(5);
+  });
+
+  it('does not reopen old mail codes after confirmation or reveal whether a challenge exists', async () => {
+    const missing = await verify('111111');
+    addMailCode('111111');
+    addMailCode('222222');
+    expect(await verify('111111')).toEqual(missing);
+    expect(await verify('222222')).toEqual({ email: EMAIL, error: null });
+    expect(await verify('222222')).toEqual(missing);
+    expect(await verify('111111')).toEqual(missing);
   });
 });
 

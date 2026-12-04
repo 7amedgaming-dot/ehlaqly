@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Reconciled on 2026-12-04 against the master register. Original scope has 198/220 marked done and 22 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
+Reconciled on 2026-12-04 against the master register. Original scope has 199/220 marked done and 21 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
@@ -51,6 +51,8 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
+
+2026-12-04: #201 deployed at `4741553` after green main CI. The isolated browser exported Arabic CSV, Excel XML and PDF at mobile and desktop widths and checked delayed report ranges. Railway reported success and live admin and health returned 200.
 
 2026-12-04: #200 deployed at `0adbd50` after green main CI. All 141 migrations through 258 are applied, with none pending. An isolated browser covered the customer and staff support flow. Read-only production checks confirmed table RLS, authenticated RPC grants and denial for anonymous users. Live health returned 200.
 

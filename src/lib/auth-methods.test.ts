@@ -58,6 +58,7 @@ const fake = vi.hoisted(() => ({
   setPw: vi.fn(),
   mailIssue: vi.fn(),
   mailCheck: vi.fn(),
+  mailDeliver: vi.fn(),
   profile: undefined as boolean | undefined,
   authUser: null as null | { id: string; created_at: string; identities: { provider: string }[]; email_confirmed_at?: string | null; user_metadata?: Record<string, unknown> },
   userUpdate: vi.fn(),
@@ -74,8 +75,10 @@ vi.mock('next/server', async original => ({
 vi.mock('@/lib/server/mail', async (orig) => ({
   ...(await orig<typeof import('@/lib/server/mail')>()),
   mailOn: () => true,
+  userFromRequest: async () => fake.me?.email?.endsWith('@phone.ehlaqly.app') && fake.mePhone ? { id: fake.me.id, phone: fake.mePhone } : null,
   issueMailCode: (...a: unknown[]) => fake.mailIssue(...a),
   checkMailCode: (...a: unknown[]) => fake.mailCheck(...a),
+  deliver: (...a: unknown[]) => fake.mailDeliver(...a),
 }));
 vi.mock('@/lib/server/accounts', () => ({
   recoveryEmailFor: async () => fake.recovery,
@@ -119,7 +122,7 @@ beforeEach(() => {
   fake.after.length = 0;
   fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
-  fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset();
+  fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset(); fake.mailDeliver.mockReset();
   fake.profile = undefined; fake.authUser = null; fake.mePhone = null; fake.deleted = []; fake.linkedEmail = {};
   fake.userUpdate.mockReset(); fake.userCreate.mockReset();
 });
@@ -233,10 +236,28 @@ describe('POST /api/phone/link', () => {
   it("never takes a number that belongs to another account (no merging)", async () => {
     const { POST } = await import('@/app/api/phone/link/route');
     fake.me = { id: 'u1', email: 'a@gmail.com' }; fake.owner = 'u2';
+    fake.check.mockResolvedValueOnce(null);
     const r = await POST(req({ phone: '+201001234567', code: '123456' }));
     expect(r.status).toBe(409);
-    expect(fake.check).not.toHaveBeenCalled();
+    expect(fake.check).toHaveBeenCalledWith('+201001234567', 'link', '123456');
     expect(fake.profileUpdate).not.toHaveBeenCalled();
+  });
+
+  it('returns the same initiation reply and invalid-code response for a taken or free phone', async () => {
+    const { POST } = await import('@/app/api/phone/link/route');
+    fake.me = { id: 'u1', email: 'a@gmail.com' };
+    fake.issue.mockResolvedValue({ error: null, status: 200 });
+    fake.check.mockResolvedValueOnce('اطلب كود جديد.').mockResolvedValueOnce('الكود مش مظبوط.');
+    const results = [];
+    for (const owner of ['u2', null]) {
+      fake.owner = owner;
+      const start = await POST(req({ phone: '+201001234567' }));
+      const confirm = await POST(req({ phone: '+201001234567', code: '000000' }));
+      results.push([start.status, start.headers.get('cache-control'), await start.json(), confirm.status, await confirm.json()]);
+      await fake.after.shift()!();
+    }
+    expect(results[0]).toEqual(results[1]);
+    expect(fake.issue).toHaveBeenCalledTimes(1);
   });
 
   it('sends a code, then saves the number as verified only with the right code', async () => {
@@ -244,6 +265,8 @@ describe('POST /api/phone/link', () => {
     fake.me = { id: 'u1', email: 'a@gmail.com' };
     fake.issue.mockResolvedValueOnce({ error: null, status: 200 });
     expect((await POST(req({ phone: '+201001234567' }))).status).toBe(200);
+    expect(fake.issue).not.toHaveBeenCalled();
+    await fake.after.shift()!();
     expect(fake.issue).toHaveBeenCalledWith('+201001234567', 'link', 'test');
     fake.check.mockResolvedValueOnce('الكود مش مظبوط.');
     expect((await POST(req({ phone: '+201001234567', code: '000000' }))).status).toBe(400);
@@ -268,6 +291,24 @@ describe('POST /api/phone/link', () => {
     fake.check.mockResolvedValueOnce(null);
     expect((await POST(req({ phone: '+201001234567', code: '123456' }))).status).toBe(200);
     expect(fake.profileUpdate).toHaveBeenCalledWith({ phone_verified: true });
+  });
+});
+
+describe('POST /api/email/start', () => {
+  it('sends the same private response for a taken or free recovery address', async () => {
+    const { POST } = await import('@/app/api/email/start/route');
+    fake.me = { id: 'u1', email: '201001234567@phone.ehlaqly.app' };
+    fake.mePhone = '+201001234567';
+    fake.mailIssue.mockResolvedValue({ error: null, status: 200 });
+    const responses = [];
+    for (const taken of [true, false]) {
+      fake.linkedEmail = taken ? { 'same@gmail.com': 'u2' } : {};
+      const response = await POST(req({ email: 'same@gmail.com' }));
+      responses.push([response.status, response.headers.get('cache-control'), await response.json()]);
+      await fake.after.shift()!();
+    }
+    expect(responses[0]).toEqual(responses[1]);
+    expect(fake.mailIssue).toHaveBeenCalledExactlyOnceWith('+201001234567', 'same@gmail.com', 'email_verify', 'test');
   });
 });
 
@@ -368,6 +409,8 @@ describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/c
     fake.mailIssue.mockResolvedValue({});
     const r = await POST(req({ name: 'غريب', email: 'owner@gmail.com', password: 'stranger-pw', role: 'customer', accept: true }));
     expect(r.status).toBe(200);
+    expect(fake.userUpdate).not.toHaveBeenCalled();
+    await fake.after.shift()!();
     expect(fake.userCreate).not.toHaveBeenCalled();
     expect(fake.userUpdate).toHaveBeenCalledTimes(1);
     expect(fake.userUpdate.mock.calls[0][1]).not.toHaveProperty('password');
@@ -449,13 +492,41 @@ describe('sign-up never tells a stranger whether an account exists (R9.2), and n
     const a = await POST(req({ name: 'غريب', email: 'owner@gmail.com', password: 'stranger-pw', role: 'customer', accept: true }));
     expect(a.status).toBe(200);
     expect(await a.json()).toEqual({ sent: true, email: 'o***@gmail.com' });
+    await fake.after.shift()!();
+    expect(fake.mailDeliver).toHaveBeenCalledTimes(1);
     expect(fake.userCreate).not.toHaveBeenCalled();
     expect(fake.userUpdate).not.toHaveBeenCalled();
     fake.emails = {}; fake.authUser = null;
     const b = await POST(req({ name: 'جديد', email: 'new@gmail.com', password: 'new-pw1', role: 'customer', accept: true }));
     expect(await b.json()).toEqual({ sent: true, email: 'n***@gmail.com' });
+    await fake.after.shift()!();
     expect(fake.userCreate.mock.calls[0][0].user_metadata.terms_version).toMatch(/^\d{4}-\d{2}$/);
     const c = await POST(req({ name: 'جديد', email: 'new2@gmail.com', password: 'new-pw1', role: 'customer' }));
     expect(c.status).toBe(400);
+  });
+
+  it('validates the form uniformly before looking up an account', async () => {
+    const { POST } = await import('@/app/api/email-account/route');
+    fake.emails = { 'u-mail': 'owner@gmail.com' };
+    fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: new Date().toISOString() };
+    const responses = [];
+    for (const email of ['owner@gmail.com', 'new@gmail.com']) {
+      const response = await POST(req({ name: 'اسم', email, password: 'short', accept: true }));
+      responses.push([response.status, await response.json()]);
+    }
+    expect(responses[0]).toEqual(responses[1]);
+    expect(responses[0][0]).toBe(400);
+    expect(fake.after).toHaveLength(0);
+  });
+
+  it('never uses a signup code to change the password of a confirmed account', async () => {
+    const { POST } = await import('@/app/api/email-account/confirm/route');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://sb.test'); vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
+    fake.emails = { 'u-mail': 'owner@gmail.com' };
+    fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: new Date().toISOString() };
+    fake.mailCheck.mockResolvedValue({ email: 'owner@gmail.com' });
+    const response = await POST(req({ email: 'owner@gmail.com', code: '123456', password: 'secret1' }));
+    expect(response.status).toBe(400);
+    expect(fake.userUpdate).not.toHaveBeenCalled();
   });
 });

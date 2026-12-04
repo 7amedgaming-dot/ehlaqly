@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-04. The PWA update and private support tickets are deployed (#199 and #200).
+Last updated 2026-12-04. The PWA update, private support tickets and admin report exports are deployed (#199–#201).
 
 ## The goal
 
@@ -14,7 +14,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **198 / 220 done**. The production ledger was checked after #200: all 141 migrations through 258 applied, none pending.
+- Register: **199 / 220 done**. The production ledger was checked after #200: all 141 migrations through 258 applied, none pending.
 - Phase work runs **one PR at a time** from `main`. R10.10 was released in #172 (migration 245). PR #189 adds GPS proximity behind both Google Places opt-ins. PR #193 patched the test dependencies and added the CI dependency audit.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
@@ -30,7 +30,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 08 Shop system and roles | 12 / 16 | remaining R13.5, R26.1 and R26.2 custom roles, owner activation for R26.3 |
 | 09, 10, 11, 12, 14 | ✅ done | — |
 | 13 Referrals | 8 / 10 | R21.9 campaigns and R21.10 suspicious referral review |
-| 15 Admin, security, release | 10 / 24 | remaining admin areas, recovery and account review, performance, release gates |
+| 15 Admin, security, release | 11 / 24 | remaining admin areas, authentication review, performance, release gates |
 
 ## Waiting on another phase
 

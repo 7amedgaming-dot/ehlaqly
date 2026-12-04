@@ -1,6 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { admin, devEcho } from './otp';
+import { admin, allow, CHECKS_PER_15_MIN, devEcho } from './otp';
 
 /**
  * E-mail codes (confirm a recovery e-mail, reset a forgotten password). Server only.
@@ -77,21 +77,23 @@ export async function issueMailCode(phone: string | null, email: string, purpose
 export async function checkMailCode(phone: string | null, purpose: MailPurpose, code: string, email?: string, opts: { keep?: boolean } = {}): Promise<{ error: string | null; email?: string }> {
   if (!/^\d{6}$/.test(code)) return { error: 'الكود 6 أرقام.' };
   if (!phone && !email) return { error: 'اطلب كود جديد.' };
-  const db = admin();
-  const q = db.from('otp_codes').select('id, code_hash, attempts, expires_at, email').eq('purpose', purpose).is('consumed_at', null);
-  const { data: row } = await (phone ? q.eq('phone', phone) : q.is('phone', null).eq('email', String(email)))
-    .order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (!row || !row.email) return { error: 'اطلب كود جديد.' };
-  if (new Date(row.expires_at).getTime() < Date.now()) return { error: 'الكود خلص. اطلب كود جديد.' };
-  if (row.attempts >= MAX_TRIES) return { error: 'جربت كتير. اطلب كود جديد.' };
-  const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone ?? '', purpose, row.email, code), 'hex');
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    await db.from('otp_codes').update({ attempts: row.attempts + 1 }).eq('id', row.id);
-    return { error: row.attempts + 1 >= MAX_TRIES ? 'جربت كتير. اطلب كود جديد.' : 'الكود مش مظبوط.' };
+  if (!(await allow(`mail-check:${phone ?? email}`, 900, CHECKS_PER_15_MIN))) {
+    return { error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' };
   }
+  const db = admin();
+  const q = db.from('otp_codes').select('id, code_hash, attempts, expires_at, email, consumed_at').eq('purpose', purpose);
+  const { data: row } = await (phone ? q.eq('phone', phone) : q.is('phone', null).eq('email', String(email)))
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
+  const invalid = { error: 'الكود مش صالح. اطلب كود جديد لو محتاج.' };
+  if (!row || !row.email || row.consumed_at || row.attempts >= MAX_TRIES || new Date(row.expires_at).getTime() < Date.now()) return invalid;
+  const { data: took } = await db.from('otp_codes').update({ attempts: row.attempts + 1 })
+    .eq('id', row.id).eq('attempts', row.attempts).is('consumed_at', null).select('id');
+  if (!took?.length) return invalid;
+  const a = Buffer.from(row.code_hash, 'hex'), b = Buffer.from(hash(phone ?? '', purpose, row.email, code), 'hex');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return invalid;
   if (opts.keep) return { error: null, email: row.email };   // checked, not used up yet (the next step uses it)
   const { data: used } = await db.from('otp_codes').update({ consumed_at: new Date().toISOString() }).eq('id', row.id).is('consumed_at', null).select('id');
-  return used?.length ? { error: null, email: row.email } : { error: 'اطلب كود جديد.' };
+  return used?.length ? { error: null, email: row.email } : invalid;
 }
 
 /** The signed-in user from a Bearer token, with their account phone (from the sign-in address). */

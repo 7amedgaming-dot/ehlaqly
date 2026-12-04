@@ -5,7 +5,7 @@ import { admin, allow, clientIp, codeChannel, issueCode, otpOn } from '@/lib/ser
 import { reverseOn, verifyNumber } from '@/lib/server/wa-verify';
 import { phoneOwner, requestUser } from '@/lib/server/accounts';
 import { phoneCheck } from '@/lib/server/phone-check';
-import { recoveryStarted } from '@/lib/server/recovery';
+import { privateCodeStarted } from '@/lib/server/recovery';
 
 /**
  * Sends a 6-digit code by SMS or WhatsApp (whichever PHONE_CHECK switches on).
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     if (!(await allow(`reset-code-ip:${ip}`, 900, 20)) || !(await allow(`reset-code-phone:${phone}`, 900, 10))) {
       return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
     }
-    return recoveryStarted({ otp: true, sent: true, channel: codeChannel() }, async () => {
+    return privateCodeStarted({ otp: true, sent: true, channel: codeChannel() }, async () => {
       const owner = await phoneOwner(phone);
       return owner ? issueCode(phone, 'reset', ip) : null;
     });

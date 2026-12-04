@@ -1,4 +1,4 @@
-import { admin } from '@/lib/server/otp';
+import { admin, allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, emailOk, normEmail } from '@/lib/server/mail';
 import { emailOwner, passwordGrant, tokenHeaders } from '@/lib/server/accounts';
 
@@ -18,6 +18,9 @@ export async function POST(req: Request) {
 
   const password = String(body.password ?? '');
   if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (!(await allow(`email-signup-check-ip:${clientIp(req.headers)}`, 900, 30))) {
+    return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
+  }
   const c = await checkMailCode(null, 'email_signup', String(body.code ?? ''), email);
   if (c.error || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
   const uid = await emailOwner(email).catch(() => null);
@@ -26,6 +29,10 @@ export async function POST(req: Request) {
   // The code proves the address, so the password typed with it is the account's password
   // (step 1 never changes the password of a sign-up someone already started).
   const db = admin();
+  const current = await db.auth.admin.getUserById(uid);
+  if (current.error || !current.data.user || current.data.user.email_confirmed_at) {
+    return Response.json({ error: 'اطلب كود جديد.', code: true }, { status: 400 });
+  }
   const { data: u, error } = await db.auth.admin.updateUserById(uid, { email_confirm: true, password });
   if (error || !u.user) { console.error('email confirm failed'); return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 }); }
 
