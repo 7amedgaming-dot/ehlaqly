@@ -11,6 +11,8 @@ import AdminPayments from '@/components/AdminPayments';
 import AdminPlans from '@/components/AdminPlans';
 import AdminCoupons, { AdminReferrals } from '@/components/AdminCoupons';
 import AdminBooks from '@/components/AdminBooks';
+import AdminBookings from '@/components/AdminBookings';
+import AdminCustomers from '@/components/AdminCustomers';
 import AdminSafety from '@/components/AdminSafety';
 import AdminFaq, { AdminHelpVideos, AdminSupport } from '@/components/AdminHelp';
 import { AdminAccounts, AdminPaymentHistory, AdminReviews, AdminReviewSuggestions, AdminShops, AdminStats } from '@/components/AdminDashboard';
@@ -25,13 +27,14 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'reviews' | 'help' | 'map' | 'security';
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'security';
 const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
   { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
   { k: 'payments', label: 'المدفوعات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
   { k: 'books', label: 'الحسابات', icon: 'chart', perm: ['books'] },
   { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
+  { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
   { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
   { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
@@ -91,7 +94,8 @@ function AdminPage() {
             {can(me, 'coupons') && <><AdminCoupons /><AdminReferrals /></>}
           </>)}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
-          {tab === 'accounts' && <AdminAccounts />}
+          {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers /><AdminAccounts /></>}
+          {tab === 'bookings' && can(me, 'bookings.read') && <AdminBookings />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
             {can(me, 'support.tickets') && <section className="card"><SupportTickets staff /></section>}

@@ -52,6 +52,8 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 
 ## Log
 
+2026-12-04: #203 deployed at `220e154` with green CI. Isolated sharing, single and batch print, and PDF preserve the discount but omit the coupon code. Live health and barber route passed. A separate shop-owner fixture verified persistence of the shop toggle, the subscription tab, remote session sign-out and the FAQ in Help.
+
 2026-12-04: #202 deployed at `327794e`. CI passed 517 tests, TypeScript, build and dependency audit. Linked identities and email signup return uniform initiation replies. The mail attempt is reserved atomically and a consumed latest code never reopens a previous one. Live login, account, health and OTP capability responded successfully. The unverified-phone fallback is still open in R27.4.
 
 2026-12-04: #201 deployed at `4741553` after green main CI. The isolated browser exported Arabic CSV, Excel XML and PDF at mobile and desktop widths and checked delayed report ranges. Railway reported success and live admin and health returned 200.

@@ -7,7 +7,7 @@ import { call, whoami } from '@/lib/sb';
  */
 export type PlatformRole = 'super_admin' | 'admin' | 'support' | 'accountant' | 'marketing';
 export type PlatformPerm = 'stats' | 'shops.read' | 'shops.edit' | 'accounts.read' | 'accounts.delete' | 'moderation' | 'payments'
-  | 'books' | 'coupons' | 'listings' | 'plans.read' | 'plans.edit' | 'audit.read' | 'platform' | 'support.tickets';
+  | 'books' | 'coupons' | 'listings' | 'plans.read' | 'plans.edit' | 'audit.read' | 'platform' | 'support.tickets' | 'bookings.read';
 export type PlatformMe = {
   role: PlatformRole; perms: PlatformPerm[]; aal: 'aal1' | 'aal2'; mfa_enrolled: boolean; mfa_required: boolean;
   aal_ok: boolean; recent_mfa: boolean;

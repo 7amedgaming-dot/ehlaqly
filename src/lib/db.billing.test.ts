@@ -100,6 +100,52 @@ describe('featured shop schedules (R25.4)', () => {
   });
 });
 
+describe('platform booking history (R25.1)', () => {
+  it('requires the bookings permission, pages consistently and returns only operational fields', async () => {
+    await db.query('begin');
+    try {
+      const signature = 'admin_bookings(text,uuid,timestamptz,uuid)';
+      const access = await one(`select has_function_privilege('anon',$1,'execute') as anon,
+        'bookings.read'=any(platform_role_perms('support')) as support,
+        'bookings.read'=any(platform_role_perms('marketing')) as marketing,
+        'bookings.read'=any(platform_role_perms('accountant')) as accountant`, [signature]);
+      expect(access).toEqual({ anon: false, support: true, marketing: false, accountant: false });
+      await as(C1);
+      await db.query('savepoint denied_booking_history');
+      expect(await fails('select admin_bookings()')).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint denied_booking_history');
+      await db.query('savepoint denied_customer_search');
+      expect(await fails("select admin_customers('01011111111')")).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint denied_customer_search');
+      await as(ADMIN);
+      const customers = (await one<{ result: { id: string; phone_last4: string }[] }>(
+        "select admin_customers('+20 101-111-1111') as result"))!.result;
+      expect(customers).toMatchObject([{ id: C1, phone_last4: '1111' }]);
+      expect(JSON.stringify(customers)).not.toContain('01011111111');
+      expect(await one("select admin_customers('عمر') -> 0 ->> 'id' as id")).toEqual({ id: C1 });
+      const ref = '00000000-0000-0000-0000-000000019000';
+      await db.query(`insert into tickets (shop_id, customer_id, group_id, no, name, phone, source, services, duration_min, price, status, queue_pos, created_at)
+        select $1, $2, $3, i + 100, 'PRIVATE_FIXTURE', '01000000999', 'app', array['hair'], 20, 80,
+          'booked', i, '2026-11-17T10:00:00Z' from generate_series(1, 52) i`, [shop, C1, ref]);
+      const page = async (status: string, before?: { id: string; created_at: string }) =>
+        (await one<{ result: { items: { id: string; created_at: string; group_id: string }[]; hasMore: boolean } }>(
+          'select admin_bookings($1,$2,$3,$4) as result', [status, ref, before?.created_at ?? null, before?.id ?? null]))!.result;
+      const first = await page('booked');
+      const second = await page('booked', first.items.at(-1));
+      expect(first.items).toHaveLength(50);
+      expect(first.hasMore).toBe(true);
+      expect(second.items).toHaveLength(2);
+      expect(second.hasMore).toBe(false);
+      expect(new Set([...first.items, ...second.items].map(({ id }) => id)).size).toBe(52);
+      expect(first.items[0].group_id).toBe(ref);
+      expect(JSON.stringify(first)).not.toMatch(/PRIVATE_FIXTURE|01000000999|customer_id/);
+      expect(await page('cancelled')).toEqual({ items: [], hasMore: false });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('private support tickets (R25.8)', () => {
   it('preserves ownership, staff permissions, retry-safe replies, and closure', async () => {
     await db.query('begin');
