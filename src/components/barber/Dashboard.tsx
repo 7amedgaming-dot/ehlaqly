@@ -18,13 +18,15 @@ type Dash = {
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
 export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
+export type DeskTile = { key: string; label: string; icon: string; open: () => void };
 const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
-export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide, order = null, onOrder = () => {} }: {
+export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide, order = null, onOrder = () => {}, shortcuts }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
   owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
   order?: string[] | null; onOrder?: (o: string[]) => void;
+  shortcuts: DeskTile[];
 }) {
   const tr = useT();
   const t = useT();
@@ -47,7 +49,6 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
     { k: 'products', label: t('المنتجات'), icon: 'store' },
     { k: 'drinks', label: t('المشروبات'), icon: 'drop' },
     ...(chain ? [{ k: 'custom' as Go, label: t('تخصيص'), icon: 'sliders' }] : []),
-    { k: 'shop', label: t('إعدادات المحل'), icon: 'gear' },
   ];
   const tiles = all.filter((t) => show(t.k));
   const s = d?.sales;
@@ -99,6 +100,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
         <h2 className="desk-h"><Icon name="sliders" size={20} />{t('كل الأقسام')}</h2>
         <div className="dash-tiles">
           {tiles.map((t) => <button key={t.k} className="dash-tile" onClick={() => onGo(t.k)}><Icon name={t.icon} size={26} /><span>{tr(t.label)}</span></button>)}
+          {shortcuts.map(tile => <button key={tile.key} className="dash-tile" onClick={tile.open}><Icon name={tile.icon} size={26} /><span>{t(tile.label)}</span></button>)}
         </div>
       </section>
       {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
