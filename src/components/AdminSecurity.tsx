@@ -4,7 +4,7 @@ import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { call, sb } from '@/lib/sb';
 import AdminFlags from '@/components/AdminFlags';
-import { can, ROLE_LABEL, type PlatformMe, type PlatformRole } from '@/lib/platform';
+import { can, ROLE_LABEL, type BuiltinPlatformRole, type PlatformMe, type PlatformPerm, type PlatformRole } from '@/lib/platform';
 
 /**
  * Admin security (phase 15): two-step sign-in (Supabase MFA, an authenticator app code), the platform team
@@ -63,7 +63,17 @@ export function MfaCode({ onDone, title }: { onDone: () => void; title: string }
   </section>;
 }
 
-type Staff = { user_id: string; name: string; phone: string | null; role: PlatformRole; granted_at: string | null; mfa: boolean };
+type Staff = { user_id: string; name: string; phone: string | null; role: PlatformRole; role_label?: string | null; granted_at: string | null; mfa: boolean };
+type CustomRole = { id: string; name: string; perms: PlatformPerm[] };
+const DELEGABLE: { key: PlatformPerm; label: string }[] = [
+  { key: 'stats', label: 'الأرقام' }, { key: 'shops.read', label: 'عرض المحلات' },
+  { key: 'accounts.read', label: 'عرض المستخدمين' }, { key: 'bookings.read', label: 'سجل الحجوزات' },
+  { key: 'support.tickets', label: 'تذاكر الدعم' }, { key: 'moderation', label: 'مراجعة البلاغات والتقييمات' },
+  { key: 'payments', label: 'المدفوعات' }, { key: 'books', label: 'الحسابات' }, { key: 'coupons', label: 'الكوبونات' },
+  { key: 'listings', label: 'الخريطة' }, { key: 'plans.read', label: 'عرض الباقات' }, { key: 'audit.read', label: 'سجل المراجعة' },
+];
+const BUILTIN = Object.keys(ROLE_LABEL) as BuiltinPlatformRole[];
+const NEW_ROLE = { id: '', name: '', perms: [] as PlatformPerm[] };
 type Entry = { id: number; at: string; actor_name: string; actor_role: string | null; aal: string | null; action: string;
   target_table: string; target_id: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
 
@@ -78,16 +88,22 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
   const t = useT();
   const [step, setStep] = useState(false);
   const [staff, setStaff] = useState<Staff[] | null>(null);
+  const [customRoles, setCustomRoles] = useState<CustomRole[]>([]);
+  const [roleForm, setRoleForm] = useState<CustomRole | null>(null);
   const [log, setLog] = useState<Entry[] | null>(null);
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<PlatformRole>('support');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const boss = can(me, 'platform');
+  const roleName = (role: string, label?: string | null) => label ?? t(ROLE_LABEL[role as BuiltinPlatformRole] ?? 'دور مخصص');
 
   const load = useCallback(async () => {
     try {
-      if (boss) setStaff(await call<Staff[]>('admin_staff_list'));
+      if (boss) {
+        setStaff(await call<Staff[]>('admin_staff_list'));
+        setCustomRoles(await call<CustomRole[]>('admin_custom_roles').catch(() => []));
+      }
       if (can(me, 'audit.read')) setLog(await call<Entry[]>('admin_audit_log', { p_limit: 100 }));
     } catch (e) { setMsg((e as Error).message); }
   }, [boss, me]);
@@ -104,7 +120,7 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
     <section className="card grid gap-3">
       <h2 className="h3">{t('التحقق بخطوتين')}</h2>
       <p className="muted small">
-        {t('دورك:')} <b>{t(ROLE_LABEL[me.role])}</b>. {me.mfa_enrolled ? t('التحقق بخطوتين متفعّل لحسابك.') : t('التحقق بخطوتين مش متفعّل لحسابك لسه.')}
+        {t('دورك:')} <b>{roleName(me.role, me.role_label)}</b>. {me.mfa_enrolled ? t('التحقق بخطوتين متفعّل لحسابك.') : t('التحقق بخطوتين مش متفعّل لحسابك لسه.')}
         {' '}{me.aal === 'aal2' ? t('الجلسة دي متأكدة بالكود.') : t('الجلسة دي بكلمة السر بس.')}
       </p>
       {me.mfa_enrolled && !me.recent_mfa && <p className="muted small">{t('التغييرات الحساسة (الأدوار، الأسعار، مسح الحسابات) محتاجة الكود تاني كل ربع ساعة.')}</p>}
@@ -122,19 +138,55 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
       <h2 className="h3">{t('فريق الإدارة')}</h2>
       {staff?.map((s) => <div className="between" key={s.user_id}>
         <span><b>{s.name || '—'}</b> <span className="muted small" dir="ltr">{s.phone ?? ''}</span><br />
-          <span className="small">{t(ROLE_LABEL[s.role])}{s.mfa ? t(' · تحقق بخطوتين') : ''}</span></span>
+          <span className="small">{roleName(s.role, s.role_label)}{s.mfa ? t(' · تحقق بخطوتين') : ''}</span></span>
         {s.phone && <button className="btn sm ghost" disabled={busy} onClick={() => void act(() => call('admin_set_role', { p_phone: s.phone, p_role: null }))}>{t('شيل')}</button>}
       </div>)}
       <div className="grid gap-2">
         <input className="input" inputMode="tel" dir="ltr" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.trim())} aria-label={t('رقم موبايل الحساب')} />
         <select className="input" value={role} onChange={(e) => setRole(e.target.value as PlatformRole)} aria-label={t('الدور')}>
-          {(Object.keys(ROLE_LABEL) as PlatformRole[]).map((r) => <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>)}
+          {BUILTIN.map((r) => <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>)}
+          {customRoles.map((r) => <option key={r.id} value={`custom:${r.id}`}>{r.name}</option>)}
         </select>
         <button className="btn sm" disabled={busy || phone.length < 8} onClick={() => void act(async () => { await call('admin_set_role', { p_phone: phone, p_role: role }); setPhone(''); })}>
           {t('ادي الدور')}
         </button>
         <p className="muted small">{t('الحساب لازم يكون عامل تسجيل برقم متأكد، ومش حساب حلاق.')}</p>
       </div>
+    </section>}
+
+    {boss && <section className="card grid gap-3">
+      <div className="between"><h2 className="h3">{t('الأدوار المخصصة')}</h2>
+        <button className="btn sm ghost" onClick={() => setRoleForm(NEW_ROLE)}>{t('دور جديد')}</button>
+      </div>
+      {customRoles.map((r) => <div className="between" key={r.id}>
+        <span>{r.name} · {r.perms.length} {t('صلاحيات')}</span>
+        <button type="button" className="btn sm ghost" onClick={() => setRoleForm(r)}>{t('عدّل')}</button>
+      </div>)}
+      {roleForm && <form className="grid gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        if (busy || roleForm.name.trim().length < 2 || !roleForm.perms.length) return;
+        void act(async () => {
+          await call('admin_save_custom_role', { p_id: roleForm.id || null, p_name: roleForm.name, p_perms: roleForm.perms });
+          setRoleForm(null);
+        });
+      }}>
+        <label className="field"><span>{t('اسم الدور')}</span>
+          <input className="input" value={roleForm.name} maxLength={48} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} />
+        </label>
+        <fieldset className="grid gap-2">
+          <legend>{t('صلاحيات الدور')}</legend>
+          {DELEGABLE.map(({ key, label }) => <label className="row small" key={key}>
+            <input type="checkbox" checked={roleForm.perms.includes(key)} onChange={(event) => {
+              setRoleForm({ ...roleForm, perms: event.target.checked ? [...roleForm.perms, key] : roleForm.perms.filter((perm) => perm !== key) });
+            }} />
+            {t(label)}
+          </label>)}
+        </fieldset>
+        <div className="actions two">
+          <button type="submit" className="btn sm" disabled={busy || roleForm.name.trim().length < 2 || !roleForm.perms.length}>{t('احفظ')}</button>
+          <button type="button" className="btn sm ghost" onClick={() => setRoleForm(null)}>{t('رجوع')}</button>
+        </div>
+      </form>}
     </section>}
 
     {msg && <p className="err" role="alert">{msg}</p>}
@@ -147,7 +199,7 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
       {log.map((e) => <article className="admin-shop" key={e.id}>
         <div className="between"><b>{e.actor_name || t('النظام')}</b>
           <time className="muted small" dateTime={e.at}>{new Date(e.at).toLocaleString('ar-EG')}</time></div>
-        <p className="small" dir="auto">{e.action} · {e.target_table}{e.target_id ? ` · ${e.target_id}` : ''}{e.actor_role ? ` · ${ROLE_LABEL[e.actor_role as PlatformRole] ?? e.actor_role}` : ''}</p>
+        <p className="small" dir="auto">{e.action} · {e.target_table}{e.target_id ? ` · ${e.target_id}` : ''}{e.actor_role ? ` · ${roleName(e.actor_role, customRoles.find((r) => `custom:${r.id}` === e.actor_role)?.name)}` : ''}</p>
         {changes(e) && <p className="muted small" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{changes(e)}</p>}
       </article>)}
     </section>}

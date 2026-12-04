@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-04: the register has 201/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
+> Updated 2026-12-04: the register has 202/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -103,10 +103,10 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R20.2** — Each branch has its own data; central management; branch managers
 - [x] **R20.3** — Move staff and stock between branches keeping history; pause; archive
 
-### Phase 13 — 8/10 marked Done
+### Phase 13 — 9/10 marked Done
 - [x] **R21.5** — Code, link, QR, image, PDF, print; log of accepted / pending / refused
 - [ ] **R21.9** — Campaigns with budget and stats
-- [ ] **R21.10** — Stop self-referral, duplicates and fakes; review suspicious ones
+- [x] **R21.10** — Stop self-referral, duplicates and fakes; review suspicious ones
 
 ### Phase 14 — 20/20 marked Done
 - [x] **R24.1** — FAQ bot with no AI, by section, per user type and plan
