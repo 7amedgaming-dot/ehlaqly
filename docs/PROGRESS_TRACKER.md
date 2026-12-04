@@ -52,6 +52,8 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 
 ## Log
 
+2026-12-04: #202 deployed at `327794e`. CI passed 517 tests, TypeScript, build and dependency audit. Linked identities and email signup return uniform initiation replies. The mail attempt is reserved atomically and a consumed latest code never reopens a previous one. Live login, account, health and OTP capability responded successfully. The unverified-phone fallback is still open in R27.4.
+
 2026-12-04: #201 deployed at `4741553` after green main CI. The isolated browser exported Arabic CSV, Excel XML and PDF at mobile and desktop widths and checked delayed report ranges. Railway reported success and live admin and health returned 200.
 
 2026-12-04: #200 deployed at `0adbd50` after green main CI. All 141 migrations through 258 are applied, with none pending. An isolated browser covered the customer and staff support flow. Read-only production checks confirmed table RLS, authenticated RPC grants and denial for anonymous users. Live health returned 200.
