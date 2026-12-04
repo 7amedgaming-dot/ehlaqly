@@ -111,7 +111,11 @@ NEW-05: use one internal return-path validator across phone login and OAuth/link
 
 R10.13 and R11.5: the booking RPC records operational completion for POS plans. Invoice-now opens the same POS cart used for deferred bookings. Register revenue when POS issues the invoice and keep the earned loyalty discount. Migration 256 safeguards older clients and the dashboard history requires POS access.
 
+R12.1 exposes operational destinations from the existing dashboard grid. Calendar, accounts and shop tiles open the requested existing subview and use the same permission checks.
+
 R12.2 uses the existing shop-scoped search and per-user favorite RPCs. Keep the compact «المزيد» search for mobile and show the same search from the desktop sidebar.
+
+R21.5 keeps the existing invitation code and reward history, and adds the same PNG poster for downloading, printing or saving as PDF.
 
 R10.14 extends the request log through the staff-scoped `shop_request_history` RPC. Keep the older RPC for old clients.
 

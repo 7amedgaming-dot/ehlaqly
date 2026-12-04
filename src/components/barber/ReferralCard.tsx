@@ -2,6 +2,7 @@
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { loadFailed } from '@/components/ui';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
@@ -16,6 +17,35 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day:
 const KIND = { customers: '١٠ زباين جداد', invite: 'دعيت محل', invited: 'اشتركت بكود دعوة' } as const;
 const STATUS = { pending: 'هتتضاف مع اشتراكك الجاي', applied: 'اتضافت', refused: 'اترفضت' } as const;
 
+async function referralPoster(url: string, name: string, code: string, brand: string, label: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 720;
+  canvas.height = 920;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  const qr = await QRCode.toCanvas(url, { width: 460, margin: 4, color: { dark: '#1D1B18', light: '#FFFFFF' } });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#1D1B18';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(24, 24, 672, 872);
+  ctx.fillStyle = '#1D1B18';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 54px sans-serif';
+  ctx.fillText(brand, 360, 115, 580);
+  ctx.font = 'bold 42px sans-serif';
+  ctx.fillText(name, 360, 185, 580);
+  ctx.drawImage(qr, 130, 220);
+  ctx.font = '30px sans-serif';
+  ctx.fillText(label, 360, 730, 580);
+  ctx.font = 'bold 46px monospace';
+  ctx.direction = 'ltr';
+  ctx.fillText(code, 360, 795, 580);
+  ctx.font = '22px sans-serif';
+  ctx.fillText(url, 360, 850, 580);
+  return canvas.toDataURL('image/png');
+}
+
 /**
  * «اكسب شهور ببلاش» (QR referrals): the shop's QR and invite code, how many new customers it brought,
  * how far it is from the next free month, and the log of its rewards. The rules are the database's
@@ -26,9 +56,30 @@ export default function ReferralCard({ shopId, slug, name }: { shopId: string; s
   const t = useT();
   const [r, setR] = useState<Referrals | null>(null);
   const [svg, setSvg] = useState('');
+  const [poster, setPoster] = useState<{ url: string; name: string; code: string; png: string } | null>(null);
+  const [posterError, setPosterError] = useState(false);
   const url = `${SITE}/s/${slug}?r=1`;
+  const code = r?.code;
   useEffect(() => { void call<Referrals>('shop_referrals', { p_shop: shopId }).then(setR).catch(loadFailed()); }, [shopId]);
   useEffect(() => { void QRCode.toString(url, { type: 'svg', margin: 1, width: 200, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setSvg); }, [url]);
+  useEffect(() => {
+    setPoster(null);
+    setPosterError(false);
+    if (!code) return;
+    let current = true;
+    void referralPoster(url, name, code, t('احلقلي'), t('كود الدعوة بتاعك'))
+      .then(png => { if (current) setPoster({ url, name, code, png }); })
+      .catch(() => { if (current) setPosterError(true); });
+    return () => { current = false; };
+  }, [code, name, t, url]);
+  const png = poster?.url === url && poster.name === name && poster.code === code ? poster.png : null;
+  const printPoster = () => {
+    const body = document.body;
+    const clear = () => delete body.dataset.printReferral;
+    body.dataset.printReferral = 'true';
+    window.addEventListener('afterprint', clear, { once: true });
+    window.print();
+  };
   if (!r) return null;
   return (
     <section className="card grid gap-3">
@@ -46,6 +97,16 @@ export default function ReferralCard({ shopId, slug, name }: { shopId: string; s
             <Icon name="share" size={16} />{t('ابعت الدعوة على واتساب')}</a>
         </div>
       </div>
+      {png && <div className="row flex-wrap">
+        <a className="btn sm ghost" href={png} download={`ehlaqly-referral-${slug}.png`}>
+          <Icon name="image" size={16} />{t('نزّل صورة الدعوة')}
+        </a>
+        <button type="button" className="btn sm ghost" onClick={printPoster}>
+          <Icon name="print" size={16} />{t('اطبع / احفظ PDF')}
+        </button>
+        {createPortal(<img id="print-referral" src={png} alt={t('صورة الدعوة')} />, document.body)}
+      </div>}
+      {posterError && <p className="small err" role="alert">{t('مقدرناش نجهّز صورة الدعوة.')}</p>}
       <div className="kpi-row">
         <div className="kpi"><b className="num">{n(r.joined)}</b><span>{t('زبون دخل من عندك')}</span></div>
         <div className="kpi"><b className="num">{n(r.toward)} {t('/ ١٠')}</b><span>{t('للشهر الببلاش الجاي')}</span></div>

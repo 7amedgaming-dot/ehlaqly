@@ -171,6 +171,14 @@ textarea.input { min-height: 90px; resize: vertical; }
   #print-report { position: absolute; top: 0; left: 0; right: 0; }
 }
 
+#print-referral { display: none; }
+@media print {
+  body[data-print-referral] > :not(#print-referral) { display: none !important; }
+  body[data-print-referral] #print-referral {
+    display: block; visibility: visible; width: 150mm; max-width: 100%; height: auto; margin-inline: auto;
+  }
+}
+
 /* product labels (R18.10): on screen hidden; printed as a grid of 50 × 30 mm labels */
 .label-sheet { display: none; }
 @media print {

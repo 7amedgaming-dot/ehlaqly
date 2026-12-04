@@ -2,6 +2,9 @@
 export const EN: Record<string, string> = {
   'الحضور والمرتبات': 'Attendance and payroll',
   'المشتريات والموردين': 'Purchases and suppliers',
+  'نزّل صورة الدعوة': 'Download invitation image',
+  'صورة الدعوة': 'Invitation image',
+  'مقدرناش نجهّز صورة الدعوة.': 'Could not prepare the invitation image.',
   'المفضلة، لحد ٨ أقسام': 'Favorites, up to 8 sections',
   'المفضلة مش متاحة دلوقتي. جرّب تاني.': 'Favorites are unavailable. Try again.',
   'مسافة مباشرة': 'Straight-line distance',

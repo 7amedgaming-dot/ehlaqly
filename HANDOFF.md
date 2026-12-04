@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-04. Phases 06 and 07 completed with deferred checkout (#174). Phase 08 R12.2 adds saved favorites and restores access to search from the desktop sidebar. Verify the R12.2 rollout before ticking it.
+Last updated 2026-12-04. R12.2 and R21.5 are deployed. The next PR completes the R12.1 section grid and awaits rollout verification.
 
 ## The goal
 
@@ -14,7 +14,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **192 / 220 done**. The production ledger was checked after #174: all 139 migrations through 256 applied, none pending.
+- Register: **194 / 220 done**. The production ledger was checked after #174: all 139 migrations through 256 applied, none pending.
 - Phase work runs **one PR at a time** from `main`. R10.10 was released in #172 (migration 245). PR #189 adds GPS proximity behind both Google Places opt-ins. PR #193 patched the test dependencies and added the CI dependency audit.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
@@ -27,9 +27,9 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 05 Auth and onboarding | 16 / 17 (phase 05 PR) | R9.5 only: the owner's Google Cloud / Supabase settings |
 | 06 Bookings | 17 / 17 | — |
 | 07 Queue and chairs | 8 / 8 | — |
-| 08 Shop system and roles | 10 / 16 | R12.1, R12.2, R13.5 service categories, R26.1 and R26.2 custom roles; R26.3 2FA is built but blocked until the owner turns it on |
+| 08 Shop system and roles | 11 / 16 | R12.1, remaining R13.5, R26.1 and R26.2 custom roles, owner activation for R26.3 |
 | 09, 10, 11, 12, 14 | ✅ done | — |
-| 13 Referrals | 7 / 10 | R21.5, R21.9 campaigns, R21.10 |
+| 13 Referrals | 8 / 10 | R21.9 campaigns and R21.10 suspicious referral review |
 | 15 Admin, security, release | 7 / 24 | admin areas R25.x (R25.6: flags and maintenance built; areas, banners and policy re-consent left), R27.4, R27.7, R27.8, R28.2, performance, tests, backups, release |
 
 ## Waiting on another phase
@@ -70,7 +70,7 @@ Skipped on purpose; finish each one as soon as the phase it waits for is done (r
 
 ## Next step
 
-1. Verify R12.2 CI and the Railway rollout. PR #174 is already deployed at `44afe3d`, with migration 256 applied and public health checks returning 200.
+1. Verify R12.1 CI and rollout. Confirmed releases: deferred checkout #174, GPS #189, desk search and favorites #194, referral image and print #195.
 2. Continue phase 08 (R12.1, remaining R13.5, and R26.1–R26.2), then phases 13 and 15. Google consent branding, admin MFA and Google Places activation require owner-managed configuration. Paymob is deferred.
 3. Not checked in a browser (signed-in screens, tests only): the R11.8 auto close setting and close warning, the shop page «زحمة» state, the chair names / order / states and changing seats, plan invoice page, admin refund form, branches screens and switcher, bar pins, self-delete, the ready lists picker, the new sign-up steps. Open `/barber` as a seed owner to look.
 
