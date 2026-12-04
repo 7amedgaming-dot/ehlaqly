@@ -8,7 +8,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export type Style = 'current' | 'classic' | 'simple' | 'pro';
 export type Lang = 'ar' | 'en';
 export type TextSize = 'sm' | 'md' | 'lg' | 'xl';
-export type Topic = 'booking' | 'move' | 'turn' | 'offers' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment';
+export type Topic = 'booking' | 'move' | 'turn' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment';
 export type Start = 'home' | 'explore' | 'bookings';
 /** The sound new requests and notifications make (master plan R8.8): pick one, or turn sound off. */
 export type Tone = 'bell' | 'chime' | 'beep';
@@ -39,7 +39,7 @@ export const DEFAULT_PREFS: Prefs = {
 
 export const PREFS_KEY = 'ehlaqly:prefs';
 export const RADII = [5, 15, 30];   // the same steps as the nearby-barbers search
-export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'offers', 'chat', 'request', 'payment', 'admin_shop', 'admin_payment'];
+export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'offers', 'announcements', 'chat', 'request', 'payment', 'admin_shop', 'admin_payment'];
 
 const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 
