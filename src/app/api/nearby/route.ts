@@ -14,7 +14,7 @@ type DbShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; distance_km: number;
   rating_avg: number; rating_count: number; is_open: boolean; queue_len: number; free_chairs: number; chairs: number;
   photo: string | null; offer: string | null; hours: string; min_price: number | null; google_place_id: string | null; everywhere: boolean; badge?: boolean;
-  services?: string[]; service_names?: string[]; featured?: boolean; opens_at?: string | null;
+  services?: string[]; service_names?: string[]; featured?: boolean; featured_order?: number | null; opens_at?: string | null;
 };
 type GooglePlace = {
   formattedAddress?: string; rating?: number; userRatingCount?: number; googleMapsUri?: string;
@@ -50,12 +50,14 @@ export async function GET(req: NextRequest) {
   }
 
   // 1. احلقلي shops (the database decides who is listed and bookable).
-  const db = await fetch(`${url}/rest/v1/rpc/nearby_shops`, {
+  const fetchNearby = (rpc: string) => fetch(`${url}/rest/v1/rpc/${rpc}`, {
     method: 'POST',
     headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_lat: lat, p_lng: lng, p_radius_km: radius }),
     cache: 'no-store',
   }).catch(() => null);
+  let db = await fetchNearby('nearby_shops_ranked');
+  if (db?.status === 404) db = await fetchNearby('nearby_shops');
   if (!db || !db.ok) {
     console.error('nearby_shops failed:', db?.status ?? 'network');
     return Response.json({ error: 'SEARCH_FAILED' }, { status: 502 });
@@ -88,7 +90,8 @@ export async function GET(req: NextRequest) {
         id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km,
         placeId: s.google_place_id, isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
         offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere, badge: !!s.badge,
-        services: s.services ?? [], serviceNames: s.service_names ?? [], featured: !!s.featured, opensAt: s.opens_at ?? null,
+        services: s.services ?? [], serviceNames: s.service_names ?? [], featured: !!s.featured,
+        featuredOrder: s.featured ? s.featured_order ?? 100 : null, opensAt: s.opens_at ?? null,
         rating: s.rating_count ? Number(s.rating_avg) : null, ratingCount: s.rating_count,
         google: g ? {
           address: g.formattedAddress ?? null,

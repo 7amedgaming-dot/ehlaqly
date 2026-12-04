@@ -87,15 +87,17 @@ export function AdminStats() {
 /* ============================================================ all shops */
 type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
   state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
-  used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null };
+  used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
+  featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
-export function AdminShops() {
+export function AdminShops({ canFeature }: { canFeature: boolean }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
   const [hot, setHot] = useState(false);
   const [list, setList] = useState<Shop[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [featuredShop, setFeaturedShop] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   if (!ok) return null;
@@ -122,17 +124,51 @@ export function AdminShops() {
           {!s.deleted_at && <div className="chips">
             <button className={`chip${s.is_verified ? ' on' : ''}`} onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>{s.is_verified ? tr('ظاهر للزباين') : tr('مخفي · فعّله')}</button>
             <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? tr('موثّق') : tr('علّمه موثّق')}</button>
-            <button className={`chip${s.featured_until ? ' on' : ''}`} onClick={() => run('admin_set_featured', { p_shop: s.id, p_days: s.featured_until ? 0 : 30 })}>
-              <Icon name="star" size={14} />{s.featured_until ? tr('مميّز لحد {v0}', { v0: day(s.featured_until) }) : tr('ميّزه 30 يوم')}</button>
+            {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
+              onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
+              <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
             <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('عادي')}</button>
             {s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
             {s.is_verified && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
           </div>}
+          {canFeature && !s.deleted_at && featuredShop === s.id && <FeaturedSchedule shop={s} onSave={() => { setFeaturedShop(null); void load(); }} />}
         </div>
       ))}
-      <span className="muted small">{tr('«موثّق» = فريق احلقلي زار المحل أو كلّمه واتأكد منه، والعلامة بتظهر للزباين. «مميّز» = علامة «مميّز من احلقلي» للزباين لحد التاريخ، والترتيب يفضل بالأقرب.')}</span>
+      <span className="muted small">{tr('المحل المميّز بيظهر بعلامة في التواريخ المحددة. الزبون يقدر يختار ترتيب المحلّات المميّزة من البحث.')}</span>
     </section>
   );
+}
+
+function FeaturedSchedule({ shop, onSave }: { shop: Shop; onSave: () => void }) {
+  const t = useT();
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' });
+  const [start, setStart] = useState(shop.featured_start_day ?? today);
+  const [end, setEnd] = useState(shop.featured_end_day ?? '');
+  const [order, setOrder] = useState(String(shop.featured_order ?? 100));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async (clear = false) => {
+    setBusy(true); setError(null);
+    try {
+      await call('admin_schedule_featured', {
+        p_shop: shop.id, p_start: clear ? null : start, p_end: clear ? null : end, p_order: clear ? null : Number(order),
+      });
+      onSave();
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return <form className="grid gap-2" onSubmit={e => { e.preventDefault(); void save(); }}>
+    <div className="row flex-wrap">
+      <label className="field">{t('بداية التمييز')}<input className="input" type="date" value={start} onChange={e => setStart(e.target.value)} required /></label>
+      <label className="field">{t('نهاية التمييز')}<input className="input" type="date" min={start || today} value={end} onChange={e => setEnd(e.target.value)} required /></label>
+      <label className="field">{t('الترتيب، الأصغر يظهر الأول')}<input className="input" type="number" min="1" max="999" step="1" value={order} onChange={e => setOrder(e.target.value)} required /></label>
+    </div>
+    {error && <p className="err" role="alert">{error}</p>}
+    <div className="row flex-wrap">
+      <button type="submit" className="btn sm" disabled={busy}>{t('احفظ')}</button>
+      {shop.featured_until && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void save(true)}>{t('الغي التمييز')}</button>}
+    </div>
+  </form>;
 }
 
 /* ============================================================ deleting a barber's or shop owner's account */

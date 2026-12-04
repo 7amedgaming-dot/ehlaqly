@@ -83,7 +83,7 @@ function AdminPage() {
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <>
           {tab === 'home' && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
-          {tab === 'shops' && (<><AdminPendingShops /><AdminShops /></>)}
+          {tab === 'shops' && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')} /></>)}
           {tab === 'payments' && (<>
             {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
             {can(me, 'plans.read') && <AdminPlans />}

@@ -69,6 +69,37 @@ beforeAll(async () => {
   await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop]);
 }, 30_000); // Apply the full migration history before timing individual tests.
 
+describe('featured shop schedules (R25.4)', () => {
+  it('limits scheduling to listings admins and publishes the order only during the Cairo date window', async () => {
+    await db.query('begin');
+    try {
+      const today = "(now() at time zone 'Africa/Cairo')::date";
+      await as(C1);
+      await db.query('savepoint non_admin_feature');
+      expect(await fails(`select admin_schedule_featured($1,${today},${today},1)`, [shop])).toMatch(/مش مسموح/);
+      await db.query('rollback to savepoint non_admin_feature');
+      expect(await one(`select has_function_privilege('anon','admin_schedule_featured(uuid,date,date,int)','execute') as allowed`))
+        .toEqual({ allowed: false });
+
+      const visible = () => one(`select (shop_public(slug)->>'featured')::boolean as featured from shops where id=$1`, [shop]);
+      const nearby = () => one(`select (result->>'featured_order')::int as sort from nearby_shops_ranked(29.96,31.25,5) result where result->>'id'=$1`, [shop]);
+      await as(ADMIN);
+      await db.query(`select admin_schedule_featured($1,${today}+1,${today}+2,6)`, [shop]);
+      expect(await visible()).toEqual({ featured: false });
+      expect(await nearby()).toEqual({ sort: null });
+      await db.query(`select admin_schedule_featured($1,${today},${today},6)`, [shop]);
+      expect(await visible()).toEqual({ featured: true });
+      expect(await nearby()).toEqual({ sort: 6 });
+      expect(await one(`select featured_until = ((${today}+1)::timestamp at time zone 'Africa/Cairo') as ends_at_midnight from shops where id=$1`, [shop]))
+        .toEqual({ ends_at_midnight: true });
+      await db.query(`select admin_set_featured($1, 0)`, [shop]);
+      expect(await visible()).toEqual({ featured: false });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('database: subscription', () => {
   it('an activated shop gets a free first month with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);
