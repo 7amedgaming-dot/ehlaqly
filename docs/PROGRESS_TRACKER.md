@@ -5,7 +5,7 @@
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
 Status words: Pending / In Progress / Implemented / Tested / Blocked. Nothing counts as done without tests.
 
-Reconciled on 2026-12-04 against the master register. Original scope has 199/220 marked done and 21 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
+Reconciled on 2026-12-04 against the master register. Original scope has 200/220 marked done and 20 open. Owner updates NEW-01 through NEW-08 are tracked separately, with their individual verification status in the register. NEW-09 is deferred.
 
 ## Step 1 — audit and register
 
@@ -51,6 +51,8 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
+
+2026-12-04: #204 deployed at `73c5020` after green main CI. All 142 migrations through 259 are applied, with none pending. Isolated database and browser checks covered booking pagination and masked customer search. Live read-only checks confirmed grants and the index, and the admin route and health returned 200.
 
 2026-12-04: #203 deployed at `220e154` with green CI. Isolated sharing, single and batch print, and PDF preserve the discount but omit the coupon code. Live health and barber route passed. A separate shop-owner fixture verified persistence of the shop toggle, the subscription tab, remote session sign-out and the FAQ in Help.
 
