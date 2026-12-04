@@ -1,5 +1,6 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'اختار سؤالك من مساعد إحلقلي، أو تواصل مع الدعم.': 'Choose a question in the Ehlaqly assistant, or contact support.',
   'رتّب حسب': 'Sort by',
   'تصاعدي': 'Ascending',
   'تنازلي': 'Descending',

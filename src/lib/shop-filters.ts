@@ -11,7 +11,6 @@ export type Sort = 'near' | 'top' | 'cheap' | 'chairs';
 export type ShopFilters = {
   q: string;                 // shop name, area or service
   sort: Sort;
-  direction?: 'asc' | 'desc';
   openNow: boolean;
   freeChair: boolean;
   maxKm: number | null;      // null = the whole search radius
@@ -46,15 +45,13 @@ export function filterShops<S extends FilterableShop>(list: S[], f: ShopFilters,
     return true;
   });
   const first = (a: S, b: S) => Number(!!b.everywhere) - Number(!!a.everywhere);
-  if (f.sort === 'near' && !f.direction) return out;
-  const direction = f.direction ?? (f.sort === 'top' || f.sort === 'chairs' ? 'desc' : 'asc');
   const value = (s: S): number | null => f.sort === 'top' ? view.rating(s) : f.sort === 'cheap' ? s.minPrice : f.sort === 'chairs' ? (view.open(s) ? s.freeChairs : 0) : s.distanceKm;
   return out.sort((a, b) => {
     const pinned = first(a, b);
     if (pinned) return pinned;
     const av = value(a), bv = value(b);
     if (av == null || bv == null) return Number(av == null) - Number(bv == null) || a.distanceKm - b.distanceKm;
-    return (direction === 'asc' ? av - bv : bv - av) || a.distanceKm - b.distanceKm;
+    return (av - bv) || a.distanceKm - b.distanceKm;
   });
 }
 
