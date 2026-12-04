@@ -12,6 +12,7 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 [`HANDOFF.md`](HANDOFF.md) says where the work stands right now: the goal, where things stand, the files involved, what changed, what failed and why, and the next step. Several people and AI sessions work on this repo; this file is how one hands over to the next.
 
 - **At the start of every session:** read `HANDOFF.md` before choosing anything to do.
+- **Every hour of work:** update `HANDOFF.md` at least once an hour while a session is working (owner's decision, 2026-12-05), and commit it on the current branch. A session can stop at any moment; the handoff must never be more than an hour behind.
 - **At the end of every AI session** (yours, or the other team member's): update `HANDOFF.md` so the next session can carry on without asking. Keep the same six headings; replace what is out of date, don't just append.
 - **When your tokens or context are about to run out and the session will close:** stop the work at once, tell the person «هوقف الشغل دلوقتي عشان الـ tokens خلصت، وهحدّث HANDOFF.md», and use what is left to update `HANDOFF.md` (and commit it on the current branch). A half-done change is fine if the handoff says exactly where it stopped.
 - Commit `HANDOFF.md` with the work, or as its own small `docs:` commit.
