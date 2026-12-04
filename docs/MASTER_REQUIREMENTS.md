@@ -343,7 +343,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R25.1 | Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews | Partial | ⬜ To do | `src/app/admin/page.tsx`; `Admin*.tsx` components |
 | R25.2 | Numbers, charts and reports; export PDF / Excel / CSV | Partial | ⬜ To do | `src/components/AdminDashboard.tsx`, `AdminBooks.tsx` |
 | R25.3 | Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch | Partial | ⬜ To do | `20261128000000_admin_tools` |
-| R25.4 | Featured shops with dates and order | Listing admins schedule inclusive Cairo dates and priority. Customers can select featured order while the default remains nearest first. | ⬜ To do | Migration 257, `AdminDashboard.tsx`, isolated admin form and database access checks. Production rollout pending. |
+| R25.4 | Featured shops with dates and order | Listing admins schedule inclusive Cairo dates and priority. Customers can select featured order, with nearest-first the default. | ✅ Done | #197 at `91fae24`; migration 257 applied; isolated admin form, SQL authorization and ordering tests, live discovery/health 200 |
 | R25.5 | Logged, time-limited support session into a shop | Missing | ⬜ To do | — |
 | R25.6 | Feature flags; areas; banners; policy versions with re-consent; maintenance mode | Partial: feature flags (`feature_flags`, `app_flags`, `flag_on`, super admin `admin_set_flag`, audited) and maintenance mode (message on every screen; new customer bookings and new shops refused in SQL, the team and walk-ins not) exist. Areas, banners and policy versions with re-consent are not built | ⬜ To do | `20261212000222_feature_flags_maintenance.sql`; `src/components/AdminFlags.tsx`, `MaintenanceBanner.tsx` |
 | R25.7 | Notifications to groups, scheduled; bilingual templates | Missing | ⬜ To do | — |
@@ -366,7 +366,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R27.1 | Audit for OWASP Top 10 and API Top 10 | Done: grants, RLS, IDOR probe of every browser RPC, roles, races, routes. F-01 (push SSRF) and F-02 (shop payment numbers public) fixed with tests; F-03 = S-06 | ✅ Done | `docs/SECURITY_AUDIT.md`; `20261212000139_security_audit_fixes` |
 | R27.2 | Never trust client prices / totals / permissions | Exists: RPCs read prices from the DB | ✅ Done | `pos_sell` (`20261204000000_pos.sql:299`), `plan_quote_for` |
 | R27.3 | RLS on every table; no service role in the browser | Exists | ✅ Done | `CLAUDE.md` security; `src/lib/server/otp.ts:40-44` (server only) |
-| R27.4 | Rate limits and OTP protection; never reveal whether an account exists | Partial: S-01 … S-03 fixed; account-existence check of every route still to do | ⬜ To do | `src/lib/server/otp.ts:78-122`; `src/app/api/password/reset/route.ts` |
+| R27.4 | Rate limits and OTP protection; never reveal whether an account exists | Partial: S-01–S-03 fixed. Reset delivery for SMS, recovery email and email accounts runs after a uniform response and admission rate limits. Finish reviewing signup and linking responses separately. | ⬜ To do | `src/lib/server/recovery.test.ts`; `src/app/api/password/`; `src/app/api/otp/send/route.ts` |
 | R27.5 | File type and size checks on upload | Done: shop photos and the logo go through `/api/shop-photo` (size limit, type from the bytes); transfer receipts are checked by their bytes in SQL | ✅ Done | `src/app/api/shop-photo/route.ts`, `src/lib/image-type.ts`, `20261212000121_transfer_receipts` |
 | R27.6 | CORS, security headers, HTTPS | Exists (HSTS, X-Frame-Options, CSP frame-ancestors) | ✅ Done | `next.config.ts:17-28` |
 | R27.7 | Transactions, idempotency, no double bookings / commissions | Partial: `idempotency_key` on invoices; POS retry-safe | ⬜ To do | `20261204000000_pos.sql:1-3`; `invoices.idempotency_key` |
@@ -383,7 +383,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R30.1 | Daily backups; tested restore; rollback plan | Unknown: depends on the Supabase plan; not checked | ⬜ To do | `docs/railway.md` |
 | R30.2 | Staged migrations that keep ids; no orphans | Exists: ordered migrations, CI order check | ✅ Done | `scripts/new-migration.cjs`, `src/lib/migrations.test.ts` |
 | R31.1 | Unit / integration / E2E / security / money tests on separate data, per plan | Partial: Vitest + PGlite DB tests; no E2E | ⬜ To do | `src/lib/db.billing.test.ts`, `src/lib/*.test.ts` (21 files) |
-| R31.2 | No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes | Process rule. **Last item** (step 9), with staging | ⬜ To do | — |
+| R31.2 | No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes | Railway Wait for CI verified on #197. Staging, restore and formal launch readiness remain open | ⬜ To do | — |
 
 ---
 

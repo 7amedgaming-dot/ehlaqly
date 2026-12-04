@@ -275,7 +275,7 @@ Example: "a shop can close bookings on a given day".
 - [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
 - [ ] **WhatsApp phone check:** switched on with BeOn (`PHONE_CHECK=beon`; the live site asks for a code). Left open until a real code is confirmed arriving on a phone and `docs/auth-methods.md` matches. Without it, anyone can sign up with a number that isn't theirs.
 - [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
-- [ ] **Deploy only after CI passes:** GitHub Actions deploying with a Railway token, or branch protection.
+- [x] **Deploy only after CI passes:** Railway Wait for CI is enabled. The #197 release waited on main CI before building.
 - [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
 
 ### Management dashboard
