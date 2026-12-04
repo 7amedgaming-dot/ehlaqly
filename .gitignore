@@ -24,3 +24,6 @@ android-app/android/app/google-services.json
 
 # local run settings for Claude Code (each machine has its own)
 .claude/launch.json
+
+# Playwright test output
+/test-results/

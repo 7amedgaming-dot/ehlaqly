@@ -1,0 +1,140 @@
+import { expect, test } from '@playwright/test';
+import { ID, openFixture, useFixture } from './fixtures';
+
+test('the mobile account mounts the FAQ only while Need help is open', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await useFixture(context, 'customer');
+  await openFixture(page, '/account');
+  const help = page.getByRole('button', { name: 'محتاج مساعدة؟', exact: true });
+  await expect(help).toHaveCount(1);
+  await expect(page.locator('.faq-bot')).toHaveCount(0);
+  await help.focus();
+  await page.keyboard.press('Enter');
+  const region = page.getByRole('region', { name: 'محتاج مساعدة؟' });
+  await expect(region.locator('.faq-bot')).toHaveCount(1);
+  await expect(page.locator('.faq-bot')).toHaveCount(1);
+  await help.click();
+  await expect(page.locator('.faq-bot')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('a booking-only platform role can filter bookings without opening payments', async ({ context, page }) => {
+  const ref = '00000000-0000-0000-0000-000000000022';
+  const seen: object[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({
+      json: { role: `custom:${ID}`, role_label: 'مراجعة الحجوزات', perms: ['bookings.read'], aal_ok: true },
+    });
+    if (name === 'admin_bookings') {
+      seen.push(route.request().postDataJSON());
+      return route.fulfill({ json: { hasMore: false, items: [
+        { id: ID, group_id: ref, no: 25, shop: 'صالون الاختبار', status: 'booked', source: 'app', created_at: '2026-12-04T10:00:00Z' },
+      ] } });
+    }
+  });
+  await openFixture(page, '/admin#bookings');
+  await expect(page.getByRole('tab', { name: 'الحجوزات' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'المدفوعات' })).toHaveCount(0);
+  await page.getByLabel('مرجع الحجز').fill(ref);
+  await page.getByLabel('حالة الحجز').selectOption('booked');
+  await page.getByRole('button', { name: 'دوّر', exact: true }).click();
+  await expect(page.getByText('صالون الاختبار · #25', { exact: true })).toBeVisible();
+  expect(seen.at(-1)).toMatchObject({ p_reference: ref, p_status: 'booked' });
+});
+
+test('a service draft keeps its selection, actual price and duration after a theme and language change', async ({ context, page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await useFixture(context, 'customer', (name, route) => {
+    if (name === 'shop_slots') {
+      const { p_day } = route.request().postDataJSON();
+      return route.fulfill({ json: [{ at: `${p_day}T14:00:00Z`, free: 2 }] });
+    }
+    const replies: Record<string, unknown> = {
+      shop_public: { id: ID, slug: 'fixture', name: 'صالون الاختبار', area: 'المعادي', lat: 30, lng: 31, photos: [],
+        hours: '', offer: null, rating_avg: 0, rating_count: 0, is_open: true, bookable: true, chairs: [], queue_len: 0, free_chairs: 1,
+        google_place_id: null, mode: 'system', services: [
+          { key: 'hair', name: 'قص شعر', price: 90, duration_min: 25 },
+          { key: 'beard', name: 'دقن', price: 45, duration_min: 15 },
+        ] },
+      shop_loyalty: null, shop_book_window: { ahead_days: 7 },
+      shop_queue_state: { now_open: true, reason: null, wait_min: 0, limit: null },
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/s/fixture');
+  await page.evaluate(() => {
+    localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', lang: 'ar' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'ehlaqly:prefs' }));
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const beard = page.locator('.customer-services .svc').nth(1);
+  await expect(beard).toHaveText(/45.*15/);
+  await beard.click();
+  await expect(beard).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.summary')).toContainText('135');
+  await expect(page.locator('.summary')).toContainText('40');
+  const note = page.locator('.style-pick input');
+  await note.fill('خلّي الطول زي ما هو');
+  await page.getByRole('button', { name: /اختار يوم وساعة/ }).click();
+  await page.locator('.day-pick .day-btn').nth(1).click();
+  const slot = page.locator('.slot').first();
+  await slot.click();
+  await expect(slot).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.day-pick .day-btn').nth(1)).toHaveClass(/\bon\b/);
+  await page.evaluate(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'dark', lang: 'en' })));
+  await openFixture(page, '/s/fixture');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(beard).toHaveAttribute('aria-pressed', 'true');
+  await expect(note).toHaveValue('خلّي الطول زي ما هو');
+  await expect(page.locator('.day-pick .day-btn').nth(1)).toHaveClass(/\bon\b/);
+  await expect(slot).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.summary')).toContainText('135');
+  await expect(page.locator('.summary')).toContainText(/40 min/i);
+});
+
+for (const plan of ['basic', 'pro'] as const) {
+  test(`the ${plan} desk respects booking access and retries with the same key`, async ({ context, page }) => {
+    const attempts: object[] = [];
+    await useFixture(context, 'barber', (name, route) => {
+      if (name === 'shop_desk_book_retryable') {
+        attempts.push(route.request().postDataJSON());
+        return attempts.length === 1 ? route.abort('failed') : route.fulfill({ json: { id: ID, no: 33, status: 'queued' } });
+      }
+      const replies: Record<string, unknown> = {
+        my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+          plan, tier: plan === 'pro' ? 2 : 3, mode: plan === 'pro' ? 'system' : 'simple', plan_name: plan, used: 1, limit: 100 }],
+        shop_entitlements: { features: plan === 'pro' ? ['pos', 'queue', 'requests'] : ['requests'] },
+        shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+        shop_requests: [], shop_accepted: [], shop_state: { chairs: [], queue: [] },
+        shop_desk_info: { name: 'صالون الاختبار', services: [{ key: 'hair', name: 'قص شعر', duration_min: 25, price: 120, offered: true }], barbers: [] },
+        shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+        shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+          bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+        shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+      };
+      return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+    });
+    await openFixture(page, '/barber');
+    const open = page.getByRole('button', { name: 'حجز جديد', exact: true });
+    await expect(page.getByText('صالون الاختبار', { exact: true }).first()).toBeVisible();
+    if (plan === 'basic') {
+      await expect(open).toHaveCount(0);
+      expect(attempts).toHaveLength(0);
+      return;
+    }
+    await open.click();
+    const form = page.getByRole('region', { name: 'حجز جديد' });
+    await form.getByLabel('اسم الزبون').fill('عميل تجريبي');
+    await form.getByRole('button', { name: /قص شعر/ }).click();
+    await form.getByRole('button', { name: /^احجز/ }).click();
+    await expect(form.getByRole('alert')).toBeVisible();
+    await openFixture(page, '/barber');
+    await open.click();
+    await expect(form.getByLabel('اسم الزبون')).toHaveValue('عميل تجريبي');
+    await form.getByRole('button', { name: /^احجز/ }).click();
+    await expect(form).toHaveCount(0);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0]).toEqual(attempts[1]);
+  });
+}

@@ -14,7 +14,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register: **204 / 220 done**. The production ledger was checked after #209: all 146 migrations through 263 applied, none pending.
+- Register: **205 / 220 done**. The production ledger was checked after #210: all 147 migrations through 264 applied, none pending.
 - Phase work runs **one PR at a time** from `main`. R10.10 was released in #172 (migration 245). PR #189 adds GPS proximity behind both Google Places opt-ins. PR #193 patched the test dependencies and added the CI dependency audit.
 - The phase 12 session was stopped by the owner on 2026-12-02 after part 5 (`02e447f`). A new session finished phase 12 (parts 6–9: R19.11, R20.1 – R20.3) and the items that waited on branches (R5.7, R6.5, R18.3, R18.5, R18.9).
 
@@ -30,7 +30,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 | 08 Shop system and roles | 13 / 16 | remaining R13.5, custom roles within a shop (R26.1), owner activation for R26.3 |
 | 09, 10, 11, 12, 14 | ✅ done | — |
 | 13 Referrals | 10 / 10 | — |
-| 15 Admin, security, release | 13 / 24 | remaining admin areas, authentication review, performance, release gates |
+| 15 Admin, security, release | 14 / 24 | remaining admin areas, authentication review, performance, release gates |
 
 ## Waiting on another phase
 

@@ -14,5 +14,5 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function ShopPage({ params }: Props) {
   const { slug } = await params;
   // The preview uses the signed-in staff session and is separately authorized by shop_public.
-  return <LiveShop slug={slug} />;
+  return <LiveShop key={slug} slug={slug} />;
 }
