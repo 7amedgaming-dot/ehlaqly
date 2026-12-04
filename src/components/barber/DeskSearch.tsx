@@ -23,9 +23,14 @@ export default function DeskSearch({ shopId, q, onGo }: { shopId: string; q: str
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     const s = q.trim();
-    if (s.length < 2) { setFound(null); return; }
-    const h = setTimeout(() => void call<Found>('shop_search', { p_shop: shopId, p_q: s }).then((f) => { setFound(f); setErr(null); }).catch((e) => setErr((e as Error).message)), 250);
-    return () => clearTimeout(h);
+    setFound(null);
+    setErr(null);
+    if (s.length < 2) return;
+    let current = true;
+    const h = setTimeout(() => void call<Found>('shop_search', { p_shop: shopId, p_q: s })
+      .then(f => { if (current) setFound(f); })
+      .catch(e => { if (current) setErr((e as Error).message); }), 250);
+    return () => { current = false; clearTimeout(h); };
   }, [q, shopId]);
   const row = (key: string, label: string, go: string) => <button key={key} type="button" className="set-row more-row" onClick={() => onGo(go)}><span className="row"><b>{label}</b></span><Icon name="chevron" size={18} /></button>;
   if (err) return <p className="err" role="alert">{err}</p>;

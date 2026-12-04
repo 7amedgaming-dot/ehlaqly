@@ -12,12 +12,13 @@ export type MoreItem = { k: string; label: string; icon: string };
  * every section this plan opens, in the person's own order («رتّب»), and the sections pinned to the bottom bar.
  * Both are settings, so they are saved on the account and follow the person to other devices.
  */
-export default function MoreList({ items, bar = [], shopName, planName, photo, onOpen, found }: {
+export default function MoreList({ items, bar = [], shopName, planName, photo, onOpen, found, favorites }: {
   items: MoreItem[]; shopName: string; planName: string; photo?: string | null; onOpen: (k: string) => void;
   /** The bottom bar as it shows now; in «رتّب» the person pins sections to it or takes them off (R8.6). */
   bar?: MoreItem[];
   /** Extra results for the same search box (the desk-wide search, R12.2). */
   found?: (q: string) => ReactNode;
+  favorites: { items: MoreItem[]; options: MoreItem[]; keys: string[] | null; busy: boolean; error: boolean; toggle: (k: string) => void };
 }) {
   const { prefs, setPrefs, t } = usePrefs();
   const [q, setQ] = useState('');
@@ -45,6 +46,32 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
         </label>
       )}
       {!sorting && found?.(q)}
+
+      {!sorting && !q.trim() && favorites.items.length > 0 && (
+        <section className="grid gap-1" aria-label={t('المفضلة')}>
+          <b className="small">{t('المفضلة')}</b>
+          <div className="row flex-wrap">
+            {favorites.items.map(item => <button key={item.k} type="button" className="chip" onClick={() => onOpen(item.k)}>
+              <Icon name={item.icon} size={16} />{t(item.label)}
+            </button>)}
+          </div>
+        </section>
+      )}
+      {sorting && favorites.keys && (
+        <section className="grid gap-1" aria-label={t('المفضلة')}>
+          <b className="small">{t('المفضلة، لحد ٨ أقسام')}</b>
+          <div className="row flex-wrap">
+            {favorites.options.map(item => {
+              const selected = favorites.keys?.includes(item.k) ?? false;
+              return <button key={item.k} type="button" className={`chip${selected ? ' on' : ''}`} aria-pressed={selected}
+                disabled={favorites.busy || (!selected && (favorites.keys?.length ?? 0) >= 8)} onClick={() => favorites.toggle(item.k)}>
+                <Icon name="star" size={16} />{t(item.label)}
+              </button>;
+            })}
+          </div>
+        </section>
+      )}
+      {sorting && favorites.error && <p className="err" role="alert">{t('المفضلة مش متاحة دلوقتي. جرّب تاني.')}</p>}
 
       {sorting && bar.length > 0 && (
         <div className="grid gap-1">
