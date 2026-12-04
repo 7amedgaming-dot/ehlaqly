@@ -4263,13 +4263,18 @@ describe('phase 13: referral rewards and promo codes (20261212000148_referral_re
     try {
       const code = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
       const apply = 'select shop_apply_referral($1,$2)';
+      const ownerC = '00000000-0000-0000-0000-000000d13003';
+      await db.query('insert into auth.users (id) values ($1)', [ownerC]);
+      await as(ownerC);
+      const shopC = (await one<{ id: string }>(`select register_owner('حسن', '01097130003', 'صالون حسن',
+        'المعادي', 29.96, 31.26, '', array['حسن'], '{"hair":80}'::jsonb) as id`))!.id;
       await as(PA);
       await db.query(apply, [shopA, code(shopB)]);
       await as(PB);
-      await db.query(apply, [shopB, code(shop)]);
-      await as(OWNER);
+      await db.query(apply, [shopB, code(shopC)]);
+      await as(ownerC);
       await db.query('savepoint invitation_cycle');
-      expect(await fails(apply, [shop, code(shopA)])).toMatch(/حلقة دعوات/);
+      expect(await fails(apply, [shopC, code(shopA)])).toMatch(/حلقة دعوات/);
       await db.query('rollback to savepoint invitation_cycle');
 
       await as(ADMIN);
