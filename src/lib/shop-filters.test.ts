@@ -37,10 +37,18 @@ describe('customer shop search and filters', () => {
 
   it('sorts by rating or price, keeping «everywhere» test shops first', () => {
     const all = [...list, shop({ name: 'تجربة', everywhere: true, distanceKm: 300, rating: 1, minPrice: 999 })];
-    expect(names(filterShops(all, { ...NO_FILTERS, sort: 'top' }, view))).toEqual(['تجربة', 'صالون أحمد', 'حلاق كريم', 'Barber Max']);
+    expect(names(filterShops(all, { ...NO_FILTERS, sort: 'top' }, view))).toEqual(['تجربة', 'حلاق كريم', 'صالون أحمد', 'Barber Max']);
     expect(names(filterShops(all, { ...NO_FILTERS, sort: 'cheap' }, view))).toEqual(['تجربة', 'حلاق كريم', 'صالون أحمد', 'Barber Max']);
     // the distance limit never hides an «everywhere» shop
-    expect(names(filterShops(all, { ...NO_FILTERS, maxKm: 1 }, view))).toEqual(['صالون أحمد', 'تجربة']);
+    expect(names(filterShops(all, { ...NO_FILTERS, maxKm: 1 }, view))).toEqual(['تجربة', 'صالون أحمد']);
+  });
+
+  it('always sorts ascending and keeps unknown prices and ratings last', () => {
+    expect(names(filterShops([...list].reverse(), NO_FILTERS, view))).toEqual(['صالون أحمد', 'حلاق كريم', 'Barber Max']);
+    expect(names(filterShops(list, { ...NO_FILTERS, sort: 'top' }, view))).toEqual(['حلاق كريم', 'صالون أحمد', 'Barber Max']);
+    expect(names(filterShops(list, { ...NO_FILTERS, sort: 'cheap' }, view))).toEqual(['حلاق كريم', 'صالون أحمد', 'Barber Max']);
+    const chairs = [{ ...list[0], freeChairs: 3 }, list[1], list[2]];
+    expect(names(filterShops(chairs, { ...NO_FILTERS, sort: 'chairs' }, view))).toEqual(['حلاق كريم', 'Barber Max', 'صالون أحمد']);
   });
 
   it('counts the filters that are on', () => {

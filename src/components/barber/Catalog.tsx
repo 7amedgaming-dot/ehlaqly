@@ -66,12 +66,25 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
   const [edit, setEdit] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const load = useCallback(() => call<Service[]>('shop_service_list', { p_shop: shopId }).then(setList).catch((e) => setErr((e as Error).message)), [shopId]);
+  const [costs, setCosts] = useState<Record<string, number>>({});
+  const load = useCallback(() => Promise.all([
+    call<Service[]>('shop_service_list', { p_shop: shopId }),
+    owner ? call<Record<string, number>>('shop_service_costs_get', { p_shop: shopId }) : Promise.resolve({}),
+  ]).then(([l, c]) => { setList(l); setCosts(c); }).catch((e) => setErr((e as Error).message)), [shopId, owner]);
   useEffect(() => { void load(); }, [load]);
   const saved = () => { setEdit(null); setAdding(false); void load(); onChange?.(); };
 
   if (!list) return <Loading label={t('بنحمّل الخدمات...')} />;
   const on = list.filter((s) => s.offered), off = list.filter((s) => !s.offered);
+  const categories = [...new Set(list.map((s) => s.category).filter((c): c is string => !!c))];
+  // R13.5: offered services grouped by category (in the order the categories first appear), then the stopped ones
+  const ordered = [...categories.flatMap((c) => on.filter((s) => s.category === c)), ...on.filter((s) => !s.category), ...off];
+  const heading = (s: Service, i: number) => {
+    const prev = ordered[i - 1];
+    const cat = s.offered ? s.category ?? null : null;
+    if (!categories.length || (i > 0 && (prev.offered ? prev.category ?? null : null) === cat && prev.offered === s.offered)) return null;
+    return <h3 key={`h-${s.key}`} className="small muted">{s.offered ? (cat ?? t('من غير تصنيف')) : t('واقفة')}</h3>;
+  };
   return (
     <div className="grid gap-3">
       <div className="between"><h2 className="desk-h"><Icon name="scissors" size={22} />{t('الخدمات (')}{n(on.length)} {t('شغالة)')}</h2>
@@ -79,25 +92,27 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
       {!owner && <p className="note"><Icon name="alert" size={18} /><span>{t('صاحب المحل بس اللي يغيّر الخدمات والأسعار.')}</span></p>}
       {err && <p className="err">{err}</p>}
       {adding && <NewService shopId={shopId} onDone={saved} onCancel={() => setAdding(false)} />}
-      {[...on, ...off].map((s) => edit === s.key
-        ? <ServiceForm key={s.key} shopId={shopId} s={s} onDone={saved} onCancel={() => setEdit(null)} />
+      {ordered.map((s, i) => [heading(s, i), edit === s.key
+        ? <ServiceForm key={s.key} shopId={shopId} s={s} cost={costs[s.key] ?? null} categories={categories} onDone={saved} onCancel={() => setEdit(null)} />
         : (
           <button key={s.key} className={`mg-row${s.offered ? '' : ' off'}`} onClick={() => owner && setEdit(s.key)} disabled={!owner}>
             {s.photo_url ? <img src={s.photo_url} alt="" className="mg-thumb" /> : <span className="mg-thumb"><Icon name="scissors" size={20} /></span>}
             <span className="mg-main"><b>{t(s.name)}</b>
-              <span className="small muted">{n(s.duration_min)} {t('دقيقة')}{s.description ? ` · ${s.description}` : ''}{s.custom ? t(' · خدمة خاصة') : ''}</span></span>
+              <span className="small muted">{n(s.duration_min)} {t('دقيقة')}{s.description ? ` · ${s.description}` : ''}{s.custom ? t(' · خدمة خاصة') : ''}{owner && costs[s.key] != null ? ` · ${t('التكلفة')} ${money(costs[s.key])}` : ''}</span></span>
             <span className="mg-end"><b className="num">{money(s.price)}</b>{!s.offered && <span className="pill off">{t('واقفة')}</span>}</span>
           </button>
-        ))}
+        )])}
     </div>
   );
 }
 
-function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Service; onDone: () => void; onCancel: () => void }) {
+function ServiceForm({ shopId, s, cost, categories, onDone, onCancel }: { shopId: string; s: Service; cost: number | null; categories: string[]; onDone: () => void; onCancel: () => void }) {
   const t = useT();
   const [name, setName] = useState(s.name);
   const [price, setPrice] = useState(String(s.price));
   const [mins, setMins] = useState(String(s.duration_min));
+  const [costIn, setCostIn] = useState(cost == null ? '' : String(cost));
+  const [cat, setCat] = useState(s.category ?? '');
   const [desc, setDesc] = useState(s.description);
   const [photo, setPhoto] = useState<string | null>(s.photo_url);
   const [active, setActive] = useState(s.offered);
@@ -107,6 +122,9 @@ function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Servi
     setErr(null); setBusy(true);
     try {
       await call('shop_service_configure', { p_shop: shopId, p_key: s.key, p_name: name, p_price: Number(price), p_active: active, p_description: desc, p_photo: photo, p_duration: Number(mins) });
+      const next = costIn === '' ? null : Number(costIn);
+      if (next !== cost) await call('shop_service_cost_set', { p_shop: shopId, p_key: s.key, p_cost: next });
+      if (cat.trim() !== (s.category ?? '')) await call('shop_service_category_set', { p_shop: shopId, p_key: s.key, p_category: cat });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -125,6 +143,11 @@ function ServiceForm({ shopId, s, onDone, onCancel }: { shopId: string; s: Servi
         <label className="field"><span className="small muted">{t('السعر (جنيه)')}</span><input className="input num" dir="ltr" inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value, 5))} /></label>
         <label className="field"><span className="small muted">{t('المدة (دقيقة)')}</span><input className="input num" dir="ltr" inputMode="numeric" value={mins} onChange={(e) => setMins(digits(e.target.value, 3))} /></label>
       </div>
+      <label className="field"><span className="small muted">{t('التصنيف (اختياري)')}</span>
+        <input className="input" maxLength={30} list={`cats-${s.key}`} value={cat} onChange={(e) => setCat(e.target.value)} placeholder={t('مثلاً: قص، دقن، عناية')} />
+        <datalist id={`cats-${s.key}`}>{categories.map((c) => <option key={c} value={c} />)}</datalist></label>
+      <label className="field"><span className="small muted">{t('التكلفة عليك (اختياري)')}</span><input className="input num" dir="ltr" inputMode="numeric" value={costIn} onChange={(e) => setCostIn(digits(e.target.value, 6))} placeholder={t('مثلاً: 10')} />
+        <span className="small muted">{t('تكلفة الخامات في الخدمة الواحدة. بتتخصم من الربح في التقارير، ومحدش يشوفها غيرك.')}</span></label>
       <label className="field"><span className="small muted">{t('وصف قصير (اختياري)')}</span><input className="input" maxLength={200} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('مثلاً: قص بالمكنة والمقص')} /></label>
       <PhotoPick shopId={shopId} url={photo} onChange={setPhoto} />
       {err && <p className="err" role="alert">{err}</p>}

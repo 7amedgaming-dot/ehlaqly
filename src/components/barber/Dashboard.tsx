@@ -80,7 +80,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
               <Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
           )}
 
-          {show('pos') && <UnbilledBookings shopId={shopId} refresh={d} onBill={onBill} />}
+          {show('pos') && <UnbilledBookings key={shopId} shopId={shopId} refresh={d} onBill={onBill} />}
 
           <section className="grid gap-2">
             <h2 className="desk-h"><Icon name="clock" size={20} />{t('الجاي (')}{n(d.upcoming.length)})</h2>

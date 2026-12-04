@@ -144,7 +144,7 @@ export async function attachExpensePhoto(shopId: string, expenseId: string, file
   await call('acc_expense_attach', { p_expense: expenseId, p_url: j.url });
 }
 
-export type Summary = { sales: number; cogs: number; gross: number; expenses: number; expenses_pending: number; staff: number; net: number; received: number; tips: number; debts: number };
+export type Summary = { sales: number; cogs: number; goods_cost?: number; services_cost?: number; gross: number; expenses: number; expenses_pending: number; staff: number; net: number; received: number; tips: number; debts: number };
 
 /** R16.3 profit after goods, expenses and staff; and next to it what came in and what is still owed. */
 export function SummaryCard({ s, d }: { s: Summary; d: number }) {
@@ -154,7 +154,8 @@ export function SummaryCard({ s, d }: { s: Summary; d: number }) {
     <section className="card grid gap-2">
       <h3 className="desk-h"><Icon name="chart" size={18} />{t('الربح الصافي')}</h3>
       {row('المبيعات (بعد الخصم والمرتجع)', s.sales, 'pos-in')}
-      {row('تكلفة المنتجات اللي اتباعت', -s.cogs, 'pos-out')}
+      {row('تكلفة المنتجات اللي اتباعت', -(s.goods_cost ?? s.cogs), 'pos-out')}
+      {(s.services_cost ?? 0) > 0 && row('تكلفة الخدمات (اللي كتبتها)', -(s.services_cost ?? 0), 'pos-out')}
       {row('مجمل الربح', s.gross)}
       {row('المصاريف', -s.expenses, 'pos-out')}
       {s.expenses_pending > 0 && row('مصاريف شهرية مستنية مراجعتك', -s.expenses_pending, 'pos-out')}

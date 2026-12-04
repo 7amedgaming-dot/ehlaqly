@@ -159,7 +159,7 @@ describe('short shop registration and optional setup', () => {
     await as(barber);
     await one(`select shop_service_configure($1, 'hair', 'قصة جديدة', 88, true, '', null, 45)`, [shortShop]);
     expect(await one(`select shop_public((select slug from shops where id = $1))->'services' as services`, [shortShop]))
-      .toEqual({ services: [{ key: 'hair', name: 'قصة جديدة', price: 88, duration_min: 45 }] });
+      .toEqual({ services: [{ key: 'hair', name: 'قصة جديدة', price: 88, duration_min: 45, category: null }] });
     expect(await one(`select shop_setup_get($1)->>'services' as completed`, [shortShop])).toEqual({ completed: 'true' });
     await as(customer);
     const priced = (await one<{ id: string }>(`select book($1, '[["hair"]]'::jsonb)->>'request_id' as id`, [shortShop]))!.id;
@@ -185,6 +185,10 @@ describe('barber choice per booking member', () => {
       const shopId = (await one<{ id: string }>(`select register_owner('سامي','01097600000','صالون الحجز الجماعي','الدقي',30.03,31.21,
         '', array['سامي','كريم'], '{"hair":80,"beard":40}'::jsonb) as id`))!.id;
       const { rows: chairs } = await db.query<{ id: string }>(`select id from chairs where shop_id=$1 order by position`, [shopId]);
+      // This test checks chair conflicts, not opening hours. Keep the fixture open all week.
+      await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
+        select $1, d, time '00:00', time '00:00' from generate_series(0, 6) d
+        on conflict (shop_id, dow) do update set opens = excluded.opens, closes = excluded.closes`, [shopId]);
       const appointment = (await one<{ at: string }>(`select now() + interval '2 days' as at`))!.at;
       await as(customer);
       await one(`select ensure_profile('عميل الحجز', '01297610000')`);
@@ -322,10 +326,22 @@ describe('deferred booking invoices', () => {
       expect(second.hasMore).toBe(false);
       expect(new Set([...first.rows, ...second.rows].map((row) => row.id)).size).toBe(27);
 
+      await db.query(`select shop_loyalty_config($1, 3, 'percent', 25)`, [shopId]);
+      await db.query(`insert into tickets (shop_id, customer_id, name, source, services, duration_min, price, status, finished_at)
+        values ($1,$2,'Previous visit','app',array['hair'],30,80,'paid',now()-interval '3 days')`, [shopId, customer]);
+      const next = (await one<{ id: string; group_id: string }>(`select id,group_id from tickets where shop_id=$1 and customer_id=$2 and status='requested'`, [shopId, customer]))!;
+      await db.query(`select shop_respond($1, true)`, [next.group_id]);
+      await db.query(`select shop_close_ticket($1, 'checkout')`, [next.id]);
+      expect(await one(`select pay_discount from tickets where id=$1`, [next.id])).toEqual({ pay_discount: 20 });
+      await db.query(`select shop_loyalty_config($1, 3, 'percent', 50)`, [shopId]);
+      expect(await one(`select (pos_sell($1,'checkout-9781','[{"kind":"service","key":"hair"}]'::jsonb,p_ticket=>$2)->>'total')::int as total`,
+        [shopId, next.id])).toEqual({ total: 60 });
+
       await as(customer);
       await db.query('savepoint no_other_shop_access');
       expect(await fails(`select shop_unbilled_history($1)`, [shopId])).toMatch(/مش مسموح/);
       await db.query('rollback to savepoint no_other_shop_access');
+      expect(await one(`select has_function_privilege('anon', 'shop_unbilled_history(uuid,timestamptz,uuid)', 'execute') as allowed`)).toEqual({ allowed: false });
     } finally {
       await db.query('rollback');
     }
@@ -535,7 +551,7 @@ describe('loyalty starts enabled', () => {
       select $1, $2, 'زبون الولاء', 'app', array['hair'], 80, 30, case when i=1 then 'done' else 'paid' end, now()-interval '1 day'
       from generate_series(1,9) i`, [id, customer]);
     expect(await one(`select shop_loyalty($1) as status, my_loyalty()->0->>'stamps' as stamps`, [id]))
-      .toEqual({ status: { stamps: 9, free_next: true }, stamps: '9' });
+      .toMatchObject({ status: { stamps: 9, free_next: true, every: 10 }, stamps: '9' });
     await db.query(`update tickets set status='paid' where shop_id=$1 and status='done'`, [id]);
     const booking = (await one<{ b: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[["hair"]]') as b`, [id]))!.b;
     await as(owner);
@@ -548,7 +564,47 @@ describe('loyalty starts enabled', () => {
       .toEqual({ status: 'done', pay_discount: 80, loyalty_reward: true });
     expect(await one(`select (pos_sell($1,'loyalty-test-001','[{"kind":"service","key":"hair"}]',p_ticket=>$2)->>'total')::int as total`, [id, booking.ticket_ids[0]])).toEqual({ total: 0 });
     await as(customer);
-    expect(await one(`select shop_loyalty($1) as status`, [id])).toEqual({ status: { stamps: 0, free_next: false } });
+    expect(await one(`select shop_loyalty($1) as status`, [id])).toMatchObject({ status: { stamps: 0, free_next: false } });
+  });
+
+  it('the owner sets the number of visits and the gift: percent, amount or free first service (R13.4)', async () => {
+    const owner = '00000000-0000-0000-0000-000000009541', customer = '00000000-0000-0000-0000-000000009542';
+    await db.query('insert into auth.users (id) values ($1),($2)', [owner, customer]);
+    await as(owner);
+    const id = (await one<{ id: string }>(`select register_owner('سامي','01095410000','صالون الهدايا','الدقي',30,31,'',array['سامي'],'{"hair":80}'::jsonb) as id`))!.id;
+    await one(`select shop_choose_tier($1,'pro')`, [id]);
+    await one(`select shop_update($1,p_auto_advance=>false)`, [id]);
+    expect(await fails(`select shop_loyalty_config($1, 2, 'free_service', 0)`, [id])).toMatch(/من 3 لـ 30/);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'gold', 0)`, [id])).toMatch(/نوع الهدية/);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'percent', 120)`, [id])).toMatch(/نسبة الخصم/);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'amount', 0)`, [id])).toMatch(/مبلغ الخصم/);
+    await as(C1);
+    expect(await fails(`select shop_loyalty_config($1, 5, 'free_service', 0)`, [id])).toMatch(/صاحب المحل/);
+    await as(owner);
+    expect((await one<{ c: unknown }>(`select shop_loyalty_config($1, 3, 'percent', 50) as c`, [id]))!.c).toEqual({ every: 3, reward: 'percent', value: 50 });
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id=$1`, [id]))!.id;
+    await as(customer); await one(`select ensure_profile('زبون الهدية','01095420000')`);
+    await db.query(`insert into tickets(shop_id, customer_id, name, source, services, price, duration_min, status, finished_at)
+      select $1, $2, 'زبون الهدية', 'app', array['hair'], 80, 30, 'paid', now()-interval '1 day' from generate_series(1,2)`, [id, customer]);
+    expect(await one(`select shop_loyalty($1) as l`, [id])).toEqual({ l: { stamps: 2, free_next: true, every: 3, reward: 'percent', value: 50 } });
+    const booking = (await one<{ b: { request_id: string; ticket_ids: string[] } }>(`select book($1,'[["hair"]]') as b`, [id]))!.b;
+    await as(owner);
+    await one(`select shop_respond($1,true)`, [booking.request_id]);
+    await one(`select shop_start_next($1)`, [chair]);
+    await one(`select shop_arrived($1)`, [chair]);
+    await one(`select shop_finish($1)`, [chair]);
+    expect(await one(`select pay_discount, loyalty_reward from tickets where id=$1`, [booking.ticket_ids[0]]))
+      .toEqual({ pay_discount: 40, loyalty_reward: true });
+    expect(await one(`select (pos_sell($1,'loyalty-pct-0001','[{"kind":"service","key":"hair"}]',p_ticket=>$2)->>'total')::int as total`, [id, booking.ticket_ids[0]])).toEqual({ total: 40 });
+    // a fixed amount is capped at the service price
+    await one(`select shop_loyalty_config($1, 3, 'amount', 500)`, [id]);
+    expect(await one(`select loyalty_gift($1, 80) as g`, [id])).toEqual({ g: 80 });
+    await one(`select shop_loyalty_config($1, 3, 'amount', 30)`, [id]);
+    expect(await one(`select loyalty_gift($1, 80) as g`, [id])).toEqual({ g: 30 });
+    await one(`select shop_loyalty_config($1, 3, 'free_service', 99)`, [id]);
+    expect(await one(`select loyalty_value as v from shops where id=$1`, [id])).toEqual({ v: 0 });
+    await as(customer);
+    expect(await one(`select shop_loyalty($1) as l`, [id])).toMatchObject({ l: { stamps: 0, free_next: false } });
   });
 });
 
@@ -1560,7 +1616,7 @@ describe('haircut style and loyalty card', () => {
                       values ($1, $2, 8000 + $3::int, 'مينا', 'app', array['hair'], 30, 90, 'paid', 8000 + $3::int, now())`, [shop, C3, i]);
     }
     await as(C3);
-    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toEqual({ stamps: 9, free_next: true });
+    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toMatchObject({ stamps: 9, free_next: true });
     expect((await one<{ l: { stamps: number }[] }>(`select my_loyalty() as l`))!.l[0].stamps).toBe(9);
     const tk = (await one<{ id: string }>(
       `insert into tickets (shop_id, customer_id, group_index, no, name, source, services, duration_min, price, status, queue_pos)
@@ -1571,7 +1627,7 @@ describe('haircut style and loyalty card', () => {
     await db.query(`select shop_close_ticket($1, 'done')`, [tk]);
     expect(await one(`select status, pay_discount, paid_total from tickets where id = $1`, [tk])).toEqual({ status: 'paid', pay_discount: 90, paid_total: 0 });
     await as(C3);
-    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toEqual({ stamps: 0, free_next: false });
+    expect((await one<{ l: { stamps: number; free_next: boolean } }>(`select shop_loyalty($1) as l`, [shop]))!.l).toMatchObject({ stamps: 0, free_next: false });
     await as(OWNER);
     await db.query(`select shop_set_loyalty($1, false)`, [shop]);
     await as(C3);
@@ -4314,6 +4370,55 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
   });
 
+  it('manual service cost: owner only, private, counted in the profit summary (R13.6)', async () => {
+    await as(PT);
+    const day = `(now() at time zone 'Africa/Cairo')::date`;
+    type Sm = { sales: number; cogs: number; goods_cost: number; services_cost: number; gross: number; net: number };
+    const summary = async () => (await one<{ s: Sm }>(`select acc_report($1, ${day}, ${day}) -> 'summary' as s`, [shopT]))!.s;
+    await db.query(`select shop_service_cost_set($1, 'hair', 12)`, [shopT]);
+    expect((await one<{ c: Record<string, number> }>(`select shop_service_costs_get($1) as c`, [shopT]))!.c).toEqual({ hair: 12 });
+    expect(await fails(`select shop_service_cost_set($1, 'hair', -1)`, [shopT])).toMatch(/التكلفة من 0/);
+    expect(await fails(`select shop_service_cost_set($1, 'no-such-service', 5)`, [shopT])).toMatch(/مش موجودة/);
+    await as(MG);
+    expect(await fails(`select shop_service_cost_set($1, 'hair', 1)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    expect(await fails(`select shop_service_costs_get($1)`, [shopT])).toMatch(/صاحب المحل|مسموح/);
+    await as(PT);   // even the owner reads the table only through the function: no browser policy
+    await db.exec('set role app_user');
+    try { expect((await db.query(`select cost from shop_service_costs where shop_id = $1`, [shopT])).rows.length).toBe(0); }
+    finally { await db.exec('reset role'); }
+    try {
+      const before = await summary();   // the current cost counts for the whole period, earlier sales included
+      await db.query(`select pos_sell($1, 'svc-cost-0001', '[{"kind":"service","key":"hair","qty":2}]'::jsonb)`, [shopT]);
+      const after = await summary();
+      expect(after.services_cost - before.services_cost).toBe(24);
+      expect(after.cogs).toBe(after.goods_cost + after.services_cost);
+      expect(after.gross).toBe(after.sales - after.cogs);
+    } finally {
+      await db.query(`select shop_service_cost_set($1, 'hair', null)`, [shopT]);
+    }
+    expect((await one<{ c: Record<string, number> }>(`select shop_service_costs_get($1) as c`, [shopT]))!.c).toEqual({});
+  });
+
+  it('the customer file shows what the customer owes; collected or voided credit drops out (R13.2)', async () => {
+    await as(PT);
+    const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
+    await db.query(`select acc_set_credit_limit($1, 1000)`, [shopT]);
+    try {
+      const a = (await one<{ r: { id: string; customer_id: string } }>(`select pos_sell($1, 'file-debt-001', ${hair}, 0, 'credit', null, 'مديون', '01097147777') as r`, [shopT]))!.r;
+      const b = (await one<{ r: { id: string } }>(`select pos_sell($1, 'file-debt-002', ${hair}, 0, 'credit', null, 'مديون', '01097147777') as r`, [shopT]))!.r;
+      await db.query(`select pos_sell($1, 'file-debt-003', ${hair}, 0, 'cash', null, 'مديون', '01097147777')`, [shopT]);
+      type Debt = { owed: number; invoices: { id: string; total: number }[] };
+      const debt = async () => (await one<{ g: { debt: Debt } }>(`select shop_customer_get($1) as g`, [a.customer_id]))!.g.debt;
+      expect(await debt()).toMatchObject({ owed: 160, invoices: [{ id: a.id, total: 80 }, { id: b.id, total: 80 }] });
+      await db.query(`select pos_collect($1, 'cash')`, [a.id]);
+      expect(await debt()).toMatchObject({ owed: 80, invoices: [{ id: b.id }] });
+      await db.query(`select pos_collect($1, 'wallet')`, [b.id]);
+      expect(await debt()).toEqual({ owed: 0, invoices: [] });
+    } finally {
+      await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
+    }
+  });
+
   it('returns: partial, restock only good items, never more than sold, refund leaves the account; void rules (R15.7)', async () => {
     await as(PT);
     const gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل', 60, p_opening_stock => 5) as i`, [shopT]))!.i.id;
@@ -5805,5 +5910,255 @@ describe('phase 07: auto close with the hours, and a warning on open items (R11.
     await as(C3);
     expect(await fails(`select shop_open_items($1)`, [shop])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
     await clearQueue();
+  });
+});
+
+describe('phase 07: the queue closes and reopens with the wait limit (R11.8 part 2)', () => {
+  type QState = { now_open: boolean; reason: string | null; wait_min: number; limit: number | null };
+  const state = async () => (await one<{ s: QState }>(`select shop_queue_state($1) as s`, [shop]))!.s;
+
+  it('anyone sees whether «now» bookings are taken, and why not', async () => {
+    await clearQueue(); await setUsed(0);
+    // every chair busy for another hour: the next people wait about an hour
+    await db.query(`update chairs set status = 'busy', ticket_id = null, ends_at = now() + interval '60 minutes' where shop_id = $1`, [shop]);
+    try {
+      await as(OWNER);
+      await db.query(`select shop_update($1, true)`, [shop]);
+      await db.query(`select shop_max_wait_set($1, 15)`, [shop]);
+      await as(null);
+      expect(await state()).toEqual(expect.objectContaining({ now_open: true, reason: null, limit: 15 }));
+
+      // the wait passes the limit: closed by itself, and booking agrees
+      const first = await request(C1, '[["hair"]]'); await respond(first.request_id, true);
+      await as(null);
+      const busy = await state();
+      expect(busy.wait_min).toBeGreaterThan(15);
+      expect(busy).toEqual(expect.objectContaining({ now_open: false, reason: 'busy' }));
+      await as(C3);
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/زحمة/);
+
+      // the wait drops (the chairs free up): open again by itself
+      await db.query(`update chairs set status = 'free', ticket_id = null, ends_at = null where shop_id = $1`, [shop]);
+      await clearQueue();
+      await as(C3);
+      expect(await state()).toEqual(expect.objectContaining({ now_open: true, reason: null }));
+
+      // manual control: the owner closes the shop by hand
+      await as(OWNER); await db.query(`select shop_update($1, false)`, [shop]);
+      await as(null);
+      expect(await state()).toEqual(expect.objectContaining({ now_open: false, reason: 'closed' }));
+      expect(await one(`select shop_queue_state(gen_random_uuid()) as s`)).toEqual({ s: null });
+    } finally {
+      await as(OWNER);
+      await db.query(`select shop_max_wait_set($1, null)`, [shop]);
+      await db.query(`select shop_update($1, true)`, [shop]);
+      await db.query(`update chairs set status = 'free', ticket_id = null, ends_at = null where shop_id = $1`, [shop]);
+      await clearQueue();
+    }
+  });
+});
+
+describe('phase 07: chair names, order and states (R11.2 part 1)', () => {
+  type Ch = { id: string; position: number; label: string | null; status: string; off_reason: string | null };
+  const desk = async () => {
+    await as(OWNER);
+    return (await one<{ s: { chairs: Ch[] } }>(`select shop_state($1) as s`, [shop]))!.s.chairs;
+  };
+
+  it('the owner names chairs and changes their order; staff set break or out of service', async () => {
+    await clearQueue();
+    const before = await desk();
+    expect(before.length).toBeGreaterThan(1);
+    const [a, b] = before;
+    try {
+      await as(WORKER);
+      expect(await fails(`select shop_chair_label($1, 'الشباك')`, [a.id])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      await db.query(`select shop_chair_label($1, '  الشباك  ')`, [a.id]);
+      expect(await fails(`select shop_chair_label($1, $2)`, [a.id, 'x'.repeat(31)])).toMatch(/30/);
+      await db.query(`select shop_chair_move($1, 1)`, [a.id]);
+      let now = await desk();
+      expect(now.map((c) => c.id).slice(0, 2)).toEqual([b.id, a.id]);
+      expect(now.find((c) => c.id === a.id)!.label).toBe('الشباك');
+      expect(await fails(`select shop_chair_move($1, -1)`, [b.id])).toBeNull();   // already first: nothing moves
+      expect((await desk())[0].id).toBe(b.id);
+
+      await as(OWNER);
+      await db.query(`select shop_chair_state($1, 'out_of_service')`, [a.id]);
+      now = await desk();
+      expect(now.find((c) => c.id === a.id)).toEqual(expect.objectContaining({ status: 'off', off_reason: 'out_of_service' }));
+      expect(await fails(`select shop_chair_state($1, 'nap')`, [a.id])).toMatch(/مش مظبوط/);
+      await db.query(`select shop_chair_state($1, 'break')`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)!.off_reason).toBe('break');
+      await db.query(`select shop_chair_state($1, 'free')`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)).toEqual(expect.objectContaining({ status: 'free', off_reason: null }));
+
+      // the old break switch keeps working and records a break
+      await db.query(`select shop_toggle_break($1)`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)).toEqual(expect.objectContaining({ status: 'off', off_reason: 'break' }));
+      await db.query(`select shop_toggle_break($1)`, [a.id]);
+
+      // customers see the name and why a chair is not working
+      await db.query(`select shop_chair_state($1, 'out_of_service')`, [a.id]);
+      await as(null);
+      const slug = (await one<{ s: string }>(`select slug as s from shops where id = $1`, [shop]))!.s;
+      const pub = (await one<{ p: { chairs: Ch[] } }>(`select shop_public($1) as p`, [slug]))!.p.chairs;
+      expect(pub.find((c) => c.id === a.id)).toEqual(expect.objectContaining({ label: 'الشباك', off_reason: 'out_of_service' }));
+      await as(C3);
+      expect(await fails(`select shop_chair_state($1, 'free')`, [a.id])).toMatch(/مش مسموح|صاحب المحل|الفريق|مش بتاعك/);
+    } finally {
+      await as(OWNER);
+      await db.query(`update chairs set status = 'free', off_reason = null, label = null where shop_id = $1`, [shop]);
+      for (const c of before) await db.query(`update chairs set position = -1 - position where id = $1`, [c.id]);
+      for (const c of before) await db.query(`update chairs set position = $2 where id = $1`, [c.id, c.position]);
+    }
+  });
+
+  it('a busy chair cannot be taken out of service', async () => {
+    await clearQueue();
+    const [a] = await desk();
+    await db.query(`update chairs set status = 'busy' where id = $1`, [a.id]);
+    try {
+      await as(OWNER);
+      expect(await fails(`select shop_chair_state($1, 'break')`, [a.id])).toMatch(/مشغول/);
+    } finally { await db.query(`update chairs set status = 'free' where id = $1`, [a.id]); }
+  });
+});
+
+describe('phase 07: a fixed or a changing worker per chair (R11.2 part 2)', () => {
+  type Ch = { id: string; fixed_seat: boolean; seat: string | null };
+  const desk = async () => {
+    await as(OWNER);
+    return (await one<{ s: { chairs: Ch[] } }>(`select shop_state($1) as s`, [shop]))!.s.chairs;
+  };
+
+  it('a worker on a changing chair picks today’s seat; their records stay theirs', async () => {
+    const [a, b] = await desk();
+    expect(a.fixed_seat).toBe(true);
+    try {
+      await as(OWNER);
+      expect(await fails(`select shop_chair_seat($1, 'كرسي 3')`, [a.id])).toMatch(/ثابت/);
+      await as(WORKER);
+      expect(await fails(`select shop_chair_fixed($1, false)`, [a.id])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      await db.query(`select shop_chair_fixed($1, false)`, [a.id]);
+      await db.query(`select shop_chair_fixed($1, false)`, [b.id]);
+      await db.query(`select shop_chair_seat($1, '  كرسي 3 ')`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)).toEqual(expect.objectContaining({ fixed_seat: false, seat: 'كرسي 3' }));
+      // two workers can't sit on the same seat the same day
+      expect(await fails(`select shop_chair_seat($1, 'كرسي 3')`, [b.id])).toMatch(/قاعد عليه/);
+      // yesterday's seat is gone today
+      await db.query(`update chairs set seat_day = seat_day - 1 where id = $1`, [a.id]);
+      expect((await desk()).find((c) => c.id === a.id)!.seat).toBeNull();
+      expect(await fails(`select shop_chair_seat($1, 'كرسي 3')`, [b.id])).toBeNull();
+      // empty = no seat today; back to fixed clears it
+      await db.query(`select shop_chair_seat($1, '')`, [b.id]);
+      expect((await desk()).find((c) => c.id === b.id)!.seat).toBeNull();
+      await db.query(`select shop_chair_seat($1, 'الشباك')`, [b.id]);
+      await db.query(`select shop_chair_fixed($1, true)`, [b.id]);
+      expect((await desk()).find((c) => c.id === b.id)).toEqual(expect.objectContaining({ fixed_seat: true, seat: null }));
+      await as(C3);
+      expect(await fails(`select shop_chair_seat($1, 'x')`, [a.id])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
+    } finally {
+      await db.query(`update chairs set fixed_seat = true, seat = null, seat_day = null where shop_id = $1`, [shop]);
+    }
+  });
+});
+
+describe('phase 07: drag and drop in the queue (R11.4)', () => {
+  const order = async () => (await db.query<{ name: string }>(
+    `select name from tickets where shop_id = $1 and status = 'queued' order by queue_pos, id`, [shop])).rows.map((r) => r.name);
+  const idOf = async (name: string) => (await one<{ id: string }>(
+    `select id from tickets where shop_id = $1 and status = 'queued' and name = $2`, [shop, name]))!.id;
+
+  it('staff move a waiting customer before another one or to the end; the customer moved back is told', async () => {
+    await clearQueue();
+    await db.query(`update chairs set status = 'busy', ticket_id = null, ends_at = now() + interval '60 minutes' where shop_id = $1`, [shop]);
+    try {
+      await as(OWNER);
+      for (const n of ['أ', 'ب', 'ج']) await db.query(`select shop_add_walk_in($1, array['hair'], null, $2)`, [shop, n]);
+      expect(await order()).toEqual(['أ', 'ب', 'ج']);
+      await db.query(`select shop_queue_reorder($1, $2)`, [await idOf('ج'), await idOf('أ')]);
+      expect(await order()).toEqual(['ج', 'أ', 'ب']);
+      await db.query(`select shop_queue_reorder($1, null)`, [await idOf('أ')]);
+      expect(await order()).toEqual(['ج', 'ب', 'أ']);
+      // a new walk-in still joins at the end
+      await db.query(`select shop_add_walk_in($1, array['hair'], null, 'د')`, [shop]);
+      expect(await order()).toEqual(['ج', 'ب', 'أ', 'د']);
+      // a booked customer moved back hears about it
+      const r = await request(C2, '[["hair"]]'); await respond(r.request_id, true);
+      const name = (await one<{ n: string }>(`select name as n from tickets where id = $1`, [r.ticket_ids[0]]))!.n;
+      const before = (await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'دورك اتأخر'`, [C2]))!.n;
+      await as(OWNER);
+      await db.query(`select shop_queue_reorder($1, $2)`, [await idOf('ج'), r.ticket_ids[0]]);   // ج moves later: no customer to tell
+      await db.query(`select shop_queue_reorder($1, $2)`, [r.ticket_ids[0], await idOf('ج')]);   // C2 moves earlier: not told
+      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'دورك اتأخر'`, [C2]))!.n).toBe(before);
+      await db.query(`select shop_queue_reorder($1, null)`, [r.ticket_ids[0]]);   // C2 to the end: told
+      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where user_id = $1 and title = 'دورك اتأخر'`, [C2]))!.n).toBe(before + 1);
+      expect((await order()).at(-1)).toBe(name);
+
+      expect(await fails(`select shop_queue_reorder($1, $1)`, [await idOf('ب')])).toMatch(/مش مظبوط/);
+      await as(C3);
+      expect(await fails(`select shop_queue_reorder($1, null)`, [await idOf('ب')])).toMatch(/مش مسموح|صاحب المحل|الفريق/);
+    } finally {
+      await db.query(`update chairs set status = 'free', ticket_id = null, ends_at = null where shop_id = $1`, [shop]);
+      await clearQueue();
+    }
+  });
+});
+
+describe('phase 07: service timer on the desk (R11.5)', () => {
+  it('a busy chair tells staff when the service started and who is in it; others see no name', async () => {
+    await clearQueue();
+    await as(OWNER);
+    await db.query(`select shop_add_walk_in($1, array['hair'], null, 'زبون العداد')`, [shop]);
+    const tk = (await one<{ id: string; chair_id: string }>(
+      `select id, chair_id from tickets where shop_id = $1 and name = 'زبون العداد'`, [shop]))!;
+    if (!tk.chair_id) {   // the walk-in waits: start it on the first free chair
+      const free = (await one<{ id: string }>(`select id from chairs where shop_id = $1 and status = 'free' order by position limit 1`, [shop]))!.id;
+      await db.query(`select shop_start_next($1)`, [free]);
+    }
+    try {
+      const chairs = (await one<{ s: { chairs: { status: string; started_at: string | null; customer: string | null; ends_at: string | null }[] } }>(
+        `select shop_state($1) as s`, [shop]))!.s.chairs;
+      const c = chairs.find((x) => x.status === 'busy')!;
+      expect(c.started_at).toBeTruthy();
+      expect(c.customer).toBe('زبون العداد');
+      expect(c.ends_at).not.toBeNull();
+      await as(C3);
+      const pub = (await one<{ s: { chairs: { status: string; started_at: string | null; customer: string | null }[] } }>(
+        `select shop_state($1) as s`, [shop]))!.s.chairs.find((x) => x.status === 'busy')!;
+      expect(pub.customer).toBeNull();
+    } finally {
+      await clearQueue();
+    }
+  });
+});
+
+describe('phase 08: service categories (R13.5)', () => {
+  it('the owner groups services into categories; the desk and the shop page see them; nobody else may set them', async () => {
+    await as(OWNER);
+    const slug = (await one<{ slug: string }>(`select slug from shops where id = $1`, [shop]))!.slug;
+    const cats = async () => Object.fromEntries((await one<{ l: { key: string; category: string | null }[] }>(
+      `select shop_service_list($1) as l`, [shop]))!.l.map((x) => [x.key, x.category]));
+    try {
+      expect(await one(`select shop_service_category_set($1, 'hair', '  قص   وتسريح ') as c`, [shop])).toEqual({ c: 'قص وتسريح' });
+      await db.query(`select shop_service_category_set($1, 'beard', 'دقن')`, [shop]);
+      expect(await cats()).toMatchObject({ hair: 'قص وتسريح', beard: 'دقن' });
+      expect(await fails(`select shop_service_category_set($1, 'hair', $2)`, [shop, 'ت'.repeat(31)])).toMatch(/30 حرف/);
+      expect(await fails(`select shop_service_category_set($1, 'no-such-service', 'x')`, [shop])).toMatch(/مش موجودة/);
+      await as(C3);
+      const pub = (await one<{ p: { services: { key: string; category: string | null }[] } }>(`select shop_public($1) as p`, [slug]))!.p.services;
+      expect(pub.find((x) => x.key === 'hair')?.category).toBe('قص وتسريح');
+      expect(await fails(`select shop_service_category_set($1, 'hair', 'x')`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(WORKER);
+      expect(await fails(`select shop_service_category_set($1, 'hair', 'x')`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      expect(await one(`select shop_service_category_set($1, 'beard', '') as c`, [shop])).toEqual({ c: null });
+      expect((await cats()).beard).toBeNull();
+    } finally {
+      await as(OWNER);
+      await db.query(`delete from shop_service_categories where shop_id = $1`, [shop]);
+    }
   });
 });

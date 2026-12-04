@@ -58,8 +58,13 @@ export default function RequestPage() {
   const load = useCallback(async () => {
     try {
       if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
-      const { data, error } = await sb().from('tickets')
-        .select('id,no,status,services,price,reject_reason,checkout_managed,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id').eq('group_id', id).order('group_index');
+      const columns = 'id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id';
+      const result = await sb().from('tickets')
+        .select(`${columns},checkout_managed`).eq('group_id', id).order('group_index');
+      // The app and migration deploy independently, so keep the ticket available during rollout.
+      const { data, error } = result.error?.code === '42703' || result.error?.code === 'PGRST204'
+        ? await sb().from('tickets').select(columns).eq('group_id', id).order('group_index')
+        : result;
       if (error) throw error;
       const rows = (data ?? []) as T[];
       setErr(null);

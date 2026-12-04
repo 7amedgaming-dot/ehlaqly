@@ -24,10 +24,10 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
   useEffect(() => { if (help && sbAvailable) call<{ title: string; url: string }[]>('help_videos').then(setVideos).catch(() => setVideos([])); }, [help]);
   const social = !!(SOCIAL.facebook || SOCIAL.instagram);
   return (
-    <section className="card grid gap-2">
+    <section className="card grid gap-2 follow-us">
       <div className="between">
         <b>{t(social ? 'تابعنا' : 'احلقلي')}</b>
-        <button type="button" className="btn sm ghost help-btn" aria-expanded={help} aria-controls={panel} onClick={() => setHelp(!help)}>
+        <button type="button" className="btn sm ghost help-btn" aria-expanded={help} aria-controls={panel} onClick={() => { setHelp(!help); setFaq(!help); }}>
           <Icon name="chat" size={16} />{t('محتاج مساعدة؟')}</button>
       </div>
       {social && (
@@ -38,7 +38,7 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
       )}
       {help && (
         <div id={panel} className="help-panel grid gap-2" role="region" aria-label={t('محتاج مساعدة؟')}>
-          <span className="small muted">{t('كلمنا على طول، أو اقرا الدليل.')}</span>
+          <span className="small muted">{t('اختار سؤالك من مساعد إحلقلي، أو تواصل مع الدعم.')}</span>
           <SupportLinks />
           <button type="button" className="between link-row" aria-expanded={faq} onClick={() => setFaq(!faq)}>
             <span className="row"><Icon name="chat" size={20} />{t('أسئلة شائعة')}</span><Icon name="chevron" size={18} /></button>

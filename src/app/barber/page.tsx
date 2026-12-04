@@ -72,6 +72,7 @@ import SheetImport from '@/components/barber/SheetImport';
 import { bookingWhatsApp } from '@/lib/phone';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
+import { loyaltyGift, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 
 type MyShop = {
   id: string; slug: string; name: string; is_verified: boolean; is_open: boolean; owner: boolean; state: string;
@@ -81,7 +82,7 @@ type MyShop = {
 type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
-  chairs: { id: string; position: number; barber: string; status: string }[];
+  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
@@ -398,7 +399,7 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} {t('جنيه')}</span></div>
       <div className="row flex-wrap"><History r={r} />
         {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}</div>
-      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('الزيارة دي ببلاش (كارت الولاء)')}</span>}
+      {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء في الزيارة دي')}</span>}
       {r.members.map((m, i) => (
         <span key={i} className="small">{r.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svcName(m.services)}
           {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{t(m.note)}»</span>}</span>
@@ -677,7 +678,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   };
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
-  // The dashboard lists today's finished bookings without an invoice, so checkout can happen later.
+  // The dashboard keeps finished bookings available for checkout across dates.
   const finishing = useRef(new Set<string>());
   const finish = async (a: Accepted, billNow: boolean) => {
     if (finishing.current.has(a.id)) return;
@@ -686,7 +687,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       if (!(await act('shop_close_ticket', { p_ticket: a.id, p_outcome: has('pos') ? 'checkout' : 'done' }, t('الحجز خلص واتسجّل.')))) return;
       if (!billNow || simple || !show('pos')) return;
       const prices = bookedPrices(a.services, (k) => info?.services.find((s) => s.key === k)?.price ?? 0, a.price);
-      const free = a.free_visit ? prices[a.services[0]] ?? 0 : 0;
+      let free = 0;
+      if (a.free_visit) {   // the same gift the database gives (loyalty_gift); the sale applies it again on the server
+        const { data } = await sb().from('shops').select('loyalty_reward, loyalty_value').eq('id', shop.id).maybeSingle();
+        free = loyaltyGift({ reward: data?.loyalty_reward, value: data?.loyalty_value }, prices[a.services[0]] ?? 0);
+      }
       setPrefill({ ticketId: a.id, name: a.name, phone: a.phone, services: a.services, prices, discount: Math.min(free, a.price) });
       setTab('pos');
     } finally {
@@ -755,7 +760,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.price} {t('جنيه')}</span></div>
                 {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
                 <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
-                {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('ببلاش: الزيارة العاشرة')}</span>}
+                {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء')}</span>}
                 {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
                 {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
                   <Icon name="bell" size={20} />{t('نادي الزبون')}
@@ -788,7 +793,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       )}
 
       <GuidedTour shopId={shop.id} open={tour} steps={tourSteps} onGo={(k) => void setTab(k as Tab)} onClose={() => setTour(false)} />
-      {tab === 'queue' && st && <QueueTab st={st} act={act} />}
+      {tab === 'queue' && st && <QueueTab st={st} act={act} owner={shop.owner} />}
 
       {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
 
@@ -858,7 +863,12 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean; act: Act }) {
   const t = useT();
   const [v, setV] = useState<string>('');
+  const [busy, setBusy] = useState<number | null>(null);   // R11.8: «now» bookings closed by the wait limit right now (minutes)
   useEffect(() => { void call<number | null>('shop_max_wait_get', { p_shop: shopId }).then((m) => setV(m == null ? '' : String(m))).catch(() => {}); }, [shopId]);
+  useEffect(() => {
+    void call<{ reason: string | null; wait_min: number } | null>('shop_queue_state', { p_shop: shopId })
+      .then((q) => setBusy(q?.reason === 'busy' ? q.wait_min : null)).catch(() => {});
+  }, [shopId]);
   return (
     <section className="card grid gap-2">
       <h2 className="desk-h"><Icon name="clock" size={22} />{t('أقصى انتظار')}</h2>
@@ -869,6 +879,8 @@ function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean
         <span className="small">{t('دقيقة')}</span>
         {owner && <button className="btn sm" onClick={() => act('shop_max_wait_set', { p_shop: shopId, p_min: v ? Number(v) : null }, v ? t('اتحفظ الحد.') : t('مفيش حد للانتظار.'))}>{t('احفظ')}</button>}
       </div>
+      {busy != null && <p className="note busy" role="status"><Icon name="alert" size={18} />
+        <span>{t('الحجز «دلوقتي» مقفول لوحده دلوقتي: الانتظار حوالي {w} دقيقة. هيرجع يفتح لوحده لما الانتظار يقل، والمواعيد شغالة.', { w: busy })}</span></p>}
     </section>
   );
 }
@@ -891,18 +903,42 @@ function AcceptSetting({ shop, act, reload }: { shop: MyShop; act: Act; reload: 
   );
 }
 
-function QueueTab({ st, act }: { st: State; act: Act }) {
+/** R11.5: how long the service has run, and how much is left or over. Ticks every second. */
+function ServiceTimer({ started, ends }: { started: string; ends?: string | null }) {
   const t = useT();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const run = Math.max(0, Math.floor((now - new Date(started).getTime()) / 1000));
+  const left = ends ? Math.round((new Date(ends).getTime() - now) / 60000) : null;
+  const mmss = `${Math.floor(run / 60)}:${String(run % 60).padStart(2, '0')}`;
+  return (
+    <span className={`small ${left != null && left < 0 ? 'pill warn' : 'muted'}`} role="timer" aria-live="off">
+      <Icon name="clock" size={14} /> <span className="num" dir="ltr">{mmss}</span>
+      {left != null && (left >= 0 ? <> · {t('فاضل حوالي {m} دقيقة', { m: left })}</> : <> · {t('عدّى الوقت بـ {m} دقيقة', { m: -left })}</>)}
+    </span>
+  );
+}
+
+function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
+  const t = useT();
+  // R11.4: drag a waiting customer onto another one to put them right before; «قدّم» does the same without a mouse
+  const [drag, setDrag] = useState<string | null>(null);
+  const moveBefore = (id: string, before: string) => { if (id !== before) void act('shop_queue_reorder', { p_ticket: id, p_before: before }, t('اترتب الدور.')); };
   return (
     <div className="desk-queue">
       <section className="grid gap-3" aria-labelledby="desk-chairs-heading">
       <h2 className="desk-h" id="desk-chairs-heading"><Icon name="chair" size={22} />{t('الكراسي')}</h2>
       <div className="bchairs">
-        {st.chairs.map((c) => (
+        {st.chairs.map((c, i) => (
           <div key={c.id} className={`bchair ${c.status}`}>
-            <div className="row"><Icon name="chair" size={22} /><b className="flex-1">{c.barber}</b>
+            <div className="row"><Icon name="chair" size={22} /><b className="flex-1"><span className="num">{(i + 1).toLocaleString(uiLocale())}</span> · {c.label ? <>{c.label} · </> : null}{c.barber}</b>
               <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
-                {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون') : t('استراحة')}</span></div>
+                {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون')
+                  : c.off_reason === 'out_of_service' ? t('عطلان') : t('استراحة')}</span></div>
+            {c.status === 'busy' && c.started_at && <span className="row" style={{ gap: 6 }}>
+              {c.customer && <b className="small">{t(c.customer)}</b>}<ServiceTimer started={c.started_at} ends={c.ends_at} /></span>}
+            {c.fixed_seat === false && <span className="small muted"><Icon name="chair" size={14} /> {c.seat
+              ? t('قاعد النهارده على: {seat}', { seat: c.seat }) : t('لسه ماختارش كرسي النهارده')}</span>}
             <div className="bc-actions">
               {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />{t('خلص')}</button>}
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
@@ -910,7 +946,26 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
                 <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>{t('وصل، ابدأ')}</button>
                 <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>{t('مجاش')}</button>
               </>}
-              {(c.status === 'free' || c.status === 'off') && <button className="btn sm ghost" onClick={() => act('shop_toggle_break', { p_chair: c.id })}>{c.status === 'off' ? t('رجع للشغل') : t('استراحة')}</button>}
+              {c.status === 'free' && <>
+                <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'break' })}>{t('استراحة')}</button>
+                <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'out_of_service' })}>{t('عطلان')}</button>
+              </>}
+              {c.status === 'off' && <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'free' })}>{t('رجع للشغل')}</button>}
+              {c.fixed_seat === false && <button className="btn sm ghost" onClick={async () => {
+                const seat = await askText(t('قاعد على أنهي كرسي النهارده؟ (سيبه فاضي لو مش قاعد)'));
+                if (seat !== null) await act('shop_chair_seat', { p_chair: c.id, p_seat: seat }, t('اتحفظ الكرسي بتاع النهارده.'));
+              }}>{t('غيّر الكرسي')}</button>}
+              {owner && <>
+                <button className="btn sm ghost" onClick={() => act('shop_chair_fixed', { p_chair: c.id, p_fixed: c.fixed_seat === false },
+                  c.fixed_seat === false ? t('الحلاق بقى على كرسي ثابت.') : t('الحلاق بقى بيغيّر كرسيه.'))}>
+                  {c.fixed_seat === false ? t('خليه ثابت') : t('كرسيه بيتغير')}</button>
+                <button className="btn sm ghost" onClick={async () => {
+                  const name = await askText(t('اسم الكرسي (سيبه فاضي لو من غير اسم)'));
+                  if (name !== null) await act('shop_chair_label', { p_chair: c.id, p_label: name }, t('اتحفظ اسم الكرسي.'));
+                }}><Icon name="edit" size={16} />{t('سمّي')}</button>
+                {i > 0 && <button className="btn sm ghost" aria-label={t('قدّم الكرسي')} onClick={() => act('shop_chair_move', { p_chair: c.id, p_dir: -1 })}>{t('قدّم')}</button>}
+                {i < st.chairs.length - 1 && <button className="btn sm ghost" aria-label={t('أخّر الكرسي')} onClick={() => act('shop_chair_move', { p_chair: c.id, p_dir: 1 })}>{t('أخّر')}</button>}
+              </>}
             </div>
           </div>
         ))}
@@ -918,11 +973,16 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
       </section>
       <section className="grid gap-3" aria-labelledby="desk-queue-heading">
       <h2 className="desk-h" id="desk-queue-heading"><Icon name="users" size={22} />{t('الدور (')}{st.queue.length.toLocaleString(uiLocale())})</h2>
-      {st.queue.length ? st.queue.map((q) => (
-        <div key={q.id} className="qitem"><span className="qno num">#{q.no}</span>
+      {st.queue.length ? st.queue.map((q, i) => (
+        <div key={q.id} className={`qitem${drag === q.id ? ' dragging' : ''}`} draggable
+          onDragStart={(e) => { setDrag(q.id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
+          onDragOver={(e) => { if (drag && drag !== q.id) e.preventDefault(); }}
+          onDrop={(e) => { e.preventDefault(); if (drag) moveBefore(drag, q.id); setDrag(null); }}
+          title={t('اسحبه فوق زبون تاني عشان يبقى قبله')}><span className="qno num">#{q.no}</span>
           <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
           {q.checked_in === false && <span className="pill warn">{t('لسه موصلش')}</span>}
           <span className="row" style={{ gap: 4 }}>
+            {i > 0 && <button className="btn sm ghost" aria-label={t('قدّمه خطوة في الدور')} onClick={() => moveBefore(q.id, st.queue[i - 1].id)}>{t('قدّم')}</button>}
             {st.chairs.length > 1 && (
               <select className="input sm" aria-label={t('انقله لكرسي')} value="" style={{ width: 'auto' }}
                 onChange={(e) => { const v = e.target.value; if (v) void act('shop_queue_move', { p_ticket: q.id, p_chair: v === 'any' ? null : v }, t('اتنقل.')); }}>
@@ -947,20 +1007,53 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
 /** Owner turns the loyalty card on/off: every 10th finished visit is free (the first service). */
 function LoyaltySetting({ shopId }: { shopId: string }) {
   const t = useT();
+  const text = useLoyaltyText();
   const [on, setOn] = useState<boolean | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { void sb().from('shops').select('loyalty10').eq('id', shopId).maybeSingle().then(({ data }) => setOn(!!data?.loyalty10)); }, [shopId]);
+  const [rule, setRule] = useState<{ every: string; reward: 'free_service' | 'percent' | 'amount'; value: string }>({ every: '10', reward: 'free_service', value: '' });
+  const [saved, setSaved] = useState<LoyaltyRule>({});
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => {
+    void sb().from('shops').select('loyalty10, loyalty_every, loyalty_reward, loyalty_value').eq('id', shopId).maybeSingle().then(({ data }) => {
+      setOn(!!data?.loyalty10);
+      if (data) {
+        const r = { every: data.loyalty_every ?? 10, reward: data.loyalty_reward ?? 'free_service', value: data.loyalty_value ?? 0 };
+        setSaved(r); setRule({ every: String(r.every), reward: r.reward, value: r.value ? String(r.value) : '' });
+      }
+    });
+  }, [shopId]);
   if (on === null) return null;
   const flip = async () => {
-    setErr(null);
-    try { await call('shop_set_loyalty', { p_shop: shopId, p_on: !on }); setOn(!on); } catch (e) { setErr((e as Error).message); }
+    setMsg(null);
+    try { await call('shop_set_loyalty', { p_shop: shopId, p_on: !on }); setOn(!on); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
+  const save = async () => {
+    setMsg(null);
+    try {
+      const r = await call<LoyaltyRule>('shop_loyalty_config', { p_shop: shopId, p_every: Number(rule.every), p_reward: rule.reward, p_value: Number(rule.value || 0) });
+      setSaved(r); setMsg({ ok: true, t: t('اتحفظ ✓') });
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  const rewards: [LoyaltyRule['reward'] & string, string][] = [['free_service', 'أول خدمة ببلاش'], ['percent', 'خصم نسبة'], ['amount', 'خصم مبلغ']];
   return (
     <section className="card grid gap-2">
       <h2 className="desk-h"><Icon name="gift" size={22} />{t('كارت الولاء')}</h2>
       <label className="opt-row"><input type="checkbox" checked={on} onChange={flip} />
-        <span><b>{t('٩ زيارات والعاشرة ببلاش')}</b><span className="muted small">{t('الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة العاشرة أول خدمة بتبقى ببلاش، والطلب بيظهرلك عليه «ببلاش». ده بيرجّع الزباين ليك.')}</span></span></label>
-      {err && <p className="err">{err}</p>}
+        <span><b>{text(saved)}</b><span className="muted small">{t('الزبون بياخد ختم مع كل زيارة بتخلص. في الزيارة اللي بتختارها بياخد الهدية على أول خدمة، والطلب بيظهرلك عليه «هدية الولاء». ده بيرجّع الزباين ليك.')}</span></span></label>
+      {on && (
+        <>
+          <label className="field"><span className="small muted">{t('الهدية في الزيارة رقم (من 3 لـ 30)')}</span>
+            <input className="input num" dir="ltr" inputMode="numeric" value={rule.every} onChange={(e) => setRule({ ...rule, every: e.target.value.replace(/\D/g, '').slice(0, 2) })} /></label>
+          <div className="chips" role="radiogroup" aria-label={t('نوع الهدية')}>
+            {rewards.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={rule.reward === k} className={`chip${rule.reward === k ? ' on' : ''}`} onClick={() => setRule({ ...rule, reward: k })}>{t(l)}</button>)}
+          </div>
+          {rule.reward !== 'free_service' && (
+            <label className="field"><span className="small muted">{rule.reward === 'percent' ? t('نسبة الخصم ٪ (من 5 لـ 100)') : t('مبلغ الخصم بالجنيه')}</span>
+              <input className="input num" dir="ltr" inputMode="numeric" value={rule.value} onChange={(e) => setRule({ ...rule, value: e.target.value.replace(/\D/g, '').slice(0, 5) })} /></label>
+          )}
+          <button className="btn sm" style={{ justifySelf: 'start' }} onClick={save}>{t('احفظ')}</button>
+        </>
+      )}
+      {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
     </section>
   );
 }

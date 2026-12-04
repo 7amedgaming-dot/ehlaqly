@@ -375,6 +375,8 @@ select.input, select.chip { appearance: auto; }
 .bc-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .bc-actions .btn { flex: 1; min-height: 52px; font-size: 16px; }
 .qitem { display: flex; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; flex-wrap: wrap; }
+.qitem[draggable='true'] { cursor: grab; }
+.qitem.dragging { opacity: .5; }
 .qno { font-family: var(--f-display); font-size: 24px; min-width: 46px; }
 .qmain { flex: 1; min-width: 160px; font-size: 14px; } .qmain b { display: block; font-size: 15px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
@@ -1454,3 +1456,70 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .google-attribution { font: 400 14px Roboto, sans-serif; color: var(--ink); white-space: nowrap; }
 
 .google-nearby-photo { display: block; width: 100%; max-height: 10rem; object-fit: cover; border-radius: .5rem; }
+
+/* Responsive customer account: allow intrinsic content to shrink instead of widening the page. */
+.c-app, .c-main { min-inline-size: 0; inline-size: 100%; }
+.c-pad { grid-template-columns: minmax(0, 1fr); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.c-pad > *, .account-menu > *, .account-menu details > * { min-inline-size: 0; }
+.account-page { max-inline-size: 52rem; margin-inline: auto; }
+.account-heading, .account-profile { flex-wrap: wrap; }
+.account-heading > *, .account-profile > * { min-inline-size: 0; max-inline-size: 100%; }
+.account-identity { flex: 1 1 12rem; min-inline-size: 0; }
+.account-identity > .who-ico { flex: none; }
+.account-identity-text { min-inline-size: 0; overflow-wrap: anywhere; }
+.account-verification { min-inline-size: 0; max-inline-size: 100%; }
+.account-verification > .pill { white-space: normal; overflow-wrap: anywhere; text-align: start; max-inline-size: 100%; min-height: 36px; }
+.account-menu .account-row { overflow-wrap: anywhere; }
+.account-row > .row { min-inline-size: 0; }
+.account-row svg { flex-shrink: 0; }
+.follow-us { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.follow-us > .between { flex-wrap: wrap; }
+.follow-us .help-btn { max-inline-size: 100%; white-space: normal; }
+.follow-us .help-panel { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+@media (max-width: 479px) {
+  .account-profile { align-items: flex-start; }
+  .account-identity { flex-basis: 100%; }
+}
+@media (min-width: 1024px) {
+  .c-app { max-width: 90rem; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .c-top { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 20px; padding: 24px 16px; min-height: 100dvh; border: 0; border-inline-end: 1px solid var(--line); }
+  .c-top .bottom-nav { flex-direction: column; align-items: stretch; box-shadow: none; }
+  .c-top .bottom-nav a { padding: 12px; }
+  .c-top .bottom-nav a::before { display: none; }
+  .c-top .c-header-actions { min-width: 0; }
+  .c-main { max-width: 72rem; padding: 16px 0 32px; }
+  .c-explore .c-main { max-width: none; }
+}
+
+/* Compact customer home – selected concept 01. */
+.compact-home { gap: 12px; }
+.compact-home .home-hello { gap: 4px; }
+.compact-home .home-hello > div { min-width: 0; overflow-wrap: anywhere; }
+.compact-home .home-hello .title { font-size: 19px; }
+.compact-nearby { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.compact-location > div { min-width: 0; }
+.compact-location .h3 { font-size: 16px; }
+.compact-location .btn { flex: none; min-height: 40px; padding: 6px 10px; }
+.compact-search { display: flex; align-items: center; gap: 8px; padding-inline: 12px; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; }
+.compact-search > svg { flex: none; color: var(--muted); }
+.compact-search .input { border: 0; background: transparent; padding: 8px 0; min-width: 0; min-height: 44px; font-size: 14px; }
+.compact-search:focus-within { outline: 2px solid var(--accent); }
+.compact-nearby-sort { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: stretch; }
+.compact-nearby-sort .input, .compact-nearby-sort .btn { min-width: 0; min-height: 44px; font-size: 12px; padding: 6px 9px; border-radius: 14px; }
+.compact-nearby-sort .btn { white-space: nowrap; }
+.compact-quick-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.compact-quick-filters .chip { font-size: 12px; min-height: 40px; padding: 4px 10px; }
+.compact-filter-panel .more-filters-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.compact-filter-panel .input { min-width: 0; font-size: 13px; }
+.compact-nearby .shop-card { padding: 10px; gap: 7px; border-radius: 16px; }
+.compact-nearby .shop-card-link { gap: 6px; grid-template-columns: minmax(0,1fr); }
+.compact-nearby .shop-card-top { gap: 10px; align-items: center; }
+.compact-nearby .shop-thumb { width: 76px; height: 76px; flex: none; border-radius: 12px; }
+.compact-nearby .shop-card-main { gap: 2px; }
+.compact-nearby .shop-card-name { font-size: 16px; }
+.compact-nearby .shop-card-facts { font-size: 12px; gap: 4px 8px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.compact-nearby .shop-card-main .status { font-size: 12px; }
+.compact-nearby .shop-card-actions .btn { min-height: 44px; font-size: 13px; }
+.compact-nearby .offer { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 767px) { .compact-home { padding-top: 8px; } }
+@media (min-width: 768px) { .compact-home { gap: 16px; } .compact-nearby-sort { max-width: 36rem; } }
