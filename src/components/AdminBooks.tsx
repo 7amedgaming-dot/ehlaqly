@@ -7,6 +7,7 @@ import { call } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { onlyNumber } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
+import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
@@ -29,36 +30,59 @@ const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo
 export default function AdminBooks() {
   const t = useT();
   const [range, setRange] = useState<'month' | '3m' | 'year'>('month');
-  const [b, setB] = useState<Books | null>(null);
+  const [report, setReport] = useState<{ from: string; to: string; books: Books } | null>(null);
+  const [revision, setRevision] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [f, setF] = useState({ category: 'hosting', amount: '', note: '' });
   const span = useMemo(() => {
-    const to = new Date(); const from = new Date();
-    if (range === 'month') from.setDate(1);
-    if (range === '3m') { from.setMonth(from.getMonth() - 2); from.setDate(1); }
-    if (range === 'year') { from.setMonth(0); from.setDate(1); }
-    return { from: iso(from), to: iso(to) };
+    const to = iso(new Date());
+    const [year, month] = to.split('-').map(Number);
+    const firstMonth = range === 'year' ? 0 : month - (range === '3m' ? 3 : 1);
+    return { from: new Date(Date.UTC(year, firstMonth, 1)).toISOString().slice(0, 10), to };
   }, [range]);
-  const load = useCallback(() => call<Books>('admin_books', { p_from: span.from, p_to: span.to }).then((x) => { setB(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [span]);
-  useEffect(() => { void load(); }, [load]);
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => {
+    let active = true;
+    void call<Books>('admin_books', { p_from: span.from, p_to: span.to })
+      .then((books) => { if (active) { setReport({ ...span, books }); setErr(null); } })
+      .catch((e) => { if (active) setErr((e as Error).message); });
+    return () => { active = false; };
+  }, [span, revision]);
+  const b = report?.from === span.from && report.to === span.to ? report.books : null;
   const add = async () => {
-    try { await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note }); setF({ ...f, amount: '', note: '' }); void load(); }
+    try { await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note }); setF({ ...f, amount: '', note: '' }); refresh(); }
     catch (e) { setErr((e as Error).message); }
   };
   const voidIt = async (id: string) => {
     if (!(await askConfirm(t('تلغي المصروف ده؟')))) return;
-    try { await call('admin_expense_void', { p_id: id }); void load(); } catch (e) { setErr((e as Error).message); }
+    try { await call('admin_expense_void', { p_id: id }); refresh(); } catch (e) { setErr((e as Error).message); }
   };
+  const title = t('حسابات احلقلي');
+  const sections: ReportSection[] = b ? [
+    { title: t('الملخص'), headers: [t('المؤشر'), t('القيمة')], rows: [
+      [t('الدخل بالجنيه'), b.revenue_egp], [t('الدخل بالدولار'), b.revenue_usd], [t('فواتير'), b.invoices],
+      [t('جنيه خصومات (أول شهر)'), b.discounts_egp], [t('دخل شهري ثابت (MRR)'), b.mrr_egp],
+      [t('جنيه مصاريف'), b.expenses], [t('جنيه ربح'), b.profit_egp],
+    ] },
+    { title: t('كل شهر'), headers: [t('الشهر'), t('جنيه'), t('دولار'), t('فواتير')], rows: b.by_month.map((m) => [m.month, m.egp, m.usd, m.n]) },
+    { title: t('كل باقة'), headers: [t('الباقة'), t('جنيه'), t('فواتير')], rows: b.by_plan.map((p) => [p.plan, p.egp, p.n]) },
+    { title: t('طريقة الدفع'), headers: [t('الطريقة'), t('جنيه'), t('فواتير')], rows: b.by_method.map((p) => [t(METHOD[p.method] ?? p.method), p.egp, p.n]) },
+    { title: t('مصاريف المنصة'), headers: [t('الفئة'), t('جنيه')], rows: b.expenses_by_category.map((e) => [t(CAT[e.category] ?? e.category), e.amount]) },
+    { title: t('حالة الاشتراكات'), headers: [t('الحالة'), t('المحلات')], rows: Object.entries(b.shops ?? {}).map(([state, count]) => [t(STATE[state] ?? state), count]) },
+  ] : [];
   return (
     <section className="card grid gap-3">
-      <div className="between"><h2 className="h3 row"><Icon name="wallet" size={22} />{t('حسابات احلقلي')}</h2>
-        {b && <button className="btn sm ghost" onClick={() => downloadCsv(`ehlaqly-revenue-${span.from}.csv`, toCsv(b.by_month, [{ key: 'month', label: t('الشهر') }, { key: 'egp', label: t('جنيه') }, { key: 'usd', label: t('دولار') }, { key: 'n', label: t('فواتير') }]))}>CSV</button>}</div>
+      <h2 className="h3 row"><Icon name="wallet" size={22} />{title}</h2>
       <div className="range-seg" role="tablist">
-        {([['month', 'الشهر ده'], ['3m', 'آخر 3 شهور'], ['year', 'السنة دي']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{l}</button>)}
+        {([['month', 'الشهر ده'], ['3m', 'آخر 3 شهور'], ['year', 'السنة دي']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} className={range === k ? 'on' : ''} onClick={() => { setRange(k); setErr(null); }}>{t(l)}</button>)}
       </div>
       {err && <p className="err">{err}</p>}
       {!b ? !err && <div className="empty">{t('بنحسب...')}</div> : (
         <>
+          <div className="chips">
+            <AdminReportExport title={title} period={t('من {from} إلى {to}', span)} file={`ehlaqly-books-${span.from}-${span.to}`} sections={sections} />
+            <button type="button" className="btn sm ghost" onClick={() => downloadCsv(`ehlaqly-revenue-${span.from}.csv`, toCsv(b.by_month, [{ key: 'month', label: t('الشهر') }, { key: 'egp', label: t('جنيه') }, { key: 'usd', label: t('دولار') }, { key: 'n', label: t('فواتير') }]))}>{t('الإيراد الشهري CSV')}</button>
+          </div>
           <div className="kpi-grid">
             <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.revenue_egp)}</b><span>{t('جنيه دخل (')}{n(b.invoices)} {t('فاتورة ·')} {n(b.revenue_usd)}$)</span></div>
             <div className="kpi"><Icon name="chart" size={20} /><b className="num">{n(b.mrr_egp)}</b><span>{t('دخل شهري ثابت (MRR)')}</span></div>

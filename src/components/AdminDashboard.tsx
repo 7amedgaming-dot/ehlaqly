@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import AdminReviewShop from '@/components/AdminReviewShop';
+import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 import { flushPush } from '@/lib/push';
 import { latinDigits } from '@/lib/format';
@@ -33,20 +34,50 @@ export function AdminStats() {
   const ok = useAdmin();
   const [days, setDays] = useState(14);
   const [s, setS] = useState<Stats | null>(null);
-  useEffect(() => { if (ok) void call<Stats>('admin_stats', { p_days: days }).then(setS).catch(() => {}); }, [ok, days]);
+  const [failedDays, setFailedDays] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (ok) void call<Stats>('admin_stats', { p_days: days }).then((stats) => {
+      if (active) { setS(stats); setFailedDays(null); }
+    }).catch(() => { if (active) setFailedDays(days); });
+    return () => { active = false; };
+  }, [ok, days]);
   if (!ok) return null;
-  if (!s) return <div className="empty">{t('بنحسب الأرقام...')}</div>;
+  const title = t('الأرقام');
+  const header = (
+    <div className="between">
+      <h2 className="h3 row"><Icon name="chart" size={22} />{title}</h2>
+      <div className="range-seg" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
+        {[7, 14, 30].map((d) => <button key={d} aria-pressed={days === d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{n(d)} {t('يوم')}</button>)}
+      </div>
+    </div>
+  );
+  if (s?.days !== days || failedDays === days) return (
+    <section className="grid gap-3">
+      {header}
+      <div className="empty" role="status">{failedDays === days ? t('الأرقام مش متاحة دلوقتي.') : t('بنحسب الأرقام...')}</div>
+    </section>
+  );
   const acceptRate = s.bookings ? Math.round((s.accepted / s.bookings) * 100) : 0;
   const noShowRate = s.finished + s.no_shows ? Math.round((s.no_shows / (s.finished + s.no_shows)) * 100) : 0;
   const max = Math.max(1, ...s.by_day.map((d) => d.bookings));
+  const sections: ReportSection[] = [
+    { title: t('الملخص'), headers: [t('المؤشر'), t('القيمة')], rows: [
+      [t('كل المحلات'), s.shops], [t('محلات ظاهرة للزباين'), s.shops_live], [t('محلات مستنية التفعيل'), s.shops_pending],
+      [t('في الشهر المجاني'), s.shops_trial], [t('محل دافع'), s.shops_paying], [t('محل جديد'), s.shops_new],
+      [t('كل الزباين'), s.customers], [t('زباين جدد'), s.customers_new], [t('الحجوزات'), s.bookings],
+      [t('اتقبل'), s.accepted], [t('اترفض'), s.rejected], [t('حلاقة خلصت'), s.finished], [t('غياب'), s.no_shows],
+      [t('نسبة القبول (%)'), acceptRate], [t('نسبة الغياب (%)'), noShowRate], [t('طلبات الحلاقة في البيت'), s.home_requests],
+      [t('جنيه اشتراكات الشهر ده'), s.revenue_month_egp], [t('دخل الفترة بالجنيه'), s.revenue_period_egp],
+      [t('دفعة مستنية تأكيد'), s.payments_waiting],
+    ] },
+    { title: t('الحجوزات كل يوم'), headers: [t('اليوم'), t('الحجوزات'), t('حلاقة خلصت')], rows: s.by_day.map((d) => [d.day, d.bookings, d.finished]) },
+    { title: t('المحلات حسب المنطقة'), headers: [t('المنطقة'), t('المحلات')], rows: s.by_area.map((a) => [a.area, a.n]) },
+  ];
   return (
     <section className="grid gap-3">
-      <div className="between">
-        <h2 className="h3 row"><Icon name="chart" size={22} />{t('الأرقام')}</h2>
-        <div className="range-seg" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
-          {[7, 14, 30].map((d) => <button key={d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{n(d)} {t('يوم')}</button>)}
-        </div>
-      </div>
+      {header}
+      <AdminReportExport title={title} period={t('آخر {days} يوم', { days: n(days) })} file={`ehlaqly-stats-${days}d`} sections={sections} />
       <div className="kpi-grid">
         <div className="kpi"><Icon name="store" size={22} /><b className="num">{n(s.shops_live)}</b><span>{t('محل ظاهر للزباين (من')} {n(s.shops)})</span></div>
         <div className={`kpi${s.shops_pending ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.shops_pending)}</b><span>{t('محل مستني التفعيل')}</span></div>

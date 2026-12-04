@@ -30,9 +30,10 @@ export const monthNow = () => {
 };
 
 /** CSV text (UTF-8 with BOM so Excel shows Arabic), quoted where needed. */
-export function toCsv(rows: Record<string, unknown>[], cols: { key: string; label: string }[]): string {
+export function toCsv(rows: Record<string, unknown>[], cols: { key: string; label: string }[], options?: { literalText?: boolean }): string {
   const q = (v: unknown) => {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : String(v);
+    if (options?.literalText && typeof v === 'string' && /^(?:\s*[=+\-@＝＋－＠]|[\t\r\n])/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + [cols.map((c) => q(c.label)).join(','), ...rows.map((r) => cols.map((c) => q(r[c.key])).join(','))].join('\r\n');
@@ -40,7 +41,26 @@ export function toCsv(rows: Record<string, unknown>[], cols: { key: string; labe
 
 /** Saves the CSV on the phone / computer. */
 export function downloadCsv(name: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  saveTable(name, csv, 'text/csv;charset=utf-8');
+}
+
+/** Excel 2003 XML. XML filenames identify the format for new callers. */
+export function downloadXls(name: string, rows: Record<string, unknown>[], cols: { key: string; label: string }[]) {
+  const esc = (v: unknown) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cell = (v: unknown) => (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v))
+    ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${esc(v)}</Data></Cell>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>`
+    + `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">`
+    + `<Worksheet ss:Name="Ehlaqly" ss:RightToLeft="1"><Table>`
+    + `<Row>${cols.map((c) => cell(c.label)).join('')}</Row>`
+    + rows.map((r) => `<Row>${cols.map((c) => cell(r[c.key])).join('')}</Row>`).join('')
+    + `</Table></Worksheet></Workbook>`;
+  saveTable(/\.(?:xls|xml)$/.test(name) ? name : `${name}.xls`, xml, 'application/vnd.ms-excel');
+}
+
+function saveTable(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

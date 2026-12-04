@@ -168,20 +168,3 @@ export function SummaryCard({ s, d }: { s: Summary; d: number }) {
     </section>
   );
 }
-
-/** R16.5 an Excel file (SpreadsheetML: Excel opens it as a sheet, Arabic included). */
-export function downloadXls(name: string, rows: Record<string, unknown>[], cols: { key: string; label: string }[]) {
-  const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const cell = (v: unknown) => (typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v))
-    ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>` : `<Cell><Data ss:Type="String">${esc(v)}</Data></Cell>`);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>`
-    + `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">`
-    + `<Worksheet ss:Name="Ehlaqly" ss:RightToLeft="1"><Table>`
-    + `<Row>${cols.map((c) => cell(c.label)).join('')}</Row>`
-    + rows.map((r) => `<Row>${cols.map((c) => cell(r[c.key])).join('')}</Row>`).join('')
-    + `</Table></Worksheet></Workbook>`;
-  const url = URL.createObjectURL(new Blob([xml], { type: 'application/vnd.ms-excel' }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name.endsWith('.xls') ? name : `${name}.xls`; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}

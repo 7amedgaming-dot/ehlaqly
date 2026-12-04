@@ -743,6 +743,17 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 #print-batch { display: none; }
 
 /* report */
+.admin-report-print { display: none; }
+@media print {
+  body:has(> .admin-report-print) { background: #fff; }
+  body:has(> .admin-report-print) > :not(.admin-report-print) { display: none !important; }
+  .admin-report-print { display: block; color: #000; padding: 8mm; }
+  .admin-report-print, .admin-report-print * { visibility: visible; }
+  .admin-report-print h2 { font-size: 1.1rem; margin-top: 1.3rem; break-after: avoid; }
+  .admin-report-print table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .admin-report-print tr { break-inside: avoid; }
+  .admin-report-print th, .admin-report-print td { border-color: #bbb; color: #000; white-space: normal; }
+}
 .range-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; }
 .range-seg button { border: 0; background: none; padding: 10px 4px; border-radius: 11px; font-weight: 700; color: var(--muted); }
 .range-seg button.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }

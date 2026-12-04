@@ -11,10 +11,10 @@ import { askConfirm, askText } from '@/components/Dialogs';
 import StaffAttendance from './StaffAttendance';
 import { OrderBox, PurchaseTools, SupplierStatement, type Order, type PurchaseRow } from './SupplierExtras';
 import { AdvanceRequests, SlipBox } from './PaySlips';
-import { DiscountBox, PeriodsBox, ReceiptLookBox, SummaryCard, attachExpensePhoto, downloadXls, type Summary } from './AccExtras';
+import { DiscountBox, PeriodsBox, ReceiptLookBox, SummaryCard, attachExpensePhoto, type Summary } from './AccExtras';
 import { dayReportText, type DayReport } from '@/lib/day-report';
 import {
-  KIND_NAME, LEDGER_KIND, downloadCsv, fmt, monthNow, num, toCsv,
+  KIND_NAME, LEDGER_KIND, downloadCsv, downloadXls, fmt, monthNow, num, toCsv,
   type Account, type AccSettings, type Overview, type Shift,
 } from './acc-lib';
 
