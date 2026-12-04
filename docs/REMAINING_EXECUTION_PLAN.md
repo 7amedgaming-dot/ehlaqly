@@ -1,6 +1,6 @@
 # Remaining execution plan — 2026-12-02
 
-> Updated 2026-12-04: the register has 196/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
+> Updated 2026-12-04: the register has 197/220 original requirements marked done. NEW-09 stays deferred. Release readiness is tracked separately.
 Baseline: [9ae21de](https://github.com/mediazone2025-web/ehlaqly/commit/9ae21dee4033af08f81628e2bdc6308d3951daef). Master register: 135/220 Done (61.4%), 85 To do. These are documented implementation flags, not independently verified release readiness. Phases 09 and 10 are marked complete. Keep existing behavior and preserve historical records. The original reconciliation was documentation-only. The owner subsequently authorized tested compatible changes and production verification.
 
 ## Execution order
@@ -113,7 +113,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R24.2** — Admin edits FAQ in Arabic and English
 - [x] **R24.3** — WhatsApp and e-mail fallback; support details editable
 
-### Phase 15 — 8/24 marked Done
+### Phase 15 — 9/24 marked Done
 - [ ] **R25.1** — Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews
 - [ ] **R25.2** — Numbers, charts and reports; export PDF / Excel / CSV
 - [ ] **R25.3** — Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch
@@ -128,7 +128,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R28.1** — Remove dead code and unused libraries after checking every use
 - [ ] **R28.2** — Remove unsuitable logs and test data before launch
 - [ ] **R29.1** — Measure before and after; lazy loading; pagination; indexes
-- [ ] **R29.2** — Service worker, install, update, offline drafts only
+- [x] **R29.2** — Service worker, install, update, offline drafts only
 - [ ] **R30.1** — Daily backups; tested restore; rollback plan
 - [ ] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
 - [ ] **R31.2** — No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes

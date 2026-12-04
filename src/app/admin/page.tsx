@@ -19,6 +19,7 @@ import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import AdminSecurity, { MfaCode } from '@/components/AdminSecurity';
 import { can, platformMe, type PlatformMe, type PlatformPerm } from '@/lib/platform';
+import SupportTickets from '@/components/SupportTickets';
 
 export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
@@ -32,7 +33,7 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'books', label: 'الحسابات', icon: 'chart', perm: ['books'] },
   { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
   { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
-  { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit'] },
+  { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
   { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
@@ -92,7 +93,10 @@ function AdminPage() {
           {tab === 'books' && <AdminBooks />}
           {tab === 'accounts' && <AdminAccounts />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
-          {tab === 'help' && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
+          {tab === 'help' && <>
+            {can(me, 'support.tickets') && <section className="card"><SupportTickets staff /></section>}
+            {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
+          </>}
           {tab === 'map' && <AdminListings />}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </>}
