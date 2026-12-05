@@ -3104,4 +3104,9 @@ export const EN: Record<string, string> = {
   "غيّرنا الشروط وسياسة الخصوصية. لازم توافق على النسخة الجديدة عشان تكمّل.": "We changed the terms and privacy policy. Accept the new version to continue.",
   "موافق على الشروط الجديدة": "I accept the new terms",
   "المحتوى": "Content",
+  "اقفل الإعلان": "Close banner",
+  "النص بالإنجليزي (اختياري)": "English text (optional)",
+  "الرابط (اختياري)": "Link (optional)",
+  "الجمهور": "Audience",
+  "النسخة الجديدة (سنة-شهر)": "New version (year-month)",
 };

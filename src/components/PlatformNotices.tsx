@@ -14,7 +14,7 @@ const HIDDEN = 'ehlaqly:banners-hidden';
  * barbers). A closed banner stays closed on this device. Checked on load and every 10 minutes.
  */
 export function PlatformBanners() {
-  const { prefs } = usePrefs();
+  const { prefs, t } = usePrefs();
   const [list, setList] = useState<Banner[]>([]);
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
@@ -39,7 +39,7 @@ export function PlatformBanners() {
         return (
           <div key={b.id} role="status" className="platform-banner" dir="auto">
             {b.link ? (b.link.startsWith('/') ? <Link href={b.link}>{text}</Link> : <a href={b.link} target="_blank" rel="noreferrer">{text}</a>) : <span>{text}</span>}
-            <button type="button" className="link-btn" aria-label="✕" onClick={() => close(b.id)}><Icon name="x" size={16} /></button>
+            <button type="button" className="platform-banner-x" aria-label={t('اقفل الإعلان')} onClick={() => close(b.id)}><Icon name="x" size={18} /></button>
           </div>
         );
       })}
@@ -78,13 +78,13 @@ export function TermsReconsent() {
   };
   return (
     <div className="sheet-back">
-      <section className="sheet" role="dialog" aria-modal="true" aria-label={t('الشروط اتحدّثت')}>
-        <b className="h3 row"><Icon name="shield" size={22} />{t('الشروط اتحدّثت')}</b>
-        <span className="muted">{t('غيّرنا الشروط وسياسة الخصوصية. لازم توافق على النسخة الجديدة عشان تكمّل.')}</span>
+      <section className="sheet" role="alertdialog" aria-modal="true" aria-labelledby="terms-reconsent-title" aria-describedby="terms-reconsent-body">
+        <h2 id="terms-reconsent-title" className="h3 row"><Icon name="shield" size={22} />{t('الشروط اتحدّثت')}</h2>
+        <span id="terms-reconsent-body" className="muted">{t('غيّرنا الشروط وسياسة الخصوصية. لازم توافق على النسخة الجديدة عشان تكمّل.')}</span>
         {st.summary && <p className="note" dir="auto"><span>{st.summary}</span></p>}
         <span className="row small"><Link className="underline" href="/terms" target="_blank">{t('الشروط')}</Link> · <Link className="underline" href="/privacy" target="_blank">{t('سياسة الخصوصية')}</Link></span>
         {err && <p className="err" role="alert">{err}</p>}
-        <button className="btn lg" disabled={busy} onClick={() => void accept()}>{busy ? t('بنحفظ...') : t('موافق على الشروط الجديدة')}</button>
+        <button className="btn lg" autoFocus aria-busy={busy} disabled={busy} onClick={() => void accept()}>{busy ? t('بنحفظ...') : t('موافق على الشروط الجديدة')}</button>
       </section>
     </div>
   );

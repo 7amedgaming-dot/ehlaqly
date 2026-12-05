@@ -27,8 +27,8 @@ export function AdminAreas({ canEdit }: { canEdit: boolean }) {
         {canEdit && !f && <button className="btn sm ghost" style={{ flex: 'none' }} onClick={() => setF({ id: null, name: '', name_en: '', sort: '0', active: true })}><Icon name="plus" size={16} />{t('منطقة جديدة')}</button>}</div>
       <span className="muted small">{t('المناطق اللي احلقلي شغال فيها. بتظهر اقتراحات في عنوان المحل.')}</span>
       {list?.map((a) => (
-        <button key={a.id} type="button" className={`mg-row${a.active ? '' : ' off'}`} disabled={!canEdit}
-          onClick={() => setF({ id: a.id, name: a.name, name_en: a.name_en, sort: String(a.sort), active: a.active })}>
+        <button key={a.id} type="button" className={`mg-row${a.active ? '' : ' off'}`} aria-disabled={!canEdit || undefined}
+          onClick={() => canEdit && setF({ id: a.id, name: a.name, name_en: a.name_en, sort: String(a.sort), active: a.active })}>
           <span className="mg-main"><b>{a.name}</b><span className="small muted">{a.name_en}{a.shops ? ` · ${t('{v0} محل', { v0: a.shops })}` : ''}</span></span>
           {!a.active && <span className="pill off">{t('واقفة')}</span>}
         </button>
@@ -36,9 +36,9 @@ export function AdminAreas({ canEdit }: { canEdit: boolean }) {
       {list && !list.length && <span className="muted small">{t('لسه مفيش مناطق.')}</span>}
       {f && (
         <div className="grid gap-2">
-          <input className="input" maxLength={40} placeholder={t('اسم المنطقة')} aria-label={t('اسم المنطقة')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <input className="input" dir="ltr" maxLength={40} placeholder="English name" aria-label={t('الاسم بالإنجليزي')} value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} />
-          <label className="row small">{t('الترتيب')}<input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 90 }} value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value.replace(/\D/g, '').slice(0, 5) })} /></label>
+          <label className="field-label">{t('اسم المنطقة')}<input className="input" maxLength={40} required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label className="field-label">{t('الاسم بالإنجليزي')}<input className="input" dir="ltr" maxLength={40} value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} /></label>
+          <label className="field-label">{t('الترتيب')}<input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 90 }} value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value.replace(/\D/g, '').slice(0, 5) })} /></label>
           <label className="opt-row"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /><span>{t('شغالة')}</span></label>
           <div className="actions two">
             <button className="btn sm" disabled={f.name.trim().length < 2}
@@ -48,7 +48,7 @@ export function AdminAreas({ canEdit }: { canEdit: boolean }) {
           </div>
         </div>
       )}
-      {err && <p className="err">{err}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
     </section>
   );
 }
@@ -89,14 +89,14 @@ export function AdminBanners() {
       })}
       {f && (
         <div className="grid gap-2">
-          <textarea className="input" rows={2} maxLength={200} placeholder={t('نص الإعلان')} aria-label={t('نص الإعلان')} value={f.text_ar} onChange={(e) => setF({ ...f, text_ar: e.target.value })} />
-          <textarea className="input" dir="ltr" rows={2} maxLength={200} placeholder="English text (optional)" aria-label={t('النص بالإنجليزي')} value={f.text_en} onChange={(e) => setF({ ...f, text_en: e.target.value })} />
-          <input className="input" dir="ltr" maxLength={300} placeholder="https://… or /explore" aria-label={t('الرابط')} value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} />
-          <div className="chips">{(Object.keys(AUD) as Banner['audience'][]).map((a) => (
+          <label className="field-label">{t('نص الإعلان')}<textarea className="input" rows={2} maxLength={200} required value={f.text_ar} onChange={(e) => setF({ ...f, text_ar: e.target.value })} /></label>
+          <label className="field-label">{t('النص بالإنجليزي (اختياري)')}<textarea className="input" dir="ltr" rows={2} maxLength={200} value={f.text_en} onChange={(e) => setF({ ...f, text_en: e.target.value })} /></label>
+          <label className="field-label">{t('الرابط (اختياري)')}<input className="input" dir="ltr" type="url" inputMode="url" maxLength={300} placeholder="https://… / /explore" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></label>
+          <div className="chips" role="group" aria-label={t('الجمهور')}>{(Object.keys(AUD) as Banner['audience'][]).map((a) => (
             <button key={a} type="button" aria-pressed={f.audience === a} className={`chip${f.audience === a ? ' on' : ''}`} onClick={() => setF({ ...f, audience: a })}>{t(AUD[a])}</button>
           ))}</div>
-          <label className="row small">{t('من')}<input className="input" type="datetime-local" value={local(f.starts_at)} onChange={(e) => e.target.value && setF({ ...f, starts_at: new Date(e.target.value).toISOString() })} /></label>
-          <label className="row small">{t('لحد')}<input className="input" type="datetime-local" value={local(f.ends_at)} onChange={(e) => e.target.value && setF({ ...f, ends_at: new Date(e.target.value).toISOString() })} /></label>
+          <label className="field-label">{t('من')}<input className="input" type="datetime-local" value={local(f.starts_at)} onChange={(e) => e.target.value && setF({ ...f, starts_at: new Date(e.target.value).toISOString() })} /></label>
+          <label className="field-label">{t('لحد')}<input className="input" type="datetime-local" value={local(f.ends_at)} onChange={(e) => e.target.value && setF({ ...f, ends_at: new Date(e.target.value).toISOString() })} /></label>
           <label className="opt-row"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /><span>{t('شغال')}</span></label>
           <div className="actions two">
             <button className="btn sm" disabled={f.text_ar.trim().length < 2} onClick={() => void save()}>{t('احفظ')}</button>
@@ -104,7 +104,7 @@ export function AdminBanners() {
           </div>
         </div>
       )}
-      {err && <p className="err">{err}</p>}
+      {err && <p className="err" role="alert">{err}</p>}
     </section>
   );
 }
@@ -127,10 +127,10 @@ export function AdminTermsVersion() {
     <section className="card grid gap-2">
       <h2 className="h3 row"><Icon name="shield" size={20} />{t('نسخة الشروط')}</h2>
       <span className="muted small">{t('النسخة الحالية:')} <b className="num" dir="ltr">{cur?.version ?? '…'}</b>. {t('غيّر صفحة الشروط الأول، وبعدين انشر نسخة جديدة: كل حساب هيتطلب منه يوافق تاني.')}</span>
-      <input className="input num" dir="ltr" maxLength={7} placeholder="2027-01" aria-label={t('النسخة الجديدة')} value={f.version} onChange={(e) => setF({ ...f, version: e.target.value })} />
-      <textarea className="input" rows={2} maxLength={400} placeholder={t('ملخص اللي اتغير (بيظهر للناس)')} aria-label={t('ملخص التغيير')} value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} />
+      <label className="field-label">{t('النسخة الجديدة (سنة-شهر)')}<input className="input num" dir="ltr" maxLength={7} placeholder="2027-01" value={f.version} onChange={(e) => setF({ ...f, version: e.target.value })} /></label>
+      <label className="field-label">{t('ملخص اللي اتغير (بيظهر للناس)')}<textarea className="input" rows={2} maxLength={400} value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
       <button className="btn sm" disabled={!/^\d{4}-\d{2}$/.test(f.version) || f.summary.trim().length < 5} onClick={() => void publish()}>{t('انشر النسخة الجديدة')}</button>
-      {msg && <p className={msg.ok ? 'note ok' : 'err'}><span>{msg.t}</span></p>}
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role={msg.ok ? 'status' : 'alert'}><span>{msg.t}</span></p>}
     </section>
   );
 }
