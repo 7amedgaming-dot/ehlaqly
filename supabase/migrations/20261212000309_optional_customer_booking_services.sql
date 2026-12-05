@@ -97,10 +97,10 @@ begin
       raise exception 'الحلاق ده عنده حجز في الميعاد ده.' using errcode = 'P0001', hint = 'slot_full';
     end if;
     insert into tickets (shop_id, customer_id, group_id, group_index, group_size, no, name, phone, source, services,
-                         duration_min, price, preferred_chair_id, queue_pos, travel_mode, travel_min, checked_in, status, requested_at, scheduled_at)
+                         duration_min, price, preferred_chair_id, queue_pos, travel_mode, travel_min, checked_in, status, requested_at, scheduled_at, checkout_managed)
     values (p_shop, u, grp, i, n, null,
             case when n > 1 then p.full_name || ' · فرد ' || i else p.full_name end, p.phone, 'app', keys,
-            case when dur > 0 then dur else 30 end, price, worker, null, p_mode, greatest(0, least(240, p_travel_min)), false, 'requested', now(), slot)
+            case when dur > 0 then dur else 30 end, price, worker, null, p_mode, greatest(0, least(240, p_travel_min)), false, 'requested', now(), slot, cardinality(keys) = 0)
     returning * into t;
     out_ids := out_ids || t.id;
   end loop;
@@ -131,4 +131,87 @@ begin
     insert into booking_requests (request_id, customer_id, result) values (p_request_id, u, res);
   end if;
   return res;
+end $$;
+
+-- The customer has reached the shop. Keep the reserved appointment interval intact.
+create or replace function shop_choose_arrival_services(p_ticket uuid, p_services text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  t tickets; s shops; k text; chosen text[]; amount int := 0; duration int := 0;
+  service_price int; service_duration int; service_chair uuid;
+begin
+  select * into t from tickets where id = p_ticket;
+  if not found then raise exception 'لا صلاحية.' using errcode = 'P0001'; end if;
+  perform require_staff(t.shop_id);
+  perform require_shop_perm(t.shop_id, 'queue');
+  s := lock_shop(t.shop_id);
+  select * into t from tickets where id = p_ticket for update;
+  if t.source is distinct from 'app' or t.status not in ('queued', 'called', 'serving')
+    or cardinality(t.services) > 0 then
+    raise exception 'اختيار الخدمة مش متاح للحجز ده.' using errcode = 'P0001';
+  end if;
+  if coalesce(cardinality(p_services), 0) not between 1 and 20 or array_position(p_services, null) is not null then
+    raise exception 'الخدمات مش مظبوطة.' using errcode = 'P0001';
+  end if;
+  select array_agg(key order by first_position) into chosen
+    from (select key, min(position) as first_position from unnest(p_services) with ordinality as item(key, position) group by key) unique_services;
+  foreach k in array chosen loop
+    service_price := svc_price(s, k);
+    service_duration := svc_minutes(s.id, k);
+    select c.chair_id into service_chair from service_catalog c where c.shop_id = s.id and c.key = k;
+    if not svc_offered(s.id, k) or coalesce(service_price, 0) <= 0 or coalesce(service_duration, 0) <= 0 then
+      raise exception 'الخدمة مش متاحة أو سعرها ومدتها مش محددين.' using errcode = 'P0001', hint = 'service_unpriced';
+    end if;
+    if service_chair is not null and service_chair is distinct from coalesce(t.chair_id, t.preferred_chair_id) then
+      raise exception 'الحلاق مش بيقدم الخدمة دي للحجز ده.' using errcode = 'P0001';
+    end if;
+    amount := amount + service_price;
+    duration := duration + service_duration;
+  end loop;
+  update tickets set services = chosen, price = amount, checkout_managed = true,
+    duration_min = case when scheduled_at is null and status in ('queued', 'called') then duration else duration_min end
+    where id = t.id;
+end $$;
+
+revoke all on function shop_choose_arrival_services(uuid, text[]) from public, anon;
+grant execute on function shop_choose_arrival_services(uuid, text[]) to authenticated;
+
+-- A deferred-price booking never creates legacy income when service is completed.
+create or replace function shop_close_ticket(p_ticket uuid, p_outcome text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t tickets; s shops; disc int := 0; reward boolean;
+begin
+  select * into t from tickets where id = p_ticket;
+  if t.id is null then raise exception 'الحجز ده مش موجود.' using errcode = 'P0001'; end if;
+  perform require_staff(t.shop_id);
+  if p_outcome not in ('done', 'no_show', 'cancel', 'checkout') then raise exception 'طلب مش مظبوط.' using errcode = 'P0001'; end if;
+  s := lock_shop(t.shop_id);
+  select * into t from tickets where id = p_ticket;
+  if p_outcome = 'cancel' then
+    if t.status <> 'booked' then return; end if;
+    raise exception 'حدّث الصفحة واكتب سبب الإلغاء.' using errcode = 'P0001';
+  end if;
+  if t.status not in ('queued', 'called', 'serving') then return; end if;
+  update chairs set status = 'free', ticket_id = null, ends_at = null, grace_until = null where ticket_id = t.id;
+  if p_outcome in ('done', 'checkout') then
+    if p_outcome = 'checkout' then perform require_feature(t.shop_id, 'pos'); end if;
+    reward := loyalty_free_next(t.shop_id, t.customer_id);
+    if reward and cardinality(t.services) > 0 then
+      disc := least(t.price, loyalty_gift(t.shop_id, least(t.price, coalesce(svc_price(s, t.services[1]), 0))));
+    end if;
+    if p_outcome = 'checkout' or t.checkout_managed then
+      update tickets set status = 'done', finished_at = now(), loyalty_reward = reward, pay_discount = disc,
+        checkout_managed = true, pay_method = null, paid_total = null, chair_id = null where id = t.id;
+    else
+      update tickets set status = 'paid', finished_at = now(), loyalty_reward = reward, pay_method = 'cash',
+        pay_discount = disc, paid_total = t.price - disc, chair_id = null where id = t.id;
+    end if;
+    perform notify_user(t.customer_id, t.shop_id, 'ok', 'نعيمًا!',
+      case when disc > 0 then 'الزيارة دي عليها هدية كارت الولاء. قيّم المحل من الأبليكيشن.' else 'خلصت الحلاقة. قيّم المحل من الأبليكيشن.' end);
+  else
+    update tickets set status = 'no_show', chair_id = null where id = t.id;
+    update profiles set no_shows = no_shows + 1 where id = t.customer_id;
+    perform notify_user(t.customer_id, t.shop_id, 'warn', 'المحل سجلك غياب', 'الحجز اتلغى عشان مجتش.');
+  end if;
+  perform settle_shop(t.shop_id, now());
 end $$;

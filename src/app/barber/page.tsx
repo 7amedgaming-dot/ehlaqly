@@ -11,7 +11,7 @@ import { launchOffer, planLabel, staffText, ticketsText, type PublicPlan } from 
 import type { PlanKey } from '@/lib/types';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
-import { useDeskInfo } from '@/components/barber/ReceiptDesk';
+import { useDeskInfo, type DeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
 import WalkIn from '@/components/barber/WalkIn';
 import ShareShop from '@/components/barber/ShareShop';
@@ -382,6 +382,38 @@ function useDesk(shop: MyShop, withState: boolean) {
   return { reqs, accepted, st, msg, setMsg, act };
 }
 type Act = ReturnType<typeof useDesk>['act'];
+
+function ArrivalServices({ ticketId, services, act }: { ticketId: string; services: DeskInfo['services']; act: Act }) {
+  const t = useT();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const available = services.filter((service) => service.offered && service.price > 0 && service.duration_min > 0);
+  if (!available.length) return null;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await act('shop_choose_arrival_services', { p_ticket: ticketId, p_services: selected }, t('تم حفظ الخدمات'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return <details>
+    <summary>{t('حدد الخدمات عند الوصول')}</summary>
+    <div className="grid gap-2">
+      {available.map((service) => (
+        <label className="row" key={service.key}>
+          <input type="checkbox" checked={selected.includes(service.key)} disabled={saving} onChange={(event) => {
+            const checked = event.target.checked;
+            setSelected((current) => checked ? [...current, service.key] : current.filter((key) => key !== service.key));
+          }} />
+          {t(service.name)} · {service.price} {t('جنيه')}
+        </label>
+      ))}
+      <button type="button" className="btn sm" disabled={saving || !selected.length} onClick={() => void save()}>{t('حفظ الخدمات')}</button>
+    </div>
+  </details>;
+}
 
 /** Who is this customer: new, a regular, or someone who booked before and didn't come. */
 function History({ r }: { r: Req }) {
@@ -830,9 +862,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             const whatsapp = bookingWhatsApp(a.phone);
             return (
               <div key={a.id} className="card grid gap-2 acc-card">
-                <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.price} {t('جنيه')}</span></div>
+                <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.services.length ? `${a.price} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</span></div>
                 {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
-                <span className="small">{svcName(a.services)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
+                <span className="small">{t(svcName(a.services))}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
+                {a.group_id && a.status !== 'booked' && !a.services.length && info && roleAllows(access, 'queue') &&
+                  <ArrivalServices ticketId={a.id} services={info.services} act={act} />}
                 {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء')}</span>}
                 {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
                 {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>

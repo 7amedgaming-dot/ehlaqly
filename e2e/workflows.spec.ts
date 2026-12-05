@@ -104,7 +104,12 @@ test('a service draft keeps its selection, actual price and duration after a the
 for (const plan of ['basic', 'pro'] as const) {
   test(`the ${plan} desk respects booking access and retries with the same key`, async ({ context, page }) => {
     const attempts: object[] = [];
+    let arrival: { p_ticket: string; p_services: string[] } | undefined;
     await useFixture(context, 'barber', (name, route) => {
+      if (name === 'shop_choose_arrival_services') {
+        arrival = route.request().postDataJSON();
+        return route.fulfill({ json: null });
+      }
       if (name === 'shop_desk_book_retryable') {
         attempts.push(route.request().postDataJSON());
         return attempts.length === 1 ? route.abort('failed') : route.fulfill({ json: { id: ID, no: 33, status: 'queued' } });
@@ -114,7 +119,10 @@ for (const plan of ['basic', 'pro'] as const) {
           plan, tier: plan === 'pro' ? 2 : 3, mode: plan === 'pro' ? 'system' : 'simple', plan_name: plan, used: 1, limit: 100 }],
         shop_entitlements: { features: plan === 'pro' ? ['pos', 'queue', 'requests'] : ['requests'] },
         shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
-        shop_requests: [], shop_accepted: [], shop_state: { chairs: [], queue: [] },
+        shop_requests: [], shop_accepted: plan === 'basic' ? [{
+          id: ID, group_id: ID, no: 25, name: 'عميل وصل للمحل', status: 'queued',
+          services: arrival?.p_services ?? [], price: arrival ? 120 : 0,
+        }] : [], shop_state: { chairs: [], queue: [] },
         shop_desk_info: { name: 'صالون الاختبار', services: [{ key: 'hair', name: 'قص شعر', duration_min: 25, price: 120, offered: true }], barbers: [] },
         shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
         shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
@@ -129,6 +137,13 @@ for (const plan of ['basic', 'pro'] as const) {
     if (plan === 'basic') {
       await expect(open).toHaveCount(0);
       expect(attempts).toHaveLength(0);
+      const card = page.locator('.acc-card').filter({ hasText: 'عميل وصل للمحل' });
+      await expect(card.getByText('السعر يتحدد في المحل', { exact: true })).toBeVisible();
+      await card.getByText('حدد الخدمات عند الوصول', { exact: true }).click();
+      await card.getByRole('checkbox', { name: /قص شعر/ }).check();
+      await card.getByRole('button', { name: 'حفظ الخدمات', exact: true }).click();
+      await expect(card.getByText('120 جنيه', { exact: true })).toBeVisible();
+      expect(arrival).toEqual({ p_ticket: ID, p_services: ['hair'] });
       return;
     }
     await open.click();

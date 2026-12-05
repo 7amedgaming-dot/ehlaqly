@@ -401,6 +401,30 @@ describe('short shop registration and optional setup', () => {
     await one(`select shop_setup_dismiss($1)`, [shortShop]);
     expect(await one(`select shop_setup_get($1)->>'dismissed' as dismissed`, [shortShop])).toEqual({ dismissed: 'true' });
   });
+
+  it('lets the shop record the service on arrival without adding revenue before an invoice', async () => {
+    const guest = (await one<{ id: string }>(`insert into auth.users (id) values (gen_random_uuid()) returning id`))!.id;
+    await as(barber);
+    await one(`select shop_service_configure($1, 'hair', 'قص', 88, true, '', null, 45)`, [shortShop]);
+    await as(guest);
+    await one(`select ensure_profile('زبون حجز', '01297010009')`);
+    const booking = (await one<{ r: { request_id: string; ticket_ids: string[] } }>(`
+      select book($1, '[[]]'::jsonb) as r`, [shortShop]))!.r;
+    const [ticket] = booking.ticket_ids;
+    expect(await fails(`select shop_choose_arrival_services($1, array['hair'])`, [ticket])).toMatch(/مش مسموح/);
+    await as(barber);
+    expect(await fails(`select shop_choose_arrival_services($1, array['hair'])`, [ticket])).toMatch(/مش متاح/);
+    await one(`select shop_respond($1, true)`, [booking.request_id]);
+    expect(await fails(`select shop_choose_arrival_services($1, array['invalid'])`, [ticket])).toMatch(/الخدمة مش متاحة/);
+    await one(`select shop_choose_arrival_services($1, array['hair','hair'])`, [ticket]);
+    expect(await one(`select services, duration_min, price, paid_total from tickets where id = $1`, [ticket]))
+      .toEqual({ services: ['hair'], duration_min: 45, price: 88, paid_total: null });
+    await one(`select shop_close_ticket($1, 'done')`, [ticket]);
+    expect(await one(`select status, paid_total from tickets where id = $1`, [ticket]))
+      .toEqual({ status: 'done', paid_total: null });
+    expect(await one(`select shop_report($1, (now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date)->'income' as income`, [shortShop]))
+      .toEqual({ income: 0 });
+  });
 });
 
 describe('barber choice per booking member', () => {
