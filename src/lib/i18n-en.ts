@@ -3056,4 +3056,9 @@ export const EN: Record<string, string> = {
   "عمل دور مخصص": "Created a custom role",
   "عدّل دور مخصص": "Changed a custom role",
   "شال دور مخصص": "Removed a custom role",
+  // phase 08: R13.5 price per worker
+  "أسعار خاصة بالحلاق ده": "This barber's own prices",
+  "سيبها فاضية عشان ياخد سعر المحل. السعر الخاص بيتحسب لما الزبون أو الكاشير يختار الحلاق ده.": "Leave empty to use the shop's price. The own price applies when the customer or the cashier picks this barber.",
+  "سعر المحل": "Shop price",
+  "سعر {name} مع الحلاق ده": "Price of {name} with this barber",
 };

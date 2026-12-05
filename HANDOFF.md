@@ -2,7 +2,9 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-05 (evening). #217 – #219 are merged and migrations 309 – 311 are applied (checked with `db-migrate.cjs --check` from `main` at `fb1cfee`). The R26.1 custom shop role PR adds migration 312.
+Last updated 2026-12-05 (night). #220 (R26.1) is merged at `88b03d6`, migration 312 is applied and Railway deployed it. The R13.5 price-per-worker PR adds migration 313.
+
+**Railway needs a click after every merge:** it shows «Deploy this commit from an external contributor?»; open the service's Deployments in the browser and press Deploy, then wait for «Deployment successful».
 
 ## The goal
 
@@ -47,6 +49,7 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## What changed (this round)
 
+- R13.5 price per worker (migration 313): `shop_worker_prices` (owner sets a barber's own price per service in the barber's profile); `svc_price_for(shop, key, chair)` is used by `book`, `shop_add_walk_in`, `shop_desk_book`, `shop_choose_arrival_services`, `pos_sell` (one worker on a line; a shared line keeps the shop price). The shop page and POS show it. A booking keeps the price it was made at. Not changed: the loyalty gift cap and listings use the shop price.
 - R26.1 custom shop role (migration 312): the owner names a role and picks its permissions (never the owner-only ones); a team member holds it with `chairs.role = 'custom'` + `custom_role_id` (FK on `(shop_id, custom_role_id)`, so only its own shop's roles). `shop_role` gives `custom:<id>`; `shop_role_perms` (now stable, revoked from browser roles) reads the list, so every `require_shop_perm` check follows it. Manager-only checks (`free_hand`, invoice edits / returns) stay closed to it. UI «أدوار مخصصة» in the team panel. The «slot_full» test now books tomorrow 1 PM Cairo (now + 3 hours failed at night).
 - R10.1/R10.3/R10.4: the customer calendar shows available, full and unavailable start times and offers the next available day. Booking and calendar share the same Cairo opening hours, breaks, chair availability and overlap checks.
 - NEW-04 D: customer bookings receive one 1–999 reference per group in Cairo date order for the shop or branch. Open references carry over as occupied. The existing queue turn and UUID lookup continue to serve their original uses.
@@ -67,9 +70,9 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## Next step
 
-1. Merge the R26.1 PR when CI is green, then apply migration 312 from an up-to-date `main` and check the team panel as a seed owner.
+1. Merge the R13.5 price-per-worker PR when CI is green, apply migration 313, press Deploy on Railway, then check the team panel (R26.1) and a barber's «أسعار خاصة» as a seed owner.
 2. Check the R25.3 admin screens in an isolated browser fixture (hide / show, suspend / restore, edit name / area, «الباقة والحدود»).
-3. R13.5 rest: service options, bundles, price per worker.
+3. R13.5 rest: service options and bundles.
 4. R25.6 rest: areas, banners, policy versions with re-consent.
 5. R27.4 and `docs/SECURITY_AUDIT.md` remaining items 1 – 5 (OTP replay tests, no account enumeration on phone sign-up / linking, RLS least-privilege matrix, upload checks, branch protection).
 6. R29.1 performance on the other screens; R31.1 per-plan browser and money tests.

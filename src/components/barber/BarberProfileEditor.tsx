@@ -24,6 +24,47 @@ export function mergeCustom<T extends { chair_id: string; custom: unknown[] }>(l
   return local && local.chair_id === server.chair_id ? { ...local, custom: server.custom } : server;
 }
 
+/**
+ * R13.5 price per worker (owner only): this barber's own price for a service; empty = the shop's price.
+ * Saved on leaving the box. The server uses it when a customer, the desk or the POS picks this barber.
+ */
+function WorkerPrices({ shopId, p }: { shopId: string; p: Prof }) {
+  const t = useT();
+  const [prices, setPrices] = useState<Record<string, number> | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => {
+    setPrices(null);
+    void call<{ chair_id: string; key: string; price: number }[]>('shop_worker_prices', { p_shop: shopId })
+      .then((l) => setPrices(Object.fromEntries(l.filter((w) => w.chair_id === p.chair_id).map((w) => [w.key, w.price]))))
+      .catch((e) => { setPrices({}); setMsg({ ok: false, t: (e as Error).message }); });
+  }, [shopId, p.chair_id]);
+  const services = [...p.shop_services, ...p.custom.filter((c) => !c.only_me || c.mine)];
+  const saveOne = async (key: string, raw: string) => {
+    const v = raw === '' ? 0 : Number(raw);
+    if ((prices?.[key] ?? 0) === v) return;
+    setMsg(null);
+    try {
+      await call('shop_worker_price_set', { p_chair: p.chair_id, p_key: key, p_price: v || null });
+      setPrices((cur) => { const n = { ...(cur ?? {}) }; if (v) n[key] = v; else delete n[key]; return n; });
+      setMsg({ ok: true, t: t('اتحفظ.') });
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  if (!prices || !services.length) return null;
+  return (
+    <div className="field"><span>{t('أسعار خاصة بالحلاق ده')}</span>
+      <span className="muted small">{t('سيبها فاضية عشان ياخد سعر المحل. السعر الخاص بيتحسب لما الزبون أو الكاشير يختار الحلاق ده.')}</span>
+      {services.map((sv) => (
+        <label key={sv.key} className="between small">{t(sv.name)}
+          <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 110 }} placeholder={t('سعر المحل')} aria-label={t('سعر {name} مع الحلاق ده', { name: sv.name })}
+            defaultValue={prices[sv.key] ?? ''} key={`${p.chair_id}:${sv.key}:${prices[sv.key] ?? ''}`}
+            onChange={(e) => { e.target.value = onlyDigits(e.target.value, 6); }} onBlur={(e) => void saveOne(sv.key, e.target.value)} />
+        </label>
+      ))}
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+    </div>
+  );
+}
+
 /** «خدمات زيادة»: things this barber (or the whole shop) does that are not in the fixed list, with price and time. */
 function CustomServices({ p, reload }: { p: Prof; reload: () => void }) {
   const t = useT();
@@ -185,6 +226,7 @@ export default function BarberProfileEditor({ shopId, owner }: { shopId: string;
       </div>
 
       <CustomServices p={p} reload={reloadCustom} />
+      {p.can_shop_wide && <WorkerPrices shopId={shopId} p={p} />}
 
       <div className="field"><span>{t('أيام الإجازة')}</span>
         <div className="row flex-wrap">{WEEK.map((d) => {

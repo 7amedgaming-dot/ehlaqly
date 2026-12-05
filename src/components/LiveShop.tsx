@@ -86,6 +86,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [barberChoices, setBarberChoices] = useState<(string | null)[]>([null]);
+  const [workerPrices, setWorkerPrices] = useState<Record<string, number>>({});   // R13.5 `${chair}:${service}` → that barber's own price
   const [own, setOwn] = useState<Record<string, string>>({});   // service key → the one barber who does it   // chosen barber (chair id), null = whoever is free
 
   // Calendar days in Cairo, including the last day in the shop's booking window.
@@ -119,6 +120,8 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s) call<SpecialDay[]>('shop_special_days_get', { p_shop: s.id }).then((l) => setSpecial(l.slice(0, 3))).catch(() => {});
       if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
+      if (s) call<{ chair_id: string; key: string; price: number }[]>('shop_worker_prices', { p_shop: s.id })
+        .then((l) => setWorkerPrices(Object.fromEntries(l.map((w) => [`${w.chair_id}:${w.key}`, w.price])))).catch(() => {});
       if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
         .then((l) => setOwn(Object.fromEntries(l.filter((c) => c.chair_id).map((c) => [c.key, c.chair_id!])))).catch(() => {});
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
@@ -177,8 +180,6 @@ export default function LiveShop({ slug }: { slug: string }) {
     }
   }, [shop]);
   const orders = members.slice(0, people);
-  const prices = orders.map((services) => services.reduce((sum, key) => sum + (bySvc.get(key)?.price ?? 0), 0));
-  const total = prices.reduce((sum, price) => sum + price, 0);
   // the visit's length: people are served side by side when chairs are free, so the longest person sets it
   const visitMin = minutes;
   const endsAt = when === 'later' && at && visitMin ? new Date(new Date(at).getTime() + visitMin * 60000).toISOString() : null;
@@ -190,6 +191,12 @@ export default function LiveShop({ slug }: { slug: string }) {
     const chairId = linked[0] ?? barberChoices[index] ?? null;
     return { linked, chairId, barber: barbers.find((barber) => barber.chair_id === chairId) };
   });
+  // each person's price with their chosen barber (the barber's own price when set, else the shop's; book() prices the same way)
+  const prices = orders.map((services, index) => services.reduce((sum, key) => {
+    const chair = choices[index].chairId;
+    return sum + ((chair ? workerPrices[`${chair}:${key}`] : undefined) ?? bySvc.get(key)?.price ?? 0);
+  }, 0));
+  const total = prices.reduce((sum, price) => sum + price, 0);
   const slotKey = shopId && selectedDay && when === 'later' ? JSON.stringify({
     p_shop: shopId, p_day: dayKey(selectedDay), p_minutes: durations,
     p_workers: choices.map(({ chairId }) => chairId),

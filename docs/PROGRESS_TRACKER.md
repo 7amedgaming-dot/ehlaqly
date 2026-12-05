@@ -220,3 +220,5 @@ R13.5 part 1 (2026-12-03): service categories (`shop_service_categories`, owner 
 R25.3 done (2026-12-05): part 1 #214 merged at `a95c8f0`, migration 267 applied, Railway deploy succeeded, public routes 200. Part 2: per-shop plan change and per-shop staff / chair / monthly limits with a reason and a locked log (migration 308, «الباقة والحدود» in the admin shop card). 529 tests, migration order passed locally. Owner decision: no paid Supabase for now, so backups and the restore drill (R30.1) are deferred.
 
 R26.1 done (2026-12-05): custom shop role (`shop_custom_roles`, `chairs.custom_role_id`, `shop_custom_role_save` / `_delete`, `shop_team_set` takes `p_custom_role`), migration 312; UI «أدوار مخصصة» in the team panel. Also fixed the «slot_full» test that booked now + 3 hours (failed at night after closing).
+
+R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_for`, owner sets it in the barber's profile), used by `book`, `shop_add_walk_in`, `shop_desk_book`, `shop_choose_arrival_services` and `pos_sell`; the shop page and the POS show it. Migration 313. Options and bundles left.

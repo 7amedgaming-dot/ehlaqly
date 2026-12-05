@@ -6707,6 +6707,76 @@ describe('phase 08: service categories (R13.5)', () => {
   });
 });
 
+describe('phase 08: price per worker (R13.5)', () => {
+  it('a barber\'s own price is used wherever that barber is chosen; the shop price everywhere else', async () => {
+    // a failing call inside the transaction needs its own savepoint
+    const sp = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint worker_price');
+      const e = await fails(sql, params);
+      await db.query(e ? 'rollback to savepoint worker_price' : 'release savepoint worker_price');
+      return e;
+    };
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      const base = (await one<{ p: number }>(`select svc_price(s, 'hair') as p from shops s where id = $1`, [shop]))!.p;
+      const chairs = (await db.query<{ id: string; barber_name: string }>(
+        `select id, barber_name from chairs where shop_id = $1 order by position`, [shop])).rows;
+      const [a, b] = chairs;
+      const special = base + 35;
+      await db.query(`select shop_worker_price_set($1, 'hair', $2)`, [a.id, special]);
+      await db.query(`select shop_worker_price_set($1, 'hair', $2)`, [a.id, special]);   // the same price again: no change
+
+      // anyone may read a visible shop's prices; only the owner sets them
+      await as(C3);
+      const list = (await one<{ l: { chair_id: string; key: string; price: number }[] }>(`select shop_worker_prices($1) as l`, [shop]))!.l;
+      expect(list).toEqual([expect.objectContaining({ chair_id: a.id, key: 'hair', price: special })]);
+      expect(await sp(`select shop_worker_price_set($1, 'hair', 50)`, [a.id])).toMatch(/صاحب المحل|مسموح/);
+      await as(WORKER);
+      expect(await sp(`select shop_worker_price_set($1, 'hair', 50)`, [a.id])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      expect(await sp(`select shop_worker_price_set($1, 'hair', 200000)`, [a.id])).toMatch(/السعر/);
+      expect(await sp(`select shop_worker_price_set($1, 'no-such-service', 50)`, [a.id])).toMatch(/مش موجودة/);
+      expect(await one(`select has_function_privilege('anon', 'svc_price_for(shops, text, uuid)', 'execute') as x`)).toEqual({ x: false });
+
+      // the desk: walk-in and desk booking with the chosen chair
+      const price = async (id: string) => (await one<{ p: number }>(`select price as p from tickets where id = $1`, [id]))!.p;
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair'], $2) as id`, [shop, a.id]))!.id)).toBe(special);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair'], $2) as id`, [shop, b.id]))!.id)).toBe(base);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair']) as id`, [shop]))!.id)).toBe(base);
+      expect(await price((await one<{ id: string }>(`select (shop_desk_book($1, 'زبون سعر الحلاق', null, array['hair'], null, $2))->>'id' as id`, [shop, a.id]))!.id)).toBe(special);
+
+      // a customer booking: each person's chosen barber
+      await db.query(`update tickets set status = 'cancelled' where customer_id = $1 and status in ('requested', 'booked', 'queued', 'called', 'serving')`, [C1]);
+      await as(C1);
+      const at = (await one<{ t: string }>(`select ((date_trunc('day', now() at time zone 'Africa/Cairo') + interval '1 day 13 hours') at time zone 'Africa/Cairo')::text as t`))!.t;
+      const members = JSON.stringify([{ services: ['hair'], chair_id: a.id }, { services: ['hair'], chair_id: b.id }]);
+      const r = (await one<{ r: { request_id: string } }>(`select book($1, $2::jsonb, null, 'walk', 10, null, $3::timestamptz) as r`, [shop, members, at]))!.r;
+      expect((await db.query<{ price: number }>(`select price from tickets where group_id = $1 order by group_index`, [r.request_id])).rows.map((x) => x.price))
+        .toEqual([special, base]);
+
+      // the POS: the one worker on a line sets its price; a shared line or no worker keeps the shop price
+      await as(OWNER);
+      const lines = JSON.stringify([{ kind: 'service', key: 'hair', worker: a.barber_name },
+        { kind: 'service', key: 'hair', worker: `${a.barber_name} + ${b.barber_name}` }, { kind: 'service', key: 'hair' }]);
+      const sale = (await one<{ r: { items: { price: number }[]; total: number } }>(`select pos_sell($1, 'worker-price-0001', $2::jsonb) as r`, [shop, lines]))!.r;
+      expect(sale.items.map((x) => x.price)).toEqual([special, base, base]);
+      expect(sale.total).toBe(special + base * 2);
+
+      // cleared: back to the shop price; every change is in the shop log
+      await db.query(`select shop_worker_price_set($1, 'hair', 0)`, [a.id]);
+      expect((await one<{ l: unknown[] }>(`select shop_worker_prices($1) as l`, [shop]))!.l).toEqual([]);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair'], $2) as id`, [shop, a.id]))!.id)).toBe(base);
+      const log = (await one<{ l: { action: string }[] }>(`select shop_audit_log($1) as l`, [shop]))!.l.map((x) => x.action);
+      expect(log).toEqual(expect.arrayContaining(['shop_worker_prices.insert', 'shop_worker_prices.delete']));
+      expect(log.filter((x) => x === 'shop_worker_prices.update')).toHaveLength(0);
+    } finally {
+      await db.query('rollback');
+      await as(OWNER);
+    }
+  });
+});
+
 describe('scheduled platform group notices (R25.7)', () => {
   it('restricts dispatch, preserves the template version, uses saved language, and respects offers settings', async () => {
     await db.query('begin');
