@@ -120,7 +120,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R25.3** — Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch
 - [x] **R25.4** — Featured shops with dates and order
 - [x] **R25.5** — Logged, time-limited support session into a shop
-- [ ] **R25.6** — Feature flags; areas; banners; policy versions with re-consent; maintenance mode
+- [x] **R25.6** — Feature flags; areas; banners; policy versions with re-consent; maintenance mode
 - [x] **R25.7** — Notifications to groups, scheduled; bilingual templates
 - [x] **R25.8** — Support tickets
 - [ ] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists

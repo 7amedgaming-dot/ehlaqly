@@ -6848,6 +6848,60 @@ describe('phase 08: service bundles and options (R13.5)', () => {
   });
 });
 
+describe('phase 15: areas, banners and terms re-consent (R25.6)', () => {
+  it('admins manage areas and banners; every account accepts a new terms version again', async () => {
+    const sp = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint r256');
+      const e = await fails(sql, params);
+      await db.query(e ? 'rollback to savepoint r256' : 'release savepoint r256');
+      return e;
+    };
+    await db.query('begin');
+    try {
+      // areas: admin only; anyone reads the active ones
+      await as(C1);
+      expect(await sp(`select admin_area_save(null, 'المعادي')`)).toMatch(/مسموح/);
+      await as(ADMIN);
+      const a = (await one<{ id: string }>(`select admin_area_save(null, '  مدينة   نصر ', 'Nasr City', 2) as id`))!.id;
+      await db.query(`select admin_area_save(null, 'الدقي', 'Dokki', 1, false)`);
+      expect(await sp(`select admin_area_save(null, 'مدينة نصر')`)).toMatch(/موجودة/);
+      await as(null);
+      expect((await one<{ l: { id: string; name: string }[] }>(`select areas_public() as l`))!.l).toEqual([expect.objectContaining({ id: a, name: 'مدينة نصر' })]);
+
+      // banners: by audience and time window; the link must be https or a path
+      await as(ADMIN);
+      expect(await sp(`select admin_banner_save(null, 'عرض', '', 'javascript:alert(1)', 'everyone', now(), now() + interval '1 day')`)).toMatch(/الرابط/);
+      expect(await sp(`select admin_banner_save(null, 'عرض', '', null, 'everyone', now(), now() + interval '200 days')`)).toMatch(/180/);
+      await db.query(`select admin_banner_save(null, 'للزباين', 'For customers', '/explore', 'customers', now() - interval '1 minute', now() + interval '1 day')`);
+      await db.query(`select admin_banner_save(null, 'للحلاقين', '', 'https://ehlaqly.com/barber', 'barbers', now() - interval '1 minute', now() + interval '1 day')`);
+      await db.query(`select admin_banner_save(null, 'بكرة', '', null, 'everyone', now() + interval '1 day', now() + interval '2 days')`);
+      const texts = async (uid: string | null) => { await as(uid); return (await one<{ l: { text_ar: string }[] }>(`select banners_now() as l`))!.l.map((x) => x.text_ar); };
+      expect(await texts(C1)).toEqual(['للزباين']);
+      expect(await texts(null)).toEqual(['للزباين']);
+      expect(await texts(OWNER)).toEqual(['للحلاقين']);
+
+      // terms: a new version asks every account again; an old version can't be accepted
+      await as(C1);
+      await db.query(`select accept_terms('2026-11')`);
+      expect((await one<{ s: { needs: boolean } }>(`select my_terms_status() as s`))!.s.needs).toBe(false);
+      expect(await sp(`select admin_set_terms_version('2027-01', 'تغيير في سياسة الخصوصية')`)).toMatch(/مسموح/);
+      await as(ADMIN);
+      expect(await sp(`select admin_set_terms_version('2026-10', 'نسخة قديمة جدا')`)).toMatch(/بعد/);
+      await db.query(`select admin_set_terms_version('2027-01', 'تغيير في سياسة الخصوصية')`);
+      await as(C1);
+      expect((await one<{ s: { needs: boolean; required: string; summary: string } }>(`select my_terms_status() as s`))!.s)
+        .toMatchObject({ needs: true, required: '2027-01', summary: 'تغيير في سياسة الخصوصية' });
+      expect(await sp(`select accept_terms('2026-11')`)).toMatch(/أحدث/);
+      await db.query(`select accept_terms('2027-01')`);
+      expect((await one<{ s: { needs: boolean } }>(`select my_terms_status() as s`))!.s.needs).toBe(false);
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table in ('platform_areas', 'platform_banners')`)).toEqual({ n: 5 });
+    } finally {
+      await db.query('rollback');
+      await as(OWNER);
+    }
+  });
+});
+
 describe('scheduled platform group notices (R25.7)', () => {
   it('restricts dispatch, preserves the template version, uses saved language, and respects offers settings', async () => {
     await db.query('begin');

@@ -34,12 +34,15 @@ const AdminFaq = lazy(() => import('@/components/AdminHelp'));
 const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
 const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
 const SupportTickets = lazy(() => import('@/components/SupportTickets'));
+const AdminAreas = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminAreas })));
+const AdminBanners = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminBanners })));
+const AdminTermsVersion = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminTermsVersion })));
 
 export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'security';
+type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'content' | 'security';
 const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
   { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
@@ -51,6 +54,7 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
   { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
+  { k: 'content', label: 'المحتوى', icon: 'map', perm: ['shops.read', 'listings', 'platform'] },
   { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
 
@@ -117,6 +121,11 @@ function AdminPage() {
           </>}
           {tab === 'map' && <AdminListings />}
           {tab === 'notices' && can(me, 'platform') && <AdminNotices />}
+          {tab === 'content' && <>
+            {can(me, 'listings') && <AdminBanners />}
+            {can(me, 'shops.read') && <AdminAreas canEdit={can(me, 'shops.edit')} />}
+            {can(me, 'platform') && <AdminTermsVersion />}
+          </>}
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </Suspense>}
       </main>

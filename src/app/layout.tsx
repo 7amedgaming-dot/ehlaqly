@@ -7,6 +7,7 @@ import DialogHost from '@/components/Dialogs';
 import { LoadErrorHost, SkipLink } from '@/components/ui';
 import SessionSync from '@/components/SessionSync';
 import MaintenanceBanner from '@/components/MaintenanceBanner';
+import { PlatformBanners, TermsReconsent } from '@/components/PlatformNotices';
 import ChunkReload from '@/components/ChunkReload';
 import AppLinks from '@/components/AppLinks';
 import ReferralClaim from '@/components/ReferralClaim';
@@ -59,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ChunkReload />
         <AppLinks />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner />{children}<RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner /><PlatformBanners />{children}<TermsReconsent /><RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );

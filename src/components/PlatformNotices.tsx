@@ -1,0 +1,91 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import Icon from '@/components/Icon';
+import { usePrefs } from '@/components/PrefsProvider';
+import { call, sb, sbAvailable } from '@/lib/sb';
+
+type Banner = { id: string; text_ar: string; text_en: string; link: string | null };
+const HIDDEN = 'ehlaqly:banners-hidden';
+
+/**
+ * R25.6 احلقلي's banners (admin «المحتوى»): the ones showing now for this visitor (banners_now picks customers or
+ * barbers). A closed banner stays closed on this device. Checked on load and every 10 minutes.
+ */
+export function PlatformBanners() {
+  const { prefs } = usePrefs();
+  const [list, setList] = useState<Banner[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    if (!sbAvailable) return;
+    try { setHidden(JSON.parse(localStorage.getItem(HIDDEN) ?? '[]')); } catch { /* private mode */ }
+    const load = () => { void call<Banner[]>('banners_now').then(setList).catch(() => {}); };
+    load();
+    const id = setInterval(load, 10 * 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const shown = list.filter((b) => !hidden.includes(b.id));
+  if (!shown.length) return null;
+  const close = (id: string) => {
+    const next = [...hidden, id].slice(-50);
+    setHidden(next);
+    try { localStorage.setItem(HIDDEN, JSON.stringify(next)); } catch { /* private mode */ }
+  };
+  return (
+    <>
+      {shown.map((b) => {
+        const text = prefs.lang === 'en' && b.text_en ? b.text_en : b.text_ar;
+        return (
+          <div key={b.id} role="status" className="platform-banner" dir="auto">
+            {b.link ? (b.link.startsWith('/') ? <Link href={b.link}>{text}</Link> : <a href={b.link} target="_blank" rel="noreferrer">{text}</a>) : <span>{text}</span>}
+            <button type="button" className="link-btn" aria-label="✕" onClick={() => close(b.id)}><Icon name="x" size={16} /></button>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+type TermsStatus = { required: string; summary: string; accepted: string | null; needs: boolean };
+
+/**
+ * R25.6 re-consent: when احلقلي publishes a new terms version, every signed-in account must accept it before
+ * going on. The database keeps the required version (my_terms_status) and refuses an older one (accept_terms).
+ */
+export function TermsReconsent() {
+  const { t } = usePrefs();
+  const [st, setSt] = useState<TermsStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sbAvailable) return;
+    const check = async () => {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) { setSt(null); return; }
+      setSt(await call<TermsStatus>('my_terms_status').catch(() => null));
+    };
+    void check();
+    const { data: sub } = sb().auth.onAuthStateChange(() => { void check(); });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+  if (!st?.needs) return null;
+  const accept = async () => {
+    setBusy(true); setErr(null);
+    try { await call('accept_terms', { p_version: st.required }); setSt({ ...st, needs: false }); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="sheet-back">
+      <section className="sheet" role="dialog" aria-modal="true" aria-label={t('الشروط اتحدّثت')}>
+        <b className="h3 row"><Icon name="shield" size={22} />{t('الشروط اتحدّثت')}</b>
+        <span className="muted">{t('غيّرنا الشروط وسياسة الخصوصية. لازم توافق على النسخة الجديدة عشان تكمّل.')}</span>
+        {st.summary && <p className="note" dir="auto"><span>{st.summary}</span></p>}
+        <span className="row small"><Link className="underline" href="/terms" target="_blank">{t('الشروط')}</Link> · <Link className="underline" href="/privacy" target="_blank">{t('سياسة الخصوصية')}</Link></span>
+        {err && <p className="err" role="alert">{err}</p>}
+        <button className="btn lg" disabled={busy} onClick={() => void accept()}>{busy ? t('بنحفظ...') : t('موافق على الشروط الجديدة')}</button>
+      </section>
+    </div>
+  );
+}

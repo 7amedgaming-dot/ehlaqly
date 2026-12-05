@@ -156,7 +156,8 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
       <section className="card grid gap-2.5">
         <h2 className="desk-h"><Icon name="store" size={22} />{t('بيانات المحل')}</h2>
         <label className="field"><span className="small muted">{t('اسم المحل')}</span><input className="input" value={f.name} maxLength={80} onChange={set('name')} /></label>
-        <label className="field"><span className="small muted">{t('العنوان')}</span><input className="input" value={f.area} maxLength={120} onChange={set('area')} /></label>
+        <label className="field"><span className="small muted">{t('العنوان')}</span><input className="input" value={f.area} maxLength={120} onChange={set('area')} list="ehlaqly-areas" /></label>
+        <AreaOptions />
         <label className="field"><span className="small muted between">{t('عرض (يظهر للزباين)')}<span className="num" aria-live="polite">{f.offer.length.toLocaleString(uiLocale())}{t('/١٢٠')}</span></span><input className="input" value={f.offer} maxLength={120} onChange={set('offer')} placeholder={t('مثلاً: الحلاقة العاشرة ببلاش')} /></label>
       </section>
 
@@ -194,4 +195,11 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
       </div>
     </div>
   );
+}
+
+/** R25.6 the areas احلقلي works in, as suggestions for the address (the shop may still write its own). */
+function AreaOptions() {
+  const [areas, setAreas] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => { void call<{ id: string; name: string }[]>('areas_public').then(setAreas).catch(() => {}); }, []);
+  return <datalist id="ehlaqly-areas">{areas.map((a) => <option key={a.id} value={a.name} />)}</datalist>;
 }
