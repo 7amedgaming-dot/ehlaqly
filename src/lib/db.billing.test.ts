@@ -2769,7 +2769,8 @@ describe('stable error codes (20261208000200_error_codes.sql)', () => {
     expect(await hintOf(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toBe('booking_active');
     await clearQueue();
     const chairs = (await one<{ n: number }>(`select count(*)::int as n from chairs where shop_id = $1`, [shop]))!.n;
-    const at = (await one<{ t: string }>(`select (date_trunc('hour', now()) + interval '3 hours')::text as t`))!.t;
+    // tomorrow 1 PM Cairo: inside opening hours whatever time the test runs (now + 3 hours fell after closing at night)
+    const at = (await one<{ t: string }>(`select ((date_trunc('day', now() at time zone 'Africa/Cairo') + interval '1 day 13 hours') at time zone 'Africa/Cairo')::text as t`))!.t;
     expect(chairs).toBeLessThan(5);   // one more person than chairs fits in one booking (max 5)
     const many = JSON.stringify(Array.from({ length: chairs + 1 }, () => ['hair']));
     await as(C3);
@@ -3872,6 +3873,62 @@ describe('shop roles and the audit log (phase 08: R26.1, R26.4, R26.5)', () => {
     expect((await rep(ACCT)).income).toBe(all.income);
     await as(BARB);
     expect((await one<{ r: { total: number } }>(`select shop_sales_report($1, $2::date, $2::date) as r`, [shop, day]))!.r.total).toBe(77);
+  });
+
+  it('a custom role: the owner names it and picks its permissions; the server checks them (R26.1 custom)', async () => {
+    const OTHER = '00000000-0000-0000-0000-0000000a2601';
+    const access = async (uid: string) => { await as(uid); return (await one<{ a: { role: string; role_name: string | null; perms: string[] } }>(`select shop_my_access($1) as a`, [shop]))!.a; };
+    await as(OWNER);
+    // owner-only rights and unknown names are refused
+    expect(await fails(`select shop_custom_role_save($1, null, 'مساعد', array['team'])`, [shop])).toMatch(/صلاحية/);
+    expect(await fails(`select shop_custom_role_save($1, null, 'مساعد', array['boss'])`, [shop])).toMatch(/صلاحية/);
+    expect(await fails(`select shop_custom_role_save($1, null, 'مساعد', array[]::text[])`, [shop])).toMatch(/صلاحية/);
+    expect(await fails(`select shop_custom_role_save($1, null, 'م', array['crm'])`, [shop])).toMatch(/اسم/);
+    const role = (await one<{ id: string }>(`select shop_custom_role_save($1, null, 'مساعد زباين', array['crm', 'search', 'crm']) as id`, [shop]))!.id;
+    expect(await fails(`select shop_custom_role_save($1, null, 'مساعد زباين', array['crm'])`, [shop])).toMatch(/نفس الاسم/);
+    // a team member can't make or change roles
+    await as(MGR);
+    expect(await fails(`select shop_custom_role_save($1, null, 'دور تاني', array['crm'])`, [shop])).toMatch(/صاحب المحل|مسموح/);
+    await as(OWNER);
+    expect(await fails(`select shop_team_set($1, 'custom', 40)`, [chairs[3]])).toMatch(/الدور/);   // no role id
+    await db.query(`select shop_team_set($1, 'custom', 40, $2)`, [chairs[3], role]);
+    const team = (await one<{ t: { members: { chair_id: string; role: string; custom_role_id: string | null }[]; custom_roles: { id: string; perms: string[]; members: number }[] } }>(`select shop_team($1) as t`, [shop]))!.t;
+    expect(team.members.find((m) => m.chair_id === chairs[3])).toMatchObject({ role: 'custom', custom_role_id: role });
+    expect(team.custom_roles.find((r) => r.id === role)).toMatchObject({ perms: ['crm', 'search'], members: 1 });
+
+    let a = await access(BARB);
+    expect(a.role).toBe(`custom:${role}`);
+    expect(a.role_name).toBe('مساعد زباين');
+    expect(a.perms.sort()).toEqual(['crm', 'search']);
+    // the server follows the custom list: the customer book opens, the queue and the log don't
+    expect(await fails(`select shop_customer_search($1, '')`, [shop])).toBeNull();
+    expect(await fails(`select shop_audit_log($1)`, [shop])).toMatch(/دورك/);
+    expect(await fails(`select shop_customer_save($1, null, 'زبون الدور المخصص', null, '')`, [shop])).toBeNull();
+
+    // changing the role's list changes the member's rights at once; the change is in the shop log
+    await as(OWNER);
+    await db.query(`select shop_custom_role_save($1, $2, 'مساعد زباين', array['audit'])`, [shop, role]);
+    a = await access(BARB);
+    expect(a.perms).toEqual(['audit']);
+    expect(await fails(`select shop_audit_log($1)`, [shop])).toBeNull();
+    await as(OWNER);
+    const log = (await one<{ l: { action: string }[] }>(`select shop_audit_log($1) as l`, [shop]))!.l;
+    expect(log.map((x) => x.action)).toEqual(expect.arrayContaining(['shop_custom_roles.insert', 'shop_custom_roles.update']));
+
+    // a role of another shop can't be given; a role in use can't be deleted
+    await db.query('insert into auth.users (id) values ($1)', [OTHER]);
+    await as(OTHER);
+    const shopO = (await one<{ id: string }>(`select register_owner('عادل', '01097260001', 'صالون عادل', 'الدقي', 30.04, 31.22, '', array['عادل'], '{"hair":80}'::jsonb) as id`))!.id;
+    const foreign = (await one<{ id: string }>(`select shop_custom_role_save($1, null, 'دور بره', array['crm']) as id`, [shopO]))!.id;
+    await as(OWNER);
+    expect(await fails(`select shop_team_set($1, 'custom', 40, $2)`, [chairs[3], foreign])).toMatch(/الدور/);
+    expect(await fails(`select shop_custom_role_delete($1)`, [foreign])).toMatch(/صاحب المحل|مسموح/);
+    expect(await fails(`select shop_custom_role_delete($1)`, [role])).toMatch(/غيّر دوره/);
+    // back to barber: the custom role id is cleared, then the role can go
+    await db.query(`select shop_team_set($1, 'barber', 40)`, [chairs[3]]);
+    expect(await one(`select role, custom_role_id from chairs where id = $1`, [chairs[3]])).toEqual({ role: 'barber', custom_role_id: null });
+    await db.query(`select shop_custom_role_delete($1)`, [role]);
+    expect((await access(BARB)).perms.sort()).toEqual(['pos', 'queue', 'search']);
   });
 
   it('logs team, customer and shop changes with who and before / after; nobody edits or deletes the log', async () => {

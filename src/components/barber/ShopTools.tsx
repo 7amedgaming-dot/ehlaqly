@@ -6,7 +6,7 @@ import { softFail, loadFailed, ErrorNote, Loading, useDraft } from '@/components
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
-import { ROLE_LABEL, TEAM_ROLES } from '@/lib/shop-roles';
+import { CUSTOM_PERMS, PERM_LABEL, ROLE_LABEL, TEAM_ROLES } from '@/lib/shop-roles';
 import { call } from '@/lib/sb';
 
 import { SITE } from '@/lib/site';
@@ -56,10 +56,11 @@ export function OffersPanel({ shopId }: { shopId: string }) {
 }
 
 /* ============================================================ the team */
-type Member = { chair_id: string; barber: string; role: 'barber' | 'manager'; commission_pct: number; status: string; linked: boolean; phone: string | null; in_since: string | null; today_min: number };
+type CustomRole = { id: string; name: string; perms: string[]; members: number };
+type Member = { chair_id: string; barber: string; role: (typeof TEAM_ROLES)[number] | 'custom'; custom_role_id: string | null; commission_pct: number; status: string; linked: boolean; phone: string | null; in_since: string | null; today_min: number };
 export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: string }) {
   const t = useT();
-  const [team, setTeam] = useState<{ invite_code: string; members: Member[] } | null>(null);
+  const [team, setTeam] = useState<{ invite_code: string; members: Member[]; custom_roles?: CustomRole[] } | null>(null);
   const [name, setName] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => call<typeof team>('shop_team', { p_shop: shopId }).then(setTeam).catch((e) => setErr((e as Error).message)), [shopId]);
@@ -77,6 +78,7 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
       </div>
       <span className="muted small">{t('الحلاق بيدخل الكود ويبعت طلب انضمام. حسابه بياخد صلاحية فريق المحل لما توافق على الطلب.')}</span>
       <span className="muted small">{t('مدير: الدور والكاشير والزباين والتقارير والسجل. كاشير: الدور والكاشير والزباين والوردية. محاسب: الحسابات والتقارير والسجل. حلاق: الدور والكاشير وأرقامه هو بس.')}</span>
+      <CustomRoles shopId={shopId} roles={team.custom_roles ?? []} run={run} />
       <StaffJoinRequests shop={shopId} unlinked={team.members.filter((m) => !m.linked)} onChange={load} />
       {team.members.map((m) => (
         <div key={m.chair_id} className="team-row">
@@ -91,10 +93,14 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
               {TEAM_ROLES.map((r) => (
                 <button key={r} className={`chip${m.role === r ? ' on' : ''}`} onClick={() => run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: r, p_commission: m.commission_pct }))}>{t(ROLE_LABEL[r])}</button>
               ))}
+              {(team.custom_roles ?? []).map((r) => (
+                <button key={r.id} className={`chip${m.role === 'custom' && m.custom_role_id === r.id ? ' on' : ''}`}
+                  onClick={() => run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: 'custom', p_commission: m.commission_pct, p_custom_role: r.id }))}>{r.name}</button>
+              ))}
             </div>
             <label className="row small">{t('نسبته')}
               <input className="input num" style={{ width: 70 }} dir="ltr" inputMode="numeric" defaultValue={m.commission_pct}
-                onBlur={(e) => { const v = Math.max(0, Math.min(100, Number(e.target.value) || 0)); if (v !== m.commission_pct) void run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: m.role, p_commission: v })); }} />%</label>
+                onBlur={(e) => { const v = Math.max(0, Math.min(100, Number(e.target.value) || 0)); if (v !== m.commission_pct) void run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: m.role, p_commission: v, p_custom_role: m.custom_role_id })); }} />%</label>
             {m.linked && <button className="btn sm ghost danger" onClick={() => run(() => call('shop_team_unlink', { p_chair: m.chair_id }))}>{t('شيل حسابه')}</button>}
           </div>
         </div>
@@ -103,6 +109,44 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
         <button className="btn sm" style={{ flex: 'none' }} disabled={name.trim().length < 2} onClick={() => run(async () => { await call('shop_team_add', { p_shop: shopId, p_name: name }); setName(''); })}><Icon name="plus" size={16} />{t('ضيف')}</button></div>
       {err && <p className="err">{err}</p>}
     </section>
+  );
+}
+
+/** R26.1: the owner names a role and picks what it opens (owner-only rights are never on the list). */
+function CustomRoles({ shopId, roles, run }: { shopId: string; roles: CustomRole[]; run: (fn: () => Promise<unknown>) => Promise<void> }) {
+  const t = useT();
+  const [edit, setEdit] = useState<{ id: string | null; name: string; perms: string[] } | null>(null);
+  const toggle = (p: string) => setEdit((e) => e && { ...e, perms: e.perms.includes(p) ? e.perms.filter((x) => x !== p) : [...e.perms, p] });
+  const save = () => edit && run(async () => {
+    await call('shop_custom_role_save', { p_shop: shopId, p_id: edit.id, p_name: edit.name, p_perms: edit.perms }); setEdit(null);
+  });
+  return (
+    <div className="grid gap-2">
+      <div className="between"><b className="small">{t('أدوار مخصصة')}</b>
+        {!edit && <button className="btn sm ghost" style={{ flex: 'none' }} onClick={() => setEdit({ id: null, name: '', perms: [] })}><Icon name="plus" size={16} />{t('دور جديد')}</button>}</div>
+      {!roles.length && !edit && <span className="muted small">{t('اعمل دور باسم من عندك واختار هو يفتح إيه. الفريق وإعدادات المحل بتفضل لصاحب المحل بس.')}</span>}
+      {roles.map((r) => (
+        <div key={r.id} className="between small">
+          <span><b>{r.name}</b> · {r.perms.map((p) => t(PERM_LABEL[p as keyof typeof PERM_LABEL] ?? p)).join('، ')}{r.members ? t(' · {v0} في الفريق', { v0: r.members.toLocaleString(uiLocale()) }) : ''}</span>
+          <span className="row" style={{ flex: 'none' }}>
+            <button className="btn sm ghost" onClick={() => setEdit({ id: r.id, name: r.name, perms: r.perms })}>{t('تعديل')}</button>
+            {!r.members && <button className="btn sm ghost danger" onClick={() => run(() => call('shop_custom_role_delete', { p_id: r.id }))}>{t('امسح')}</button>}
+          </span>
+        </div>
+      ))}
+      {edit && (
+        <div className="grid gap-2">
+          <input className="input" maxLength={30} placeholder={t('اسم الدور (مثلاً: مساعد)')} aria-label={t('اسم الدور')} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+          <div className="chips">{CUSTOM_PERMS.map((p) => (
+            <button key={p} type="button" aria-pressed={edit.perms.includes(p)} className={`chip${edit.perms.includes(p) ? ' on' : ''}`} onClick={() => toggle(p)}>{t(PERM_LABEL[p])}</button>
+          ))}</div>
+          <div className="actions two">
+            <button className="btn sm" disabled={edit.name.trim().length < 2 || !edit.perms.length} onClick={() => void save()}>{t('احفظ الدور')}</button>
+            <button className="btn sm ghost" onClick={() => setEdit(null)}>{t('إلغاء')}</button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
