@@ -38,7 +38,7 @@ export function PlatformBanners() {
         const text = prefs.lang === 'en' && b.text_en ? b.text_en : b.text_ar;
         return (
           <div key={b.id} role="status" className="platform-banner" dir="auto">
-            {b.link ? (b.link.startsWith('/') ? <Link href={b.link}>{text}</Link> : <a href={b.link} target="_blank" rel="noreferrer">{text}</a>) : <span>{text}</span>}
+            {b.link ? (b.link.startsWith('/') && !b.link.startsWith('//') ? <Link href={b.link}>{text}</Link> : <a href={b.link} target="_blank" rel="noreferrer">{text}</a>) : <span>{text}</span>}
             <button type="button" className="platform-banner-x" aria-label={t('اقفل الإعلان')} onClick={() => close(b.id)}><Icon name="x" size={18} /></button>
           </div>
         );

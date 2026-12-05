@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { formatPlanEgp, PLAN_BASICS, PLAN_COPY, TIER_LABEL } from '@/lib/catalog';
+import { formatPlanEgp, PLAN_BASICS, PLAN_COPY } from '@/lib/catalog';
 import { cheapestMonthly, launchOffer, planLabel, staffText, ticketsText } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
 import { SiteFooter } from '@/components/DocPage';

@@ -3,7 +3,6 @@
  * barber's requests screen and the admin panel. Only the public key is ever used in the browser.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { phoneLogin } from './phone';
 import { toAppError } from './errors';
 import { TERMS_VERSION } from './terms';
 

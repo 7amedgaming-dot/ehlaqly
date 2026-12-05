@@ -19,7 +19,7 @@ Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · 
 ## Stack
 - Next.js 16 (App Router) + React 19 + Tailwind 4 + TypeScript. One CSS file: `src/app/globals.css` (colour tokens on `:root`, dark mode).
 - Supabase (Postgres 17, Frankfurt). All rules live in the database: SECURITY DEFINER functions + RLS on every table.
-- Hosted on **Railway** (project `resourceful-charisma`, EU West), domain ehlaqly.com (Hostinger DNS). **Every push to `main` deploys automatically**, so merge only green PRs. Email through Resend (Railway blocks SMTP). See `docs/railway.md`. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
+- Hosted on **Railway** (project `resourceful-charisma`, EU West), domain ehlaqly.com (Hostinger DNS). A push to `main` builds a new deployment that waits for approval: after each merge open the Railway project and press **Deploy** (if it hangs on «Waiting for CI», use Ctrl+K → «Deploy latest commit»). Merge only green PRs. Email through Resend (Railway blocks SMTP). See `docs/railway.md`. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
 
 ## Commands (Windows, Git Bash)
 Node is not on PATH by default — prefix commands:
@@ -30,7 +30,7 @@ npx vitest run                 # all tests (PGlite in-memory Postgres for DB tes
 NEXT_TELEMETRY_DISABLED=1 npx next build
 npx next start -p 3100         # local server — use 3100, 3000 is often taken
 node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real DB (tracked in _migrations)
-# deploy: automatic on every push to main (Railway). There is no manual deploy step.
+# deploy: after merge, Railway → Deploy (or Ctrl+K → «Deploy latest commit» if it waits for CI)
 ```
 - In PowerShell terminals `npx.ps1` is blocked: use `npx.cmd`.
 - Before rebuilding, stop the old `next start -p 3100` process (stale servers serve mismatched chunks → ChunkLoadError).

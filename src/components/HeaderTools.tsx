@@ -47,7 +47,6 @@ function ThemeToggle() {
 }
 
 export default function HeaderTools() {
-  const t = useT();
   return (
     <span className="row" style={{ gap: 6 }}>
       <RoleSwitch />

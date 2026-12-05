@@ -18,7 +18,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register (rows `R…` in the master register, counted 2026-12-05 after the remaining-code PR): **215 done, 4 to do, 1 blocked** (R26.3, waits for the owner). The 4 left are R9.5 (owner's Google / Supabase settings) and the release items that come last: R27.8, R28.2, R31.2. R30.1 is deferred by the owner.
+- Register (rows `R…` in the master register, counted 2026-12-05 after the remaining-code PR): **214 done, 4 to do, 1 blocked** (R26.3, waits for the owner), 1 deferred (R30.1); 220 rows. The 4 left are R9.5 (owner's Google / Supabase settings) and the release items that come last: R27.8, R28.2, R31.2. R30.1 is deferred by the owner.
 - Migration 308 (R25.3) was confirmed in the production ledger. PR #217 covers optional services and arrival selection; PR #218 covers daily booking references.
 - Owner decision 2026-12-05: **no paid Supabase for now, so no backups** (R30.1 deferred, B-02 in `docs/IMPLEMENTATION_PLAN.md`). Don't plan work on it until the owner says so.
 
