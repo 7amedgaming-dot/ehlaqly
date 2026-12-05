@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
-import { formatPlanEgp, PLAN_COPY, TIER_LABEL, styleName, svcList } from '@/lib/catalog';
+import { formatPlanEgp, PLAN_COPY, styleName, svcList } from '@/lib/catalog';
 import { launchOffer, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
 import { flushPush } from '@/lib/push';
@@ -98,7 +98,6 @@ type State = {
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => svcList(k);
 const dayTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
-const hmOnly = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /**

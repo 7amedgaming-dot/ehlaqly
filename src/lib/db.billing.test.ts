@@ -42,6 +42,11 @@ beforeAll(async () => {
     create role anon;
     create role authenticated;
     create role service_role;
+    -- Supabase's default privileges: every new table, function and sequence in public is granted to the API
+    -- roles. Migrations must take away what the browser must not have, so the tests start from the same place.
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
     create schema auth;
     create table auth.users (id uuid primary key, is_anonymous boolean not null default false);
     create function auth.uid() returns uuid language sql stable as
@@ -275,7 +280,7 @@ describe('private support tickets (R25.8)', () => {
 
       await as(ADMIN);
       expect(await one(`select jsonb_array_length(support_ticket_list(true,'open')->'items') as n`)).toEqual({ n: 1 });
-      for (const attempt of [1, 2]) {
+      for (let i = 0; i < 2; i++) {
         await db.query(`select support_ticket_reply($1,$2,$3)`, [created.id, reply, 'رد فريق الدعم']);
         expect(await one(`select jsonb_array_length(support_ticket_read($1)->'messages') as n`, [created.id])).toEqual({ n: 2 });
       }
@@ -6875,6 +6880,9 @@ describe('phase 15: areas, banners and terms re-consent (R25.6)', () => {
       // banners: by audience and time window; the link must be https or a path
       await as(ADMIN);
       expect(await sp(`select admin_banner_save(null, 'عرض', '', 'javascript:alert(1)', 'everyone', now(), now() + interval '1 day')`)).toMatch(/الرابط/);
+      // «//site» is another website in a browser, not a page of احلقلي
+      expect(await sp(`select admin_banner_save(null, 'عرض', '', '//evil.example', 'everyone', now(), now() + interval '1 day')`)).toMatch(/الرابط/);
+      expect(await sp(`insert into platform_banners (text_ar, link, ends_at) values ('عرض', '//evil.example', now() + interval '1 day')`)).toMatch(/link_check/);
       expect(await sp(`select admin_banner_save(null, 'عرض', '', null, 'everyone', now(), now() + interval '200 days')`)).toMatch(/180/);
       await db.query(`select admin_banner_save(null, 'للزباين', 'For customers', '/explore', 'customers', now() - interval '1 minute', now() + interval '1 day')`);
       await db.query(`select admin_banner_save(null, 'للحلاقين', '', 'https://ehlaqly.com/barber', 'barbers', now() - interval '1 minute', now() + interval '1 day')`);
@@ -7056,20 +7064,35 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
     expect(tables).toEqual([
       { grantee: 'anon', table_name: 'review_suggestions', p: 'SELECT' },
       { grantee: 'anon', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'notifications', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'profiles', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'push_tokens', p: 'DELETE,INSERT,SELECT,UPDATE' },
       { grantee: 'authenticated', table_name: 'review_suggestions', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'service_catalog', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'user_settings', p: 'SELECT' },
     ]);
-    // no writes at all, table or column level: every change goes through a SECURITY DEFINER function
+    // no other writes, table or column level: every change goes through a SECURITY DEFINER function
+    // (push_tokens: a phone saves its own token; RLS policy push_own)
     expect(await rows(`select grantee, table_name, column_name, privilege_type from information_schema.column_privileges
-      where grantee in ${BROWSER} and table_schema = 'public' and privilege_type <> 'SELECT'`)).toEqual([]);
+      where grantee in ${BROWSER} and table_schema = 'public' and privilege_type <> 'SELECT' and table_name <> 'push_tokens'`)).toEqual([]);
+    // a new table starts closed to the browser
+    await db.query('begin');
+    try {
+      await db.query('create table r274_new (id int)');
+      expect(await one(`select has_table_privilege('anon', 'r274_new', 'select') a, has_table_privilege('authenticated', 'r274_new', 'select') u`))
+        .toEqual({ a: false, u: false });
+    } finally { await db.query('rollback'); }
     const secret = await rows<{ t: string }>(`select table_name || '.' || column_name as t from information_schema.column_privileges
       where grantee in ${BROWSER} and table_schema = 'public' and (
         (table_name = 'shops' and column_name = 'invite_code')
         or (table_name = 'chairs' and column_name in ('profile_id', 'commission_pct'))
         or (table_name = 'reviews' and column_name = 'customer_id')
-        or column_name ~ '(phone|code_hash|password|token|secret|(^|_)ip)$')`);
+        or column_name ~ '(phone|code_hash|password|token|secret|(^|_)ip)$')
+      -- a signed-in person reads only their own row of these two (RLS profile_own, push_own)
+      and not (grantee = 'authenticated' and table_name || '.' || column_name in ('profiles.phone', 'push_tokens.token'))`);
     expect(secret).toEqual([]);
+    expect(await rows(`select tablename, qual from pg_policies where schemaname = 'public' and tablename in ('profiles', 'push_tokens') and cmd in ('SELECT', 'ALL') order by 1`))
+      .toEqual([{ tablename: 'profiles', qual: '((id = auth.uid()) OR is_admin())' }, { tablename: 'push_tokens', qual: '(user_id = auth.uid())' }]);
     for (const t of ['otp_codes', 'rate_hits', 'platform_audit_log', 'app_settings', 'invoices', 'receipts', 'profiles', 'shop_custom_roles', 'shop_bundles', 'platform_banners', 'platform_areas']) {
       const r = await one<{ a: boolean; u: boolean }>(`select has_table_privilege('anon', $1, 'select,insert,update,delete') a,
         has_table_privilege('authenticated', $1, 'insert,update,delete') u`, [t]);

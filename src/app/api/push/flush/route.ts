@@ -24,6 +24,10 @@ type Device = { token: string; user_id: string };
 let last = 0;
 
 export async function POST() {
+  // anyone may call it, so the whole run (push, payment e-mails, due deletions) goes at most every 2 seconds
+  // per server; whatever waits is picked up by the next run (pg_cron calls it every minute)
+  if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
+  last = Date.now();
   const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails(), flushDueAccountDeletions()]);
   return response;
 }
@@ -37,9 +41,6 @@ async function flush() {
   const subject = subj && /^(https:\/\/|mailto:)\S+$/.test(subj) ? subj : SITE;
   const web = !!(pub && priv), fcm = fcmOn();
   if (!web && !fcm) return NextResponse.json({ sent: 0, push: false });
-  // one run at a time per server, at most every 2 seconds
-  if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
-  last = Date.now();
   if (web) webpush.setVapidDetails(subject, pub!, priv!);
   const db = admin();
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
