@@ -123,9 +123,11 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s) call<SpecialDay[]>('shop_special_days_get', { p_shop: s.id }).then((l) => setSpecial(l.slice(0, 3))).catch(() => {});
       if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
-      if (s) call<typeof extras>('shop_extras', { p_shop: s.id }).then(setExtras).catch(() => {});
+      // a reply of another shape (an older server, a cache) must never break the shop page
+      if (s) call<Partial<typeof extras> | null>('shop_extras', { p_shop: s.id })
+        .then((x) => setExtras({ bundles: Array.isArray(x?.bundles) ? x.bundles : [], options: Array.isArray(x?.options) ? x.options : [] })).catch(() => {});
       if (s) call<{ chair_id: string; key: string; price: number }[]>('shop_worker_prices', { p_shop: s.id })
-        .then((l) => setWorkerPrices(Object.fromEntries(l.map((w) => [`${w.chair_id}:${w.key}`, w.price])))).catch(() => {});
+        .then((l) => setWorkerPrices(Object.fromEntries((Array.isArray(l) ? l : []).map((w) => [`${w.chair_id}:${w.key}`, w.price])))).catch(() => {});
       if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
         .then((l) => setOwn(Object.fromEntries(l.filter((c) => c.chair_id).map((c) => [c.key, c.chair_id!])))).catch(() => {});
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});

@@ -62,7 +62,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const priceOf = (k: string) => info?.services.find((s) => s.key === k);
   // R13.5 a barber's own price for a service (the server prices the line the same way in pos_sell)
   const [workerPrices, setWorkerPrices] = useState<{ barber: string; key: string; price: number }[]>([]);
-  useEffect(() => { void call<typeof workerPrices>('shop_worker_prices', { p_shop: shopId }).then(setWorkerPrices).catch(softFail(setWorkerPrices, [])); }, [shopId]);
+  useEffect(() => { void call<typeof workerPrices>('shop_worker_prices', { p_shop: shopId }).then((l) => setWorkerPrices(Array.isArray(l) ? l : [])).catch(softFail(setWorkerPrices, [])); }, [shopId]);
   // R13.5 the shop's bundles and add-ons, shown with the services
   const [extras, setExtras] = useState<Extras | null>(null);
   useEffect(() => { void call<Extras>('shop_extras', { p_shop: shopId }).then(setExtras).catch(softFail(setExtras, null)); }, [shopId]);

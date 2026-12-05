@@ -42,7 +42,7 @@ Reconciled on 2026-12-05 against the master register. Original scope has 208/220
 | 12 | Subscriptions and branches | ✅ Done (2026-12-02) | 14 / 0 / 0 | #147, #148, #158, #159, #160; direct to main; part 9 (R20.3) | — | — |
 | 13 | Referrals and promo codes | ✅ Done | 10 / 0 / 0 | #128, #195, #207, #209 | — | — |
 | 14 | Customer, reviews, FAQ | ✅ Done (2026-12-02) | 20 / 0 / 0 | #108, #110, #127, #134, #145 | — | migration `…223_faq_help_bot` applied |
-| 15 | Admin, security, performance, release | In Progress | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
+| 15 | Admin, security, performance, release | In Progress (20 / 24; only the release items left) | see register R25 – R31 | #101, #102, #106, #131, #140, #143, #144 | — | admin areas R25.1 – R25.8, E2E tests, performance; staging is the last step. 2FA and maintenance mode are built but off until the owner turns them on |
 
 On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` together. Their migrations were renumbered `…139` – `…148` in merge order. «المزيد» keeps the vertical list of #121; the desk search of #132 shows inside its search box.
 
@@ -51,6 +51,8 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
+
+2026-12-05: the remaining-code PR finishes R13.5 bundles and options (migration 314), R25.6 areas, banners and terms re-consent (315), R27.4 least-privilege matrix and OTP replay tests (316 closes 4 trigger functions and 18 admin functions to signed-out visitors), R29.1 lazy desk sections (/barber first-load JS 415.0 → 370.4 KB gzip, `scripts/measure-js.cjs`) and 52 foreign key indexes (317), R31.1 per-plan money and limit tests and the plans browser check. The browser checks also made the shop page and the desk survive unexpected replies from `shop_extras`, `shop_worker_prices` and `shop_custom_get`. Checks: tsc, 547 Vitest tests, 10 Playwright checks, webpack build. Register: 215 / 220 done.
 
 2026-12-05: #218 published the daily 1–999 customer booking reference after migration 310. The customer calendar adds slot status, the next available appointment and a shared confirmation check in migration 311.
 

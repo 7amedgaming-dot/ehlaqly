@@ -114,7 +114,7 @@ function ServiceExtras({ shopId, services }: { shopId: string; services: Service
   const [err, setErr] = useState<string | null>(null);
   const [bundle, setBundle] = useState<{ id: string | null; name: string; services: string[]; price: string; active: boolean } | null>(null);
   const [option, setOption] = useState<{ id: string | null; key: string; name: string; price: string; active: boolean } | null>(null);
-  const load = useCallback(() => call<Extras>('shop_extras', { p_shop: shopId }).then(setEx).catch((e) => setErr((e as Error).message)), [shopId]);
+  const load = useCallback(() => call<Extras>('shop_extras', { p_shop: shopId }).then((x) => setEx({ bundles: Array.isArray(x?.bundles) ? x.bundles : [], options: Array.isArray(x?.options) ? x.options : [] })).catch((e) => setErr((e as Error).message)), [shopId]);
   useEffect(() => { void load(); }, [load]);
   const run = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); await load(); return true; } catch (e) { setErr((e as Error).message); return false; } };
   const nameOf = (k: string) => t(services.find((x) => x.key === k)?.name ?? k);

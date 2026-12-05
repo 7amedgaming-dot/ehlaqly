@@ -35,7 +35,7 @@ function WorkerPrices({ shopId, p }: { shopId: string; p: Prof }) {
   useEffect(() => {
     setPrices(null);
     void call<{ chair_id: string; key: string; price: number }[]>('shop_worker_prices', { p_shop: shopId })
-      .then((l) => setPrices(Object.fromEntries(l.filter((w) => w.chair_id === p.chair_id).map((w) => [w.key, w.price]))))
+      .then((l) => setPrices(Object.fromEntries((Array.isArray(l) ? l : []).filter((w) => w.chair_id === p.chair_id).map((w) => [w.key, w.price]))))
       .catch((e) => { setPrices({}); setMsg({ ok: false, t: (e as Error).message }); });
   }, [shopId, p.chair_id]);
   const services = [...p.shop_services, ...p.custom.filter((c) => !c.only_me || c.mine)];

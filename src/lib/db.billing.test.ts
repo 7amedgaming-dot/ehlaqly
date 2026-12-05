@@ -7130,3 +7130,79 @@ describe('phase 15: performance indexes (R29.1)', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('phase 15: money and limits for every plan (R31.1)', () => {
+  // price (EGP a month), tickets a month, staff, chairs: the values in CLAUDE.md, from the plans table
+  const PLANS = [
+    { key: 'system', egp: 150, tickets: null, staff: 5, chairs: 5 },
+    { key: 'start', egp: 500, tickets: 500, staff: 1, chairs: null },
+    { key: 'pro', egp: 1000, tickets: 2000, staff: 15, chairs: 15 },
+    { key: 'chain', egp: 5000, tickets: null, staff: 50, chairs: 50 },
+  ] as const;
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=';
+
+  PLANS.forEach((plan, n) => {
+    it(`${plan.key}: price, first month, year, payment and limits`, async () => {
+      const owner = `00000000-0000-0000-0000-0000000311a${n + 1}`;
+      await db.query('begin');
+      try {
+        await as(ADMIN);
+        await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`);
+        const row = (await one<{ usd: number; monthly_tickets: number | null; max_staff: number | null; max_chairs: number | null; discount_pct: number }>(
+          `select usd, monthly_tickets, max_staff, max_chairs, discount_pct from plans where key = $1`, [plan.key]))!;
+        expect({ egp: row.usd * 50, tickets: row.monthly_tickets, staff: row.max_staff, chairs: row.max_chairs })
+          .toEqual({ egp: plan.egp, tickets: plan.tickets, staff: plan.staff, chairs: plan.chairs });
+
+        await db.query('insert into auth.users values ($1)', [owner]);
+        await as(owner);
+        const sid = (await one<{ id: string }>(`select register_owner('مالك ${plan.key}', '0109993110${n}', 'صالون ${plan.key}', 'المعادي', 29.96, 31.25, '', array['أ'], '{"hair":80}'::jsonb) as id`))!.id;
+        await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [sid]);
+        await as(owner);
+
+        // the first month is discounted once; a year is 10 months at the full price
+        const intro = Math.ceil((row.usd * (100 - row.discount_pct) / 100) * 50 / 5) * 5;
+        const first = (await one<{ q: { egp: number; first_month: boolean } }>(`select plan_quote_for($1, $2, 'month') as q`, [sid, plan.key]))!.q;
+        expect(first).toMatchObject({ egp: row.discount_pct > 0 ? intro : plan.egp, first_month: row.discount_pct > 0 });
+        expect((await one<{ q: { egp: number } }>(`select plan_quote_for($1, $2, 'year') as q`, [sid, plan.key]))!.q.egp).toBe(plan.egp * 10);
+
+        // order → transfer proof → admin confirms: the invoice keeps the quoted amount and the plan is on
+        const o = (await one<{ o: { id: string; egp: number } }>(`select plan_order($1, $2, 'month', 'instapay') as o`, [sid, plan.key]))!.o;
+        expect(o.egp).toBe(first.egp);
+        // each transfer has its own screenshot (the same image sent twice is refused as a reused proof)
+        const proof = Buffer.concat([Buffer.from(png, 'base64'), Buffer.from(`r311-${plan.key}`)]).toString('base64');
+        await db.query(`select submit_subscription_transfer($1, '01099998888', 'TX311${n}', 'image/png', $2)`, [o.id, proof]);
+        await as(ADMIN); await db.query(`select admin_confirm_payment($1, true)`, [o.id]);
+        expect(await one(`select status, egp from invoices where id = $1`, [o.id])).toEqual({ status: 'paid', egp: first.egp });
+        expect(await one(`select plan, status from subscriptions where shop_id = $1`, [sid])).toEqual({ plan: plan.key, status: 'active' });
+        await as(owner);
+        expect((await one<{ q: { egp: number; first_month: boolean } }>(`select plan_quote_for($1, $2, 'month') as q`, [sid, plan.key]))!.q)
+          .toMatchObject({ egp: plan.egp, first_month: false });
+
+        // tickets a month: up to the limit, then refused; no limit means no refusal
+        if (plan.tickets) {
+          expect(await one(`select take_tickets($1, $2) as e`, [sid, plan.tickets])).toEqual({ e: null });
+          expect((await one<{ e: string }>(`select take_tickets($1, 1) as e`, [sid]))!.e).toMatch(new RegExp(String(plan.tickets)));
+        } else {
+          expect(await one(`select take_tickets($1, 100000) as e`, [sid])).toEqual({ e: null });
+        }
+
+        // chairs: up to the plan's number, then refused with hint plan_limit
+        const have = (await one<{ c: number }>(`select count(*)::int c from chairs where shop_id = $1`, [sid]))!.c;
+        const addChair = (i: number) => db.query(`insert into chairs (shop_id, barber_name, position) values ($1, $2, $3)`, [sid, `ك${i}`, 100 + i]);
+        if (plan.chairs) {
+          for (let i = have; i < plan.chairs; i++) await addChair(i);
+          await db.query('savepoint r311');
+          const e = await addChair(999).then(() => null, (x: Error & { hint?: string }) => x);
+          await db.query('rollback to savepoint r311');
+          expect(e?.hint).toBe('plan_limit');
+        } else {
+          for (let i = have; i < 60; i++) await addChair(i);
+          expect((await one<{ c: number }>(`select count(*)::int c from chairs where shop_id = $1`, [sid]))!.c).toBe(60);
+        }
+      } finally {
+        await db.query('rollback');
+        await as(OWNER);
+      }
+    });
+  });
+});

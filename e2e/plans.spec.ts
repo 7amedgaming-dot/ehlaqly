@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+import { ID, openFixture, useFixture } from './fixtures';
+
+/**
+ * R31.1 the money a shop owner sees for every plan, in the browser. Prices come only from plans_public (the plans
+ * table); the first paid month shows its discount once, and a year is 10 months. Nothing is ordered: the test stops
+ * at the summary before payment, and every request goes to the local fixture.
+ */
+const quote = (egp: number, intro: number | null) => ({ month: { egp, egp_full: egp, discount_pct: 0, intro_egp: intro, intro_pct: intro ? 50 : 0 },
+  year: { egp: egp * 10, egp_full: egp * 10, discount_pct: 0 } });
+const PLANS = [
+  { key: 'system', name: 'سيستم', tier: 3, mode: 'system', monthly_tickets: null, ...quote(150, null) },
+  { key: 'start', name: 'الأساسي', tier: 3, mode: 'simple', monthly_tickets: 500, ...quote(500, 250) },
+  { key: 'pro', name: 'الاحترافي', tier: 2, mode: 'system', monthly_tickets: 2000, ...quote(1000, 500) },
+  { key: 'chain', name: 'بيزنس', tier: 1, mode: 'system', monthly_tickets: null, ...quote(5000, 2500) },
+];
+
+for (const current of ['pro', 'chain'] as const) {
+  test(`the ${current} owner sees every plan's month, first-month and year price`, async ({ context, page }) => {
+    const ordered: unknown[] = [];
+    await context.addInitScript(({ id }) => {
+      localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
+      sessionStorage.setItem('ehlaqly:shop-section', 'plan');
+    }, { id: ID });
+    await useFixture(context, 'barber', (name, route) => {
+      if (name === 'plan_order') { ordered.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+      const replies: Record<string, unknown> = {
+        my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+          plan: current, tier: current === 'chain' ? 1 : 2, mode: 'system', plan_name: current, used: 1, limit: null }],
+        shop_entitlements: { features: ['pos', 'queue', 'requests', 'stats'] },
+        shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+        plans_public: PLANS,
+        plan_status: { state: 'active', sub: { plan: current, cycle: 'month', status: 'active', trial_ends_at: null, period_end: '2027-01-05T00:00:00Z' },
+          pending: null, last: [], targets: { vodafone: '01012345678', instapay: 'ehlaqly@instapay' } },
+        shop_branches: null, shop_referrals: { code: 'FIXTURE', rewards_on: true, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] }, plan_payment_history: { items: [], more: false },
+        shop_invite_info: { code: 'FIXTURE', rewards_on: true, invitee_months: 1, referred_by: null, my_months: null, rewarded: false, invited: 2, invited_paid: 1 },
+        shop_state: { chairs: [], queue: [] }, shop_requests: [], shop_accepted: [],
+        shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [] },
+        shop_dashboard: { day: '2026-12-05', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+          bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+        shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null, desk_favorites_get: [],
+      };
+      return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+    });
+    await openFixture(page, '/barber');
+    const cards = page.locator('.plan-card');
+    await expect(cards).toHaveCount(4);
+    for (const p of PLANS) {
+      const card = cards.filter({ has: page.locator('.plan-name', { hasText: new RegExp(`^${p.name}$`) }) });
+      await expect(card.locator('.plan-price > b')).toHaveText(p.month.egp.toLocaleString('ar-EG'));
+      if (p.month.intro_egp) await expect(card.locator('.plan-off')).toContainText(p.month.intro_egp.toLocaleString('ar-EG'));
+      else await expect(card.locator('.plan-off')).toHaveCount(0);
+    }
+    // a year is 10 months, with no first-month discount
+    await page.getByRole('tab', { name: /سنوي/ }).click();
+    for (const p of PLANS) {
+      const card = cards.filter({ has: page.locator('.plan-name', { hasText: new RegExp(`^${p.name}$`) }) });
+      await expect(card.locator('.plan-price > b')).toHaveText((p.month.egp * 10).toLocaleString('ar-EG'));
+      await expect(card.locator('.plan-off')).toHaveCount(0);
+    }
+    expect(ordered).toEqual([]);
+  });
+}

@@ -11,7 +11,10 @@ export type Custom = { tier: number; hide: string[]; receipt_note: string };
 /** The shop's look on the desk: sections the owner hid and the invoice line («محل كبير»). */
 export function useCustom(shopId: string) {
   const [c, setC] = useState<Custom>({ tier: 3, hide: [], receipt_note: '' });
-  const load = useCallback(() => call<Custom>('shop_custom_get', { p_shop: shopId }).then(setC).catch(() => {}), [shopId]);
+  // a reply without a list of hidden sections must not take the whole desk down
+  const load = useCallback(() => call<Partial<Custom> | null>('shop_custom_get', { p_shop: shopId })
+    .then((x) => setC({ tier: 3, receipt_note: '', ...(x && !Array.isArray(x) ? x : {}), hide: Array.isArray(x?.hide) ? x.hide : [] }))
+    .catch(() => {}), [shopId]);
   useEffect(() => { void load(); }, [load]);
   return { custom: c, reload: load };
 }

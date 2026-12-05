@@ -131,7 +131,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R29.1** — Measure before and after; lazy loading; pagination; indexes
 - [x] **R29.2** — Service worker, install, update, offline drafts only
 - [ ] **R30.1** — Daily backups; tested restore; rollback plan (deferred by the owner 2026-12-05: no paid Supabase for now)
-- [ ] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
+- [x] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
 - [ ] **R31.2** — No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes
 
 ## Per-change evidence
