@@ -70,12 +70,12 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R11.5** — Service timer; edit services before invoice; several workers; pay now or later
 - [x] **R11.8** — Wait limit and auto close with manual control; queue per branch; warn on open items at close
 
-### Phase 08 — 14/16 marked Done
+### Phase 08 — 15/16 marked Done
 - [x] **R12.1** — Dashboard and section grid (sales, invoices, accounts, cash, expenses, customers, services, products, drinks, staff, salaries, attendance, stock, purchases, suppliers, queue, appointments, loyalty, reports, log, settings)
 - [x] **R12.2** — Global search, favourites, own layout, sidebar
 - [x] **R13.2** — Customer file: visits, invoices, services, debts, reviews
 - [x] **R13.4** — Points and rewards, customisable
-- [ ] **R13.5** — Service categories, options, bundles, price per worker
+- [x] **R13.5** — Service categories, options, bundles, price per worker
 - [x] **R13.6** — Optional manual cost; no supplies consumption
 - [x] **R26.1** — Shop roles: owner, manager, cashier, barber, accountant, custom
 - [x] **R26.2** — Platform roles: super admin, admin, support, accountant, marketing, custom
@@ -120,18 +120,18 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R25.3** — Edit data, status, plan, limits; suspend / restore with a reason; separate visibility switch
 - [x] **R25.4** — Featured shops with dates and order
 - [x] **R25.5** — Logged, time-limited support session into a shop
-- [ ] **R25.6** — Feature flags; areas; banners; policy versions with re-consent; maintenance mode
+- [x] **R25.6** — Feature flags; areas; banners; policy versions with re-consent; maintenance mode
 - [x] **R25.7** — Notifications to groups, scheduled; bilingual templates
 - [x] **R25.8** — Support tickets
-- [ ] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
+- [x] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
 - [x] **R27.7** — Transactions, idempotency, no double bookings / commissions
 - [ ] **R27.8** — Tests only on staging; no destructive tests on production
 - [x] **R28.1** — Remove dead code and unused libraries after checking every use
 - [ ] **R28.2** — Remove unsuitable logs and test data before launch
-- [ ] **R29.1** — Measure before and after; lazy loading; pagination; indexes
+- [x] **R29.1** — Measure before and after; lazy loading; pagination; indexes
 - [x] **R29.2** — Service worker, install, update, offline drafts only
 - [ ] **R30.1** — Daily backups; tested restore; rollback plan (deferred by the owner 2026-12-05: no paid Supabase for now)
-- [ ] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
+- [x] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan
 - [ ] **R31.2** — No release before tests pass, critical holes fixed, staging ready, rollback plan, owner's yes
 
 ## Per-change evidence

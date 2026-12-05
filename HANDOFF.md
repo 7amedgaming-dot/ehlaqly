@@ -2,9 +2,11 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-05 (night). #220 (R26.1) is merged at `88b03d6`, migration 312 is applied and Railway deployed it. The R13.5 price-per-worker PR adds migration 313.
+Last updated 2026-12-05 (late night). #220 (R26.1) and #221 (R13.5 price per worker) are merged, migrations 312 and 313 applied, Railway deployed. The next PR (branch `claude/remaining-code-requirements`) finishes every code requirement left: R13.5 bundles and options (migration 314), R25.6 areas, banners and terms re-consent (315), R27.4 least privilege (316), R29.1 lazy desk sections and foreign key indexes (317), R31.1 per-plan money tests and browser checks. After its merge: apply 314 – 317 from an up-to-date `main` and deploy on Railway.
 
-**Railway needs a click after every merge:** it shows «Deploy this commit from an external contributor?»; open the service's Deployments in the browser and press Deploy, then wait for «Deployment successful».
+**Railway needs a click after every merge:** it shows «Deploy this commit from an external contributor?»; open the service's Deployments in the browser and press Deploy, then wait for «Deployment successful». If it then sits on «Waiting for CI» after GitHub CI is green (the `vercel` and `claude` check suites never finish), press Ctrl+K → «Deploy latest commit».
+
+**Owner decision needed:** branch protection and required checks on `main` (SECURITY_AUDIT remaining item 5) is a GitHub setting; nothing was changed.
 
 ## The goal
 
@@ -16,7 +18,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register (rows `R…` in the master register, counted 2026-12-05): **209 done, 10 to do, 1 blocked** (R26.3, waits for the owner).
+- Register (rows `R…` in the master register, counted 2026-12-05 after the remaining-code PR): **215 done, 4 to do, 1 blocked** (R26.3, waits for the owner). The 4 left are R9.5 (owner's Google / Supabase settings) and the release items that come last: R27.8, R28.2, R31.2. R30.1 is deferred by the owner.
 - Migration 308 (R25.3) was confirmed in the production ledger. PR #217 covers optional services and arrival selection; PR #218 covers daily booking references.
 - Owner decision 2026-12-05: **no paid Supabase for now, so no backups** (R30.1 deferred, B-02 in `docs/IMPLEMENTATION_PLAN.md`). Don't plan work on it until the owner says so.
 
@@ -24,8 +26,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 |---|---|---|
 | 01 – 04, 06, 07, 09 – 14 | ✅ done | — |
 | 05 Auth and onboarding | 16 / 17 | R9.5: the owner's Google Cloud / Supabase settings |
-| 08 Shop system and roles | 14 / 16 | R13.5 (options, bundles, price per worker), R26.3 (owner turns 2FA on) |
-| 15 Admin, security, release | 16 / 24 | R25.6, R27.4, R29.1, R31.1; last: R28.2, R27.8, R31.2; R30.1 deferred by the owner |
+| 08 Shop system and roles | 15 / 16 | R26.3 (owner turns 2FA on) |
+| 15 Admin, security, release | 20 / 24 | last: R28.2, R27.8, R31.2; R30.1 deferred by the owner |
 
 Owner items NEW-01 – NEW-08 are tracked in the register; NEW-09 (Paymob) is deferred by the owner.
 

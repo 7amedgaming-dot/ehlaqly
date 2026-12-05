@@ -83,3 +83,8 @@ Never copy live customer data into staging without a separately approved clean-u
 ## Owner update — 2026-12-02
 
 Sign-in, identity linking and the OAuth callback share the internal return-path validator with unit coverage. The registration draft stores only shop name and area in the current tab, keyed to the account, and is cleared after a successful submission. Review of the hosted Google tenant and the independent security regression remain open.
+
+## Owner update — 2026-12-05 (R27.4)
+
+Items 1–4 of the remaining work are done: OTP single use and compare-and-set and per-key rate limits run on Postgres; the least-privilege matrix (RLS, search_path, browser table and column grants, internal / trigger / admin functions) is a test on the real migrations, and migration `20261212000316_security_least_privilege.sql` closed what it found; uploads check owner, size and the file's own bytes; `npm audit` runs in CI. Item 5 (branch protection on `main`) is a GitHub setting for the owner. Item 6 (staging, backup drill) stays last.
+

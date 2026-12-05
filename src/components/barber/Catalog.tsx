@@ -4,7 +4,7 @@ import { Loading, softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { shrink } from './ShopEditor';
-import { money, n, type Item, type Service } from './pos-lib';
+import { money, n, type Extras, type Item, type Service } from './pos-lib';
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
@@ -102,7 +102,84 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
             <span className="mg-end"><b className="num">{money(s.price)}</b>{!s.offered && <span className="pill off">{t('واقفة')}</span>}</span>
           </button>
         )])}
+      {owner && <ServiceExtras shopId={shopId} services={on} />}
     </div>
+  );
+}
+
+/** R13.5 the shop's bundles (several services at one price) and add-ons (e.g. «شعر طويل» +20), owner only. */
+function ServiceExtras({ shopId, services }: { shopId: string; services: Service[] }) {
+  const t = useT();
+  const [ex, setEx] = useState<Extras | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [bundle, setBundle] = useState<{ id: string | null; name: string; services: string[]; price: string; active: boolean } | null>(null);
+  const [option, setOption] = useState<{ id: string | null; key: string; name: string; price: string; active: boolean } | null>(null);
+  const load = useCallback(() => call<Extras>('shop_extras', { p_shop: shopId }).then((x) => setEx({ bundles: Array.isArray(x?.bundles) ? x.bundles : [], options: Array.isArray(x?.options) ? x.options : [] })).catch((e) => setErr((e as Error).message)), [shopId]);
+  useEffect(() => { void load(); }, [load]);
+  const run = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); await load(); return true; } catch (e) { setErr((e as Error).message); return false; } };
+  const nameOf = (k: string) => t(services.find((x) => x.key === k)?.name ?? k);
+  const regular = (keys: string[]) => keys.reduce((a, k) => a + (services.find((x) => x.key === k)?.price ?? 0), 0);
+  if (!ex) return null;
+  return (
+    <section className="card grid gap-3">
+      <div className="between"><h3 className="desk-h"><Icon name="ticket" size={20} />{t('باقات الخدمات')}</h3>
+        {!bundle && <button className="btn sm ghost" style={{ flex: 'none' }} onClick={() => setBundle({ id: null, name: '', services: [], price: '', active: true })}><Icon name="plus" size={16} />{t('باقة جديدة')}</button>}</div>
+      <span className="muted small">{t('كذا خدمة بسعر واحد. لما الزبون يختار نفس الخدمات بالظبط بياخد سعر الباقة، وفي الكاشير بتضيفها بضغطة.')}</span>
+      {ex.bundles.map((b) => (
+        <button key={b.id} type="button" className={`mg-row${b.active ? '' : ' off'}`} onClick={() => setBundle({ id: b.id, name: b.name, services: b.services, price: String(b.price), active: b.active })}>
+          <span className="mg-main"><b>{b.name}</b><span className="small muted">{b.services.map(nameOf).join(' + ')}</span></span>
+          <span className="mg-end"><b className="num">{money(b.price)}</b><span className="small muted num" style={{ textDecoration: 'line-through' }}>{money(b.regular)}</span>{!b.active && <span className="pill off">{t('واقفة')}</span>}</span>
+        </button>
+      ))}
+      {bundle && (
+        <div className="grid gap-2">
+          <input className="input" maxLength={40} placeholder={t('اسم الباقة (مثلاً: قص ودقن)')} aria-label={t('اسم الباقة')} value={bundle.name} onChange={(e) => setBundle({ ...bundle, name: e.target.value })} />
+          <div className="chips">{services.map((x) => {
+            const sel = bundle.services.includes(x.key);
+            return <button key={x.key} type="button" aria-pressed={sel} className={`chip${sel ? ' on' : ''}`}
+              onClick={() => setBundle({ ...bundle, services: sel ? bundle.services.filter((k) => k !== x.key) : [...bundle.services, x.key].slice(0, 6) })}>{t(x.name)}</button>;
+          })}</div>
+          <label className="row small">{t('سعر الباقة')}
+            <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={bundle.price} onChange={(e) => setBundle({ ...bundle, price: onlyDigits(e.target.value, 6) })} />
+            {bundle.services.length > 1 && <span className="muted">{t('بدل {v0}', { v0: money(regular(bundle.services)) })}</span>}</label>
+          <label className="opt-row"><input type="checkbox" checked={bundle.active} onChange={(e) => setBundle({ ...bundle, active: e.target.checked })} /><span>{t('شغالة')}</span></label>
+          <div className="actions two">
+            <button className="btn sm" disabled={bundle.name.trim().length < 2 || bundle.services.length < 2 || !Number(bundle.price)}
+              onClick={() => void run(() => call('shop_bundle_save', { p_shop: shopId, p_id: bundle.id, p_name: bundle.name, p_services: bundle.services, p_price: Number(bundle.price), p_active: bundle.active })).then((ok) => ok && setBundle(null))}>{t('احفظ الباقة')}</button>
+            {bundle.id ? <button className="btn sm ghost danger" onClick={() => void run(() => call('shop_bundle_delete', { p_id: bundle.id })).then((ok) => ok && setBundle(null))}>{t('امسح')}</button>
+              : <button className="btn sm ghost" onClick={() => setBundle(null)}>{t('إلغاء')}</button>}
+          </div>
+        </div>
+      )}
+
+      <div className="between"><h3 className="desk-h"><Icon name="plus" size={20} />{t('إضافات على الخدمات')}</h3>
+        {!option && services.length > 0 && <button className="btn sm ghost" style={{ flex: 'none' }} onClick={() => setOption({ id: null, key: services[0].key, name: '', price: '', active: true })}><Icon name="plus" size={16} />{t('إضافة جديدة')}</button>}</div>
+      <span className="muted small">{t('حاجة زيادة على خدمة بسعرها، زي «شعر طويل» أو «ماسك». الزبون بيشوفها في صفحة المحل وبتتحسب في الكاشير.')}</span>
+      {ex.options.map((o) => (
+        <button key={o.id} type="button" className={`mg-row${o.active ? '' : ' off'}`} onClick={() => setOption({ id: o.id, key: o.key, name: o.name, price: String(o.price), active: o.active })}>
+          <span className="mg-main"><b>{o.name}</b><span className="small muted">{nameOf(o.key)}</span></span>
+          <span className="mg-end"><b className="num">+{money(o.price)}</b>{!o.active && <span className="pill off">{t('واقفة')}</span>}</span>
+        </button>
+      ))}
+      {option && (
+        <div className="grid gap-2">
+          <select className="input" aria-label={t('الخدمة')} value={option.key} onChange={(e) => setOption({ ...option, key: e.target.value })}>
+            {services.map((x) => <option key={x.key} value={x.key}>{t(x.name)}</option>)}
+          </select>
+          <input className="input" maxLength={40} placeholder={t('اسم الإضافة (مثلاً: شعر طويل)')} aria-label={t('اسم الإضافة')} value={option.name} onChange={(e) => setOption({ ...option, name: e.target.value })} />
+          <label className="row small">{t('سعرها')}
+            <input className="input num" dir="ltr" inputMode="numeric" style={{ maxWidth: 120 }} value={option.price} onChange={(e) => setOption({ ...option, price: onlyDigits(e.target.value, 6) })} /></label>
+          <label className="opt-row"><input type="checkbox" checked={option.active} onChange={(e) => setOption({ ...option, active: e.target.checked })} /><span>{t('شغالة')}</span></label>
+          <div className="actions two">
+            <button className="btn sm" disabled={option.name.trim().length < 2 || option.price === ''}
+              onClick={() => void run(() => call('shop_option_save', { p_shop: shopId, p_id: option.id, p_key: option.key, p_name: option.name, p_price: Number(option.price), p_active: option.active })).then((ok) => ok && setOption(null))}>{t('احفظ الإضافة')}</button>
+            {option.id ? <button className="btn sm ghost danger" onClick={() => void run(() => call('shop_option_delete', { p_id: option.id })).then((ok) => ok && setOption(null))}>{t('امسح')}</button>
+              : <button className="btn sm ghost" onClick={() => setOption(null)}>{t('إلغاء')}</button>}
+          </div>
+        </div>
+      )}
+      {err && <p className="err">{err}</p>}
+    </section>
   );
 }
 

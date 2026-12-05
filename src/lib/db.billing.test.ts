@@ -6777,6 +6777,135 @@ describe('phase 08: price per worker (R13.5)', () => {
   });
 });
 
+describe('phase 08: service bundles and options (R13.5)', () => {
+  it('a bundle price applies to exactly its services; the POS splits it into service lines; add-ons are sold at their price', async () => {
+    const sp = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint extras');
+      const e = await fails(sql, params);
+      await db.query(e ? 'rollback to savepoint extras' : 'release savepoint extras');
+      return e;
+    };
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      const p = async (k: string) => (await one<{ p: number }>(`select svc_price(s, $2) as p from shops s where id = $1`, [shop, k]))!.p;
+      const hair = await p('hair'); const beard = await p('beard');
+      const deal = hair + beard - 15;
+      // only the owner, only offered services, 2 – 6 of them
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة', array['hair'], 50)`, [shop])).toMatch(/2 لـ 6/);
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة', array['hair', 'no-such'], 50)`, [shop])).toMatch(/مش موجودة/);
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة', array['hair', 'beard'], 0)`, [shop])).toMatch(/السعر/);
+      const bundle = (await one<{ id: string }>(`select shop_bundle_save($1, null, 'قص ودقن', array['beard', 'hair', 'hair'], $2) as id`, [shop, deal]))!.id;
+      await as(WORKER);
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة العامل', array['hair', 'beard'], 50)`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      const opt = (await one<{ id: string }>(`select shop_option_save($1, null, 'hair', 'شعر طويل', 20) as id`, [shop]))!.id;
+      expect(await sp(`select shop_option_save($1, null, 'hair', 'شعر طويل', 30)`, [shop])).toMatch(/نفس الاسم/);
+
+      // anyone sees the active ones
+      await as(C3);
+      const ex = (await one<{ e: { bundles: { id: string; price: number; regular: number }[]; options: { id: string; price: number }[] } }>(`select shop_extras($1) as e`, [shop]))!.e;
+      expect(ex.bundles).toEqual([expect.objectContaining({ id: bundle, price: deal, regular: hair + beard })]);
+      expect(ex.options).toEqual([expect.objectContaining({ id: opt, price: 20 })]);
+
+      // the bundle price where the services are exactly the bundle's
+      await as(OWNER);
+      const price = async (id: string) => (await one<{ p: number }>(`select price as p from tickets where id = $1`, [id]))!.p;
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair', 'beard']) as id`, [shop]))!.id)).toBe(deal);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair']) as id`, [shop]))!.id)).toBe(hair);
+      expect(await price((await one<{ id: string }>(`select (shop_desk_book($1, 'زبون الباقة', null, array['beard', 'hair']))->>'id' as id`, [shop]))!.id)).toBe(deal);
+      await db.query(`update tickets set status = 'cancelled' where customer_id = $1 and status in ('requested', 'booked', 'queued', 'called', 'serving')`, [C2]);
+      await as(C2);
+      const at = (await one<{ t: string }>(`select ((date_trunc('day', now() at time zone 'Africa/Cairo') + interval '1 day 14 hours') at time zone 'Africa/Cairo')::text as t`))!.t;
+      const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair","beard"]]'::jsonb, null, 'walk', 10, null, $2::timestamptz) as r`, [shop, at]))!.r;
+      expect((await one<{ p: number }>(`select price as p from tickets where group_id = $1`, [r.request_id]))!.p).toBe(deal);
+
+      // the POS: the bundle becomes its service lines; the add-on is its own line
+      await as(OWNER);
+      const sale = (await one<{ r: { items: { kind: string; key?: string; price: number; bundle?: string; worker?: string }[]; total: number } }>(
+        `select pos_sell($1, 'bundle-sale-0001', $2::jsonb) as r`,
+        [shop, JSON.stringify([{ kind: 'bundle', bundle_id: bundle, worker: 'سيد' }, { kind: 'option', option_id: opt }])]))?.r;
+      if (!sale) throw new Error('no sale');
+      expect(sale.items.filter((x) => x.bundle === 'قص ودقن').map((x) => x.key).sort()).toEqual(['beard', 'hair']);
+      expect(sale.items.filter((x) => x.bundle).reduce((a, x) => a + x.price, 0)).toBe(deal);
+      expect(sale.items.find((x) => x.kind === 'custom')).toMatchObject({ price: 20 });
+      expect(sale.total).toBe(deal + 20);
+      // a cashier can't change an add-on's price; an inactive bundle can't be sold
+      await db.query(`select shop_bundle_save($1, $2, 'قص ودقن', array['hair', 'beard'], $3, false)`, [shop, bundle, deal]);
+      expect(await sp(`select pos_sell($1, 'bundle-sale-0002', $2::jsonb)`, [shop, JSON.stringify([{ kind: 'bundle', bundle_id: bundle }])])).toMatch(/مش متاحة/);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair', 'beard']) as id`, [shop]))!.id)).toBe(hair + beard);
+      await as(C3);
+      expect((await one<{ e: { bundles: unknown[] } }>(`select shop_extras($1) as e`, [shop]))!.e.bundles).toEqual([]);
+      await as(OWNER);
+      await db.query(`select shop_option_delete($1)`, [opt]);
+      await db.query(`select shop_bundle_delete($1)`, [bundle]);
+      const log = (await one<{ l: { action: string }[] }>(`select shop_audit_log($1) as l`, [shop]))!.l.map((x) => x.action);
+      expect(log).toEqual(expect.arrayContaining(['shop_bundles.insert', 'shop_bundles.delete', 'shop_service_options.insert']));
+    } finally {
+      await db.query('rollback');
+      await as(OWNER);
+    }
+  });
+});
+
+describe('phase 15: areas, banners and terms re-consent (R25.6)', () => {
+  it('admins manage areas and banners; every account accepts a new terms version again', async () => {
+    const sp = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint r256');
+      const e = await fails(sql, params);
+      await db.query(e ? 'rollback to savepoint r256' : 'release savepoint r256');
+      return e;
+    };
+    // a plain customer of its own: earlier tests make the shared customers staff somewhere
+    const CX = '00000000-0000-0000-0000-0000000256c1';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users values ($1)', [CX]);
+      await as(CX); await one(`select ensure_profile('زبون الشروط', '01099990256')`);
+      // areas: admin only; anyone reads the active ones
+      await as(CX);
+      expect(await sp(`select admin_area_save(null, 'المعادي')`)).toMatch(/مسموح/);
+      await as(ADMIN);
+      const a = (await one<{ id: string }>(`select admin_area_save(null, '  مدينة   نصر ', 'Nasr City', 2) as id`))!.id;
+      await db.query(`select admin_area_save(null, 'الدقي', 'Dokki', 1, false)`);
+      expect(await sp(`select admin_area_save(null, 'مدينة نصر')`)).toMatch(/موجودة/);
+      await as(null);
+      expect((await one<{ l: { id: string; name: string }[] }>(`select areas_public() as l`))!.l).toEqual([expect.objectContaining({ id: a, name: 'مدينة نصر' })]);
+
+      // banners: by audience and time window; the link must be https or a path
+      await as(ADMIN);
+      expect(await sp(`select admin_banner_save(null, 'عرض', '', 'javascript:alert(1)', 'everyone', now(), now() + interval '1 day')`)).toMatch(/الرابط/);
+      expect(await sp(`select admin_banner_save(null, 'عرض', '', null, 'everyone', now(), now() + interval '200 days')`)).toMatch(/180/);
+      await db.query(`select admin_banner_save(null, 'للزباين', 'For customers', '/explore', 'customers', now() - interval '1 minute', now() + interval '1 day')`);
+      await db.query(`select admin_banner_save(null, 'للحلاقين', '', 'https://ehlaqly.com/barber', 'barbers', now() - interval '1 minute', now() + interval '1 day')`);
+      await db.query(`select admin_banner_save(null, 'بكرة', '', null, 'everyone', now() + interval '1 day', now() + interval '2 days')`);
+      const texts = async (uid: string | null) => { await as(uid); return (await one<{ l: { text_ar: string }[] }>(`select banners_now() as l`))!.l.map((x) => x.text_ar); };
+      expect(await texts(CX)).toEqual(['للزباين']);
+      expect(await texts(null)).toEqual(['للزباين']);
+      expect(await texts(OWNER)).toEqual(['للحلاقين']);
+
+      // terms: a new version asks every account again; an old version can't be accepted
+      await as(CX);
+      await db.query(`select accept_terms('2026-11')`);
+      expect((await one<{ s: { needs: boolean } }>(`select my_terms_status() as s`))!.s.needs).toBe(false);
+      expect(await sp(`select admin_set_terms_version('2027-01', 'تغيير في سياسة الخصوصية')`)).toMatch(/مسموح/);
+      await as(ADMIN);
+      expect(await sp(`select admin_set_terms_version('2026-10', 'نسخة قديمة جدا')`)).toMatch(/بعد/);
+      await db.query(`select admin_set_terms_version('2027-01', 'تغيير في سياسة الخصوصية')`);
+      await as(CX);
+      expect((await one<{ s: { needs: boolean; required: string; summary: string } }>(`select my_terms_status() as s`))!.s)
+        .toMatchObject({ needs: true, required: '2027-01', summary: 'تغيير في سياسة الخصوصية' });
+      expect(await sp(`select accept_terms('2026-11')`)).toMatch(/أحدث/);
+      await db.query(`select accept_terms('2027-01')`);
+      expect((await one<{ s: { needs: boolean } }>(`select my_terms_status() as s`))!.s.needs).toBe(false);
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table in ('platform_areas', 'platform_banners')`)).toEqual({ n: 5 });
+    } finally {
+      await db.query('rollback');
+      await as(OWNER);
+    }
+  });
+});
+
 describe('scheduled platform group notices (R25.7)', () => {
   it('restricts dispatch, preserves the template version, uses saved language, and respects offers settings', async () => {
     await db.query('begin');
@@ -6905,5 +7034,175 @@ describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
     } finally {
       await db.query('rollback');
     }
+  });
+});
+
+describe('phase 15: least privilege and OTP replay (R27.4)', () => {
+  const rows = async <T,>(sql: string) => (await db.query<T>(sql)).rows;
+  const BROWSER = `('anon', 'authenticated')`;
+
+  it('keeps RLS on every table and a fixed search_path on every SECURITY DEFINER function', async () => {
+    expect(await rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`)).toEqual([]);
+    expect(await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef
+        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`)).toEqual([]);
+  });
+
+  it('gives browser roles read-only access to an exact list of tables, and never a secret column', async () => {
+    const tables = await rows<{ grantee: string; table_name: string; p: string }>(`select grantee, table_name,
+      string_agg(distinct privilege_type, ',' order by privilege_type) p from information_schema.role_table_grants
+      where grantee in ${BROWSER} and table_schema = 'public' group by 1, 2 order by 1, 2`);
+    expect(tables).toEqual([
+      { grantee: 'anon', table_name: 'review_suggestions', p: 'SELECT' },
+      { grantee: 'anon', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'review_suggestions', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'user_settings', p: 'SELECT' },
+    ]);
+    // no writes at all, table or column level: every change goes through a SECURITY DEFINER function
+    expect(await rows(`select grantee, table_name, column_name, privilege_type from information_schema.column_privileges
+      where grantee in ${BROWSER} and table_schema = 'public' and privilege_type <> 'SELECT'`)).toEqual([]);
+    const secret = await rows<{ t: string }>(`select table_name || '.' || column_name as t from information_schema.column_privileges
+      where grantee in ${BROWSER} and table_schema = 'public' and (
+        (table_name = 'shops' and column_name = 'invite_code')
+        or (table_name = 'chairs' and column_name in ('profile_id', 'commission_pct'))
+        or (table_name = 'reviews' and column_name = 'customer_id')
+        or column_name ~ '(phone|code_hash|password|token|secret|(^|_)ip)$')`);
+    expect(secret).toEqual([]);
+    for (const t of ['otp_codes', 'rate_hits', 'platform_audit_log', 'app_settings', 'invoices', 'receipts', 'profiles', 'shop_custom_roles', 'shop_bundles', 'platform_banners', 'platform_areas']) {
+      const r = await one<{ a: boolean; u: boolean }>(`select has_table_privilege('anon', $1, 'select,insert,update,delete') a,
+        has_table_privilege('authenticated', $1, 'insert,update,delete') u`, [t]);
+      expect([t, r]).toEqual([t, { a: false, u: false }]);
+    }
+  });
+
+  it('keeps internal helpers and every trigger function out of reach of browser roles', async () => {
+    const open = await rows<{ proname: string }>(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and (p.prorettype = 'trigger'::regtype or p.proname in ('settle_invoice', 'notify_user', 'rate_take',
+        'rate_cleanup', 'auth_user_id_by_email', 'shop_role_perms', 'svc_price_for', 'bundle_price'))
+        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
+    expect(open).toEqual([]);
+    // admin functions are not open to signed-out visitors
+    expect(await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname like 'admin\_%' and has_function_privilege('anon', p.oid, 'execute')`)).toEqual([]);
+  });
+
+  it('lets one code check win the try and one use win the code (the statements checkCode sends)', async () => {
+    await db.query('begin');
+    try {
+      const id = (await one<{ id: string }>(`insert into otp_codes (phone, purpose, code_hash, expires_at)
+        values ('+201099990001', 'signup', 'x', now() + interval '10 minutes') returning id`))!.id;
+      // two checks read attempts = 0 at the same moment; the compare-and-set lets only the first one take the try
+      const take = () => db.query(`update otp_codes set attempts = 0 + 1 where id = $1 and attempts = 0 and consumed_at is null returning id`, [id]);
+      expect((await take()).rows.length).toBe(1);
+      expect((await take()).rows.length).toBe(0);
+      // a right code used twice (replay): only the first use consumes it
+      const use = () => db.query(`update otp_codes set consumed_at = now() where id = $1 and consumed_at is null returning id`, [id]);
+      expect((await use()).rows.length).toBe(1);
+      expect((await use()).rows.length).toBe(0);
+      expect((await one<{ a: number }>(`select attempts a from otp_codes where id = $1`, [id]))!.a).toBe(1);
+    } finally { await db.query('rollback'); }
+  });
+
+  it('counts rate limits per key and refuses past the limit', async () => {
+    await db.query('begin');
+    try {
+      const take = async (k: string) => (await one<{ ok: boolean }>(`select rate_take($1, 900, 3) ok`, [k]))!.ok;
+      expect([await take('otp-check:+201099990002'), await take('otp-check:+201099990002'), await take('otp-check:+201099990002')]).toEqual([true, true, true]);
+      expect(await take('otp-check:+201099990002')).toBe(false);
+      expect(await take('otp-check:+201099990003')).toBe(true);   // another number has its own count
+    } finally { await db.query('rollback'); }
+  });
+});
+
+describe('phase 15: performance indexes (R29.1)', () => {
+  it('indexes every foreign key the app looks rows up by', async () => {
+    // a foreign key with no index starting with its columns; record-only columns (created_by, voided_by…) may skip it
+    const missing = (await db.query<{ tbl: string; cols: string }>(`select * from (
+      select c.conrelid::regclass::text as tbl, c.conname, (select string_agg(a.attname, ',' order by k.ord) from unnest(c.conkey) with ordinality k(attnum, ord) join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum) as cols
+      from pg_constraint c join pg_namespace n on n.oid = c.connamespace
+      where c.contype = 'f' and n.nspname = 'public'
+        and not exists (select 1 from pg_index i where i.indrelid = c.conrelid
+                        and (i.indkey::int2[])[0:cardinality(c.conkey)-1] @> c.conkey and (i.indkey::int2[])[0:cardinality(c.conkey)-1] <@ c.conkey)
+      
+    ) x where cols ~ '^(shop_id|chair_id|preferred_chair_id|customer_id|user_id|account_id|from_account|to_account|profile_id|receipt_id|item_id|po_id|purchase_id|listing_id|template_id|move_id|claimed_shop_id|from_shop|to_shop|item_from|item_to|chair_from|chair_to|reader|sender|blocked)$' order by 1, 3`)).rows;
+    expect(missing).toEqual([]);
+  });
+});
+
+describe('phase 15: money and limits for every plan (R31.1)', () => {
+  // price (EGP a month), tickets a month, staff, chairs: the values in CLAUDE.md, from the plans table
+  const PLANS = [
+    { key: 'system', egp: 150, tickets: null, staff: 5, chairs: 5 },
+    { key: 'start', egp: 500, tickets: 500, staff: 1, chairs: null },
+    { key: 'pro', egp: 1000, tickets: 2000, staff: 15, chairs: 15 },
+    { key: 'chain', egp: 5000, tickets: null, staff: 50, chairs: 50 },
+  ] as const;
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jX1sAAAAASUVORK5CYII=';
+
+  PLANS.forEach((plan, n) => {
+    it(`${plan.key}: price, first month, year, payment and limits`, async () => {
+      const owner = `00000000-0000-0000-0000-0000000311a${n + 1}`;
+      await db.query('begin');
+      try {
+        await as(ADMIN);
+        await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`);
+        const row = (await one<{ usd: number; monthly_tickets: number | null; max_staff: number | null; max_chairs: number | null; discount_pct: number }>(
+          `select usd, monthly_tickets, max_staff, max_chairs, discount_pct from plans where key = $1`, [plan.key]))!;
+        expect({ egp: row.usd * 50, tickets: row.monthly_tickets, staff: row.max_staff, chairs: row.max_chairs })
+          .toEqual({ egp: plan.egp, tickets: plan.tickets, staff: plan.staff, chairs: plan.chairs });
+
+        await db.query('insert into auth.users values ($1)', [owner]);
+        await as(owner);
+        const sid = (await one<{ id: string }>(`select register_owner('مالك ${plan.key}', '0109993110${n}', 'صالون ${plan.key}', 'المعادي', 29.96, 31.25, '', array['أ'], '{"hair":80}'::jsonb) as id`))!.id;
+        await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [sid]);
+        await as(owner);
+
+        // the first month is discounted once; a year is 10 months at the full price
+        const intro = Math.ceil((row.usd * (100 - row.discount_pct) / 100) * 50 / 5) * 5;
+        const first = (await one<{ q: { egp: number; first_month: boolean } }>(`select plan_quote_for($1, $2, 'month') as q`, [sid, plan.key]))!.q;
+        expect(first).toMatchObject({ egp: row.discount_pct > 0 ? intro : plan.egp, first_month: row.discount_pct > 0 });
+        expect((await one<{ q: { egp: number } }>(`select plan_quote_for($1, $2, 'year') as q`, [sid, plan.key]))!.q.egp).toBe(plan.egp * 10);
+
+        // order → transfer proof → admin confirms: the invoice keeps the quoted amount and the plan is on
+        const o = (await one<{ o: { id: string; egp: number } }>(`select plan_order($1, $2, 'month', 'instapay') as o`, [sid, plan.key]))!.o;
+        expect(o.egp).toBe(first.egp);
+        // each transfer has its own screenshot (the same image sent twice is refused as a reused proof)
+        const proof = Buffer.concat([Buffer.from(png, 'base64'), Buffer.from(`r311-${plan.key}`)]).toString('base64');
+        await db.query(`select submit_subscription_transfer($1, '01099998888', 'TX311${n}', 'image/png', $2)`, [o.id, proof]);
+        await as(ADMIN); await db.query(`select admin_confirm_payment($1, true)`, [o.id]);
+        expect(await one(`select status, egp from invoices where id = $1`, [o.id])).toEqual({ status: 'paid', egp: first.egp });
+        expect(await one(`select plan, status from subscriptions where shop_id = $1`, [sid])).toEqual({ plan: plan.key, status: 'active' });
+        await as(owner);
+        expect((await one<{ q: { egp: number; first_month: boolean } }>(`select plan_quote_for($1, $2, 'month') as q`, [sid, plan.key]))!.q)
+          .toMatchObject({ egp: plan.egp, first_month: false });
+
+        // tickets a month: up to the limit, then refused; no limit means no refusal
+        if (plan.tickets) {
+          expect(await one(`select take_tickets($1, $2) as e`, [sid, plan.tickets])).toEqual({ e: null });
+          expect((await one<{ e: string }>(`select take_tickets($1, 1) as e`, [sid]))!.e).toMatch(new RegExp(String(plan.tickets)));
+        } else {
+          expect(await one(`select take_tickets($1, 100000) as e`, [sid])).toEqual({ e: null });
+        }
+
+        // chairs: up to the plan's number, then refused with hint plan_limit
+        const have = (await one<{ c: number }>(`select count(*)::int c from chairs where shop_id = $1`, [sid]))!.c;
+        const addChair = (i: number) => db.query(`insert into chairs (shop_id, barber_name, position) values ($1, $2, $3)`, [sid, `ك${i}`, 100 + i]);
+        if (plan.chairs) {
+          for (let i = have; i < plan.chairs; i++) await addChair(i);
+          await db.query('savepoint r311');
+          const e = await addChair(999).then(() => null, (x: Error & { hint?: string }) => x);
+          await db.query('rollback to savepoint r311');
+          expect(e?.hint).toBe('plan_limit');
+        } else {
+          for (let i = have; i < 60; i++) await addChair(i);
+          expect((await one<{ c: number }>(`select count(*)::int c from chairs where shop_id = $1`, [sid]))!.c).toBe(60);
+        }
+      } finally {
+        await db.query('rollback');
+        await as(OWNER);
+      }
+    });
   });
 });

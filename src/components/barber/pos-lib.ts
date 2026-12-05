@@ -4,7 +4,13 @@ import { uiLocale } from '@/lib/i18n';
  * The POS (كاشير) on the barber desk: shared types and the cart maths.
  * The server (pos_sell) prices every line again; these numbers are only what the barber sees.
  */
-export type Kind = 'service' | 'product' | 'drink' | 'custom';
+/** 'bundle' and 'option' (R13.5) exist only in the cart: the server turns them into service / custom lines. */
+export type Kind = 'service' | 'product' | 'drink' | 'custom' | 'bundle' | 'option';
+/** R13.5 shop_extras: bundles (several services, one price) and add-ons of a service. */
+export type Extras = {
+  bundles: { id: string; name: string; services: string[]; price: number; regular: number; active: boolean }[];
+  options: { id: string; key: string; name: string; price: number; active: boolean }[];
+};
 export type Pay = 'cash' | 'card' | 'wallet' | 'other' | 'vodafone_cash' | 'instapay' | 'split' | 'credit';
 /** The methods one part of a split payment may use (R14.7). */
 export const SPLIT_PAYS = ['cash', 'card', 'wallet', 'other'] as const;
@@ -26,6 +32,7 @@ export type Line = {
   /** R14.4 the price sold at, when the owner / manager changes it */ own?: number;
   /** R14.5 discount on this line (EGP) */ disc?: number; free_reason?: string;
   /** R14.3 the worker who did it */ worker?: string;
+  /** R13.5 the bundle or add-on id */ ref?: string;
 };
 export type InvoiceLine = { kind?: Kind; key?: string | null; item_id?: string; name: string; price: number; qty?: number; total?: number;
   disc?: number; free_reason?: string; worker?: string; list_price?: number };
@@ -70,8 +77,9 @@ export const PAYS: { key: Pay; label: string; icon: string }[] = [
 const PAY_NAMES: Record<string, string> = { cash: 'كاش', card: 'كارت', wallet: 'محفظة', other: 'تاني', vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', split: 'مقسّم', credit: 'آجل' };
 export const payLabel = (k: string) => PAY_NAMES[k] ?? k;
 
-export const lineKey = (l: Pick<Line, 'kind' | 'key' | 'item_id' | 'name' | 'price'>) =>
-  l.kind === 'service' ? `s:${l.key}` : l.kind === 'custom' ? `c:${l.name}:${l.price}` : `i:${l.item_id}`;
+export const lineKey = (l: Pick<Line, 'kind' | 'key' | 'item_id' | 'name' | 'price' | 'ref'>) =>
+  l.kind === 'service' ? `s:${l.key}` : l.kind === 'custom' ? `c:${l.name}:${l.price}`
+    : l.kind === 'bundle' ? `b:${l.ref}` : l.kind === 'option' ? `o:${l.ref}` : `i:${l.item_id}`;
 
 /** Adds one (or `by`) of a line to the cart, never past the stock left. */
 export function addLine(cart: Line[], l: Omit<Line, 'qty'>, by = 1): Line[] {
@@ -109,9 +117,12 @@ export function saleKey(): string {
 
 /** What goes to pos_sell: the server prices services and items itself. */
 export const toServer = (cart: Line[]) => cart.map((l) => {
+  // a bundle is priced as a whole on the server: no own price or line discount on it
+  if (l.kind === 'bundle') return { kind: 'bundle', bundle_id: l.ref, qty: l.qty, ...(l.worker ? { worker: l.worker } : {}) };
   const base = l.kind === 'service' ? { kind: 'service', key: l.key, qty: l.qty }
     : l.kind === 'custom' ? { kind: 'custom', name: l.name, price: l.price, qty: l.qty }
-      : { kind: l.kind, item_id: l.item_id, qty: l.qty };
+      : l.kind === 'option' ? { kind: 'option', option_id: l.ref, qty: l.qty }
+        : { kind: l.kind, item_id: l.item_id, qty: l.qty };
   return {
     ...base,
     ...(l.kind !== 'custom' && l.own != null && l.own !== l.price ? { price: l.own } : {}),

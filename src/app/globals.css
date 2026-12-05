@@ -1444,6 +1444,18 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
   max-width: 460px; margin-inline: auto; box-shadow: var(--sh-2, 0 8px 30px rgba(0,0,0,.18)); border: 2px solid var(--brand); }
 
 /* maintenance message (MaintenanceBanner) */
+.platform-banner { display: flex; align-items: center; justify-content: center; gap: var(--s-2); background: var(--accent-soft); color: var(--ink); border-bottom: 1px solid var(--line); padding: var(--s-1) var(--s-4); padding-inline-end: var(--s-1); font-weight: 600; font-size: 14px; line-height: 1.5; text-align: center; }
+.platform-banner > :first-child { flex: 1; padding-block: var(--s-2); overflow-wrap: anywhere; }
+.platform-banner a { text-decoration: underline; text-underline-offset: 3px; }
+.platform-banner-x { flex: none; display: grid; place-items: center; min-width: var(--tap); min-height: var(--tap); background: none; border: 0; border-radius: var(--r-sm); color: var(--ink); }
+.platform-banner-x:hover { background: var(--surface-2); }
+.mg-row { display: flex; gap: var(--s-3); align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s-3) var(--s-4); color: var(--ink); text-align: start; }
+.mg-row:hover:not([aria-disabled]) { border-color: var(--accent); }
+.mg-row[aria-disabled] { cursor: default; }
+.mg-row.off { background: var(--surface-2); }
+.mg-main { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.field-label { display: grid; gap: var(--s-1); font-size: var(--fs-sm); color: var(--muted); }
+.field-label > .input { color: var(--ink); font-size: var(--fs-md); }
 .maintenance-bar { position: sticky; top: 0; z-index: 60; background: var(--warn-soft); color: var(--ink); border-bottom: 1px solid var(--warn); padding: 10px 16px; text-align: center; font-weight: 700; font-size: 14px; }
 
 /* home cards: each person's order (R7.5) */
