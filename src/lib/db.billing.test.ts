@@ -370,7 +370,7 @@ describe('short shop registration and optional setup', () => {
     expect(await fails(`select register_owner('حسن', '01197010002', 'صالون حسن الجديد', 'الدقي', null, null)`)).toMatch(/الخريطة/);
   });
 
-  it('refuses a booking with no service or an unpriced one (R9.10) and keeps a priced booking when the service is removed', async () => {
+  it('allows skipping services before setup, refuses unpriced services and preserves booked prices (R9.10)', async () => {
     expect(await one(`select is_verified from shops where id = $1`, [shortShop])).toEqual({ is_verified: true });
     // Open around the test clock, independently of the time when the suite runs.
     await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
@@ -379,7 +379,10 @@ describe('short shop registration and optional setup', () => {
     await one(`select ensure_profile('زبون جديد', '01297010003')`);
     expect(await one(`select shop_public((select slug from shops where id = $1))->'services' as services`, [shortShop]))
       .toEqual({ services: [] });
-    expect(await fails(`select book($1, '[[]]'::jsonb)`, [shortShop])).toMatch(/خدمة واحدة على الأقل/);
+    const skipped = (await one<{ id: string }>(`select book($1, '[[]]'::jsonb)->'ticket_ids'->>0 as id`, [shortShop]))!.id;
+    expect(await one(`select services, duration_min, paid_total from tickets where id = $1`, [skipped]))
+      .toEqual({ services: [], duration_min: 30, paid_total: null });
+    await db.query(`select cancel($1)`, [skipped]);
     expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shortShop])).toMatch(/مش موجودة|ملهاش سعر/);
 
     await as(barber);
@@ -1153,7 +1156,7 @@ describe('database: shop tiers', () => {
     await as(A); await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
   });
 
-  it('a booking needs a priced service; an appointment holds the chair for its length + 5 minutes (R9.10)', async () => {
+  it('a selected service sets price and duration; an appointment holds the chair for its length + 5 minutes (R9.10)', async () => {
     const A = '00000000-0000-0000-0000-0000000000f5';
     await db.query('insert into auth.users values ($1)', [A]);
     await as(A); await one(`select ensure_profile('زبون', '01055555555')`);
@@ -1165,8 +1168,28 @@ describe('database: shop tiers', () => {
     const t = +new Date((await one<{ t: string }>(`select ${at} as t`))!.t);
     expect(slots.find((x) => +new Date(x.at) === t)?.free).toBe(0);
     expect(slots.some((x) => +new Date(x.at) === t + 35 * 60_000)).toBe(true);
-    expect(await fails(`select book($1, '["hair"]'::jsonb)`, [small])).toMatch(/عندك حجز|الخدمات/);
     await db.query(`select cancel($1)`, [r.ticket_ids[0]]);
+    expect(await fails(`select book($1, '["hair"]'::jsonb)`, [small])).toMatch(/الخدمات/);
+  });
+
+  it('allows a group to choose services per person and reserves 30 minutes when skipped (R9.10)', async () => {
+    const customer = '00000000-0000-0000-0000-0000000000f5';
+    await as(customer);
+    const walk = (await one<{ r: { ticket_ids: string[] } }>(`
+      select book($1, '[{"services":["hair"]},{"services":[]}]'::jsonb) as r`, [small]))!.r;
+    expect(await one(`select services, price, duration_min, paid_total from tickets where id = $1`, [walk.ticket_ids[1]]))
+      .toEqual({ services: [], price: 0, duration_min: 30, paid_total: null });
+    expect(await one(`select services, price > 0 as priced from tickets where id = $1`, [walk.ticket_ids[0]]))
+      .toEqual({ services: ['hair'], priced: true });
+    await db.query(`select cancel($1)`, [walk.ticket_ids[0]]);
+
+    const day = `((now() at time zone 'Africa/Cairo')::date + 4)`;
+    const at = `((${day} + time '16:00') at time zone 'Africa/Cairo')`;
+    const timed = (await one<{ r: { ticket_ids: string[] } }>(`
+      select book($1, '[{}]'::jsonb, p_at => ${at}) as r`, [small]))!.r;
+    expect(await one(`select appt_load($1, ${at} + interval '30 minutes', ${at} + interval '35 minutes') as held`, [small]))
+      .toEqual({ held: 1 });
+    await db.query(`select cancel($1)`, [timed.ticket_ids[0]]);
   });
 
   it('the shop sets its own service minutes; appointments follow them', async () => {

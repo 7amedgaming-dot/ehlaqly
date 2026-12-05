@@ -157,7 +157,8 @@ export default function LiveShop({ slug }: { slug: string }) {
     return names.map((name) => ({ name, items: priced.filter((sv) => (sv.category ?? null) === name) }));
   }, [shop]);
   // the longest person's services: the appointment holds the chair that long (+5 minutes, in the database)
-  const minutes = Math.max(0, ...members.slice(0, people).map((m) => m.reduce((a, k) => a + (bySvc.get(k)?.duration_min ?? 0), 0)));
+  const minutes = Math.max(...members.slice(0, people).map((m) =>
+    m.length ? m.reduce((sum, key) => sum + (bySvc.get(key)?.duration_min ?? 0), 0) : 30));
 
   useEffect(() => {
     if (!shop || when !== 'later' || !selectedDay) return;
@@ -173,7 +174,6 @@ export default function LiveShop({ slug }: { slug: string }) {
     if (at && slots && !slots.some((x) => x.at === at && x.free >= people)) setAt(null);
   }, [slots, at, people]);
 
-  // the shop's basic service is chosen already, so booking can be one tap
   useEffect(() => {
     if (!shop) return;
     // «احجز تاني»: the same people and services as the old booking, at today's prices (from shop_public)
@@ -185,14 +185,12 @@ export default function LiveShop({ slug }: { slug: string }) {
       setLooks((cur) => Array.from({ length: n }, (_, i) => cur[i] ?? { style: '', note: '' }));
       return;
     }
-    const first = shop.services.find((s) => s.key === 'hair')?.key ?? shop.services[0]?.key;
-    if (first) setMembers((cur) => cur.map((m) => (m.length ? m : [first])));
   }, [shop]);
   const orders = members.slice(0, people);
-  const totals = orders.map((m) => m.reduce((a, k) => ({ price: a.price + (bySvc.get(k)?.price ?? 0), min: a.min + (bySvc.get(k)?.duration_min ?? 0) }), { price: 0, min: 0 }));
-  const total = totals.reduce((a, t) => a + t.price, 0);
+  const prices = orders.map((services) => services.reduce((sum, key) => sum + (bySvc.get(key)?.price ?? 0), 0));
+  const total = prices.reduce((sum, price) => sum + price, 0);
   // the visit's length: people are served side by side when chairs are free, so the longest person sets it
-  const visitMin = Math.max(0, ...totals.map((x) => x.min));
+  const visitMin = minutes;
   const endsAt = when === 'later' && at && visitMin ? new Date(new Date(at).getTime() + visitMin * 60000).toISOString() : null;
   const visitDow = cairoDow(when === 'later' ? (at ? new Date(at) : days[day]) : new Date());
   const fits = (barber: Barber, services: string[]) => !barber.days_off.includes(visitDow)
@@ -406,8 +404,11 @@ export default function LiveShop({ slug }: { slug: string }) {
               </div>
             </div>
           ))}
-          {/* R9.10: every person needs at least one service with a price and a time */}
-          {!orders[active]?.length && <span className="muted small">{t('اختار خدمة واحدة على الأقل لكل فرد.')}</span>}
+          <button type="button" className="btn ghost sm" onClick={() => {
+            setMembers((current) => current.map((services, index) => index === active ? [] : services));
+            setLooks((current) => current.map((look, index) => index === active ? { style: '', note: '' } : look));
+          }}>{t('تخطي اختيار الخدمة')}</button>
+          {!orders[active]?.length && <span className="muted small">{t('الخدمة تتحدد في المحل')}</span>}
 
           {orders[active]?.some((k) => ['hair', 'both', 'kids', 'beard'].includes(k)) && (
             <div className="card grid gap-2 style-pick">
@@ -490,16 +491,16 @@ export default function LiveShop({ slug }: { slug: string }) {
             {orders.map((m, i) => (
               <div key={i} className="picked-line">
                 {people > 1 && <b>{t('الفرد')} {i + 1}</b>}
-                {m.length ? m.map((k) => <span key={k}>{t(bySvc.get(k)?.name)}</span>) : <span className="muted">{t('لسه ما اخترتش')}</span>}
+                {m.length ? m.map((k) => <span key={k}>{t(bySvc.get(k)?.name)}</span>) : <span className="muted">{t('الخدمة تتحدد في المحل')}</span>}
                 {choices[i]?.barber && <span className="pill">{choices[i].barber?.barber}</span>}
                 {looks[i]?.style && <span className="pill app">{styleName(looks[i].style)}</span>}
-                <b className="num">{totals[i].price} {t('جنيه')}</b>
+                <b className="num">{m.length ? `${prices[i]} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</b>
               </div>
             ))}
             <div className="sum-row"><span>{t('المدة')}</span><b className="num">{visitMin
               ? (endsAt && at ? t('{min} دقيقة · من {from} لحد {to}', { min: visitMin, from: hm(at), to: hm(endsAt) }) : t('حوالي {min} دقيقة', { min: visitMin }))
               : t('بتتحدد مع الحلاق')}</b></div>
-            <div className="sum-row"><span>{t('الإجمالي')}</span><b className="num">{orders.every((m) => m.length > 0) ? `${total} ${t('جنيه')}` : total ? `${total} ${t('جنيه')} + ${t('بتتحدد مع الحلاق')}` : t('بتتحدد مع الحلاق')}</b></div>
+            <div className="sum-row"><span>{t('الإجمالي')}</span><b className="num">{orders.every((m) => m.length > 0) ? `${total} ${t('جنيه')}` : total ? `${total} ${t('جنيه')} + ${t('السعر يتحدد في المحل')}` : t('السعر يتحدد في المحل')}</b></div>
             {(!signedIn || needPhone) && (
               <div className="grid gap-2">
                 <span className="small">{t('من غير كلمة سر. المحل بيكلمك على الرقم ده.')}</span>
@@ -514,7 +515,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                 ? t('الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.')
                 : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
             {err && <p className="err" role="alert">{t(err)}</p>}
-            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at) || orders.some((o) => !o?.length)}>
+            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at)}>
               {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : when === 'later' ? t('احجز الميعاد') : people > 1 ? t('احجز لـ {people} أفراد', { people }) : t('احجز دورك')}
             </button>
             <p className="muted small text-center">{t('الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.')}</p>

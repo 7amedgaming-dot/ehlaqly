@@ -52,6 +52,8 @@ Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `2026121
 
 ## Log
 
+2026-12-05: R9.10 updated for optional services per person, with a 30-minute default, preserved appointment validation and deferred price wording. Migration 309 and production verification are tracked in the handoff.
+
 2026-12-04: #209 deployed at `d979f90` after green main CI. Migration 263 applied, 146 total and none pending. The isolated browser retried a coupon batch with the same key. Read-only production checks confirmed RLS, grants and the campaign audit trigger. Admin and health returned 200.
 
 2026-12-04: #208 deployed at `35f9474` after green main CI. Migration 262 applied, 145 total and none pending. The isolated browser assigned a custom booking role. Read-only production checks confirmed the role-management RPC grants, protected table and audit trigger. Admin and health returned 200.

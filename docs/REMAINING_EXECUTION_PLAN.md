@@ -53,7 +53,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 ### Phase 05 — 16/17 marked Done
 - [ ] **R9.5** — Ehlaqly name and logo on Google sign-in; own auth domain; safe redirect URLs
 - [x] **R9.6** — Quick sign-up: shop name + phone, then plan, then finish later with autosave
-- [x] **R9.10** — No booking without a valid price or time
+- [x] **R9.10** — Optional services per person, valid catalog prices and durations for selected services, valid appointment times
 - [x] **R9.15** — Ready product and drink lists
 
 ### Phase 06 — 17/17 marked Done

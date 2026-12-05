@@ -67,6 +67,14 @@ test('a service draft keeps its selection, actual price and duration after a the
     window.dispatchEvent(new StorageEvent('storage', { key: 'ehlaqly:prefs' }));
   });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const hair = page.locator('.customer-services .svc').first();
+  await expect(hair).toHaveAttribute('aria-pressed', 'false');
+  await hair.click();
+  await page.getByRole('button', { name: 'تخطي اختيار الخدمة', exact: true }).click();
+  await expect(hair).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.summary')).toContainText('السعر يتحدد في المحل');
+  await expect(page.getByRole('button', { name: 'احجز دورك', exact: true })).toBeEnabled();
+  await hair.click();
   const beard = page.locator('.customer-services .svc').nth(1);
   await expect(beard).toHaveText(/45.*15/);
   await beard.click();
