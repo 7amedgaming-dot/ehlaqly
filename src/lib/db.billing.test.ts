@@ -6856,10 +6856,14 @@ describe('phase 15: areas, banners and terms re-consent (R25.6)', () => {
       await db.query(e ? 'rollback to savepoint r256' : 'release savepoint r256');
       return e;
     };
+    // a plain customer of its own: earlier tests make the shared customers staff somewhere
+    const CX = '00000000-0000-0000-0000-0000000256c1';
     await db.query('begin');
     try {
+      await db.query('insert into auth.users values ($1)', [CX]);
+      await as(CX); await one(`select ensure_profile('زبون الشروط', '01099990256')`);
       // areas: admin only; anyone reads the active ones
-      await as(C1);
+      await as(CX);
       expect(await sp(`select admin_area_save(null, 'المعادي')`)).toMatch(/مسموح/);
       await as(ADMIN);
       const a = (await one<{ id: string }>(`select admin_area_save(null, '  مدينة   نصر ', 'Nasr City', 2) as id`))!.id;
@@ -6876,19 +6880,19 @@ describe('phase 15: areas, banners and terms re-consent (R25.6)', () => {
       await db.query(`select admin_banner_save(null, 'للحلاقين', '', 'https://ehlaqly.com/barber', 'barbers', now() - interval '1 minute', now() + interval '1 day')`);
       await db.query(`select admin_banner_save(null, 'بكرة', '', null, 'everyone', now() + interval '1 day', now() + interval '2 days')`);
       const texts = async (uid: string | null) => { await as(uid); return (await one<{ l: { text_ar: string }[] }>(`select banners_now() as l`))!.l.map((x) => x.text_ar); };
-      expect(await texts(C1)).toEqual(['للزباين']);
+      expect(await texts(CX)).toEqual(['للزباين']);
       expect(await texts(null)).toEqual(['للزباين']);
       expect(await texts(OWNER)).toEqual(['للحلاقين']);
 
       // terms: a new version asks every account again; an old version can't be accepted
-      await as(C1);
+      await as(CX);
       await db.query(`select accept_terms('2026-11')`);
       expect((await one<{ s: { needs: boolean } }>(`select my_terms_status() as s`))!.s.needs).toBe(false);
       expect(await sp(`select admin_set_terms_version('2027-01', 'تغيير في سياسة الخصوصية')`)).toMatch(/مسموح/);
       await as(ADMIN);
       expect(await sp(`select admin_set_terms_version('2026-10', 'نسخة قديمة جدا')`)).toMatch(/بعد/);
       await db.query(`select admin_set_terms_version('2027-01', 'تغيير في سياسة الخصوصية')`);
-      await as(C1);
+      await as(CX);
       expect((await one<{ s: { needs: boolean; required: string; summary: string } }>(`select my_terms_status() as s`))!.s)
         .toMatchObject({ needs: true, required: '2027-01', summary: 'تغيير في سياسة الخصوصية' });
       expect(await sp(`select accept_terms('2026-11')`)).toMatch(/أحدث/);
@@ -7030,5 +7034,84 @@ describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
     } finally {
       await db.query('rollback');
     }
+  });
+});
+
+describe('phase 15: least privilege and OTP replay (R27.4)', () => {
+  const rows = async <T,>(sql: string) => (await db.query<T>(sql)).rows;
+  const BROWSER = `('anon', 'authenticated')`;
+
+  it('keeps RLS on every table and a fixed search_path on every SECURITY DEFINER function', async () => {
+    expect(await rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`)).toEqual([]);
+    expect(await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef
+        and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`)).toEqual([]);
+  });
+
+  it('gives browser roles read-only access to an exact list of tables, and never a secret column', async () => {
+    const tables = await rows<{ grantee: string; table_name: string; p: string }>(`select grantee, table_name,
+      string_agg(distinct privilege_type, ',' order by privilege_type) p from information_schema.role_table_grants
+      where grantee in ${BROWSER} and table_schema = 'public' group by 1, 2 order by 1, 2`);
+    expect(tables).toEqual([
+      { grantee: 'anon', table_name: 'review_suggestions', p: 'SELECT' },
+      { grantee: 'anon', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'review_suggestions', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'user_settings', p: 'SELECT' },
+    ]);
+    // no writes at all, table or column level: every change goes through a SECURITY DEFINER function
+    expect(await rows(`select grantee, table_name, column_name, privilege_type from information_schema.column_privileges
+      where grantee in ${BROWSER} and table_schema = 'public' and privilege_type <> 'SELECT'`)).toEqual([]);
+    const secret = await rows<{ t: string }>(`select table_name || '.' || column_name as t from information_schema.column_privileges
+      where grantee in ${BROWSER} and table_schema = 'public' and (
+        (table_name = 'shops' and column_name = 'invite_code')
+        or (table_name = 'chairs' and column_name in ('profile_id', 'commission_pct'))
+        or (table_name = 'reviews' and column_name = 'customer_id')
+        or column_name ~ '(phone|code_hash|password|token|secret|(^|_)ip)$')`);
+    expect(secret).toEqual([]);
+    for (const t of ['otp_codes', 'rate_hits', 'platform_audit_log', 'app_settings', 'invoices', 'receipts', 'profiles', 'shop_custom_roles', 'shop_bundles', 'platform_banners', 'platform_areas']) {
+      const r = await one<{ a: boolean; u: boolean }>(`select has_table_privilege('anon', $1, 'select,insert,update,delete') a,
+        has_table_privilege('authenticated', $1, 'insert,update,delete') u`, [t]);
+      expect([t, r]).toEqual([t, { a: false, u: false }]);
+    }
+  });
+
+  it('keeps internal helpers and every trigger function out of reach of browser roles', async () => {
+    const open = await rows<{ proname: string }>(`select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and (p.prorettype = 'trigger'::regtype or p.proname in ('settle_invoice', 'notify_user', 'rate_take',
+        'rate_cleanup', 'auth_user_id_by_email', 'shop_role_perms', 'svc_price_for', 'bundle_price'))
+        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
+    expect(open).toEqual([]);
+    // admin functions are not open to signed-out visitors
+    expect(await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname like 'admin\_%' and has_function_privilege('anon', p.oid, 'execute')`)).toEqual([]);
+  });
+
+  it('lets one code check win the try and one use win the code (the statements checkCode sends)', async () => {
+    await db.query('begin');
+    try {
+      const id = (await one<{ id: string }>(`insert into otp_codes (phone, purpose, code_hash, expires_at)
+        values ('+201099990001', 'signup', 'x', now() + interval '10 minutes') returning id`))!.id;
+      // two checks read attempts = 0 at the same moment; the compare-and-set lets only the first one take the try
+      const take = () => db.query(`update otp_codes set attempts = 0 + 1 where id = $1 and attempts = 0 and consumed_at is null returning id`, [id]);
+      expect((await take()).rows.length).toBe(1);
+      expect((await take()).rows.length).toBe(0);
+      // a right code used twice (replay): only the first use consumes it
+      const use = () => db.query(`update otp_codes set consumed_at = now() where id = $1 and consumed_at is null returning id`, [id]);
+      expect((await use()).rows.length).toBe(1);
+      expect((await use()).rows.length).toBe(0);
+      expect((await one<{ a: number }>(`select attempts a from otp_codes where id = $1`, [id]))!.a).toBe(1);
+    } finally { await db.query('rollback'); }
+  });
+
+  it('counts rate limits per key and refuses past the limit', async () => {
+    await db.query('begin');
+    try {
+      const take = async (k: string) => (await one<{ ok: boolean }>(`select rate_take($1, 900, 3) ok`, [k]))!.ok;
+      expect([await take('otp-check:+201099990002'), await take('otp-check:+201099990002'), await take('otp-check:+201099990002')]).toEqual([true, true, true]);
+      expect(await take('otp-check:+201099990002')).toBe(false);
+      expect(await take('otp-check:+201099990003')).toBe(true);   // another number has its own count
+    } finally { await db.query('rollback'); }
   });
 });

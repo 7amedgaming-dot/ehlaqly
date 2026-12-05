@@ -123,7 +123,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R25.6** — Feature flags; areas; banners; policy versions with re-consent; maintenance mode
 - [x] **R25.7** — Notifications to groups, scheduled; bilingual templates
 - [x] **R25.8** — Support tickets
-- [ ] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
+- [x] **R27.4** — Rate limits and OTP protection; never reveal whether an account exists
 - [x] **R27.7** — Transactions, idempotency, no double bookings / commissions
 - [ ] **R27.8** — Tests only on staging; no destructive tests on production
 - [x] **R28.1** — Remove dead code and unused libraries after checking every use
