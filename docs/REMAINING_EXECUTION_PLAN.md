@@ -128,7 +128,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [ ] **R27.8** — Tests only on staging; no destructive tests on production
 - [x] **R28.1** — Remove dead code and unused libraries after checking every use
 - [ ] **R28.2** — Remove unsuitable logs and test data before launch
-- [ ] **R29.1** — Measure before and after; lazy loading; pagination; indexes
+- [x] **R29.1** — Measure before and after; lazy loading; pagination; indexes
 - [x] **R29.2** — Service worker, install, update, offline drafts only
 - [ ] **R30.1** — Daily backups; tested restore; rollback plan (deferred by the owner 2026-12-05: no paid Supabase for now)
 - [ ] **R31.1** — Unit / integration / E2E / security / money tests on separate data, per plan

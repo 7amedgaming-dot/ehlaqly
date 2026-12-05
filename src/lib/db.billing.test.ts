@@ -7115,3 +7115,18 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
     } finally { await db.query('rollback'); }
   });
 });
+
+describe('phase 15: performance indexes (R29.1)', () => {
+  it('indexes every foreign key the app looks rows up by', async () => {
+    // a foreign key with no index starting with its columns; record-only columns (created_by, voided_by…) may skip it
+    const missing = (await db.query<{ tbl: string; cols: string }>(`select * from (
+      select c.conrelid::regclass::text as tbl, c.conname, (select string_agg(a.attname, ',' order by k.ord) from unnest(c.conkey) with ordinality k(attnum, ord) join pg_attribute a on a.attrelid = c.conrelid and a.attnum = k.attnum) as cols
+      from pg_constraint c join pg_namespace n on n.oid = c.connamespace
+      where c.contype = 'f' and n.nspname = 'public'
+        and not exists (select 1 from pg_index i where i.indrelid = c.conrelid
+                        and (i.indkey::int2[])[0:cardinality(c.conkey)-1] @> c.conkey and (i.indkey::int2[])[0:cardinality(c.conkey)-1] <@ c.conkey)
+      
+    ) x where cols ~ '^(shop_id|chair_id|preferred_chair_id|customer_id|user_id|account_id|from_account|to_account|profile_id|receipt_id|item_id|po_id|purchase_id|listing_id|template_id|move_id|claimed_shop_id|from_shop|to_shop|item_from|item_to|chair_from|chair_to|reader|sender|blocked)$' order by 1, 3`)).rows;
+    expect(missing).toEqual([]);
+  });
+});
