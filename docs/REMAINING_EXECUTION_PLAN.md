@@ -57,6 +57,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R9.15** — Ready product and drink lists
 
 ### Phase 06 — 17/17 marked Done
+- [x] **R10.1** — Show customer appointment availability by time and offer the next available appointment
 - [x] **R10.3** — Several people and services; a service and barber per person
 - [x] **R10.6** — Basic manual only; Pro / Business manual or auto; System internal manual
 - [x] **R10.10** — Barber cancels with a reason; customer cancels before service; call and WhatsApp

@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-05. Verified `main` at `0501a08` (#216), with successful main CI and a successful Railway production deployment. The last recorded DB check covers migration 267. This session could not connect to the Supabase pooler to verify migration 308.
+Last updated 2026-12-05. PR #217 is deployed and migration 309 is applied. PR #218 is merged at `42b1714`; migration 310 is recorded in the production ledger. The customer availability change adds migration 311.
 
 ## The goal
 
@@ -15,8 +15,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 ## Where things stand
 
 - Register (rows `R…` in the master register, counted 2026-12-05): **208 done, 11 to do, 1 blocked** (R26.3, waits for the owner).
-- #216 (R25.3 part 2) is merged and running on Railway. The migration 308 ledger entry still needs verification.
-- PR #217 updates R9.10 with optional selection per customer, a 30-minute default, deferred price labels, and a staff service picker for arrival. Short booking numbers and the availability screen are separate follow-up changes.
+- Migration 308 (R25.3) was confirmed in the production ledger. PR #217 covers optional services and arrival selection; PR #218 covers daily booking references.
 - Owner decision 2026-12-05: **no paid Supabase for now, so no backups** (R30.1 deferred, B-02 in `docs/IMPLEMENTATION_PLAN.md`). Don't plan work on it until the owner says so.
 
 | Phase | State | Left |
@@ -48,6 +47,7 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## What changed (this round)
 
+- R10.1/R10.3/R10.4: the customer calendar shows available, full and unavailable start times and offers the next available day. Booking and calendar share the same Cairo opening hours, breaks, chair availability and overlap checks.
 - NEW-04 D: customer bookings receive one 1–999 reference per group in Cairo date order for the shop or branch. Open references carry over as occupied. The existing queue turn and UUID lookup continue to serve their original uses.
 - R9.10: `book` accepts an empty selection and uses the longest member's reserved time for appointment capacity, including the 30-minute default for a skipped member. The shop form and ticket show a deferred price. The requests desk records the chosen service at arrival and leaves payment recording to invoicing. Database tests cover queues, appointments, mixed groups, access and reporting.
 - #199 – #213 (2026-12-04): PWA live pages out of offline storage (R29.2), support tickets (R25.8), admin reports and exports (R25.2), identity-code hardening and private recovery (R27.4 part), invoice copies without coupons (NEW-08), admin booking/customer lookup and lazy tabs (R25.1, R29.1 part), desk booking retries (R27.7), referral review (R21.10), custom platform roles (R26.2), coupon campaigns (R21.9), read-only support sessions (R25.5), CI browser workflows and booking draft (NEW-03, R31.1 part), invoice source labels (NEW-08 C), scheduled bilingual notices (R25.7, migration 266).
@@ -66,7 +66,7 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## Next step
 
-1. Verify migration 308 from a network-capable checkout. Review and test the R9.10 PR before merge, apply migration 309 from up-to-date `main`, and verify the release. Then implement daily booking numbers and date-specific appointment availability.
+1. Verify Railway for PR #218, then release and verify the customer availability change with migration 311.
 2. Check the R25.3 admin screens in an isolated browser fixture (hide / show, suspend / restore, edit name / area, «الباقة والحدود»).
 3. R26.1 custom shop role (own permission list on top of `shop_role_perms` / `require_shop_perm`).
 4. R13.5 rest: service options, bundles, price per worker.
