@@ -427,6 +427,41 @@ describe('short shop registration and optional setup', () => {
   });
 });
 
+describe('daily customer booking references', () => {
+  it('numbers booking groups once, skips active numbers across Cairo days and caps the day at 999', async () => {
+    const ids = await db.query<{ id: string }>(`insert into auth.users (id) values (gen_random_uuid()), (gen_random_uuid()) returning id`);
+    const [owner, customer] = ids.rows.map((row) => row.id);
+    await as(owner);
+    const shopId = (await one<{ id: string }>(`select register_owner('صاحب المحل','01094991001','حلاق الأرقام','شبرا',30.07,31.24) as id`))!.id;
+    await db.query(`insert into shop_hours (shop_id, dow, opens, closes)
+      select $1, d, time '00:00', time '00:00' from generate_series(0, 6) d`, [shopId]);
+    await as(ADMIN);
+    await one(`select admin_set_verified($1, true)`, [shopId]);
+    await as(customer);
+    await one(`select ensure_profile('زبون الحجز', '01094991002')`);
+    const bookGroup = `select book($1, '[[],[]]'::jsonb, p_request_id => 'daily-reference-once') as result`;
+    const first = (await one<{ result: { request_id: string; ticket_ids: string[] } }>(bookGroup, [shopId]))!.result;
+    expect((await one(bookGroup, [shopId]))?.result).toEqual(first);
+    const cairoDay = `(now() at time zone 'Africa/Cairo')::date`;
+    expect(await one(`select array_agg(booking_no order by group_index) as numbers,
+      bool_and(booking_day = ${cairoDay}) as cairo, count(distinct id)::int as tickets from tickets where group_id = $1`, [first.request_id]))
+      .toEqual({ numbers: [1, 1], cairo: true, tickets: 2 });
+    expect(await one(`select my_bookings()->0->>'booking_no' as number`)).toEqual({ number: '1' });
+    await as(owner);
+    expect(await one(`select shop_requests($1)->0->>'booking_no' as number`, [shopId])).toEqual({ number: '1' });
+    expect(await one(`select reserve_booking_number($1, ${cairoDay} + 1) as number`, [shopId])).toEqual({ number: 2 });
+    await as(customer);
+    await one(`select cancel($1)`, [first.ticket_ids[0]]);
+    expect(await one(`select reserve_booking_number($1, ${cairoDay} + 2) as number`, [shopId])).toEqual({ number: 1 });
+
+    await db.query(`update shop_booking_daily_counters set last_no=998 where shop_id=$1 and day=${cairoDay}`, [shopId]);
+    const last = (await one<{ id: string }>(`select book($1, '[[]]'::jsonb)->'ticket_ids'->>0 as id`, [shopId]))!.id;
+    expect(await one(`select booking_no from tickets where id=$1`, [last])).toEqual({ booking_no: 999 });
+    await one(`select cancel($1)`, [last]);
+    expect(await fails(`select book($1, '[[]]'::jsonb)`, [shopId])).toMatch(/كل أرقام الحجز المتاحة/);
+  });
+});
+
 describe('barber choice per booking member', () => {
   it('reserves each member independently and rolls back a conflicting reserved chair', async () => {
     const owner = '00000000-0000-0000-0000-000000009760';

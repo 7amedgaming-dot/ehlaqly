@@ -234,6 +234,7 @@ export const EN: Record<string, string> = {
   'دقة الموقع ضعيفة. اختار منطقتك من القائمة.': 'Location accuracy is low. Choose your area from the list.',
   'الخدمة تتحدد في المحل': 'Choose the service at the shop',
   'تخطي اختيار الخدمة': 'Skip service selection',
+  'كل أرقام الحجز المتاحة للمحل مستخدمة دلوقتي.': 'All available booking numbers for this shop are currently in use.',
   'السعر يتحدد في المحل': 'Price set at the shop',
   'حدد الخدمات عند الوصول': 'Choose services at arrival',
   'حفظ الخدمات': 'Save services',

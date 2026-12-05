@@ -29,6 +29,7 @@ test('a booking-only platform role can filter bookings without opening payments'
       seen.push(route.request().postDataJSON());
       return route.fulfill({ json: { hasMore: false, items: [
         { id: ID, group_id: ref, no: 25, shop: 'صالون الاختبار', status: 'booked', source: 'app', created_at: '2026-12-04T10:00:00Z' },
+        { id: ref, group_id: ref, no: 26, booking_no: 7, shop: 'فرع الاختبار', status: 'booked', source: 'app', created_at: '2026-12-04T10:00:00Z' },
       ] } });
     }
   });
@@ -39,6 +40,7 @@ test('a booking-only platform role can filter bookings without opening payments'
   await page.getByLabel('حالة الحجز').selectOption('booked');
   await page.getByRole('button', { name: 'دوّر', exact: true }).click();
   await expect(page.getByText('صالون الاختبار · #25', { exact: true })).toBeVisible();
+  await expect(page.getByText(/فرع الاختبار · رقم الحجز [7٧]/)).toBeVisible();
   expect(seen.at(-1)).toMatchObject({ p_reference: ref, p_status: 'booked' });
 });
 

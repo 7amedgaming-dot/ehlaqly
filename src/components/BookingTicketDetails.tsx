@@ -4,8 +4,8 @@ import { usePrefs } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 import { ticketCustomerName, ticketMap } from './ticket-details';
 
-export default function BookingTicketDetails({ reference, customer, people, shop, area, lat, lng, appointment, turn }: {
-  reference: string; customer: string; people: number; shop: string; area?: string; lat: number | null; lng: number | null;
+export default function BookingTicketDetails({ reference, bookingNo, customer, people, shop, area, lat, lng, appointment, turn }: {
+  reference: string; bookingNo?: number | null; customer: string; people: number; shop: string; area?: string; lat: number | null; lng: number | null;
   appointment: string | null; turn: number | null;
 }) {
   const { t, prefs } = usePrefs();
@@ -13,7 +13,8 @@ export default function BookingTicketDetails({ reference, customer, people, shop
   const map = ticketMap(lat, lng);
   return (
     <section className="card customer-ticket" aria-label={t('تذكرة الحجز')}>
-      <div className="grid gap-1"><span>{t('رقم الحجز')}</span><strong className="num break-all" dir="ltr">{reference}</strong></div>
+      <div className={bookingNo == null ? 'grid gap-1' : 'customer-ticket-turn'}><span>{t('رقم الحجز')}</span>
+        <strong className="num break-all" dir="ltr">{bookingNo?.toLocaleString(locale) ?? reference}</strong></div>
       {turn !== null && turn > 0 && <div className="customer-ticket-turn"><span>{t('رقم الدور')}</span><strong className="num">{turn.toLocaleString(locale)}</strong></div>}
       {appointment && <b>{new Date(appointment).toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</b>}
       <div className="grid gap-1">

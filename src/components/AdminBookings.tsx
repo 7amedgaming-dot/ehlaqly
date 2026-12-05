@@ -7,7 +7,7 @@ import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 
 type Booking = {
-  id: string; group_id: string | null; no: number; shop: string; source: string;
+  id: string; group_id: string | null; booking_no?: number | null; no: number | null; shop: string; source: string;
   status: string; created_at: string; scheduled_at: string | null;
 };
 type Page = { items: Booking[]; hasMore: boolean };
@@ -75,7 +75,7 @@ export default function AdminBookings() {
       {current?.page?.items.length === 0 && <p className="muted">{t('مفيش حجوزات مطابقة.')}</p>}
       {current?.page?.items.map((row) => (
         <article key={row.id} className="card grid gap-1">
-          <div className="between"><b>{row.shop} · #{row.no}</b><span className="pill">{t(STATUS[row.status] ?? row.status)}</span></div>
+          <div className="between"><b>{row.shop}{row.booking_no != null ? ` · ${t('رقم الحجز')} ${row.booking_no.toLocaleString(uiLocale())}` : row.no != null ? ` · #${row.no}` : ''}</b><span className="pill">{t(STATUS[row.status] ?? row.status)}</span></div>
           <span className="small muted">{t(SOURCE[row.source] ?? row.source)} · {date(row.created_at)}</span>
           {row.scheduled_at && <span className="small">{t('ميعاد الحجز')} · {date(row.scheduled_at)}</span>}
           <span className="small muted" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{row.group_id || row.id}</span>
