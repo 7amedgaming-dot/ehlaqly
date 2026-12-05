@@ -11,7 +11,7 @@ import { rebookLink } from '@/lib/rebook';
 
 type Tab = 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
 type Booking = {
-  request_id: string; shop: string; slug: string; area: string; people: number; status: string; tab: Tab;
+  request_id: string; booking_no?: number | null; shop: string; slug: string; area: string; people: number; status: string; tab: Tab;
   numbers: number[]; services: string[][]; styles: (string | null)[]; barber: string | null; price: number;
   scheduled_at: string | null; requested_at: string; finished_at: string | null; reject_reason: string | null;
 };
@@ -91,6 +91,7 @@ export default function MyBookings() {
                 <b className="row"><Icon name="store" size={18} />{b.shop}</b>
                 <span className={`pill ${st.c}`}>{st.t}</span>
               </div>
+              {b.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{b.booking_no.toLocaleString(uiLocale())}</strong></span>}
               <span className="small muted">{b.scheduled_at ? t('ميعاد: {v0}', { v0: when(b.scheduled_at) }) : t('اتطلب: {v0}', { v0: when(b.requested_at) })}{b.barber ? t(' · الحلاق: {barber}', { barber: b.barber }) : ''}</span>
               <span className="small">{b.people > 1 ? t('{people} أفراد', { people: b.people }) + ' · ' : ''}{keys.length ? svc(keys) : t('بتتحدد مع الحلاق')}</span>
               <div className="between">

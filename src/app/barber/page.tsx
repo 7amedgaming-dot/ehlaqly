@@ -80,8 +80,8 @@ type MyShop = {
   plan: PlanKey; tier: 1 | 2 | 3; mode: 'simple' | 'system'; plan_name: string; limit: number | null; used: number; auto_accept: boolean; home_service: boolean; home_radius_km: number;
   main_shop_id?: string | null;
 };
-type Req = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
-type Accepted = { id: string; group_id: string | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
+type Req = { request_id: string; booking_no?: number | null; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
+type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
@@ -430,6 +430,7 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} {t('جنيه')}</span></div>
+      {r.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{r.booking_no.toLocaleString(uiLocale())}</strong></span>}
       <div className="row flex-wrap"><History r={r} />
         {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}</div>
       {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء في الزيارة دي')}</span>}
@@ -863,6 +864,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             return (
               <div key={a.id} className="card grid gap-2 acc-card">
                 <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.services.length ? `${a.price} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</span></div>
+                {a.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{a.booking_no.toLocaleString(uiLocale())}</strong></span>}
                 {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
                 <span className="small">{t(svcName(a.services))}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
                 {a.group_id && a.status !== 'booked' && !a.services.length && info && roleAllows(access, 'queue') &&

@@ -27,7 +27,7 @@ function icsLink(at: string, shop: string) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
 }
 
-type T = { id: string; no: number | null; status: string; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
+type T = { id: string; no: number | null; booking_no?: number | null; status: string; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
 type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
@@ -58,7 +58,7 @@ export default function RequestPage() {
   const load = useCallback(async () => {
     try {
       if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
-      const columns = 'id,no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id';
+      const columns = 'id,no,booking_no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id';
       const result = await sb().from('tickets')
         .select(`${columns},checkout_managed`).eq('group_id', id).order('group_index');
       // The app and migration deploy independently, so keep the ticket available during rollout.
@@ -143,7 +143,7 @@ export default function RequestPage() {
       <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
       {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
-      <BookingTicketDetails key={id} reference={id} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+      <BookingTicketDetails key={id} reference={id} bookingNo={tickets[0].booking_no} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
         area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets.length === 1 ? tickets[0].no : null} />
       <section className="card grid gap-2" aria-label={t('الخدمات')}>
         {tickets.map((row) => <div key={row.id} className="grid gap-1">
