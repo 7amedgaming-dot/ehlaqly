@@ -86,6 +86,9 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [barberChoices, setBarberChoices] = useState<(string | null)[]>([null]);
+  // R13.5 bundles (several services at one price) and add-ons the shop shows; add-ons are paid at the shop
+  const [extras, setExtras] = useState<{ bundles: { id: string; name: string; services: string[]; price: number; regular: number }[];
+    options: { id: string; key: string; name: string; price: number }[] }>({ bundles: [], options: [] });
   const [workerPrices, setWorkerPrices] = useState<Record<string, number>>({});   // R13.5 `${chair}:${service}` → that barber's own price
   const [own, setOwn] = useState<Record<string, string>>({});   // service key → the one barber who does it   // chosen barber (chair id), null = whoever is free
 
@@ -120,6 +123,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
       if (s) call<SpecialDay[]>('shop_special_days_get', { p_shop: s.id }).then((l) => setSpecial(l.slice(0, 3))).catch(() => {});
       if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
+      if (s) call<typeof extras>('shop_extras', { p_shop: s.id }).then(setExtras).catch(() => {});
       if (s) call<{ chair_id: string; key: string; price: number }[]>('shop_worker_prices', { p_shop: s.id })
         .then((l) => setWorkerPrices(Object.fromEntries(l.map((w) => [`${w.chair_id}:${w.key}`, w.price])))).catch(() => {});
       if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
@@ -192,7 +196,12 @@ export default function LiveShop({ slug }: { slug: string }) {
     return { linked, chairId, barber: barbers.find((barber) => barber.chair_id === chairId) };
   });
   // each person's price with their chosen barber (the barber's own price when set, else the shop's; book() prices the same way)
-  const prices = orders.map((services, index) => services.reduce((sum, key) => {
+  // exactly a bundle's services → the bundle price (book() does the same)
+  const bundleFor = (services: string[]) => {
+    const want = [...new Set(services)].sort().join(',');
+    return services.length > 1 ? extras.bundles.filter((b) => [...new Set(b.services)].sort().join(',') === want).sort((a, b) => a.price - b.price)[0] : undefined;
+  };
+  const prices = orders.map((services, index) => bundleFor(services)?.price ?? services.reduce((sum, key) => {
     const chair = choices[index].chairId;
     return sum + ((chair ? workerPrices[`${chair}:${key}`] : undefined) ?? bySvc.get(key)?.price ?? 0);
   }, 0));
@@ -420,6 +429,26 @@ export default function LiveShop({ slug }: { slug: string }) {
           )}
 
           <h2 className="step-title">{people > 1 ? t('خدمات الفرد {v0}', { v0: active + 1 }) : t('اختار الخدمات')}</h2>
+          {extras.bundles.length > 0 && (
+            <div className="grid gap-2">
+              <h3 className="small muted">{t('باقات بسعر أقل')}</h3>
+              <div className="svc-grid customer-services">
+                {extras.bundles.filter((b) => b.services.every((k) => bySvc.has(k))).map((b) => {
+                  const on = bundleFor(orders[active] ?? [])?.id === b.id;
+                  return (
+                    <button key={b.id} className={`svc${on ? ' on' : ''}`} aria-pressed={on}
+                      onClick={() => setMembers((cur) => cur.map((m, i) => (i === active ? (on ? [] : [...b.services]) : m)))}>
+                      {on && <span className="svc-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
+                      <span className="svc-ico" aria-hidden="true"><Icon name="ticket" size={24} /></span>
+                      <b>{b.name}</b>
+                      <span className="small muted">{b.services.map((k) => t(bySvc.get(k)?.name ?? k)).join(' + ')}</span>
+                      <span className="num">{b.price} {t('جنيه')}{b.regular > b.price ? <s className="muted"> {b.regular}</s> : null}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {svcGroups.map((g) => (
             <div key={g.name ?? '-'} className="grid gap-2">
               {svcGroups.length > 1 && <h3 className="small muted">{g.name ?? t('خدمات تانية')}</h3>}
@@ -432,6 +461,9 @@ export default function LiveShop({ slug }: { slug: string }) {
                       <span className="svc-ico" aria-hidden="true"><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={24} /></span>
                       <b>{t(sv.name)}</b>
                       <span className="num">{sv.price} {t('جنيه')} · {t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
+                      {extras.options.some((o) => o.key === sv.key) && (
+                        <span className="small muted">{t('إضافات في المحل:')} {extras.options.filter((o) => o.key === sv.key).map((o) => `${o.name} +${o.price}`).join('، ')}</span>
+                      )}
                     </button>
                   );
                 })}

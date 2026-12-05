@@ -6777,6 +6777,77 @@ describe('phase 08: price per worker (R13.5)', () => {
   });
 });
 
+describe('phase 08: service bundles and options (R13.5)', () => {
+  it('a bundle price applies to exactly its services; the POS splits it into service lines; add-ons are sold at their price', async () => {
+    const sp = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint extras');
+      const e = await fails(sql, params);
+      await db.query(e ? 'rollback to savepoint extras' : 'release savepoint extras');
+      return e;
+    };
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      const p = async (k: string) => (await one<{ p: number }>(`select svc_price(s, $2) as p from shops s where id = $1`, [shop, k]))!.p;
+      const hair = await p('hair'); const beard = await p('beard');
+      const deal = hair + beard - 15;
+      // only the owner, only offered services, 2 – 6 of them
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة', array['hair'], 50)`, [shop])).toMatch(/2 لـ 6/);
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة', array['hair', 'no-such'], 50)`, [shop])).toMatch(/مش موجودة/);
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة', array['hair', 'beard'], 0)`, [shop])).toMatch(/السعر/);
+      const bundle = (await one<{ id: string }>(`select shop_bundle_save($1, null, 'قص ودقن', array['beard', 'hair', 'hair'], $2) as id`, [shop, deal]))!.id;
+      await as(WORKER);
+      expect(await sp(`select shop_bundle_save($1, null, 'باقة العامل', array['hair', 'beard'], 50)`, [shop])).toMatch(/صاحب المحل|مسموح/);
+      await as(OWNER);
+      const opt = (await one<{ id: string }>(`select shop_option_save($1, null, 'hair', 'شعر طويل', 20) as id`, [shop]))!.id;
+      expect(await sp(`select shop_option_save($1, null, 'hair', 'شعر طويل', 30)`, [shop])).toMatch(/نفس الاسم/);
+
+      // anyone sees the active ones
+      await as(C3);
+      const ex = (await one<{ e: { bundles: { id: string; price: number; regular: number }[]; options: { id: string; price: number }[] } }>(`select shop_extras($1) as e`, [shop]))!.e;
+      expect(ex.bundles).toEqual([expect.objectContaining({ id: bundle, price: deal, regular: hair + beard })]);
+      expect(ex.options).toEqual([expect.objectContaining({ id: opt, price: 20 })]);
+
+      // the bundle price where the services are exactly the bundle's
+      await as(OWNER);
+      const price = async (id: string) => (await one<{ p: number }>(`select price as p from tickets where id = $1`, [id]))!.p;
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair', 'beard']) as id`, [shop]))!.id)).toBe(deal);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair']) as id`, [shop]))!.id)).toBe(hair);
+      expect(await price((await one<{ id: string }>(`select (shop_desk_book($1, 'زبون الباقة', null, array['beard', 'hair']))->>'id' as id`, [shop]))!.id)).toBe(deal);
+      await db.query(`update tickets set status = 'cancelled' where customer_id = $1 and status in ('requested', 'booked', 'queued', 'called', 'serving')`, [C2]);
+      await as(C2);
+      const at = (await one<{ t: string }>(`select ((date_trunc('day', now() at time zone 'Africa/Cairo') + interval '1 day 14 hours') at time zone 'Africa/Cairo')::text as t`))!.t;
+      const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair","beard"]]'::jsonb, null, 'walk', 10, null, $2::timestamptz) as r`, [shop, at]))!.r;
+      expect((await one<{ p: number }>(`select price as p from tickets where group_id = $1`, [r.request_id]))!.p).toBe(deal);
+
+      // the POS: the bundle becomes its service lines; the add-on is its own line
+      await as(OWNER);
+      const sale = (await one<{ r: { items: { kind: string; key?: string; price: number; bundle?: string; worker?: string }[]; total: number } }>(
+        `select pos_sell($1, 'bundle-sale-0001', $2::jsonb) as r`,
+        [shop, JSON.stringify([{ kind: 'bundle', bundle_id: bundle, worker: 'سيد' }, { kind: 'option', option_id: opt }])]))?.r;
+      if (!sale) throw new Error('no sale');
+      expect(sale.items.filter((x) => x.bundle === 'قص ودقن').map((x) => x.key).sort()).toEqual(['beard', 'hair']);
+      expect(sale.items.filter((x) => x.bundle).reduce((a, x) => a + x.price, 0)).toBe(deal);
+      expect(sale.items.find((x) => x.kind === 'custom')).toMatchObject({ price: 20 });
+      expect(sale.total).toBe(deal + 20);
+      // a cashier can't change an add-on's price; an inactive bundle can't be sold
+      await db.query(`select shop_bundle_save($1, $2, 'قص ودقن', array['hair', 'beard'], $3, false)`, [shop, bundle, deal]);
+      expect(await sp(`select pos_sell($1, 'bundle-sale-0002', $2::jsonb)`, [shop, JSON.stringify([{ kind: 'bundle', bundle_id: bundle }])])).toMatch(/مش متاحة/);
+      expect(await price((await one<{ id: string }>(`select shop_add_walk_in($1, array['hair', 'beard']) as id`, [shop]))!.id)).toBe(hair + beard);
+      await as(C3);
+      expect((await one<{ e: { bundles: unknown[] } }>(`select shop_extras($1) as e`, [shop]))!.e.bundles).toEqual([]);
+      await as(OWNER);
+      await db.query(`select shop_option_delete($1)`, [opt]);
+      await db.query(`select shop_bundle_delete($1)`, [bundle]);
+      const log = (await one<{ l: { action: string }[] }>(`select shop_audit_log($1) as l`, [shop]))!.l.map((x) => x.action);
+      expect(log).toEqual(expect.arrayContaining(['shop_bundles.insert', 'shop_bundles.delete', 'shop_service_options.insert']));
+    } finally {
+      await db.query('rollback');
+      await as(OWNER);
+    }
+  });
+});
+
 describe('scheduled platform group notices (R25.7)', () => {
   it('restricts dispatch, preserves the template version, uses saved language, and respects offers settings', async () => {
     await db.query('begin');

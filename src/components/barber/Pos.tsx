@@ -15,7 +15,7 @@ import { InvoiceView } from './Invoice';
 import {
   PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, heldList, heldSave, lineDiscounts, lineKey, money, n, payLabel, qtyOf, saleKey,
   subtotal, toServer, unitPrice, type Held,
-  type Customer, type Invoice, type Line, type Pay, type Prefill,
+  type Customer, type Extras, type Invoice, type Kind, type Line, type Pay, type Prefill,
 } from './pos-lib';
 
 type TabK = 'service' | 'product' | 'drink';
@@ -63,6 +63,9 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   // R13.5 a barber's own price for a service (the server prices the line the same way in pos_sell)
   const [workerPrices, setWorkerPrices] = useState<{ barber: string; key: string; price: number }[]>([]);
   useEffect(() => { void call<typeof workerPrices>('shop_worker_prices', { p_shop: shopId }).then(setWorkerPrices).catch(softFail(setWorkerPrices, [])); }, [shopId]);
+  // R13.5 the shop's bundles and add-ons, shown with the services
+  const [extras, setExtras] = useState<Extras | null>(null);
+  useEffect(() => { void call<Extras>('shop_extras', { p_shop: shopId }).then(setExtras).catch(softFail(setExtras, null)); }, [shopId]);
   /** A line's list price for its worker(s): one worker with an own price → that price; shared or none → the shop's. */
   const listPrice = (key: string, worker: string | undefined) =>
     (worker && !worker.includes(' + ') ? workerPrices.find((w) => w.barber === worker && w.key === key)?.price : undefined) ?? priceOf(key)?.price;
@@ -91,12 +94,22 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const change = Number(given || 0) - total - Number(tip || 0);
   const list = useMemo(() => {
     const t = q.trim();
-    if (tab === 'service') return services.filter((s) => !t || s.name.includes(t)).map((s) => ({ k: `s:${s.key}`, line: { kind: 'service' as const, key: s.key, name: s.name, price: s.price }, icon: SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors', photo: null as string | null, left: null as number | null, sub: '' }));
+    if (tab === 'service') {
+      const svcName = (k: string) => services.find((x) => x.key === k)?.name ?? k;
+      const bundles = (extras?.bundles ?? []).filter((b) => b.active && (!t || b.name.includes(t))).map((b) => ({
+        k: `b:${b.id}`, line: { kind: 'bundle' as Kind, ref: b.id, name: b.name, price: b.price }, icon: 'ticket' as const, photo: null as string | null, left: null as number | null,
+        sub: b.services.map(svcName).join(' + ') }));
+      const plain = services.filter((s) => !t || s.name.includes(t)).map((s) => ({ k: `s:${s.key}`, line: { kind: 'service' as Kind, key: s.key, name: s.name, price: s.price }, icon: SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors', photo: null as string | null, left: null as number | null, sub: '' }));
+      const opts = (extras?.options ?? []).filter((o) => o.active && (!t || o.name.includes(t))).map((o) => ({
+        k: `o:${o.id}`, line: { kind: 'option' as Kind, ref: o.id, name: `${svcName(o.key)} · ${o.name}`, price: o.price }, icon: 'plus' as const, photo: null as string | null, left: null as number | null,
+        sub: svcName(o.key) }));
+      return [...bundles, ...plain, ...opts];
+    }
     return (items ?? []).filter((i) => i.kind === tab && i.active && (!t || i.name.includes(t) || i.category.includes(t))).map((i) => ({
       k: `i:${i.id}`, line: { kind: i.kind, item_id: i.id, name: i.name, price: i.price, max: i.track_stock ? i.stock : null },
       icon: i.kind === 'drink' ? 'drop' : 'store', photo: i.photo_url, left: i.track_stock ? i.stock : null, sub: i.category,
     }));
-  }, [tab, q, services, items]);
+  }, [tab, q, services, items, extras]);
   const counts = { service: services.length, product: (items ?? []).filter((i) => i.kind === 'product' && i.active).length, drink: (items ?? []).filter((i) => i.kind === 'drink' && i.active).length };
 
   const reset = () => {
