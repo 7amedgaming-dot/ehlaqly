@@ -3042,4 +3042,18 @@ export const EN: Record<string, string> = {
   "محلك اتفتح. اختار باقتك": "Your shop is open. Pick your plan",
   "الفترة المجانية على الباقة اللي تختارها، وتقدر تغيّرها بعدين من «الاشتراك». الصور والخدمات والمواعيد كمّلها براحتك من لوحة المحل.": "The free period runs on the plan you pick; you can change it later from «Subscription». Finish photos, services and hours from the shop desk when you like.",
   "اسم المحل ورقمك ومكانه بس. اللي بتكتبه بيتحفظ على الجهاز لحد ما تخلص، والباقي تكمّله بعدين.": "Only the shop name, your number and the place. What you type is kept on this device until you finish; the rest can wait.",
+  // phase 08: R26.1 custom shop role
+  "أدوار مخصصة": "Custom roles",
+  "اعمل دور باسم من عندك واختار هو يفتح إيه. الفريق وإعدادات المحل بتفضل لصاحب المحل بس.": "Make a role with your own name and pick what it opens. The team and shop settings stay with the owner only.",
+  " · {v0} في الفريق": " · {v0} on the team",
+  "اسم الدور (مثلاً: مساعد)": "Role name (e.g. assistant)",
+  "احفظ الدور": "Save role",
+  "الكاشير": "Cashier",
+  "الوردية والحسابات": "Shift and accounts",
+  "تقارير المحل كله": "Whole-shop reports",
+  "المصاريف والأرباح": "Expenses and profit",
+  "البحث": "Search",
+  "عمل دور مخصص": "Created a custom role",
+  "عدّل دور مخصص": "Changed a custom role",
+  "شال دور مخصص": "Removed a custom role",
 };

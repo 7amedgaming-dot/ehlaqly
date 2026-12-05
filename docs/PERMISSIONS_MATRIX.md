@@ -13,6 +13,8 @@ Baseline: 2026-12-02, `9ae21de`. **Draft acceptance targets**, not an audited re
 | Inventory receipt, transfer, count | Own shop | Proposed scoped grant | Explicit grant only | Explicit grant only | Deny by default | Deny |
 | Approval of stock adjustments | Own shop | Deny by default | Deny | Deny | Deny | Deny |
 
+Shop custom roles (R26.1, migration 312): the owner names a role and picks any of `queue, pos, crm, shift, reports, money, audit, search`. `crm_merge`, `shift_reopen`, `team` and `settings` stay with the owner; the manager-only checks (`shop_role(...) in ('owner','admin','manager')`: free prices at the till, invoice edits and returns) stay closed to a custom role.
+
 ## Platform roles (احلقلي's own team)
 
 Built in `20261212000221_platform_roles_mfa_audit.sql`. The database decides: every `admin_*` function starts with `platform_can('<permission>')`; the list per role is `platform_role_perms()`. The admin screen only hides the tabs a role cannot use. Tested in `src/lib/db.billing.test.ts` («platform roles, admin 2FA and the audit log»).

@@ -5,7 +5,7 @@ import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { call } from '@/lib/sb';
-import { ROLE_LABEL, type ShopRole } from '@/lib/shop-roles';
+import { roleLabel, type ShopRole } from '@/lib/shop-roles';
 
 type Row = { id: number; at: string; actor_role: ShopRole | null; actor_name: string | null; action: string; entity: string;
   before: Record<string, unknown> | null; after: Record<string, unknown> | null; reason: string };
@@ -17,6 +17,7 @@ const ACTION: Record<string, string> = {
   'shop_customers.update': 'عدّل بيانات زبون', 'shop_customers.delete': 'شال زبون',
   'receipts.update': 'لغى فاتورة', 'acc_ledger.update': 'لغى حركة فلوس',
   'acc_staff.insert': 'حدد مرتب حد', 'acc_staff.update': 'غيّر مرتب حد', 'shops.update': 'غيّر بيانات المحل',
+  'shop_custom_roles.insert': 'عمل دور مخصص', 'shop_custom_roles.update': 'عدّل دور مخصص', 'shop_custom_roles.delete': 'شال دور مخصص',
 };
 /** Fields worth showing in a change, and only when they changed. */
 const SKIP = new Set(['id', 'shop_id', 'created_at', 'updated_at', 'position', 'status', 'ticket_id', 'ends_at', 'grace_until']);
@@ -51,7 +52,7 @@ export default function AuditLog({ shopId }: { shopId: string }) {
             <li key={r.id} className="team-row">
               <div className="between"><b>{t(ACTION[r.action] ?? r.action)}</b>
                 <span className="small muted num">{new Date(r.at).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span></div>
-              <span className="small">{r.actor_name ?? t('النظام')}{r.actor_role ? ` · ${t(ROLE_LABEL[r.actor_role])}` : ''}</span>
+              <span className="small">{r.actor_name ?? t('النظام')}{r.actor_role ? ` · ${t(roleLabel(r.actor_role))}` : ''}</span>
               {r.reason && <span className="small muted">{r.reason}</span>}
               {changes(r.before, r.after).map((c) => <span key={c} className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c}</span>)}
             </li>
