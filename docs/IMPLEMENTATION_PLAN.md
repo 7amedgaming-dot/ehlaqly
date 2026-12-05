@@ -74,6 +74,8 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 
 ## Decisions
 
+- 2026-12-05 (R9.10): The owner made service selection optional for each person in customer bookings. A skipped selection uses the existing 30-minute default, with the service and price decided at the shop.
+
 #105 (merged 2026-12-01, approved by Maher) lifts the freeze for this plan and sets "the plan wins" for every conflict. Narrower owner decisions are noted per row.
 
 | # | Decision | State | Date |

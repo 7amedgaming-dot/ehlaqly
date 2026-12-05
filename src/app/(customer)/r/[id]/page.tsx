@@ -133,6 +133,9 @@ export default function RequestPage() {
   const status = inProgress?.status ?? (finishedAtCheckout ? 'done' : tickets[0].status);
   const whatsapp = bookingWhatsApp(ticketShop?.phone);
   const total = tickets.reduce((a, t) => a + t.price, 0);
+  const unpriced = tickets.some((ticket) => !ticket.services.length);
+  const priceLabel = `${total} ${t('جنيه')}`;
+  const deferredPrice = t('السعر يتحدد في المحل');
   const shopLink = shop ? <Link className="btn ghost" href={rebookLink(shop.slug, tickets.map((x) => x.services))}>{t('احجز تاني في')} {t(shop.name)}</Link> : null;
 
   return (
@@ -147,6 +150,7 @@ export default function RequestPage() {
           {tickets.length > 1 && <b>{t('الفرد {group_index}', { group_index: row.group_index })}</b>}
           {row.status === 'cancelled' && tickets.length > 1 && <span className="muted small">{t('الطلب اتلغى')}{row.reject_reason && ` · ${row.reject_reason}`}</span>}
           <span>{row.services.length ? row.services.map((key) => t(svcLabel(key))).join(' + ') : t('الخدمة تتحدد في المحل')}</span>
+          {!row.services.length && <span className="small muted">{deferredPrice}</span>}
           {row.preferred_chair_id && barbers[row.preferred_chair_id] && <span className="small muted">{t('الحلاق المختار')} · {barbers[row.preferred_chair_id]}</span>}
         </div>)}
       </section>
@@ -213,7 +217,7 @@ export default function RequestPage() {
         </>}
         {(status === 'paid' || finishedAtCheckout) && <div className="big-ok"><Icon name="check" size={26} />{t('خلصت. نعيمًا!')}</div>}
 
-        <div className="sum-row"><span>{tickets.length > 1 ? t('{length} أفراد', { length: tickets.length }) : t('الحساب')}</span><b className="num">{total} {t('جنيه')}</b></div>
+        <div className="sum-row"><span>{tickets.length > 1 ? t('{length} أفراد', { length: tickets.length }) : t('الحساب')}</span><b className="num">{unpriced ? (total ? `${priceLabel} + ${deferredPrice}` : deferredPrice) : priceLabel}</b></div>
       </div>
 
       {ticketShop?.phone && <a className="btn ghost" href={`tel:${ticketShop.phone}`}><Icon name="phone" size={20} />{t('اتصل بالمحل')}</a>}

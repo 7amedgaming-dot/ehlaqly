@@ -2,7 +2,7 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-05. `main` is at `a95c8f0` (#214). Live DB: every migration through `20261212000267_shop_moderation_controls.sql` applied, none pending (`db-migrate.cjs --check`, 2026-12-05).
+Last updated 2026-12-05. Verified `main` at `0501a08` (#216), with successful main CI and a successful Railway production deployment. The last recorded DB check covers migration 267. This session could not connect to the Supabase pooler to verify migration 308.
 
 ## The goal
 
@@ -15,7 +15,8 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 ## Where things stand
 
 - Register (rows `R…` in the master register, counted 2026-12-05): **208 done, 11 to do, 1 blocked** (R26.3, waits for the owner).
-- Open PR: phase 15 R25.3 part 2 (branch `feat/phase15-shop-plan-limits`, migration 308). After merge: apply 308 from `main`, check Railway.
+- #216 (R25.3 part 2) is merged and running on Railway. The migration 308 ledger entry still needs verification.
+- PR #217 updates R9.10 with optional selection per customer, a 30-minute default, deferred price labels, and a staff service picker for arrival. Short booking numbers and the availability screen are separate follow-up changes.
 - Owner decision 2026-12-05: **no paid Supabase for now, so no backups** (R30.1 deferred, B-02 in `docs/IMPLEMENTATION_PLAN.md`). Don't plan work on it until the owner says so.
 
 | Phase | State | Left |
@@ -41,12 +42,13 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 - Plan: `docs/MASTER_REQUIREMENTS.md` (source of truth), `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/SECURITY_AUDIT.md`.
 - Rules for agents: `AGENTS.md`, `CLAUDE.md`.
-- Database: `supabase/migrations/` (latest applied: `20261212000267_shop_moderation_controls.sql`; pending merge: `20261212000308_shop_plan_overrides.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
+- Database: `supabase/migrations/` (main ends at `20261212000308_shop_plan_overrides.sql`; branch adds `20261212000309_optional_customer_booking_services.sql`); find a function's live version with `node scripts/db-map.cjs NAME`.
 - Phase 15 admin: `src/app/admin`, `src/components/AdminDashboard.tsx`, `AdminFlags.tsx`, `MaintenanceBanner.tsx`.
 - Shop roles (R26.1): `20261212000140_shop_roles_audit_log.sql`, `src/lib/shop-roles.ts`.
 
 ## What changed (this round)
 
+- R9.10: `book` accepts an empty selection and uses the longest member's reserved time for appointment capacity, including the 30-minute default for a skipped member. The shop form and ticket show a deferred price. The requests desk records the chosen service at arrival and leaves payment recording to invoicing. Database tests cover queues, appointments, mixed groups, access and reporting.
 - #199 – #213 (2026-12-04): PWA live pages out of offline storage (R29.2), support tickets (R25.8), admin reports and exports (R25.2), identity-code hardening and private recovery (R27.4 part), invoice copies without coupons (NEW-08), admin booking/customer lookup and lazy tabs (R25.1, R29.1 part), desk booking retries (R27.7), referral review (R21.10), custom platform roles (R26.2), coupon campaigns (R21.9), read-only support sessions (R25.5), CI browser workflows and booking draft (NEW-03, R31.1 part), invoice source labels (NEW-08 C), scheduled bilingual notices (R25.7, migration 266).
 - #214 (R25.3 part 1): `shops.admin_hidden` and `shops.admin_suspended` are separate from approval and the plan; `admin_shop_set_control` (suspend / restore need a 3 – 180 character reason) logs to `shop_moderation_actions` + `platform_audit_log`; `admin_shop_edit_identity` edits name / area; hidden or suspended shops drop out of `shops_read`, `nearby_shops`, `shop_public`, `shop_slots`, `shop_queue_state`, and the owner sees the reason `held`. Reviewed before merge: every redefined function started from its live version. Not changed: `shop_estimate` still answers for a hidden shop (only a wait estimate, no booking possible).
 - R25.3 part 2 (2026-12-05): `admin_shop_set_plan` (plan for the running period, no invoice, needs a reason; refused for a branch, a waiting paid change, or too many workers) and `admin_shop_set_limits` (own staff / chair / monthly limits, empty = the plan's) on `plans.edit`. Overrides live in `shop_plan_overrides` and are applied by `plan_for_shop` inside `shop_plan`, `ticket_limit`, `effective_subscription`, `check_scheduled_staff`, `require_downgrade_staff_limit`, `my_shops`, `admin_shops`. History in `shop_plan_admin_changes` + the platform audit log. UI «الباقة والحدود» (`ShopPlanForm` in `AdminDashboard.tsx`). Decision B-03.
@@ -55,6 +57,7 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## What failed and why
 
+- This Windows session could read GitHub through the connector. DNS failed for GitHub from Git, for the npm registry and for the Supabase pooler. The local checkout was reconstructed from the GitHub compare response and validated against the changed blob IDs. Local dependencies were missing `@playwright/test`. Use GitHub CI for the full installed checks and a network-capable checkout for the production migration ledger.
 - **Stacked phase PRs conflicted** (phases 02 / 03 on top of 01 while phase 12 went to `main`; two migrations collided). **Rule:** one PR at a time, from `main`, merged before the next starts.
 - **Two sessions did the same work** on 2026-12-03 (R10.6 / R10.10, #171 closed). **Rule:** check open PRs and remote branches before starting a part.
 - **HANDOFF went stale**: it was only updated at the end of sessions, and sessions stopped without it. **Rule now:** update it every hour of work (AGENTS.md §0).
@@ -62,8 +65,8 @@ Skipped on purpose; finish each one as soon as the thing it waits for is done (r
 
 ## Next step
 
-1. Merge the R25.3 part 2 PR, apply migration 308 from `main`, check Railway.
-2. Check the R25.3 admin screens in a browser as an admin on a seed shop (hide / show, suspend / restore, edit name / area, «الباقة والحدود»), and put it back.
+1. Verify migration 308 from a network-capable checkout. Review and test the R9.10 PR before merge, apply migration 309 from up-to-date `main`, and verify the release. Then implement daily booking numbers and date-specific appointment availability.
+2. Check the R25.3 admin screens in an isolated browser fixture (hide / show, suspend / restore, edit name / area, «الباقة والحدود»).
 3. R26.1 custom shop role (own permission list on top of `shop_role_perms` / `require_shop_perm`).
 4. R13.5 rest: service options, bundles, price per worker.
 5. R25.6 rest: areas, banners, policy versions with re-consent.
