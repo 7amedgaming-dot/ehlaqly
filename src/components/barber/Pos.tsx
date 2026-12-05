@@ -60,6 +60,12 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   useEffect(() => { setHeld(heldList(shopId)); void call<{ id: string; name: string }[]>('pos_accounts', { p_shop: shopId }).then(setAccounts).catch(softFail(setAccounts, [])); }, [shopId]);
   const services = useMemo(() => (info?.services ?? []).filter((s) => s.offered), [info]);
   const priceOf = (k: string) => info?.services.find((s) => s.key === k);
+  // R13.5 a barber's own price for a service (the server prices the line the same way in pos_sell)
+  const [workerPrices, setWorkerPrices] = useState<{ barber: string; key: string; price: number }[]>([]);
+  useEffect(() => { void call<typeof workerPrices>('shop_worker_prices', { p_shop: shopId }).then(setWorkerPrices).catch(softFail(setWorkerPrices, [])); }, [shopId]);
+  /** A line's list price for its worker(s): one worker with an own price → that price; shared or none → the shop's. */
+  const listPrice = (key: string, worker: string | undefined) =>
+    (worker && !worker.includes(' + ') ? workerPrices.find((w) => w.barber === worker && w.key === key)?.price : undefined) ?? priceOf(key)?.price;
 
   // a booking opened in the POS: its services in the cart, its customer, the loyalty discount.
   // Once per booking: a later reload of the desk info must not wipe what the barber added meanwhile.
@@ -180,7 +186,12 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
                       const cur = l.worker ? l.worker.split(' + ') : [];
                       const on = cur.includes(w);
                       const next = on ? cur.filter((x) => x !== w) : [...cur, w].slice(-3);
-                      return <button key={w} type="button" aria-pressed={on} className={`chip${on ? ' on' : ''}`} onClick={() => setLine(lineKey(l), { worker: next.length ? next.join(' + ') : undefined })}>{w}</button>;
+                      return <button key={w} type="button" aria-pressed={on} className={`chip${on ? ' on' : ''}`} onClick={() => {
+                        const worker = next.length ? next.join(' + ') : undefined;
+                        // a booked service keeps its booked price; any other service follows the worker's own price
+                        const reprice = l.kind === 'service' && l.key && !prefill?.services.includes(l.key) ? listPrice(l.key, worker) : undefined;
+                        setLine(lineKey(l), { worker, ...(reprice != null ? { price: reprice } : {}) });
+                      }}>{w}</button>;
                     })}</div>
                   )}
                 </div>
