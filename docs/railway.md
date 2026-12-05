@@ -90,3 +90,7 @@
 5. مراجعة مؤشرات Places API في Google Cloud. السيرفر يسجل حالة توقف المزود أو تجاوز الحصة فقط من دون المفاتيح أو إحداثيات العملاء في الرسالة. بيانات Google لا تُخزَّن في قاعدة التطبيق.
 
 [دليل Nearby Search](https://developers.google.com/maps/documentation/places/web-service/nearby-search) · [إسناد Google Maps](https://developers.google.com/maps/documentation/places/web-service/policies)
+
+## النشر بعد كل merge
+
+الـ push على `main` مش بيتنشر لوحده. بعد كل merge افتح الـ service `ehlaqly` في Railway ← Deployments ← **Deploy**. لو فضل واقف على «Waiting for CI» والـ CI على GitHub أخضر، اضغط Ctrl+K ← «Deploy latest commit». استنى «Deployment successful» وبعدين اتأكد إن ehlaqly.com بيفتح.

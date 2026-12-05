@@ -2,7 +2,10 @@
 
 Where the work stands, for the next person or AI session. **Read it first; update it at least once every hour of work and at the end of every session** (rules in [AGENTS.md §0](AGENTS.md)).
 
-Last updated 2026-12-05 (late night). #220 (R26.1) and #221 (R13.5 price per worker) are merged, migrations 312 and 313 applied, Railway deployed. The next PR (branch `claude/remaining-code-requirements`) finishes every code requirement left: R13.5 bundles and options (migration 314), R25.6 areas, banners and terms re-consent (315), R27.4 least privilege (316), R29.1 lazy desk sections and foreign key indexes (317), R31.1 per-plan money tests and browser checks. After its merge: apply 314 – 317 from an up-to-date `main` and deploy on Railway.
+Last updated 2026-12-05 (night). Every code requirement is merged and live: #222 (migrations 314 – 317) and #223 (audit fixes, migration 318) are merged, migrations applied, Railway deployed, public pages 200.
+- #223 came from a full project check. Migration 318 removed the table grants Supabase's default privileges gave `anon` / `authenticated` on every table (RLS was the only wall). Only the reads the app makes are granted back: `review_suggestions` and `service_catalog`; own-row `profiles`, `notifications` and `user_settings`; and `push_tokens`. New tables start closed, and every trigger function is revoked. The DB tests now copy Supabase's default privileges. Also in #223: banner links can't be `//host`, `/api/push/flush` throttles the whole run, and tsc fails on unused code.
+- GitHub branches cleaned 2026-12-05: only `main` is left. The 7 deleted branches whose work was not merged are kept as local `backup/<name>` branches in `S:\Repos\ehlaqly` (not pushed). Every new change starts its own branch (AGENTS.md §2).
+- Not checked by hand after #223: reading the profile, notifications and push with a real signed-in account (covered by DB tests and RLS).
 
 **Railway needs a click after every merge:** it shows «Deploy this commit from an external contributor?»; open the service's Deployments in the browser and press Deploy, then wait for «Deployment successful». If it then sits on «Waiting for CI» after GitHub CI is green (the `vercel` and `claude` check suites never finish), press Ctrl+K → «Deploy latest commit».
 
@@ -18,7 +21,7 @@ Finish the owner's master plan (15 phases, 220 requirements in [`docs/MASTER_REQ
 
 ## Where things stand
 
-- Register (rows `R…` in the master register, counted 2026-12-05 after the remaining-code PR): **214 done, 4 to do, 1 blocked** (R26.3, waits for the owner), 1 deferred (R30.1); 220 rows. The 4 left are R9.5 (owner's Google / Supabase settings) and the release items that come last: R27.8, R28.2, R31.2. R30.1 is deferred by the owner.
+- Register (rows `R…` in the master register, counted 2026-12-05 after #223): **214 done, 4 to do, 1 blocked** (R26.3, waits for the owner), 1 deferred (R30.1); 220 rows. The 4 left are R9.5 (owner's Google / Supabase settings) and the release items that come last: R27.8, R28.2, R31.2. R30.1 is deferred by the owner.
 - Migration 308 (R25.3) was confirmed in the production ledger. PR #217 covers optional services and arrival selection; PR #218 covers daily booking references.
 - Owner decision 2026-12-05: **no paid Supabase for now, so no backups** (R30.1 deferred, B-02 in `docs/IMPLEMENTATION_PLAN.md`). Don't plan work on it until the owner says so.
 
