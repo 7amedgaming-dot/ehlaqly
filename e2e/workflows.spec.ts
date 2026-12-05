@@ -47,9 +47,13 @@ test('a booking-only platform role can filter bookings without opening payments'
 test('a service draft keeps its selection, actual price and duration after a theme and language change', async ({ context, page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await useFixture(context, 'customer', (name, route) => {
-    if (name === 'shop_slots') {
+    if (name === 'shop_customer_slots') {
       const { p_day } = route.request().postDataJSON();
-      return route.fulfill({ json: [{ at: `${p_day}T14:00:00Z`, free: 2 }] });
+      return route.fulfill({ json: { slots: [
+        { at: `${p_day}T14:00:00Z`, state: 'available' },
+        { at: `${p_day}T14:30:00Z`, state: 'full' },
+        { at: `${p_day}T15:00:00Z`, state: 'unavailable' },
+      ], next: null } });
     }
     const replies: Record<string, unknown> = {
       shop_public: { id: ID, slug: 'fixture', name: 'صالون الاختبار', area: 'المعادي', lat: 30, lng: 31, photos: [],
@@ -88,6 +92,10 @@ test('a service draft keeps its selection, actual price and duration after a the
   await page.getByRole('button', { name: /اختار يوم وساعة/ }).click();
   await page.locator('.day-pick .day-btn').nth(1).click();
   const slot = page.locator('.slot').first();
+  await expect(page.locator('.slot.full')).toBeDisabled();
+  await expect(page.locator('.slot.unavailable')).toBeDisabled();
+  await expect(page.locator('.slot.full')).toContainText('محجوز بالكامل');
+  await expect(slot).toContainText('متاح');
   await slot.click();
   await expect(slot).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.day-pick .day-btn').nth(1)).toHaveClass(/\bon\b/);

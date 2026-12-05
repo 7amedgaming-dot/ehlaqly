@@ -35,7 +35,8 @@ type Google = {
   google: string; address?: string | null; rating?: number | null; ratingCount?: number; mapsUrl?: string | null;
   openNow?: boolean | null; week?: string[]; photos?: { name: string; author: string; authorUri: string | null }[];
 };
-type Slot = { at: string; free: number };
+type Slot = { at: string; state: 'available' | 'full' | 'unavailable' };
+type SlotAvailability = { slots: Slot[]; next: string | null };
 type Look = { style: string; note: string };
 type BookingDraft = {
   people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null;
@@ -71,7 +72,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [active, setActive] = useState(0);
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [day, setDay] = useState(0);
-  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [slotResult, setSlotResult] = useState<{ key: string; availability: SlotAvailability | null } | null>(null);
+  const [slotRetry, setSlotRetry] = useState(0);
   const [at, setAt] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -86,7 +88,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [barberChoices, setBarberChoices] = useState<(string | null)[]>([null]);
   const [own, setOwn] = useState<Record<string, string>>({});   // service key → the one barber who does it   // chosen barber (chair id), null = whoever is free
 
-  // the days a customer may pick: the shop's own booking window (R10.4), 14 days by default, 30 at most on screen
+  // Calendar days in Cairo, including the last day in the shop's booking window.
   const [ahead, setAhead] = useState(14);
   // R11.8: are «now» bookings taken right now (closed by hand / with the hours, or the wait is over the shop's limit)
   const [qs, setQs] = useState<{ now_open: boolean; reason: 'closed' | 'busy' | null; wait_min: number; limit: number | null } | null>(null);
@@ -98,7 +100,8 @@ export default function LiveShop({ slug }: { slug: string }) {
     }, 60000);
     return () => clearInterval(id);
   }, [shopId]);
-  const days = useMemo(() => Array.from({ length: Math.min(Math.max(ahead, 1), 30) }, (_, i) => new Date(Date.now() + i * 86400000)), [ahead]);
+  const today = dayKey(new Date());
+  const days = useMemo(() => Array.from({ length: ahead + 1 }, (_, i) => new Date(Date.parse(today) + i * 86400000)), [ahead, today]);
   const selectedDay = days[day];
 
   useEffect(() => {
@@ -107,9 +110,9 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
       if (s) call<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).catch(() => null).then((w) => {
-        const window = Math.min(Math.max(w?.ahead_days ?? 14, 1), 30);
+        const window = Math.min(Math.max(w?.ahead_days ?? 14, 1), 60);
         setAhead(window);
-        setDay((current) => Math.min(current, window - 1));
+        setDay((current) => Math.min(current, window));
       });
       if (s && !s.is_open) setWhen('later');
       if (s) call<typeof qs>('shop_queue_state', { p_shop: s.id }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
@@ -130,7 +133,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         if (kept.looks) setLooks(kept.looks);
         const savedDay = kept.day ?? (kept.at ? dayKey(new Date(kept.at)) : '');
         const offset = (Date.parse(savedDay) - Date.parse(dayKey(new Date()))) / 86400000;
-        if (Number.isInteger(offset)) setDay(Math.max(0, Math.min(offset, 29)));
+        if (Number.isInteger(offset)) setDay(Math.max(0, Math.min(offset, 60)));
       }
       const asked = new URLSearchParams(location.search).get('barber');
       if (asked && /^[0-9a-f-]{36}$/.test(asked)) setBarberChoices((cur) => [asked, ...cur.slice(1)]);
@@ -157,22 +160,9 @@ export default function LiveShop({ slug }: { slug: string }) {
     return names.map((name) => ({ name, items: priced.filter((sv) => (sv.category ?? null) === name) }));
   }, [shop]);
   // the longest person's services: the appointment holds the chair that long (+5 minutes, in the database)
-  const minutes = Math.max(...members.slice(0, people).map((m) =>
-    m.length ? m.reduce((sum, key) => sum + (bySvc.get(key)?.duration_min ?? 0), 0) : 30));
-
-  useEffect(() => {
-    if (!shop || when !== 'later' || !selectedDay) return;
-    setSlots(null);
-    let current = true;
-    call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(selectedDay), p_minutes: minutes || 30 })
-      .then((available) => { if (current) setSlots(available); })
-      .catch(() => { if (current) setSlots([]); });
-    return () => { current = false; };
-  }, [shop, when, selectedDay, minutes]);
-  // the chosen time stopped fitting (other services, or someone booked it): choose again
-  useEffect(() => {
-    if (at && slots && !slots.some((x) => x.at === at && x.free >= people)) setAt(null);
-  }, [slots, at, people]);
+  const durations = members.slice(0, people).map((services) =>
+    services.reduce((sum, key) => sum + (bySvc.get(key)?.duration_min ?? 0), 0) || 30);
+  const minutes = durations.length ? Math.max(...durations) : 30;
 
   useEffect(() => {
     if (!shop) return;
@@ -200,6 +190,42 @@ export default function LiveShop({ slug }: { slug: string }) {
     const chairId = linked[0] ?? barberChoices[index] ?? null;
     return { linked, chairId, barber: barbers.find((barber) => barber.chair_id === chairId) };
   });
+  const slotKey = shopId && selectedDay && when === 'later' ? JSON.stringify({
+    p_shop: shopId, p_day: dayKey(selectedDay), p_minutes: durations,
+    p_workers: choices.map(({ chairId }) => chairId),
+  }) : null;
+  const currentSlots = slotResult?.key === slotKey ? slotResult?.availability : undefined;
+  const slots = currentSlots?.slots;
+  const nextSlot = currentSlots?.next;
+  const chosenSlotAvailable = !!slots?.some((slot) => slot.at === at && slot.state === 'available');
+  useEffect(() => {
+    if (!slotKey) return;
+    let current = true;
+    let loading = false;
+    const refresh = async () => {
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const availability = await call<SlotAvailability>('shop_customer_slots', JSON.parse(slotKey));
+        if (current) setSlotResult({ key: slotKey, availability });
+      } catch {
+        if (current) setSlotResult({ key: slotKey, availability: null });
+      } finally {
+        loading = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 20000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      current = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [slotKey, slotRetry]);
+  useEffect(() => {
+    if (at && slots && !chosenSlotAvailable) setAt(null);
+  }, [at, slots, chosenSlotAvailable]);
   const tied = choices[active]?.linked[0];
   const chosen = choices[active]?.barber;
   const chooseBarber = (chairId: string | null) =>
@@ -229,7 +255,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const send = async () => {
     if (submitting.current) return;
     setErr(null);
-    if (when === 'later' && !at) return setErr(t('اختار الساعة.'));
+    if (when === 'later' && !chosenSlotAvailable) return setErr(t('اختار الساعة.'));
     const invalid = choices.findIndex(({ linked, chairId, barber }, index) =>
       linked.length > 1 || (chairId !== null && (!barber || !fits(barber, orders[index]))));
     if (invalid !== -1) {
@@ -267,7 +293,8 @@ export default function LiveShop({ slug }: { slug: string }) {
       if (code === 'booking_active') {
         try { const last = localStorage.getItem('ehlaqly:request'); if (last) router.push(`/r/${last}`); } catch { /* ignore */ }
       }
-      if (code === 'slot_full' && selectedDay) call<Slot[]>('shop_slots', { p_shop: shop.id, p_day: dayKey(selectedDay), p_minutes: minutes || 30 }).then(setSlots).catch(() => {});
+      if (code === 'slot_full' || code === 'shop_break') setAt(null);
+      if (when === 'later') setSlotRetry((revision) => revision + 1);
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -468,17 +495,28 @@ export default function LiveShop({ slug }: { slug: string }) {
                   <b>{dayName(dd, i)}</b><span className="num small">{dd.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'numeric', timeZone: 'Africa/Cairo' })}</span>
                 </button>
               ))}</div>
-              {slots === null ? <div className="muted small">{t('بنشوف المواعيد الفاضية...')}</div>
+              {currentSlots === null ? <div className="row small" role="status">{t('تعذر تحميل المواعيد.')}
+                <button type="button" className="btn ghost sm" onClick={() => setSlotRetry((revision) => revision + 1)}>{t('حاول تاني')}</button></div>
+                : !slots ? <div className="muted small" role="status">{t('بنشوف المواعيد الفاضية...')}</div>
                 : slots.length ? (
                   <div className="slot-grid">{slots.map((s) => {
-                    const full = s.free < people;
+                    const label = s.state === 'available' ? t('متاح') : s.state === 'full' ? t('محجوز بالكامل') : t('غير متاح');
                     return (
-                      <button type="button" key={s.at} className={`slot${at === s.at ? ' on' : ''}`} disabled={full} onClick={() => setAt(s.at)} aria-pressed={at === s.at}>
-                        <span className="num">{hm(s.at)}</span>{full && <small>{t('مليان')}</small>}
+                      <button type="button" key={s.at} className={`slot ${s.state}${at === s.at ? ' on' : ''}`} disabled={s.state !== 'available'} onClick={() => setAt(s.at)} aria-pressed={at === s.at}>
+                        <span className="num">{hm(s.at)}</span><small>{label}</small>
                       </button>
                     );
                   })}</div>
-                ) : <div className="muted small">{t('مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.')}</div>}
+                ) : null}
+              {slots && !slots.some((slot) => slot.state === 'available') && (
+                <div className="grid gap-2">
+                  <span className="muted small">{t('مفيش مواعيد فاضية اليوم ده. اختار يوم تاني.')}</span>
+                  {nextSlot && <button type="button" className="btn ghost sm" onClick={() => {
+                    const index = days.findIndex((date) => dayKey(date) === dayKey(new Date(nextSlot)));
+                    if (index >= 0) { setDay(index); setAt(nextSlot); }
+                  }}>{t('أقرب موعد متاح')} · {new Date(nextSlot).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' })}</button>}
+                </div>
+              )}
               <span className="muted small">{t('الميعاد بياخد')} {minutes || 30} {t('دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل:')} {shop.hours || t('كلّم المحل')}.</span>
             </div>
           )}
@@ -515,7 +553,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                 ? t('الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.')
                 : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
             {err && <p className="err" role="alert">{t(err)}</p>}
-            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !at)}>
+            <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !chosenSlotAvailable)}>
               {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : when === 'later' ? t('احجز الميعاد') : people > 1 ? t('احجز لـ {people} أفراد', { people }) : t('احجز دورك')}
             </button>
             <p className="muted small text-center">{t('الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.')}</p>

@@ -510,6 +510,40 @@ describe('barber choice per booking member', () => {
   });
 });
 
+describe('customer appointment availability', () => {
+  it('shows full and closed times, keeps another chair bookable and updates when a booking is cancelled', async () => {
+    const ids = await db.query<{ id: string }>(`insert into auth.users (id) values (gen_random_uuid()), (gen_random_uuid()) returning id`);
+    const [owner, customer] = ids.rows.map((row) => row.id);
+    await as(owner);
+    const shopId = (await one<{ id: string }>(`
+      select register_owner('صاحب المواعيد', '01094992001', 'حلاق المواعيد', 'شبرا', 30.07, 31.24, '', array['حلاق أول', 'حلاق ثاني'], '{}'::jsonb) as id`))!.id;
+    const chair = (await one<{ id: string }>(`select id from chairs where shop_id=$1 order by position limit 1`, [shopId]))!.id;
+    await as(ADMIN);
+    await one(`select admin_set_verified($1,true)`, [shopId]);
+    await as(customer);
+    await one(`select ensure_profile('زبون موعد', '01094992002')`);
+    const day = `((now() at time zone 'Africa/Cairo')::date + 2)`;
+    const at = (hour: string) => `((${day} + time '${hour}') at time zone 'Africa/Cairo')`;
+    const slot = (hour: string, worker: string | null) => one(`select value->>'state' as state
+      from jsonb_array_elements(shop_customer_slots($1,${day},array[30],array[$2::uuid])->'slots') where (value->>'at')::timestamptz=${at(hour)}`, [shopId, worker]);
+    expect(await slot('06:00', null)).toEqual({ state: 'unavailable' });
+    expect(await fails(`select book($1, '[[]]'::jsonb, p_at => ${at('06:00')})`, [shopId])).toMatch(/المحل مقفول|خارج مواعيد الحجز/);
+    const booked = (await one<{ id: string }>(`select book($1, jsonb_build_array(jsonb_build_object('services','[]'::jsonb,'chair_id',$2::uuid)), p_at => ${at('16:00')})->'ticket_ids'->>0 as id`, [shopId, chair]))!.id;
+    expect(await slot('16:00', chair)).toEqual({ state: 'full' });
+    expect(await slot('16:00', null)).toEqual({ state: 'available' });
+    expect(await one(`select value->>'state' as state from jsonb_array_elements(shop_customer_slots(
+      $1,${day},array[30,30],array[null::uuid,null::uuid])->'slots') where (value->>'at')::timestamptz=${at('16:00')}`, [shopId]))
+      .toEqual({ state: 'full' });
+    await one(`select cancel($1)`, [booked]);
+    expect(await slot('16:00', chair)).toEqual({ state: 'available' });
+    await as(owner);
+    await one(`select shop_special_days_set($1,${day},${day},true)`, [shopId]);
+    expect(await slot('16:00', chair)).toEqual({ state: 'unavailable' });
+    expect(await one(`select ((shop_customer_slots($1,${day},array[30],array[null::uuid])->>'next')::timestamptz
+      at time zone 'Africa/Cairo')::date = ${day} + 1 as next_day`, [shopId])).toEqual({ next_day: true });
+  });
+});
+
 describe('booking acceptance per effective plan', () => {
   it('reads the current entitlement even with a stale flag, and keeps System booking internal', async () => {
     const owner = '00000000-0000-0000-0000-000000009770';

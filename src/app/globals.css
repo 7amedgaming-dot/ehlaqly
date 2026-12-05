@@ -646,6 +646,9 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .slot { display: grid; justify-items: center; padding: 10px 4px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; }
 .slot.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .slot:disabled { opacity: .45; text-decoration: line-through; } .slot small { font-size: 11px; font-weight: 400; }
+.slot.available:not(.on) { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.slot.full:disabled { border-color: var(--busy); background: var(--busy-soft); color: var(--busy); opacity: 1; text-decoration: none; }
+.slot.unavailable:disabled { color: var(--muted); opacity: 1; text-decoration: none; }
 .appt { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); font-size: 15px; }
 .appt.now { color: var(--warn); }
 

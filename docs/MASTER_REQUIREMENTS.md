@@ -142,7 +142,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| R10.1 | Book a set time or the nearest turn / slot | Exists | ✅ Done | migrations `20261119000000_appointments`, `20261212000103_appointment_length` |
+| R10.1 | Book a set time or the nearest turn / slot | The customer calendar shows available, full and unavailable times. If the day has no available start, it offers the next available appointment. The same capacity and hours checks run again on confirmation. | ✅ Done | `20261212000311_customer_slot_availability.sql`, `LiveShop.tsx`, DB and browser tests |
 | R10.2 | A chosen barber or any free one | Exists (`preferred_chair_id`) | ✅ Done | `20261116000000_billing.sql:243` |
 | R10.3 | Several people and services; a service and barber per person | Production Verified: individual services and optional barber, with appointment conflict checks and atomic group submissions | ✅ Done | PR #169 `e8db0dc`, migration 243, 475 local tests, group booking browser fixture and Railway 8256168610 smoke checks |
 | R10.4 | Booking window set by the shop | Done: each shop sets the earliest booking (15 min – 12 h ahead) and how far ahead (1 – 60 days); `book` and `shop_slots` follow it, the day picker shows the shop's days | ✅ Done | `20261212000152_shop_booking_window`; `BookWindowEditor.tsx`; DB test «review fixes» |
