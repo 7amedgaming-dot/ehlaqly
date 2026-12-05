@@ -101,7 +101,7 @@
 | UI | **Next.js 16** (App Router), **React 19**, **TypeScript** | Pages and screens; TypeScript catches mistakes before the code runs |
 | Styling | **Tailwind 4** and one file, `src/app/globals.css` | Colours and dark mode |
 | Database | **Supabase**: Postgres 17 (Frankfurt), Auth, Storage, Realtime, pg_cron | **All business rules** live here (about 190 SQL functions) |
-| Hosting | **Railway** at `ehlaqly.com` | Deploys on every merge to `main` |
+| Hosting | **Railway** at `ehlaqly.com` | Deploy after every merge to `main` (press Deploy in Railway) |
 | E-mail | **Resend** | Railway blocks SMTP ports |
 | Mobile | PWA, and an Android app (Capacitor) that opens the site | Every deploy reaches the app |
 | Notifications | Web Push (VAPID), Firebase for Android (optional) | |
@@ -198,7 +198,7 @@ npx next start -p 3100                        # http://localhost:3100
 Example: "a shop can close bookings on a given day".
 
 1. **A GitHub issue** describing the problem and what's wanted.
-2. **A new branch** from `main`: `git switch -c feat/day-off`.
+2. **A new branch** from an up-to-date `main` (never commit to `main` itself): `git fetch && git switch -c feat/day-off origin/main`.
 3. **Database first:** a new migration with the table or column, and the function that does the work and checks permission (`perform require_owner(p_shop);`). Errors in Arabic: `raise exception '…' using errcode = 'P0001';`.
 4. **A test** in `src/lib/db.billing.test.ts`: the allowed case, and the case that must be refused (someone who isn't the owner, for example).
 5. **The UI** calls the function with `call('its_name', {...})`. **No business rules in TypeScript.**
@@ -220,7 +220,7 @@ Example: "a shop can close bookings on a given day".
 
 ## Deploying (Railway)
 - **Railway project** `resourceful-charisma`, service `ehlaqly` (EU West), domain `ehlaqly.com` (DNS at Hostinger). Details in [`docs/railway.md`](docs/railway.md).
-- **Every merge to `main` deploys.** If whoever merged isn't a member of the Railway workspace, the deploy waits for the **Deploy** button in the Railway dashboard.
+- **Every merge to `main` needs a deploy click.** After a merge Railway builds only when someone presses **Deploy** in the Railway dashboard (it asks «Deploy this commit from an external contributor?»); if it then sits on «Waiting for CI» after GitHub CI is green, press Ctrl+K → «Deploy latest commit».
 - ⚠️ **Railway deploys even when CI fails.** Only merge green PRs.
 - **The Android app** opens the same site, so every deploy reaches it. **Don't build a new APK** without the original signing key ([`docs/android-app.md`](docs/android-app.md)).
 

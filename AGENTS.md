@@ -12,7 +12,7 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 [`HANDOFF.md`](HANDOFF.md) says where the work stands right now: the goal, where things stand, the files involved, what changed, what failed and why, and the next step. Several people and AI sessions work on this repo; this file is how one hands over to the next.
 
 - **At the start of every session:** read `HANDOFF.md` before choosing anything to do.
-- **Every hour of work:** update `HANDOFF.md` at least once an hour while a session is working (owner's decision, 2026-12-05), and commit it on the current branch. A session can stop at any moment; the handoff must never be more than an hour behind.
+- **Every hour of work:** update `HANDOFF.md` at least once an hour while a session is working (owner's decision, 2026-12-05), and commit it on the current work branch (never on `main`). A session can stop at any moment; the handoff must never be more than an hour behind.
 - **At the end of every AI session** (yours, or the other team member's): update `HANDOFF.md` so the next session can carry on without asking. Keep the same six headings; replace what is out of date, don't just append.
 - **When your tokens or context are about to run out and the session will close:** stop the work at once, tell the person «هوقف الشغل دلوقتي عشان الـ tokens خلصت، وهحدّث HANDOFF.md», and use what is left to update `HANDOFF.md` (and commit it on the current branch). A half-done change is fine if the handoff says exactly where it stopped.
 - Commit `HANDOFF.md` with the work, or as its own small `docs:` commit.
@@ -42,6 +42,11 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
 
 ## 2. Rules you must not break
 
+- **Never commit or push to `main`.** Every change, even one line of docs, goes on a **new branch** from an up-to-date `origin/main` (`git fetch`, then `git switch -c <type>/<short-name> origin/main`), then a PR, CI green, merge (owner's decision, 2026-12-05).
+  - One branch per change. Don't reuse a branch whose PR is already merged; start a new one.
+  - The merged branch is deleted on GitHub after the merge (`gh pr merge --squash --delete-branch`).
+  - Applying migrations is the only thing done on `main`, and only after `git pull` (§3 step 8).
+- **Never delete the team's test data.** The seed shops «Hamed (test)» / «Maher (test)», the `0159999xxxx` accounts, `admin@ehlaqly.test` and the team's own accounts stay until the owner says launch (R28.2). Tests and scripts clean up only what they create.
 - **Business rules go in SQL, never in TypeScript.**
   - A new rule means a new migration with a function that checks permission (`require_user`, `require_staff`, `require_owner`, `is_admin`).
   - The UI calls it with `call('name', args)`.
@@ -68,7 +73,7 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
 
 ## 3. How to work (every task)
 
-Work follows the owner's master plan (`docs/MASTER_REQUIREMENTS.md`, phases 01–15). On a conflict with a live rule, the plan wins. **One phase (or one part of a phase) at a time, each in its own PR** (owner's decision, 2026-12-02). Never stack two phases or have two phase PRs open together: it makes merge conflicts. Railway deploys every merge to `main` at once, so the checks below are the gate.
+Work follows the owner's master plan (`docs/MASTER_REQUIREMENTS.md`, phases 01–15). On a conflict with a live rule, the plan wins. **One phase (or one part of a phase) at a time, each in its own PR** (owner's decision, 2026-12-02). Never stack two phases or have two phase PRs open together: it makes merge conflicts. A merge to `main` goes live as soon as it is deployed on Railway, so the checks below are the gate.
 
 1. **Start from an up-to-date `main`**: `git fetch`, then a new branch from `origin/main`.
 2. **Make the change:** database first (migration + test), then the UI.
@@ -88,6 +93,7 @@ Work follows the owner's master plan (`docs/MASTER_REQUIREMENTS.md`, phases 01�
    node scripts/db-migrate.cjs
    node scripts/db-migrate.cjs --check
    ```
+   Then deploy: After a merge Railway builds only when someone presses **Deploy** in the Railway dashboard (it asks «Deploy this commit from an external contributor?»); if it then sits on «Waiting for CI» after GitHub CI is green, press Ctrl+K → «Deploy latest commit».
 9. **Then start the next phase** from the new `main`, and **tell the person** what changed, what you verified, and what you could **not** verify.
 
 **Plan files: update all of them every time a part is done.** In the same PR as the work:
