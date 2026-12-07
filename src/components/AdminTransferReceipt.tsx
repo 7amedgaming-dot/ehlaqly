@@ -14,8 +14,12 @@ export default function AdminTransferReceipt({ invoice }: { invoice: string }) {
     setBusy(true);
     setError(null);
     try {
-      const receipt = await call<{ mime: string; image: string } | null>('admin_subscription_receipt', { p_invoice: invoice });
-      if (!receipt || !isReceiptMime(receipt.mime)) {
+      const receipt = await call<{ mime: string; image?: string; erased_at?: string } | null>('admin_subscription_receipt', { p_invoice: invoice });
+      if (receipt?.erased_at) {
+        setError(t('الصورة اتمسحت بعد مدة الاحتفاظ.'));
+        return;
+      }
+      if (!receipt?.image || !isReceiptMime(receipt.mime)) {
         setError(t('مفيش صورة تحويل مسجّلة للدفعة دي.'));
         return;
       }

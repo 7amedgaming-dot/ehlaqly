@@ -15,7 +15,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-07: the owner decided to keep the queue on Business (`chain`) as it is. No entitlement change; the queue stays on Pro and Business.
 
-- 2026-12-07: manual payments are the only active method (Paymob stays off). Owner wants two receiving numbers, each on both methods: 01044322905 and 01015820260 (InstaPay link for `mohamed.hamed.salah@instapay`). Done: #235 (migration 326) and #236 (migration 327) merged, applied and deployed (`8732d34`); both numbers set on the live database with the exact value `admin_set_pay_accounts` writes (logged in `platform_audit_log`), and `pay_targets()` returns the two accounts. The owner can change them from «مراجعة المدفوعات». Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
+- 2026-12-07: manual payments are the only active method (Paymob stays off). Owner wants two receiving numbers, each on both methods: 01044322905 and 01015820260 (InstaPay link for `mohamed.hamed.salah@instapay`). Done: #235 (migration 326) and #236 (migration 327) merged, applied and deployed (`8732d34`); both numbers set on the live database with the exact value `admin_set_pay_accounts` writes (logged in `platform_audit_log`), and `pay_targets()` returns the two accounts. The owner can change them from «مراجعة المدفوعات».
+
+- 2026-12-07: manual payment settings (migration 328, branch `feat/v2-manual-pay-settings`): the team edits the temporary days (1–14, default 7, still once per shop), the payment instructions, the confirmed / refused texts and how long transfer pictures are kept (nightly erase keeps the SHA-256). Next: the screen redesign from the owner's pictures (part B of the next-session prompt). Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
 ## Waiting on another phase
 

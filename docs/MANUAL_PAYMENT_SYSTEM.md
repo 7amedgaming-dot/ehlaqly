@@ -39,9 +39,15 @@ the option shows only when `/api/paymob/checkout` reports the Paymob keys are se
   end the temporary days early with a reason (`admin_end_temp`).
 - Check that the money reached the receiving account before confirming. The picture alone is not proof.
 
-## Not done yet
+## Settings the team edits (migration 328)
 
-- Editable payment instructions and message texts, and a configurable
-  temporary period (fixed at 7 days).
-- Transfer pictures are kept in the database (`subscription_transfer_receipts`, private, no public URL) and are
-  erased when the shop is deleted. A retention period for old pictures is not set.
+`app_settings.manual_pay`, edited in «مراجعة المدفوعات» → «إعدادات الدفع اليدوي» (`admin_set_manual_pay`, permission
+`plans.edit`, re-checked MFA; read with `admin_manual_pay`, permission `payments`; every change in `platform_audit_log`):
+
+- `temp_days` (1–14, default 7): the temporary days a locked shop gets once after sending proof. Still once per shop.
+- `instructions` (≤ 1000 characters): shown to the owner on the transfer screen (through `pay_targets()`).
+- `msg_confirmed`, `msg_refused` (≤ 300 characters): the notification texts for a confirmed Vodafone Cash / InstaPay
+  order and for a refusal with no reason. Empty means the built-in text. A refusal reason the team types still wins.
+- `receipt_keep_days` (90–1825, default 365): the nightly `housekeeping()` erases the picture of an order settled
+  longer ago than this (`transfer_receipts_purge`, 500 a run). The row and its SHA-256 stay, so the same picture still
+  can't pay a second order; an order still waiting is never touched. The team sees «الصورة اتمسحت بعد مدة الاحتفاظ».
