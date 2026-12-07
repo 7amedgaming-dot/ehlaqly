@@ -146,3 +146,7 @@ R9.6: plan selection and the account-scoped name and area draft are combined. NE
 R10.13 and R11.5: PR #174 adds deferred checkout across dates and separates completion from revenue. Migration 256 is applied, Railway reported success, and isolated browser and read-only production checks passed.
 
 R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped in #172. Next: historical deferred invoices and separate service/payment state (R10.13).
+
+## Release 2.0
+
+Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the new 75-decision scope. Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.

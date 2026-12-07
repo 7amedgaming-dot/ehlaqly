@@ -446,3 +446,7 @@ At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. P
 | NEW-09 | A: Paymob hosted checkout and webhooks. B: sandbox, merchant and activation. C: card payments, Apple Pay and Google Pay. | Deferred by Owner (2026-12-03). Draft #167 closed, original branch `codex/paymob-test` retained. Existing manual payment stays in scope (R19.1). |
 
 Phase 05 evidence: sign-in, linking and OAuth callback share the same internal return-path validator. The barber registration form keeps shop name and area in a per-account browser-tab draft. The plan selection and resume-later desk setup are included from #164. Google Cloud identity and custom domain remain externally dependent.
+
+## Release 2.0 decisions — 2026-12-07
+
+The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
