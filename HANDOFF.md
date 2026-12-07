@@ -13,11 +13,12 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 - The original release blockers remain tracked in the previous plan. Railway approval, the database ledger, staging and restore readiness are tracked in [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md).
 - GitHub showed one remote branch and no open PR before this part. Prior unmerged backup branches named in the previous handoff were not available in this checkout.
 
+- 2026-12-07: the owner decided to keep the queue on Business (`chain`) as it is. No entitlement change; the queue stays on Pro and Business.
+
 ## Waiting on another phase
 
 | Requirement | Waits for |
 | --- | --- |
-| Queue, decisions 4, 7–9, 69 | The owner's answer on removing the queue from Business shops that use it today (asked 2026-12-07, not answered). Then Phase 02 / Phase 07 entitlement reconciliation, preserving existing appointments and records. |
 | R9.5 | Owner-managed Google and Supabase settings. |
 | R26.3 | Owner enrollment and activation of admin MFA. |
 | R27.8, R30.1, R31.2 | Staging, approved backup and tested restore, rollback readiness and release approval. R30.1 was deferred by the owner in the previous plan. |
