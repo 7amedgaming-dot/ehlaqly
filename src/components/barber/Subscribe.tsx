@@ -21,7 +21,8 @@ type Quote = { discount_pct: number; egp: number | null; egp_full: number | null
 type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: string; requires_cycle?: 'month' | 'year' };
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
-type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
+type PayAccount = { number: string; name?: string; link?: string; vodafone?: boolean; instapay?: boolean };
+type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string; accounts?: PayAccount[] };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon' | 'paymob';
   kind?: 'plan' | 'branches'; plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null;
   /** «ابعت صورة أوضح» from the team */ resubmit_reason?: string | null };
@@ -311,6 +312,9 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (x: string) => { void navigator.clipboard?.writeText(x).then(() => { setCopied(x); setTimeout(() => setCopied(null), 2000); }); };
   const vf = inv.provider === 'vodafone_cash';
+  // احلقلي's receiving accounts for this method; the barber picks the one they send to
+  const accounts = (targets.accounts ?? []).filter((a) => (vf ? a.vodafone : a.instapay));
+  const [to, setTo] = useState<string>(accounts[0]?.number ?? '');
   const send = async () => {
     setBusy(true); setErr(null);
     try {
@@ -326,8 +330,8 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
         reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
         reader.readAsDataURL(image);
       });
-      await call('submit_subscription_transfer', {
-        p_invoice: inv.id, p_payer: phone, p_ref: ref, p_mime: image.type, p_image: base64,
+      await call('submit_subscription_transfer_to', {
+        p_invoice: inv.id, p_payer: phone, p_ref: ref, p_mime: image.type, p_image: base64, p_to: to || null,
       });
       flushPush();
       onSent();
@@ -342,20 +346,22 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       {inv.resubmit_reason && <p className="note warn" role="status"><Icon name="info" size={18} /><span><b>{t('الإدارة طالبة تبعت التحويل تاني:')}</b> {inv.resubmit_reason}</span></p>}
       <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div>
       <ol className="grid gap-2 pay-steps">
-        {vf ? (
-          <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه على رقم فودافون كاش:')}
-            <div className="copy-row"><b className="num" dir="ltr">{targets.vodafone}</b><button className="btn sm ghost" onClick={() => copy(targets.vodafone!)}>{copied === targets.vodafone ? t('اتنسخ') : t('انسخ')}</button></div>
-            {targets.name && <span className="small muted">{t('باسم:')} {t(targets.name)}</span>}
-            <a className="btn ghost" href={`tel:*9*7*${targets.vodafone}*${inv.egp}%23`}><Icon name="phone" size={18} />{t('حوّل بالكود من موبايل فودافون')}</a>
-          </li>
-        ) : (
-          <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه بإنستاباي على:')}
-            {targets.instapay && <div className="copy-row"><b dir="ltr">{targets.instapay}</b><button className="btn sm ghost" onClick={() => copy(targets.instapay!)}>{copied === targets.instapay ? t('اتنسخ') : t('انسخ')}</button></div>}
-            {targets.name && <span className="small muted">{t('باسم:')} {t(targets.name)}</span>}
-            {targets.instapay_link && <a className="btn ghost" href={targets.instapay_link} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('افتح إنستاباي وادفع')}</a>}
-          </li>
-        )}
-        <li>{t('بعد ما تحوّل، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.')}</li>
+        <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {vf ? t('جنيه بفودافون كاش على رقم من دول:') : t('جنيه بإنستاباي على رقم من دول:')}
+          <div className="grid gap-2" role="radiogroup" aria-label={t('رقم الاستلام')}>
+            {accounts.map((a) => (
+              <div key={a.number} className={`copy-row pay-acct${to === a.number ? ' on' : ''}`}>
+                <label className="row gap-2" style={{ cursor: 'pointer' }}>
+                  <input type="radio" name={`pay-to-${inv.id}`} checked={to === a.number} onChange={() => setTo(a.number)} />
+                  <span className="grid"><b className={vf ? 'num' : undefined} dir="ltr">{a.number}</b>{a.name && <span className="small muted">{t('باسم:')} {a.name}</span>}</span>
+                </label>
+                <button className="btn sm ghost" onClick={() => copy(a.number)}>{copied === a.number ? t('اتنسخ') : t('انسخ')}</button>
+              </div>
+            ))}
+          </div>
+          {vf && to && <a className="btn ghost" href={`tel:*9*7*${to}*${inv.egp}%23`}><Icon name="phone" size={18} />{t('حوّل بالكود من موبايل فودافون')}</a>}
+          {!vf && accounts.find((a) => a.number === to)?.link && <a className="btn ghost" href={accounts.find((a) => a.number === to)!.link} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('افتح إنستاباي وادفع')}</a>}
+        </li>
+        <li>{t('بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.')}</li>
       </ol>
       <label className="field"><span className="small muted">{t('رقم الموبايل اللي حوّلت منه')}</span>
         <input className="input num" dir="ltr" type="tel" inputMode="tel" value={payer} maxLength={16}

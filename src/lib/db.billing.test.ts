@@ -4868,6 +4868,55 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await as(null);
   });
 
+  it('several receiving accounts; the barber picks one and the order keeps it', async () => {
+    const P3 = '00000000-0000-0000-0000-0000000b0a27';
+    const saved = (await one<{ v: unknown }>(`select value as v from app_settings where key = 'pay_targets'`))!.v;
+    await db.query('insert into auth.users (id) values ($1)', [P3]);
+    await as(P3);
+    const shop3 = (await one<{ id: string }>(`select register_owner('سامي', '01097140027', 'صالون سامي', 'الدقي', 30.06, 31.24, '', array['سامي'], '{"hair":80}'::jsonb) as id`))!.id;
+    try {
+      const two = JSON.stringify([
+        { number: '010 4432 2905', vodafone: true, instapay: true, link: 'https://ipn.eg/S/a/instapay/1', name: 'احلقلي' },
+        { number: '01015820260', vodafone: true, instapay: true },
+      ]);
+      expect(await fails(`select admin_set_pay_accounts($1::jsonb)`, [two])).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      expect(await fails(`select admin_set_pay_accounts('[]'::jsonb)`)).toMatch(/6 حسابات/);
+      expect(await fails(`select admin_set_pay_accounts('[{"number":"name@instapay","vodafone":true}]'::jsonb)`)).toMatch(/11 رقم/);
+      expect(await fails(`select admin_set_pay_accounts('[{"number":"01015820260"}]'::jsonb)`)).toMatch(/فودافون كاش أو إنستاباي/);
+      expect(await fails(`select admin_set_pay_accounts('[{"number":"01015820260","vodafone":true},{"number":"01015820260","instapay":true}]'::jsonb)`)).toMatch(/متكرر/);
+      expect(await fails(`select admin_set_pay_accounts('[{"number":"01015820260","instapay":true,"link":"https://evil.example/x"}]'::jsonb)`)).toMatch(/ipn\.eg/);
+      await db.query(`select admin_set_pay_accounts($1::jsonb)`, [two]);
+      await as(null);
+      const t = (await one<{ t: { vodafone: string; instapay: string; instapay_link: string; accounts: { number: string }[] } }>(`select pay_targets() as t`))!.t;
+      expect(t).toMatchObject({ vodafone: '01044322905', instapay: '01044322905', instapay_link: 'https://ipn.eg/S/a/instapay/1' });
+      expect(t.accounts.map((a) => a.number)).toEqual(['01044322905', '01015820260']);
+      // the barber sends to the second number: the order keeps that one
+      await as(P3);
+      const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'vodafone_cash', '') as o`, [shop3]))!.o;
+      const send = `select submit_subscription_transfer_to($1, '01055556666', null, 'image/png', 'iVBORw0KGgoAAAAE', $2)`;
+      expect(await fails(send, [o.id, '01200000000'])).toMatch(/اختار رقم/);
+      await db.query(send, [o.id, '01015820260']);
+      expect(await one(`select pay_to->>'number' as n from invoices where id = $1`, [o.id])).toEqual({ n: '01015820260' });
+      expect(await one(`select current_setting('ehlaqly.pay_to', true) as v`)).toEqual({ v: '' });
+      // no choice: the first account of the method
+      await as(ADMIN); await db.query(`select admin_payment_resubmit($1, 'صورة أوضح')`, [o.id]);
+      await as(P3);
+      await db.query(`select submit_subscription_transfer($1, '01055556666', null, 'image/png', 'iVBORw0KGgoAAAAF')`, [o.id]);
+      expect(await one(`select pay_to->>'number' as n from invoices where id = $1`, [o.id])).toEqual({ n: '01044322905' });
+      // the old single-number setter drops the list; the accounts come from the old keys again
+      await as(ADMIN);
+      await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay', 'https://ipn.eg/S/ehlaqly/instapay/abc', 'احلقلي')`);
+      expect(((await one<{ t: { accounts: { number: string; vodafone: boolean }[] } }>(`select pay_targets() as t`))!.t.accounts)
+        .map((a) => [a.number, a.vodafone])).toEqual([['01012345678', true], ['ehlaqly@instapay', false]]);
+      expect(await one(`select has_function_privilege('anon', 'admin_set_pay_accounts(jsonb)', 'execute') a,
+        has_function_privilege('authenticated', 'pay_accounts()', 'execute') b`)).toEqual({ a: false, b: false });
+    } finally {
+      await db.query(`update app_settings set value = $1::jsonb where key = 'pay_targets'`, [JSON.stringify(saved)]);
+      await as(null);
+    }
+  });
+
   it('plan end reminders at 7, 3 and 1 days, each once; a late one sends only the nearest (R19.6)', async () => {
     const n = async () => (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title like '%قرب يخلص%'`, [shopT]))!.n;
     await db.query(`delete from invoices where shop_id = $1 and status = 'pending'`, [shopT]);

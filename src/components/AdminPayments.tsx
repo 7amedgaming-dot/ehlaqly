@@ -6,7 +6,6 @@ import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import { flushPush } from '@/lib/push';
 import { call, sbAvailable, whoami } from '@/lib/sb';
-import { onlyDigits } from '@/lib/format';
 
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
   method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string; has_receipt: boolean;
@@ -14,7 +13,8 @@ type Pay = { id: string; shop: string; owner_phone: string | null; plan: string;
   temp_until?: string | null; paid_before?: number; refused_before?: number; same_receipt_refused?: boolean; payer_other_shops?: number };
 type Summary = { waiting: number; new_today: number; resubmit: number; temp_active: number; temp_ending: number;
   paid_month: number; paid_month_egp: number; refused_month: number };
-type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
+type Account = { number: string; name?: string; link?: string; vodafone?: boolean; instapay?: boolean };
+type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string; accounts?: Account[] };
 const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' } as const;
 
 /**
@@ -25,10 +25,11 @@ export default function AdminPayments() {
   const tr = useT();
   const [ok, setOk] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Pay[]>([]);
-  const [t, setT] = useState<Targets>({});
   const [reason, setReason] = useState<Record<string, string>>({});
   const [note, setNote] = useState<Record<string, string>>({});
   const [sum, setSum] = useState<Summary | null>(null);
+  const [accts, setAccts] = useState<Account[]>([]);
+  const setAcct = (i: number, x: Partial<Account>) => setAccts((l) => l.map((a, j) => (j === i ? { ...a, ...x } : a)));
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,7 +41,7 @@ export default function AdminPayments() {
       const [p, tg, sm] = await Promise.all([
         call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'), call<Summary>('admin_payment_summary').catch(() => null),
       ]);
-      setRows(p); setT(tg); setSum(sm);
+      setRows(p); setSum(sm); setAccts(tg.accounts?.length ? tg.accounts : [{ number: '', vodafone: true, instapay: true }]);
     } catch (e) { setMsg((e as Error).message); }
   }, []);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
@@ -102,15 +103,26 @@ export default function AdminPayments() {
 
       <section className="grid gap-2">
         <b>{tr('أرقام الدفع اللي بتظهر للحلاقين')}</b>
-        <label className="field"><span className="small muted">{tr('رقم فودافون كاش')}</span>
-          <input className="input num" dir="ltr" inputMode="numeric" value={t.vodafone ?? ''} onChange={(e) => setT((x) => ({ ...x, vodafone: onlyDigits(e.target.value, 11) }))} placeholder="01xxxxxxxxx" /></label>
-        <label className="field"><span className="small muted">{tr('عنوان إنستاباي (مثلاً name@instapay)')}</span>
-          <input className="input" dir="ltr" value={t.instapay ?? ''} onChange={(e) => setT((x) => ({ ...x, instapay: e.target.value }))} /></label>
-        <label className="field"><span className="small muted">{tr('لينك الدفع من إنستاباي (اختياري)')}</span>
-          <input className="input" dir="ltr" value={t.instapay_link ?? ''} onChange={(e) => setT((x) => ({ ...x, instapay_link: e.target.value }))} placeholder="https://ipn.eg/..." /></label>
-        <label className="field"><span className="small muted">{tr('الاسم اللي هيظهر للحلاق (اختياري)')}</span>
-          <input className="input" value={t.name ?? ''} onChange={(e) => setT((x) => ({ ...x, name: e.target.value }))} /></label>
-        <button className="btn sm" onClick={() => run(() => call('admin_set_pay_targets', { p_vodafone: t.vodafone ?? '', p_instapay: t.instapay ?? '', p_instapay_link: t.instapay_link ?? '', p_name: t.name ?? '' }), tr('اتحفظت أرقام الدفع.'))}>{tr('احفظ أرقام الدفع')}</button>
+        <span className="small muted">{tr('كل رقم تقدر تحط عليه فودافون كاش أو إنستاباي أو الاتنين. الحلاق بيختار هيحوّل على أنهي رقم.')}</span>
+        {accts.map((a, i) => (
+          <div key={i} className="card grid gap-2">
+            <label className="field"><span className="small muted">{tr('الرقم أو عنوان إنستاباي')}</span>
+              <input className="input" dir="ltr" value={a.number} maxLength={70} onChange={(e) => setAcct(i, { number: e.target.value })} placeholder="01xxxxxxxxx" /></label>
+            <div className="row flex-wrap gap-3">
+              <label className="row gap-1"><input type="checkbox" checked={!!a.vodafone} onChange={(e) => setAcct(i, { vodafone: e.target.checked })} />{tr('فودافون كاش')}</label>
+              <label className="row gap-1"><input type="checkbox" checked={!!a.instapay} onChange={(e) => setAcct(i, { instapay: e.target.checked })} />{tr('إنستاباي')}</label>
+            </div>
+            {a.instapay && <label className="field"><span className="small muted">{tr('لينك الدفع من إنستاباي (اختياري)')}</span>
+              <input className="input" dir="ltr" value={a.link ?? ''} onChange={(e) => setAcct(i, { link: e.target.value })} placeholder="https://ipn.eg/..." /></label>}
+            <label className="field"><span className="small muted">{tr('الاسم اللي هيظهر للحلاق (اختياري)')}</span>
+              <input className="input" value={a.name ?? ''} maxLength={60} onChange={(e) => setAcct(i, { name: e.target.value })} /></label>
+            {accts.length > 1 && <button className="btn sm ghost danger" onClick={() => setAccts((l) => l.filter((_, j) => j !== i))}>{tr('شيل الرقم ده')}</button>}
+          </div>
+        ))}
+        <div className="row flex-wrap">
+          {accts.length < 6 && <button className="btn sm ghost" onClick={() => setAccts((l) => [...l, { number: '', vodafone: true, instapay: true }])}><Icon name="plus" size={16} />{tr('ضيف رقم')}</button>}
+          <button className="btn sm" disabled={busy} onClick={() => run(() => call('admin_set_pay_accounts', { p_accounts: accts.map((a) => ({ ...a, number: a.number.trim(), link: a.instapay ? a.link : undefined })) }), tr('اتحفظت أرقام الدفع.'))}>{tr('احفظ أرقام الدفع')}</button>
+        </div>
       </section>
 
     </div>
