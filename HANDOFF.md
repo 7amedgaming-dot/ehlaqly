@@ -1,14 +1,14 @@
 # HANDOFF
 
-Last updated 2026-12-07. This work starts the 75-decision Ehlaqly 2.0 update from `8752303` (the main and live Railway baseline). See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-07. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
-Deliver all 75 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
+Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
 
-- 37 decisions implemented with test evidence, 31 partially implemented, 4 unimplemented, 3 need verification. Decision 46 is implemented and tested on this review branch.
+- Of 92 decisions: 41 implemented with test evidence, 40 partially implemented, 6 unimplemented, 5 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
 - Existing production deployment `bea4d2e4-9a70-4d61-b93f-755b14c39198` serves `8752303`; public checks succeeded and the removed home service redirects to bookings.
 - The original release blockers remain tracked in the previous plan. Railway approval, the database ledger, staging and restore readiness are tracked in [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md).
 - GitHub showed one remote branch and no open PR before this part. Prior unmerged backup branches named in the previous handoff were not available in this checkout.
@@ -17,7 +17,7 @@ Deliver all 75 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 | Requirement | Waits for |
 | --- | --- |
-| Queue, decisions 4, 7–9, 69 | Phase 02 / Phase 07 entitlement reconciliation, preserving existing appointments and records. The old catalog enables Business and System; approved 2.0 enables only Pro. |
+| Queue, decisions 4, 7–9, 69 | The owner's answer on removing the queue from Business shops that use it today (asked 2026-12-07, not answered). Then Phase 02 / Phase 07 entitlement reconciliation, preserving existing appointments and records. |
 | R9.5 | Owner-managed Google and Supabase settings. |
 | R26.3 | Owner enrollment and activation of admin MFA. |
 | R27.8, R30.1, R31.2 | Staging, approved backup and tested restore, rollback readiness and release approval. R30.1 was deferred by the owner in the previous plan. |
@@ -40,6 +40,9 @@ Deliver all 75 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Next step
 
-1. Finish review of the phase 01 PR through the documented CI and release process.
-2. Start a fresh branch for the Pro-only queue after phase 01. Map customer and desk immediate bookings, scheduled acceptance/check-in, auto-settlement, staff permissions, historical ticket handling, navigation, and branch scope. Add isolated regressions for all four plans.
-3. Continue the ordered work packages in `plan.md`. Before sensitive production changes or formal release, resolve the deployment checklist.
+Order agreed with the owner on 2026-12-07 (one part per PR):
+1. Code with no outside dependency: simple / full mode and its wording (11, 12, 31); hide amounts (41); partial debt payments (37); pause bookings from the shop (34); «هتأخر» button (71); quick sale by amount (18); 3-step booking (65); opt-in haircut reminder (88); booking share link (89).
+2. Security: R27.4 OTP and no account enumeration; sign a device out on the server (73); RLS matrix tests.
+3. Business queue, after the owner answers.
+4. Integrations with the owner's accounts: Google Places key and billing, Google sign-in name and logo (R9.5), Paymob plan payments and Apple Pay, Sign in with Apple (76), mail domain.
+5. Before launch: staging, nightly backup and restore drill, monitoring, R28.2 cleanup with the owner's yes, Go / No-Go.
