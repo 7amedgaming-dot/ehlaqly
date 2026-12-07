@@ -2054,12 +2054,23 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
     await db.query(`update tickets set called_at = now() - interval '40 days' where customer_id = $1 and status = 'no_show'`, [C3]);
   });
 
-  it('rebook reminder about 3 weeks after the last visit, once', async () => {
+  it('rebook reminder after the period the customer picked, once, only when turned on', async () => {
     await db.query(`update tickets set created_at = now() - interval '60 days' where customer_id = $1`, [C3]);
     await db.query(`insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, finished_at, created_at)
                     values ($1, $2, 7100, 'مينا', 'app', array['hair'], 30, 80, 'paid', 7100, now() - interval '21 days 6 hours', now() - interval '21 days 7 hours')`, [shop, C3]);
+    // opt-in (Ehlaqly 2.0 decision 88): nothing until the customer turns it on
+    expect((await one<{ n: number }>(`select rebook_tick() as n`))!.n).toBe(0);
+    await as(C3);
+    expect(await fails(`select my_haircut_reminder_set(10)`)).toMatch(/المدة/);
+    await db.query(`select my_haircut_reminder_set(21)`);
+    expect(await one(`select my_haircut_reminder() as d`)).toEqual({ d: 21 });
+    await as(null);
+    await db.query(`update tickets set rebook_nudged_at = null where customer_id = $1 and no = 7100`, [C3]);
     expect((await one<{ n: number }>(`select rebook_tick() as n`))!.n).toBeGreaterThanOrEqual(1);
     expect((await one<{ n: number }>(`select rebook_tick() as n`))!.n).toBe(0);
+    await as(C3);
+    await db.query(`select my_haircut_reminder_set(null)`);
+    await as(null);
   });
 
   it('owner replies to reviews; admin hides an abusive one and the rating is recounted', async () => {
@@ -7350,6 +7361,41 @@ describe('Ehlaqly 2.0: «هتأخر» late notice (decision 71)', () => {
       expect((await one<{ n: number }>(`select booking_late($1, 15) as n`, [r.request_id]))!.n).toBe(0);
       const e = await fails(`select booking_late($1, 5)`, [r.request_id]);
       expect(e).toMatch(/3 مرات/);
+    } finally {
+      await clearQueue();
+    }
+  });
+});
+
+describe('Ehlaqly 2.0: booking share link (decision 89)', () => {
+  it('only the customer makes it; it shows the shop, time and state and nothing personal; it can be stopped', async () => {
+    await clearQueue(); await setUsed(0);
+    await as(OWNER);
+    await db.query(`select shop_update($1, true)`, [shop]);
+    const r = await request(C1, '[["hair"]]', 'share-link-0001');
+    try {
+      await as(C3);
+      expect(await fails(`select booking_share_create($1)`, [r.request_id])).toMatch(/مش متاح/);
+      await as(C1);
+      const a = (await one<{ s: { token: string; expires_at: string } }>(`select booking_share_create($1) as s`, [r.request_id]))!.s;
+      expect(a.token).toMatch(/^[a-f0-9]{64}$/);
+      const b = (await one<{ s: { token: string } }>(`select booking_share_create($1) as s`, [r.request_id]))!.s;
+      expect(b.token).toBe(a.token);   // one live link per booking
+      await as(null);
+      const v = (await one<{ v: Record<string, unknown> }>(`select booking_share_view($1) as v`, [a.token]))!.v;
+      expect(v).toMatchObject({ people: 1, state: 'waiting' });
+      expect(Object.keys(v).sort()).toEqual(['area', 'expires_at', 'lat', 'lng', 'people', 'scheduled_at', 'shop', 'slug', 'state']);
+      expect(JSON.stringify(v)).not.toMatch(/0109|price|name/);
+      expect((await one<{ v: unknown }>(`select booking_share_view('not-a-token') as v`))!.v).toBeNull();
+      await db.exec('set role app_user');
+      try { expect((await db.query(`select token from booking_shares`)).rows.length).toBe(0); }
+      finally { await db.exec('reset role'); }
+      await as(C3);
+      expect((await one<{ n: number }>(`select booking_share_revoke($1) as n`, [r.request_id]))!.n).toBe(0);   // not theirs
+      await as(C1);
+      expect((await one<{ n: number }>(`select booking_share_revoke($1) as n`, [r.request_id]))!.n).toBe(1);
+      await as(null);
+      expect((await one<{ v: unknown }>(`select booking_share_view($1) as v`, [a.token]))!.v).toBeNull();
     } finally {
       await clearQueue();
     }
