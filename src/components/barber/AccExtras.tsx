@@ -1,4 +1,5 @@
 'use client';
+import { useDeskView } from './DeskView';
 import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { softFail } from '@/components/ui';
@@ -149,22 +150,23 @@ export type Summary = { sales: number; cogs: number; goods_cost?: number; servic
 /** R16.3 profit after goods, expenses and staff; and next to it what came in and what is still owed. */
 export function SummaryCard({ s, d }: { s: Summary; d: number }) {
   const t = useT();
-  const row = (l: string, v: number, cls = '') => <div className="between"><span>{l}</span><span className={`num ${cls}`}>{fmt(v, d)}</span></div>;
+  const { term } = useDeskView();   // plain words on a simple desk, the accountant's on a full one (decision 31)
+  const row = (l: string, v: number, cls = '') => <div className="between"><span>{t(l)}</span><span className={`num ${cls}`}>{fmt(v, d)}</span></div>;
   return (
     <section className="card grid gap-2">
-      <h3 className="desk-h"><Icon name="chart" size={18} />{t('الربح الصافي')}</h3>
-      {row('المبيعات (بعد الخصم والمرتجع)', s.sales, 'pos-in')}
-      {row('تكلفة المنتجات اللي اتباعت', -(s.goods_cost ?? s.cogs), 'pos-out')}
-      {(s.services_cost ?? 0) > 0 && row('تكلفة الخدمات (اللي كتبتها)', -(s.services_cost ?? 0), 'pos-out')}
-      {row('مجمل الربح', s.gross)}
-      {row('المصاريف', -s.expenses, 'pos-out')}
-      {s.expenses_pending > 0 && row('مصاريف شهرية مستنية مراجعتك', -s.expenses_pending, 'pos-out')}
-      {row('الحلاقين (قبض وسلف)', -s.staff, 'pos-out')}
+      <h3 className="desk-h"><Icon name="chart" size={18} />{t(term('net'))}</h3>
+      {row(term('sales'), s.sales, 'pos-in')}
+      {row(term('cogs'), -(s.goods_cost ?? s.cogs), 'pos-out')}
+      {(s.services_cost ?? 0) > 0 && row(term('services_cost'), -(s.services_cost ?? 0), 'pos-out')}
+      {row(term('gross'), s.gross)}
+      {row(term('expenses'), -s.expenses, 'pos-out')}
+      {s.expenses_pending > 0 && row(term('expenses_pending'), -s.expenses_pending, 'pos-out')}
+      {row(term('staff'), -s.staff, 'pos-out')}
       <hr />
-      <div className="between receipt-total"><b>{t('الربح الصافي')}</b><b className={`num ${s.net < 0 ? 'pos-out' : ''}`}>{fmt(s.net, d)}</b></div>
-      {row('الفلوس اللي دخلت فعلًا', s.received)}
-      {row('آجل لسه على الزباين', s.debts)}
-      {s.tips > 0 && row('بقشيش (برا الحساب)', s.tips)}
+      <div className="between receipt-total"><b>{t(term('net'))}</b><b className={`num ${s.net < 0 ? 'pos-out' : ''}`}>{fmt(s.net, d)}</b></div>
+      {row(term('received'), s.received)}
+      {row(term('debts'), s.debts)}
+      {s.tips > 0 && row(term('tips'), s.tips)}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { useDeskView } from './DeskView';
 import { useT } from '@/components/PrefsProvider';
 import { onlyDigits, onlyPhone } from '@/lib/format';
 import { Loading, softFail, useDraft } from '@/components/ui';
@@ -49,12 +50,13 @@ function AccountsInner({ shopId, start }: { shopId: string; start: Sub }) {
   if (!o) return <div className="empty">{t('بنفتح الحسابات...')}</div>;
   const d = o.settings.decimals;
   const subs = SUBS.filter((s) => o.owner || !s.owner);
+  const { term } = useDeskView();
   return (
     <div className="grid gap-3">
       <h2 className="desk-h"><Icon name="wallet" size={22} />{t('الحسابات')}</h2>
       {subs.length > 1 && (
         <div className="tool-tabs" role="tablist">
-          {subs.map((s) => <button key={s.k} role="tab" aria-selected={sub === s.k} className={`tool-tab${sub === s.k ? ' on' : ''}`} onClick={() => setSub(s.k)}><Icon name={s.icon} size={18} />{t(s.label)}</button>)}
+          {subs.map((s) => <button key={s.k} role="tab" aria-selected={sub === s.k} className={`tool-tab${sub === s.k ? ' on' : ''}`} onClick={() => setSub(s.k)}><Icon name={s.icon} size={18} />{t(s.k === 'money' ? term('money') : s.label)}</button>)}
         </div>
       )}
       {err && <p className="err">{err}</p>}

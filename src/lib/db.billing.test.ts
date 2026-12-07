@@ -7229,3 +7229,14 @@ describe('phase 15: money and limits for every plan (R31.1)', () => {
     });
   });
 });
+
+describe('Ehlaqly 2.0: simple and full desk view (decisions 11, 12, 31)', () => {
+  it('a new shop starts simple; each person may save auto / easy / full; anything else is dropped', async () => {
+    await as(OWNER);
+    expect(await one(`select desk_view_default as v from shops where id = $1`, [shop])).toEqual({ v: 'easy' });
+    expect((await one<{ s: Record<string, unknown> }>(`select settings_save('{"desk":"full","lang":"ar"}') as s`))!.s).toMatchObject({ desk: 'full' });
+    expect((await one<{ s: Record<string, unknown> }>(`select settings_save('{"desk":"wizard"}') as s`))!.s).not.toHaveProperty('desk');
+    expect((await one<{ s: Record<string, unknown> }>(`select settings_save('{"desk":"auto"}') as s`))!.s).toEqual({ desk: 'auto' });
+    await db.query(`select settings_save('{}')`);
+  });
+});

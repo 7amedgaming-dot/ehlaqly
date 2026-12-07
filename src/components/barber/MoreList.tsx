@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import { usePrefs } from '@/components/PrefsProvider';
 import { findMore, moveMore, orderMore } from '@/lib/more-order';
+import { splitSections, type View } from '@/lib/desk-view';
 
 export type MoreItem = { k: string; label: string; icon: string };
 
@@ -12,7 +13,9 @@ export type MoreItem = { k: string; label: string; icon: string };
  * every section this plan opens, in the person's own order («رتّب»), and the sections pinned to the bottom bar.
  * Both are settings, so they are saved on the account and follow the person to other devices.
  */
-export default function MoreList({ items, bar = [], shopName, planName, photo, onOpen, found, favorites }: {
+export default function MoreList({ items, bar = [], shopName, planName, photo, onOpen, found, favorites, view = 'full', onView }: {
+  /** Simple or full desk (decisions 11, 12): simple shows the core sections first, the rest behind «كل الأقسام». */
+  view?: View; onView?: (v: View) => void;
   items: MoreItem[]; shopName: string; planName: string; photo?: string | null; onOpen: (k: string) => void;
   /** The bottom bar as it shows now; in «رتّب» the person pins sections to it or takes them off (R8.6). */
   bar?: MoreItem[];
@@ -22,9 +25,12 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
 }) {
   const { prefs, setPrefs, t } = usePrefs();
   const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
   const [sorting, setSorting] = useState(false);
   const list = orderMore(items, prefs.more);
-  const shown = sorting ? list : findMore(list, q, (x) => t(x.label));
+  const searching = !!q.trim();
+  const { first, rest } = splitSections(list, sorting || searching || all ? 'full' : view);
+  const shown = sorting ? list : searching ? findMore(list, q, (x) => t(x.label)) : first;
   const move = (k: string, dir: -1 | 1) => setPrefs({ more: moveMore(list.map((x) => x.k), k, dir) });
   // pinning starts from the bar as it shows, so the first pin keeps the rest of it
   const current = bar.filter((b) => b.k !== 'more').map((b) => b.k);
@@ -102,7 +108,22 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
           </button>
         ))}
         {!shown.length && <div className="set-row"><span className="muted">{t('مفيش حاجة بالاسم ده.')}</span></div>}
+        {!sorting && !searching && rest.length > 0 && (
+          <button type="button" className="set-row more-row" onClick={() => setAll(true)} aria-expanded={false}>
+            <span className="row"><Icon name="plus" size={22} />{t('كل الأقسام ({n})', { n: rest.length })}</span><Icon name="chevron" size={18} />
+          </button>
+        )}
       </div>
+
+      {onView && (
+        <div className="row flex-wrap" role="radiogroup" aria-label={t('طريقة عرض السيستم')}>
+          <span className="small muted">{t('طريقة عرض السيستم')}</span>
+          {(['easy', 'full'] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={view === v} className={`chip${view === v ? ' on' : ''}`}
+              onClick={() => { onView(v); setAll(false); }}>{t(v === 'easy' ? 'مبسّطة' : 'كاملة')}</button>
+          ))}
+        </div>
+      )}
 
       <div className="row flex-wrap">
         <button type="button" className="btn sm ghost" style={{ width: 'auto' }} onClick={() => { setSorting(!sorting); setQ(''); }} aria-pressed={sorting}>

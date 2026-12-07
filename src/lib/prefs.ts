@@ -10,6 +10,8 @@ export type Lang = 'ar' | 'en';
 export type TextSize = 'sm' | 'md' | 'lg' | 'xl';
 export type Topic = 'booking' | 'move' | 'turn' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment';
 export type Start = 'home' | 'explore' | 'bookings';
+/** How the barber desk shows itself (Ehlaqly 2.0 decisions 11, 12): 'auto' follows the shop's default. */
+export type DeskView = 'auto' | 'easy' | 'full';
 /** The sound new requests and notifications make (master plan R8.8): pick one, or turn sound off. */
 export type Tone = 'bell' | 'chime' | 'beep';
 export const TONES: Tone[] = ['bell', 'chime', 'beep'];
@@ -30,11 +32,13 @@ export type Prefs = {
   more: string[];
   /** Sections the person pinned to the desk's bottom bar (at most 4, before «المزيد»); empty = the plan's default bar. */
   bar: string[];
+  /** Simple or full desk; display only (roles and plans decide what may open). */
+  desk: DeskView;
 };
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'system', style: 'current', lang: 'ar', text: 'md', motion: 'auto',
-  sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [], bar: [],
+  sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [], bar: [], desk: 'auto',
 };
 
 export const PREFS_KEY = 'ehlaqly:prefs';
@@ -65,6 +69,7 @@ export function cleanPrefs(raw: unknown): Prefs {
     notify,
     more: cleanOrder(x.more),
     bar: cleanOrder(x.bar).slice(0, 4),
+    desk: pick(x.desk, ['auto', 'easy', 'full'] as const, d.desk),
   };
 }
 
