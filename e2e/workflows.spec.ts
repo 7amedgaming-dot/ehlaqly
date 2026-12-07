@@ -89,7 +89,10 @@ test('a service draft keeps its selection, actual price and duration after a the
   await expect(beard).toHaveText(/45.*15/);
   await beard.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'true');
+  // decision 84: the optional haircut details start folded
   const note = page.locator('.style-pick input');
+  await expect(page.locator('details.style-pick')).not.toHaveAttribute('open', '');
+  await page.locator('.style-pick > summary').click();
   await note.fill('خلّي الطول زي ما هو');
   await page.getByRole('button', { name: 'التالي: الميعاد', exact: true }).click();
   await page.getByRole('button', { name: /اختار يوم وساعة/ }).click();

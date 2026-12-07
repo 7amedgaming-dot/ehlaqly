@@ -1583,3 +1583,26 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .shop-card-actions.book-row { grid-template-columns: minmax(0, 1fr) auto; }
 .shop-card-actions.book-row .icon-only { width: 52px; grid-column: auto; }
 @media (min-width: 768px) { .home-q { font-size: 28px; } }
+
+/* Ehlaqly 2.0 shop page (decisions 83, 84): photo with share and favourite, three quick buttons, prices grid,
+   folded optional details, and a fixed «احجز دورك دلوقتي» until the booking steps are on screen. */
+.gallery-tools { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 2; display: flex; gap: 8px; }
+.gallery-tools .icon-btn, .gallery-tools .fav-btn { min-height: 40px; height: 40px; background: var(--surface); box-shadow: var(--sh-1); }
+.gallery-tools .fav-btn { padding: 6px 10px; }
+.shop-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shop-quick > a, .shop-quick > button { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border: 1px solid var(--line); border-radius: var(--r-card, 18px); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; min-height: 72px; }
+.shop-quick svg { color: var(--accent); }
+.shop-quick > button:disabled { opacity: .5; }
+.price-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.price-tile { display: grid; gap: 2px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card, 18px); background: var(--surface); }
+.price-tile svg { color: var(--accent); }
+.price-tile .num { font-weight: 700; font-size: 17px; }
+.opt-fold { border: 1px solid var(--line); border-radius: var(--r-card, 18px); background: var(--surface); padding: 10px 14px; }
+.opt-fold > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; list-style: none; min-height: 40px; }
+.opt-fold > summary::-webkit-details-marker { display: none; }
+.opt-fold > summary .step-title { margin: 0; font-size: 16px; }
+.opt-fold[open] > summary { margin-bottom: 10px; }
+.book-sticky { position: fixed; inset-inline: 0; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 25; padding: 8px 16px; display: flex; justify-content: center; pointer-events: none; }
+.book-sticky .btn { pointer-events: auto; max-width: 448px; box-shadow: var(--sh-3, var(--sh-1)); }
+.customer-shop { padding-bottom: 96px; }
+@media (min-width: 1024px) { .book-sticky { bottom: 16px; } }

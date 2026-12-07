@@ -8,7 +8,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
-- Of 92 decisions: 55 implemented with test evidence, 32 partially implemented, 0 unimplemented, 5 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
+- Of 92 decisions: 57 implemented with test evidence, 31 partially implemented, 0 unimplemented, 4 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
 - Existing production deployment `bea4d2e4-9a70-4d61-b93f-755b14c39198` serves `8752303`; public checks succeeded and the removed home service redirects to bookings.
 - The original release blockers remain tracked in the previous plan. Railway approval, the database ledger, staging and restore readiness are tracked in [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md).
 - GitHub showed one remote branch and no open PR before this part. Prior unmerged backup branches named in the previous handoff were not available in this checkout.
@@ -19,7 +19,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-07: manual payment settings (migration 328, branch `feat/v2-manual-pay-settings`): the team edits the temporary days (1–14, default 7, still once per shop), the payment instructions, the confirmed / refused texts and how long transfer pictures are kept (nightly erase keeps the SHA-256). Merged as #238 and live.
 
-- 2026-12-07: screen redesign (part B) started with the customer home (decisions 80, 82; branch `feat/v2-customer-home`). Primary buttons still use the blue `--accent`; the green is on the «أقرب حلاق ليك» card (`--ok`). Changing `--accent` to green site-wide is a separate owner decision. Next screens in order: shop page (83, 84), quick booking, «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
+- 2026-12-07: screen redesign (part B) started with the customer home (decisions 80, 82; branch `feat/v2-customer-home`). Primary buttons still use the blue `--accent`; the green is on the «أقرب حلاق ليك» card (`--ok`). The owner decided on 2026-12-07 to keep the primary buttons blue («سيبها زرقا»); green stays on highlight cards only. Customer home merged as #239.
+
+- 2026-12-07: shop page (decisions 83, 84; branch `feat/v2-shop-page`). The «اتصال» button from the owner's picture is not shown: the shop's phone reaches a customer only after booking, when the shop allows it (`booking_ticket_info`); «المواعيد» takes its place until the owner decides. Next screens: quick booking, «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
 ## Waiting on another phase
 

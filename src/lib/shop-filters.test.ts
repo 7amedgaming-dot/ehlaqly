@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTERS, activeFilterCount, filterShops, nearestShop, opensLabel, type FilterableShop } from './shop-filters';
+import { NO_FILTERS, activeFilterCount, cairoDow, filterShops, kmBetween, nearestShop, opensLabel, type FilterableShop } from './shop-filters';
 
 const shop = (o: Partial<FilterableShop> & { name: string }): FilterableShop => ({
   area: '', distanceKm: 1, isOpen: true, freeChairs: 1, minPrice: 80, rating: 4, services: ['hair'], serviceNames: ['قص شعر'], ...o,
@@ -88,5 +88,18 @@ describe('nearestShop («أقرب حلاق ليك», decision 80)', () => {
     expect(nearestShop([a, shop({ name: 'z', distanceKm: 3, isOpen: false })])?.name).toBe('a');
     expect(nearestShop([t, a])?.name).toBe('t');
     expect(nearestShop([])).toBeNull();
+  });
+});
+
+describe('shop page helpers', () => {
+  it('measures the distance between two points', () => {
+    expect(kmBetween({ lat: 30.0444, lng: 31.2357 }, { lat: 30.0444, lng: 31.2357 })).toBe(0);
+    const d = kmBetween({ lat: 30.0444, lng: 31.2357 }, { lat: 30.0626, lng: 31.2497 });   // Tahrir → Ramses, ~2.4 km
+    expect(d).toBeGreaterThan(2.2);
+    expect(d).toBeLessThan(2.6);
+  });
+  it('reads the weekday in Cairo, not the device time zone', () => {
+    expect(cairoDow(new Date('2026-12-06T23:30:00Z'))).toBe(1);   // Sunday 23:30 UTC = Monday 01:30 in Cairo
+    expect(cairoDow(new Date('2026-12-07T10:00:00Z'))).toBe(1);
   });
 });
