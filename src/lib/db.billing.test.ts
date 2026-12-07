@@ -2764,8 +2764,8 @@ describe('scheduled clean-up (20261208000100_housekeeping.sql)', () => {
       ('+201011111111', 'signup', 'x', now(), now() - interval '2 days'), ('+201011111112', 'signup', 'x', now(), now())`);
     await db.query(`insert into notifications (user_id, kind, title, body, created_at) values
       ($1, 'info', 'old', 'old', now() - interval '91 days'), ($1, 'info', 'new', 'new', now() - interval '89 days')`, [C1]);
-    const r = (await one<{ r: { otp_codes: number; wa_checks: number; notifications: number } }>(`select housekeeping() as r`))!.r;
-    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1 });
+    const r = (await one<{ r: { otp_codes: number; wa_checks: number; notifications: number; transfer_pictures: number } }>(`select housekeeping() as r`))!.r;
+    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1, transfer_pictures: 0 });
     expect((await one<{ n: number }>(`select count(*)::int as n from otp_codes`))!.n).toBe(1);
     expect((await one<{ n: number }>(`select count(*)::int as n from wa_checks`))!.n).toBe(1);
     expect((await one<{ n: number }>(`select count(*)::int as n from notifications where title in ('old', 'new')`))!.n).toBe(1);
@@ -4913,6 +4913,76 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
         has_function_privilege('authenticated', 'pay_accounts()', 'execute') b`)).toEqual({ a: false, b: false });
     } finally {
       await db.query(`update app_settings set value = $1::jsonb where key = 'pay_targets'`, [JSON.stringify(saved)]);
+      await as(null);
+    }
+  });
+
+  it('manual payment settings: temporary days, instructions, messages and picture retention', async () => {
+    const P4 = '00000000-0000-0000-0000-0000000b0a28';
+    await db.query('insert into auth.users (id) values ($1)', [P4]);
+    await as(P4);
+    const shop4 = (await one<{ id: string }>(`select register_owner('شادي', '01097140028', 'صالون شادي', 'الدقي', 30.06, 31.24, '', array['شادي'], '{"hair":80}'::jsonb) as id`))!.id;
+    const note = async (title: string) => (await one<{ b: string | null }>(
+      `select (select body from notifications where user_id = $1 and title = $2 order by created_at desc limit 1) as b`, [P4, title]))!.b;
+    try {
+      // defaults: 7 days, a year of pictures, built-in texts
+      await as(ADMIN);
+      expect(await one(`select admin_manual_pay() as c`)).toEqual({ c: { temp_days: 7, receipt_keep_days: 365 } });
+      const good = { temp_days: 3, receipt_keep_days: 120, instructions: 'حوّل المبلغ بالظبط من غير كسور.', msg_confirmed: 'وصلت، شكرًا ليك.', msg_refused: 'التحويل ما وصلش لحد دلوقتي.' };
+      await as(P4);
+      expect(await fails(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify(good)])).toMatch(/مش مسموح/);
+      expect(await fails(`select admin_manual_pay()`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      expect(await fails(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify({ ...good, temp_days: 0 })])).toMatch(/14 يوم/);
+      expect(await fails(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify({ ...good, temp_days: 15 })])).toMatch(/14 يوم/);
+      expect(await fails(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify({ ...good, temp_days: '3; drop' })])).toMatch(/14 يوم/);
+      expect(await fails(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify({ ...good, receipt_keep_days: 30 })])).toMatch(/90 يوم/);
+      expect(await fails(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify({ ...good, msg_refused: 'x'.repeat(301) })])).toMatch(/300/);
+      await db.query(`select admin_set_manual_pay($1::jsonb)`, [JSON.stringify(good)]);
+      expect(await one(`select count(*)::int > 0 as logged from platform_audit_log where target_table = 'app_settings' and target_id = 'manual_pay'`)).toEqual({ logged: true });
+      // the owner sees the instructions and the days; never the messages or the retention
+      await as(P4);
+      const t = (await one<{ s: { targets: Record<string, unknown> } }>(`select plan_status($1) as s`, [shop4]))!.s.targets;
+      expect(t).toMatchObject({ instructions: good.instructions, temp_days: 3 });
+      expect(JSON.stringify(t)).not.toMatch(/msg_|receipt_keep/);
+      // a locked shop sending proof gets the configured days, once
+      await db.query(`update subscriptions set status = 'active', trial_ends_at = null, period_end = now() - interval '30 days', temp_used_at = null, temp_until = null where shop_id = $1`, [shop4]);
+      const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'vodafone_cash', '') as o`, [shop4]))!.o;
+      await db.query(`select submit_subscription_transfer($1, '01055557777', null, 'image/png', 'iVBORw0KGgoAAAAG')`, [o.id]);
+      const days = (await one<{ d: number }>(`select extract(epoch from temp_until - now()) / 86400 as d from subscriptions where shop_id = $1`, [shop4]))!.d;
+      expect(Number(days)).toBeGreaterThan(2.9);
+      expect(Number(days)).toBeLessThan(3.01);
+      expect(await note('المحل اتفتح مؤقتًا 3 أيام')).toMatch(/3 أيام/);
+      // refused with no reason: the team's text; confirmed: the team's text
+      await as(ADMIN);
+      await db.query(`select admin_confirm_payment($1, false, '')`, [o.id]);
+      expect(await note('الدفعة ما اتأكدتش')).toBe(good.msg_refused);
+      await as(P4);
+      const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'vodafone_cash', '') as o`, [shop4]))!.o;
+      await db.query(`select submit_subscription_transfer($1, '01055557777', null, 'image/png', 'iVBORw0KGgoAAAAH')`, [o2.id]);
+      await as(ADMIN);
+      await db.query(`select admin_confirm_payment($1, true)`, [o2.id]);
+      expect(await note('اتدفع الاشتراك')).toBe(good.msg_confirmed);
+      // retention: an old settled order loses its picture, keeps its fingerprint; a pending one is never touched
+      await db.query(`update invoices set settled_at = now() - interval '121 days' where id = $1`, [o.id]);
+      await as(P4);
+      const o3 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'vodafone_cash', '') as o`, [shop4]))!.o;
+      await db.query(`select submit_subscription_transfer($1, '01055557777', null, 'image/png', 'iVBORw0KGgoAAAAI')`, [o3.id]);
+      await db.query(`update invoices set created_at = now() - interval '400 days', submitted_at = now() - interval '400 days' where id = $1`, [o3.id]);
+      await as(null);
+      expect((await one<{ h: { transfer_pictures: number } }>(`select housekeeping() as h`))!.h.transfer_pictures).toBeGreaterThanOrEqual(1);
+      expect(await one(`select image is null as gone, sha256 is not null as kept, erased_at is not null as dated from subscription_transfer_receipts where invoice_id = $1`, [o.id]))
+        .toEqual({ gone: true, kept: true, dated: true });
+      expect(await one(`select image is not null as kept from subscription_transfer_receipts where invoice_id = $1`, [o2.id])).toEqual({ kept: true });
+      expect(await one(`select image is not null as kept from subscription_transfer_receipts where invoice_id = $1`, [o3.id])).toEqual({ kept: true });
+      await as(ADMIN);
+      expect((await one<{ r: Record<string, unknown> }>(`select admin_subscription_receipt($1) as r`, [o.id]))!.r).toMatchObject({ mime: 'image/png' });
+      expect((await one<{ r: Record<string, unknown> }>(`select admin_subscription_receipt($1) as r`, [o.id]))!.r.image).toBeUndefined();
+      expect(await one(`select has_function_privilege('authenticated', 'manual_pay_cfg()', 'execute') a,
+        has_function_privilege('authenticated', 'transfer_receipts_purge()', 'execute') b,
+        has_function_privilege('anon', 'admin_set_manual_pay(jsonb)', 'execute') c`)).toEqual({ a: false, b: false, c: false });
+    } finally {
+      await db.query(`delete from app_settings where key = 'manual_pay'`);
       await as(null);
     }
   });

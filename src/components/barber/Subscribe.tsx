@@ -22,7 +22,7 @@ type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: 
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type PayAccount = { number: string; name?: string; link?: string; vodafone?: boolean; instapay?: boolean };
-type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string; accounts?: PayAccount[] };
+type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string; accounts?: PayAccount[]; instructions?: string; temp_days?: number };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon' | 'paymob';
   kind?: 'plan' | 'branches'; plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null;
   /** «ابعت صورة أوضح» from the team */ resubmit_reason?: string | null };
@@ -344,6 +344,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       <h2 className="desk-h"><Icon name="wallet" size={22} />{t('حوّل')} {n(inv.egp)} {t('جنيه بـ')}{t(METHOD[inv.provider])}</h2>
       <span className="small muted">{inv.kind === 'branches' ? t('رسوم الفروع') : inv.plan_name} · {inv.cycle === 'month' ? t('شهر') : t('سنة')}</span>
       {inv.resubmit_reason && <p className="note warn" role="status"><Icon name="info" size={18} /><span><b>{t('الإدارة طالبة تبعت التحويل تاني:')}</b> {inv.resubmit_reason}</span></p>}
+      {targets.instructions && <p className="note" style={{ whiteSpace: 'pre-line' }}><Icon name="info" size={18} /><span>{targets.instructions}</span></p>}
       <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div>
       <ol className="grid gap-2 pay-steps">
         <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {vf ? t('جنيه بفودافون كاش على رقم من دول:') : t('جنيه بإنستاباي على رقم من دول:')}

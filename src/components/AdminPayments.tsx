@@ -15,6 +15,7 @@ type Summary = { waiting: number; new_today: number; resubmit: number; temp_acti
   paid_month: number; paid_month_egp: number; refused_month: number };
 type Account = { number: string; name?: string; link?: string; vodafone?: boolean; instapay?: boolean };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string; accounts?: Account[] };
+type Cfg = { temp_days: number; receipt_keep_days: number; instructions?: string; msg_confirmed?: string; msg_refused?: string };
 const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' } as const;
 
 /**
@@ -30,6 +31,8 @@ export default function AdminPayments() {
   const [sum, setSum] = useState<Summary | null>(null);
   const [accts, setAccts] = useState<Account[]>([]);
   const setAcct = (i: number, x: Partial<Account>) => setAccts((l) => l.map((a, j) => (j === i ? { ...a, ...x } : a)));
+  const [cfg, setCfg] = useState<Cfg | null>(null);
+  const setC = (x: Partial<Cfg>) => setCfg((c) => (c ? { ...c, ...x } : c));
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -38,10 +41,11 @@ export default function AdminPayments() {
       const me = await whoami();
       if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
-      const [p, tg, sm] = await Promise.all([
+      const [p, tg, sm, c] = await Promise.all([
         call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'), call<Summary>('admin_payment_summary').catch(() => null),
+        call<Cfg>('admin_manual_pay').catch(() => null),
       ]);
-      setRows(p); setSum(sm); setAccts(tg.accounts?.length ? tg.accounts : [{ number: '', vodafone: true, instapay: true }]);
+      setRows(p); setSum(sm); setCfg(c); setAccts(tg.accounts?.length ? tg.accounts : [{ number: '', vodafone: true, instapay: true }]);
     } catch (e) { setMsg((e as Error).message); }
   }, []);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
@@ -124,6 +128,22 @@ export default function AdminPayments() {
           <button className="btn sm" disabled={busy} onClick={() => run(() => call('admin_set_pay_accounts', { p_accounts: accts.map((a) => ({ ...a, number: a.number.trim(), link: a.instapay ? a.link : undefined })) }), tr('اتحفظت أرقام الدفع.'))}>{tr('احفظ أرقام الدفع')}</button>
         </div>
       </section>
+
+      {cfg && <section className="grid gap-2">
+        <b>{tr('إعدادات الدفع اليدوي')}</b>
+        <label className="field"><span className="small muted">{tr('أيام الفتح المؤقت بعد ما الحلاق يبعت التحويل (مرة واحدة لكل محل)')}</span>
+          <input className="input num" type="number" inputMode="numeric" min={1} max={14} value={cfg.temp_days} onChange={(e) => setC({ temp_days: Number(e.target.value) })} /></label>
+        <label className="field"><span className="small muted">{tr('تعليمات الدفع اللي بتظهر للحلاق (اختياري)')}</span>
+          <textarea className="input" rows={3} maxLength={1000} value={cfg.instructions ?? ''} onChange={(e) => setC({ instructions: e.target.value })} /></label>
+        <label className="field"><span className="small muted">{tr('رسالة تأكيد الدفع (فاضية = الرسالة العادية)')}</span>
+          <input className="input" maxLength={300} value={cfg.msg_confirmed ?? ''} placeholder={tr('باقتك اتفعلت.')} onChange={(e) => setC({ msg_confirmed: e.target.value })} /></label>
+        <label className="field"><span className="small muted">{tr('رسالة الرفض لما مفيش سبب (فاضية = الرسالة العادية)')}</span>
+          <input className="input" maxLength={300} value={cfg.msg_refused ?? ''} placeholder={tr('الفلوس ما وصلتش. راجع التحويل وابعت تاني، أو كلّم الدعم.')} onChange={(e) => setC({ msg_refused: e.target.value })} /></label>
+        <label className="field"><span className="small muted">{tr('نحتفظ بصور التحويل كام يوم بعد المراجعة (90 لـ 1825)')}</span>
+          <input className="input num" type="number" inputMode="numeric" min={90} max={1825} value={cfg.receipt_keep_days} onChange={(e) => setC({ receipt_keep_days: Number(e.target.value) })} /></label>
+        <span className="small muted">{tr('بعد المدة دي الصورة بتتمسح لوحدها، وبتفضل بصمتها عشان نفس الصورة ما تدفعش طلب تاني. الطلبات اللي لسه مستنية ما بتتمسحش.')}</span>
+        <button className="btn sm" disabled={busy} onClick={() => run(() => call('admin_set_manual_pay', { p: cfg }), tr('اتحفظت إعدادات الدفع.'))}>{tr('احفظ إعدادات الدفع')}</button>
+      </section>}
 
     </div>
   );
