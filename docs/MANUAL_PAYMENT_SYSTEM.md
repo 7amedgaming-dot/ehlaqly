@@ -1,0 +1,43 @@
+# Manual plan payments (Vodafone Cash / InstaPay)
+
+The 2.0 release takes plan payments by transfer only. Paymob (cards, wallets, Apple Pay) is built (#231) but stays off:
+the option shows only when `/api/paymob/checkout` reports the Paymob keys are set, and they are not.
+
+## Where the numbers come from
+
+- `app_settings.pay_targets` (`vodafone`, `instapay`, `instapay_link`, `name`), edited in the admin «مراجعة المدفوعات»
+  screen through `admin_set_pay_targets` (permission `plans.edit`, re-checked MFA). Every change is in `platform_audit_log`.
+- A method with no number is shown as «قريبًا» and `plan_order` refuses it. No number is written in code.
+- When the owner sends the transfer, the receiving number and name are copied to `invoices.pay_to` (migration 326),
+  so a later change of numbers never changes what an old order says.
+
+## The owner's side (`src/components/barber/Subscribe.tsx`)
+
+1. Pick a plan and cycle, then a method: one pending invoice with the amount in EGP (`plan_order`).
+2. The screen shows the amount (copy button), the receiving number (copy button), the receiver's name, and for
+   InstaPay the payment link. Opening the link is not proof of payment.
+3. The owner types the phone they sent from, the reference (optional) and uploads a JPG/PNG of the transfer
+   (`submit_subscription_transfer`: Egyptian mobile, picture header check, ≤ 1 MB, the same picture or reference
+   can't pay two orders, migration 150). No PIN, OTP or wallet login is ever asked for.
+4. A shop that is locked gets 7 temporary days once per shop (`subscriptions.temp_*`, migration 212). The status card
+   shows the days and hours left, from the server's date. The temporary days are not paid time and not revenue.
+
+## The team's side (`src/components/AdminPayments.tsx`, permission `payments`)
+
+- Counters (`admin_payment_summary`): waiting, new in 24 h, sent back, temporarily open, ending within 48 h,
+  confirmed this month (count and EGP), refused this month.
+- Each order (`admin_pending_payments`): shop, owner, plan, amount, method, sender, reference, receiving number
+  at the time, transfer picture (`admin_subscription_receipt`), earlier confirmed / refused payments, temporary
+  days left, and warnings: the same picture on another order, the same sender paying for other shops.
+- Actions: confirm (`admin_confirm_payment` → `settle_invoice`, once only), refuse with a reason (ends the temporary
+  days), ask for a clearer picture (`admin_payment_resubmit`: the order stays open, no new temporary days), an
+  internal note (`admin_payment_note`, never sent to the shop: the browser roles can't read `invoices.admin_note`),
+  end the temporary days early with a reason (`admin_end_temp`).
+- Check that the money reached the receiving account before confirming. The picture alone is not proof.
+
+## Not done yet
+
+- Several receiving accounts per method, editable payment instructions and message texts, and a configurable
+  temporary period (fixed at 7 days).
+- Transfer pictures are kept in the database (`subscription_transfer_receipts`, private, no public URL) and are
+  erased when the shop is deleted. A retention period for old pictures is not set.

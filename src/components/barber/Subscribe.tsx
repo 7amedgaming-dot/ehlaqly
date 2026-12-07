@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErrorNote, Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call, paymobCheckout } from '@/lib/sb';
+import { timeLeft } from '@/lib/time-left';
 import { flushPush } from '@/lib/push';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from './ShopEditor';
@@ -22,8 +23,9 @@ type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 type Invoice = { id: string; plan: string; plan_name: string; cycle: 'month' | 'year'; egp: number; provider: 'vodafone_cash' | 'instapay' | 'coupon' | 'paymob';
-  kind?: 'plan' | 'branches'; plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null };
-type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null } | null;
+  kind?: 'plan' | 'branches'; plan_change?: 'upgrade' | 'downgrade' | null; submitted_at: string | null; status: string; created_at: string; reject_reason?: string | null; period_end?: string | null; coupon?: string | null;
+  /** «ابعت صورة أوضح» from the team */ resubmit_reason?: string | null };
+type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null; temp_until?: string | null } | null;
   pending: Invoice | null; last: Invoice[] | null; targets: Targets;
   scheduled?: { plan: string; cycle: 'month' | 'year'; effective_at: string } | null };
 
@@ -171,7 +173,10 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         <div className="note ok"><Icon name="clock" size={20} />
           <span><b>{tr('بنراجع دفعتك')}</b><br />{pending.kind === 'branches' ? tr('رسوم الفروع') : pending.plan_name} · {n(pending.egp)} {tr('جنيه بـ')}{tr(METHOD[pending.provider])}{pending.plan_change === 'downgrade'
             ? tr('. بعد تأكيد الدفع، الباقة الجديدة هتبدأ عند نهاية الباقة الحالية.')
-            : tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}</span></div>
+            : tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}
+            <br /><span className="small muted">{tr('اتبعت يوم')} {day(pending.submitted_at)}</span>
+            {st.sub?.temp_until && (() => { const l = timeLeft(st.sub.temp_until); return (
+              <><br /><b>{tr('المحل مفتوح مؤقتًا لحد المراجعة: باقي {d} يوم و{h} ساعة', { d: n(l.d), h: n(l.h) })}</b></>); })()}</span></div>
       ) : pending && !changing && pending.provider === 'paymob' ? (
         <>
           <div className="note warn"><Icon name="clock" size={20} />
@@ -334,6 +339,8 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="wallet" size={22} />{t('حوّل')} {n(inv.egp)} {t('جنيه بـ')}{t(METHOD[inv.provider])}</h2>
       <span className="small muted">{inv.kind === 'branches' ? t('رسوم الفروع') : inv.plan_name} · {inv.cycle === 'month' ? t('شهر') : t('سنة')}</span>
+      {inv.resubmit_reason && <p className="note warn" role="status"><Icon name="info" size={18} /><span><b>{t('الإدارة طالبة تبعت التحويل تاني:')}</b> {inv.resubmit_reason}</span></p>}
+      <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div>
       <ol className="grid gap-2 pay-steps">
         {vf ? (
           <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه على رقم فودافون كاش:')}

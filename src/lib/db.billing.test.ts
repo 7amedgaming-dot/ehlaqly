@@ -4818,6 +4818,56 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await fails(`select submit_subscription_transfer($1, '01033334444', 'TX-1', 'image/png', $2)`, [o2.id, png])).toBeNull();
   });
 
+  it('payment review (2.0 §7–§10): receiving details kept, send again, internal note, end temporary days', async () => {
+    const P2 = '00000000-0000-0000-0000-0000000b0903';
+    const shop2 = (await one<{ id: string }>(`select id from shops where owner_id = $1`, [P2]))!.id;
+    const inv = (await one<{ id: string }>(`select id from invoices where shop_id = $1 and status = 'pending'`, [shop2]))!.id;
+    const targets = (await one<{ t: { instapay: string; name: string } }>(`select pay_targets() as t`))!.t;
+    await as(ADMIN);
+    const row = async () => ((await one<{ p: { id: string; pay_to: { number: string; name: string }; note: string | null }[] }>(
+      `select admin_pending_payments() as p`))!.p).find((x) => x.id === inv);
+    expect((await row())!.pay_to).toMatchObject({ number: targets.instapay, name: targets.name });
+    // a later change of the numbers does not change what the order says
+    await db.query(`update app_settings set value = value || '{"instapay":"new@instapay"}' where key = 'pay_targets'`);
+    expect((await row())!.pay_to.number).toBe(targets.instapay);
+    await db.query(`update app_settings set value = value || jsonb_build_object('instapay', $1::text) where key = 'pay_targets'`, [targets.instapay]);
+    // internal note: the team sees it, the shop never does
+    await db.query(`select admin_payment_note($1, 'اتصلت بيه')`, [inv]);
+    expect((await row())!.note).toBe('اتصلت بيه');
+    expect(await one(`select has_column_privilege('authenticated', 'invoices', 'admin_note', 'select') a,
+      has_column_privilege('authenticated', 'invoices', 'egp', 'select') b`)).toEqual({ a: false, b: true });
+    await as(P2);
+    expect(JSON.stringify((await one<{ s: unknown }>(`select plan_status($1) as s`, [shop2]))!.s)).not.toMatch(/admin_note|اتصلت بيه/);
+    expect(await fails(`select admin_payment_note($1, 'x')`, [inv])).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_payment_resubmit($1, 'x')`, [inv])).toMatch(/مش مسموح/);
+    // «ابعت صورة أوضح»: back to the owner, still open, the picture gone
+    await as(ADMIN);
+    expect(await fails(`select admin_payment_resubmit($1, '  ')`, [inv])).toMatch(/اكتب/);
+    await db.query(`select admin_payment_resubmit($1, 'الصورة مش واضحة')`, [inv]);
+    expect(await one(`select status, submitted_at is null as open, resubmit_reason r, pay_to is null as no_snap,
+      (select count(*)::int from subscription_transfer_receipts where invoice_id = $1) as pics from invoices where id = $1`, [inv]))
+      .toEqual({ status: 'pending', open: true, r: 'الصورة مش واضحة', no_snap: true, pics: 0 });
+    expect((await one<{ s: { resubmit: number } }>(`select admin_payment_summary() as s`))!.s.resubmit).toBeGreaterThanOrEqual(1);
+    expect(await fails(`select admin_payment_resubmit($1, 'تاني')`, [inv])).toMatch(/لسه ما بعتش/);
+    await as(P2);
+    expect((await one<{ s: { pending: { resubmit_reason: string } } }>(`select plan_status($1) as s`, [shop2]))!.s.pending.resubmit_reason).toBe('الصورة مش واضحة');
+    await db.query(`select submit_subscription_transfer($1, '01033334444', 'TX-2', 'image/png', 'iVBORw0KGgoAAAAD')`, [inv]);
+    expect(await one(`select resubmit_reason, submitted_at is not null as sent, pay_to->>'number' as n from invoices where id = $1`, [inv]))
+      .toEqual({ resubmit_reason: null, sent: true, n: targets.instapay });
+    // the counters
+    await as(ADMIN);
+    const sum = (await one<{ s: Record<string, number> }>(`select admin_payment_summary() as s`))!.s;
+    expect(Object.keys(sum).sort()).toEqual(['new_today', 'paid_month', 'paid_month_egp', 'refused_month', 'resubmit', 'temp_active', 'temp_ending', 'waiting']);
+    expect(sum.waiting).toBeGreaterThanOrEqual(1);
+    // ending the temporary days early needs a reason, and only works while they run
+    await db.query(`update subscriptions set temp_until = now() + interval '3 days' where shop_id = $1`, [shop2]);
+    expect(await fails(`select admin_end_temp($1, '')`, [shop2])).toMatch(/السبب/);
+    await db.query(`select admin_end_temp($1, 'تحويل مش واصل')`, [shop2]);
+    expect(await one(`select temp_until <= now() as ended from subscriptions where shop_id = $1`, [shop2])).toEqual({ ended: true });
+    expect(await fails(`select admin_end_temp($1, 'تاني')`, [shop2])).toMatch(/مش مفتوح مؤقتًا/);
+    await as(null);
+  });
+
   it('plan end reminders at 7, 3 and 1 days, each once; a late one sends only the nearest (R19.6)', async () => {
     const n = async () => (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title like '%قرب يخلص%'`, [shopT]))!.n;
     await db.query(`delete from invoices where shop_id = $1 and status = 'pending'`, [shopT]);
