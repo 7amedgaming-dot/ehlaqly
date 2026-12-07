@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/cairo";
 
 /*
  * احلقلي design system.
@@ -24,10 +23,6 @@
   --tap: 44px;
   color-scheme: light;
 }
-:root:lang(ar) {
-  --f-body: "Cairo Variable", var(--font-main), "Segoe UI", Tahoma, system-ui, sans-serif;
-  --f-display: "Cairo Variable", var(--font-main), "Segoe UI", Tahoma, sans-serif;
-}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #14120F; --surface: #1D1A16; --surface-2: #26221D; --ink: #F2EDE4; --muted: #A39B8F; --line: #34302A;
@@ -49,7 +44,7 @@
 
 /* ---------- base ---------- */
 html, body { background: var(--bg); color: var(--ink); }
-body { font-family: var(--f-body); font-size: 16px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--f-body); font-synthesis: none; font-size: 16px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; font: inherit; }
 button:disabled { cursor: not-allowed; opacity: .45; }
 a { color: inherit; text-decoration: none; }

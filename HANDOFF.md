@@ -25,12 +25,12 @@ Deliver all 75 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 ## Files involved
 
 - `docs/EHLAQLY_V2_MASTER_PLAN.md`, `docs/IMPLEMENTATION_STATUS.md`, `plan.md`, QA, security and deployment documentation.
-- `src/app/globals.css` and `src/app/layout.tsx` apply the scoped font.
-- `e2e/typography.spec.ts` checks actual Cairo font loading on a mobile viewport, RTL and English LTR.
+- `src/app/globals.css` and `src/app/layout.tsx` apply the shared Montserrat Arabic Bold font.
+- `e2e/typography.spec.ts` checks the actual Montserrat Arabic Bold font used to render text on a mobile viewport in RTL and LTR.
 
 ## What changed (this round)
 
-- Mapped the 75 decisions to source, earlier requirements/PRs and acceptance checks. Fixed decision 46 with self-hosted OFL Cairo.
+- Mapped the 75 decisions to source, earlier requirements/PRs and acceptance checks. Implemented the owner's revised decision 46 with self-hosted, OFL-licensed Montserrat Arabic Bold (700) for both interface languages.
 - Baseline 547 Vitest tests and TypeScript passed. Candidate production build, 11 Chromium tests, TypeScript, migration-order check and dependency audit passed locally. This part has no database migration.
 
 ## What failed and why

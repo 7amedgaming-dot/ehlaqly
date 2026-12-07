@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import localFont from 'next/font/local';
+import { appFont } from './font';
 import { AppProvider } from '@/lib/session';
 import Intro from '@/components/Intro';
 import RatePrompt from '@/components/RatePrompt';
@@ -16,9 +16,6 @@ import { PrefsProvider } from '@/components/PrefsProvider';
 import { PREFS_BOOT } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
 import './globals.css';
-
-// Montserrat serves the English UI and is a fallback for the Arabic Cairo stack.
-const montserrat = localFont({ src: '../fonts/Montserrat-Arabic-SemiBold.ttf', weight: '100 900', style: 'normal', variable: '--font-main', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'احلقلي',
@@ -52,7 +49,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" data-style="current" data-text="md" data-motion="auto" className={montserrat.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-style="current" data-text="md" data-motion="auto" className={appFont.variable} suppressHydrationWarning>
       <head>
         {/* settings (theme, style, language…) before the first paint, so nothing flashes */}
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />

@@ -1,4 +1,5 @@
 'use client';
+import { appFont } from './font';
 import { useT } from '@/components/PrefsProvider';
 
 /** Last-resort screen when the whole app fails to load (outside the normal layout). */
@@ -6,10 +7,10 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
   const t = useT();
   return (
     <html lang="ar" dir="rtl">
-      <body style={{ margin: 0, minHeight: '100dvh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center', fontFamily: 'Segoe UI, Tahoma, sans-serif', background: '#F5F1EA', color: '#1D1B18', padding: 16 }}>
+      <body className={appFont.className} style={{ margin: 0, minHeight: '100dvh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center', fontSynthesis: 'none', background: '#F5F1EA', color: '#1D1B18', padding: 16 }}>
         <h1 style={{ margin: 0, fontSize: 24 }}>{t('حصلت مشكلة في احلقلي')}</h1>
         <p style={{ margin: 0, color: '#6E675D' }}>{t('جرّب تاني بعد شوية.')}</p>
-        <button onClick={reset} style={{ justifySelf: 'center', border: 0, borderRadius: 12, padding: '12px 22px', background: '#0B5BD3', color: '#fff', fontSize: 16, fontWeight: 700 }}>{t('جرّب تاني')}</button>
+        <button onClick={reset} style={{ justifySelf: 'center', border: 0, borderRadius: 12, padding: '12px 22px', background: '#0B5BD3', color: '#fff', fontSize: 16, fontFamily: 'inherit', fontWeight: 700 }}>{t('جرّب تاني')}</button>
       </body>
     </html>
   );

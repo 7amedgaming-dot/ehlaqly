@@ -449,4 +449,4 @@ Phase 05 evidence: sign-in, linking and OAuth callback share the same internal r
 
 ## Release 2.0 decisions — 2026-12-07
 
-The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4) uses Cairo for Arabic app text and has isolated Playwright coverage.
+The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
