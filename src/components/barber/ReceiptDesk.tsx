@@ -8,6 +8,7 @@ import { call } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import { onlyDigits, onlyPhone } from '@/lib/format';
 import { PICK_SOURCES, sourceLabel, type ReceiptSourceKind } from '@/lib/receipt-source';
+import { MONEY_MASK, moneyMasked } from './money-mask';
 
 export type DeskInfo = {
   name: string; area: string; hours: string; offer: string | null; photos: string[];
@@ -102,7 +103,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
     <div className="grid gap-3">
       <div className="kpi-row">
         <div className="kpi"><Icon name="users" size={20} /><b className="num">{today.length.toLocaleString(uiLocale())}</b><span>{t('زبون النهارده')}</span></div>
-        <div className="kpi"><Icon name="cash" size={20} /><b className="num">{sumToday.toLocaleString(uiLocale())}</b><span>{t('جنيه النهارده')}</span></div>
+        <div className="kpi"><Icon name="cash" size={20} /><b className="num">{moneyMasked() ? MONEY_MASK : sumToday.toLocaleString(uiLocale())}</b><span>{t('جنيه النهارده')}</span></div>
       </div>
 
       <section className="card grid gap-3">

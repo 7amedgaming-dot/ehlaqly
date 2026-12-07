@@ -7,7 +7,7 @@ import { call } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 import { askConfirm } from '@/components/Dialogs';
 import { onlyDigits } from '@/lib/format';
-import { money, n } from './pos-lib';
+import { price as money, n } from './pos-lib';
 
 type Line = { item_id: string; name: string; unit_name: string; barcode: string | null; expected: number; counted: number | null; stock: number };
 type Count = { id: string; status: 'open' | 'submitted' | 'approved' | 'cancelled'; note: string; created_at: string; lines: Line[]; counted_lines: number; diff_lines: number };

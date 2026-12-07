@@ -7,7 +7,7 @@ import { call } from '@/lib/sb';
 import { sourceLabel } from '@/lib/receipt-source';
 import { useReceiptHeader, useReceiptNote, useReceiptSettings } from './Customize';
 import { useShopLogoUrl } from './shop-logo';
-import { SPLIT_PAYS, cairoDay, fmtTime, invoiceText, money, n, payLabel, saleKey, type Invoice, type InvoiceLine } from './pos-lib';
+import { SPLIT_PAYS, cairoDay, fmtTime, invoiceText, price as money, n, payLabel, saleKey, type Invoice, type InvoiceLine } from './pos-lib';
 import { askText } from '@/components/Dialogs';
 
 /** One invoice: shop name, number, time, customer, lines, discount, total and payment. Print, share or cancel it. */

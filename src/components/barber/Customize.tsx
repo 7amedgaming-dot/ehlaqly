@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
-import { cairoDay, money, n } from './pos-lib';
+import { cairoDay, price as money, n } from './pos-lib';
 
 export type Custom = { tier: number; hide: string[]; receipt_note: string };
 

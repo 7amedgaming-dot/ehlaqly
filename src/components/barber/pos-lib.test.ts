@@ -62,3 +62,18 @@ describe('POS cart', () => {
     expect(t).not.toContain('PRIVATE-COUPON');
   });
 });
+
+describe('hide amounts (Ehlaqly 2.0 decision 41)', () => {
+  it('money() and fmt() hide totals while the flag is on; price() never does', async () => {
+    const { setMoneyMasked } = await import('./money-mask');
+    const { money, price } = await import('./pos-lib');
+    const { fmt } = await import('./acc-lib');
+    setMoneyMasked(true);
+    try {
+      expect(money(250)).toBe('•••• ج');
+      expect(fmt(250)).toBe('••••');
+      expect(price(250)).not.toContain('•');
+    } finally { setMoneyMasked(false); }
+    expect(money(250)).not.toContain('•');
+  });
+});

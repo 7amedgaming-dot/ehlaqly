@@ -13,7 +13,7 @@ import { useItems } from './Catalog';
 import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
 import {
-  PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, heldList, heldSave, lineDiscounts, lineKey, money, n, payLabel, qtyOf, saleKey,
+  PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, heldList, heldSave, lineDiscounts, lineKey, price as money, n, payLabel, qtyOf, saleKey,
   subtotal, toServer, unitPrice, type Held,
   type Customer, type Extras, type Invoice, type Kind, type Line, type Pay, type Prefill,
 } from './pos-lib';

@@ -6,7 +6,7 @@ import { call } from '@/lib/sb';
 import { useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 import { code128Bars } from '@/lib/code128';
-import { money, n, type Item } from './pos-lib';
+import { price as money, n, type Item } from './pos-lib';
 
 type Exp = { item_id: string; name: string; expires_on: string; qty: number; days_left: number; expired: boolean };
 
