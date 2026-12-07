@@ -5,8 +5,12 @@ the option shows only when `/api/paymob/checkout` reports the Paymob keys are se
 
 ## Where the numbers come from
 
-- `app_settings.pay_targets` (`vodafone`, `instapay`, `instapay_link`, `name`), edited in the admin «مراجعة المدفوعات»
-  screen through `admin_set_pay_targets` (permission `plans.edit`, re-checked MFA). Every change is in `platform_audit_log`.
+- `app_settings.pay_targets.accounts` (migration 327): 1 to 6 receiving accounts, each a number or InstaPay address
+  with Vodafone Cash, InstaPay or both, an optional name and an optional `https://ipn.eg/` link. Edited in the admin
+  «مراجعة المدفوعات» screen through `admin_set_pay_accounts` (permission `plans.edit`, re-checked MFA). Every change
+  is in `platform_audit_log`. The old keys (`vodafone`, `instapay`, `instapay_link`, `name`) hold the first account
+  of each method for older code; `admin_set_pay_targets` still works and drops the list.
+- The barber chooses which account they send to (`submit_subscription_transfer_to`); the order keeps that account.
 - A method with no number is shown as «قريبًا» and `plan_order` refuses it. No number is written in code.
 - When the owner sends the transfer, the receiving number and name are copied to `invoices.pay_to` (migration 326),
   so a later change of numbers never changes what an old order says.
@@ -37,7 +41,7 @@ the option shows only when `/api/paymob/checkout` reports the Paymob keys are se
 
 ## Not done yet
 
-- Several receiving accounts per method, editable payment instructions and message texts, and a configurable
+- Editable payment instructions and message texts, and a configurable
   temporary period (fixed at 7 days).
 - Transfer pictures are kept in the database (`subscription_transfer_receipts`, private, no public URL) and are
   erased when the shop is deleted. A retention period for old pictures is not set.

@@ -15,7 +15,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-07: the owner decided to keep the queue on Business (`chain`) as it is. No entitlement change; the queue stays on Pro and Business.
 
-- 2026-12-07: manual payments are the only active method (Paymob stays off). Live receiving details: Vodafone Cash 01044322905, InstaPay `mohamed.hamed.salah@instapay` with its payment link (set in `app_settings.pay_targets`). Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
+- 2026-12-07: manual payments are the only active method (Paymob stays off). Owner wants two receiving numbers, each on both methods: 01044322905 and 01015820260 (InstaPay link for `mohamed.hamed.salah@instapay`). Set them with `admin_set_pay_accounts` after migration 327 is applied. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
 ## Waiting on another phase
 

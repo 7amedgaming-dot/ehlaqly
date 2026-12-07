@@ -833,6 +833,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .pay-steps li + li { margin-top: 8px; }
 .pay-steps li > .row, .pay-steps li > .grid { margin-top: 6px; }
 .copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); border-radius: 12px; padding: 8px 12px; font-size: 18px; }
+.pay-acct.on { outline: 2px solid var(--brand); outline-offset: -2px; }
 
 /* ==========================================================================
  * v1.2 polish (UI only): depth, touch feedback, icon chips, and motion.
