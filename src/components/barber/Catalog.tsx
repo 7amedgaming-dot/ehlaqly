@@ -4,7 +4,7 @@ import { Loading, softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { shrink } from './ShopEditor';
-import { money, n, type Extras, type Item, type Service } from './pos-lib';
+import { price as money, n, type Extras, type Item, type Service } from './pos-lib';
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import { onlyDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';

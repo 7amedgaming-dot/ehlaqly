@@ -4911,6 +4911,45 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     }
   });
 
+  it('credit paid in parts: only what is left is owed; the last part closes it; no edit after a part (decision 37)', async () => {
+    await as(PT);
+    const hair = `'[{"kind":"service","key":"hair"}]'::jsonb`;
+    const day = `(now() at time zone 'Africa/Cairo')::date`;
+    await db.query(`select acc_set_credit_limit($1, 1000)`, [shopT]);
+    try {
+      const sales0 = (await one<{ s: number }>(`select (home_period_numbers($1, ${day}, ${day}, true) ->> 'sales')::int as s`, [shopT]))!.s;
+      const r = (await one<{ r: { id: string; customer_id: string; total: number } }>(`select pos_sell($1, 'part-debt-001', ${hair}, 0, 'credit', null, 'جزئي', '01097146666') as r`, [shopT]))!.r;
+      expect(r.total).toBe(80);
+      expect(await fails(`select pos_collect($1, 'cash', 0)`, [r.id])).toMatch(/من 1 لـ 80/);
+      expect(await fails(`select pos_collect($1, 'cash', 81)`, [r.id])).toMatch(/من 1 لـ 80/);
+      const p1 = (await one<{ r: { credit_paid: number; credit_paid_at: string | null } }>(`select pos_collect($1, 'cash', 30) as r`, [r.id]))!.r;
+      expect(p1).toMatchObject({ credit_paid: 30, credit_paid_at: null });
+      type Inv = { id: string; total: number; paid: number; left: number; payments: { amount: number; method: string }[] };
+      const mine = async () => (await one<{ d: { customers: { id: string; owed: number; invoices: Inv[] }[] } }>(`select shop_debts($1) as d`, [shopT]))!.d
+        .customers.find((c) => c.id === r.customer_id);
+      expect(await mine()).toMatchObject({ owed: 50, invoices: [{ id: r.id, total: 80, paid: 30, left: 50, payments: [{ amount: 30, method: 'cash' }] }] });
+      expect((await one<{ g: { debt: { owed: number } } }>(`select shop_customer_get($1) as g`, [r.customer_id]))!.g.debt.owed).toBe(50);
+      expect((await one<{ d: number }>(`select (home_period_numbers($1, ${day}, ${day}, true) ->> 'debts')::int as d`, [shopT]))!.d).toBeGreaterThanOrEqual(50);
+      // the limit counts what is left: 1000 - 50 owed leaves room for 950, not 920
+      expect(await fails(`select pos_edit($1, 'part-debt-ed1', ${hair}, 0, 'cash', 'غلط')`, [r.id])).toMatch(/اندفع منه جزء/);
+      expect(await fails(`select pos_collect($1, 'wallet', 51)`, [r.id])).toMatch(/من 1 لـ 50/);
+      const p2 = (await one<{ r: { credit_paid: number; credit_paid_at: string | null; credit_paid_method: string } }>(`select pos_collect($1, 'wallet') as r`, [r.id]))!.r;
+      expect(p2.credit_paid).toBe(80);
+      expect(p2.credit_paid_at).not.toBeNull();
+      expect(p2.credit_paid_method).toBe('wallet');
+      expect(await mine()).toBeUndefined();
+      expect(await one(`select count(*)::int as n, sum(amount)::int as s from acc_ledger where receipt_id = $1 and voided_at is null`, [r.id])).toEqual({ n: 2, s: 80 });
+      // the payments are not new sales: the day's sales grew by the invoice once
+      expect((await one<{ s: number }>(`select (home_period_numbers($1, ${day}, ${day}, true) ->> 'sales')::int as s`, [shopT]))!.s - sales0).toBe(80);
+      // the payments table is private: the browser roles read nothing
+      await db.exec('set role app_user');
+      try { expect((await db.query(`select amount from receipt_credit_payments where receipt_id = $1`, [r.id])).rows.length).toBe(0); }
+      finally { await db.exec('reset role'); }
+    } finally {
+      await db.query(`select acc_set_credit_limit($1, 0)`, [shopT]);
+    }
+  });
+
   it('returns: partial, restock only good items, never more than sold, refund leaves the account; void rules (R15.7)', async () => {
     await as(PT);
     const gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل', 60, p_opening_stock => 5) as i`, [shopT]))!.i.id;

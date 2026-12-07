@@ -56,6 +56,7 @@ import { askConfirm, askText } from '@/components/Dialogs';
 import { loyaltyGift, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 import { resolveView } from '@/lib/desk-view';
 import { DeskViewCtx } from '@/components/barber/DeskView';
+import { loadMoneyMasked, saveMoneyMasked, setMoneyMasked } from '@/components/barber/money-mask';
 
 // R29.1 desk sections that are not on the first screen load when they are opened.
 const WalkIn = dynamic(() => import('@/components/barber/WalkIn'), { loading: () => <Loading inline /> });
@@ -644,8 +645,34 @@ function DeskNav({ tab, setTab, items, badge, sections, favorites }: {
  *  بيع (the POS: services, products, drinks → invoice) · الدور (system tiers)
  *  المزيد: reports, invoices, customers, services, products, drinks and the shop settings.
  */
+/** One tap hides or shows the money totals on this device (Ehlaqly 2.0 decision 41). */
+function useMoneyMask() {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const v = loadMoneyMasked();
+    setMoneyMasked(v); setHidden(v);
+    return () => setMoneyMasked(false);   // the customer pages never hide amounts
+  }, []);
+  const toggle = () => { const v = !hidden; setMoneyMasked(v); saveMoneyMasked(v); setHidden(v); };
+  return { hidden, toggle };
+}
+
+function MoneyEye({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
+  const t = useT();
+  return (
+    <div className="row" style={{ justifyContent: 'flex-end' }}>
+      <button type="button" className="btn sm ghost" style={{ width: 'auto' }} aria-pressed={hidden} onClick={onToggle}>
+        <Icon name={hidden ? 'eye' : 'eyeOff'} size={18} />{hidden ? t('اظهر المبالغ') : t('اخفي المبالغ')}
+      </button>
+    </div>
+  );
+}
+
+const MONEY_TABS = ['dash', 'stats', 'accounts', 'report', 'customers'];
+
 function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const t = useT();
+  const mask = useMoneyMask();
   const simple = shop.mode === 'simple';
   const chain = shop.tier === 1;
   const native = useNative();
@@ -828,6 +855,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} />
+      {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}

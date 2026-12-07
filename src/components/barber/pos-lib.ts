@@ -1,4 +1,5 @@
 import { sourceLabel, type ReceiptSourceKind } from '@/lib/receipt-source';
+import { MONEY_MASK, moneyMasked } from './money-mask';
 import { uiLocale } from '@/lib/i18n';
 /**
  * The POS (كاشير) on the barber desk: shared types and the cart maths.
@@ -143,7 +144,10 @@ export function heldSave(shop: string, list: Held[]) {
 }
 
 export const n = (x: number) => x.toLocaleString(uiLocale());
-export const money = (x: number) => `${n(x)} ج`;
+/** An amount the seller needs (POS, prices, printed invoices): never hidden. */
+export const price = (x: number) => `${n(x)} ج`;
+/** A money total: hidden while the desk's «اخفي المبالغ» is on (decision 41). */
+export const money = (x: number) => (moneyMasked() ? `${MONEY_MASK} ج` : price(x));
 export const fmtTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 export const cairoDay = (d = new Date()) => {
   const c = new Date(d.toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));

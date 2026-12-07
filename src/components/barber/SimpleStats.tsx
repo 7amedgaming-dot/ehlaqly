@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { cairoDay } from './pos-lib';
+import { MONEY_MASK, moneyMasked } from './money-mask';
 
 type R = { customers: number; income: number; app_bookings: number; no_shows: number };
 const n = (x: number) => x.toLocaleString(uiLocale());
@@ -27,7 +28,7 @@ export default function SimpleStats({ shopId, refresh = 0 }: { shopId: string; r
       {!r ? <div className="empty">{t('بنحسب...')}</div> : (
         <div className="simple-stats">
           <div className="kpi"><Icon name="users" size={24} /><b className="num">{n(r.customers)}</b><span>{t('زبون')}</span></div>
-          <div className="kpi"><Icon name="cash" size={24} /><b className="num">{n(r.income)}</b><span>{t('جنيه')}</span></div>
+          <div className="kpi"><Icon name="cash" size={24} /><b className="num">{moneyMasked() ? MONEY_MASK : n(r.income)}</b><span>{t('جنيه')}</span></div>
           <div className="kpi"><Icon name="phone" size={24} /><b className="num">{n(r.app_bookings)}</b><span>{t('حجز من احلقلي')}</span></div>
           <div className={`kpi${r.no_shows ? ' warn' : ''}`}><Icon name="alert" size={24} /><b className="num">{n(r.no_shows)}</b><span>{t('مجاش')}</span></div>
         </div>
