@@ -79,3 +79,12 @@ export function opensLabel(iso: string | null | undefined, now: Date = new Date(
   const when = diff <= 0 ? 'النهارده' : diff === 1 ? 'بكرة' : at.toLocaleDateString(uiLocale(), { weekday: 'long', timeZone: 'Africa/Cairo' });
   return `بيفتح ${when} الساعة ${time}`;
 }
+
+/**
+ * The shop for the big «أقرب حلاق ليك» card on the customer home (decision 80): the nearest open shop, else the
+ * nearest one. «everywhere» test shops come after real nearby shops.
+ */
+export function nearestShop<S extends FilterableShop>(list: S[]): S | null {
+  const byDist = [...list].sort((a, b) => Number(!!a.everywhere) - Number(!!b.everywhere) || a.distanceKm - b.distanceKm);
+  return byDist.find((x) => x.isOpen) ?? byDist[0] ?? null;
+}
