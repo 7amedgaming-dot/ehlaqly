@@ -44,5 +44,5 @@ Order agreed with the owner on 2026-12-07 (one part per PR):
 1. Code with no outside dependency: simple / full desk view (11, 12, 31) done in migration 319; hide amounts (41) and partial debt payments (37) done in migration 320; pause bookings (34, migration 321), «هتأخر» (71, migration 322) and quick sale (18) done; opt-in haircut reminder (88) and booking share link (89) done in migration 323; next 3-step booking (65), then security (R27.4, 73, RLS matrix).
 2. Security: R27.4 OTP and no account enumeration; sign a device out on the server (73); RLS matrix tests.
 3. Business queue, after the owner answers.
-4. Integrations with the owner's accounts: Google Places key and billing, Google sign-in name and logo (R9.5), Paymob plan payments and Apple Pay, Sign in with Apple (76), mail domain.
+4. Integrations with the owner's accounts (code for Paymob + Apple Pay and the Apple sign-in button done in migration 324 (branch `feat/v2-integrations`); waiting for the owner's keys): Google Places key and billing, Google sign-in name and logo (R9.5), Paymob plan payments and Apple Pay, Sign in with Apple (76), mail domain.
 5. Before launch: staging, nightly backup and restore drill, monitoring, R28.2 cleanup with the owner's yes, Go / No-Go.

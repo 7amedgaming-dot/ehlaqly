@@ -1,4 +1,4 @@
-/** The providers' own marks (Google "G" in its colours, Facebook "f" on its blue). */
+/** The providers' own marks (Google "G" in its colours, Facebook "f" on its blue, Apple's logo in the text colour). */
 export function GoogleMark({ size = 22 }: { size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
@@ -15,6 +15,14 @@ export function FacebookMark({ size = 22 }: { size?: number }) {
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
       <circle cx="24" cy="24" r="22" fill="#1877F2" />
       <path fill="#fff" d="M26.6 38V26.2h4l.6-4.7h-4.6v-3c0-1.4.4-2.3 2.3-2.3h2.5v-4.2c-.4-.1-1.9-.2-3.6-.2-3.6 0-6 2.2-6 6.2v3.5h-4v4.7h4V38h4.8z" />
+    </svg>
+  );
+}
+
+export function AppleMark({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" fill="currentColor">
+      <path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.8 4.9c.7-.9 1.2-2 1.1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z" />
     </svg>
   );
 }
