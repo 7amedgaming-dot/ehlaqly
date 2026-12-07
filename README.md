@@ -1,5 +1,7 @@
 # Ehlaqly (احلقلي)
 
+[Ehlaqly 2.0 execution plan](plan.md)
+
 > **[النسخة العربية ← README.ar.md](README.ar.md)**
 >
 > **Working with an AI agent?** It must read [`AGENTS.md`](AGENTS.md) first.

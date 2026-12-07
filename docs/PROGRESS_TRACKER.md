@@ -226,3 +226,10 @@ R25.3 done (2026-12-05): part 1 #214 merged at `a95c8f0`, migration 267 applied,
 R26.1 done (2026-12-05): custom shop role (`shop_custom_roles`, `chairs.custom_role_id`, `shop_custom_role_save` / `_delete`, `shop_team_set` takes `p_custom_role`), migration 312; UI «أدوار مخصصة» in the team panel. Also fixed the «slot_full» test that booked now + 3 hours (failed at night after closing).
 
 R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_for`, owner sets it in the barber's profile), used by `book`, `shop_add_walk_in`, `shop_desk_book`, `shop_choose_arrival_services` and `pos_sell`; the shop page and the POS show it. Migration 313. Options and bundles left.
+
+## Release 2.0 log
+
+| Date | Phase | Decisions | State | Evidence |
+| --- | --- | --- | --- | --- |
+| 2026-12-07 | 01 Design and identity | 46 (R3.4) | Implemented, local tests passed | Arabic Cairo via CSS; 547 Vitest and 11 isolated Chromium checks; production smoke checks cover the baseline build. |
+| 2026-12-07 | Audit | 1–75 | Baseline mapped | [Implementation status](IMPLEMENTATION_STATUS.md), main and live Railway commit `8752303`. |

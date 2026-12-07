@@ -17,7 +17,7 @@ import { PREFS_BOOT } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
 import './globals.css';
 
-// Montserrat Arabic (SIL Open Font License, src/fonts): the whole app, text and headings, in its SemiBold cut.
+// Montserrat serves the English UI and is a fallback for the Arabic Cairo stack.
 const montserrat = localFont({ src: '../fonts/Montserrat-Arabic-SemiBold.ttf', weight: '100 900', style: 'normal', variable: '--font-main', display: 'swap' });
 
 export const metadata: Metadata = {

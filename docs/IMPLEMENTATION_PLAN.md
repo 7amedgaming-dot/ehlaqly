@@ -151,3 +151,7 @@ R10.10 uses the existing staff cancellation guard with a reason and the existing
 
 - 2026-12-03, R11.8 (owner): «auto close» means both: requests close and open with the working hours, and the queue closes while the wait is over «أقصى انتظار» and reopens when it drops. Manual open / close always stays possible.
 - 2026-12-03, R11.2 (owner): «a fixed or changing worker» means the worker keeps their own record (account, commission, attendance, pay, bookings stay on their chairs row) and a changing worker sits on a different physical seat each day. No record moves to another worker.
+
+## Approved update — 2026-12-07
+
+The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-02 / R5.7, R6.1 and R11.1 need reconciliation for the Pro-only queue. Keep the plan keys, database prices, limits and historical data. Test application and appointment compatibility before any release of a migration changing entitlements. Paymob remains deferred.
