@@ -8,7 +8,8 @@
 export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_not_found' | 'bad_price' | 'bad_limit' | 'bad_discount' | 'own_account'
   | 'admin_account' | 'account_not_found' | 'shop_deleted' | 'booking_rate' | 'duplicate_shop' | 'plan_limit' | 'shop_blocked' | 'shop_busy'
   | 'push_endpoint' | 'role_denied' | 'receipt_used'
-  | 'mfa_required' | 'mfa_recent' | 'bad_role' | 'last_super_admin' | 'staff_is_barber' | 'audit_locked' | 'maintenance' | 'bad_flag';
+  | 'mfa_required' | 'mfa_recent' | 'bad_role' | 'last_super_admin' | 'staff_is_barber' | 'audit_locked' | 'maintenance' | 'bad_flag'
+  | 'bookings_paused' | 'bad_amount' | 'late_limit';
 
 export class AppError extends Error {
   constructor(message: string, readonly code: string | null = null) {

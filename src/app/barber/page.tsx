@@ -96,7 +96,7 @@ type Req = { request_id: string; booking_no?: number | null; name: string; peopl
 type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
-  queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null }[];
+  queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null; late_min?: number | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => svcList(k);
@@ -545,6 +545,61 @@ function OpenSwitch({ shop, act }: { shop: MyShop; act: Act }) {
   );
 }
 
+/** Minutes from now to midnight in Cairo (at least 1). */
+function minutesToMidnight(): number {
+  const c = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
+  return Math.max(1, Math.min(1440, 24 * 60 - (c.getHours() * 60 + c.getMinutes())));
+}
+
+/**
+ * Pause app bookings without closing the shop (Ehlaqly 2.0 decision 34): the queue, walk-ins, the desk's own
+ * bookings and every booking already made carry on; only new bookings from customers on احلقلي wait.
+ */
+function PauseBookings({ shop, act }: { shop: MyShop; act: Act }) {
+  const t = useT();
+  const [until, setUntil] = useState<string | null | undefined>(undefined);
+  const [pick, setPick] = useState(false);
+  useEffect(() => {
+    sb().from('shops').select('bookings_paused_until').eq('id', shop.id).maybeSingle()
+      .then(({ data }) => setUntil((data as { bookings_paused_until: string | null } | null)?.bookings_paused_until ?? null), () => setUntil(null));
+  }, [shop.id]);
+  if (!shop.owner || !shop.is_verified || until === undefined) return null;
+  const paused = until !== null && (until === 'infinity' || new Date(until).getTime() > Date.now());
+  const set = async (minutes: number) => {
+    const ok = await act('shop_bookings_pause', { p_shop: shop.id, p_minutes: minutes },
+      minutes === 0 ? t('الحجز من احلقلي رجع.') : t('الحجز من احلقلي واقف. المحل لسه مفتوح والدور مكمّل.'));
+    if (ok) {
+      setPick(false);
+      setUntil(minutes === 0 ? null : minutes === -1 ? 'infinity' : new Date(Date.now() + minutes * 60000).toISOString());
+    }
+  };
+  if (paused) {
+    const end = until === 'infinity' ? t('لحد ما ترجّعه') : t('لحد {v0}', { v0: new Date(until!).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) });
+    return (
+      <div className="note warn between" role="status">
+        <span><Icon name="clock" size={18} /> {t('الحجز من احلقلي واقف')} · {end}</span>
+        <button type="button" className="btn sm" style={{ width: 'auto' }} onClick={() => void set(0)}>{t('رجّع الحجز')}</button>
+      </div>
+    );
+  }
+  return pick ? (
+    <div className="grid gap-1">
+      <span className="small muted">{t('وقّف الحجز من احلقلي لمدة:')}</span>
+      <div className="chips">
+        <button type="button" className="chip" onClick={() => void set(60)}>{t('ساعة')}</button>
+        <button type="button" className="chip" onClick={() => void set(180)}>{t('3 ساعات')}</button>
+        <button type="button" className="chip" onClick={() => void set(minutesToMidnight())}>{t('لآخر النهارده')}</button>
+        <button type="button" className="chip" onClick={() => void set(-1)}>{t('لحد ما أرجّعه')}</button>
+        <button type="button" className="chip" onClick={() => setPick(false)}>{t('إلغاء')}</button>
+      </div>
+    </div>
+  ) : (
+    <button type="button" className="btn sm ghost" style={{ width: 'auto', justifySelf: 'start' }} onClick={() => setPick(true)}>
+      <Icon name="clock" size={18} />{t('وقّف الحجز من احلقلي شوية')}
+    </button>
+  );
+}
+
 function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; home: HomeStatus | null; onEdit: () => void; onReview: () => void }) {
   const native = useNative();
   const ios = useIosApp();
@@ -567,6 +622,7 @@ function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }: { sho
         </div>
         {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
       </div>
+      <PauseBookings shop={shop} act={act} />
       <Usage used={shop.used} limit={shop.limit} owner={shop.owner} onPlan={onPlan} />
       {review && <ShopReview shop={shop.id} identity={identity!} onEdit={onEdit} onSent={onReview} />}
       {/* why customers can't find the shop, each reason on its own line; the subscription is only one of them (R7.9) */}
@@ -1134,6 +1190,7 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
           title={t('اسحبه فوق زبون تاني عشان يبقى قبله')}><span className="qno num">#{q.no}</span>
           <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
           {q.checked_in === false && <span className="pill warn">{t('لسه موصلش')}</span>}
+          {q.late_min ? <span className="pill warn">{t('هيتأخر {v0} د', { v0: q.late_min })}</span> : null}
           <span className="row" style={{ gap: 4 }}>
             {i > 0 && <button className="btn sm ghost" aria-label={t('قدّمه خطوة في الدور')} onClick={() => moveBefore(q.id, st.queue[i - 1].id)}>{t('قدّم')}</button>}
             {st.chairs.length > 1 && (
