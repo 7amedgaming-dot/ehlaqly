@@ -24,7 +24,12 @@ export function sb(): SupabaseClient {
  */
 export async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb().rpc(fn, args);
-  if (error) throw toAppError(error);
+  if (error) {
+    const e = toAppError(error);
+    // decision 73: this device was signed out from another one; drop its sign-in here too
+    if (e.code === 'session_ended') await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+    throw e;
+  }
   return data as T;
 }
 
