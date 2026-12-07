@@ -235,7 +235,8 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | 2026-12-07 | 15 Ehlaqly 2.0 | 37, 41 | Implemented, tested, live | Credit paid in parts (migration 320) and the «اخفي المبالغ» toggle; #228. |
 | 2026-12-07 | 15 Ehlaqly 2.0 | 18, 34, 71 | Implemented, tested, live | Quick sale by amount; pause app bookings (migration 321); «هتأخر» (migration 322); #229. |
 | 2026-12-07 | 15 Ehlaqly 2.0 | 88, 89 | Implemented, tested, live | Opt-in haircut reminder and view-only booking share link (migration 323); #230. |
-| 2026-12-07 | 15 Ehlaqly 2.0 | 65 | Implemented, tested | Booking in 3 steps (services, time, confirm) with the step kept in the draft; 565 Vitest, booking e2e, build. |
+| 2026-12-07 | 15 Ehlaqly 2.0 | 65 | Implemented, tested, live | Booking in 3 steps (services, time, confirm) with the step kept in the draft; 565 Vitest, booking e2e, build. |
+| 2026-12-07 | 15 Ehlaqly 2.0 | 73 | Implemented, tested | A signed-out device is refused at once: `require_user`, `require_staff` and `require_owner` check the token's `session_id` in `auth.sessions` (migration 325, hint `session_ended`); the app then signs out locally. |
 | 2026-12-07 | Integrations | 76, NEW-09 | Code done, off until keys | Paymob plan payments with signed webhook (migration 324) and Apple Pay through it; «كمّل بحساب Apple» shown when Apple is on in Supabase; 563 Vitest, build. |
 | 2026-12-07 | 01 Design and identity | 46 (R3.4) | Implemented, local tests passed | Montserrat Arabic Bold (700) for Arabic and English; 547 Vitest and 11 isolated Chromium checks; production smoke checks cover the baseline build. |
 | 2026-12-07 | Audit | 1–75 | Baseline mapped | [Implementation status](IMPLEMENTATION_STATUS.md), main and live Railway commit `8752303`. |

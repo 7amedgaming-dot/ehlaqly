@@ -8,7 +8,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
-- Of 92 decisions: 52 implemented with test evidence, 35 partially implemented, 0 unimplemented, 5 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
+- Of 92 decisions: 53 implemented with test evidence, 34 partially implemented, 0 unimplemented, 5 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
 - Existing production deployment `bea4d2e4-9a70-4d61-b93f-755b14c39198` serves `8752303`; public checks succeeded and the removed home service redirects to bookings.
 - The original release blockers remain tracked in the previous plan. Railway approval, the database ledger, staging and restore readiness are tracked in [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md).
 - GitHub showed one remote branch and no open PR before this part. Prior unmerged backup branches named in the previous handoff were not available in this checkout.

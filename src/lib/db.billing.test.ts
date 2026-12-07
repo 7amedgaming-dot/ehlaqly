@@ -4310,6 +4310,19 @@ describe('devices and sessions; export my data (R8.10, R8.11)', () => {
       await db.query(`select sign_out_session($1)`, [S2]);
       expect(await one(`select count(*)::int as n from auth.sessions where user_id = $1`, [C3])).toEqual({ n: 1 });
       expect(await one(`select count(*)::int as n from auth.sessions where id = $1`, [S3])).toEqual({ n: 1 });
+      // decision 73: the signed-out device's token is refused at once, not when it expires
+      await claims(S2);
+      expect(await fails(`select my_sessions()`)).toMatch(/اتعمله خروج/);
+      expect(await one(`select session_alive() as a`)).toEqual({ a: false });
+      await as(OWNER); await claims(S2);
+      expect(await fails(`select require_owner($1)`, [shop])).toMatch(/اتعمله خروج/);
+      expect(await fails(`select require_staff($1)`, [shop])).toMatch(/اتعمله خروج/);
+      await claims('not-a-uuid-at-all');
+      expect(await one(`select session_alive() as a`)).toEqual({ a: false });
+      await claims(S1);   // a live device keeps working
+      await db.query(`select require_owner($1)`, [shop]);
+      await claims('');   // no session_id (server routes, service role): not checked
+      await db.query(`select require_owner($1)`, [shop]);
       await as(null);
       expect(await fails(`select my_sessions()`)).toBeTruthy();
     } finally {
