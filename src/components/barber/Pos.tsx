@@ -52,6 +52,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const [more, setMore] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [custom, setCustom] = useState<{ name: string; price: string } | null>(null);
+  const [quick, setQuick] = useState<{ amount: string; pay: 'cash' | 'card' | 'wallet'; key: string } | null>(null);   // decision 18
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<Invoice | null>(null);
@@ -134,6 +135,22 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
       });
       setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.(); flushPush();
     } catch (e) { setErr((e as Error).message); void reloadItems(); }
+    finally { setBusy(false); }
+  };
+
+  // Ehlaqly 2.0 decision 18: a quick sale by amount, one line «بيع سريع», on the same safe pos_sell path
+  const quickSell = async () => {
+    if (!quick) return;
+    const amount = Number(quick.amount || 0);
+    if (!Number.isInteger(amount) || amount < 1 || amount > 100000) return setErr(tr('اكتب المبلغ من 1 لـ 100,000 جنيه.'));
+    setErr(null); setBusy(true);
+    try {
+      const r = await call<Invoice>('pos_sell', {
+        p_shop: shopId, p_key: quick.key, p_lines: [{ kind: 'custom', name: 'بيع سريع', price: amount, qty: 1 }],
+        p_discount: 0, p_pay: quick.pay, p_barber: barber, p_note: '',
+      });
+      setDone(r); setQuick(null); onSold?.(); flushPush();
+    } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
 
@@ -273,6 +290,28 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
           <div className="chips" aria-label={tr('فواتير معلّقة')}>
             {held.map((h) => <button key={h.id} type="button" className="chip" onClick={() => resume(h)}><Icon name="clock" size={14} />{h.name || tr('معلّقة')} · {n(h.cart.reduce((a, l) => a + l.qty, 0))}</button>)}
           </div>
+        )}
+        {quick ? (
+          <div className="card grid gap-2" aria-label={tr('بيع سريع بالمبلغ')}>
+            <b>{tr('بيع سريع بالمبلغ')}</b>
+            <input className="input num" dir="ltr" inputMode="numeric" placeholder={tr('المبلغ')} aria-label={tr('المبلغ')} autoFocus
+              value={quick.amount} onChange={(e) => setQuick({ ...quick, amount: digits(e.target.value, 6) })}
+              onKeyDown={(e) => { if (e.key === 'Enter') void quickSell(); }} />
+            <div className="chips" role="radiogroup" aria-label={tr('الدفع بـ')}>
+              {(['cash', 'card', 'wallet'] as const).map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={quick.pay === m} className={`chip${quick.pay === m ? ' on' : ''}`}
+                  onClick={() => setQuick({ ...quick, pay: m })}>{payLabel(m)}</button>
+              ))}
+            </div>
+            <div className="actions two">
+              <button type="button" className="btn" disabled={busy || !quick.amount} onClick={() => void quickSell()}><Icon name="check" size={18} />{tr('سجّل البيع')}</button>
+              <button type="button" className="btn ghost" onClick={() => setQuick(null)}>{tr('إلغاء')}</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => setQuick({ amount: '', pay: 'cash', key: saleKey() })}>
+            <Icon name="cash" size={16} />{tr('بيع سريع بالمبلغ')}
+          </button>
         )}
         <div className="row">
           <input className="input" dir="ltr" placeholder={tr('باركود')} aria-label={tr('باركود')} inputMode="numeric"

@@ -8,7 +8,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
-- Of 92 decisions: 46 implemented with test evidence, 39 partially implemented, 2 unimplemented, 5 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
+- Of 92 decisions: 49 implemented with test evidence, 36 partially implemented, 2 unimplemented, 5 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
 - Existing production deployment `bea4d2e4-9a70-4d61-b93f-755b14c39198` serves `8752303`; public checks succeeded and the removed home service redirects to bookings.
 - The original release blockers remain tracked in the previous plan. Railway approval, the database ledger, staging and restore readiness are tracked in [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md).
 - GitHub showed one remote branch and no open PR before this part. Prior unmerged backup branches named in the previous handoff were not available in this checkout.
@@ -41,7 +41,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 ## Next step
 
 Order agreed with the owner on 2026-12-07 (one part per PR):
-1. Code with no outside dependency: simple / full desk view (11, 12, 31) done in migration 319; hide amounts (41) and partial debt payments (37) done in migration 320; next pause bookings from the shop (34); «هتأخر» button (71); quick sale by amount (18); 3-step booking (65); opt-in haircut reminder (88); booking share link (89).
+1. Code with no outside dependency: simple / full desk view (11, 12, 31) done in migration 319; hide amounts (41) and partial debt payments (37) done in migration 320; pause bookings (34, migration 321), «هتأخر» (71, migration 322) and quick sale (18) done; next 3-step booking (65); opt-in haircut reminder (88); booking share link (89).
 2. Security: R27.4 OTP and no account enumeration; sign a device out on the server (73); RLS matrix tests.
 3. Business queue, after the owner answers.
 4. Integrations with the owner's accounts: Google Places key and billing, Google sign-in name and logo (R9.5), Paymob plan payments and Apple Pay, Sign in with Apple (76), mail domain.

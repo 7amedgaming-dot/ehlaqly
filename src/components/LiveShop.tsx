@@ -24,7 +24,7 @@ import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
-  photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean;
+  photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean; bookings_paused_until?: string | null;
   services: Svc[]; chairs: { id: string; barber: string; status: string; label?: string | null; off_reason?: string | null }[]; queue_len: number; free_chairs: number;
   preview?: boolean;   // the owner looking at a shop customers can't see yet
   google_place_id: string | null; mode?: 'simple' | 'system'; home_service?: boolean; loyalty10?: boolean; badge?: boolean;
@@ -367,7 +367,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
       <div className="actions two">
-        {shop.bookable && !previewing && <a href="#book" className="btn"><Icon name="ticket" size={18} />{t('اختار الخدمات')}</a>}
+        {shop.bookable && !shop.bookings_paused_until && !previewing && <a href="#book" className="btn"><Icon name="ticket" size={18} />{t('اختار الخدمات')}</a>}
         <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('شاهد المكان')}</a>
       </div>
 
@@ -408,6 +408,10 @@ export default function LiveShop({ slug }: { slug: string }) {
 
       {!shop.bookable || previewing ? (
         <p className="note warn"><span>{t('المحل ده مش بياخد حجوزات من احلقلي دلوقتي.')}</span></p>
+      ) : shop.bookings_paused_until ? (
+        <p className="note warn" role="status"><Icon name="clock" size={18} /><span>{shop.bookings_paused_until === 'infinity'
+          ? t('المحل موقف الحجز من احلقلي شوية. تقدر تروح المحل على طول.')
+          : t('المحل موقف الحجز من احلقلي لحد {v0}. تقدر تروح المحل على طول.', { v0: new Date(shop.bookings_paused_until).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) })}</span></p>
       ) : (
         <>
           <section id="book" className="card booking-options grid gap-3">

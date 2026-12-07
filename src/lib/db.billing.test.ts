@@ -4950,6 +4950,20 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     }
   });
 
+  it('quick sale by amount: one «بيع سريع» line on pos_sell, money in the picked account (decision 18)', async () => {
+    await as(PT);
+    const line = (price: string) => `'[{"kind":"custom","name":"بيع سريع","price":${price},"qty":1}]'::jsonb`;
+    expect(await fails(`select pos_sell($1, 'quick-sale-bad1', ${line('"12a"')}, 0, 'card')`, [shopT])).toMatch(/السعر/);
+    expect(await fails(`select pos_sell($1, 'quick-sale-bad2', ${line('100001')}, 0, 'card')`, [shopT])).toMatch(/السعر/);
+    const r = (await one<{ r: { id: string; total: number; pay_method: string; items: { kind: string; name: string }[] } }>(
+      `select pos_sell($1, 'quick-sale-0001', ${line('150')}, 0, 'card') as r`, [shopT]))!.r;
+    expect(r).toMatchObject({ total: 150, pay_method: 'card', items: [{ kind: 'custom', name: 'بيع سريع' }] });
+    expect(await one(`select l.amount::int as a, a.kind from acc_ledger l join acc_accounts a on a.id = l.to_account where l.receipt_id = $1`, [r.id]))
+      .toEqual({ a: 150, kind: 'bank' });
+    const again = (await one<{ r: { id: string; repeat: boolean } }>(`select pos_sell($1, 'quick-sale-0001', ${line('150')}, 0, 'card') as r`, [shopT]))!.r;
+    expect(again).toMatchObject({ id: r.id, repeat: true });   // a double tap makes one invoice
+  });
+
   it('returns: partial, restock only good items, never more than sold, refund leaves the account; void rules (R15.7)', async () => {
     await as(PT);
     const gel = (await one<{ i: { id: string } }>(`select shop_item_save($1, null, 'product', 'جل', 60, p_opening_stock => 5) as i`, [shopT]))!.i.id;
@@ -7277,5 +7291,67 @@ describe('Ehlaqly 2.0: simple and full desk view (decisions 11, 12, 31)', () => 
     expect((await one<{ s: Record<string, unknown> }>(`select settings_save('{"desk":"wizard"}') as s`))!.s).not.toHaveProperty('desk');
     expect((await one<{ s: Record<string, unknown> }>(`select settings_save('{"desk":"auto"}') as s`))!.s).toEqual({ desk: 'auto' });
     await db.query(`select settings_save('{}')`);
+  });
+});
+
+describe('Ehlaqly 2.0: pause app bookings without closing (decision 34)', () => {
+  it('the owner pauses and resumes; customers can not book or see times meanwhile; the shop stays open', async () => {
+    const slug = (await one<{ s: string }>(`select slug as s from shops where id = $1`, [shop]))!.s;
+    const pub = async () => (await one<{ p: { is_open: boolean; bookings_paused_until: string | null } }>(`select shop_public($1) as p`, [slug]))!.p;
+    const open0 = (await pub()).is_open;
+    await as(C1);
+    expect(await fails(`select shop_bookings_pause($1, 60)`, [shop])).toMatch(/صاحب المحل|مسموح/);
+    await as(OWNER);
+    expect(await fails(`select shop_bookings_pause($1, 2000)`, [shop])).toMatch(/المدة/);
+    try {
+      expect((await one<{ u: string | null }>(`select shop_bookings_pause($1, 60) as u`, [shop]))!.u).not.toBeNull();
+      expect(await pub()).toMatchObject({ is_open: open0 });
+      expect((await pub()).bookings_paused_until).not.toBeNull();
+      await as(C1);
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/موقف الحجز/);
+      const day = `(now() at time zone 'Africa/Cairo')::date + 1`;
+      expect((await one<{ s: { slots: unknown[] } }>(`select shop_customer_slots($1, ${day}, array[30], array[null]::uuid[]) as s`, [shop]))!.s.slots).toEqual([]);
+      await as(OWNER);
+      expect((await one<{ u: string }>(`select shop_bookings_pause($1, -1)::text as u`, [shop]))!.u).toBe('infinity');
+      expect((await pub()).bookings_paused_until).not.toBeNull();
+    } finally {
+      await as(OWNER);
+      expect((await one<{ u: string | null }>(`select shop_bookings_pause($1, 0) as u`, [shop]))!.u).toBeNull();
+    }
+    expect((await pub()).bookings_paused_until).toBeNull();
+  });
+});
+
+describe('Ehlaqly 2.0: «هتأخر» late notice (decision 71)', () => {
+  it('only the customer of an accepted booking; at most 3 times; staff are told and the queue shows it', async () => {
+    await clearQueue(); await setUsed(0);
+    await as(OWNER);
+    await db.query(`select shop_update($1, true)`, [shop]);
+    const r = await request(C1, '[["hair"]]', 'late-notice-0001');
+    try {
+      await as(C1);
+      expect(await fails(`select booking_late($1, 10)`, [r.request_id])).toMatch(/مش متاح/);   // still a request
+      // every chair busy: the accepted booking waits in the queue
+      await db.query(`update chairs set status = 'busy', ticket_id = null, ends_at = now() + interval '60 minutes' where shop_id = $1`, [shop]);
+      await respond(r.request_id, true);
+      await as(C1);
+      expect(await fails(`select booking_late($1, 7)`, [r.request_id])).toMatch(/قد إيه/);
+      const before = (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title = 'زبون هيتأخر'`, [shop]))!.n;
+      expect((await one<{ n: number }>(`select booking_late($1, 10) as n`, [r.request_id]))!.n).toBe(2);
+      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title = 'زبون هيتأخر'`, [shop]))!.n).toBeGreaterThan(before);
+      expect(await one(`select body from booking_messages where group_id = $1 order by id desc limit 1`, [r.request_id])).toEqual({ body: 'هتأخر حوالي 10 دقيقة.' });
+      await as(C3);
+      expect(await fails(`select booking_late($1, 10)`, [r.request_id])).toMatch(/مش متاح/);   // not their booking
+      await as(OWNER);
+      const q = (await one<{ s: { queue: { late_min?: number | null }[] } }>(`select shop_state($1) as s`, [shop]))!.s.queue;
+      expect(q.some((x) => x.late_min === 10)).toBe(true);
+      await as(C1);
+      await db.query(`select booking_late($1, 5)`, [r.request_id]);
+      expect((await one<{ n: number }>(`select booking_late($1, 15) as n`, [r.request_id]))!.n).toBe(0);
+      const e = await fails(`select booking_late($1, 5)`, [r.request_id]);
+      expect(e).toMatch(/3 مرات/);
+    } finally {
+      await clearQueue();
+    }
   });
 });
