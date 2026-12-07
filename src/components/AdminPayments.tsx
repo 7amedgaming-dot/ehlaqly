@@ -9,7 +9,11 @@ import { call, sbAvailable, whoami } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
 
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
-  method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string; has_receipt: boolean };
+  method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string; has_receipt: boolean;
+  shop_id: string; owner?: string | null; pay_to?: { number?: string; link?: string; name?: string } | null; note?: string | null;
+  temp_until?: string | null; paid_before?: number; refused_before?: number; same_receipt_refused?: boolean; payer_other_shops?: number };
+type Summary = { waiting: number; new_today: number; resubmit: number; temp_active: number; temp_ending: number;
+  paid_month: number; paid_month_egp: number; refused_month: number };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string };
 const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي' } as const;
 
@@ -23,6 +27,8 @@ export default function AdminPayments() {
   const [rows, setRows] = useState<Pay[]>([]);
   const [t, setT] = useState<Targets>({});
   const [reason, setReason] = useState<Record<string, string>>({});
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [sum, setSum] = useState<Summary | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -31,10 +37,10 @@ export default function AdminPayments() {
       const me = await whoami();
       if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
-      const [p, tg] = await Promise.all([
-        call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'),
+      const [p, tg, sm] = await Promise.all([
+        call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'), call<Summary>('admin_payment_summary').catch(() => null),
       ]);
-      setRows(p); setT(tg);
+      setRows(p); setT(tg); setSum(sm);
     } catch (e) { setMsg((e as Error).message); }
   }, []);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
@@ -48,8 +54,17 @@ export default function AdminPayments() {
 
   return (
     <div className="card grid gap-3">
-      <h2 className="h4"><Icon name="wallet" size={20} /> {tr('اشتراكات الحلاقين')}</h2>
+      <h2 className="h4"><Icon name="wallet" size={20} /> {tr('مراجعة المدفوعات')}</h2>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
+      {sum && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([['مستنية مراجعة', sum.waiting], ['جديدة آخر 24 ساعة', sum.new_today], ['مطلوب صورة أوضح', sum.resubmit],
+            ['مفتوحة مؤقتًا', sum.temp_active], ['مؤقت بيخلص خلال يومين', sum.temp_ending], ['اتأكدت الشهر ده', sum.paid_month],
+            ['جنيه اتأكد الشهر ده', sum.paid_month_egp], ['اترفضت الشهر ده', sum.refused_month]] as const).map(([k, v]) => (
+            <div key={k} className="card grid gap-0.5"><b className="num">{v.toLocaleString(uiLocale())}</b><span className="small muted">{tr(k)}</span></div>
+          ))}
+        </div>
+      )}
 
       <section className="grid gap-2">
         <b>{tr('دفعات مستنية تأكيد (')}{rows.length})</b>
@@ -58,7 +73,14 @@ export default function AdminPayments() {
             <div className="between"><b>{r.shop}</b><b className="num">{r.egp.toLocaleString(uiLocale())} {tr('جنيه')}</b></div>
             <span className="small">{r.plan} · {r.cycle === 'month' ? tr('شهر') : tr('سنة')} · {tr(METHOD[r.method])}</span>
             <span className="small">{tr('حوّل من:')} <b dir="ltr">{r.payer}</b>{r.ref ? <> {tr('· رقم العملية:')} <b dir="ltr">{r.ref}</b></> : tr(' · من غير رقم عملية')}</span>
+            {r.owner && <span className="small">{tr('صاحب المحل:')} {r.owner}</span>}
             {r.owner_phone && <a className="small underline num" dir="ltr" href={`tel:${r.owner_phone}`}>{r.owner_phone}</a>}
+            {r.pay_to?.number && <span className="small">{tr('اتحوّل على:')} <b dir="ltr">{r.pay_to.number}</b>{r.pay_to.name ? ` · ${r.pay_to.name}` : ''}</span>}
+            <span className="small muted">{tr('دفعات اتأكدت قبل كده: {a} · اترفضت: {b}', { a: String(r.paid_before ?? 0), b: String(r.refused_before ?? 0) })}</span>
+            {r.temp_until && <span className="small"><Icon name="clock" size={14} /> {tr('مفتوح مؤقتًا لحد')} {new Date(r.temp_until).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo' })}</span>}
+            {r.same_receipt_refused && <span className="small err">{tr('نفس صورة التحويل اتبعتت لطلب تاني قبل كده.')}</span>}
+            {(r.payer_other_shops ?? 0) > 0 && <span className="small err">{tr('نفس رقم المحوّل دفع لمحلات تانية: {v}', { v: String(r.payer_other_shops) })}</span>}
+            <p className="small muted">{tr('قبل التأكيد: اتأكد إن المبلغ وصل فعلًا على حساب الاستلام. صورة التحويل لوحدها مش دليل.')}</p>
             <span className="muted small">{tr('اتبعت')} {new Date(r.submitted_at).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo' })}</span>
             {r.has_receipt ? <AdminTransferReceipt invoice={r.id} />
               : <span className="muted small">{tr('دفعة قديمة من غير صورة تحويل.')}</span>}
@@ -66,7 +88,14 @@ export default function AdminPayments() {
               <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); flushPush(); }, tr('اتأكدت دفعة «{shop}» والباقة اشتغلت.', { shop: r.shop }))}>{tr('الفلوس وصلت · فعّل')}</button>
               <button className="btn sm danger" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); flushPush(); }, tr('اترفضت واتبلغ صاحب المحل.'))}>{tr('ما وصلتش · ارفض')}</button>
             </div>
-            <input className="input" placeholder={tr('سبب الرفض (اختياري)')} aria-label={tr('سبب الرفض (اختياري)')} value={reason[r.id] ?? ''} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
+            <input className="input" placeholder={tr('سبب الرفض أو المطلوب من الحلاق')} aria-label={tr('سبب الرفض أو المطلوب من الحلاق')} maxLength={200} value={reason[r.id] ?? ''} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
+            <div className="row flex-wrap">
+              <button className="btn sm ghost" disabled={busy || !(reason[r.id] ?? '').trim()} onClick={() => run(async () => { await call('admin_payment_resubmit', { p_invoice: r.id, p_reason: reason[r.id] }); flushPush(); }, tr('اتبعت للحلاق يبعت التحويل تاني.'))}>{tr('اطلب صورة أوضح')}</button>
+              {r.temp_until && <button className="btn sm ghost danger" disabled={busy || !(reason[r.id] ?? '').trim()} onClick={() => run(async () => { await call('admin_end_temp', { p_shop: r.shop_id, p_reason: reason[r.id] }); flushPush(); }, tr('الفتح المؤقت اتقفل.'))}>{tr('اقفل الفتح المؤقت')}</button>}
+            </div>
+            <label className="field"><span className="small muted">{tr('ملاحظة داخلية (للإدارة بس)')}</span>
+              <textarea className="input" rows={2} maxLength={500} value={note[r.id] ?? r.note ?? ''} onChange={(e) => setNote((x) => ({ ...x, [r.id]: e.target.value }))} /></label>
+            <button className="btn sm ghost" disabled={busy || note[r.id] == null} onClick={() => run(() => call('admin_payment_note', { p_invoice: r.id, p_note: note[r.id] ?? '' }), tr('اتحفظت الملاحظة.'))}>{tr('احفظ الملاحظة')}</button>
           </div>
         )) : <span className="muted small">{tr('مفيش دفعات مستنية.')}</span>}
       </section>
