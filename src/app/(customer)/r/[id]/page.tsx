@@ -224,6 +224,7 @@ export default function RequestPage() {
       {whatsapp && <a className="btn ghost" href={whatsapp} target="_blank" rel="noreferrer"><Icon name="chat" size={20} />{t('واتساب')}</a>}
       <IosBookingActions ticket={id} />
       {['booked', 'queued', 'called'].includes(status) && <LateNotice group={id} />}
+      {['requested', 'booked', 'queued', 'called', 'serving'].includes(status) && <ShareBooking group={id} />}
       {ticketShop?.chat_open && <BookingChat key={id} group={id} unread={badges[id] ?? false} />}
 
       {cancellableTicket && (askCancel ? (
@@ -281,6 +282,40 @@ function LateNotice({ group }: { group: string }) {
       ) : (
         <button type="button" className="btn ghost" onClick={() => setOpen(true)}><Icon name="clock" size={20} />{t('هتأخر')}</button>
       )}
+      {msg && <p className={`small ${msg.ok ? 'muted' : 'err'}`} role="status">{msg.t}</p>}
+    </div>
+  );
+}
+
+/**
+ * Share the booking (Ehlaqly 2.0 decision 89): a view-only link with the shop, the time and the state; no name,
+ * phone or price, and no action. It ends by itself; «وقّف الرابط» stops it now.
+ */
+function ShareBooking({ group }: { group: string }) {
+  const t = useT();
+  const [link, setLink] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const share = async () => {
+    setMsg(null);
+    try {
+      const s = await call<{ token: string }>('booking_share_create', { p_group: group });
+      const url = `${location.origin}/share/${s.token}`;
+      setLink(url);
+      if (navigator.share) { await navigator.share({ title: t('حجزي على احلقلي'), url }).catch(() => undefined); }
+      else { await navigator.clipboard?.writeText(url); setMsg({ ok: true, t: t('الرابط اتنسخ.') }); }
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  const stop = async () => {
+    try { await call('booking_share_revoke', { p_group: group }); setLink(null); setMsg({ ok: true, t: t('الرابط اتوقف.') }); }
+    catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
+  };
+  return (
+    <div className="grid gap-1">
+      <div className={`actions${link ? ' two' : ''}`}>
+        <button type="button" className="btn ghost" onClick={() => void share()}><Icon name="share" size={20} />{t('شارك الحجز')}</button>
+        {link && <button type="button" className="btn ghost" onClick={() => void stop()}>{t('وقّف الرابط')}</button>}
+      </div>
+      {link && <span className="small muted">{t('اللي معاه الرابط يشوف المحل والميعاد بس، من غير اسمك أو رقمك.')}</span>}
       {msg && <p className={`small ${msg.ok ? 'muted' : 'err'}`} role="status">{msg.t}</p>}
     </div>
   );
