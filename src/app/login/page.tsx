@@ -14,7 +14,7 @@ import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
 import { newPasswordError } from '@/lib/password';
-import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
+import { FacebookMark, GoogleMark, AppleMark } from '@/components/SocialMarks';
 import TermsCheck from '@/components/TermsCheck';
 
 import { useT } from '@/components/PrefsProvider';
@@ -104,7 +104,7 @@ export default function LoginPage() {
     if (p.get('mode') === 'signin') { setMode('have'); setFull(true); }
     if (p.get('mode') === 'signup') { setMode('new'); setFull(true); }   // a customer sent here from Google: sign up by phone
     const lk = p.get('link');
-    if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook')) setLinkAfter(lk);
+    if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook' || lk === 'apple')) setLinkAfter(lk);
     void socialProviders().then(setSocial);
     void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean; channel?: ServerAuth['channel'] }) => {
       setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email);
@@ -351,8 +351,8 @@ export default function LoginPage() {
                     <div className="grid gap-2">
                       {socialButtons(social).map((p) => (
                         <button type="button" key={p} className={`btn ghost social ${p}`} onClick={() => viaSocial(p)}>
-                          {p === 'google' ? <GoogleMark /> : <FacebookMark />}
-                          {p === 'google' ? t('كمّل بحساب Google') : t('كمّل بحساب Facebook')}
+                          {p === 'google' ? <GoogleMark /> : p === 'apple' ? <AppleMark /> : <FacebookMark />}
+                          {p === 'google' ? t('كمّل بحساب Google') : p === 'apple' ? t('كمّل بحساب Apple') : t('كمّل بحساب Facebook')}
                         </button>
                       ))}
                     </div>
@@ -360,7 +360,7 @@ export default function LoginPage() {
                   </>
                 )}
                 {linkAfter && mode === 'have' && (
-                  <p className="note"><Icon name="shield" size={18} /><span>{t('ادخل برقم موبايلك وكلمة السر، وبعدها نربط')}{' '}{linkAfter === 'facebook' ? 'Facebook' : 'Google'}{' '}{t('بنفس حسابك.')}</span></p>
+                  <p className="note"><Icon name="shield" size={18} /><span>{t('ادخل برقم موبايلك وكلمة السر، وبعدها نربط')}{' '}{linkAfter === 'facebook' ? 'Facebook' : linkAfter === 'apple' ? 'Apple' : 'Google'}{' '}{t('بنفس حسابك.')}</span></p>
                 )}
               </>
             )}

@@ -24,7 +24,8 @@ describe('forgot password choices', () => {
 describe('ways in', () => {
   it('Google then Facebook, only when on in Supabase; Apple is never shown', () => {
     expect(socialButtons(null)).toEqual([]);
-    expect(socialButtons({ google: true, facebook: false, apple: true })).toEqual(['google']);
+    expect(socialButtons({ google: true, facebook: false, apple: true })).toEqual(['google', 'apple']);
+    expect(socialButtons({ google: false, facebook: true, apple: true })).toEqual(['apple', 'facebook']);
     expect(socialButtons({ google: true, facebook: true })).toEqual(['google', 'facebook']);
   });
   it('e-mail accounts need e-mail codes', () => {

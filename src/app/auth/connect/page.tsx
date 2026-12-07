@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import LinkWays from '@/components/LinkWays';
-import { GoogleMark, FacebookMark } from '@/components/SocialMarks';
+import { GoogleMark, FacebookMark, AppleMark } from '@/components/SocialMarks';
 import { call, linkSocial, linkedSocial, socialProviders, type SignInWays } from '@/lib/sb';
 
 
@@ -23,7 +23,7 @@ export default function ConnectPage() {
   const [next, setNext] = useState('/explore');
   const [barber, setBarber] = useState(false);
   const [want, setWant] = useState<string | null>(null);
-  const [on, setOn] = useState<{ google: boolean; facebook: boolean } | null>(null);
+  const [on, setOn] = useState<{ google: boolean; apple: boolean; facebook: boolean } | null>(null);
   const [linked, setLinked] = useState<string[]>([]);
   const [ways, setWays] = useState<SignInWays | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -39,16 +39,16 @@ export default function ConnectPage() {
     setBarber(p.get('as') === 'barber');
     setNext(safeInternalPath(p.get('next')) ?? (p.get('as') === 'barber' ? '/barber' : '/explore'));
     setWant(p.get('link'));
-    void socialProviders().then((s) => setOn({ google: s.google, facebook: s.facebook }));
+    void socialProviders().then((s) => setOn({ google: s.google, apple: s.apple, facebook: s.facebook }));
     void load();
   }, [load]);
 
-  const connect = async (p: 'google' | 'facebook') => {
+  const connect = async (p: 'google' | 'apple' | 'facebook') => {
     setErr(null); setBusy(p);
     try { await linkSocial(p, `${location.pathname}${location.search}`); } catch (e) { setErr((e as Error).message); setBusy(null); }
   };
 
-  const options = (['google', 'facebook'] as const).filter((p) => on?.[p] && !linked.includes(p) && (!barber || p === 'google'));
+  const options = (['google', 'apple', 'facebook'] as const).filter((p) => on?.[p] && !linked.includes(p) && (!barber || p === 'google'));
   const phoneAccount = ways?.login === 'phone';
   const hasPhone = phoneAccount || !!ways?.phone;
   const hasGmail = linked.includes('google') || ways?.login === 'email' || !!ways?.email;
@@ -64,7 +64,7 @@ export default function ConnectPage() {
             <h1 className="onb-title">{barber ? t('كمّل حساب الحلاق') : t('اربط حسابك (اختياري)')}</h1>
             <p className="muted small">
               {barber ? t('حساب الحلاق لازم يبقى مربوط برقم الموبايل والجيميل الاتنين.')
-                : want ? t('اربط {v0} بحسابك عشان تدخل بيه المرة الجاية.', { v0: want === 'facebook' ? 'Facebook' : 'Google' })
+                : want ? t('اربط {v0} بحسابك عشان تدخل بيه المرة الجاية.', { v0: want === 'facebook' ? 'Facebook' : want === 'apple' ? 'Apple' : 'Google' })
                 : phoneAccount ? t('اربط Google عشان تدخل أسرع، ويوصلك كود على إيميله لو نسيت كلمة السر.')
                 : t('اربط رقم موبايلك عشان تدخل بيه، ويوصلك كود على واتساب لو نسيت كلمة السر.')}
             </p>
@@ -74,8 +74,8 @@ export default function ConnectPage() {
           {/* a phone account adds Google */}
           {ways && phoneAccount && !hasGmail && options.map((p) => (
             <button key={p} type="button" className={`btn ghost social ${p}`} disabled={busy !== null} onClick={() => void connect(p)}>
-              {p === 'google' ? <GoogleMark /> : <FacebookMark />}
-              {busy === p ? t('لحظة...') : t('اربط {v0}', { v0: p === 'google' ? 'Google' : 'Facebook' })}
+              {p === 'google' ? <GoogleMark /> : p === 'apple' ? <AppleMark /> : <FacebookMark />}
+              {busy === p ? t('لحظة...') : t('اربط {v0}', { v0: p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : 'Facebook' })}
             </button>
           ))}
           {/* a Google / e-mail account adds the phone (WhatsApp code) */}

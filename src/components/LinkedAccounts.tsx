@@ -2,8 +2,9 @@
 import { useIosApp } from '@/lib/useNative';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { FacebookMark, GoogleMark } from '@/components/SocialMarks';
-import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
+import { FacebookMark, GoogleMark, AppleMark } from '@/components/SocialMarks';
+import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
+
 import { useT } from '@/components/PrefsProvider';
 
 // Arabic names; t() gives Google / Facebook / Apple in English mode
@@ -42,7 +43,7 @@ export default function LinkedAccounts() {
     setBusy(null);
   };
 
-  const shown = (['google', 'facebook'] as Social[]).filter((p) => on[p] || linked.some((l) => l.provider === p));
+  const shown = (['google', 'apple', 'facebook'] as Social[]).filter((p) => on[p] || linked.some((l) => l.provider === p));
   if (!shown.length) return null;
   return (
     <section className="card grid gap-2">
@@ -53,7 +54,7 @@ export default function LinkedAccounts() {
         const mustKeep = !!l && !canUnlink(methods, p);
         return (
           <div key={p} className="between">
-            <span className="row">{p === 'google' ? <GoogleMark size={20} /> : <FacebookMark size={20} />}
+            <span className="row">{p === 'google' ? <GoogleMark size={20} /> : p === 'apple' ? <AppleMark size={20} /> : <FacebookMark size={20} />}
               <span>{t(NAME[p])}{l?.email ? <span className="muted small" dir="ltr"> · {l.email}</span> : null}</span></span>
             {l
               ? <button type="button" className="btn sm ghost" disabled={busy !== null || mustKeep} title={mustKeep ? t('دي الطريقة الوحيدة اللي بتدخل بيها') : undefined}

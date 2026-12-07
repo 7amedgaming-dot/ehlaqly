@@ -22,10 +22,10 @@ export function resetWays(s: ServerAuth): ResetWay[] {
 /** Sign-in and sign-up with an e-mail + password need e-mail codes (the address is confirmed by a code). */
 export const emailAccountsOn = (s: ServerAuth) => s.email;
 
-/** Google and Facebook, in that order, when switched on in Supabase. Apple is not offered. */
-export function socialButtons(on: Partial<Record<'google' | 'apple' | 'facebook', boolean>> | null): ('google' | 'facebook')[] {
+/** Google, Apple and Facebook, in that order, each only when switched on in Supabase (Apple: decision 76). */
+export function socialButtons(on: Partial<Record<'google' | 'apple' | 'facebook', boolean>> | null): ('google' | 'apple' | 'facebook')[] {
   if (!on) return [];
-  return (['google', 'facebook'] as const).filter((p) => on[p]);
+  return (['google', 'apple', 'facebook'] as const).filter((p) => on[p]);
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
