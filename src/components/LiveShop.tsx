@@ -19,7 +19,9 @@ import { flushPush } from '@/lib/push';
 import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
 import { rememberRef } from '@/lib/referral';
 import { parseAgain } from '@/lib/rebook';
-import { opensLabel } from '@/lib/shop-filters';
+import { kmBetween, opensLabel } from '@/lib/shop-filters';
+import { fmtDist } from '@/lib/format';
+import { useSession } from '@/lib/session';
 import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
@@ -58,7 +60,11 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour:
  */
 export default function LiveShop({ slug }: { slug: string }) {
   const { t, prefs } = usePrefs();
+  const { location: here, locationSet } = useSession();
   const router = useRouter();
+  const bookRef = useRef<HTMLDivElement | null>(null);
+  const [bookInView, setBookInView] = useState(false);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
   const [g, setG] = useState<Google | null>(null);
   const [week, setWeek] = useState<DayHours[]>([]);
@@ -73,6 +79,14 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [active, setActive] = useState(0);
   const [when, setWhen] = useState<'now' | 'later'>('now');
   const [step, setStep] = useState<BookStep>(1);   // decision 65: services → time → confirm
+  // the sticky «احجز دورك دلوقتي» hides once the booking steps are on screen (decision 83)
+  useEffect(() => {
+    const el = bookRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setBookInView(e.isIntersecting), { rootMargin: '0px 0px -30% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shop, step]);
   const [day, setDay] = useState(0);
   const [slotResult, setSlotResult] = useState<{ key: string; availability: SlotAvailability | null } | null>(null);
   const [slotRetry, setSlotRetry] = useState(0);
@@ -339,6 +353,22 @@ export default function LiveShop({ slug }: { slug: string }) {
   const d = 0.004;
   const osm = `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - d},${shop.lat - d},${shop.lng + d},${shop.lat + d}&layer=mapnik&marker=${shop.lat},${shop.lng}`;
   const shown = gallery[Math.min(photo, gallery.length - 1)];
+  const away = locationSet ? kmBetween(here, shop) : null;
+  const todayHours = week.find((w) => w.dow === cairoDow(new Date()));
+  const closesAt = open && todayHours && !todayHours.closed && todayHours.closes
+    ? (prefs.lang === 'ar' ? hourWords(todayHours.closes) : todayHours.closes.slice(0, 5)) : null;
+  const canBook = shop.bookable && !shop.bookings_paused_until;
+  const share = async () => {
+    const url = `${location.origin}/s/${shop.slug}`;
+    try {
+      if (navigator.share) await navigator.share({ title: shop.name, url });
+      else { await navigator.clipboard?.writeText(url); setShareMsg(t('الرابط اتنسخ.')); setTimeout(() => setShareMsg(null), 2500); }
+    } catch { /* the customer closed the share sheet */ }
+  };
+  const nextPhoto = () => {
+    document.getElementById('shop-photos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (gallery.length > 1) setPhoto((i) => (i + 1) % gallery.length);
+  };
 
   const previewing = !!shop.preview || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1');
   return (
@@ -350,7 +380,11 @@ export default function LiveShop({ slug }: { slug: string }) {
       )}
       <Link href="/explore" className="back"><Icon name="arrowBack" size={20} />{t('رجوع')}</Link>
 
-      <div className="shop-gallery">
+      <div className="shop-gallery" id="shop-photos">
+        <div className="gallery-tools">
+          <button type="button" className="icon-btn" onClick={() => void share()} aria-label={t('شارك المحل')}><Icon name="share" size={20} /></button>
+          <FavButton shopId={shop.id} label={false} />
+        </div>
         {shown ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -370,21 +404,40 @@ export default function LiveShop({ slug }: { slug: string }) {
       <div className="grid gap-1.5">
         <h1 className="title big">{t(shop.name)}{shop.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={16} />{t('موثّق')}</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
-        <span className="row small">
+        <span className="row small flex-wrap">
+          {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{fmtDist(away)}</span>}
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
           <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>
         </span>
-        <span className="between"><span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span><FavButton shopId={shop.id} /></span>
+        <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{closesAt ? t('مفتوح لحد {v0}', { v0: closesAt }) : t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span>
+        {shareMsg && <span className="small ok" role="status">{shareMsg}</span>}
         {shop.offer && <span className="offer"><Icon name="gift" size={17} />{shop.offer}</span>}
       </div>
-      <div className="actions two">
-        {shop.bookable && !shop.bookings_paused_until && !previewing && <a href="#book" className="btn"><Icon name="ticket" size={18} />{t('اختار الخدمات')}</a>}
-        <a className="btn ghost" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('شاهد المكان')}</a>
+      <div className="shop-quick">
+        <a href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="pin" size={22} />{t('اللوكيشن')}</a>
+        <a href="#shop-hours"><Icon name="clock" size={22} />{t('المواعيد')}</a>
+        <button type="button" onClick={nextPhoto} disabled={!gallery.length}><Icon name="image" size={22} />{t('الصور')}{gallery.length ? ` (${gallery.length})` : ''}</button>
       </div>
+
+      {shop.services.length > 0 && (
+        <section className="grid gap-2" aria-labelledby="svc-prices">
+          <h2 id="svc-prices" className="h3">{t('الخدمات والأسعار')}</h2>
+          <div className="price-grid">
+            {shop.services.map((sv) => (
+              <div key={sv.key} className="price-tile">
+                <Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />
+                <b>{t(sv.name)}</b>
+                <span className="num">{sv.price} {t('جنيه')}</span>
+                <span className="muted small">{t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="card info-grid">
         <div className="info-item"><Icon name="pin" size={20} /><span><b>{t('المكان')}</b><span className="muted small">{g?.address || shop.area || t('على الخريطة')}</span></span></div>
-        <div className="info-item"><Icon name="clock" size={20} /><span><b>{t('المواعيد')}</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}
+        <div className="info-item" id="shop-hours"><Icon name="clock" size={20} /><span><b>{t('المواعيد')}</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}
           {special.map((d) => <span key={d.day} className="small">{dayWords(d.day, prefs.lang)}: {d.closed ? t('أجازة') : `${hourWords(d.opens ?? '')} – ${hourWords(d.closes ?? '')}`}{d.label ? ` (${d.label})` : ''}</span>)}</span></div>
         <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? t('كرسي') : t('كراسي')}</b><span className="muted small">{shop.is_open ? (freeNow ? t('{freeNow} فاضي دلوقتي', { freeNow }) : t('{queue_len} في الدور', { queue_len: shop.queue_len })) : t('المحل مقفول')}</span></span></div>
         <div className="info-item"><Icon name="cash" size={20} /><span><b>{t('الدفع')}</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).map((x) => t(x as string)).join(' · ')}</span></span></div>
@@ -424,7 +477,7 @@ export default function LiveShop({ slug }: { slug: string }) {
           ? t('المحل موقف الحجز من احلقلي شوية. تقدر تروح المحل على طول.')
           : t('المحل موقف الحجز من احلقلي لحد {v0}. تقدر تروح المحل على طول.', { v0: new Date(shop.bookings_paused_until).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) })}</span></p>
       ) : (
-        <div id="book" className="grid gap-3">
+        <div id="book" ref={bookRef} className="grid gap-3">
           <ol className="book-steps" aria-label={t('خطوات الحجز')}>
             {BOOK_STEPS.map((x) => {
               const open = canReach(x.n, { when, slotOk: !!chosenSlotAvailable });
@@ -440,7 +493,9 @@ export default function LiveShop({ slug }: { slug: string }) {
           </ol>
           {step === 1 && (<>
           <section className="card booking-options grid gap-3">
-          <h2 className="step-title">{t('كام فرد؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
+          <details className="opt-fold" open={people > 1 || undefined}>
+          <summary><span className="step-title">{t('كام فرد؟')} <span className="muted small">{t('(اختياري)')}</span></span>
+            <span className="muted small">{people === 1 ? t('فرد واحد') : people === 2 ? t('فردين') : t('{people} أفراد', { people })}</span></summary>
           <div className="people-pick" role="group" aria-label={t('عدد الأفراد')}>
             <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label={t('أقل')}><Icon name="minus" size={26} /></button>
             <div className="people-mid">
@@ -449,6 +504,7 @@ export default function LiveShop({ slug }: { slug: string }) {
             </div>
             <button className="step" onClick={() => resize(people + 1)} disabled={people >= MAX_PEOPLE} aria-label={t('أكتر')}><Icon name="plus" size={26} /></button>
           </div>
+          </details>
           {people > 1 && (
             <div className="person-tabs" role="tablist">
               {orders.map((_, i) => (
@@ -508,8 +564,9 @@ export default function LiveShop({ slug }: { slug: string }) {
           {!orders[active]?.length && <span className="muted small">{t('الخدمة تتحدد في المحل')}</span>}
 
           {orders[active]?.some((k) => ['hair', 'both', 'kids', 'beard'].includes(k)) && (
-            <div className="card grid gap-2 style-pick">
-              <b className="row"><Icon name="scissors" size={18} />{t('شكل القصة')}{people > 1 ? t(' للفرد {v0}', { v0: active + 1 }) : ''} <span className="muted small">{t('(اختياري)')}</span></b>
+            <details className="opt-fold style-pick" open={!!(looks[active]?.style || looks[active]?.note) || undefined}>
+              <summary><b className="row"><Icon name="scissors" size={18} />{t('شكل القصة')}{people > 1 ? t(' للفرد {v0}', { v0: active + 1 }) : ''} <span className="muted small">{t('(اختياري)')}</span></b>
+                {looks[active]?.style && <span className="pill app">{styleName(looks[active].style)}</span>}</summary>
               <div className="style-grid">
                 {STYLES.filter((st) => (st.beard ? orders[active].some((k) => k === 'beard' || k === 'both') : orders[active].some((k) => k !== 'beard'))).map((st) => {
                   const on = looks[active]?.style === st.key;
@@ -523,12 +580,13 @@ export default function LiveShop({ slug }: { slug: string }) {
               </div>
               <input className="input" maxLength={200} placeholder={t('ملاحظة للحلاق (مثلاً: خفيف من فوق، سيب الطول)')} aria-label={t('ملاحظة للحلاق (مثلاً: خفيف من فوق، سيب الطول)')} value={looks[active]?.note ?? ''}
                 onChange={(e) => setLooks((cur) => cur.map((l, i) => (i === active ? { ...l, note: e.target.value } : l)))} />
-            </div>
+            </details>
           )}
 
           {barbers.length > 1 && (
-            <>
-              <h2 className="step-title">{t('عايز حلاق معيّن؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
+            <details className="opt-fold" open={!!chosen || undefined}>
+              <summary><span className="step-title">{t('عايز حلاق معيّن؟')} <span className="muted small">{t('(اختياري)')}</span></span>
+                <span className="muted small">{chosen ? chosen.barber : t('أي حلاق')}</span></summary>
               <div className="barber-pick" role="radiogroup" aria-label={t('الحلاق')}>
                 <button type="button" role="radio" aria-checked={!chosen} disabled={!!tied} className={`barber-opt${!chosen ? ' on' : ''}`} onClick={() => chooseBarber(null)}>
                   <span className="barber-ava empty" style={{ width: 44, height: 44 }} aria-hidden="true"><Icon name="users" size={22} /></span><b>{t('أي حلاق')}</b><span className="muted small">{t('أسرع دور')}</span>
@@ -546,7 +604,7 @@ export default function LiveShop({ slug }: { slug: string }) {
               </div>
               {tied && chosen ? <span className="muted small">{t('الخدمة دي بيعملها')} {chosen.barber}{t('، فالحجز معاه.')}</span>
                 : chosen && <span className="muted small">{t('لو اخترت حلاق معيّن، ممكن تستنى أكتر لحد ما يفضى.')}</span>}
-            </>
+            </details>
           )}
 
           </section>
@@ -637,6 +695,11 @@ export default function LiveShop({ slug }: { slug: string }) {
             <button type="button" className="btn ghost" onClick={() => goStep(2)}>{t('رجوع')}</button>
           </div>
           </>)}
+        </div>
+      )}
+      {canBook && !previewing && !bookInView && (
+        <div className="book-sticky">
+          <a href="#book" className="btn xl"><Icon name="ticket" size={20} />{t('احجز دورك دلوقتي')}</a>
         </div>
       )}
     </div>

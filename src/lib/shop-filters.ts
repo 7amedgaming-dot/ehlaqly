@@ -88,3 +88,17 @@ export function nearestShop<S extends FilterableShop>(list: S[]): S | null {
   const byDist = [...list].sort((a, b) => Number(!!a.everywhere) - Number(!!b.everywhere) || a.distanceKm - b.distanceKm);
   return byDist.find((x) => x.isOpen) ?? byDist[0] ?? null;
 }
+
+/** Straight-line distance in km, rounded to 2 decimals (the shop page's «على بعد …» when the area is set). */
+export function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h))) * 100) / 100;
+}
+
+/** Day of the week in Cairo (0 = Sunday), the same numbering as shop_hours. */
+export function cairoDow(now: Date): number {
+  const name = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Africa/Cairo' }).format(now);
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(name);
+}
