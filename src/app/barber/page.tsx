@@ -54,6 +54,8 @@ import { bookingWhatsApp } from '@/lib/phone';
 import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 import { loyaltyGift, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
+import { resolveView } from '@/lib/desk-view';
+import { DeskViewCtx } from '@/components/barber/DeskView';
 
 // R29.1 desk sections that are not on the first screen load when they are opened.
 const WalkIn = dynamic(() => import('@/components/barber/WalkIn'), { loading: () => <Loading inline /> });
@@ -669,7 +671,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     return !(chain && k !== 'custom' && custom.hide.includes(k));
   };
   // the person's own bar (R8.6): pinned sections from «المزيد», synced with their settings; else the plan's bar
-  const { prefs } = usePrefs();
+  const { prefs, setPrefs } = usePrefs();
+  // simple or full desk (decisions 11, 12): the person's choice, else the shop's default (new shops start simple)
+  const [viewDefault, setViewDefault] = useState<string | null>(null);
+  useEffect(() => {
+    void sb().from('shops').select('desk_view_default').eq('id', shop.id).maybeSingle().then(({ data }) => setViewDefault(data?.desk_view_default ?? null));
+  }, [shop.id]);
+  const view = resolveView(prefs.desk, viewDefault);
   const baseBar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue'));
   const barItems = pinNav(baseBar, prefs.bar, MORE,
     (k) => baseBar.some((b) => b.k === k) || (k === 'stats' ? simple : show(k as Go)));
@@ -813,7 +821,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     shortcuts.push({ key: 'settings', label: 'إعدادات المحل', icon: 'gear', open: shopSection('info') });
   }
   return (
-    <ShopLogo.Provider value={logo}>
+    <DeskViewCtx.Provider value={view}><ShopLogo.Provider value={logo}>
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
@@ -839,7 +847,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <MoreList items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+        <MoreList view={view} onView={(v) => setPrefs({ desk: v })} items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
           favorites={{ items: favorites, options: favoriteOptions, keys: favoriteKeys, busy: savingFavorites, error: favoriteError, toggle: toggleFavorite }}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
@@ -972,7 +980,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     </ReceiptSettings.Provider>
     </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
-    </ShopLogo.Provider>
+    </ShopLogo.Provider></DeskViewCtx.Provider>
   );
 }
 
