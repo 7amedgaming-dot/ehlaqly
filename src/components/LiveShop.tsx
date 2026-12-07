@@ -3,6 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePrefs } from '@/components/PrefsProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
@@ -40,7 +41,7 @@ type SlotAvailability = { slots: Slot[]; next: string | null };
 type Look = { style: string; note: string };
 type BookingDraft = {
   people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null;
-  pref?: string | null; prefs?: (string | null)[]; day?: string; looks?: Look[];
+  pref?: string | null; prefs?: (string | null)[]; day?: string; looks?: Look[]; step?: number;
 };
 const KEEP = (slug: string) => `ehlaqly:pick:${slug}`;
 const CHAIR_LABEL: Record<string, string> = { free: 'فاضي', busy: 'بيحلق', waiting: 'مستني زبون', off: 'استراحة' };
@@ -71,6 +72,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const loyaltyText = useLoyaltyText();
   const [active, setActive] = useState(0);
   const [when, setWhen] = useState<'now' | 'later'>('now');
+  const [step, setStep] = useState<BookStep>(1);   // decision 65: services → time → confirm
   const [day, setDay] = useState(0);
   const [slotResult, setSlotResult] = useState<{ key: string; availability: SlotAvailability | null } | null>(null);
   const [slotRetry, setSlotRetry] = useState(0);
@@ -140,6 +142,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         if (kept.at) setAt(kept.at);
         setBarberChoices(kept.prefs ?? [kept.pref ?? null]);
         if (kept.looks) setLooks(kept.looks);
+        setStep(cleanStep(kept.step));
         const savedDay = kept.day ?? (kept.at ? dayKey(new Date(kept.at)) : '');
         const offset = (Date.parse(savedDay) - Date.parse(dayKey(new Date()))) / 86400000;
         if (Number.isInteger(offset)) setDay(Math.max(0, Math.min(offset, 60)));
@@ -158,8 +161,8 @@ export default function LiveShop({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!draftReady || !selectedDay) return;
-    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, prefs: barberChoices, day: dayKey(selectedDay), looks })); } catch { /* ignore */ }
-  }, [slug, people, members, when, at, barberChoices, selectedDay, looks, draftReady]);
+    try { sessionStorage.setItem(KEEP(slug), JSON.stringify({ people, members, when, at, prefs: barberChoices, day: dayKey(selectedDay), looks, step })); } catch { /* ignore */ }
+  }, [slug, people, members, when, at, barberChoices, selectedDay, looks, step, draftReady]);
 
   const bySvc = useMemo(() => new Map((shop?.services ?? []).map((s) => [s.key, s])), [shop]);
   // R13.5: priced services grouped by the shop's categories (in first-seen order), uncategorised last
@@ -216,6 +219,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const slots = currentSlots?.slots;
   const nextSlot = currentSlots?.next;
   const chosenSlotAvailable = !!slots?.some((slot) => slot.at === at && slot.state === 'available');
+  // a kept confirm step whose hour was taken meanwhile goes back to picking the time
+  useEffect(() => { if (step === 3 && when === 'later' && slots && !chosenSlotAvailable) setStep(2); }, [step, when, slots, chosenSlotAvailable]);
   useEffect(() => {
     if (!slotKey) return;
     let current = true;
@@ -270,6 +275,12 @@ export default function LiveShop({ slug }: { slug: string }) {
     return [...m, k];
   }));
 
+  // decision 65: move between the 3 steps (confirm only with «now» or a free hour), back to the top of the steps
+  const goStep = (n: BookStep) => {
+    if (!canReach(n, { when, slotOk: !!chosenSlotAvailable })) return;
+    setStep(n); setErr(null);
+    requestAnimationFrame(() => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const send = async () => {
     if (submitting.current) return;
     setErr(null);
@@ -413,8 +424,22 @@ export default function LiveShop({ slug }: { slug: string }) {
           ? t('المحل موقف الحجز من احلقلي شوية. تقدر تروح المحل على طول.')
           : t('المحل موقف الحجز من احلقلي لحد {v0}. تقدر تروح المحل على طول.', { v0: new Date(shop.bookings_paused_until).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) })}</span></p>
       ) : (
-        <>
-          <section id="book" className="card booking-options grid gap-3">
+        <div id="book" className="grid gap-3">
+          <ol className="book-steps" aria-label={t('خطوات الحجز')}>
+            {BOOK_STEPS.map((x) => {
+              const open = canReach(x.n, { when, slotOk: !!chosenSlotAvailable });
+              return (
+                <li key={x.n}>
+                  <button type="button" className={`book-step${step === x.n ? ' on' : ''}${step > x.n ? ' done' : ''}`} disabled={!open}
+                    aria-current={step === x.n ? 'step' : undefined} onClick={() => goStep(x.n)}>
+                    <span className="num">{step > x.n ? '✓' : x.n}</span>{t(x.label)}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {step === 1 && (<>
+          <section className="card booking-options grid gap-3">
           <h2 className="step-title">{t('كام فرد؟')} <span className="muted small">{t('(اختياري)')}</span></h2>
           <div className="people-pick" role="group" aria-label={t('عدد الأفراد')}>
             <button className="step" onClick={() => resize(people - 1)} disabled={people <= 1} aria-label={t('أقل')}><Icon name="minus" size={26} /></button>
@@ -525,6 +550,9 @@ export default function LiveShop({ slug }: { slug: string }) {
           )}
 
           </section>
+          <button type="button" className="btn xl" onClick={() => goStep(2)}>{t('التالي: الميعاد')}</button>
+          </>)}
+          {step === 2 && (<>
           <h2 className="step-title">{t('عايز تروح امتى؟')}</h2>
           <div className="seg two">
             <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!(qs ? qs.now_open : shop.is_open)} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
@@ -565,9 +593,13 @@ export default function LiveShop({ slug }: { slug: string }) {
               <span className="muted small">{t('الميعاد بياخد')} {minutes || 30} {t('دقيقة للخدمة + 5 دقايق، وبعده بيبدأ الميعاد اللي بعده. مواعيد المحل:')} {shop.hours || t('كلّم المحل')}.</span>
             </div>
           )}
-
-
-
+          <div className="actions two">
+            <button type="button" className="btn ghost" onClick={() => goStep(1)}>{t('رجوع')}</button>
+            <button type="button" className="btn" disabled={!canReach(3, { when, slotOk: !!chosenSlotAvailable })} onClick={() => goStep(3)}>
+              {when === 'later' && !at ? t('اختار الساعة') : t('التالي: التأكيد')}</button>
+          </div>
+          </>)}
+          {step === 3 && (<>
           <h2 className="step-title">{t('راجع الحجز')}</h2>
           <div className="summary">
             <div className="sum-row"><span>{t('الميعاد')}</span><b>{when === 'now' ? t('دلوقتي · أول دور') : at && selectedDay ? t('{v0} الساعة {v1}', { v0: dayName(selectedDay, day), v1: hm(at) }) : t('لسه ما اخترتش')}</b></div>
@@ -602,8 +634,10 @@ export default function LiveShop({ slug }: { slug: string }) {
               {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : when === 'later' ? t('احجز الميعاد') : people > 1 ? t('احجز لـ {people} أفراد', { people }) : t('احجز دورك')}
             </button>
             <p className="muted small text-center">{t('الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.')}</p>
+            <button type="button" className="btn ghost" onClick={() => goStep(2)}>{t('رجوع')}</button>
           </div>
-        </>
+          </>)}
+        </div>
       )}
     </div>
   );
