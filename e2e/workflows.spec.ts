@@ -78,17 +78,20 @@ test('a service draft keeps its selection, actual price and duration after a the
   await hair.click();
   await page.getByRole('button', { name: 'تخطي اختيار الخدمة', exact: true }).click();
   await expect(hair).toHaveAttribute('aria-pressed', 'false');
+  // 3 steps (decision 65): services → time → confirm
+  await page.getByRole('button', { name: 'التالي: الميعاد', exact: true }).click();
+  await page.getByRole('button', { name: 'التالي: التأكيد', exact: true }).click();
   await expect(page.locator('.summary')).toContainText('السعر يتحدد في المحل');
   await expect(page.getByRole('button', { name: 'احجز دورك', exact: true })).toBeEnabled();
+  await page.locator('.book-step').first().click();
   await hair.click();
   const beard = page.locator('.customer-services .svc').nth(1);
   await expect(beard).toHaveText(/45.*15/);
   await beard.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.summary')).toContainText('135');
-  await expect(page.locator('.summary')).toContainText('40');
   const note = page.locator('.style-pick input');
   await note.fill('خلّي الطول زي ما هو');
+  await page.getByRole('button', { name: 'التالي: الميعاد', exact: true }).click();
   await page.getByRole('button', { name: /اختار يوم وساعة/ }).click();
   await page.locator('.day-pick .day-btn').nth(1).click();
   const slot = page.locator('.slot').first();
@@ -99,14 +102,21 @@ test('a service draft keeps its selection, actual price and duration after a the
   await slot.click();
   await expect(slot).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.day-pick .day-btn').nth(1)).toHaveClass(/\bon\b/);
+  await page.getByRole('button', { name: 'التالي: التأكيد', exact: true }).click();
+  await expect(page.locator('.summary')).toContainText('135');
+  await expect(page.locator('.summary')).toContainText('40');
+  await page.locator('.book-step').nth(1).click();
   await page.evaluate(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'dark', lang: 'en' })));
   await openFixture(page, '/s/fixture');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(beard).toHaveAttribute('aria-pressed', 'true');
-  await expect(note).toHaveValue('خلّي الطول زي ما هو');
+  // the reload comes back on the time step with every choice kept
   await expect(page.locator('.day-pick .day-btn').nth(1)).toHaveClass(/\bon\b/);
   await expect(slot).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.book-step').first().click();
+  await expect(beard).toHaveAttribute('aria-pressed', 'true');
+  await expect(note).toHaveValue('خلّي الطول زي ما هو');
+  await page.locator('.book-step').nth(2).click();
   await expect(page.locator('.summary')).toContainText('135');
   await expect(page.locator('.summary')).toContainText(/40 min/i);
 });
