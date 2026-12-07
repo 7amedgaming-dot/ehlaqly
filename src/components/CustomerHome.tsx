@@ -35,7 +35,7 @@ function BookAgain() {
   const due = days != null && days >= (remind ?? 21);
   const what = last.people > 1 ? t('{n} أفراد', { n: last.people }) : svcList(last.services[0]);
   return (
-    <section className={`again${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
+    <section className={`again hero-card${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>
       <span className="muted">{last.shop} · {what}{days != null ? t(' · {v0}', { v0: t('من {n} يوم', { n: fmtNum(days, prefs.lang) }) }) : ''}</span>
       <Link className="btn" href={rebookLink(last.slug, last.services)}>{t('احجز تاني في')}{' '}{last.shop}</Link>
@@ -52,8 +52,9 @@ function BookAgain() {
 }
 
 /**
- * Customer home: the customer's current booking first, quick actions, then the real barbers near them
- * (احلقلي shops, and nearby barbers from the open map with booking closed).
+ * Customer home (Ehlaqly 2.0, decisions 80 and 82): area and notifications on top, «هتحلق فين النهارده؟» with the
+ * search, the running booking, two big cards («أقرب حلاق ليك» and «احجز تاني»), then the real barbers near them with
+ * rating / available now / price in one row. Every figure comes from the server.
  */
 export default function CustomerHome({ explore = false }: { explore?: boolean }) {
   const t = useT();
@@ -63,23 +64,12 @@ export default function CustomerHome({ explore = false }: { explore?: boolean })
 
   return (
     <div className={explore ? 'c-pad explore-page compact-home' : 'c-pad compact-home'}>
-      <header className="home-hello">
-        <div className="grid gap-1">
-          <h1 className="title">{explore ? t('احجز دورك عند الحلاق') : me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello}</h1>
-          <span className="muted small">{me.loggedIn ? t('محتاج حلاقة النهارده؟') : t('اتفرج براحتك. هنطلب اسمك ورقمك لما تحجز.')}</span>
-        </div>
-      </header>
-
-      <NearbyBarbers />
-      <ActiveBanner />
-      <IosBookingActions />
-
-      {!explore && (
-        <>
-          <BookAgain />
-          <RateLastVisit />
-        </>
-      )}
+      {!explore && <span className="muted small home-hi">{me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello}</span>}
+      <NearbyBarbers
+        title={explore ? t('احجز دورك عند الحلاق') : t('هتحلق فين النهارده؟')}
+        top={<><ActiveBanner /><IosBookingActions /></>}
+        hero={explore ? undefined : <BookAgain />} />
+      {!explore && <RateLastVisit />}
     </div>
   );
 }

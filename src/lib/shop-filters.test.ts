@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTERS, activeFilterCount, filterShops, opensLabel, type FilterableShop } from './shop-filters';
+import { NO_FILTERS, activeFilterCount, filterShops, nearestShop, opensLabel, type FilterableShop } from './shop-filters';
 
 const shop = (o: Partial<FilterableShop> & { name: string }): FilterableShop => ({
   area: '', distanceKm: 1, isOpen: true, freeChairs: 1, minPrice: 80, rating: 4, services: ['hair'], serviceNames: ['قص شعر'], ...o,
@@ -75,5 +75,18 @@ describe('closed shop opening time', () => {
   it('is empty without a time', () => {
     expect(opensLabel(null, now)).toBeNull();
     expect(opensLabel('nope', now)).toBeNull();
+  });
+});
+
+describe('nearestShop («أقرب حلاق ليك», decision 80)', () => {
+  it('picks the nearest open shop, then the nearest closed one, and puts test shops last', () => {
+    const a = shop({ name: 'a', distanceKm: 0.5, isOpen: false });
+    const b = shop({ name: 'b', distanceKm: 2 });
+    const c = shop({ name: 'c', distanceKm: 1 });
+    const t = shop({ name: 't', distanceKm: 0, everywhere: true });
+    expect(nearestShop([b, a, c, t])?.name).toBe('c');
+    expect(nearestShop([a, shop({ name: 'z', distanceKm: 3, isOpen: false })])?.name).toBe('a');
+    expect(nearestShop([t, a])?.name).toBe('t');
+    expect(nearestShop([])).toBeNull();
   });
 });
