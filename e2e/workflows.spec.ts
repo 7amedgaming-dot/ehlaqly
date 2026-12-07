@@ -82,7 +82,7 @@ test('a service draft keeps its selection, actual price and duration after a the
   await page.getByRole('button', { name: 'التالي: الميعاد', exact: true }).click();
   await page.getByRole('button', { name: 'التالي: التأكيد', exact: true }).click();
   await expect(page.locator('.summary')).toContainText('السعر يتحدد في المحل');
-  await expect(page.getByRole('button', { name: 'احجز دورك', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'تأكيد الحجز', exact: true })).toBeEnabled();
   await page.locator('.book-step').first().click();
   await hair.click();
   const beard = page.locator('.customer-services .svc').nth(1);

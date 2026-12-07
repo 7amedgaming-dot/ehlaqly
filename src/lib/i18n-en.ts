@@ -1,5 +1,10 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "أقرب دور": "Next turn",
+  "ميعاد محدد": "Set time",
+  "أقرب دور متوقع: {min} دقيقة": "Expected turn: in {min} min",
+  "أقرب دور متوقع: دلوقتي": "Expected turn: now",
+  "تقديري، بيتغيّر حسب الدور في المحل.": "An estimate; it changes with the queue in the shop.",
   "شارك المحل": "Share the shop",
   "مفتوح لحد {v0}": "Open until {v0}",
   "اللوكيشن": "Location",
