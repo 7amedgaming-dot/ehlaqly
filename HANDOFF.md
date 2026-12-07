@@ -21,7 +21,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-07: screen redesign (part B) started with the customer home (decisions 80, 82; branch `feat/v2-customer-home`). Primary buttons still use the blue `--accent`; the green is on the «أقرب حلاق ليك» card (`--ok`). The owner decided on 2026-12-07 to keep the primary buttons blue («سيبها زرقا»); green stays on highlight cards only. Customer home merged as #239.
 
-- 2026-12-07: shop page (decisions 83, 84; branch `feat/v2-shop-page`). The «اتصال» button from the owner's picture is not shown: the shop's phone reaches a customer only after booking, when the shop allows it (`booking_ticket_info`); «المواعيد» takes its place until the owner decides. Next screens: quick booking, «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
+- 2026-12-07: shop page (decisions 83, 84; branch `feat/v2-shop-page`). The «اتصال» button from the owner's picture is not shown: the shop's phone reaches a customer only after booking, when the shop allows it (`booking_ticket_info`); «المواعيد» takes its place: the owner confirmed on 2026-12-08 («سيبها المواعيد»), so no public call button. Shop page merged as #240.
+
+- 2026-12-08: quick booking (branch `feat/v2-quick-booking`): «أقرب دور» / «ميعاد محدد», the estimated wait card from `shop_queue_state`, «تأكيد الحجز». Next screens: «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
 ## Waiting on another phase
 

@@ -614,11 +614,18 @@ export default function LiveShop({ slug }: { slug: string }) {
           <h2 className="step-title">{t('عايز تروح امتى؟')}</h2>
           <div className="seg two">
             <button type="button" className={`seg-btn${when === 'now' ? ' on' : ''}`} disabled={!(qs ? qs.now_open : shop.is_open)} onClick={() => setWhen('now')} aria-pressed={when === 'now'}>
-              <Icon name="walk" size={24} />{t('دلوقتي')}<span className="muted small">{!shop.is_open ? opens ?? t('المحل مقفول')
+              <Icon name="walk" size={24} />{t('أقرب دور')}<span className="muted small">{!shop.is_open ? opens ?? t('المحل مقفول')
                 : qs?.reason === 'busy' ? t('زحمة: الانتظار أكتر من {limit} دقيقة', { limit: qs.limit ?? 0 }) : t('أول دور')}</span></button>
             <button type="button" className={`seg-btn${when === 'later' ? ' on' : ''}`} onClick={() => setWhen('later')} aria-pressed={when === 'later'}>
-              <Icon name="clock" size={24} />{t('اختار يوم وساعة')}<span className="muted small">{t('ميعاد')}</span></button>
+              <Icon name="clock" size={24} />{t('ميعاد محدد')}<span className="muted small">{t('اختار يوم وساعة')}</span></button>
           </div>
+          {when === 'now' && qs && qs.now_open && (
+            <div className="wait-card" role="status">
+              <Icon name="clock" size={22} />
+              <span className="grid"><b>{qs.wait_min > 0 ? t('أقرب دور متوقع: {min} دقيقة', { min: qs.wait_min }) : t('أقرب دور متوقع: دلوقتي')}</b>
+                <span className="small">{t('تقديري، بيتغيّر حسب الدور في المحل.')}</span></span>
+            </div>
+          )}
           {when === 'later' && (
             <div className="grid gap-2">
               <div className="day-pick">{days.map((dd, i) => (
@@ -689,7 +696,7 @@ export default function LiveShop({ slug }: { slug: string }) {
                 : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
             {err && <p className="err" role="alert">{t(err)}</p>}
             <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !chosenSlotAvailable)}>
-              {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : when === 'later' ? t('احجز الميعاد') : people > 1 ? t('احجز لـ {people} أفراد', { people }) : t('احجز دورك')}
+              {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : t('تأكيد الحجز')}
             </button>
             <p className="muted small text-center">{t('الحجز ببلاش. بتدفع للحلاق بعد ما تخلص.')}</p>
             <button type="button" className="btn ghost" onClick={() => goStep(2)}>{t('رجوع')}</button>
