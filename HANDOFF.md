@@ -35,6 +35,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: nightly encrypted backup (R30.1, free route): `.github/workflows/backup.yml`, certificate `scripts/backup-cert.pem`, private key outside the repo at `D:\ehlaqly-backup-key\`. Restore steps in `docs/ROLLBACK_PLAN.md`. Runs once the repository secret `BACKUP_DATABASE_URL` is set; restore drill waits for staging.
 
+- 2026-12-08: full launch audit, first round: [docs/LAUNCH_READINESS.md](docs/LAUNCH_READINESS.md). Verdict NO-GO for a public launch, conditional GO for a closed pilot after P0 (no backups, no staging, test shop «Hamed (test)» visible to customers, admin MFA). Owner decisions: stay on Supabase Free with a free nightly backup and move to Pro with the first paying shop; «سيستم» keeps the queue; the barbers page copy now claims only what exists; P0 next. Uncommitted lazy-loading work sits in `D:\ehlaqly` on `feat/v2-account` (not from this session).
+
 ## Waiting on another phase
 
 | Requirement | Waits for |
