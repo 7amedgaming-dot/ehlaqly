@@ -7702,3 +7702,13 @@ describe('admin deletes a shop for good (20261212000330_admin_purge_shop.sql)', 
     expect(await n(`select count(*)::int as n from platform_audit_log where action = 'purge' and target_id = $1 and actor = $2`, [gone, ADMIN])).toBe(1);
   });
 });
+
+describe('admin shop list gives the owner e-mail (20261212000332_admin_shops_contact.sql)', () => {
+  it('uses the recovery e-mail when the login is a phone', async () => {
+    await db.query(`insert into recovery_emails (user_id, email) values ($1, 'owner@example.com') on conflict (user_id) do update set email = excluded.email`, [OWNER]);
+    await as(ADMIN);
+    const list = (await one<{ l: { id: string; email: string | null }[] }>(`select admin_shops('') as l`))!.l;
+    expect(list.find((x) => x.id === shop)?.email).toBe('owner@example.com');
+    await db.query(`delete from recovery_emails where user_id = $1`, [OWNER]);
+  });
+});
