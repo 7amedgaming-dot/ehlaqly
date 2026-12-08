@@ -260,6 +260,7 @@ select.input, select.chip { appearance: auto; }
 .big-alert { font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--pole); display: flex; align-items: center; gap: 10px; }
 .count { font-family: var(--f-display); font-size: 48px; line-height: 1; }
 .actions { display: grid; gap: 10px; } .actions.two { grid-template-columns: 1fr 1fr; }
+.actions.two > .req-propose { grid-column: 1 / -1; }
 .group-tickets { padding-top: 12px; padding-bottom: 0; }
 .group-ticket-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .group-ticket { min-width: 0; display: grid; gap: 3px; text-align: start; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); }
