@@ -16,10 +16,14 @@ export async function finishAccountDeletion(db: Db, user: string, r: DeleteResul
     user_metadata: { name: null, phone: null, role: null, deleted: true },
   });
   if (error) return { login: false, photosLeft: true };
-  let photosLeft = false;
+  return { login: true, photosLeft: !(await removeShopPhotos(db, r.shops ?? [], r.photos ?? [])) };
+}
+
+/** Removes every stored photo of these shops (their folders) and the given photo links. True when all went. */
+export async function removeShopPhotos(db: Db, shops: string[], links: string[] = []): Promise<boolean> {
   try {
     const paths: string[] = [];
-    for (const shop of r.shops ?? []) {
+    for (const shop of shops) {
       for (let page = 0; page < 20; page++) {
         const { data: files, error: le } = await db.storage.from(BUCKET).list(shop, { limit: 100, offset: page * 100 });
         if (le) throw le;
@@ -27,7 +31,7 @@ export async function finishAccountDeletion(db: Db, user: string, r: DeleteResul
         if (!files || files.length < 100) break;
       }
     }
-    for (const link of r.photos ?? []) {
+    for (const link of links) {
       const p = link.split(`/object/public/${BUCKET}/`)[1];
       if (p && !paths.includes(p)) paths.push(decodeURIComponent(p));
     }
@@ -35,10 +39,10 @@ export async function finishAccountDeletion(db: Db, user: string, r: DeleteResul
       const { error: re } = await db.storage.from(BUCKET).remove(paths.slice(i, i + 100));
       if (re) throw re;
     }
+    return true;
   } catch {
-    photosLeft = true;
+    return false;
   }
-  return { login: true, photosLeft };
 }
 
 /**

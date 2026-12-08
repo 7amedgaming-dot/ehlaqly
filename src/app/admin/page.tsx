@@ -47,14 +47,14 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
   { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
   { k: 'payments', label: 'المدفوعات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
-  { k: 'books', label: 'الحسابات', icon: 'chart', perm: ['books'] },
+  { k: 'books', label: 'الحسابات', icon: 'receipt', perm: ['books'] },
   { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
   { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
   { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
   { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
   { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
-  { k: 'content', label: 'المحتوى', icon: 'map', perm: ['shops.read', 'listings', 'platform'] },
+  { k: 'content', label: 'المحتوى', icon: 'image', perm: ['shops.read', 'listings', 'platform'] },
   { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
 
@@ -92,7 +92,7 @@ function AdminPage() {
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="dash-inner dash-body">
+      <main id="main" tabIndex={-1} className="dash-inner dash-body admin-main">
         <nav className="tool-tabs admin-tabs" role="tablist" aria-label={t('أقسام الإدارة')}>
           {me?.aal_ok && tabs.map((t) => (
             <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
@@ -105,7 +105,7 @@ function AdminPage() {
         {me?.aal_ok && <Suspense fallback={<Loading />}>
           {tab === 'home' && can(me, 'stats') && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
           {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')}
-            canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} /></>)}
+            canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (<>
             {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
             {can(me, 'plans.read') && <AdminPlans />}
