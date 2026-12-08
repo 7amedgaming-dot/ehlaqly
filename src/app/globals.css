@@ -1269,6 +1269,14 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .lp2 .lp-hero { background: none; }
 .lp2 .lp-ticket { animation: none !important; }
 .onb.auth, .onb.auth.admin-auth { background: var(--bg); }
+/* the barber's sign-in is always dark (Ehlaqly 2.0, owner's picture): the dark tokens, on this screen only */
+.onb.auth.barber-auth {
+  --bg: #14120F; --surface: #1D1A16; --surface-2: #26221D; --ink: #F2EDE4; --muted: #A39B8F; --line: #34302A;
+  --accent: #6EA4FF; --accent-ink: #061733; --accent-soft: #14264A;
+  --ok: #6BC48F; --ok-soft: #173225; --warn: #E3A853; --warn-soft: #3A2A12; --busy: #F0857A; --busy-soft: #3D1A16; --off: #7E776C;
+  color-scheme: dark; background: var(--bg); color: var(--ink);
+}
+.plans-link { justify-content: center; }
 .lp-barber { background: var(--brand-deep); }
 .loyalty { background: var(--accent-soft); }
 .loyalty.free { background: var(--warn-soft); }

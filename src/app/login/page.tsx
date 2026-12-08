@@ -297,7 +297,7 @@ export default function LoginPage() {
     : (codeSent ? t('غيّر كلمة السر وادخل') : t('ابعتلي كود على الرقم'));
 
   return (
-    <div className="onb auth">
+    <div className={`onb auth${role === 'barber' ? ' barber-auth' : ''}`}>
       <div className="onb-in">
         <div className="auth-top"><HomeLogo size={38} /></div>
 
@@ -321,12 +321,15 @@ export default function LoginPage() {
           </>
         ) : !full && !linkAfter ? (
           // «دخول سريع»: name + phone, no password; or a full Gmail account
+          <>
           <CustomerEntry role={role} next={next ?? (role === 'barber' ? '/barber' : '/explore')} onBack={() => setRole(null)}
             onFull={() => { setFull(true); switchMode('new'); }} onHave={() => { setFull(true); switchMode('have'); }}
             onIn={(n, ph) => {
               if (role === 'barber') { router.replace('/barbers'); return; }   // looks at the plans; a shop needs a Gmail account
               signIn({ role: 'customer', name: n, phone: ph }); router.replace(next ?? '/explore');
             }} />
+          {role === 'barber' && <PlansLink />}
+          </>
         ) : (
           <>
             <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else if (full && !linkAfter) { setFull(false); } else { setRole(null); } setErr(null); }}>
@@ -476,9 +479,16 @@ export default function LoginPage() {
             {mode === 'forgot' && <button type="button" className="link-btn" onClick={() => switchMode('have')}>{t('افتكرتها، رجوع للدخول')}</button>}
             </section>
             {role === 'customer' && mode !== 'forgot' && <Link href={next ?? '/explore'} className="muted small underline text-center">{t('كمّل كضيف دلوقتي (الحجز محتاج حساب)')}</Link>}
+            {role === 'barber' && <PlansLink />}
           </>
         )}
       </div>
     </div>
   );
+}
+
+/** «تصفح الباقات والأسعار» under the barber's sign-in: the plans page, prices from the `plans` table. */
+function PlansLink() {
+  const t = useT();
+  return <Link href="/barbers" className="btn ghost plans-link"><Icon name="receipt" size={18} />{t('تصفح الباقات والأسعار')}</Link>;
 }
