@@ -30,7 +30,7 @@ type Shop = { id: string; name: string; slug: string; area: string; is_verified:
   plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
-export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean }) {
+export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canPurge = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canPurge?: boolean }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
@@ -41,9 +41,10 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false }
   const [identityShop, setIdentityShop] = useState<string | null>(null);
   const [supportShop, setSupportShop] = useState<string | null>(null);
   const [planShop, setPlanShop] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
-  if (!ok) return null;
+  if (!ok) return ok === null ? <Loading /> : null;
   const run = async (fn: string, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
   const setControl = async (shop: Shop, action: 'suspend' | 'restore' | 'hide' | 'show') => {
     const needsReason = action === 'suspend' || action === 'restore';
@@ -52,12 +53,34 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false }
     if (action === 'hide' && !await askConfirm(tr('تخفي المحل من البحث وصفحته العامة؟'))) return;
     await run('admin_shop_set_control', { p_shop: shop.id, p_action: action, p_reason: reason });
   };
+  // Deletes the shop for good with everything on it (owner's decision); the shop name typed back confirms it.
+  const purge = async (shop: Shop) => {
+    if (!await askConfirm(tr('تمسح «{name}» نهائي؟ كل حجوزاته وفواتيره وتقييماته وصوره هتتمسح ومش هترجع. حساب صاحب المحل هيفضل.', { name: shop.name }), { ok: tr('أيوه، كمّل'), danger: true })) return;
+    const typed = await askText(tr('اكتب اسم المحل بالظبط للتأكيد: {name}', { name: shop.name }), { ok: tr('امسح نهائي'), required: true });
+    if (typed === null) return;
+    setMsg(null); setDone(null);
+    try {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) throw new Error(tr('سجّل دخول تاني الأول.'));
+      const r = await fetch('/api/admin/purge-shop', {
+        method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop: shop.id, confirm: typed }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { error?: string; bookings_cancelled?: number; photosLeft?: boolean };
+      if (!r.ok) throw new Error(j.error || tr('مقدرناش نمسح المحل. جرّب تاني.'));
+      setDone([tr('اتمسح «{name}» نهائي.', { name: shop.name }),
+        j.bookings_cancelled ? tr('اتلغى {n} حجز واتبلغ أصحابها.', { n: n(j.bookings_cancelled) }) : '',
+        j.photosLeft ? tr('صور المحل ما اتمسحتش من التخزين. بلّغ المطوّر يمسحها.') : ''].filter(Boolean).join(' '));
+      await load();
+    } catch (e) { setMsg((e as Error).message); }
+  };
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
       <input className="input" placeholder={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل')} aria-label={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل')} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />{tr('استهلكوا 70% أو أكتر (')}{n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
       {msg && <p className="err">{msg}</p>}
+      {done && <p className="note ok" role="status"><span>{done}</span></p>}
       {!list ? <Loading /> : !list.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : list.filter((s) => !hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at)).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between">
@@ -84,7 +107,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false }
             {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
               onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
               <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
-            {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('عادي')}</button>}
+            {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('اظهره في كل مصر (تجربة)')}</button>}
             {canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
             {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
             {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
@@ -92,6 +115,8 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false }
             {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
               onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
           </div>}
+          {canPurge && <div className="chips"><button className="chip danger" type="button" onClick={() => void purge(s)}>
+            <Icon name="trash" size={14} />{tr('امسح المحل نهائي')}</button></div>}
           {s.admin_suspended && <span className="pill busy">{tr('المحل معلّق')}</span>}
           {s.admin_hidden && <span className="pill warn">{tr('المحل مخفي عن الزبائن')}</span>}
           {canEdit && !s.deleted_at && identityShop === s.id && <ShopIdentityForm shop={s} onDone={() => { setIdentityShop(null); void load(); }} />}
@@ -255,7 +280,7 @@ export function AdminAccounts() {
   }, [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   useEffect(() => { if (ok) void loadRequests(); }, [ok, loadRequests]);
-  if (!ok) return null;
+  if (!ok) return ok === null ? <Loading /> : null;
 
   const erase = async (a: Account) => {
     setBusy(true); setMsg(null);

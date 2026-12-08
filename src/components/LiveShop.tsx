@@ -22,6 +22,7 @@ import { kmBetween, opensLabel } from '@/lib/shop-filters';
 import { fmtDist } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
+import { track } from '@/lib/pixel';
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 type PublicShop = {
@@ -320,6 +321,7 @@ export default function LiveShop({ slug }: { slug: string }) {
       const storageKey = `ehlaqly:booking-attempt:${slug}`;
       attempt.current = await bookingAttempt(storageKey, attempt.current, { ...args, account: session?.user.id });
       const r = await call<{ request_id: string }>('book', { ...args, p_request_id: attempt.current.key });
+      track('Schedule', r.request_id, { people, when: when === 'later' ? 'later' : 'now' });
       const picked = looks.slice(0, people);
       if (picked.some((l) => l.style || l.note.trim())) await call('set_request_style', { p_request: r.request_id, p_items: picked }).catch(() => {});
       try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }

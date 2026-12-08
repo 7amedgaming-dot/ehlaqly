@@ -2131,6 +2131,24 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(Array.isArray((await one<{ l: unknown[] }>(`select admin_payment_history() as l`))!.l)).toBe(true);
   });
 
+  it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
+    await as(ADMIN);
+    const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
+    const { phone, owned } = (await one<{ phone: string; owned: number }>(`select p.phone, (select count(*)::int from shops o where o.owner_id = p.id and o.deleted_at is null) as owned
+      from shops s join profiles p on p.id = s.owner_id where s.id = $1`, [shop]))!;
+    await db.query(`update profiles set phone = '01599990099' where id = (select owner_id from shops where id = $1)`, [shop]);
+    try {
+      expect((await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops).toBe(before - owned);
+      const list = (await one<{ l: { id: string }[] }>(`select admin_shops('') as l`))!.l;
+      expect(list.some((x) => x.id === shop)).toBe(false);
+    } finally {
+      await db.query(`update profiles set phone = $2 where id = (select owner_id from shops where id = $1)`, [shop, phone]);
+    }
+    expect((await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops).toBe(before);
+    expect(await one(`select has_function_privilege('authenticated', 'is_test_shop(uuid)', 'execute') as a,
+      has_function_privilege('anon', 'is_test_profile(uuid)', 'execute') as b`)).toEqual({ a: false, b: false });
+  });
+
   it('the badge shows on the shop page and the nearby list', async () => {
     await as(OWNER);
     expect(await fails(`select admin_set_badge($1, true)`, [shop])).toMatch(/مش مسموح/);
@@ -7631,5 +7649,56 @@ describe('integrations: Paymob plan payments (server only, signed webhook)', () 
     } finally {
       await db.query('rollback');
     }
+  });
+});
+
+describe('admin deletes a shop for good (20261212000330_admin_purge_shop.sql)', () => {
+  const P_OWNER = '00000000-0000-0000-0000-0000000002f1';
+  const P_CUST = '00000000-0000-0000-0000-0000000002f2';
+  const P_REF = '00000000-0000-0000-0000-0000000002f3';
+  let gone = '';
+  let referring = '';
+  const n = async (sql: string, params: unknown[]) => (await one<{ n: number }>(sql, params))!.n;
+
+  beforeAll(async () => {
+    for (const id of [P_OWNER, P_CUST, P_REF]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(P_OWNER);
+    gone = (await one<{ id: string }>(
+      `select register_owner('مالك', '01066000001', 'صالون المسح', 'المعادي', 29.96, 31.25, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [gone]);
+    await as(P_OWNER);
+    const paid = (await one<{ id: string }>(`select plan_checkout($1, 'start', 'month', false, true, 'purge-key-01') as id`, [gone]))!.id;
+    await db.query(`select settle_invoice($1, true, 'pm-purge')`, [paid]);
+    await db.query(`update subscriptions set plan = 'pro' where shop_id = $1`, [gone]);
+    await one(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street')`, [gone]);
+    await as(P_CUST); await one(`select ensure_profile('زبون المسح', '01066000002')`);
+    await one(`select book($1, '[["hair"]]'::jsonb)`, [gone]);
+    await as(P_REF);
+    referring = (await one<{ id: string }>(
+      `select register_owner('محيل', '01066000003', 'صالون محيل', 'المعادي', 29.96, 31.25, '', array['محيل'], '{"hair":80}'::jsonb) as id`))!.id;
+    await db.query(`update shops set referred_by = $1 where id = $2`, [gone, referring]);
+  });
+
+  it('only the admin, with the exact shop name', async () => {
+    for (const who of [P_OWNER, P_CUST, OWNER]) {
+      await as(who);
+      expect(await fails(`select admin_purge_shop($1, 'صالون المسح')`, [gone])).toMatch(/مش مسموح/);
+    }
+    await as(ADMIN);
+    expect(await fails(`select admin_purge_shop($1, 'صالون')`, [gone])).toMatch(/اسم المحل/);
+    expect(await fails(`select admin_purge_shop('00000000-0000-0000-0000-0000000002ff', 'x')`)).toMatch(/مش موجود/);
+    expect(await n(`select count(*)::int as n from shops where id = $1`, [gone])).toBe(1);
+  });
+
+  it('deletes the shop and everything on it, tells the customer, keeps the owner and an audit row', async () => {
+    await as(ADMIN);
+    const r = (await one<{ r: { name: string; bookings_cancelled: number } }>(`select admin_purge_shop($1, ' صالون المسح ') as r`, [gone]))!.r;
+    expect(r).toMatchObject({ name: 'صالون المسح', bookings_cancelled: 1 });
+    for (const t of ['shops where id', 'tickets where shop_id', 'receipts where shop_id', 'invoices where shop_id', 'chairs where shop_id'])
+      expect(await n(`select count(*)::int as n from ${t} = $1`, [gone])).toBe(0);
+    expect(await n(`select count(*)::int as n from notifications where user_id = $1 and title = 'حجزك اتلغى'`, [P_CUST])).toBe(1);
+    expect(await n(`select count(*)::int as n from profiles where id = $1`, [P_OWNER])).toBe(1);
+    expect(await n(`select count(*)::int as n from shops where id = $1 and referred_by is null`, [referring])).toBe(1);
+    expect(await n(`select count(*)::int as n from platform_audit_log where action = 'purge' and target_id = $1 and actor = $2`, [gone, ADMIN])).toBe(1);
   });
 });

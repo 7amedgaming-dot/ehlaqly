@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
+import InstallApp from '@/components/InstallApp';
 import { usePrefs } from '@/components/PrefsProvider';
 import { findMore, moveMore, orderMore } from '@/lib/more-order';
 import { splitSections, type View } from '@/lib/desk-view';
@@ -44,6 +45,7 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
         {photo ? <img src={photo} alt="" className="more-photo" /> : <span className="more-photo"><Icon name="store" size={28} /></span>}
         <span className="grid"><b>{shopName}</b><span className="small muted">{planName}</span></span>
       </div>
+      <InstallApp compact />
 
       {!sorting && (
         <label className="more-search">

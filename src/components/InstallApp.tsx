@@ -83,17 +83,18 @@ export function PwaSetup() {
 const isStandalone = () =>
   typeof window !== 'undefined' && (nativeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
 /**
- * "Install the app" card. Android/Chrome: one tap opens the system install prompt.
- * iPhone: Apple has no prompt, so it shows the two steps (Share → Add to Home Screen).
- * Hidden when the app is already installed, or when the browser cannot install it.
+ * "Install the app" card: a home-screen / desktop shortcut, or the Android APK.
+ * Browser can install (Chrome, Edge): one tap opens the system prompt. Android: also the APK (/app).
+ * iPhone and other browsers: no prompt, so it shows the steps. Hidden once the app is installed.
  */
 export default function InstallApp({ compact }: { compact?: boolean }) {
   const t = useT();
   const [, setTick] = useState(0);
   const [ready, setReady] = useState(false);
-  const [showIos, setShowIos] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   useEffect(() => {
     setReady(true);
     const l = () => setTick((n) => n + 1);
@@ -101,12 +102,10 @@ export default function InstallApp({ compact }: { compact?: boolean }) {
     return () => { listeners.delete(l); };
   }, []);
   if (!ready || isStandalone()) return null;
-  const ios = isIos();
-  if (!deferred && !ios) return null;
+  const ios = isIos(), android = isAndroid();
 
   const install = async () => {
-    if (ios) { setShowIos((v) => !v); return; }
-    if (!deferred) return;
+    if (!deferred) { setShowSteps((v) => !v); return; }
     await deferred.prompt();
     await deferred.userChoice.catch(() => null);
     deferred = null;
@@ -120,13 +119,21 @@ export default function InstallApp({ compact }: { compact?: boolean }) {
         <b>{t('نزّل أبليكيشن احلقلي')}</b>
         <span>{t('يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.')}</span>
       </div>
-      <button className="btn sm" onClick={install} aria-expanded={ios ? showIos : undefined}>{t('نزّله')}</button>
-      {ios && showIos && (
+      {android && !deferred
+        ? <a className="btn sm" href="/app">{t('نزّله')}</a>
+        : <button className="btn sm" onClick={install} aria-expanded={deferred ? undefined : showSteps}>{t('نزّله')}</button>}
+      {android && deferred && <a className="small underline install-apk" href="/app">{t('أو نزّل ملف APK للأندرويد')}</a>}
+      {showSteps && !deferred && (ios ? (
         <ol className="ios-steps">
           <li>{t('دوس على زرار المشاركة')}{' '}<Icon name="share" size={16} />{' '}{t('تحت في سفاري.')}</li>
           <li>{t('اختار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).')}</li>
         </ol>
-      )}
+      ) : (
+        <ol className="ios-steps">
+          <li>{t('في Chrome أو Edge: دوس على علامة التثبيت في آخر شريط العنوان، أو من القايمة ⋮ اختار «تثبيت احلقلي».')}</li>
+          <li>{t('في Safari على الماك: من «ملف» اختار «إضافة إلى Dock».')}</li>
+        </ol>
+      ))}
     </div>
   );
 }

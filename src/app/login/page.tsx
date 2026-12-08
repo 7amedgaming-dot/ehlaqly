@@ -25,6 +25,7 @@ import {
 } from '@/lib/sb';
 import { emailAccountsOn, emailError, resetWays, socialButtons, type ResetWay, type ServerAuth } from '@/lib/sign-in-options';
 import { onlyDigits } from '@/lib/format';
+import { newKey, track } from '@/lib/pixel';
 
 type Mode = 'new' | 'have' | 'forgot';
 type Via = 'phone' | 'email';
@@ -150,6 +151,7 @@ export default function LoginPage() {
 
   /** A new account: the optional «اربط Google / Facebook» step, then into the app. */
   const afterSignUp = (chosen: Role) => {
+    track('CompleteRegistration', newKey(), { role: chosen, method: byEmail ? 'email' : 'phone' });
     const prof = name.trim();
     if (chosen === 'customer') signIn({ role: 'customer', name: prof, phone: '' });
     const target = chosen === 'barber' ? '/barber' : (next ?? '/explore');
@@ -158,6 +160,7 @@ export default function LoginPage() {
 
   /** Signed in with the phone after choosing «عندي حساب» on a first Google / Facebook sign-in: link it now. */
   const afterSignIn = async (chosen: Role) => {
+    track('Login', newKey(), { role: chosen, method: byEmail ? 'email' : 'phone' });
     if (!linkAfter) return enter(chosen);
     const target = chosen === 'barber' ? '/barber' : (next ?? '/explore');
     router.replace(`/auth/connect?as=${chosen}&link=${linkAfter}&next=${encodeURIComponent(target)}`);
