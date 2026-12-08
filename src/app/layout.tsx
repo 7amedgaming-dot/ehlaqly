@@ -10,6 +10,7 @@ import MaintenanceBanner from '@/components/MaintenanceBanner';
 import { PlatformBanners, TermsReconsent } from '@/components/PlatformNotices';
 import ChunkReload from '@/components/ChunkReload';
 import AppLinks from '@/components/AppLinks';
+import MetaPixel from '@/components/MetaPixel';
 import ReferralClaim from '@/components/ReferralClaim';
 import { PwaSetup } from '@/components/InstallApp';
 import { PrefsProvider } from '@/components/PrefsProvider';
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ChunkReload />
         <AppLinks />
+        <MetaPixel />
         <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner /><PlatformBanners />{children}<TermsReconsent /><RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
       </body>
     </html>

@@ -450,3 +450,7 @@ Phase 05 evidence: sign-in, linking and OAuth callback share the same internal r
 ## Release 2.0 decisions — 2026-12-07
 
 The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
+
+## Ads measurement — 2026-12-08
+
+- ✅ **M-01 Meta Pixel** (owner, 2026-12-08): the Meta Pixel (dataset «ehlaqy», id `1472860501729846`, business MEDIA ZONE) loads on ehlaqly.com when `NEXT_PUBLIC_META_PIXEL_ID` is set (Railway + `.env.local`; no id = nothing loads). PageView on every route except `/share/*` and `/auth/*`; `CompleteRegistration` on a new phone / e-mail / barber Google account, custom `Login` on sign-in, `Schedule` when a booking is sent. Each event once, with an `eventID` for later Conversions API de-duplication. No name, phone or e-mail is sent; `autoConfig` off. Privacy page says so. Code: `src/lib/pixel.ts`, `src/components/MetaPixel.tsx`; tests `src/lib/pixel.test.ts`. Plan payments (`Subscribe` / `Purchase`) are not tracked unless the owner asks.
