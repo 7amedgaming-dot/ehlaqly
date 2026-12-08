@@ -91,6 +91,7 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
         {owner && <button className="btn sm" onClick={() => { setAdding(true); setEdit(null); }}><Icon name="plus" size={16} />{t('خدمة جديدة')}</button>}</div>
       {!owner && <p className="note"><Icon name="alert" size={18} /><span>{t('صاحب المحل بس اللي يغيّر الخدمات والأسعار.')}</span></p>}
       {err && <p className="err">{err}</p>}
+      {owner && <ServicesPick shopId={shopId} list={list} onSaved={saved} />}
       {adding && <NewService shopId={shopId} onDone={saved} onCancel={() => setAdding(false)} />}
       {ordered.map((s, i) => [heading(s, i), edit === s.key
         ? <ServiceForm key={s.key} shopId={shopId} s={s} cost={costs[s.key] ?? null} categories={categories} onDone={saved} onCancel={() => setEdit(null)} />
@@ -104,6 +105,62 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
         )])}
       {owner && <ServiceExtras shopId={shopId} services={on} />}
     </div>
+  );
+}
+
+/**
+ * «اختيار الخدمات» (Ehlaqly 2.0): the ready list with a tick for each service the shop offers and its price
+ * next to it. Saving sends only the services that changed, through the same `shop_service_configure` as the
+ * full form (minutes, photo and description stay as they are; the database checks the price).
+ */
+function ServicesPick({ shopId, list, onSaved }: { shopId: string; list: Service[]; onSaved: () => void }) {
+  const t = useT();
+  const start = useMemo(() => Object.fromEntries(list.map((s) => [s.key, { on: s.offered, price: String(s.price) }])), [list]);
+  const [pick, setPick] = useState(start);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => { setPick(start); }, [start]);
+  const changed = list.filter((s) => pick[s.key] && (pick[s.key].on !== s.offered || (pick[s.key].on && Number(pick[s.key].price) !== s.price)));
+  const count = list.filter((s) => pick[s.key]?.on).length;
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      for (const s of changed) {
+        const p = pick[s.key];
+        await call('shop_service_configure', { p_shop: shopId, p_key: s.key, p_name: s.name, p_price: Number(p.price), p_active: p.on,
+          p_description: s.description, p_photo: s.photo_url, p_duration: s.duration_min });
+      }
+      setMsg({ ok: true, t: t('الخدمات اتحفظت.') });
+      onSaved();
+    } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
+  };
+  return (
+    <details className="card svc-pick" open>
+      <summary className="between"><b>{t('اختار خدماتك وأسعارها')}</b><span className="small muted">{t('{v0} متعلّمة', { v0: n(count) })}</span></summary>
+      <ul className="svc-pick-list" aria-label={t('اختار خدماتك وأسعارها')}>
+        {list.map((s) => {
+          const p = pick[s.key] ?? { on: false, price: '' };
+          return (
+            <li key={s.key} className={p.on ? 'on' : undefined}>
+              <label className="row svc-pick-name">
+                <input type="checkbox" checked={p.on} onChange={(e) => setPick({ ...pick, [s.key]: { ...p, on: e.target.checked } })} />
+                <span>{t(s.name)}</span>
+              </label>
+              {p.on && (
+                <label className="svc-pick-price">
+                  <input className="input num" dir="ltr" inputMode="numeric" aria-label={t('سعر {v0}', { v0: t(s.name) })} value={p.price}
+                    onChange={(e) => setPick({ ...pick, [s.key]: { ...p, price: digits(e.target.value, 5) } })} />
+                  <span className="small muted">{t('جنيه')}</span>
+                </label>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {msg && <p className={`small ${msg.ok ? 'muted' : 'err'}`} role="status">{msg.t}</p>}
+      <button type="button" className="btn" disabled={busy || !changed.length} onClick={() => void save()}>
+        {busy ? t('بنحفظ...') : changed.length ? t('احفظ ({v0})', { v0: n(changed.length) }) : t('احفظ')}</button>
+    </details>
   );
 }
 
