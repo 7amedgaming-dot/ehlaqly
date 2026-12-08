@@ -14,7 +14,7 @@ test('a new booking request shows everything and offers another time in one tap'
         plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
       shop_entitlements: { features: ['pos', 'queue', 'requests'] },
       shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
-      shop_state: { chairs: [], queue: [] }, shop_accepted: [],
+      shop_state: { chairs: [], queue: [] }, shop_accepted: [], shop_dashboard: { bookings: 1, served: 0, sales: { total: 0 } },
       shop_requests: [{
         request_id: 'req-1', booking_no: 57, name: 'أحمد', people: 2, requested_at: new Date().toISOString(), scheduled_at: '2026-12-09T12:00:00+00:00',
         price: 250, duration_min: 60, members: [{ services: ['hair'], price: 150 }, { services: ['beard'], price: 100 }], no_shows: 0, visits: 0,
