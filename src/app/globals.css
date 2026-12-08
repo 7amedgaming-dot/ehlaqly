@@ -707,6 +707,10 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 
 /* receipts */
 .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* «ملخص اليوم»: the day's net on a dark card (Ehlaqly 2.0) */
+.day-net { display: grid; gap: 4px; padding: 18px; border-radius: 16px; background: #14181F; color: #fff; }
+.day-net span { opacity: .75; font-weight: 600; }
+.day-net b { font-size: 2rem; font-weight: 800; }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .kpi { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
 .kpi svg { color: var(--accent); }

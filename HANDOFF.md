@@ -37,6 +37,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-08: day summary (#PR): «الحسابات» ← «اليوم» opens, for the owner, on «ملخص اليوم»: the day's net on a dark card, then المبيعات / المصروفات / تكلفة المنتجات / مستحقات العمال / عدد الزباين / التحصيل النقدي / التحويلات, and «تقفيل اليوم» that takes the owner to the shift close. From `acc_report` (today) + `acc_day_report`, no SQL. Next barber screen: new booking request.
 - 2026-12-08: quick sale (#260): the POS opens on «بيع سريع بالمبلغ», a big amount, كاش / تحويل (instapay) / آجل (name + phone), «تسجيل عملية البيع» and «إضافة تفاصيل الفاتورة عند الحاجة» for the detailed sale. Same `pos_sell`, no SQL. Next barber screens: day summary, new booking request.
 - 2026-12-08: barber home (#253, `feat/v2-barber-home`): greeting by name and hour, «إجراءات سريعة» (إضافة زبون / حجز جديد / فاتورة جديدة). The day's numbers are in «ملخص النهارده» from #247. No SQL. Next barber screens: quick sale, day summary, new booking request. Another session (`claude/simplify-constants-…`, #247) is working on barber settings and the home summary: check its PRs before touching the barber home. Next: 3-step register, plan by question, services, home, quick sale, day summary, new booking request. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
