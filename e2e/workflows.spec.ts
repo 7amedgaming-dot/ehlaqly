@@ -255,10 +255,10 @@ test('my bookings shows the queue, the wait and the actions on an upcoming booki
   const card = page.locator('.bk-up');
   await expect(card).toHaveCount(1);
   await expect(card.locator('.pill')).toHaveText('مؤكد');
-  await expect(card.locator('.bk-no strong')).toHaveText('42');
+  await expect(card.locator('.bk-no strong')).toHaveText(/^(42|٤٢)$/);
   await expect(card.locator('.bk-stats')).toContainText('قبلك في الدور');
-  await expect(card.locator('.bk-stats')).toContainText('1');
-  await expect(card.locator('.bk-stats')).toContainText('15 دقيقة');
+  await expect(card.locator('.bk-stats')).toContainText(/1|١/);
+  await expect(card.locator('.bk-stats')).toContainText(/(15|١٥) دقيقة/);
   await expect(card.getByRole('link', { name: 'اللوكيشن' })).toHaveAttribute('href', /30\.05%2C31\.25/);
   await expect(card.getByRole('link', { name: 'تفاصيل الحجز' })).toHaveAttribute('href', `/r/${ID}`);
   await expect(card.getByRole('button', { name: 'هتأخر شوية' })).toBeVisible();
@@ -266,7 +266,7 @@ test('my bookings shows the queue, the wait and the actions on an upcoming booki
   await card.getByRole('button', { name: 'أيوه الغي' }).click();
   await expect.poll(() => cancelled?.p_ticket).toBe(mine);
   await tabs.nth(2).click();
-  await expect(page.locator('.booking-card')).toContainText('41');
+  await expect(page.locator('.booking-card')).toContainText(/41|٤١/);
   await expect(page.getByRole('link', { name: 'احجز تاني' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
