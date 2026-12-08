@@ -37,6 +37,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 2 closed (#PR): `register_owner` (6 args) returns the same shop for the same owner and shop name within 10 minutes (double tap / lost answer), under a per-account lock. Migration `20261212000332_register_owner_once.sql` (apply after merge). Part ج continues with decision 4.
 - 2026-12-08: new booking request (#262): the request card shows «عدد الأشخاص» always and a third button «اقترح موعد آخر» next to اقبل / ارفض (the same `shop_propose_time`, the customer must agree). No SQL. The barber screens of part B are done; next: part ج.
 - 2026-12-08: day summary (#261): «الحسابات» ← «اليوم» opens, for the owner, on «ملخص اليوم»: the day's net on a dark card, then المبيعات / المصروفات / تكلفة المنتجات / مستحقات العمال / عدد الزباين / التحصيل النقدي / التحويلات, and «تقفيل اليوم» that takes the owner to the shift close. From `acc_report` (today) + `acc_day_report`, no SQL. Next barber screen: new booking request.
 - 2026-12-08: quick sale (#260): the POS opens on «بيع سريع بالمبلغ», a big amount, كاش / تحويل (instapay) / آجل (name + phone), «تسجيل عملية البيع» and «إضافة تفاصيل الفاتورة عند الحاجة» for the detailed sale. Same `pos_sell`, no SQL. Next barber screens: day summary, new booking request.
