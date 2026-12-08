@@ -1,8 +1,9 @@
 'use client';
+import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
-import { call, sb, sbAvailable, whoami } from '@/lib/sb';
+import { call, sbAvailable, whoami } from '@/lib/sb';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
 
 type Req = { id: string; listing_id: string; listing: string; kind: 'claim' | 'remove'; name: string; phone: string; note: string; created_at: string };
@@ -47,10 +48,10 @@ export default function AdminListings() {
         <h2 className="h4">{t('الحلاقين على الخريطة')}</h2>
         {stats && (
           <div className="kpis" style={{ paddingBottom: 0 }}>
-            <div><span>{t('محل ظاهر')}</span><b className="num">{stats.total}</b></div>
-            <div><span>{t('ليهم رقم')}</span><b className="num">{stats.with_phone}</b></div>
-            <div><span>{t('ضافهم الفريق')}</span><b className="num">{stats.manual}</b></div>
-            <div><span>{t('طلبات مستنية')}</span><b className="num">{stats.open_requests}</b></div>
+            <div><span>{t('محل ظاهر')}</span><b className="num">{Number(stats.total).toLocaleString(uiLocale())}</b></div>
+            <div><span>{t('ليهم رقم')}</span><b className="num">{Number(stats.with_phone).toLocaleString(uiLocale())}</b></div>
+            <div><span>{t('ضافهم الفريق')}</span><b className="num">{Number(stats.manual).toLocaleString(uiLocale())}</b></div>
+            <div><span>{t('طلبات مستنية')}</span><b className="num">{Number(stats.open_requests).toLocaleString(uiLocale())}</b></div>
           </div>
         )}
         {msg && <p className="note" role="status"><span>{msg}</span></p>}
@@ -70,7 +71,6 @@ export default function AdminListings() {
           </div>
         )) : <span className="muted small">{t('مفيش طلبات دلوقتي.')}</span>}
       </div>
-      <button className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => sb().auth.signOut().then(() => location.assign('/admin/login'))}>{t('خروج من حساب الإدارة')}</button>
     </>
   );
 }

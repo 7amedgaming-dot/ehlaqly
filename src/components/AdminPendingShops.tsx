@@ -12,7 +12,8 @@ type Pending = { id: string; name: string; area: string; lat: number; lng: numbe
  * optionally links the shop's Google place (for photo/rating), then activates it so customers see it,
  * or holds / refuses it with a reason the owner sees (R9.12). Shops the owner sent back come first.
  */
-export default function AdminPendingShops() {
+/** `home`: on the admin home it shows only when a shop is waiting (or right after one was activated). */
+export default function AdminPendingShops({ home = false }: { home?: boolean }) {
   const t = useT();
   const [ok, setOk] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Pending[]>([]);
@@ -29,7 +30,7 @@ export default function AdminPendingShops() {
   }, []);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
 
-  if (!sbAvailable || ok !== true) return null;
+  if (!sbAvailable || ok !== true || (home && !rows.length && !msg)) return null;
 
   const verify = async (r: Pending) => {
     try {

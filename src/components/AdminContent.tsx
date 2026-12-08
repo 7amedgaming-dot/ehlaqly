@@ -75,7 +75,7 @@ export function AdminBanners() {
   const now = Date.now();
   return (
     <section className="card grid gap-2">
-      <div className="between"><h2 className="h3 row"><Icon name="bell" size={20} />{t('الإعلانات')}</h2>
+      <div className="between"><h2 className="h3 row"><Icon name="image" size={20} />{t('الإعلانات')}</h2>
         {!f && <button className="btn sm ghost" style={{ flex: 'none' }} onClick={() => setF(fresh())}><Icon name="plus" size={16} />{t('إعلان جديد')}</button>}</div>
       <span className="muted small">{t('شريط فوق الصفحات للزباين أو الحلاقين أو الكل، في المدة اللي تحددها. أي حد يقدر يقفله عنده.')}</span>
       {list?.map((b) => {

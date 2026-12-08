@@ -31,6 +31,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: owner's decision: the app opens light and «احترافي» by default, not dark («خلي الوضع الاساسي للابلكيشن وضع المود الفاتح و الاحترافي مش الدارك مود»); a saved choice is kept. So the barber sign-in stays light (the dark picture is overridden) and gains «تصفح الباقات والأسعار». Merged as #245 and live.
 
+- 2026-12-08: admin (owner, branch `claude/admin-interface-tuning-bf5491`, migration 330 `admin_purge_shop`): on a computer the admin sections are a sidebar on the right (phones keep the row on top); distinct icons for «الحسابات» and «المحتوى». Owner's decision: «امسح المحل نهائي» in «كل المحلات» deletes a shop for good with every booking, invoice, receipt and review (permission `accounts.delete` + fresh 2FA, the shop name typed back, refused while it has branches; customers with live bookings told; `platform_audit_log` row; photos removed by `/api/admin/purge-shop`). The owner's account stays. Remember R28.2: the owner wants the seed shops kept until a backup exists.
+
 - 2026-12-08: shop sign-up in 3 steps and the plan by a question: merged as #250 and live.
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
