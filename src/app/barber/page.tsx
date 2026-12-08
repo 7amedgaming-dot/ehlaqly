@@ -680,6 +680,16 @@ function PauseBookings({ shop, act }: { shop: MyShop; act: Act }) {
   );
 }
 
+/** «صباح الخير يا (الاسم)» / «مساء الخير يا (الاسم)» by the hour in Cairo (Ehlaqly 2.0 barber home). */
+function useHello() {
+  const t = useT();
+  const [first, setFirst] = useState<string | null>(null);
+  useEffect(() => { void myProfile().then((p) => setFirst((p?.full_name || '').trim().split(/\s+/)[0] || null)).catch(() => {}); }, []);
+  if (!first) return null;
+  const hour = Number(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23' }));
+  return hour >= 4 && hour < 12 ? t('صباح الخير يا {v0}', { v0: first }) : t('مساء الخير يا {v0}', { v0: first });
+}
+
 function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }: { shop: MyShop; act: Act; onPlan: () => void; identity: ShopIdentity | null; home: HomeStatus | null; onEdit: () => void; onReview: () => void }) {
   const native = useNative();
   const ios = useIosApp();
@@ -689,8 +699,10 @@ function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }: { sho
   const reasons = home?.hidden_reasons ?? [];
   // held or refused by the team with a reason: the owner sees it and sends the shop back (R9.12)
   const review = !shop.is_verified && shop.owner && !!identity?.status;
+  const hello = useHello();
   return (
     <div className="desk-head">
+      {hello && <p className="desk-hello">{hello}</p>}
       <div className="between">
         <div className="row">
           {/* eslint-disable-next-line @next/next/no-img-element */}

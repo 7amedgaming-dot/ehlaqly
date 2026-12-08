@@ -155,7 +155,7 @@ for (const plan of ['basic', 'pro'] as const) {
       return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
     });
     await openFixture(page, '/barber');
-    const open = page.getByRole('button', { name: 'حجز جديد', exact: true });
+    const open = page.getByRole('button', { name: 'إضافة زبون', exact: true });
     await expect(page.getByText('صالون الاختبار', { exact: true }).first()).toBeVisible();
     if (plan === 'basic') {
       await expect(open).toHaveCount(0);
@@ -297,5 +297,34 @@ test('the account greets by name, edits it, sends a suggestion and signs out in 
   expect(idea?.p_subject).toBe('اقتراح لتطوير احلقلي');
   expect(idea?.p_body).toBe('عايز أشوف صور أكتر للمحلات');
   await expect(page.getByRole('button', { name: 'تسجيل الخروج' })).toHaveClass(/\bdanger\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('the pro desk home greets the owner and opens «حجز جديد» on a set time', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 100 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون الاختبار', services: [{ key: 'hair', name: 'قص شعر', duration_min: 25, price: 120, offered: true }], barbers: [] },
+      shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+        bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await expect(page.locator('.desk-hello')).toHaveText(/^(صباح|مساء) الخير يا حساب$/);
+  const acts = page.locator('.quick-acts .quick-act');
+  await expect(acts).toHaveText(['إضافة زبون', 'حجز جديد', 'فاتورة جديدة']);
+  await page.getByRole('button', { name: 'حجز جديد', exact: true }).click();
+  const form = page.getByRole('region', { name: 'حجز جديد' });
+  await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'إضافة زبون', exact: true }).click();
+  await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'false');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

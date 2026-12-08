@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { Button, useDraft } from '@/components/ui';
@@ -21,13 +21,15 @@ export const cairoIso = (day: string, time: string) => `${day}T${time}:00+02:00`
  * yet); later = a half-hour slot, joins the queue 15 minutes before. Never counts on the plan (R10.16).
  * The draft (name, phone, services) stays on this device until it is booked.
  */
-export default function DeskBooking({ shopId, onDone, onClose }: { shopId: string; onDone: (msg: string) => void; onClose: () => void }) {
+export default function DeskBooking({ shopId, onDone, onClose, start }: { shopId: string; onDone: (msg: string) => void; onClose: () => void; start?: 'now' | 'later' }) {
   const t = useT();
   const { info } = useDeskInfo(shopId);
   const [name, setName, clearName] = useDraft(`desk-book-name:${shopId}`, '');
   const [phone, setPhone, clearPhone] = useDraft(`desk-book-phone:${shopId}`, '');
   const [svcs, setSvcs, clearSvcs] = useDraft<string[]>(`desk-book-svcs:${shopId}`, []);
   const [when, setWhen, clearWhen] = useDraft<'now' | 'later'>(`desk-book-when:${shopId}`, 'now');
+  // «إضافة زبون» opens on «دلوقتي», «حجز جديد» on a time (Ehlaqly 2.0 quick actions)
+  useEffect(() => { if (start) setWhen(start); }, [start]); // eslint-disable-line react-hooks/exhaustive-deps
   const [day, setDay, clearDay] = useDraft(`desk-book-day:${shopId}`, cairoDay());
   const [time, setTime, clearTime] = useDraft(`desk-book-time:${shopId}`, '15:00');
   const [busy, setBusy] = useState(false);

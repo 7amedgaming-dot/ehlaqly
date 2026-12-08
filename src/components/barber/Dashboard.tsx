@@ -32,7 +32,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
   const t = useT();
   const [d, setD] = useState<Dash | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [booking, setBooking] = useState(false);   // «حجز جديد» (R7.4)
+  const [booking, setBooking] = useState<false | 'now' | 'later'>(false);   // «إضافة زبون» / «حجز جديد» (R7.4)
   const [note, setNote] = useState<string | null>(null);
   const load = useCallback(() => call<Dash>('shop_dashboard', { p_shop: shopId }).then((x) => { setD(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shopId}` }], 60000);
@@ -56,17 +56,23 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
     <div className="grid gap-3">
       {err && <p className="err">{err}</p>}
       <section className="card grid gap-2" aria-labelledby="barber-today-title">
-        <h2 className="h3" id="barber-today-title">{t('النهارده في المحل')}</h2>
+        <h2 className="h3" id="barber-today-title">{t('إجراءات سريعة')}</h2>
+        {/* Ehlaqly 2.0: the three everyday actions first, as big tiles */}
+        <div className="quick-acts">
+          {show('queue') && <button className={`quick-act${booking === 'now' ? ' on' : ''}`} aria-expanded={booking === 'now'} onClick={() => setBooking(booking === 'now' ? false : 'now')}>
+            <Icon name="users" size={26} /><span>{t('إضافة زبون')}</span></button>}
+          {show('queue') && <button className={`quick-act${booking === 'later' ? ' on' : ''}`} aria-expanded={booking === 'later'} onClick={() => setBooking(booking === 'later' ? false : 'later')}>
+            <Icon name="calendar" size={26} /><span>{t('حجز جديد')}</span></button>}
+          {show('pos') && <button className="quick-act" onClick={() => onGo('pos')}><Icon name="receipt" size={26} /><span>{t('فاتورة جديدة')}</span></button>}
+        </div>
         <div className="desk-today-actions">
-          {show('requests') && <button className="btn" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{d ? ` (${n(d.requests)})` : ''}</button>}
+          {show('requests') && <button className="btn ghost" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{d ? ` (${n(d.requests)})` : ''}</button>}
           {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{d ? ` (${n(d.waiting)})` : ''}</button>}
-          {show('pos') && <button className="btn ghost" onClick={() => onGo('pos')}><Icon name="receipt" size={20} />{t('فاتورة جديدة')}</button>}
-          {show('queue') && <button className="btn ghost" aria-expanded={booking} onClick={() => setBooking(!booking)}><Icon name="plus" size={20} />{t('حجز جديد')}</button>}
           {owner && onExpense && show('accounts') && <button className="btn ghost" onClick={onExpense}><Icon name="wallet" size={20} />{t('مصروف جديد')}</button>}
         </div>
       </section>
       {note && <p className="note ok" role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
-      {booking && <DeskBooking shopId={shopId} onClose={() => setBooking(false)} onDone={(m) => { setBooking(false); setNote(m); void load(); }} />}
+      {booking && <DeskBooking key={booking} start={booking} shopId={shopId} onClose={() => setBooking(false)} onDone={(m) => { setBooking(false); setNote(m); void load(); }} />}
       <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />
       {!d ? <Loading label={t('بنحمّل النهارده...')} /> : (
         <>
