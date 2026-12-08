@@ -38,8 +38,6 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const [disc, setDisc] = useState('');
   const [pay, setPay] = useState<Pay>('cash');
   const [parts, setParts] = useState<Record<string, string>>({});   // split payment: method → amount (R14.7)
-  const [promo, setPromo] = useState('');            // a shop promo code (R14.5)
-  const [tip, setTip] = useState('');                // kept apart from the total (R14.9)
   const [given, setGiven] = useState('');            // cash handed over: the change (R14.9)
   const [account, setAccount] = useState<string | null>(null);   // «تاني»: one of the shop's own accounts (R14.6)
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
@@ -92,7 +90,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const d = discountOf(sub - ld, disc);
   const extra = charges(sub - d, Number(acc?.service_pct ?? 0), 0);   // no taxes for now (owner's master plan, C-14)
   const total = sub - ld - d + extra.service + extra.tax;
-  const change = Number(given || 0) - total - Number(tip || 0);
+  const change = Number(given || 0) - total;
   const list = useMemo(() => {
     const t = q.trim();
     if (tab === 'service') {
@@ -114,7 +112,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   const counts = { service: services.length, product: (items ?? []).filter((i) => i.kind === 'product' && i.active).length, drink: (items ?? []).filter((i) => i.kind === 'drink' && i.active).length };
 
   const reset = () => {
-    setCart([]); setDisc(''); setPay('cash'); setParts({}); setPromo(''); setTip(''); setGiven(''); setAccount(null); setEditing(null); setCust({ id: null, name: '', phone: '' }); setSource(''); setBarber(''); setMore(false); setSheet(false);
+    setCart([]); setDisc(''); setPay('cash'); setParts({}); setGiven(''); setAccount(null); setEditing(null); setCust({ id: null, name: '', phone: '' }); setSource(''); setBarber(''); setMore(false); setSheet(false);
     key.current = saleKey();
   };
   const sell = async () => {
@@ -131,7 +129,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
           ...(extra.tax ? [{ kind: 'custom', name: `ضريبة ${Number(acc!.tax_pct)}%`, price: extra.tax, qty: 1 }] : [])], p_discount: d, p_pay: pay,
         p_customer: cust.id, p_name: cust.name, p_phone: cust.phone || null, p_source: source || null,
         p_ticket: prefill?.ticketId ?? null, p_barber: barber, p_note: '', p_payments: pay === 'split' ? payments : null,
-        p_tip: Number(tip || 0), p_account: pay === 'other' ? account : null, p_promo: promo.trim() || null,
+        p_account: pay === 'other' ? account : null,
       });
       setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.(); flushPush();
     } catch (e) { setErr((e as Error).message); void reloadItems(); }
@@ -231,11 +229,8 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         </div>
       )}
       <div className="pos-sums">
-        <label className="pos-disc"><span>{tr('خصم')}</span><input className="input num" dir="ltr" value={disc} onChange={(e) => setDisc(e.target.value.replace(/[^\d٠-٩%]/g, '').slice(0, 6))} placeholder={tr('0 أو 10%')} aria-label={tr('خصم بالجنيه أو بالنسبة')} /></label>
         {ld > 0 && <div className="between small muted"><span>{tr('خصم على السطور')}</span><span className="num">- {money(ld)}</span></div>}
         {d > 0 && <div className="between small muted"><span>{tr('قبل الخصم')} {money(sub - ld)}</span><span className="num">- {money(d)}</span></div>}
-        <label className="pos-disc"><span>{tr('كود خصم')}</span><input className="input" dir="ltr" value={promo} maxLength={20} onChange={(e) => setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))} placeholder="EID20" aria-label={tr('كود خصم')} /></label>
-        <label className="pos-disc"><span>{tr('بقشيش')}</span><input className="input num" dir="ltr" inputMode="numeric" value={tip} onChange={(e) => setTip(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="0" aria-label={tr('بقشيش (برا الحساب)')} /></label>
         {pay === 'cash' && (
           <label className="pos-disc"><span>{tr('الزبون دفع')}</span><input className="input num" dir="ltr" inputMode="numeric" value={given} onChange={(e) => setGiven(e.target.value.replace(/[^\d]/g, '').slice(0, 7))} placeholder={String(total)} aria-label={tr('المبلغ اللي الزبون دفعه')} /></label>
         )}

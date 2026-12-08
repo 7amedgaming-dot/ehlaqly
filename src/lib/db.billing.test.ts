@@ -2220,7 +2220,7 @@ describe('2.0 phase 1: barber profiles, choosing a barber, favorites', () => {
       [all[1].id, JSON.stringify({ bio: 'متخصص فيد', skills: ['فيد', 'فيد', 'دقن'], experience_years: 6, services: ['hair'], days_off: [5] })]))!.p;
     expect(p.bio).toBe('متخصص فيد');
     expect(p.skills.sort()).toEqual(['دقن', 'فيد']);
-    expect(p.services.map((s) => s.key)).toEqual(['hair']);
+    expect(p.services.map((s) => s.key)).toEqual(['hair', 'beard', 'style']);   // fixed (2026-12-08): every barber does every shop service
     expect(await fails(`select barber_profile_update($1, '{"bio":"x"}'::jsonb)`, [all[0].id])).toMatch(/مش مسموح/);
     expect(await fails(`select barber_profile_update($1, '{"services":["nope"]}'::jsonb)`, [all[1].id])).toMatch(/الخدمة/);
     expect(await fails(`select barber_profile_update($1, '{"days_off":[0,1,2,3,4,5,6]}'::jsonb)`, [all[1].id])).toMatch(/الأسبوع/);
@@ -2245,14 +2245,14 @@ describe('2.0 phase 1: barber profiles, choosing a barber, favorites', () => {
     expect((await one<{ b: unknown }>(`select barber_public($1) as b`, [all[0].id]))!.b).toBeNull();
   });
 
-  it('booking a barber by name: hidden, day off, or a service they do not do is refused', async () => {
+  it('booking a barber by name: hidden is refused; no per-barber services or days off (fixed 2026-12-08)', async () => {
     const all = await chairs();
     const ins = (chair: string, svc: string, at: string | null) => fails(
       `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, requested_at, scheduled_at, preferred_chair_id)
        values ($1, $2, 0, 'عمر', 'app', array[$3], 30, 80, 'requested', 0, now(), $4::timestamptz, $5)`, [shop, C1, svc, at, chair]);
     expect(await ins(all[0].id, 'hair', null)).toMatch(/مش متاح/);            // hidden
-    expect(await ins(all[1].id, 'beard', '2030-01-12 15:00+02')).toMatch(/مش بيعمل/);   // only does hair (a Saturday, not their day off)
-    expect(await ins(all[1].id, 'hair', '2030-01-11 15:00+02')).toMatch(/إجازة/);   // Friday off
+    expect(await ins(all[1].id, 'beard', '2030-01-12 15:00+02')).toBeNull();   // asked for hair only: kept empty
+    expect(await ins(all[1].id, 'hair', '2030-01-11 15:00+02')).toBeNull();    // asked for Friday off: kept empty
     expect(await ins(all[1].id, 'hair', '2030-01-12 15:00+02')).toBeNull();        // Saturday fine
     await db.query(`delete from tickets where customer_id = $1 and preferred_chair_id = $2`, [C1, all[1].id]);
     await as(OWNER);
