@@ -834,6 +834,8 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .pay-steps li > .row, .pay-steps li > .grid { margin-top: 6px; }
 .copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); border-radius: 12px; padding: 8px 12px; font-size: 18px; }
 .pay-acct.on { outline: 2px solid var(--brand); outline-offset: -2px; }
+.pay-box { display: grid; gap: 8px; padding: 12px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.instapay-mark { justify-self: start; padding: 4px 12px; border-radius: 999px; background: #5B2D90; color: #fff; font-weight: 700; letter-spacing: .2px; direction: ltr; }
 
 /* ==========================================================================
  * v1.2 polish (UI only): depth, touch feedback, icon chips, and motion.

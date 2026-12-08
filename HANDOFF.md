@@ -43,6 +43,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: full launch audit, first round: [docs/LAUNCH_READINESS.md](docs/LAUNCH_READINESS.md). Verdict NO-GO for a public launch, conditional GO for a closed pilot after P0 (no backups, no staging, test shop «Hamed (test)» visible to customers, admin MFA). Owner decisions: stay on Supabase Free with a free nightly backup and move to Pro with the first paying shop; «سيستم» keeps the queue; the barbers page copy now claims only what exists; P0 next. Uncommitted lazy-loading work sits in `D:\ehlaqly` on `feat/v2-account` (not from this session).
 
+- 2026-12-08: plan payment card (owner): one receiving number 01044322905 (01015820260 removed on the live database, logged in `platform_audit_log` as `pay_accounts.set`), name shown as «محمد ح*** ص***». The pay screen shows InstaPay (mark, number + copy, link) and below it «فودافون كاش أو أي محفظة» (number + copy, name). No SQL.
+
 ## Waiting on another phase
 
 | Requirement | Waits for |
