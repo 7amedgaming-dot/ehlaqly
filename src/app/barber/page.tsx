@@ -45,8 +45,7 @@ import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact'
 import { fixInShopData, hiddenMessage } from '@/components/barber/shop-approval';
 import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/home-lib';
 import ShopReview from '@/components/barber/ShopReview';
-import SpecialDaysEditor from '@/components/barber/SpecialDaysEditor';
-import BookWindowEditor from '@/components/barber/BookWindowEditor';
+import HomeSummary from '@/components/barber/HomeSummary';
 import Debts from '@/components/barber/Debts';
 import { MyPay } from '@/components/barber/PaySlips';
 import SheetImport from '@/components/barber/SheetImport';
@@ -61,7 +60,6 @@ import { loadMoneyMasked, saveMoneyMasked, setMoneyMasked } from '@/components/b
 // R29.1 desk sections that are not on the first screen load when they are opened.
 const WalkIn = dynamic(() => import('@/components/barber/WalkIn'), { loading: () => <Loading inline /> });
 const ShareShop = dynamic(() => import('@/components/barber/ShareShop'), { loading: () => <Loading inline /> });
-const BreaksEditor = dynamic(() => import('@/components/barber/BreaksEditor'), { loading: () => <Loading inline /> });
 const ReferralCard = dynamic(() => import('@/components/barber/ReferralCard'), { loading: () => <Loading inline /> });
 const BarberGuide = dynamic(() => import('@/components/barber/BarberGuide'), { loading: () => <Loading inline /> });
 const Subscribe = dynamic(() => import('@/components/barber/Subscribe'), { loading: () => <Loading inline /> });
@@ -95,7 +93,7 @@ type MyShop = {
 type Req = { request_id: string; booking_no?: number | null; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
 type State = {
-  chairs: { id: string; position: number; barber: string; status: string; label?: string | null; off_reason?: 'break' | 'out_of_service' | null; fixed_seat?: boolean; seat?: string | null; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
+  chairs: { id: string; position: number; barber: string; status: string; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
   queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null; late_min?: number | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
@@ -953,6 +951,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
               <span>{shop.auto_accept ? t('القبول التلقائي شغال.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
           )}
+          <HomeSummary shopId={shop.id} requests={reqs.length} queue={st ? st.queue.length : null} chairs={st?.chairs.length ?? 0}
+            free={st?.chairs.filter((c) => c.status === 'free').length ?? 0} confirmed={accepted.length}
+            showMoney={has('money') && show('report')} show={show} onGo={setTab} />
           <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
           {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} shopId={shop.id} />)
             : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
@@ -1002,7 +1003,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       )}
 
       <GuidedTour shopId={shop.id} open={tour} steps={tourSteps} onGo={(k) => void setTab(k as Tab)} onClose={() => setTour(false)} />
-      {tab === 'queue' && st && <QueueTab st={st} act={act} owner={shop.owner} />}
+      {tab === 'queue' && st && <QueueTab st={st} act={act} />}
 
       {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
 
@@ -1042,14 +1043,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
-              {!simple && <MaxWaitSetting shopId={shop.id} owner={shop.owner} act={act} />}
               {shop.owner && <AutoCloseSetting shop={shop} act={act} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
               {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
-              {shop.owner && <div id="setup-breaks"><BreaksEditor shopId={shop.id} /></div>}
               {shop.owner && <LogoEditor shopId={shop.id} logo={logo} onChange={() => void reloadLogo()} />}
-              {shop.owner && <SpecialDaysEditor shopId={shop.id} />}
-              {shop.owner && <BookWindowEditor shopId={shop.id} />}
               <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
                 onAddService={() => setTab('services')} />
             </>
@@ -1065,32 +1062,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     </ReceiptHeader.Provider>
     </ReceiptNote.Provider>
     </ShopLogo.Provider></DeskViewCtx.Provider>
-  );
-}
-
-/** The longest wait for a «now» booking; above it new ones are refused (master plan R11.8). */
-function MaxWaitSetting({ shopId, owner, act }: { shopId: string; owner: boolean; act: Act }) {
-  const t = useT();
-  const [v, setV] = useState<string>('');
-  const [busy, setBusy] = useState<number | null>(null);   // R11.8: «now» bookings closed by the wait limit right now (minutes)
-  useEffect(() => { void call<number | null>('shop_max_wait_get', { p_shop: shopId }).then((m) => setV(m == null ? '' : String(m))).catch(() => {}); }, [shopId]);
-  useEffect(() => {
-    void call<{ reason: string | null; wait_min: number } | null>('shop_queue_state', { p_shop: shopId })
-      .then((q) => setBusy(q?.reason === 'busy' ? q.wait_min : null)).catch(() => {});
-  }, [shopId]);
-  return (
-    <section className="card grid gap-2">
-      <h2 className="desk-h"><Icon name="clock" size={22} />{t('أقصى انتظار')}</h2>
-      <span className="muted small">{t('لو الدور طوّل أكتر من كده، الحجز «دلوقتي» بيتقفل لوحده والزبون يقدر يحجز ميعاد. سيبه فاضي لو مش عايز حد.')}</span>
-      <div className="row">
-        <input className="input num" dir="ltr" inputMode="numeric" placeholder={t('مثلاً 60')} value={v} disabled={!owner}
-          onChange={(e) => setV(e.target.value.replace(/\D/g, '').slice(0, 3))} style={{ maxWidth: 120 }} aria-label={t('أقصى انتظار بالدقايق')} />
-        <span className="small">{t('دقيقة')}</span>
-        {owner && <button className="btn sm" onClick={() => act('shop_max_wait_set', { p_shop: shopId, p_min: v ? Number(v) : null }, v ? t('اتحفظ الحد.') : t('مفيش حد للانتظار.'))}>{t('احفظ')}</button>}
-      </div>
-      {busy != null && <p className="note busy" role="status"><Icon name="alert" size={18} />
-        <span>{t('الحجز «دلوقتي» مقفول لوحده دلوقتي: الانتظار حوالي {w} دقيقة. هيرجع يفتح لوحده لما الانتظار يقل، والمواعيد شغالة.', { w: busy })}</span></p>}
-    </section>
   );
 }
 
@@ -1128,7 +1099,7 @@ function ServiceTimer({ started, ends }: { started: string; ends?: string | null
   );
 }
 
-function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
+function QueueTab({ st, act }: { st: State; act: Act }) {
   const t = useT();
   // R11.4: drag a waiting customer onto another one to put them right before; «قدّم» does the same without a mouse
   const [drag, setDrag] = useState<string | null>(null);
@@ -1140,14 +1111,12 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
       <div className="bchairs">
         {st.chairs.map((c, i) => (
           <div key={c.id} className={`bchair ${c.status}`}>
-            <div className="row"><Icon name="chair" size={22} /><b className="flex-1"><span className="num">{(i + 1).toLocaleString(uiLocale())}</span> · {c.label ? <>{c.label} · </> : null}{c.barber}</b>
+            <div className="row"><Icon name="chair" size={22} /><b className="flex-1"><span className="num">{(i + 1).toLocaleString(uiLocale())}</span> · {c.barber}</b>
               <span className={`pill ${c.status === 'busy' ? 'busy' : c.status === 'free' ? 'ok' : c.status === 'waiting' ? 'warn' : 'off'}`}>
                 {c.status === 'busy' ? t('بيحلق') : c.status === 'free' ? t('فاضي') : c.status === 'waiting' ? t('مستني زبون')
-                  : c.off_reason === 'out_of_service' ? t('عطلان') : t('استراحة')}</span></div>
+                  : t('مقفول')}</span></div>
             {c.status === 'busy' && c.started_at && <span className="row" style={{ gap: 6 }}>
               {c.customer && <b className="small">{t(c.customer)}</b>}<ServiceTimer started={c.started_at} ends={c.ends_at} /></span>}
-            {c.fixed_seat === false && <span className="small muted"><Icon name="chair" size={14} /> {c.seat
-              ? t('قاعد النهارده على: {seat}', { seat: c.seat }) : t('لسه ماختارش كرسي النهارده')}</span>}
             <div className="bc-actions">
               {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />{t('خلص')}</button>}
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
@@ -1155,26 +1124,11 @@ function QueueTab({ st, act, owner }: { st: State; act: Act; owner: boolean }) {
                 <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>{t('وصل، ابدأ')}</button>
                 <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>{t('مجاش')}</button>
               </>}
-              {c.status === 'free' && <>
-                <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'break' })}>{t('استراحة')}</button>
-                <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'out_of_service' })}>{t('عطلان')}</button>
-              </>}
-              {c.status === 'off' && <button className="btn sm ghost" onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: 'free' })}>{t('رجع للشغل')}</button>}
-              {c.fixed_seat === false && <button className="btn sm ghost" onClick={async () => {
-                const seat = await askText(t('قاعد على أنهي كرسي النهارده؟ (سيبه فاضي لو مش قاعد)'));
-                if (seat !== null) await act('shop_chair_seat', { p_chair: c.id, p_seat: seat }, t('اتحفظ الكرسي بتاع النهارده.'));
-              }}>{t('غيّر الكرسي')}</button>}
-              {owner && <>
-                <button className="btn sm ghost" onClick={() => act('shop_chair_fixed', { p_chair: c.id, p_fixed: c.fixed_seat === false },
-                  c.fixed_seat === false ? t('الحلاق بقى على كرسي ثابت.') : t('الحلاق بقى بيغيّر كرسيه.'))}>
-                  {c.fixed_seat === false ? t('خليه ثابت') : t('كرسيه بيتغير')}</button>
-                <button className="btn sm ghost" onClick={async () => {
-                  const name = await askText(t('اسم الكرسي (سيبه فاضي لو من غير اسم)'));
-                  if (name !== null) await act('shop_chair_label', { p_chair: c.id, p_label: name }, t('اتحفظ اسم الكرسي.'));
-                }}><Icon name="edit" size={16} />{t('سمّي')}</button>
-                {i > 0 && <button className="btn sm ghost" aria-label={t('قدّم الكرسي')} onClick={() => act('shop_chair_move', { p_chair: c.id, p_dir: -1 })}>{t('قدّم')}</button>}
-                {i < st.chairs.length - 1 && <button className="btn sm ghost" aria-label={t('أخّر الكرسي')} onClick={() => act('shop_chair_move', { p_chair: c.id, p_dir: 1 })}>{t('أخّر')}</button>}
-              </>}
+              {(c.status === 'free' || c.status === 'off') && (
+                <button className={`btn sm ${c.status === 'off' ? '' : 'ghost'}`} aria-pressed={c.status !== 'off'}
+                  onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: c.status === 'off' ? 'free' : 'break' })}>
+                  <Icon name="lock" size={16} />{c.status === 'off' ? t('افتح الكرسي') : t('اقفل الكرسي')}</button>
+              )}
             </div>
           </div>
         ))}
