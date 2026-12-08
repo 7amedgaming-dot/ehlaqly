@@ -1,0 +1,67 @@
+# Nightly encrypted backup of the live database (R30.1, owner decision 2026-12-08: free backup until the
+# first paying shop moves us to Supabase Pro).
+# Needs one repository secret: BACKUP_DATABASE_URL = the Supabase session pooler URL (port 5432).
+# The dump is encrypted to scripts/backup-cert.pem; only the owner's private key (kept off GitHub) opens it.
+# Restore steps: docs/ROLLBACK_PLAN.md.
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: '30 0 * * *' # 02:30 Cairo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/backup-cert.pem
+          sparse-checkout-cone-mode: false
+
+      - name: Install pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump, check and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::BACKUP_DATABASE_URL is not set"; exit 1; }
+          umask 077
+          name="ehlaqly-$(date -u +%Y%m%d-%H%M)"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          # app data, sign-in accounts and storage metadata; Supabase recreates its own internal schemas
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --compress=9 \
+            --no-owner --no-privileges --schema=public --schema=auth --schema=storage \
+            --file="$RUNNER_TEMP/$name.dump"
+          # refuse an empty or unreadable dump before keeping it
+          tables=$(/usr/lib/postgresql/17/bin/pg_restore --list "$RUNNER_TEMP/$name.dump" | grep -c ' TABLE DATA public ' || true)
+          echo "tables with data in public: $tables"
+          test "$tables" -ge 50 || { echo "::error::dump looks incomplete ($tables tables)"; exit 1; }
+          mkdir -p out
+          openssl cms -encrypt -binary -aes256 -stream -outform DER \
+            -in "$RUNNER_TEMP/$name.dump" -out "out/$name.dump.cms" scripts/backup-cert.pem
+          sha256sum "out/$name.dump.cms" > "out/$name.sha256"
+          shred -u "$RUNNER_TEMP/$name.dump"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/
+          retention-days: 30
+          if-no-files-found: error
