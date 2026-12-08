@@ -43,7 +43,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: full launch audit, first round: [docs/LAUNCH_READINESS.md](docs/LAUNCH_READINESS.md). Verdict NO-GO for a public launch, conditional GO for a closed pilot after P0 (no backups, no staging, test shop «Hamed (test)» visible to customers, admin MFA). Owner decisions: stay on Supabase Free with a free nightly backup and move to Pro with the first paying shop; «سيستم» keeps the queue; the barbers page copy now claims only what exists; P0 next. Uncommitted lazy-loading work sits in `D:\ehlaqly` on `feat/v2-account` (not from this session).
 
-- 2026-12-08: staging database `ehlaqly-staging` (Supabase Free, eu-west-1; URL in `.env.local` as `STAGING_DATABASE_URL`) and a successful restore drill of the nightly backup into it (115/115 tables, row counts equal). Steps and result in `docs/ROLLBACK_PLAN.md`. Next: a Railway service pointed at staging, then barber / admin / load tests there.
+- 2026-12-08: staging database `ehlaqly-staging` (Supabase Free, eu-west-1; URL in `.env.local` as `STAGING_DATABASE_URL`) and a successful restore drill of the nightly backup into it (115/115 tables, row counts equal). Steps and result in `docs/ROLLBACK_PLAN.md`. Staging site live the same day: https://ehlaqly-staging-staging.up.railway.app (Railway project «Ehlaqly SaaS», environment `staging`, service `ehlaqly-staging`, EU West, serverless so it sleeps when idle, deploys every push to `main`). Variables: only the staging Supabase URL, anon key, service key and `NEXT_PUBLIC_SITE_URL`; no BeOn, Resend, VAPID, WhatsApp or Maps, so it sends nothing. Staging auth Site URL and redirect `…/**` point at it. Next: barber / admin / load tests there.
 
 ## Waiting on another phase
 

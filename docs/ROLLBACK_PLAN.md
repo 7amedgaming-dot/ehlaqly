@@ -20,7 +20,7 @@ Failed critical checks, migration mismatch, unauthorized data exposure, negative
 
 ## Readiness checklist
 - [x] All 103 repository migration filenames at 9ae21de present in the production ledger (2026-12-02). This did not compare every live function body.
-- [x] Staging provisioned: Supabase project `ehlaqly-staging` (Free, eu-west-1), 2026-12-08. Its URL is `STAGING_DATABASE_URL` in `.env.local`; it holds a restored copy of production data and has no cron jobs, so it sends nothing.
+- [x] Staging provisioned: Supabase project `ehlaqly-staging` (Free, eu-west-1), 2026-12-08. Its URL is `STAGING_DATABASE_URL` in `.env.local`; it holds a restored copy of production data and has no cron jobs, so it sends nothing. The staging site is https://ehlaqly-staging-staging.up.railway.app (Railway environment `staging`, service `ehlaqly-staging`), with no message, e-mail or push keys.
 - [x] Backup validated and restoration rehearsed: 2026-12-08, see «Restore drill» below.
 - [ ] Rollback compatibility tested
 - [ ] Recovery owner and escalation path confirmed
