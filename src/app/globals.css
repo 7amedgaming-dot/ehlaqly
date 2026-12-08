@@ -1610,3 +1610,15 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 /* Ehlaqly 2.0 quick booking: «أقرب دور» / «ميعاد محدد» and the estimated wait from shop_queue_state. */
 .wait-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-card, 18px); background: var(--ok-soft); color: var(--ink); border: 1px solid var(--ok); }
 .wait-card > svg { color: var(--ok); flex: none; }
+/* «حجوزاتي» (decision 85): the upcoming booking card */
+.bk-up { gap: 12px; }
+.bk-no { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border-radius: 14px; background: var(--surface-2); }
+.bk-no strong { font-size: 40px; line-height: 1.1; color: var(--accent); }
+.bk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.bk-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); }
+.bk-stats b { font-size: 20px; }
+.bk-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.bk-actions > * { min-width: 0; }
+.bk-actions > .grid:has(.card) { grid-column: 1 / -1; }
+.bk-actions .btn { width: 100%; justify-content: center; }
+.bk-cancel { color: var(--busy); }

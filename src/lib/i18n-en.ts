@@ -1,5 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "مؤكد": "Confirmed",
+  "السابقة": "Past",
+  "الملغاة": "Cancelled",
+  "قبلك في الدور": "Ahead of you",
+  "الانتظار المتوقع": "Expected wait",
+  "تفاصيل الحجز": "Booking details",
+  "متأكد إنك عايز تلغي الحجز؟": "Cancel this booking?",
+  "هتأخر شوية": "Running late",
   "أقرب دور": "Next turn",
   "ميعاد محدد": "Set time",
   "أقرب دور متوقع: {min} دقيقة": "Expected turn: in {min} min",
