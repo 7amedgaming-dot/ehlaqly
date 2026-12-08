@@ -2378,6 +2378,8 @@ export const EN: Record<string, string> = {
   "هيتأخر {v0} د": "{v0} min late",
   "اكتب المبلغ من 1 لـ 100,000 جنيه.": "Enter an amount from 1 to 100,000 EGP.",
   "بيع سريع بالمبلغ": "Quick sale by amount",
+  "تسجيل عملية البيع": "Record the sale",
+  "إضافة تفاصيل الفاتورة عند الحاجة": "Add invoice details if needed",
   "الدفع بـ": "Paid by",
   "سجّل البيع": "Record sale",
   "فكّرني أحلق كل": "Remind me to get a haircut every",
