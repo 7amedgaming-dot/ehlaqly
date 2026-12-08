@@ -29,6 +29,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «حسابي» (branch `feat/v2-account`): «أهلاً يا (الاسم)» with an edit icon (`ensure_profile`), one menu list, «ساعدنا نطور احلقلي» as a support ticket, a red «تسجيل الخروج». No SQL. Next: the barber screens (login, 3-step register, plan by question, services, home, quick sale, day summary, new booking request). Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
+- 2026-12-08: full launch audit, first round: [docs/LAUNCH_READINESS.md](docs/LAUNCH_READINESS.md). Verdict NO-GO for a public launch, conditional GO for a closed pilot after P0 (no backups, no staging, test shop «Hamed (test)» visible to customers, admin MFA). Owner decisions: stay on Supabase Free with a free nightly backup and move to Pro with the first paying shop; «سيستم» keeps the queue; the barbers page copy now claims only what exists; P0 next. Uncommitted lazy-loading work sits in `D:\ehlaqly` on `feat/v2-account` (not from this session).
+
 ## Waiting on another phase
 
 | Requirement | Waits for |

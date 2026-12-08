@@ -772,7 +772,7 @@ export const EN: Record<string, string> = {
   'اشتراك شهري على حسب نوع محلك، وأول شهر تجربة ببلاش. الأسعار بالجنيه في صفحة «للحلاقين». السنة بتمن 10 شهور بس.': 'A monthly plan based on your shop type, with the first month free. Prices in EGP are on the “For barbers” page. A year costs 10 months.',
   'دور منظم وزبون بييجي في معاده.': 'An orderly queue; customers arrive on time.',
   'فواتير وتقرير المحل ونسبة كل صنايعي.': 'Invoices, shop reports and each barber’s share.',
-  'بوستر QR على الباب وشاشة للدور.': 'A QR poster for the door and a queue screen.',
+  'بوستر QR على الباب والزباين تحجز منه.': 'A QR poster on the door that customers book from.',
   // settings
   'الإعدادات': 'Settings',
   'الإعدادات والإشعارات': 'Settings and notifications',
