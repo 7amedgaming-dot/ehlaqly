@@ -1269,6 +1269,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .lp2 .lp-hero { background: none; }
 .lp2 .lp-ticket { animation: none !important; }
 .onb.auth, .onb.auth.admin-auth { background: var(--bg); }
+.plans-link { justify-content: center; }
 .lp-barber { background: var(--brand-deep); }
 .loyalty { background: var(--accent-soft); }
 .loyalty.free { background: var(--warn-soft); }

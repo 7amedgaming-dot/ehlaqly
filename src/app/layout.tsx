@@ -44,12 +44,12 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: [{ media: '(prefers-color-scheme: light)', color: '#F5F1EA' }, { media: '(prefers-color-scheme: dark)', color: '#14120F' }],
+  themeColor: '#F4F5F7',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" data-style="current" data-text="md" data-motion="auto" className={appFont.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-theme="light" data-style="pro" data-text="md" data-motion="auto" className={appFont.variable} suppressHydrationWarning>
       <head>
         {/* settings (theme, style, language…) before the first paint, so nothing flashes */}
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />

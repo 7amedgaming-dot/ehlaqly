@@ -37,7 +37,8 @@ export type Prefs = {
 };
 
 export const DEFAULT_PREFS: Prefs = {
-  theme: 'system', style: 'current', lang: 'ar', text: 'md', motion: 'auto',
+  // light and «احترافي» unless the person picks otherwise (owner's decision, 2026-12-08)
+  theme: 'light', style: 'pro', lang: 'ar', text: 'md', motion: 'auto',
   sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [], bar: [], desk: 'auto',
 };
 
@@ -104,7 +105,8 @@ export function applyPrefs(p: Prefs) {
   h.lang = p.lang;
   h.dir = p.lang === 'ar' ? 'rtl' : 'ltr';
   const dark = p.theme === 'dark' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? BG.dark : BG.light));
+  const bg = p.style === 'pro' ? (dark ? '#0E1116' : '#F4F5F7') : dark ? BG.dark : BG.light;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
 }
 
 /**
@@ -112,8 +114,8 @@ export function applyPrefs(p: Prefs) {
  * page never flashes the wrong theme, style or direction.
  */
 export const PREFS_BOOT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}'),h=document.documentElement;
-if(p.theme==='light'||p.theme==='dark')h.setAttribute('data-theme',p.theme);
-h.setAttribute('data-style',['classic','simple','pro'].indexOf(p.style)>=0?p.style:'current');
+if(p.theme==='system')h.removeAttribute('data-theme');else h.setAttribute('data-theme',p.theme==='dark'?'dark':'light');
+h.setAttribute('data-style',['current','classic','simple','pro'].indexOf(p.style)>=0?p.style:'pro');
 h.setAttribute('data-text',['sm','lg','xl'].indexOf(p.text)>=0?p.text:'md');
 h.setAttribute('data-motion',p.motion==='reduce'?'reduce':'auto');
 if(p.lang==='en'){h.lang='en';h.dir='ltr';}}catch(e){}})();`;
