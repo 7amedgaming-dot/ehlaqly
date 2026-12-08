@@ -57,6 +57,25 @@ every table's row count equals production except four logs that grew after 03:03
 `platform_audit_log`, `push_subs`, `rate_hits`). The only errors were the expected ones in step 3 and the
 auth order, now fixed in the steps. The decrypted file was deleted afterwards.
 
+**Found the same day while testing on staging:** the backup was made with `--no-privileges`, so the
+restore had none of production's grants and Supabase's defaults applied instead: `anon` could run all 687
+functions (production: 183), internal ones included, and `service_role` could not delete. Fixed on staging
+by revoking everything and applying the 947 grant entries of a schema-only dump of production (read-only),
+in one transaction. Afterwards table, column and function grants equal production's exactly
+(816 / 284 / 1326; `anon` runs 183). The nightly backup now keeps grants and refuses a dump without them,
+and the restore steps below put them back.
+
+### Tests on staging, 2026-12-08
+
+`scripts/seed-dev.cjs --remove` then a fresh seed, both pointed at staging (rehearses the R28.2 clean-up):
+35 / 35 checks pass. Extra barber and admin checks, all as the real accounts through the API: plan
+switches «start» / «chain» / «pro» (and «system» refused on the free trial, as the rule says); booking,
+accept, queue state, close; a street receipt, a POS quick sale and the day report; customers and other
+shops cannot read a shop's receipts; the admin confirms a plan payment and the plan turns active; «start»
+refuses a second linked worker (`plan_limit`) but allows unlinked chairs; browser roles cannot read
+`shops.invite_code`, `chairs.profile_id`, admin lists or internal functions. Staging also got migration
+330 (`admin_purge_shop`) to match `main`. The screens themselves were not clicked through on staging.
+
 ### Restore (into staging first, never straight into production)
 
 1. Actions → the run → download the artifact, unzip it, check `sha256sum -c ehlaqly-*.sha256`.
@@ -68,7 +87,16 @@ auth order, now fixed in the steps. The decrypted file was deleted afterwards.
    pg_restore -d "$STAGING" --data-only --schema=auth --no-owner ehlaqly.dump   # rest of auth; «users» duplicates are expected
    pg_restore -d "$STAGING" --schema=public --no-owner --no-privileges ehlaqly.dump
    pg_restore -d "$STAGING" --data-only --schema=storage --no-owner ehlaqly.dump
+   # grants: Supabase gives every new object to anon / authenticated / service_role; take that away,
+   # then put back exactly what the backup had
+   psql "$STAGING" -v ON_ERROR_STOP=1 -c "revoke all on all tables in schema public from anon, authenticated, service_role, public; revoke all on all sequences in schema public from anon, authenticated, service_role, public; revoke all on all functions in schema public from anon, authenticated, service_role, public;"
+   pg_restore -l ehlaqly.dump | grep ' ACL ' > acl.list
+   pg_restore -d "$STAGING" --no-owner -L acl.list ehlaqly.dump
    ```
+   **Never skip the grants step.** Without it anyone with the public key can run every function, internal
+   ones included, and the service key cannot delete rows. Backups made before 2026-12-09 hold no grants
+   (`--no-privileges`): for those, take the grant entries from a `pg_dump --schema-only --schema=public`
+   of a database at the same migration, as in the drill.
    `auth.users` goes first: otherwise `identities`, `sessions`, `refresh_tokens` and `mfa_amr_claims` fail
    their foreign keys. «permission denied» on `auth.schema_migrations`, `storage.migrations`,
    `storage.vector_indexes` and `storage.buckets_vectors` is expected (Supabase's own tables).
