@@ -756,8 +756,9 @@ const MORE: { k: Go | 'stats' | 'log'; label: string; icon: string }[] = [
 ];
 
 /** Bottom tabs on mobile and a searchable sidebar on desktop (master plan §6). */
-function DeskNav({ tab, setTab, items, badge, sections, favorites }: {
+function DeskNav({ tab, setTab, items, badge, sections, favorites, sub, section, setSection }: {
   tab: Tab; setTab: (t: Tab) => void; items: BarItem[]; badge: number; sections: BarItem[]; favorites: BarItem[];
+  sub: string[][]; section: string; setSection: (k: string) => void;
 }) {
   const t = useT();
   const on = (k: string) => tab === k || (k === 'more' && sections.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
@@ -783,6 +784,12 @@ function DeskNav({ tab, setTab, items, badge, sections, favorites }: {
       {favorites.map(shortcut)}
       {side.length > 0 && <span className="side-only side-h">{t('كل الأقسام')}</span>}
       {side.map(shortcut)}
+      {sub.length > 0 && <span className="side-only side-h">{t('إعدادات المحل')}</span>}
+      {sub.map(([k, l, i]) => (
+        <button key={`sub-${k}`} className={`side-only side-sub${section === k ? ' on' : ''}`} onClick={() => setSection(k)} aria-current={section === k ? 'page' : undefined}>
+          <span className="ico"><Icon name={i} size={18} /></span><span>{t(l)}</span>
+        </button>
+      ))}
     </nav>
   );
 }
@@ -995,6 +1002,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     if (can(access, 'audit')) shortcuts.push({ key: 'audit', label: 'سجل العمليات', icon: 'shield', open: shopSection('audit') });
     shortcuts.push({ key: 'settings', label: 'إعدادات المحل', icon: 'gear', open: shopSection('info') });
   }
+  // the shop's sub-sections: tabs on top on the phone, inside the sidebar on the computer
+  const shopTabs: string[][] = (simple
+    ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
+    : shop.owner
+    ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
+    : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+  ).concat(!simple && can(access, 'audit') ? [['audit', 'سجل العمليات', 'shield']] : []);
   return (
     <DeskViewCtx.Provider value={view}><ShopLogo.Provider value={logo}>
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
@@ -1002,7 +1016,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
-        favorites={favorites.filter(m => !bar.includes(m.k))} />
+        favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
@@ -1104,13 +1118,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'shop' && (
         <div className="grid gap-3">
           {shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
-          <div className="tool-tabs" role="tablist">
-            {(simple
-              ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
-              : shop.owner
-              ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
-              : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
-            ).concat(!simple && can(access, 'audit') ? [['audit', 'سجل العمليات', 'shield']] : []).map(([k, l, i]) => (
+          <div className="tool-tabs shop-tabs" role="tablist">
+            {shopTabs.map(([k, l, i]) => (
               <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{t(l)}</button>
             ))}
           </div>

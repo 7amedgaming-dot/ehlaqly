@@ -209,4 +209,7 @@ textarea.input { min-height: 90px; resize: vertical; }
   .desk > .desk-nav .side-only { display: flex; }
   .desk > .desk-nav .side-h { display: block; font-size: 12px; color: var(--muted); padding: 10px 10px 2px; }
   .desk > .desk-nav button.main .ico { background: var(--accent); color: var(--accent-ink); }
+  .desk > .desk-nav .side-sub { min-height: 36px; padding-inline-start: 22px; font-size: .9rem; }
+  /* the shop's sub-tabs live in the sidebar here */
+  .desk .shop-tabs { display: none; }
 }
