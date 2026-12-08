@@ -224,3 +224,49 @@ test('invoice sources show two new labels and keep older receipt labels', async 
     await page.getByRole('button', { name: 'رجوع للفواتير', exact: true }).click();
   }
 });
+
+test('my bookings shows the queue, the wait and the actions on an upcoming booking', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  const mine = '00000000-0000-0000-0000-000000000018';
+  const chair = '00000000-0000-0000-0000-000000000019';
+  let cancelled: { p_ticket: string } | undefined;
+  const booking = (over: object) => ({
+    request_id: ID, booking_no: 42, shop: 'صالون الاختبار', slug: 'fixture', area: 'المعادي', people: 1, status: 'queued', tab: 'upcoming',
+    numbers: [7], services: [['hair']], styles: [null], barber: null, price: 120, scheduled_at: null,
+    requested_at: '2026-12-08T10:00:00Z', finished_at: null, reject_reason: null, ...over,
+  });
+  await useFixture(context, 'customer', (name, route) => {
+    if (name === 'cancel') { cancelled = route.request().postDataJSON(); return route.fulfill({ json: null }); }
+    const replies: Record<string, unknown> = {
+      my_bookings: [booking({}), booking({ request_id: chair, status: 'cancelled', tab: 'cancelled', booking_no: 41 })],
+      tickets: [{ id: mine, status: 'queued', shop_id: ID }],
+      booking_ticket_info: { name: 'صالون الاختبار', slug: 'fixture', area: 'المعادي', lat: 30.05, lng: 31.25, phone: null, chat_open: false },
+      shop_mode: 'system',
+      shop_state: { chairs: [], queue: [
+        { id: ID, no: 6, start_min: 0, chair_id: chair, mine: false },
+        { id: mine, no: 7, start_min: 15, chair_id: chair, mine: true },
+      ] },
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/bookings');
+  const tabs = page.getByRole('tab');
+  await expect(tabs).toHaveText([/القادمة/, /السابقة/, /الملغاة/]);
+  const card = page.locator('.bk-up');
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('.pill')).toHaveText('مؤكد');
+  await expect(card.locator('.bk-no strong')).toHaveText(/^(42|٤٢)$/);
+  await expect(card.locator('.bk-stats')).toContainText('قبلك في الدور');
+  await expect(card.locator('.bk-stats')).toContainText(/1|١/);
+  await expect(card.locator('.bk-stats')).toContainText(/(15|١٥) دقيقة/);
+  await expect(card.getByRole('link', { name: 'اللوكيشن' })).toHaveAttribute('href', /30\.05%2C31\.25/);
+  await expect(card.getByRole('link', { name: 'تفاصيل الحجز' })).toHaveAttribute('href', `/r/${ID}`);
+  await expect(card.getByRole('button', { name: 'هتأخر شوية' })).toBeVisible();
+  await card.getByRole('button', { name: 'إلغاء الحجز' }).click();
+  await card.getByRole('button', { name: 'أيوه الغي' }).click();
+  await expect.poll(() => cancelled?.p_ticket).toBe(mine);
+  await tabs.nth(2).click();
+  await expect(page.locator('.booking-card')).toContainText(/41|٤١/);
+  await expect(page.getByRole('link', { name: 'احجز تاني' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});

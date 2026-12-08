@@ -23,7 +23,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-07: shop page (decisions 83, 84; branch `feat/v2-shop-page`). The «اتصال» button from the owner's picture is not shown: the shop's phone reaches a customer only after booking, when the shop allows it (`booking_ticket_info`); «المواعيد» takes its place: the owner confirmed on 2026-12-08 («سيبها المواعيد»), so no public call button. Shop page merged as #240.
 
-- 2026-12-08: quick booking, merged as #241 and live: «أقرب دور» / «ميعاد محدد», the estimated wait card from `shop_queue_state`, «تأكيد الحجز». Next screens: «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
+- 2026-12-08: quick booking, merged as #241 and live: «أقرب دور» / «ميعاد محدد», the estimated wait card from `shop_queue_state`, «تأكيد الحجز». Next screens: «حجوزاتي», «حسابي», then the barber screens.
+
+- 2026-12-08: «حجوزاتي» (branch `feat/v2-my-bookings`): three tabs (القادمة / السابقة / الملغاة), the upcoming card with the big booking number, people ahead, expected wait (system shops), «تفاصيل الحجز» and «اللوكيشن» / «هتأخر شوية» / «إلغاء الحجز». No SQL. Next: «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
 ## Waiting on another phase
 
