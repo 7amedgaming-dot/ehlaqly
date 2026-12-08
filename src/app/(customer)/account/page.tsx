@@ -14,6 +14,7 @@ import { ExportMyData } from '@/components/MyDevices';
 import CustomerGuide from '@/components/CustomerGuide';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
+import InstallApp from '@/components/InstallApp';
 import { useT } from '@/components/PrefsProvider';
 
 type Profile = { full_name: string; phone: string | null; role: string; phone_verified?: boolean };
@@ -91,6 +92,7 @@ export default function AccountPage() {
         <details><summary className="account-row"><Row icon="rocket" label={t('ساعدنا نطور احلقلي')} /></summary><Feedback /></details>
       </section>
 
+      <InstallApp compact />
       <FollowUs guide={<CustomerGuide />} />
 
       <button type="button" className="btn danger acc-out" onClick={signOut}><Icon name="logout" size={20} />{t('تسجيل الخروج')}</button>
