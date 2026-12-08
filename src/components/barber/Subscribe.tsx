@@ -32,7 +32,7 @@ type Status = { state: string; sub: { plan: string; cycle: string; status: strin
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString(uiLocale());
-const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون', paymob: 'كارت أو محفظة' } as const;
+const METHOD = { vodafone_cash: 'فودافون كاش أو محفظة', instapay: 'إنستاباي', coupon: 'كوبون', paymob: 'كارت أو محفظة' } as const;
 type Coupon = { code: string; kind: 'pct' | 'amount' | 'period'; pct: number | null; amount: number | null; months: number | null };
 const couponText = (c: Coupon) =>
   c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
@@ -273,7 +273,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               ) : (
               <div className="pay-methods">
                 {online && <button className="pay-method" disabled={busy || q.egp == null} onClick={() => void payOnline()}><Icon name="card" size={22} /><b>{tr('كارت أو محفظة')}</b><span className="small muted">{tr('Apple Pay والكروت والمحافظ · بيتفعل على طول')}</span></button>}
-                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
+                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
                 <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
               </div>
               )}
@@ -313,7 +313,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   const copy = (x: string) => { void navigator.clipboard?.writeText(x).then(() => { setCopied(x); setTimeout(() => setCopied(null), 2000); }); };
   const vf = inv.provider === 'vodafone_cash';
   // احلقلي's receiving accounts for this method; the barber picks the one they send to
-  const accounts = (targets.accounts ?? []).filter((a) => (vf ? a.vodafone : a.instapay));
+  const accounts = (targets.accounts ?? []).filter((a) => a.vodafone || a.instapay);   // both ways shown: InstaPay, then any wallet
   const [to, setTo] = useState<string>(accounts[0]?.number ?? '');
   const send = async () => {
     setBusy(true); setErr(null);
@@ -347,20 +347,28 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       {targets.instructions && <p className="note" style={{ whiteSpace: 'pre-line' }}><Icon name="info" size={18} /><span>{targets.instructions}</span></p>}
       <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div>
       <ol className="grid gap-2 pay-steps">
-        <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {vf ? t('جنيه بفودافون كاش على رقم من دول:') : t('جنيه بإنستاباي على رقم من دول:')}
-          <div className="grid gap-2" role="radiogroup" aria-label={t('رقم الاستلام')}>
+        <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه على:')}
+          <div className="grid gap-3" role={accounts.length > 1 ? 'radiogroup' : undefined} aria-label={t('رقم الاستلام')}>
             {accounts.map((a) => (
-              <div key={a.number} className={`copy-row pay-acct${to === a.number ? ' on' : ''}`}>
-                <label className="row gap-2" style={{ cursor: 'pointer' }}>
-                  <input type="radio" name={`pay-to-${inv.id}`} checked={to === a.number} onChange={() => setTo(a.number)} />
-                  <span className="grid"><b className={vf ? 'num' : undefined} dir="ltr">{a.number}</b>{a.name && <span className="small muted">{t('باسم:')} {a.name}</span>}</span>
-                </label>
-                <button className="btn sm ghost" onClick={() => copy(a.number)}>{copied === a.number ? t('اتنسخ') : t('انسخ')}</button>
+              <div key={a.number} className={`grid gap-2 pay-acct${accounts.length > 1 && to === a.number ? ' on' : ''}`}>
+                {accounts.length > 1 && <label className="row gap-2 small" style={{ cursor: 'pointer' }}>
+                  <input type="radio" name={`pay-to-${inv.id}`} checked={to === a.number} onChange={() => setTo(a.number)} />{t('حوّلت على الرقم ده')}</label>}
+                {a.instapay && <div className="pay-box">
+                  <span className="instapay-mark" aria-label="InstaPay">InstaPay</span>
+                  <div className="copy-row"><b className="num" dir="ltr">{a.number}</b>
+                    <button className="btn sm ghost" onClick={() => copy(a.number)}>{copied === a.number ? t('اتنسخ') : t('انسخ')}</button></div>
+                  {a.link && <a className="btn ghost" href={a.link} target="_blank" rel="noreferrer" onClick={() => setTo(a.number)}><Icon name="external" size={18} />{t('افتح لينك إنستاباي')}</a>}
+                </div>}
+                {a.vodafone && <div className="pay-box">
+                  <b>{t('فودافون كاش أو أي محفظة')}</b>
+                  <div className="copy-row"><b className="num" dir="ltr">{a.number}</b>
+                    <button className="btn sm ghost" onClick={() => copy(a.number)}>{copied === a.number ? t('اتنسخ') : t('انسخ')}</button></div>
+                  {a.name && <span className="small muted">{t('باسم:')} {a.name}</span>}
+                  {vf && <a className="btn ghost" href={`tel:*9*7*${a.number}*${inv.egp}%23`} onClick={() => setTo(a.number)}><Icon name="phone" size={18} />{t('حوّل بالكود من موبايل فودافون')}</a>}
+                </div>}
               </div>
             ))}
           </div>
-          {vf && to && <a className="btn ghost" href={`tel:*9*7*${to}*${inv.egp}%23`}><Icon name="phone" size={18} />{t('حوّل بالكود من موبايل فودافون')}</a>}
-          {!vf && accounts.find((a) => a.number === to)?.link && <a className="btn ghost" href={accounts.find((a) => a.number === to)!.link} target="_blank" rel="noreferrer"><Icon name="external" size={18} />{t('افتح إنستاباي وادفع')}</a>}
         </li>
         <li>{t('بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.')}</li>
       </ol>
@@ -375,7 +383,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       <p className="small muted">{t('صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.')}</p>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
-      <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش')} {t('بدل كده')}</button>
+      <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش أو محفظة')} {t('بدل كده')}</button>
     </section>
   );
 }
