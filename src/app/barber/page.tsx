@@ -523,7 +523,8 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
       <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} {t('جنيه')}</span></div>
       {r.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{r.booking_no.toLocaleString(uiLocale())}</strong></span>}
       <div className="row flex-wrap"><History r={r} />
-        {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}</div>
+        {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}
+        <span className="pill"><Icon name="users" size={14} />{t('عدد الأشخاص: {v0}', { v0: r.people.toLocaleString(uiLocale()) })}</span></div>
       {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء في الزيارة دي')}</span>}
       {r.members.map((m, i) => (
         <span key={i} className="small">{r.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svcName(m.services)}
@@ -551,6 +552,7 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
         <div className="actions two">
           <button className={`btn big-ok${big ? ' xl' : ''}`} onClick={() => act('shop_respond', { p_request: r.request_id, p_accept: true }, t('اتقبل الطلب'))}><Icon name="check" size={24} />{t('اقبل')}</button>
           <button className={`btn big-no${big ? ' xl' : ''}`} onClick={() => setRejecting(true)}><Icon name="x" size={24} />{t('ارفض')}</button>
+          {!r.proposed_at && <button className="btn ghost req-propose" onClick={() => setProposing(true)}><Icon name="clock" size={20} />{t('اقترح موعد آخر')}</button>}
         </div>
       )}
     </div>

@@ -2390,6 +2390,8 @@ export const EN: Record<string, string> = {
   "التحصيل النقدي": "Cash collected",
   "التحويلات": "Transfers",
   "تقفيل اليوم": "Close the day",
+  "عدد الأشخاص: {v0}": "People: {v0}",
+  "اقترح موعد آخر": "Suggest another time",
   "إضافة تفاصيل الفاتورة عند الحاجة": "Add invoice details if needed",
   "الدفع بـ": "Paid by",
   "سجّل البيع": "Record sale",
