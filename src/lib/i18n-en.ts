@@ -1,5 +1,9 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "صباح الخير يا {v0}": "Good morning, {v0}",
+  "مساء الخير يا {v0}": "Good evening, {v0}",
+  "إجراءات سريعة": "Quick actions",
+  "إضافة زبون": "Add customer",
   "الخدمات اتحفظت.": "Services saved.",
   "اختار خدماتك وأسعارها": "Pick your services and prices",
   "{v0} متعلّمة": "{v0} ticked",
