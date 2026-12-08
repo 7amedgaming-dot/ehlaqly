@@ -1499,11 +1499,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .c-pad { grid-template-columns: minmax(0, 1fr); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .c-pad > *, .account-menu > *, .account-menu details > * { min-inline-size: 0; }
 .account-page { max-inline-size: 52rem; margin-inline: auto; }
-.account-heading, .account-profile { flex-wrap: wrap; }
-.account-heading > *, .account-profile > * { min-inline-size: 0; max-inline-size: 100%; }
-.account-identity { flex: 1 1 12rem; min-inline-size: 0; }
-.account-identity > .who-ico { flex: none; }
-.account-identity-text { min-inline-size: 0; overflow-wrap: anywhere; }
 .account-verification { min-inline-size: 0; max-inline-size: 100%; }
 .account-verification > .pill { white-space: normal; overflow-wrap: anywhere; text-align: start; max-inline-size: 100%; min-height: 36px; }
 .account-menu .account-row { overflow-wrap: anywhere; }
@@ -1513,10 +1508,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .follow-us > .between { flex-wrap: wrap; }
 .follow-us .help-btn { max-inline-size: 100%; white-space: normal; }
 .follow-us .help-panel { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-@media (max-width: 479px) {
-  .account-profile { align-items: flex-start; }
-  .account-identity { flex-basis: 100%; }
-}
 @media (min-width: 1024px) {
   .c-app { max-width: 90rem; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
   .c-top { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 20px; padding: 24px 16px; min-height: 100dvh; border: 0; border-inline-end: 1px solid var(--line); }
@@ -1622,3 +1613,11 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .bk-actions > .grid:has(.card) { grid-column: 1 / -1; }
 .bk-actions .btn { width: 100%; justify-content: center; }
 .bk-cancel { color: var(--busy); }
+/* «حسابي» (decision 92) */
+.acc-hello { display: flex; align-items: center; gap: 14px; }
+.acc-hello > .who-ico { width: 56px; height: 56px; flex: none; }
+.acc-hello-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.acc-hi { font-size: 20px; overflow-wrap: anywhere; }
+.acc-name-form { flex: 1; min-width: 0; }
+.acc-panel { padding: 4px 4px 12px; }
+.acc-out { width: 100%; justify-content: center; min-height: 48px; }
