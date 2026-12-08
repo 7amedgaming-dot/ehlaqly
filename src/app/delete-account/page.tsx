@@ -10,7 +10,7 @@ import DocPage from '@/components/DocPage';
 /**
  * Account deletion (Google Play asks for a web link where people can delete their account).
  * - A customer deletes it here, right away (/api/account/delete).
- * - A barber or shop owner sees what deletion would do, types «امسح حسابي», and gets 30 days to change their mind
+ * - A barber or shop owner sees what deletion would do, confirms with one tap, and gets 30 days to change their mind
  *   (R8.12). After that the server deletes the account like the admin would. An admin account can't be deleted here.
  */
 type Review = {
@@ -30,7 +30,6 @@ export default function DeleteAccountPage() {
   const customer = me.loggedIn && me.role === 'customer';
   const barber = me.loggedIn && me.role === 'barber';
   const [review, setReview] = useState<Review | null>(null);
-  const [words, setWords] = useState('');
   const [reason, setReason] = useState('');
   const loadReview = useCallback(() => call<Review>('account_deletion_status').then(setReview).catch((e) => setErr((e as Error).message)), []);
   useEffect(() => { if (barber) void loadReview(); }, [barber, loadReview]);
@@ -38,8 +37,9 @@ export default function DeleteAccountPage() {
   const requestDeletion = async () => {
     setBusy(true); setErr(null);
     try {
-      await call('account_deletion_start', { p_confirm: words, p_reason: reason });
-      setAsk(false); setWords(''); await loadReview();
+      // the database still checks the words; the 30 days to undo are the safety net (owner's decision, 2026-12-08)
+      await call('account_deletion_start', { p_confirm: 'امسح حسابي', p_reason: reason });
+      setAsk(false); await loadReview();
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -115,12 +115,10 @@ export default function DeleteAccountPage() {
               </div>
               {ask ? (
                 <div className="grid gap-2">
-                  <label className="field"><span className="small muted">{t('اكتب «امسح حسابي» عشان تأكد')}</span>
-                    <input className="input" value={words} onChange={(e) => setWords(e.target.value)} /></label>
                   <label className="field"><span className="small muted">{t('السبب (اختياري)')}</span>
                     <input className="input" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} /></label>
                   <div className="actions two">
-                    <button className="btn danger" disabled={busy || words.trim() !== 'امسح حسابي'} onClick={() => void requestDeletion()}>{busy ? t('بنبعت الطلب...') : t('أكّد طلب مسح الحساب')}</button>
+                    <button className="btn danger" disabled={busy} onClick={() => void requestDeletion()}>{busy ? t('بنبعت الطلب...') : t('أكّد طلب مسح الحساب')}</button>
                     <button className="btn ghost" disabled={busy} onClick={() => setAsk(false)}>{t('رجوع')}</button>
                   </div>
                 </div>
