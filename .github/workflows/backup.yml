@@ -55,7 +55,7 @@ jobs:
           mkdir -p out
           openssl cms -encrypt -binary -aes256 -stream -outform DER \
             -in "$RUNNER_TEMP/$name.dump" -out "out/$name.dump.cms" scripts/backup-cert.pem
-          sha256sum "out/$name.dump.cms" > "out/$name.sha256"
+          (cd out && sha256sum "$name.dump.cms" > "$name.sha256")
           shred -u "$RUNNER_TEMP/$name.dump"
           ls -l out
 
