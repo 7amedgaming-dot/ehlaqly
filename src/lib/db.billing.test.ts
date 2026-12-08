@@ -371,6 +371,9 @@ describe('short shop registration and optional setup', () => {
       .toEqual({ contact_phone: '01197010002', phone: '01097010001', plan: 'start', barber_name: 'حسن' });
     expect((await one(`select shop_setup_get($1) as setup`, [shortShop]))?.setup)
       .toEqual({ dismissed: false, photos: false, services: false, hours: false, breaks: false, team: false, profile: false });
+    // decision 2: a double tap or a retry with the same name gives back the same shop, never a second one
+    expect((await one<{ id: string }>(`select register_owner('حسن', '01197010002', ' صالون حسن الجديد ', 'الدقي', 30.03, 31.21) as id`))!.id).toBe(shortShop);
+    expect(await one(`select count(*)::int as n from shops where owner_id = $1`, [barber])).toEqual({ n: 1 });
     expect(await fails(`select register_owner('حسن', '', 'صالون حسن الجديد', 'الدقي', 30.03, 31.21)`)).toMatch(/رقم تواصل/);
     expect(await fails(`select register_owner('حسن', '01197010002', 'صالون حسن الجديد', 'الدقي', null, null)`)).toMatch(/الخريطة/);
   });
