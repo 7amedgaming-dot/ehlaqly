@@ -33,6 +33,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: simpler shop settings (owner, branch `claude/simplify-constants-63715a`, migration 329 `simple_fixed_settings`): removed «الحجز بميعاد» (fixed 30 min / 14 days), «أقصى انتظار», «أوقات الراحة», «أجازات وأيام خاصة»; the barber profile loses its services, extra services, own prices and days off; chairs show the number and the barber name with one «اقفل / افتح الكرسي» button; the POS loses the invoice discount, promo code and tip boxes. The migration resets existing values and closes the setters. New «ملخص النهارده» card at the top of «الطلبات» (requests, queue, free chairs, bookings, customers done, sales). Apply migration 329 after merge.
 
+- 2026-12-08: nightly encrypted backup (R30.1, free route): `.github/workflows/backup.yml`, certificate `scripts/backup-cert.pem`, private key outside the repo at `D:\ehlaqly-backup-key\`. Restore steps in `docs/ROLLBACK_PLAN.md`. Runs once the repository secret `BACKUP_DATABASE_URL` is set; restore drill waits for staging.
+
 ## Waiting on another phase
 
 | Requirement | Waits for |

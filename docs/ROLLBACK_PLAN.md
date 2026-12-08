@@ -27,6 +27,33 @@ Failed critical checks, migration mismatch, unauthorized data exposure, negative
 - [ ] Owner release approval
 
 2026-12-04: the production Supabase project is on Free, and its dashboard reports that scheduled backups are unavailable. No backup or restoration was performed during verification. The isolated restore exercise remains open.
+## Nightly backup (free, from 2026-12-08)
+
+The owner chose a free backup until the first paying shop moves the project to Supabase Pro (daily
+backups, 7 days). `.github/workflows/backup.yml` runs every night at 02:30 Cairo (and on demand from
+Actions → «Nightly backup» → Run workflow):
+
+- `pg_dump` 17 of the `public`, `auth` and `storage` schemas (custom format), refused if it holds fewer
+  than 50 public tables.
+- Encrypted with `openssl cms` (AES-256) to the certificate `scripts/backup-cert.pem`. The plain dump is
+  shredded on the runner; only the encrypted file and its SHA-256 are kept, as a workflow artifact for 30 days.
+- Files in the `shop-photos` bucket are not in the dump (only their list). There is one photo today.
+- Setup, once: repository secret `BACKUP_DATABASE_URL` = the Supabase **session** pooler URL (Supabase →
+  Connect → Session pooler, port 5432).
+- **The private key** was made on 2026-12-08 at `D:\ehlaqly-backup-key\backup-private-key.pem`, outside the
+  repository. Without it no backup can be opened. Keep two copies off this computer (USB and a private
+  cloud folder), never in GitHub. If it is lost, make a new pair and replace `scripts/backup-cert.pem`;
+  older backups stay unreadable.
+
+### Restore (into staging first, never straight into production)
+
+1. Actions → the run → download the artifact, unzip it, check `sha256sum -c ehlaqly-*.sha256`.
+2. Decrypt: `openssl cms -decrypt -binary -inform DER -in ehlaqly-….dump.cms -inkey backup-private-key.pem -out ehlaqly.dump`
+3. Into an empty Supabase project (staging): `pg_restore --no-owner --no-privileges --clean --if-exists -d "<staging session pooler URL>" ehlaqly.dump`
+4. Check row counts of `shops`, `profiles`, `tickets`, `receipts`, `invoices` against the source, sign in
+   with a test account, open a shop page.
+5. Write the date, the backup used, the time it took and any error in the readiness checklist below.
+
 ## First response switches (no deploy needed)
 - **Stop new bookings and sign-ups:** admin «الأمان» → «المفاتيح والصيانة» → `maintenance` on, with a message (after `20261212000222_feature_flags_maintenance`). Shops keep serving the customers already booked.
 - **Roll back the app only:** Railway → the service → Deployments → the last good deployment → «Redeploy». Safe when the database changes since then are additive (all phase 15 ones are: the old screens never call the new functions).
