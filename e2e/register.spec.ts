@@ -38,7 +38,7 @@ test('a new owner opens a shop in 3 steps and picks the plan by a question', asy
   // step 2: the place; the shop opens here
   await expect(page.getByText('خطوة 2 من 3: مكان المحل')).toBeVisible();
   await page.getByRole('button', { name: 'افتح محلك', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('حدد مكان المحل');
+  await expect(page.locator('.reg-shop .err')).toContainText('حدد مكان المحل');
   await page.getByRole('button', { name: 'استخدم مكاني' }).click();
   await expect(page.getByText('مكان المحل اتحدد')).toBeVisible();
   await page.getByRole('button', { name: 'افتح محلك', exact: true }).click();
