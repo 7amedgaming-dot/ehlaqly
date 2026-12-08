@@ -85,7 +85,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
       {!list ? <Loading /> : !list.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : list.filter((s) => !hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at)).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between">
-            <b className="row">{tr(s.name)}{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
+            <b className="row"><span>{tr(s.name)}</span>{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
               {!s.deleted_at && <span className={`pill ${s.is_verified ? 'ok' : 'warn'}`}>{tr(s.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}</b>
             {s.deleted_at ? <span className="pill busy">{tr('اتمسح')} {day(s.deleted_at)}</span>
               : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}
