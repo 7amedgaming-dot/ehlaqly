@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-07 (22:15). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-08. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
@@ -23,7 +23,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-07: shop page (decisions 83, 84; branch `feat/v2-shop-page`). The «اتصال» button from the owner's picture is not shown: the shop's phone reaches a customer only after booking, when the shop allows it (`booking_ticket_info`); «المواعيد» takes its place: the owner confirmed on 2026-12-08 («سيبها المواعيد»), so no public call button. Shop page merged as #240.
 
-- 2026-12-08: quick booking (branch `feat/v2-quick-booking`): «أقرب دور» / «ميعاد محدد», the estimated wait card from `shop_queue_state`, «تأكيد الحجز». Next screens: «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
+- 2026-12-08: quick booking, merged as #241 and live: «أقرب دور» / «ميعاد محدد», the estimated wait card from `shop_queue_state`, «تأكيد الحجز». Next screens: «حجوزاتي», «حسابي», then the barber screens. Payment review in the admin dashboard: [docs/MANUAL_PAYMENT_SYSTEM.md](docs/MANUAL_PAYMENT_SYSTEM.md).
 
 ## Waiting on another phase
 
