@@ -297,7 +297,7 @@ export default function LoginPage() {
     : (codeSent ? t('غيّر كلمة السر وادخل') : t('ابعتلي كود على الرقم'));
 
   return (
-    <div className={`onb auth${role === 'barber' ? ' barber-auth' : ''}`}>
+    <div className="onb auth">
       <div className="onb-in">
         <div className="auth-top"><HomeLogo size={38} /></div>
 
