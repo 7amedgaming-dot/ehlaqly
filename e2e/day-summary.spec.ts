@@ -10,7 +10,7 @@ test('the owner sees the day summary and goes to close the day', async ({ contex
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
         plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
       shop_entitlements: { features: ['pos', 'queue', 'requests', 'accounts', 'reports', 'money', 'staff', 'stock', 'customers'] },
-      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue', 'shift'] },
       acc_overview: {
         owner: true, tier: 2, settings: { tax_pct: 0, service_pct: 0, decimals: 0, receipt_header: '', hide_cards: [] },
         accounts: [{ id: 'a1', name: 'كاش', kind: 'cash', active: true, balance: 0 }], categories: [],
