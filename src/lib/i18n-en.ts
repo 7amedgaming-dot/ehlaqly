@@ -3226,7 +3226,6 @@ export const EN: Record<string, string> = {
   "حجوزاتك كزبون ({n}) هتتلغي.": "Your own bookings as a customer ({n}) will be cancelled.",
   "عندك دفعة اشتراك بتتراجع. لو اتأكدت قبل المسح، الفلوس مش بترجع لوحدها: كلّم الدعم.": "You have a plan payment under review. If it is confirmed before the deletion, the money is not returned by itself: contact support.",
   "بعد ما تطلب، معاك ٣٠ يوم تلغي فيهم الطلب. بعدها الحساب بيتمسح ومينفعش يرجع.": "After you ask, you have 30 days to withdraw. Then the account is deleted for good.",
-  "اكتب «امسح حسابي» عشان تأكد": "Type «امسح حسابي» to confirm",
   "بيتمسح لوحده يوم {date}": "deleted automatically on {date}",
   // phase 04: R8.9 videos
   "فيديوهات الشرح": "How-to videos",

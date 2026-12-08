@@ -2131,6 +2131,24 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(Array.isArray((await one<{ l: unknown[] }>(`select admin_payment_history() as l`))!.l)).toBe(true);
   });
 
+  it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
+    await as(ADMIN);
+    const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
+    const { phone, owned } = (await one<{ phone: string; owned: number }>(`select p.phone, (select count(*)::int from shops o where o.owner_id = p.id and o.deleted_at is null) as owned
+      from shops s join profiles p on p.id = s.owner_id where s.id = $1`, [shop]))!;
+    await db.query(`update profiles set phone = '01599990099' where id = (select owner_id from shops where id = $1)`, [shop]);
+    try {
+      expect((await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops).toBe(before - owned);
+      const list = (await one<{ l: { id: string }[] }>(`select admin_shops('') as l`))!.l;
+      expect(list.some((x) => x.id === shop)).toBe(false);
+    } finally {
+      await db.query(`update profiles set phone = $2 where id = (select owner_id from shops where id = $1)`, [shop, phone]);
+    }
+    expect((await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops).toBe(before);
+    expect(await one(`select has_function_privilege('authenticated', 'is_test_shop(uuid)', 'execute') as a,
+      has_function_privilege('anon', 'is_test_profile(uuid)', 'execute') as b`)).toEqual({ a: false, b: false });
+  });
+
   it('the badge shows on the shop page and the nearby list', async () => {
     await as(OWNER);
     expect(await fails(`select admin_set_badge($1, true)`, [shop])).toMatch(/مش مسموح/);
