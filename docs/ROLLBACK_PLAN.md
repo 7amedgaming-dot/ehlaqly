@@ -51,7 +51,7 @@ decrypted with the private key to a valid `PGDMP` file. Not yet restored (waits 
 ### Restore drill, 2026-12-08
 
 Backup `ehlaqly-20261208-0303` (run 47975692214) → `ehlaqly-staging`, from this computer with the official
-PostgreSQL 17.12 client (`D:	ools\pgsqlin`). Download, checksum, decrypt and restore took about 4 minutes
+PostgreSQL 17.12 client (`D:\tools\pgsql\bin`). Download, checksum, decrypt and restore took about 4 minutes
 (restore 159 s). Result: 115 / 115 public tables, 687 / 687 public functions, 44 / 44 accounts, 32 identities;
 every table's row count equals production except four logs that grew after 03:03 (`audit_log`,
 `platform_audit_log`, `push_subs`, `rate_hits`). The only errors were the expected ones in step 3 and the
