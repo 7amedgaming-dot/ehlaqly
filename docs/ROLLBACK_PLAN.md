@@ -45,6 +45,9 @@ Actions → «Nightly backup» → Run workflow):
   cloud folder), never in GitHub. If it is lost, make a new pair and replace `scripts/backup-cert.pem`;
   older backups stay unreadable.
 
+First run 2026-12-08 (run 47975692214): 115 public tables, 1.6 MB encrypted; downloaded, checksum OK,
+decrypted with the private key to a valid `PGDMP` file. Not yet restored (waits for staging).
+
 ### Restore (into staging first, never straight into production)
 
 1. Actions → the run → download the artifact, unzip it, check `sha256sum -c ehlaqly-*.sha256`.
