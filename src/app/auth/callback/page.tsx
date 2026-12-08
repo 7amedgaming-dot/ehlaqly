@@ -10,6 +10,7 @@ import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import TermsCheck from '@/components/TermsCheck';
 import { TERMS_VERSION } from '@/lib/terms';
+import { newKey, track } from '@/lib/pixel';
 
 type Intent = { role?: string; next?: string; link?: boolean; provider?: string };
 
@@ -63,6 +64,7 @@ export default function AuthCallbackPage() {
         if (code) {
           const { error } = await sb().auth.exchangeCodeForSession(code);
           if (error) throw error;
+          history.replaceState(history.state, '', location.pathname);   // the used code leaves the address bar
         }
         const { data } = await sb().auth.getUser();
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
@@ -77,7 +79,7 @@ export default function AuthCallbackPage() {
         const me = await whoami();
         if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
         const prof = await myProfile();
-        if (prof) { await go(prof); return; }
+        if (prof) { track('Login', newKey(), { role: prof.role === 'barber' ? 'barber' : 'customer', method: 'social' }); await go(prof); return; }
 
         // first time we see this Google / Facebook account: ask before making a new احلقلي account
         const meta = data.user.user_metadata ?? {};
@@ -105,6 +107,7 @@ export default function AuthCallbackPage() {
     const { error } = await sb().rpc('ensure_profile', { p_name: name.length >= 2 ? name : 'عميل جديد', p_phone: '' });
     if (error) { setBusy(false); setMessage(t('ماقدرناش نجهز حسابك. جرّب تاني.')); return; }
     await sb().rpc('accept_terms', { p_version: TERMS_VERSION });   // ticked on this screen (R9.8)
+    track('CompleteRegistration', newKey(), { role: 'barber', method: 'social' });
     await go(await myProfile(), true);
   };
 
