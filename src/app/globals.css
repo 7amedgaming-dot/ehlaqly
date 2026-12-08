@@ -513,6 +513,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .install-text span { font-size: 13px; color: var(--muted); }
 .ios-steps { grid-column: 1 / -1; margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 14px; }
 .ios-steps svg { vertical-align: -3px; }
+.install-apk { grid-column: 1 / -1; justify-self: start; }
 
 /* ---------- home: location, stats, big filters, shop cards ---------- */
 .loc-chip { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 0; font-size: 13px; color: var(--muted); font-weight: 600; }
