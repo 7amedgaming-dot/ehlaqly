@@ -231,9 +231,9 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
 const REGISTER_EMPTY = { shop: '', name: '', phone: '', address: '' };
 
 /**
- * Quick sign-up (R9.6): shop name, phone and place; the shop name and area stay in the current tab.
- * After the plan selection for the free period, the rest (photos, services, hours, team) is
- * finished later from the setup checklist on the desk.
+ * Quick sign-up (R9.6) in 3 steps (Ehlaqly 2.0): 1 the shop and the person, 2 the place (the shop
+ * opens here), 3 the plan for the free period, picked by a question. The shop name and area stay in
+ * the current tab. The rest (photos, services, hours, team) is finished later from the desk checklist.
  */
 function RegisterShop({ onDone }: { onDone: () => void }) {
   const t = useT();
@@ -244,6 +244,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   const [plan, setPlan] = useState<PlanKey | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
 
   useEffect(() => {
     let active = true;
@@ -312,33 +313,114 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
     catch (e) { setErr((e as Error).message); setPlan(null); }
     finally { setBusy(false); }
   };
-  // step 2: the plan for the free period; can be changed later from «الاشتراك»
+  const next = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (f.shop.trim().length < 2) return setErr(t('اكتب اسم المحل.'));
+    if (f.name.trim().length < 2) return setErr(t('اكتب اسمك.'));
+    if (!f.phone) return setErr(t('اكتب رقم التواصل.'));
+    setStep(2);
+  };
+  const steps = [t('بيانات المحل'), t('مكان المحل'), t('اختيار الباقة')];
+  const at = created ? 3 : step;
+  const progress = (
+    <div className="grid gap-1">
+      <div className="onb-progress" aria-hidden="true">{steps.map((_, i) => <i key={i} className={i < at ? 'on' : undefined} />)}</div>
+      <span className="small muted" role="status">{t('خطوة {v0} من 3: {v1}', { v0: at, v1: steps[at - 1] })}</span>
+    </div>
+  );
+
+  // step 3: the plan, picked by a question; can be changed later from «الاشتراك»
   if (created) return (
-    <section className="card grid gap-3" style={{ maxWidth: 760 }}>
+    <section className="card grid gap-3 reg-shop" style={{ maxWidth: 760 }}>
+      {progress}
       <h1 className="h3">{t('محلك اتفتح. اختار باقتك')}</h1>
-      <p className="muted small">{t('الفترة المجانية على الباقة اللي تختارها، وتقدر تغيّرها بعدين من «الاشتراك». الصور والخدمات والمواعيد كمّلها براحتك من لوحة المحل.')}</p>
-      <TierPick value={plan ?? 'start'} onPick={(k) => void choose(k)} />
+      <PlanByQuestion busy={busy} chosen={plan} onChoose={(k) => void choose(k)} onLater={onDone} />
       {err && <p className="err" role="alert">{err}</p>}
-      <button type="button" className="btn ghost" disabled={busy} onClick={onDone}>{t('بعدين')}</button>
     </section>
   );
 
+  // step 2: where the shop is; opening the shop happens here
+  if (step === 2) return (
+    <form className="card grid gap-3 reg-shop" onSubmit={submit} style={{ maxWidth: 640 }}>
+      {progress}
+      <h1 className="h3">{t('محلك فين؟')}</h1>
+      <label className="field">{t('عنوان المحل ومكانه')}<input className="input" autoComplete="street-address" maxLength={200} value={f.address} onChange={set('address')} /></label>
+      <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />{t('استخدم مكاني')}</button>
+      <ShopLocation point={point} onPick={setPoint} />
+      {point && <p className="small" role="status">✓ {t('مكان المحل اتحدد')}</p>}
+      {err && <p className="err" role="alert">{t(err)}</p>}
+      <div className="actions two">
+        <button className="btn lg" disabled={busy}>{t(busy ? 'بنفتح محلك...' : 'افتح محلك')}</button>
+        <button type="button" className="btn ghost lg" disabled={busy} onClick={() => { setErr(null); setStep(1); }}>{t('رجوع')}</button>
+      </div>
+    </form>
+  );
+
+  // step 1: the shop and the person
   return (
-    <form className="card grid gap-3" onSubmit={submit} style={{ maxWidth: 640 }}>
+    <form className="card grid gap-3 reg-shop" onSubmit={next} style={{ maxWidth: 640 }}>
+      {progress}
       <h1 className="h3">{t('افتح محلك على احلقلي')}</h1>
-      <p className="muted small">{t('اسم المحل والمنطقة بيتحفظوا في نفس التبويب. باقي البيانات تكمّلها بعدين.')}</p>
+      <p className="muted small">{t('3 خطوات بس. الصور والخدمات والمواعيد تكمّلها بعدين من لوحة المحل.')}</p>
       <label className="field">{t('اسم المحل')}<input className="input" required maxLength={80} value={f.shop} onChange={set('shop')} /></label>
       <label className="field">{t('اسم الحلاق')}<input className="input" autoComplete="name" required maxLength={60} value={f.name} onChange={set('name')} /></label>
       <label className="field">{t('رقم التواصل')}<input className="input num" dir="ltr" type="tel" autoComplete="tel" required value={f.phone} onChange={set('phone')} /></label>
-      <div className="grid gap-2">
-        <label className="field">{t('عنوان المحل ومكانه')}<input className="input" autoComplete="street-address" maxLength={200} value={f.address} onChange={set('address')} /></label>
-        <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />{t('استخدم مكاني')}</button>
-        <ShopLocation point={point} onPick={setPoint} />
-        {point && <p className="small" role="status">✓ {t('مكان المحل اتحدد')}</p>}
-      </div>
       {err && <p className="err" role="alert">{t(err)}</p>}
-      <button className="btn lg" disabled={busy}>{t(busy ? 'بنفتح محلك...' : 'افتح محلك')}</button>
+      <button className="btn lg">{t('التالي')}</button>
     </form>
+  );
+}
+
+/** The four questions of the 2.0 plan, each pointing at one plan (the plan key never changes). */
+const PLAN_QUESTIONS: { k: PlanKey; q: string; s: string }[] = [
+  { k: 'start', q: 'عايز أستقبل حجوزات بس', s: 'محل بسيط' },
+  { k: 'pro', q: 'عايز أدير محلي بالكامل', s: 'محل بسيستم' },
+  { k: 'chain', q: 'عندي أكتر من فرع', s: 'محل كبير' },
+  { k: 'system', q: 'عايز سيستم حسابات لمحلي بس', s: 'من غير حجوزات أونلاين' },
+];
+
+/**
+ * «اختيار الباقة بالسؤال» (Ehlaqly 2.0): the barber answers what they need and sees the plan that fits,
+ * with its price and limits from the `plans` table. System is bought, never on the free trial.
+ */
+function PlanByQuestion({ busy, chosen, onChoose, onLater }: { busy: boolean; chosen: PlanKey | null; onChoose: (k: PlanKey) => void; onLater: () => void }) {
+  const t = useT();
+  const loaded = usePublicPlans();
+  const native = useNative();
+  const ios = useIosApp();
+  const [pick, setPick] = useState<PlanKey | null>(null);
+  const [all, setAll] = useState(false);
+  const p = loaded.plans?.find((x) => x.key === pick) ?? null;
+  const trial = p ? p.public_offer !== false : false;
+  return (
+    <div className="grid gap-3">
+      <p className="muted small" style={{ margin: 0 }}>{t('إيه اللي محتاجه أكتر؟')}</p>
+      <div className="plan-q" role="radiogroup" aria-label={t('إيه اللي محتاجه أكتر؟')}>
+        {PLAN_QUESTIONS.map((x) => (
+          <button type="button" key={x.k} role="radio" aria-checked={pick === x.k} className={`plan-q-opt${pick === x.k ? ' on' : ''}`} onClick={() => { setPick(x.k); setAll(false); }}>
+            <b>{t(x.q)}</b><span className="muted small">{t(x.s)}</span>
+          </button>
+        ))}
+      </div>
+      {pick && !loaded.plans && <div className="empty small" aria-busy={!loaded.failed}>{loaded.failed ? t('مقدرناش نجيب الباقات. جرّب تاني.') : t('بنجيب الباقات...')}</div>}
+      {p && (
+        <div className="card grid gap-2 plan-fit">
+          <span className="small muted">{t('الباقة المناسبة ليك')}</span>
+          <b className="row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={18} />}{t(p.name)}</b>
+          {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
+          {trial && ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
+          <span className="small">{ticketsText(p)}</span>
+          {staffText(p) && <span className="small">{staffText(p)}</span>}
+          {trial
+            ? <button type="button" className="btn lg" disabled={busy} onClick={() => onChoose(p.key)}>{t(busy && chosen === p.key ? 'لحظة...' : 'ابدأ بالباقة دي')}</button>
+            : <p className="note small" style={{ margin: 0 }}><Icon name="info" size={18} /><span>{t('الباقة دي مش ضمن الفترة المجانية. تقدر تشتركها من «الاشتراك» في لوحة المحل.')}</span></p>}
+        </div>
+      )}
+      <button type="button" className="link-btn small" aria-expanded={all} onClick={() => setAll(!all)}>{t('شوف كل الباقات')}</button>
+      {all && <TierPick value={chosen ?? pick ?? 'start'} onPick={onChoose} loaded={loaded} />}
+      <button type="button" className="btn ghost" disabled={busy} onClick={onLater}>{t('بعدين')}</button>
+    </div>
   );
 }
 

@@ -1614,6 +1614,11 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .bk-actions > .grid:has(.card) { grid-column: 1 / -1; }
 .bk-actions .btn { width: 100%; justify-content: center; }
 .bk-cancel { color: var(--busy); }
+/* barber sign-up: plan by question (Ehlaqly 2.0) */
+.plan-q { display: grid; gap: 8px; }
+.plan-q-opt { display: grid; gap: 2px; text-align: start; padding: 14px 16px; border-radius: var(--r-card, 14px); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+.plan-q-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.plan-fit { border: 1.5px solid var(--accent); }
 /* «حسابي» (decision 92) */
 .acc-hello { display: flex; align-items: center; gap: 14px; }
 .acc-hello > .who-ico { width: 56px; height: 56px; flex: none; }
