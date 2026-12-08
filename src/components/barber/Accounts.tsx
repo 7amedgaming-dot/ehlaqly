@@ -82,6 +82,47 @@ function AccountPick({ accounts, value, onChange, label = 'من حساب' }: { a
 const cashId = (o: Overview) => o.accounts.find((a) => a.kind === 'cash' && a.active)?.id ?? o.accounts[0]?.id ?? '';
 
 // ============================================================ اليوم والوردية
+const TRANSFERS = ['instapay', 'vodafone_cash', 'wallet', 'card'];
+/**
+ * Ehlaqly 2.0 «ملخص اليوم» (owner only): the day's net on a dark card, then sales, expenses, goods cost, staff
+ * dues, customers, cash and transfers. «تقفيل اليوم» takes the owner to the shift close below.
+ */
+function DaySummary({ shopId, d, canClose }: { shopId: string; d: number; canClose: boolean }) {
+  const t = useT();
+  const [s, setS] = useState<Summary | null>(null);
+  const [day, setDay] = useState<DayReport | null>(null);
+  useEffect(() => {
+    const today = cairoDay();
+    void call<{ summary?: Summary }>('acc_report', { p_shop: shopId, p_from: today, p_to: today }).then((r) => setS(r.summary ?? null)).catch(softFail(setS, null));
+    void call<DayReport>('acc_day_report', { p_shop: shopId }).then(setDay).catch(softFail(setDay, null));
+  }, [shopId]);
+  if (!s || !day) return <Loading />;
+  const pay = (keys: string[]) => keys.reduce((a, k) => a + Number(day.by_pay[k] ?? 0), 0);
+  const row = (l: string, v: string) => <div className="between"><span>{t(l)}</span><b className="num">{v}</b></div>;
+  const closeDay = () => {
+    document.getElementById('shift-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('shift-counted')?.focus({ preventScroll: true });
+  };
+  return (
+    <section className="card grid gap-3 day-sum" aria-labelledby="day-sum-title">
+      <div className="day-net">
+        <span id="day-sum-title">{t('صافي نتيجة اليوم')}</span>
+        <b className="num">{fmt(s.net, d)}</b>
+      </div>
+      <div className="grid gap-2">
+        {row('المبيعات', fmt(s.sales, d))}
+        {row('المصروفات', fmt(s.expenses, d))}
+        {row('تكلفة المنتجات', fmt(s.goods_cost ?? s.cogs, d))}
+        {row('مستحقات العمال', fmt(s.staff, d))}
+        {row('عدد الزباين', fmt(day.invoices))}
+        {row('التحصيل النقدي', fmt(pay(['cash']), d))}
+        {row('التحويلات', fmt(pay(TRANSFERS), d))}
+      </div>
+      {canClose && <button className="btn lg" onClick={closeDay}><Icon name="check" size={20} />{t('تقفيل اليوم')}</button>}
+    </section>
+  );
+}
+
 function Today({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: number; onChange: () => void }) {
   const t = useT();
   const [amount, setAmount] = useState('');
@@ -106,20 +147,22 @@ function Today({ shopId, o, d, onChange }: { shopId: string; o: Overview; d: num
   };
   return (
     <div className="grid gap-3">
+      {o.owner ? <DaySummary shopId={shopId} d={d} canClose={!!shift} key={`sum-${shift?.id ?? 'none'}`} /> : (
       <div className="kpi-row">
         <div className="kpi"><Icon name="cash" size={20} /><b className="num">{fmt(o.today.sales, d)}</b><span>{t('مبيعات النهارده (')}{fmt(o.today.invoices)} {t('فاتورة)')}</span></div>
         {o.today.expenses != null && <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{fmt(o.today.expenses, d)}</b><span>{t('مصاريف النهارده')}</span></div>}
       </div>
-      {o.today.expenses != null && <div className="kpi acc-net"><Icon name="chart" size={20} /><b className="num">{fmt(o.today.sales - o.today.expenses, d)}</b><span>{t('صافي النهارده')}</span></div>}
+      )}
+      {!o.owner && o.today.expenses != null && <div className="kpi acc-net"><Icon name="chart" size={20} /><b className="num">{fmt(o.today.sales - o.today.expenses, d)}</b><span>{t('صافي النهارده')}</span></div>}
       {z ? <ZReport z={z} d={d} onClose={() => setZ(null)} /> : (
-        <section className="card grid gap-3">
+        <section className="card grid gap-3" id="shift-card">
           <h3 className="desk-h"><Icon name="clock" size={20} />{shift ? t('الوردية مفتوحة') : t('افتح اليومية')}</h3>
           {shift ? (
             <>
               <span className="small muted">{t('من')} {fmtTime(shift.opened_at)} {t('· في الدرج أول اليوم:')} <b className="num">{fmt(shift.opening_cash, d)}</b></span>
               {live && <span className="small">{t('المفروض في الدرج دلوقتي:')} <b className="num">{fmt(live.expected_now, d)}</b> · {fmt(live.invoices)} {t('فاتورة بـ')} <span className="num">{fmt(live.sales, d)}</span></span>}
               <label className="field"><span className="small muted">{t('عدّيت كام في الدرج؟')}</span>
-                <input className="input num" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" /></label>
+                <input className="input num" id="shift-counted" dir="ltr" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" /></label>
               <input className="input" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('لو فيه فرق، اكتب السبب')} aria-label={t('لو فيه فرق، اكتب السبب')} />
               <button className="btn lg" disabled={amount === ''} onClick={close}><Icon name="check" size={20} />{t('اقفل اليومية')}</button>
             </>
