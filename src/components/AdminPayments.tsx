@@ -22,7 +22,8 @@ const METHOD = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاب
  * Admin, real database: احلقلي's payment numbers, and barbers'
  * subscription payments waiting for confirmation (check the money arrived, then confirm or reject).
  */
-export default function AdminPayments() {
+/** `home`: on the admin home only the payments waiting for a decision, and nothing when none waits. */
+export default function AdminPayments({ home = false }: { home?: boolean }) {
   const tr = useT();
   const [ok, setOk] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Pay[]>([]);
@@ -49,7 +50,7 @@ export default function AdminPayments() {
     } catch (e) { setMsg((e as Error).message); }
   }, []);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
-  if (!sbAvailable || ok !== true) return null;
+  if (!sbAvailable || ok !== true || (home && !rows.length && !msg)) return null;
 
   const run = async (fn: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -59,9 +60,9 @@ export default function AdminPayments() {
 
   return (
     <div className="card grid gap-3">
-      <h2 className="h4"><Icon name="wallet" size={20} /> {tr('مراجعة المدفوعات')}</h2>
+      <h2 className="h4 row"><Icon name="wallet" size={20} /> {tr(home ? 'دفعات مستنياك' : 'مراجعة المدفوعات')}</h2>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
-      {sum && (
+      {sum && !home && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([['مستنية مراجعة', sum.waiting], ['جديدة آخر 24 ساعة', sum.new_today], ['مطلوب صورة أوضح', sum.resubmit],
             ['مفتوحة مؤقتًا', sum.temp_active], ['مؤقت بيخلص خلال يومين', sum.temp_ending], ['اتأكدت الشهر ده', sum.paid_month],
@@ -72,7 +73,7 @@ export default function AdminPayments() {
       )}
 
       <section className="grid gap-2">
-        <b>{tr('دفعات مستنية تأكيد (')}{rows.length})</b>
+        {!home && <b>{tr('دفعات مستنية تأكيد (')}{rows.length})</b>}
         {rows.length ? rows.map((r) => (
           <div key={r.id} className="card grid gap-1.5">
             <div className="between"><b>{r.shop}</b><b className="num">{r.egp.toLocaleString(uiLocale())} {tr('جنيه')}</b></div>
@@ -105,7 +106,7 @@ export default function AdminPayments() {
         )) : <span className="muted small">{tr('مفيش دفعات مستنية.')}</span>}
       </section>
 
-      <section className="grid gap-2">
+      {!home && <section className="grid gap-2">
         <b>{tr('أرقام الدفع اللي بتظهر للحلاقين')}</b>
         <span className="small muted">{tr('كل رقم تقدر تحط عليه فودافون كاش أو إنستاباي أو الاتنين. الحلاق بيختار هيحوّل على أنهي رقم.')}</span>
         {accts.map((a, i) => (
@@ -127,9 +128,9 @@ export default function AdminPayments() {
           {accts.length < 6 && <button className="btn sm ghost" onClick={() => setAccts((l) => [...l, { number: '', vodafone: true, instapay: true }])}><Icon name="plus" size={16} />{tr('ضيف رقم')}</button>}
           <button className="btn sm" disabled={busy} onClick={() => run(() => call('admin_set_pay_accounts', { p_accounts: accts.map((a) => ({ ...a, number: a.number.trim(), link: a.instapay ? a.link : undefined })) }), tr('اتحفظت أرقام الدفع.'))}>{tr('احفظ أرقام الدفع')}</button>
         </div>
-      </section>
+      </section>}
 
-      {cfg && <section className="grid gap-2">
+      {cfg && !home && <section className="grid gap-2">
         <b>{tr('إعدادات الدفع اليدوي')}</b>
         <label className="field"><span className="small muted">{tr('أيام الفتح المؤقت بعد ما الحلاق يبعت التحويل (مرة واحدة لكل محل)')}</span>
           <input className="input num" type="number" inputMode="numeric" min={1} max={14} value={cfg.temp_days} onChange={(e) => setC({ temp_days: Number(e.target.value) })} /></label>

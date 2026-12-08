@@ -47,14 +47,14 @@ const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
   { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
   { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
   { k: 'payments', label: 'المدفوعات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
-  { k: 'books', label: 'الحسابات', icon: 'chart', perm: ['books'] },
+  { k: 'books', label: 'الحسابات', icon: 'receipt', perm: ['books'] },
   { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
   { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
   { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
   { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
   { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
   { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
-  { k: 'content', label: 'المحتوى', icon: 'map', perm: ['shops.read', 'listings', 'platform'] },
+  { k: 'content', label: 'المحتوى', icon: 'image', perm: ['shops.read', 'listings', 'platform'] },
   { k: 'security', label: 'الأمان', icon: 'lock' },
 ];
 
@@ -76,23 +76,26 @@ function AdminPage() {
   const reload = useCallback(() => { if (sbAvailable) void platformMe().then(setMe).catch(() => setMe(null)); else setMe(null); }, []);
   useEffect(() => { reload(); }, [reload]);
   const tabs = TABS.filter((t) => !t.perm || t.perm.some((p) => can(me ?? null, p)));
+  // the tab follows the address: on open, and when #shops etc. changes (back button, a link)
   useEffect(() => {
-    const h = location.hash.slice(1) as Tab;
-    if (TABS.some((t) => t.k === h)) setTabRaw(h);
+    const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.some((t) => t.k === h)) setTabRaw(h); };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
   }, []);
   useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
   const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
     <div className="dash">
       <header className="dash-top">
-        <div className="dash-inner">
+        <div className="dash-inner admin-wide">
           <div className="dash-head">
             <HomeLogo sub={t('لوحة الإدارة')} />
             <span className="row"><HeaderTools /><button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>{t('خروج')}</button></span>
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="dash-inner dash-body">
+      <main id="main" tabIndex={-1} className="dash-inner dash-body admin-main">
         <nav className="tool-tabs admin-tabs" role="tablist" aria-label={t('أقسام الإدارة')}>
           {me?.aal_ok && tabs.map((t) => (
             <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
@@ -103,9 +106,9 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
-          {tab === 'home' && can(me, 'stats') && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
+          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats /></>)}
           {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')}
-            canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} /></>)}
+            canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (<>
             {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
             {can(me, 'plans.read') && <AdminPlans />}
