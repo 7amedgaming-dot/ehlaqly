@@ -76,16 +76,19 @@ function AdminPage() {
   const reload = useCallback(() => { if (sbAvailable) void platformMe().then(setMe).catch(() => setMe(null)); else setMe(null); }, []);
   useEffect(() => { reload(); }, [reload]);
   const tabs = TABS.filter((t) => !t.perm || t.perm.some((p) => can(me ?? null, p)));
+  // the tab follows the address: on open, and when #shops etc. changes (back button, a link)
   useEffect(() => {
-    const h = location.hash.slice(1) as Tab;
-    if (TABS.some((t) => t.k === h)) setTabRaw(h);
+    const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.some((t) => t.k === h)) setTabRaw(h); };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
   }, []);
   useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
   const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
     <div className="dash">
       <header className="dash-top">
-        <div className="dash-inner">
+        <div className="dash-inner admin-wide">
           <div className="dash-head">
             <HomeLogo sub={t('لوحة الإدارة')} />
             <span className="row"><HeaderTools /><button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>{t('خروج')}</button></span>
@@ -103,7 +106,7 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
-          {tab === 'home' && can(me, 'stats') && (<><AdminStats />{can(me, 'payments') && <AdminPayments />}{can(me, 'shops.read') && <AdminPendingShops />}</>)}
+          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats /></>)}
           {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShops canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (<>

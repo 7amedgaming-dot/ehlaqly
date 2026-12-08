@@ -1016,7 +1016,8 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .tool-tab.on svg { color: var(--accent-ink); }
 /* admin: on a computer the sections are a sidebar on the start side (the right in Arabic), the content beside it */
 @media (min-width: 64rem) {
-  .admin-main { max-width: 1280px; grid-template-columns: 220px minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  .admin-main, .admin-wide { max-width: 1280px; }
+  .admin-main { grid-template-columns: 220px minmax(0, 1fr); column-gap: 20px; align-items: start; }
   .admin-main > * { grid-column: 2; }
   .admin-main > .admin-tabs { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 76px; flex-direction: column; gap: 4px; overflow: visible;
     padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }

@@ -3331,4 +3331,6 @@ export const EN: Record<string, string> = {
   "اتلغى {n} حجز واتبلغ أصحابها.": "{n} bookings were cancelled and their customers told.",
   "صور المحل ما اتمسحتش من التخزين. بلّغ المطوّر يمسحها.": "The shop's photos were not removed from storage. Ask the developer to remove them.",
   "امسح المحل نهائي": "Delete shop for good",
+  "دفعات مستنياك": "Payments waiting for you",
+  "اظهره في كل مصر (تجربة)": "Show everywhere in Egypt (trial)",
 };

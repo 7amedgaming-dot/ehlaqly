@@ -44,7 +44,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const [done, setDone] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
-  if (!ok) return null;
+  if (!ok) return ok === null ? <Loading /> : null;
   const run = async (fn: string, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
   const setControl = async (shop: Shop, action: 'suspend' | 'restore' | 'hide' | 'show') => {
     const needsReason = action === 'suspend' || action === 'restore';
@@ -107,7 +107,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
             {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
               onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
               <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
-            {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('عادي')}</button>}
+            {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('اظهره في كل مصر (تجربة)')}</button>}
             {canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
             {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
             {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
@@ -280,7 +280,7 @@ export function AdminAccounts() {
   }, [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   useEffect(() => { if (ok) void loadRequests(); }, [ok, loadRequests]);
-  if (!ok) return null;
+  if (!ok) return ok === null ? <Loading /> : null;
 
   const erase = async (a: Account) => {
     setBusy(true); setMsg(null);
