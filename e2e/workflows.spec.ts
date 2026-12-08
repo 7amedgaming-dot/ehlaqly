@@ -270,3 +270,32 @@ test('my bookings shows the queue, the wait and the actions on an upcoming booki
   await expect(page.getByRole('link', { name: 'احجز تاني' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('the account greets by name, edits it, sends a suggestion and signs out in red', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  let renamed: { p_name: string; p_phone: string } | undefined;
+  let idea: { p_subject: string; p_body: string } | undefined;
+  await useFixture(context, 'customer', (name, route) => {
+    if (name === 'ensure_profile') { renamed = route.request().postDataJSON(); return route.fulfill({ json: {} }); }
+    if (name === 'support_ticket_create') { idea = route.request().postDataJSON(); return route.fulfill({ json: ID }); }
+    return undefined;
+  });
+  await openFixture(page, '/account');
+  await expect(page.locator('.acc-hi')).toHaveText('أهلاً يا حساب');
+  for (const label of ['بياناتي الشخصية', 'الحلاقين المفضلين', 'الأجهزة المسجلة', 'الإشعارات', 'اللغة والمظهر', 'ساعدنا نطور احلقلي']) {
+    await expect(page.locator('.account-menu .account-row', { hasText: label })).toHaveCount(1);
+  }
+  await page.getByRole('button', { name: 'تعديل الاسم' }).click();
+  await page.locator('#acc-name').fill('مصطفى علي');
+  await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+  await expect(page.locator('.acc-hi')).toHaveText('أهلاً يا مصطفى');
+  expect(renamed).toEqual({ p_name: 'مصطفى علي', p_phone: '' });
+  await page.locator('.account-row', { hasText: 'ساعدنا نطور احلقلي' }).click();
+  await page.locator('#acc-idea').fill('عايز أشوف صور أكتر للمحلات');
+  await page.getByRole('button', { name: 'ابعت الاقتراح' }).click();
+  await expect(page.getByText('شكرًا! اقتراحك وصل للفريق.')).toBeVisible();
+  expect(idea?.p_subject).toBe('اقتراح لتطوير احلقلي');
+  expect(idea?.p_body).toBe('عايز أشوف صور أكتر للمحلات');
+  await expect(page.getByRole('button', { name: 'تسجيل الخروج' })).toHaveClass(/\bdanger\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
