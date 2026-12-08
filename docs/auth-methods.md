@@ -81,6 +81,32 @@ Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `beon` | `wa-rever
    5. Check: ehlaqly.com/login shows «كمّل بحساب Facebook».
 4. Google: already on. Keep the same redirect URI in Google Cloud.
 
+## Google sign-in shows «احلقلي» instead of the project address (R9.5)
+
+The owner asked for this on 2026-12-08 (it had been set aside on 2026-12-07). The 20 letters before
+`.supabase.co` are the Supabase project ref: Supabase never lets anyone change them. Free route,
+done by the owner in Google Cloud with the account that owns the OAuth client:
+
+1. Google Search Console → add the domain `ehlaqly.com` → copy the TXT record → Hostinger DNS → add it
+   → Verify. Use the same Google account as Google Cloud.
+2. console.cloud.google.com → the project of the OAuth client Supabase uses → Google Auth Platform →
+   **Branding**:
+   - App name: `احلقلي` (or `Ehlaqly`).
+   - Support e-mail: `ehlaqly.eg@gmail.com`.
+   - Logo: upload `docs/google-consent-logo-120.png` (120 × 120).
+   - Home page `https://ehlaqly.com`, privacy `https://ehlaqly.com/privacy`, terms `https://ehlaqly.com/terms`.
+   - Authorized domains: `ehlaqly.com` and `supabase.co`.
+   - Developer contact: `ehlaqly.eg@gmail.com`. Save.
+3. **Audience** → Publishing status → **In production** (scopes stay `openid`, `email`, `profile`, so no
+   security review).
+4. **Branding** → **Verify branding** / submit. Google usually answers in a few working days by e-mail.
+5. Check: ehlaqly.com/login → «كمّل بحساب Google»: the screen shows the name and logo.
+
+The redirect URI stays the Supabase callback above; nothing changes in the code or in Supabase.
+Hiding the address everywhere needs an auth domain of our own (for example `auth.ehlaqly.com`):
+Supabase custom domain add-on, which needs the Pro plan plus 10$ a month. The owner chose to stay on
+the free plan until the first paying shop, so that part waits.
+
 ## Known limits
 - Supabase links a Google and a Facebook identity automatically when both carry the same verified
   e-mail. Phone accounts are never affected (their sign-in address is not a real e-mail).
