@@ -50,9 +50,16 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §15 | Account suspend / reactivate with a reason and sign-out of every device: enforced in the database (`require_live_session` refuses a suspended account; its `auth.sessions` rows are deleted); accounts.delete + fresh 2FA; never self, deleted or super admin; admin-team accounts only with «platform»; audited | P1 | ✅ | `AdminAccountDetail.tsx`, migration `account_suspend` | DB test «account suspend» | after merge + migration |
 | §15 | Account data export for authorised staff | P2 | ⬜ | | | |
 
+## Phase 4: Growth and geography
+
+| # | Task | Priority | Status | Files | Tests | Live |
+|---|------|----------|--------|-------|-------|------|
+| §18 | Geo dashboard: shops on a map by state, demand per ~5 km cell (bookings, counts only), per-area table (shops, live, paying, bookings, map listings), areas with no live shop, pins outside Egypt, possible duplicates (< 60 m); filters plan / state / area; map listings counted apart, never shown as bookable | P1 | ✅ | `AdminGeo.tsx` in «الخريطة», migration `admin_geo_dashboard` | DB test «geo dashboard» | after merge + migration |
+| §18 | Customer distribution (needs consented location data), visibility radius, featured shops on the map | P2 | ⬜ | | | |
+
 ## Phases 3 to 6 (rest)
 
-Not started: geo dashboard (§18), marketing (§19), referrals (§20), ticketing (§21),
+Not started: marketing (§19), referrals (§20), ticketing (§21),
 support session (§22), chatbot (§23), remote config (§26), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
 Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,
