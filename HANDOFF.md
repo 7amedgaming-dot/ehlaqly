@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 7 closed (#268): the desk's «دلوقتي» booking adds a person with no data: «زبون» on the haircut (or the first service), button «ضيفه للدور»; name / phone / services stay optional; the same retry-safe `shop_desk_book_retryable`. No SQL. Next: decision 8.
 - 2026-12-09: decision 4 closed (#266): tests tie the approved plan matrix to the desk (`desk-access.test.ts`) and to the `plans` table (`db.billing.test.ts`); the live `plans` features were read and match. No code change. Next: decision 7.
 - 2026-12-09: decision 2 closed (#264): `register_owner` (6 args) returns the same shop for the same owner and shop name within 10 minutes (double tap / lost answer), under a per-account lock. Migration `20261212000332_register_owner_once.sql` (apply after merge). Part ج continues with decision 4.
 - 2026-12-08: new booking request (#262): the request card shows «عدد الأشخاص» always and a third button «اقترح موعد آخر» next to اقبل / ارفض (the same `shop_propose_time`, the customer must agree). No SQL. The barber screens of part B are done; next: part ج.
