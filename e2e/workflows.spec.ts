@@ -323,7 +323,10 @@ test('the pro desk home greets the owner and opens «حجز جديد» on a set 
   await expect(page.locator('.desk-hello')).toHaveText(/^(صباح|مساء) الخير يا حساب$/);
   const acts = page.locator('.quick-acts .quick-act');
   await expect(acts).toHaveText(['إضافة زبون', 'حجز جديد', 'فاتورة جديدة']);
-  await page.getByRole('button', { name: 'حجز جديد', exact: true }).click();
+  // decision 52: an empty list offers its first action
+  const empty = page.locator('.empty-ico').filter({ hasText: 'مفيش حجوزات جاية النهارده.' });
+  await expect(empty.getByRole('button', { name: 'حجز جديد' })).toBeVisible();
+  await acts.filter({ hasText: 'حجز جديد' }).click();
   const form = page.getByRole('region', { name: 'حجز جديد' });
   await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'true');
   // decision 47: a short task is a bottom sheet

@@ -98,7 +98,8 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
 
           <section className="grid gap-2">
             <h2 className="desk-h"><Icon name="clock" size={20} />{t('الجاي (')}{n(d.upcoming.length)})</h2>
-            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span></div> : d.upcoming.map((t) => (
+            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span>
+              {show('queue') && <button type="button" className="btn sm" onClick={() => setBooking('later')}><Icon name="plus" size={16} />{t('حجز جديد')}</button>}</div> : d.upcoming.map((t) => (
               <button key={t.id} className="qitem receipt-row" onClick={() => onGo(simple || t.status === 'booked' ? 'requests' : 'queue')}>
                 <span className="qno num">{t.scheduled ? hm(t.at) : `#${t.no}`}</span>
                 <div className="qmain"><b>{t.name || tr('زبون')}</b>{svcList(t.services)}</div>

@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 52 closed (#293): empty states that can start something now carry the first action (home «الجاي» → «حجز جديد», empty products/drinks → «… جديد»). e2e workflows; local e2e 25/25. Next: decision 53.
 - 2026-12-09: decision 47 closed (#291): the desk's «حجز جديد» / «إضافة زبون» (DeskBooking) now opens in a bottom sheet instead of an inline card; inventory of short (sheet) and long (page) flows in IMPLEMENTATION_STATUS row 47. e2e workflows updated; local e2e 25/25. Decision 44 waits for the owner's visual approval. Next: decision 52.
 - 2026-12-09: decision 43 closed (#288): tests only. e2e `setup-guide.spec.ts`: the state-based setup guide shows «جاهز 2 من 5», ✕ calls `shop_setup_dismiss`, stays hidden after reload. Local e2e 25/25. Next: decision 44.
 - 2026-12-09: decision 39 closed (#286): one undo window `UNDO_MS` (10 s, src/components/ui.tsx) for a fresh sale («تراجع» = `pos_void` reason «تراجع»), a walk-in and deleting an expense; after it the button goes. e2e in quick-sale.spec.ts; local e2e 24/24. Next: decision 43.

@@ -353,7 +353,8 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
       {kind === 'product' && <LabelPrint items={items} />}
       {edit === 'new' && <ItemForm shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />}
       {(items.filter((i) => i.kind === kind).length > 6) && <input className="input" placeholder={t('دوّر بالاسم أو التصنيف')} aria-label={t('دوّر بالاسم أو التصنيف')} value={q} onChange={(e) => setQ(e.target.value)} />}
-      {!mine.length && edit !== 'new' && <div className="empty-ico"><Icon name={kind === 'product' ? 'store' : 'drop'} size={40} /><span>{kind === 'product' ? t('ضيف المنتجات اللي بتبيعها (جل، شمع، زيت...) وتابع مخزونها.') : t('ضيف المشروبات (شاي، قهوة، مياه...) عشان تتحسب في الفاتورة.')}</span></div>}
+      {!mine.length && edit !== 'new' && <div className="empty-ico"><Icon name={kind === 'product' ? 'store' : 'drop'} size={40} /><span>{kind === 'product' ? t('ضيف المنتجات اللي بتبيعها (جل، شمع، زيت...) وتابع مخزونها.') : t('ضيف المشروبات (شاي، قهوة، مياه...) عشان تتحسب في الفاتورة.')}</span>
+        {owner && <button type="button" className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} {t('جديد')}</button>}</div>}
       {mine.map((i) => edit === i.id
         ? <ItemForm key={i.id} shopId={shopId} kind={kind} item={i} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />
         : (
