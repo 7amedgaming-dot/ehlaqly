@@ -7797,3 +7797,37 @@ describe('admin search and shop detail (20261212000335_admin_search_and_shop_det
     expect(await fails(`select admin_shop_detail('00000000-0000-0000-0000-0000000002ff')`)).toMatch(/مش موجود/);
   });
 });
+
+describe('payments review centre (20261212000336_admin_payments_center.sql)', () => {
+  type Row = { id: string; status: string; ref: string; same_ref_other: boolean; reviewer: string | null };
+  type Res = { counts: Record<string, number>; items: Row[] };
+
+  it('only staff with «payments» can search', async () => {
+    for (const who of [OWNER, C1]) {
+      await as(who);
+      expect(await fails(`select admin_payments_search()`)).toMatch(/مش مسموح/);
+    }
+    await as(ADMIN);
+    expect(await fails(`select admin_payments_search('anything')`)).toMatch(/الحالة/);
+  });
+
+  it('filters by status and reference, counts per status, flags a reference used twice', async () => {
+    await as(ADMIN);
+    const paid = (await one<{ r: Res }>(`select admin_payments_search('paid', null, null, 'TX123') as r`))!.r;
+    expect(paid.items.length).toBeGreaterThanOrEqual(1);
+    expect(paid.items.every((x) => x.status === 'paid' && x.ref === 'TX123')).toBe(true);
+    expect(paid.items[0]).toHaveProperty('reviewer');
+    expect(paid.items[0].same_ref_other).toBe(false);
+    expect(paid.counts.paid).toBeGreaterThanOrEqual(1);
+    // a second order sent with the same transfer reference
+    const dup = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider, payer, payer_ref, submitted_at)
+      select shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider, payer, 'tx123', now() from invoices where payer_ref = 'TX123' limit 1 returning id`))!.id;
+    const both = (await one<{ r: Res }>(`select admin_payments_search(null, null, null, 'TX123') as r`))!.r;
+    expect(both.items.find((x) => x.id === dup)).toMatchObject({ status: 'waiting', same_ref_other: true });
+    const pend = (await one<{ p: { id: string; same_ref_other: boolean }[] }>(`select admin_pending_payments() as p`))!.p;
+    expect(pend.find((x) => x.id === dup)?.same_ref_other).toBe(true);
+    const future = (await one<{ r: Res }>(`select admin_payments_search(null, (current_date + 2), null, 'TX123') as r`))!.r;
+    expect(future.items).toEqual([]);
+    await db.query(`delete from invoices where id = $1`, [dup]);
+  });
+});
