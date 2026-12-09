@@ -12,6 +12,7 @@ import AdminShopSupport from '@/components/AdminShopSupport';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
 import { flushPush } from '@/lib/push';
 import { latinDigits } from '@/lib/format';
+import { bookingWhatsApp } from '@/lib/phone';
 
 const n = (x: number | null | undefined) => (x ?? 0).toLocaleString(uiLocale());
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
@@ -25,7 +26,7 @@ function useAdmin() {
 
 /* ============================================================ all shops */
 type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
-  state: string; plan: string | null; owner: string | null; phone: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
+  state: string; plan: string | null; owner: string | null; phone: string | null; email?: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
   used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
   plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
@@ -84,26 +85,35 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
       {!list ? <Loading /> : !list.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : list.filter((s) => !hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at)).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between">
-            <b className="row">{tr(s.name)}{s.badge && <span className="pill app"><Icon name="shield" size={13} />{tr('موثّق')}</span>}</b>
+            <b className="row"><span>{tr(s.name)}</span>{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
+              {!s.deleted_at && <span className={`pill ${s.is_verified ? 'ok' : 'warn'}`}>{tr(s.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}</b>
             {s.deleted_at ? <span className="pill busy">{tr('اتمسح')} {day(s.deleted_at)}</span>
               : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}
           </div>
           <span className="small muted">{s.area || '—'} · {s.owner ?? '—'} {s.phone && <a className="num underline" dir="ltr" href={`tel:${s.phone}`}>{s.phone}</a>}</span>
+          {!s.deleted_at && (s.phone || s.email) && <div className="chips" aria-label={tr('كلّم صاحب المحل')}>
+            {s.phone && <a className="chip" href={`tel:${s.phone}`}><Icon name="phone" size={14} />{tr('اتصل')}</a>}
+            {bookingWhatsApp(s.phone) && <a className="chip" href={bookingWhatsApp(s.phone)!} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={14} />{tr('واتساب')}</a>}
+            {s.email && <a className="chip" href={`mailto:${s.email}`} title={s.email}><Icon name="mail" size={14} />{tr('إيميل')}</a>}
+          </div>}
           <span className="small">★ {Number(s.rating_avg).toFixed(1)} ({n(s.rating_count)}) · {n(s.bookings_30d)} {tr('حجز آخر 30 يوم · من')} {day(s.created_at)}</span>
           {!s.deleted_at && s.used != null && (
             <span className="row small">{tr('الشهر ده:')} <b className="num">{n(s.used)}</b>{s.limit ? <> {tr('من')} <span className="num">{n(s.limit)}</span></> : tr(' · من غير حد')}
               {s.usage_pct != null && <span className={`pill ${s.usage_pct >= 100 ? 'busy' : s.usage_pct >= 70 ? 'warn' : 'ok'}`}>{n(s.usage_pct)}%</span>}</span>
           )}
+          {!s.deleted_at && canEdit && <div className="chips">
+            <button className={`chip${s.is_verified ? '' : ' on'}`} type="button" onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>
+              <Icon name={s.is_verified ? 'x' : 'check'} size={14} />{tr(s.is_verified ? 'الغي تفعيل المحل' : 'فعّل المحل')}</button>
+            <button className={`chip${s.badge ? ' on' : ''}`} type="button" onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}>
+              <Icon name="shield" size={14} />{tr(s.badge ? 'شيل التوثيق' : 'وثّق المحل')}</button>
+          </div>}
           {!s.deleted_at && <div className="chips">
             {canEdit && <button className="chip" type="button" aria-expanded={identityShop === s.id}
               onClick={() => setIdentityShop(identityShop === s.id ? null : s.id)}>{tr('عدّل بيانات المحل')}</button>}
-            {canEdit && <button className="chip" onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>
-              {tr(s.is_verified ? 'الغي اعتماد المحل' : 'اعتمد المحل')}</button>}
             {canEdit && <button className="chip" type="button" onClick={() => void setControl(s, s.admin_hidden ? 'show' : 'hide')}>
               {tr(s.admin_hidden ? 'اظهر المحل للزبائن' : 'اخفي المحل عن الزبائن')}</button>}
             {canEdit && <button className="chip" type="button" onClick={() => void setControl(s, s.admin_suspended ? 'restore' : 'suspend')}>
               {tr(s.admin_suspended ? 'رجّع المحل' : 'علّق المحل')}</button>}
-            {canEdit && <button className={`chip${s.badge ? ' on' : ''}`} onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}><Icon name="shield" size={14} />{s.badge ? tr('موثّق') : tr('علّمه موثّق')}</button>}
             {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
               onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
               <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
