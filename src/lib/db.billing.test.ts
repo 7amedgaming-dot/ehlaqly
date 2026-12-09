@@ -8334,11 +8334,13 @@ describe('customer area suggestions (20261212000353_areas_live.sql)', () => {
       await as(L_OWNER);
       const s = (await one<{ id: string }>(`select register_owner('صاحب نصر', '01066000371', 'صالون نصر', '  مدينة   نصر ', 30.06, 31.34, '', array['صاحب نصر'], '{"hair":70}'::jsonb) as id`))!.id;
       await as(null);
-      // the main test shop is live: its area is suggested, with its map point
-      const main = (await one<{ area: string }>(`select area from shops where id = $1`, [shop]))!.area;
-      expect((await live()).find((a) => a.name === main)).toEqual(expect.objectContaining({ lat: expect.any(Number), lng: expect.any(Number) }));
-      // a new shop (approved on sign-up) adds its area, spaces tidied
-      expect((await live()).find((a) => a.name === 'مدينة نصر')).toEqual({ name: 'مدينة نصر', lat: 30.06, lng: 31.34, shops: 1 });
+      // #310: areas are cities (the nearest city to a legacy shop's pin), never the free address text
+      const names = (await live()).map((a) => a.name);
+      expect(names).not.toContain('  مدينة   نصر ');
+      expect(await one(`select count(distinct name)::int as n from eg_cities where name = any($1)`, [names])).toEqual({ n: new Set(names).size });
+      // a new shop (approved on sign-up) adds to its city, with the governorate for the customer's first choice
+      expect((await live()).find((a) => a.name === 'مدينة نصر')).toEqual(expect.objectContaining({ governorate: 'cairo', gov_name: 'القاهرة',
+        shops: expect.any(Number) }));
       // a shop waiting for review does not
       await db.query(`update shops set is_verified = false where id = $1`, [s]);
       expect((await live()).map((a) => a.name)).not.toContain('مدينة نصر');
@@ -8536,5 +8538,56 @@ describe('shop place: governorate, city, address and a checked pin (202612120003
     expect(await one(`select place_issue($1, 29.9701, 32.5262) as i`, [suez])).toEqual({ i: null });
     expect(await one(`select place_issue($1, 30.0444, 31.2357) as i`, [suez])).toEqual({ i: 'default' });
     expect(await one(`select place_issue($1, 30.0478, 31.2400) as i`, [suez])).toEqual({ i: 'far' });
+  });
+});
+
+describe('shop place review and city areas (20261212000355_shop_place_review.sql)', () => {
+  const OWNER = '00000000-0000-0000-0000-00000000d361', OTHER = '00000000-0000-0000-0000-00000000d362';
+  let shopId = '';
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id) values ($1), ($2)`, [OWNER, OTHER]);
+    await as(OWNER);
+    // Aswan, far from every other test shop; a legacy place (saved without a city)
+    shopId = (await one<{ id: string }>(`select register_owner('عادل', '01035600000', 'صالون أسوان', 'كورنيش النيل', 24.0889, 32.8998) as id`))!.id;
+  });
+  afterAll(async () => { await as(ADMIN); });
+
+  it('a shop saved without a city is legacy, and its owner can read that to see the update notice', async () => {
+    await as(OWNER);
+    expect(await one(`select location_status from shops where id = $1`, [shopId])).toEqual({ location_status: 'legacy' });
+    expect(await one(`select has_column_privilege('anon', 'shops', 'location_status', 'select') as a`)).toEqual({ a: false });
+  });
+
+  it('only the admin sees the location review and asks an owner to update, at most once a day', async () => {
+    await as(OTHER);
+    expect(await fails(`select admin_shop_locations()`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_ask_location_update($1)`, [shopId])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const list = (await one<{ l: { id: string; status: string }[] }>(`select admin_shop_locations() as l`))!.l;
+    expect(list.find((x) => x.id === shopId)).toEqual(expect.objectContaining({ status: 'legacy' }));
+    await one(`select admin_ask_location_update($1)`, [shopId]);
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title = 'حدّث موقع محلك'`, [OWNER])).toEqual({ n: 1 });
+    expect(await fails(`select admin_ask_location_update($1)`, [shopId])).toMatch(/استنى لبكرة/);
+  });
+
+  it('after the owner saves the place it is ok and the city is the area customers see', async () => {
+    await as(OWNER);
+    const aswan = (await one<{ id: number }>(`select id from eg_cities where governorate = 'aswan' and name = 'أسوان'`))!.id;
+    await one(`select shop_set_place($1, $2, 'كورنيش النيل أمام الفندق', 24.0901, 32.8990, 'gps', 12)`, [shopId, aswan]);
+    expect(await one(`select location_status from shops where id = $1`, [shopId])).toEqual({ location_status: 'ok' });
+    await as(null);
+    const areas = (await one<{ l: { name: string; governorate: string; gov_name: string }[] }>(`select areas_live() as l`))!.l;
+    expect(areas.find((a) => a.name === 'أسوان')).toEqual(expect.objectContaining({ governorate: 'aswan', gov_name: 'أسوان' }));
+    expect(areas.map((a) => a.name)).not.toContain('كورنيش النيل أمام الفندق');
+  });
+
+  it('the nearby search is a circle: a shop ~6 km away on the diagonal is out of a 5 km search', async () => {
+    await as(null);
+    const at = (lat: number, lng: number, r: number) => one<{ n: number }>(
+      `select count(*)::int as n from nearby_shops($1, $2, $3) where id = $4`, [lat, lng, r, shopId]);
+    // 0.04° north and 0.04° east of the shop: about 4.4 km + 4.0 km, so ~6 km, inside the old 5 km box
+    expect(await at(24.0501, 32.8590, 5)).toEqual({ n: 0 });
+    expect(await at(24.0501, 32.8590, 15)).toEqual({ n: 1 });
+    expect(await at(24.0890, 32.8980, 5)).toEqual({ n: 1 });
   });
 });
