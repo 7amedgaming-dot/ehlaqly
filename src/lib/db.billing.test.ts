@@ -7687,20 +7687,19 @@ describe('admin deletes a shop for good (20261212000330_admin_purge_shop.sql)', 
     await db.query(`update shops set referred_by = $1 where id = $2`, [gone, referring]);
   });
 
-  it('only the admin, with the exact shop name', async () => {
+  it('only the admin; nothing to type', async () => {
     for (const who of [P_OWNER, P_CUST, OWNER]) {
       await as(who);
       expect(await fails(`select admin_purge_shop($1, 'صالون المسح')`, [gone])).toMatch(/مش مسموح/);
     }
     await as(ADMIN);
-    expect(await fails(`select admin_purge_shop($1, 'صالون')`, [gone])).toMatch(/اسم المحل/);
     expect(await fails(`select admin_purge_shop('00000000-0000-0000-0000-0000000002ff', 'x')`)).toMatch(/مش موجود/);
     expect(await n(`select count(*)::int as n from shops where id = $1`, [gone])).toBe(1);
   });
 
   it('deletes the shop and everything on it, tells the customer, keeps the owner and an audit row', async () => {
     await as(ADMIN);
-    const r = (await one<{ r: { name: string; bookings_cancelled: number } }>(`select admin_purge_shop($1, ' صالون المسح ') as r`, [gone]))!.r;
+    const r = (await one<{ r: { name: string; bookings_cancelled: number } }>(`select admin_purge_shop($1) as r`, [gone]))!.r;
     expect(r).toMatchObject({ name: 'صالون المسح', bookings_cancelled: 1 });
     for (const t of ['shops where id', 'tickets where shop_id', 'receipts where shop_id', 'invoices where shop_id', 'chairs where shop_id'])
       expect(await n(`select count(*)::int as n from ${t} = $1`, [gone])).toBe(0);

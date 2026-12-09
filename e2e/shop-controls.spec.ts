@@ -24,6 +24,7 @@ test('shop moderation keeps visibility, suspension and shop details separate', a
   });
   await page.setViewportSize({ width: 390, height: 850 });
   await openFixture(page, '/admin#shops');
+  await page.getByText('إجراءات', { exact: true }).click();   // the «⋯» menu holds the shop actions
   await page.getByRole('button', { name: 'عدّل بيانات المحل' }).click();
   await page.getByRole('textbox', { name: 'اسم المحل', exact: true }).fill('صالون تجربة معدل');
   await page.getByRole('button', { name: 'احفظ', exact: true }).click();

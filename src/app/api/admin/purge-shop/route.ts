@@ -4,7 +4,7 @@ import { removeShopPhotos } from '@/lib/server/account-delete';
 
 /**
  * The management deletes a shop for good (owner's decision, 2026-12-08).
- * 1. As the admin: admin_purge_shop() checks the permission, a fresh 2FA code and the typed shop name, tells
+ * 1. As the admin: admin_purge_shop() checks the permission and a fresh 2FA code, tells
  *    customers with a live booking, logs it, then deletes the shop with everything on it. The owner's account stays.
  * 2. With the server key: the shop's stored photos are removed.
  */
@@ -23,14 +23,14 @@ export async function POST(req: NextRequest) {
   if (!me) return Response.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
   if (!(await allow('admin-purge:' + me, 3600, 30))) return Response.json({ error: 'محاولات كتير. استنى شوية.' }, { status: 429 });
 
-  let body: { shop?: string; confirm?: string };
+  let body: { shop?: string };
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }
   const shop = String(body.shop ?? '');
   if (!UUID.test(shop)) return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 });
 
   const res = await fetch(`${url}/rest/v1/rpc/admin_purge_shop`, {
     method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_shop: shop, p_confirm: String(body.confirm ?? '') }),
+    body: JSON.stringify({ p_shop: shop }),
   }).catch(() => null);
   if (!res || !res.ok) {
     const e = res ? ((await res.json().catch(() => ({}))) as { code?: string; message?: string; hint?: string }) : {};

@@ -1,4 +1,5 @@
 'use client';
+import { askConfirm } from '@/components/Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
@@ -115,8 +116,8 @@ export default function AdminFaq() {
     setMsg(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const remove = (q: Faq) => {
-    if (!confirm(`${t('تمسح السؤال')} «${q.q_ar}»؟ ${t('مش هينفع يرجع.')}`)) return;
+  const remove = async (q: Faq) => {
+    if (!await askConfirm(`${t('تمسح السؤال')} «${q.q_ar}»؟`, { title: t('حذف السؤال'), note: t('مش هينفع يرجع.'), ok: t('تأكيد الحذف'), cancel: t('إلغاء') })) return;
     void run(() => call('admin_faq_delete', { p_id: q.id }), t('اتمسح السؤال.'));
     if (f.id === q.id) setF(EMPTY);
   };
