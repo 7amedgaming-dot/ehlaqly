@@ -24,8 +24,8 @@ export default function AdminReviewShop({ shop, onDone, onError }: { shop: strin
   };
   return (
     <>
-      <button type="button" className="chip" onClick={() => review('hold')}>{t('وقّفه بسبب')}</button>
-      <button type="button" className="chip" onClick={() => review('refuse')}>{t('ارفضه بسبب')}</button>
+      <button type="button" className="chip danger" onClick={() => review('hold')}>{t('وقّفه بسبب')}</button>
+      <button type="button" className="chip danger" onClick={() => review('refuse')}>{t('ارفضه بسبب')}</button>
     </>
   );
 }

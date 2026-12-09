@@ -9,20 +9,21 @@ import { useT } from '@/components/PrefsProvider';
  *   const why = await askText('ليه هتلغيها؟');   // null when cancelled
  * The host is mounted once in the root layout.
  */
-type Req = { id: number; message: string; input: boolean; required: boolean; ok: string; danger: boolean; resolve: (v: string | null) => void };
+type Opts = { title?: string; note?: string; cancel?: string };
+type Req = Opts & { id: number; message: string; input: boolean; required: boolean; ok: string; danger: boolean; resolve: (v: string | null) => void };
 let push: ((r: Req) => void) | null = null;
 let seq = 0;
 
-function ask(message: string, input: boolean, ok?: string, danger = false, required = false): Promise<string | null> {
+function ask(message: string, input: boolean, ok?: string, danger = false, required = false, extra: Opts = {}): Promise<string | null> {
   return new Promise((resolve) => {
     if (!push) { resolve(input ? '' : 'ok'); return; }   // no host yet (should not happen): don't block the action
-    push({ id: ++seq, message, input, required, ok: ok ?? '', danger, resolve });
+    push({ ...extra, id: ++seq, message, input, required, ok: ok ?? '', danger, resolve });
   });
 }
 
-/** true when the person confirms. */
-export const askConfirm = async (message: string, opts: { ok?: string; danger?: boolean } = {}) =>
-  (await ask(message, false, opts.ok, opts.danger ?? true)) !== null;
+/** true when the person confirms. One sheet, never a word to type: title, message, a warning line (note), two buttons. */
+export const askConfirm = async (message: string, opts: Opts & { ok?: string; danger?: boolean } = {}) =>
+  (await ask(message, false, opts.ok, opts.danger ?? true, false, opts)) !== null;
 
 /** The text typed, or null when cancelled. */
 export const askText = (message: string, opts: { ok?: string; required?: boolean } = {}) => ask(message, true, opts.ok, false, opts.required);
@@ -64,11 +65,13 @@ export default function DialogHost() {
     <div className="sheet-back ask-back" onClick={() => close(null)}>
       <form className="sheet ask" role="alertdialog" aria-modal="true" aria-labelledby={`ask-${cur.id}`}
         onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); close(cur.input ? text.trim() : 'ok'); }}>
+        {cur.title && <h2 className="h3">{cur.title}</h2>}
         <p id={`ask-${cur.id}`} className="ask-msg">{cur.message}</p>
+        {cur.note && <p className="small err">{cur.note}</p>}
         {cur.input && <input ref={inputRef} className="input" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} required={cur.required} placeholder={cur.required ? undefined : t('اختياري')} aria-label={cur.required ? cur.message : t('اختياري')} />}
         <div className="actions two">
           <button ref={okRef} type="submit" disabled={cur.required && !text.trim()} className={`btn${cur.danger ? ' danger' : ''}`}>{cur.ok || t(cur.input ? 'تمام' : 'أيوه')}</button>
-          <button type="button" className="btn ghost" onClick={() => close(null)}>{t('لأ، رجوع')}</button>
+          <button type="button" className="btn ghost" onClick={() => close(null)}>{cur.cancel || t('لأ، رجوع')}</button>
         </div>
       </form>
     </div>

@@ -8,7 +8,7 @@ import Icon from '@/components/Icon';
 import AdminStats from '@/components/AdminStats';
 import AdminPendingShops from '@/components/AdminPendingShops';
 import AdminPayments from '@/components/AdminPayments';
-import { sb, sbAvailable } from '@/lib/sb';
+import { call, sb, sbAvailable } from '@/lib/sb';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import AdminSecurity, { MfaCode } from '@/components/AdminSecurity';
@@ -43,20 +43,28 @@ export default function AdminPageGate() {
 }
 
 type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'content' | 'security';
-const TABS: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] = [
-  { k: 'home', label: 'الرئيسية', icon: 'chart', perm: ['stats'] },
-  { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
-  { k: 'payments', label: 'المدفوعات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
-  { k: 'books', label: 'الحسابات', icon: 'receipt', perm: ['books'] },
-  { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
-  { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
-  { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
-  { k: 'help', label: 'المساعدة', icon: 'chat', perm: ['shops.edit', 'support.tickets'] },
-  { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
-  { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
-  { k: 'content', label: 'المحتوى', icon: 'image', perm: ['shops.read', 'listings', 'platform'] },
-  { k: 'security', label: 'الأمان', icon: 'lock' },
+// The sidebar groups (Admin 2.0 §4). A section shows only with one of its permissions; a group with none left is hidden.
+const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] }[] = [
+  { label: 'نظرة عامة', tabs: [{ k: 'home', label: 'لوحة المعلومات', icon: 'chart', perm: ['stats'] }] },
+  { label: 'إدارة المنصة', tabs: [
+    { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
+    { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
+    { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
+    { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
+    { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
+  ] },
+  { label: 'الإدارة المالية', tabs: [
+    { k: 'payments', label: 'المدفوعات والباقات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
+    { k: 'books', label: 'الحسابات', icon: 'receipt', perm: ['books'] },
+  ] },
+  { label: 'التسويق والنمو', tabs: [
+    { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
+    { k: 'content', label: 'المحتوى', icon: 'image', perm: ['shops.read', 'listings', 'platform'] },
+  ] },
+  { label: 'التشغيل والدعم', tabs: [{ k: 'help', label: 'خدمة العملاء', icon: 'chat', perm: ['shops.edit', 'support.tickets'] }] },
+  { label: 'إدارة النظام', tabs: [{ k: 'security', label: 'الأمان والفريق', icon: 'lock' }] },
 ];
+const TABS = GROUPS.flatMap((g) => g.tabs);
 
 /**
  * The admin panel, on the real database, in tabs:
@@ -76,6 +84,18 @@ function AdminPage() {
   const reload = useCallback(() => { if (sbAvailable) void platformMe().then(setMe).catch(() => setMe(null)); else setMe(null); }, []);
   useEffect(() => { reload(); }, [reload]);
   const tabs = TABS.filter((t) => !t.perm || t.perm.some((p) => can(me ?? null, p)));
+  const allowed = (x: { perm?: PlatformPerm[] }) => !x.perm || x.perm.some((p) => can(me ?? null, p));
+  // what waits for a decision, as a number next to its section (from the same numbers as the home page)
+  const [waiting, setWaiting] = useState<Partial<Record<Tab, number>>>({});
+  useEffect(() => {
+    if (!me?.aal_ok || !can(me, 'stats')) return;
+    void call<{ shops_pending: number; payments_waiting: number }>('admin_stats', { p_days: 1 })
+      .then((x) => setWaiting({ shops: x.shops_pending, payments: x.payments_waiting })).catch(() => {});
+  }, [me, tab]);
+  // the sidebar can shrink to icons; the choice stays on this device
+  const [mini, setMini] = useState(false);
+  useEffect(() => { setMini(localStorage.getItem('admin-nav-mini') === '1'); }, []);
+  const toggleMini = () => setMini((m) => { localStorage.setItem('admin-nav-mini', m ? '0' : '1'); return !m; });
   // the tab follows the address: on open, and when #shops etc. changes (back button, a link)
   useEffect(() => {
     const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.some((t) => t.k === h)) setTabRaw(h); };
@@ -95,13 +115,22 @@ function AdminPage() {
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="dash-inner dash-body admin-main">
+      <main id="main" tabIndex={-1} className={`dash-inner dash-body admin-main${mini ? ' mini' : ''}`}>
         <nav className="tool-tabs admin-tabs" role="tablist" aria-label={t('أقسام الإدارة')}>
-          {me?.aal_ok && tabs.map((t) => (
-            <button key={t.k} role="tab" aria-selected={tab === t.k} className={`tool-tab${tab === t.k ? ' on' : ''}`} onClick={() => setTab(t.k)}>
-              <Icon name={t.icon} size={18} />{tr(t.label)}
+          {me?.aal_ok && <>
+            {GROUPS.map((g) => g.tabs.some(allowed) && <div key={g.label} className="admin-group" role="presentation">
+              <span className="admin-group-h">{tr(g.label)}</span>
+              {g.tabs.filter(allowed).map((x) => (
+                <button key={x.k} role="tab" aria-selected={tab === x.k} title={tr(x.label)} className={`tool-tab${tab === x.k ? ' on' : ''}`} onClick={() => setTab(x.k)}>
+                  <Icon name={x.icon} size={18} /><span className="admin-tab-l">{tr(x.label)}</span>
+                  {!!waiting[x.k] && <span className="admin-count num" aria-label={tr('{n} مستني', { n: String(waiting[x.k]) })}>{waiting[x.k]}</span>}
+                </button>
+              ))}
+            </div>)}
+            <button type="button" className="tool-tab admin-mini-btn" onClick={toggleMini} aria-pressed={mini} title={tr(mini ? 'كبّر القايمة' : 'صغّر القايمة')}>
+              <Icon name="chevron" size={18} /><span className="admin-tab-l">{tr(mini ? 'كبّر القايمة' : 'صغّر القايمة')}</span>
             </button>
-          ))}
+          </>}
         </nav>
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}

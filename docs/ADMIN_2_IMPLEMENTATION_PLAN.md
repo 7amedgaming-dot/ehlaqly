@@ -1,0 +1,35 @@
+# Ehlaqly Admin 2.0: plan and tracker
+
+The owner's brief (2026-12-09) asks for 37 sections in 6 phases. This file tracks what is done, tested and live.
+A row is ✅ only when it works end to end (screen + database), has its test, and is merged. Status values:
+✅ done · 🟡 part done · ⬜ not started.
+
+## Phase 1: Critical UI/UX
+
+| # | Task | Priority | Status | Files | Tests | Live |
+|---|------|----------|--------|-------|-------|------|
+| §9 | One confirm sheet, no word to type (shop delete; FAQ delete moved off the browser `confirm()`; deactivate now asks) | P0 | ✅ | `Dialogs.tsx` (title / note / cancel), `AdminDashboard.tsx`, `AdminHelp.tsx`, migration `admin_purge_one_confirm`, `/api/admin/purge-shop` | DB test «admin deletes a shop for good»; e2e shop-controls; checked in Chrome (cancel keeps the shop) | after merge + migration |
+| §9 | Same sheet for every other risky admin action (bulk actions, booking cancel, subscription cancel) | P0 | 🟡 | hide / suspend / deactivate / delete / FAQ use it; payments keep their two buttons with a reason field | — | — |
+| §4 | Sidebar in groups, shrink to icons (saved per device), counts of shops and payments waiting, sections hidden without permission | P0 | ✅ | `src/app/admin/page.tsx`, `globals.css` | type-check, build, Chrome | after merge |
+| §7 | Shop card: call / WhatsApp / e-mail on the card, every other action in one «⋯ إجراءات» menu, risky ones in red | P0 | ✅ | `AdminDashboard.tsx`, `AdminReviewShop.tsx`, `Icon.tsx` | e2e shop-controls, Chrome | after merge |
+| §6 | Dashboard: what waits first, then the numbers (done earlier, #256) | P1 | 🟡 | period presets beyond 7/14/30, card ordering, growth charts per metric still to do | | |
+| §5 | Header: global search, notification centre, quick actions, breadcrumbs | P1 | ⬜ | | | |
+| §7 | Shops: table view, filters, sort, pagination, bulk actions, export | P1 | ⬜ | | | |
+| §8 | Shop details page with tabs | P1 | ⬜ | | | |
+| §3 | Design system pass (skeletons, toasts, drawers, bottom sheets) | P1 | ⬜ | | | |
+| §32 | Mobile pass 320 px and up | P1 | 🟡 | phones keep the scrolling section row; not re-checked at 320 px | | |
+
+## Phases 2 to 6
+
+Not started: plans page (§11), offers engine (§12), payments centre (§13), platform finance (§14), users (§15),
+bookings (§16), reviews (§17), geo dashboard (§18), marketing (§19), referrals (§20), ticketing (§21),
+support session (§22), chatbot (§23), RBAC UI (§24), audit log UI (§25), remote config (§26), analytics (§27),
+tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
+Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,
+support sessions, feature flags, maintenance switch): each phase starts by listing what exists so nothing is rebuilt.
+
+## Decisions taken
+
+- Hard delete keeps the database checks (permission `accounts.delete`, fresh 2FA, no branches) and the audit row;
+  only the typed name is gone (owner §9).
+- Prices, limits and offers are not changed by this work (owner §11, §12).

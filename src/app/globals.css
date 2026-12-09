@@ -81,6 +81,12 @@ main:focus { outline: none; }
 .btn.ghost { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
 .btn.danger { background: var(--busy-soft); color: var(--busy); }
 .chip.danger { color: var(--busy); border-color: var(--busy-soft); }
+/* the «⋯ إجراءات» menu on admin cards: closed by default, opens in place */
+.more-menu > summary { list-style: none; cursor: pointer; width: fit-content; }
+.more-menu > summary::-webkit-details-marker { display: none; }
+.more-panel { display: grid; gap: 10px; margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
+.more-panel .danger-group { padding-top: 10px; border-top: 1px dashed var(--line); }
+.more-panel .danger-group:empty { display: none; }
 .btn.ok { background: var(--ok); color: #fff; }
 .btn.light { background: #fff; color: var(--frame); }
 .btn.sm { width: auto; padding: 8px 14px; font-size: 14px; border-radius: var(--r-sm); min-height: 40px; }
@@ -1020,16 +1026,31 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .tool-tab svg { color: var(--accent); }
 .tool-tab.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .tool-tab.on svg { color: var(--accent-ink); }
-/* admin: on a computer the sections are a sidebar on the start side (the right in Arabic), the content beside it */
+/* admin: phones keep one scrolling row of sections; on a computer they are a grouped sidebar on the start side
+   (the right in Arabic) that can shrink to icons (Admin 2.0 §4) */
+.admin-group { display: contents; }
+.admin-group-h, .admin-mini-btn { display: none; }
+.admin-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--busy); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 @media (min-width: 64rem) {
   .admin-main, .admin-wide { max-width: 1280px; }
-  .admin-main { grid-template-columns: 220px minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  .admin-main { grid-template-columns: 236px minmax(0, 1fr); column-gap: 20px; align-items: start; }
+  .admin-main.mini { grid-template-columns: 64px minmax(0, 1fr); }
   .admin-main > * { grid-column: 2; }
-  .admin-main > .admin-tabs { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 76px; flex-direction: column; gap: 4px; overflow: visible;
-    padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
-  .admin-main > .admin-tabs .tool-tab { justify-content: flex-start; border-color: transparent; background: none; padding: 10px 12px; }
+  .admin-main > .admin-tabs { grid-column: 1; grid-row: 1 / span 60; position: sticky; top: 76px; flex-direction: column; gap: 2px; overflow: visible;
+    padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); max-height: calc(100dvh - 96px); overflow-y: auto; }
+  .admin-group { display: flex; flex-direction: column; gap: 2px; }
+  .admin-group + .admin-group { margin-top: 6px; }
+  .admin-group-h { display: block; font-size: 12px; color: var(--muted); padding: 8px 12px 2px; }
+  .admin-main > .admin-tabs .tool-tab { justify-content: flex-start; border-color: transparent; background: none; padding: 9px 12px; }
   .admin-main > .admin-tabs .tool-tab:hover { background: var(--bg); }
   .admin-main > .admin-tabs .tool-tab.on { background: var(--accent); color: var(--accent-ink); }
+  .admin-count { margin-inline-start: auto; }
+  .admin-mini-btn { display: inline-flex; margin-top: 8px; color: var(--muted); }
+  .admin-mini-btn svg { transform: scaleX(-1); }
+  .admin-main.mini .admin-mini-btn svg { transform: none; }
+  .admin-main.mini .admin-tab-l, .admin-main.mini .admin-group-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .admin-main.mini > .admin-tabs .tool-tab { justify-content: center; padding: 10px 0; position: relative; }
+  .admin-main.mini .admin-count { position: absolute; top: 2px; inset-inline-end: 4px; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; padding: 0 4px; }
 }
 .team-row { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

@@ -43,6 +43,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const [supportShop, setSupportShop] = useState<string | null>(null);
   const [planShop, setPlanShop] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [purging, setPurging] = useState<string | null>(null);
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   if (!ok) return ok === null ? <Loading /> : null;
@@ -54,18 +55,24 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
     if (action === 'hide' && !await askConfirm(tr('تخفي المحل من البحث وصفحته العامة؟'))) return;
     await run('admin_shop_set_control', { p_shop: shop.id, p_action: action, p_reason: reason });
   };
-  // Deletes the shop for good with everything on it (owner's decision); the shop name typed back confirms it.
+  const deactivate = async (shop: Shop) => {
+    if (!await askConfirm(tr('المحل «{name}» هيختفي من البحث لحد ما تفعّله تاني.', { name: shop.name }), {
+      title: tr('الغي تفعيل المحل'), ok: tr('الغي التفعيل'), cancel: tr('إلغاء'), danger: true })) return;
+    await run('admin_set_verified', { p_shop: shop.id, p_verified: false });
+  };
+  // Deletes the shop for good with everything on it (owner's decision). One confirm sheet, nothing to type (Admin 2.0 §9).
   const purge = async (shop: Shop) => {
-    if (!await askConfirm(tr('تمسح «{name}» نهائي؟ كل حجوزاته وفواتيره وتقييماته وصوره هتتمسح ومش هترجع. حساب صاحب المحل هيفضل.', { name: shop.name }), { ok: tr('أيوه، كمّل'), danger: true })) return;
-    const typed = await askText(tr('اكتب اسم المحل بالظبط للتأكيد: {name}', { name: shop.name }), { ok: tr('امسح نهائي'), required: true });
-    if (typed === null) return;
-    setMsg(null); setDone(null);
+    if (purging) return;
+    if (!await askConfirm(tr('هل أنت متأكد من حذف محل «{name}» نهائيًا؟', { name: shop.name }), {
+      title: tr('حذف المحل نهائيًا'), note: tr('لا يمكن التراجع عن هذا الإجراء بعد التأكيد.'),
+      ok: tr('تأكيد الحذف'), cancel: tr('إلغاء'), danger: true })) return;
+    setMsg(null); setDone(null); setPurging(shop.id);
     try {
       const { data } = await sb().auth.getSession();
       if (!data.session) throw new Error(tr('سجّل دخول تاني الأول.'));
       const r = await fetch('/api/admin/purge-shop', {
         method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shop: shop.id, confirm: typed }),
+        body: JSON.stringify({ shop: shop.id }),
       });
       const j = (await r.json().catch(() => ({}))) as { error?: string; bookings_cancelled?: number; photosLeft?: boolean };
       if (!r.ok) throw new Error(j.error || tr('مقدرناش نمسح المحل. جرّب تاني.'));
@@ -74,6 +81,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
         j.photosLeft ? tr('صور المحل ما اتمسحتش من التخزين. بلّغ المطوّر يمسحها.') : ''].filter(Boolean).join(' '));
       await load();
     } catch (e) { setMsg((e as Error).message); }
+    finally { setPurging(null); }
   };
   return (
     <section className="card grid gap-3">
@@ -101,32 +109,40 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
             <span className="row small">{tr('الشهر ده:')} <b className="num">{n(s.used)}</b>{s.limit ? <> {tr('من')} <span className="num">{n(s.limit)}</span></> : tr(' · من غير حد')}
               {s.usage_pct != null && <span className={`pill ${s.usage_pct >= 100 ? 'busy' : s.usage_pct >= 70 ? 'warn' : 'ok'}`}>{n(s.usage_pct)}%</span>}</span>
           )}
-          {!s.deleted_at && canEdit && <div className="chips">
-            <button className={`chip${s.is_verified ? '' : ' on'}`} type="button" onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: !s.is_verified })}>
-              <Icon name={s.is_verified ? 'x' : 'check'} size={14} />{tr(s.is_verified ? 'الغي تفعيل المحل' : 'فعّل المحل')}</button>
-            <button className={`chip${s.badge ? ' on' : ''}`} type="button" onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}>
-              <Icon name="shield" size={14} />{tr(s.badge ? 'شيل التوثيق' : 'وثّق المحل')}</button>
-          </div>}
-          {!s.deleted_at && <div className="chips">
-            {canEdit && <button className="chip" type="button" aria-expanded={identityShop === s.id}
-              onClick={() => setIdentityShop(identityShop === s.id ? null : s.id)}>{tr('عدّل بيانات المحل')}</button>}
-            {canEdit && <button className="chip" type="button" onClick={() => void setControl(s, s.admin_hidden ? 'show' : 'hide')}>
-              {tr(s.admin_hidden ? 'اظهر المحل للزبائن' : 'اخفي المحل عن الزبائن')}</button>}
-            {canEdit && <button className="chip" type="button" onClick={() => void setControl(s, s.admin_suspended ? 'restore' : 'suspend')}>
-              {tr(s.admin_suspended ? 'رجّع المحل' : 'علّق المحل')}</button>}
-            {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} aria-expanded={featuredShop === s.id}
-              onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
-              <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
-            {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('اظهره في كل مصر (تجربة)')}</button>}
-            {canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
-            {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
-            {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
-              onClick={() => setPlanShop(planShop === s.id ? null : s.id)}><Icon name="wallet" size={14} />{tr('الباقة والحدود')}</button>}
-            {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
-              onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
-          </div>}
-          {canPurge && <div className="chips"><button className="chip danger" type="button" onClick={() => void purge(s)}>
-            <Icon name="trash" size={14} />{tr('امسح المحل نهائي')}</button></div>}
+          {/* Everyday actions stay on the card (contact, above); the rest sit in one «⋯» menu, the risky ones in red (Admin 2.0 §7). */}
+          {(!s.deleted_at || canPurge) && <details className="more-menu">
+            <summary className="chip"><Icon name="more" size={14} />{tr('إجراءات')}</summary>
+            <div className="more-panel">
+              {!s.deleted_at && <div className="chips">
+                {canEdit && !s.is_verified && <button className="chip on" type="button" onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: true })}>
+                  <Icon name="check" size={14} />{tr('فعّل المحل')}</button>}
+                {canEdit && <button className={`chip${s.badge ? ' on' : ''}`} type="button" onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}>
+                  <Icon name="shield" size={14} />{tr(s.badge ? 'شيل التوثيق' : 'وثّق المحل')}</button>}
+                {canEdit && <button className="chip" type="button" aria-expanded={identityShop === s.id}
+                  onClick={() => setIdentityShop(identityShop === s.id ? null : s.id)}>{tr('عدّل بيانات المحل')}</button>}
+                {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} type="button" aria-expanded={featuredShop === s.id}
+                  onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
+                  <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
+                {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} type="button" onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('اظهره في كل مصر (تجربة)')}</button>}
+                {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
+                  onClick={() => setPlanShop(planShop === s.id ? null : s.id)}><Icon name="wallet" size={14} />{tr('الباقة والحدود')}</button>}
+                {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
+                  onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
+                {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
+              </div>}
+              <div className="chips danger-group" aria-label={tr('إجراءات خطيرة')}>
+                {!s.deleted_at && canEdit && s.is_verified && <button className="chip danger" type="button" onClick={() => void deactivate(s)}>
+                  <Icon name="x" size={14} />{tr('الغي تفعيل المحل')}</button>}
+                {!s.deleted_at && canEdit && <button className={`chip${s.admin_hidden ? '' : ' danger'}`} type="button" onClick={() => void setControl(s, s.admin_hidden ? 'show' : 'hide')}>
+                  {tr(s.admin_hidden ? 'اظهر المحل للزبائن' : 'اخفي المحل عن الزبائن')}</button>}
+                {!s.deleted_at && canEdit && <button className={`chip${s.admin_suspended ? '' : ' danger'}`} type="button" onClick={() => void setControl(s, s.admin_suspended ? 'restore' : 'suspend')}>
+                  {tr(s.admin_suspended ? 'رجّع المحل' : 'علّق المحل')}</button>}
+                {!s.deleted_at && canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
+                {canPurge && <button className="chip danger" type="button" disabled={!!purging} aria-busy={purging === s.id} onClick={() => void purge(s)}>
+                  <Icon name="trash" size={14} />{tr('امسح المحل نهائي')}</button>}
+              </div>
+            </div>
+          </details>}
           {s.admin_suspended && <span className="pill busy">{tr('المحل معلّق')}</span>}
           {s.admin_hidden && <span className="pill warn">{tr('المحل مخفي عن الزبائن')}</span>}
           {canEdit && !s.deleted_at && identityShop === s.id && <ShopIdentityForm shop={s} onDone={() => { setIdentityShop(null); void load(); }} />}
