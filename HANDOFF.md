@@ -92,6 +92,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## What changed (this round)
 
+- 2026-12-09 #304 part 1 (migration 354): shop place = governorate + city (tables `eg_governorates` 27 / `eg_cities` 247, readable by the browser), full address in `shops.area`, a checked pin through `shop_set_place` (start point and outside Egypt refused; outside the governorate needs a confirm → `location_status = 'review'`). `shop_set_contact_location` now saves only the phone. Old shops stay `legacy`. Next: part 2 (owner alert «برجاء تحديث موقع محلك», admin review, branch pins) and part 3 (customer governorate/city picker, `areas_live` by city, nearby radius widening + circle filter).
 - Mapped the 75 decisions to source, earlier requirements/PRs and acceptance checks. Implemented the owner's revised decision 46 with self-hosted, OFL-licensed Montserrat Arabic Bold (700) for both interface languages.
 - Baseline 547 Vitest tests and TypeScript passed. Candidate production build, 11 Chromium tests, TypeScript, migration-order check and dependency audit passed locally. This part has no database migration.
 

@@ -9,7 +9,7 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'admin_account' | 'account_not_found' | 'shop_deleted' | 'booking_rate' | 'duplicate_shop' | 'plan_limit' | 'shop_blocked' | 'shop_busy'
   | 'push_endpoint' | 'role_denied' | 'receipt_used'
   | 'mfa_required' | 'mfa_recent' | 'bad_role' | 'last_super_admin' | 'staff_is_barber' | 'audit_locked' | 'maintenance' | 'signup_closed' | 'bad_flag'
-  | 'bookings_paused' | 'bad_amount' | 'late_limit' | 'session_ended' | 'shop_not_found' | 'confirm_needed' | 'has_branches' | 'phone_unverified'
+  | 'bookings_paused' | 'bad_amount' | 'late_limit' | 'session_ended' | 'shop_not_found' | 'confirm_needed' | 'has_branches' | 'phone_unverified' | 'location_far' | 'location_default'
   | 'offline' | 'session_expired';
 
 export class AppError extends Error {

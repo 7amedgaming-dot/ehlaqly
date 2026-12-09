@@ -20,11 +20,16 @@ test('a new owner opens a shop in 3 steps and picks the plan by a question', asy
   await context.setGeolocation({ latitude: 30.05, longitude: 31.25 });
   let opened: Record<string, unknown> | undefined;
   let tier: { p_shop: string; p_plan: string } | undefined;
+  let place: Record<string, unknown> | undefined;
   await useFixture(context, 'barber', (name, route) => {
     if (name === 'register_owner') { opened = route.request().postDataJSON(); return route.fulfill({ json: ID }); }
     if (name === 'shop_choose_tier') { tier = route.request().postDataJSON(); return route.fulfill({ json: null }); }
+    if (name === 'shop_set_place') { place = route.request().postDataJSON(); return route.fulfill({ json: 'ok' }); }
     const replies: Record<string, unknown> = {
       my_shops: [], my_has_gmail: true, my_sign_in_ways: { login: 'phone', phone: '01000000000' }, plans_public: PLANS,
+      eg_governorates: [{ code: 'cairo', name: 'القاهرة', name_en: 'Cairo', lat: 30.0444, lng: 31.2357 }],
+      eg_cities: [{ id: 4, governorate: 'cairo', name: 'وسط البلد', lat: 30.0478, lng: 31.24 }],
+      place_issue: null,
     };
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
@@ -37,15 +42,22 @@ test('a new owner opens a shop in 3 steps and picks the plan by a question', asy
 
   // step 2: the place; the shop opens here
   await expect(page.getByText('خطوة 2 من 3: مكان المحل')).toBeVisible();
-  await page.getByRole('button', { name: 'افتح محلك', exact: true }).click();
-  await expect(page.locator('.reg-shop .err')).toContainText('حدد مكان المحل');
-  await page.getByRole('button', { name: 'استخدم مكاني' }).click();
-  await expect(page.getByText('مكان المحل اتحدد')).toBeVisible();
-  await page.getByRole('button', { name: 'افتح محلك', exact: true }).click();
+  // #304: governorate, city, full address and the pin, with the warning; nothing to save until all are there
+  const open = page.getByRole('button', { name: 'افتح محلك', exact: true });
+  await expect(open).toBeDisabled();
+  await expect(page.getByText('حط الـ pin على باب المحل بالظبط.')).toBeVisible();
+  await page.getByRole('combobox').nth(0).selectOption('cairo');
+  await page.getByRole('combobox').nth(1).selectOption('4');
+  await page.getByLabel('العنوان بالتفصيل').fill('شارع الجيش، جنب الصيدلية');
+  await expect(open).toBeDisabled();
+  await page.getByRole('button', { name: 'أنا في المحل دلوقتي' }).click();
+  await expect(page.getByText(/اتحدد مكانك/)).toBeVisible();
+  await open.click();
 
   // step 3: the plan by a question
   await expect(page.getByText('خطوة 3 من 3: اختيار الباقة')).toBeVisible();
-  expect(opened).toMatchObject({ p_shop_name: 'صالون التجربة', p_lat: 30.05, p_lng: 31.25 });
+  expect(opened).toMatchObject({ p_shop_name: 'صالون التجربة', p_area: 'شارع الجيش، جنب الصيدلية', p_lat: 30.05, p_lng: 31.25 });
+  expect(place).toMatchObject({ p_shop: ID, p_city: 4, p_source: 'gps', p_lat: 30.05, p_lng: 31.25, p_confirm_far: false });
   await page.getByRole('radio', { name: /عايز سيستم حسابات لمحلي بس/ }).click();
   await expect(page.locator('.plan-fit')).toContainText('سيستم');
   await expect(page.locator('.plan-fit')).toContainText('مش ضمن الفترة المجانية');
