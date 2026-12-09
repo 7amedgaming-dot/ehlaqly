@@ -37,11 +37,18 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §25 | Audit log: filter by data type, action, who, dates, item id; «show older» paging; Arabic labels; write-once log (existing triggers) | P1 | ✅ | `AdminSecurity.tsx` (AuditLog), `admin_audit_log`, `admin_audit_actors` | DB test «audit filters» | after merge + migration |
 | §24 | Roles: built-in roles, custom roles, 2FA, staff list existed; per-staff sessions / devices and suspend switch still to do | P1 | 🟡 | `AdminSecurity.tsx` | | |
 
-## Phases 3 to 6
+## Phase 3: CRM and operations
+
+| # | Task | Priority | Status | Files | Tests | Live |
+|---|------|----------|--------|-------|-------|------|
+| §10 | CRM: stage from what the shop did (sign-up not finished, review, trial used or not, paying, ending in 7 days, ended, inactive 30 days); owner, priority, next follow-up, lost reason; contact notes with outcome (write-once); due-today filter; board and table; WhatsApp templates that open a ready chat (never auto-send), editable by RPC | P1 | ✅ | `AdminCrm.tsx`, «متابعة المحلات» tab, migration `admin_crm` | DB test «shop CRM» | after merge + migration |
+| §10 | CRM extras: templates editor screen, bulk assign, CSV export, automatic tasks | P2 | ⬜ | | | |
+
+## Phases 3 to 6 (rest)
 
 Not started: users (§15),
 bookings (§16), reviews (§17), geo dashboard (§18), marketing (§19), referrals (§20), ticketing (§21),
-support session (§22), chatbot (§23), RBAC UI (§24), audit log UI (§25), remote config (§26), analytics (§27),
+support session (§22), chatbot (§23), remote config (§26), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
 Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,
 support sessions, feature flags, maintenance switch): each phase starts by listing what exists so nothing is rebuilt.

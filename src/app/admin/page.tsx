@@ -17,6 +17,7 @@ import { Loading } from '@/components/ui';
 
 import { AdminSearch, type SearchGo } from '@/components/AdminSearch';
 const AdminShopDetail = lazy(() => import('@/components/AdminShopDetail').then((m) => ({ default: m.AdminShopDetail })));
+const AdminCrm = lazy(() => import('@/components/AdminCrm'));
 const AdminShops = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminShops })));
 const AdminAccounts = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminAccounts })));
 const AdminReviews = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminReviews })));
@@ -44,12 +45,13 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'content' | 'security';
+type Tab = 'home' | 'shops' | 'crm' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'content' | 'security';
 // The sidebar groups (Admin 2.0 §4). A section shows only with one of its permissions; a group with none left is hidden.
 const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] }[] = [
   { label: 'نظرة عامة', tabs: [{ k: 'home', label: 'لوحة المعلومات', icon: 'chart', perm: ['stats'] }] },
   { label: 'إدارة المنصة', tabs: [
     { k: 'shops', label: 'المحلات', icon: 'store', perm: ['shops.read'] },
+    { k: 'crm', label: 'متابعة المحلات', icon: 'phone', perm: ['shops.read'] },
     { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
     { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
     { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
@@ -155,6 +157,7 @@ function AdminPage() {
             {can(me, 'plans.read') && <AdminPlans />}
             {can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
+          {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} />}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers /><AdminAccounts /></>}
           {tab === 'bookings' && can(me, 'bookings.read') && <AdminBookings />}

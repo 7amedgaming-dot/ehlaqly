@@ -1,0 +1,170 @@
+'use client';
+// Admin 2.0 §10: follow every shop from sign-up to paying and renewing. The stage comes from what the shop did
+// (admin_crm); the team adds who follows it, priority, the next follow-up day and contact notes (kept for good).
+// WhatsApp templates open a chat with the text ready; nothing is sent automatically.
+import { useCallback, useEffect, useState } from 'react';
+import { call } from '@/lib/sb';
+import { uiLocale } from '@/lib/i18n';
+import { bookingWhatsApp } from '@/lib/phone';
+import { useT } from '@/components/PrefsProvider';
+import { Loading } from '@/components/ui';
+import Icon from './Icon';
+
+type Row = { id: string; name: string; area: string; owner: string | null; phone: string | null; stage: string; priority: 'low' | 'normal' | 'high';
+  owner_staff: string | null; owner_staff_name: string | null; next_follow_up: string | null; lost_reason: string | null;
+  last_note: { kind: string; outcome: string | null; body: string; at: string } | null };
+type Note = { id: string; kind: string; outcome: string | null; body: string; at: string; by: string };
+type Tpl = { key: string; title: string; text: string };
+
+export const CRM_STAGES: [string, string][] = [['incomplete', 'تسجيل مش مكتمل'], ['needs_review', 'محتاج مراجعة'], ['activated', 'اتفعّل'],
+  ['trial_unused', 'تجربة ومش بيستخدم'], ['trial', 'في التجربة'], ['paying', 'مشترك'], ['expiring', 'قرب يخلص'], ['ended', 'خلص اشتراكه'],
+  ['inactive', 'مش نشط']];
+const KINDS: Record<string, string> = { call: 'مكالمة', whatsapp: 'واتساب', visit: 'زيارة', note: 'ملاحظة' };
+const OUTCOMES: Record<string, string> = { reached: 'اتكلمنا', no_answer: 'ما ردّش', interested: 'مهتم', not_interested: 'مش مهتم',
+  will_pay: 'هيدفع', paid: 'دفع', needs_help: 'محتاج مساعدة' };
+const PRIORITY: Record<string, string> = { high: 'عالية', normal: 'عادية', low: 'قليلة' };
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const when = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
+
+export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
+  const t = useT();
+  const [data, setData] = useState<{ counts: Record<string, number>; due: number; items: Row[] } | null>(null);
+  const [view, setView] = useState<'board' | 'table'>('board');
+  const [stage, setStage] = useState('');
+  const [due, setDue] = useState(false);
+  const [mine, setMine] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<Row | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [staff, setStaff] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => { void call<{ id: string; name: string }[]>('admin_crm_staff').then(setStaff).catch(() => {}); }, []);
+  const load = useCallback(() => call<NonNullable<typeof data>>('admin_crm', { p_stage: stage || null, p_owner: mine, p_due: due, p_q: q.trim() || null })
+    .then((d) => { setData(d); setErr(null); }).catch((e) => setErr((e as Error).message)), [stage, mine, due, q]);
+  useEffect(() => { const h = setTimeout(() => void load(), 250); return () => clearTimeout(h); }, [load]);
+  const stageName = (k: string) => t(CRM_STAGES.find(([s]) => s === k)?.[1] ?? k);
+  const card = (r: Row) => (
+    <button key={r.id} type="button" className="crm-card" onClick={() => setOpen(r)}>
+      <span className="between"><b>{r.name}</b>{r.priority !== 'normal' && <span className={`pill ${r.priority === 'high' ? 'busy' : ''}`}>{t(PRIORITY[r.priority])}</span>}</span>
+      <span className="small muted">{[r.area, r.owner].filter(Boolean).join(' · ')}</span>
+      {r.next_follow_up && <span className={`small ${r.next_follow_up <= today() ? 'err' : 'muted'}`}><Icon name="clock" size={12} /> {t('متابعة')} {when(r.next_follow_up)}</span>}
+      {r.owner_staff_name && <span className="small muted">{t('مع {name}', { name: r.owner_staff_name })}</span>}
+      {r.last_note && <span className="small muted crm-last">{t(KINDS[r.last_note.kind])}{r.last_note.outcome ? ` · ${t(OUTCOMES[r.last_note.outcome])}` : ''}: {r.last_note.body}</span>}
+    </button>
+  );
+  const items = data?.items ?? [];
+  return (
+    <section className="card grid gap-3">
+      <h2 className="h3 between"><span className="row"><Icon name="users" size={22} />{t('متابعة المحلات')}</span>
+        <span className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <button role="tab" aria-selected={view === 'board'} className={view === 'board' ? 'on' : ''} onClick={() => setView('board')}>{t('لوحة')}</button>
+          <button role="tab" aria-selected={view === 'table'} className={view === 'table' ? 'on' : ''} onClick={() => setView('table')}>{t('جدول')}</button>
+        </span></h2>
+      <div className="row wrap gap-2">
+        <input className="input sm" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('دوّر باسم المحل أو صاحبه')} aria-label={t('دوّر باسم المحل أو صاحبه')} />
+        <button type="button" className={`chip${due ? ' on' : ''}`} aria-pressed={due} onClick={() => setDue(!due)}><Icon name="bell" size={14} />{t('متابعات النهارده')} ({data?.due ?? 0})</button>
+        <select className="input sm" aria-label={t('المسؤول')} value={mine ?? ''} onChange={(e) => setMine(e.target.value || null)}>
+          <option value="">{t('كل الفريق')}</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        {view === 'table' && <select className="input sm" aria-label={t('المرحلة')} value={stage} onChange={(e) => setStage(e.target.value)}>
+          <option value="">{t('كل المراحل')}</option>{CRM_STAGES.map(([k, l]) => <option key={k} value={k}>{t(l)} ({data?.counts[k] ?? 0})</option>)}</select>}
+      </div>
+      {err && <p className="err">{err}</p>}
+      {!data ? <Loading /> : view === 'board' ? (
+        <div className="crm-board">
+          {CRM_STAGES.map(([k, l]) => (
+            <div key={k} className="crm-col" aria-label={t(l)}>
+              <b className="between small">{t(l)}<span className="num muted">{items.filter((r) => r.stage === k).length}</span></b>
+              {items.filter((r) => r.stage === k).slice(0, 50).map(card)}
+            </div>
+          ))}
+        </div>
+      ) : !items.length ? <p className="small muted">{t('مفيش محلات بالشروط دي.')}</p> : (
+        <div className="table-wrap"><table>
+          <thead><tr><th>{t('المحل')}</th><th>{t('المرحلة')}</th><th>{t('الأولوية')}</th><th>{t('المتابعة')}</th><th>{t('المسؤول')}</th><th>{t('آخر تواصل')}</th></tr></thead>
+          <tbody>{items.map((r) => <tr key={r.id} onClick={() => setOpen(r)} style={{ cursor: 'pointer' }}>
+            <td><button type="button" className="link-row" onClick={() => setOpen(r)}>{r.name}</button></td><td>{stageName(r.stage)}</td><td>{t(PRIORITY[r.priority])}</td>
+            <td>{r.next_follow_up ? when(r.next_follow_up) : '—'}</td><td>{r.owner_staff_name ?? '—'}</td>
+            <td className="small">{r.last_note ? `${t(KINDS[r.last_note.kind])} · ${when(r.last_note.at)}` : '—'}</td></tr>)}</tbody>
+        </table></div>
+      )}
+      {open && <CrmPanel row={open} staff={staff} canEdit={canEdit} stageName={stageName} onClose={() => setOpen(null)} onSaved={() => void load()} />}
+    </section>
+  );
+}
+
+function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: Row; staff: { id: string; name: string }[]; canEdit: boolean;
+  stageName: (k: string) => string; onClose: () => void; onSaved: () => void }) {
+  const t = useT();
+  const [f, setF] = useState({ owner: row.owner_staff ?? '', priority: row.priority, next: row.next_follow_up ?? '', reason: row.lost_reason ?? '' });
+  const [note, setNote] = useState({ kind: 'call', outcome: '', body: '' });
+  const [notes, setNotes] = useState<Note[] | null>(null);
+  const [tpls, setTpls] = useState<Tpl[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const loadNotes = useCallback(() => call<Note[]>('admin_crm_notes', { p_shop: row.id }).then(setNotes).catch(() => setNotes([])), [row.id]);
+  useEffect(() => { void loadNotes(); void call<Tpl[]>('admin_crm_templates').then(setTpls).catch(() => {}); }, [loadNotes]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true); setMsg(null);
+    try { await fn(); setMsg({ ok: true, t: ok }); onSaved(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
+  };
+  const wa = (text: string) => {
+    const base = bookingWhatsApp(row.phone);
+    if (!base) return null;
+    const msgText = text.replaceAll('{name}', row.owner || '').replaceAll('{shop}', row.name);
+    return `${base}${base.includes('?') ? '&' : '?'}text=${encodeURIComponent(msgText)}`;
+  };
+  return (
+    <div className="sheet-back drawer-back" onClick={onClose}>
+      <aside className="sheet drawer" role="dialog" aria-modal="true" aria-label={row.name} onClick={(e) => e.stopPropagation()}>
+        <div className="between"><h2 className="h3">{row.name}</h2>
+          <button type="button" className="btn sm ghost" onClick={onClose} aria-label={t('اقفل')}><Icon name="x" size={18} /></button></div>
+        <div className="chips"><span className="pill app">{stageName(row.stage)}</span>
+          <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: row.id }))}><Icon name="info" size={14} />{t('تفاصيل المحل')}</button>
+          {row.phone && <a className="chip" href={`tel:${row.phone}`}><Icon name="phone" size={14} />{t('اتصل')}</a>}</div>
+
+        {canEdit && <>
+          <h3 className="h4">{t('المتابعة')}</h3>
+          <label className="field"><span className="small muted">{t('المسؤول')}</span>
+            <select className="input" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })}>
+              <option value="">{t('مش متحدد')}</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <div className="row">
+            <label className="field"><span className="small muted">{t('الأولوية')}</span>
+              <select className="input" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as Row['priority'] })}>
+                {Object.entries(PRIORITY).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></label>
+            <label className="field"><span className="small muted">{t('ميعاد المتابعة الجاية')}</span>
+              <input className="input" type="date" min={today()} value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} /></label>
+          </div>
+          <label className="field"><span className="small muted">{t('سبب عدم الاشتراك أو التجديد (لو فيه)')}</span>
+            <input className="input" maxLength={200} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
+          <button className="btn sm" disabled={busy} onClick={() => void run(() => call('admin_crm_save', { p_shop: row.id, p_owner: f.owner || null,
+            p_priority: f.priority, p_next: f.next || null, p_reason: f.reason }), t('اتحفظت المتابعة.'))}>{t('احفظ المتابعة')}</button>
+
+          <h3 className="h4">{t('سجّل تواصل')}</h3>
+          <div className="row">
+            <select className="input" aria-label={t('نوع التواصل')} value={note.kind} onChange={(e) => setNote({ ...note, kind: e.target.value })}>
+              {Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+            <select className="input" aria-label={t('النتيجة')} value={note.outcome} onChange={(e) => setNote({ ...note, outcome: e.target.value })}>
+              <option value="">{t('من غير نتيجة')}</option>{Object.entries(OUTCOMES).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+          </div>
+          <textarea className="input" rows={2} maxLength={1000} placeholder={t('حصل إيه؟')} aria-label={t('حصل إيه؟')} value={note.body} onChange={(e) => setNote({ ...note, body: e.target.value })} />
+          <button className="btn sm" disabled={busy || !note.body.trim()} onClick={() => void run(async () => {
+            await call('admin_crm_note_add', { p_shop: row.id, p_kind: note.kind, p_outcome: note.outcome || null, p_body: note.body });
+            setNote({ ...note, body: '', outcome: '' }); await loadNotes(); }, t('اتسجّل.'))}>{t('سجّل')}</button>
+        </>}
+        {msg && <p className={msg.ok ? 'note' : 'err'} role="status"><span>{msg.t}</span></p>}
+
+        {row.phone && tpls.length > 0 && <>
+          <h3 className="h4">{t('رسايل واتساب جاهزة')}</h3>
+          <p className="small muted">{t('بتفتح المحادثة والرسالة مكتوبة. انت اللي بتبعتها.')}</p>
+          <div className="chips">{tpls.map((x) => { const href = wa(x.text); return href &&
+            <a key={x.key} className="chip" href={href} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={14} />{x.title}</a>; })}</div>
+        </>}
+
+        <h3 className="h4">{t('سجل التواصل')}</h3>
+        {!notes ? <Loading /> : !notes.length ? <p className="small muted">{t('لسه مفيش تواصل متسجّل.')}</p> : <ul className="grid gap-2">
+          {notes.map((n) => <li key={n.id} className="small"><b>{t(KINDS[n.kind])}{n.outcome ? ` · ${t(OUTCOMES[n.outcome])}` : ''}</b>
+            <span className="muted"> · {when(n.at)}{n.by ? ` · ${n.by}` : ''}</span><div>{n.body}</div></li>)}</ul>}
+      </aside>
+    </div>
+  );
+}
