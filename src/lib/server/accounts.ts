@@ -18,14 +18,36 @@ export async function phoneOwner(e164: string): Promise<string | null> {
   return u.user?.is_anonymous ? null : id;
 }
 
-/** A real account just proved this number: guests (quick entry) holding it as confirmed lose the mark. */
-export async function releaseGuestPhone(local: string, keep: string): Promise<void> {
+/**
+ * An account (`keep`) just proved this number with a code: every guest («دخول سريع») that proved the same
+ * number is the same person, so its bookings, favourites and the rest move to `keep` (merge_guest_account)
+ * and its sign-in is deleted. A guest that never proved the number is left alone (anyone can type a number).
+ * If a merge fails, the guest only loses the mark, so the number is free for `keep`.
+ */
+export async function mergeGuests(local: string, keep: string): Promise<void> {
   const db = admin();
   const { data } = await db.from('profiles').select('id').eq('phone', local).eq('phone_verified', true).neq('id', keep);
   for (const p of data ?? []) {
     const { data: u } = await db.auth.admin.getUserById(p.id);
-    if (u.user?.is_anonymous) await db.from('profiles').update({ phone_verified: false }).eq('id', p.id);
+    if (!u.user?.is_anonymous) continue;
+    const merged = await db.rpc('merge_guest_account', { p_guest: p.id, p_into: keep });
+    if (merged.error) {
+      console.error('guest merge failed', merged.error.code);
+      await db.from('profiles').update({ phone_verified: false }).eq('id', p.id);
+      continue;
+    }
+    const gone = await db.auth.admin.deleteUser(p.id);
+    if (gone.error) console.error('guest merge: delete sign-in failed', gone.error.status);
   }
+}
+
+/** Who holds this number as confirmed, other than `me`: null, a guest, or a real account. */
+export async function verifiedHolder(local: string, me: string): Promise<{ id: string; guest: boolean } | null> {
+  const db = admin();
+  const { data } = await db.from('profiles').select('id').eq('phone', local).eq('phone_verified', true).neq('id', me).maybeSingle();
+  if (!data) return null;
+  const { data: u } = await db.auth.admin.getUserById(data.id);
+  return { id: data.id, guest: !!u.user?.is_anonymous };
 }
 
 /** The account whose sign-in address is this e-mail. */

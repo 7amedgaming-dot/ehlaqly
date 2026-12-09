@@ -3233,6 +3233,8 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
   // Supabase puts { is_anonymous: true } in the JWT of an anonymous sign-in
   const asAnon = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: uid, is_anonymous: true })]); };
   const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  // a guest books only after a WhatsApp code confirmed the number (/api/phone/link sets the mark)
+  const codeOk = (uid: string) => db.query('update profiles set phone_verified = true where id = $1', [uid]);
   beforeAll(async () => {
     for (const id of [A1, A2, BOSS]) await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [id]);
     await asReal(BOSS);
@@ -3248,6 +3250,7 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     await asAnon(A1);
     expect((await one<{ a: boolean }>(`select is_anonymous() as a`))!.a).toBe(true);
     await one(`select ensure_profile('زبون مستعجل', '01044444444')`);
+    await codeOk(A1);
     const r = (await one<{ r: { status: string } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [s3]))!.r;
     expect(['queued', 'requested']).toContain(r.status);
     expect(((await one<{ b: unknown[] }>(`select my_bookings() as b`))!.b).length).toBe(1);
@@ -3259,6 +3262,7 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
   it('the same number on another device waits until its booking ends; no takeover', async () => {
     await asAnon(A2);
     await one(`select ensure_profile('زبون مستعجل', '+201044444444')`);   // same number in international form
+    await codeOk(A2);
     expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [s3])).toMatch(/جهاز تاني/);
     expect(((await one<{ b: unknown[] }>(`select my_bookings() as b`))!.b).length).toBe(0);
     await asAnon(A1);
@@ -3270,6 +3274,7 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     await db.query('insert into auth.users (id, is_anonymous) values ($1, true)', [guest]);
     await asAnon(guest);
     await one(`select ensure_profile('زبون', '01295040000')`);
+    await codeOk(guest);
     const ids = ['guest-retry-one', 'guest-retry-two', 'guest-retry-three'];
     for (const id of ids) {
       const book = () => one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]', p_request_id => $2) as r`, [s3, id]);
@@ -3292,6 +3297,7 @@ describe('no passwords: customers book on an anonymous session, shops need Googl
     await one(`select admin_set_verified($1, true)`, [shopId]);
     await asAnon(guest);
     await one(`select ensure_profile('زبون', '01295060000')`);
+    await codeOk(guest);
     await db.query(`with accounts as (
       insert into auth.users (id, is_anonymous) select gen_random_uuid(), true from generate_series(1, 12) returning id
     ), people as (
@@ -8313,7 +8319,7 @@ describe('help bot admin (20261212000349_help_bot_admin.sql)', () => {
   });
 });
 
-describe('customer area suggestions (20261212000350_areas_live.sql)', () => {
+describe('customer area suggestions (20261212000353_areas_live.sql)', () => {
   it('lists only areas with live shops a customer can find; System, unverified and hidden shops make none', async () => {
     const L_OWNER = '00000000-0000-0000-0000-0000000003b7';
     type Area = { name: string; lat: number; lng: number; shops: number };
@@ -8344,5 +8350,124 @@ describe('customer area suggestions (20261212000350_areas_live.sql)', () => {
     } finally {
       await db.query('rollback');
     }
+  });
+});
+
+describe('admin team sessions (20261212000350_admin_staff_sessions.sql)', () => {
+  it('lists devices, last sign-in and activity per team member; signs one device out, audited', async () => {
+    const SID = '00000000-0000-0000-0000-000000000300';
+    await db.query(`insert into auth.sessions (id, user_id, user_agent) values ($1, $2, 'Mozilla/5.0 test')`, [SID, ADMIN]);
+    await as(C1);
+    expect(await fails(`select admin_staff_session_end($1)`, [SID])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const me = (await one<{ l: { user_id: string; sessions: { id: string; device: string }[]; actions_30d: number }[] }>(`select admin_staff_list() as l`))!.l
+      .find((s) => s.user_id === ADMIN)!;
+    expect(me.sessions.find((s) => s.id === SID)?.device).toBe('Mozilla/5.0 test');
+    expect(me.actions_30d).toBeGreaterThan(0);
+    expect(await fails(`select admin_staff_session_end(gen_random_uuid())`)).toMatch(/مش موجود/);
+    await db.query(`select admin_staff_session_end($1)`, [SID]);
+    expect(await one(`select count(*)::int as n from auth.sessions where id = $1`, [SID])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'auth.sessions' and after->>'session' = $1`, [SID])).toEqual({ n: 1 });
+  });
+});
+
+describe('remote config history (20261212000351_remote_config_history.sql)', () => {
+  it('rolls a switch out to part of the people, closes shop sign-up, shows history and rolls back', async () => {
+    const U1 = '00000000-0000-0000-0000-000000000301';
+    await db.query('insert into auth.users values ($1)', [U1]);
+    await as(ADMIN);
+    await db.query(`select admin_set_flag('rollout_test', true)`);
+    await db.query(`select admin_set_flag_rollout('rollout_test', 0)`);
+    expect(await fails(`select admin_set_flag_rollout('maintenance', 50)`)).toMatch(/للكل أو لا حد/);
+    await as(C1);
+    expect(await one(`select (app_flags()->'rollout_test'->>'on')::boolean as on`)).toEqual({ on: false });
+    await as(ADMIN);
+    await db.query(`select admin_set_flag_rollout('rollout_test', 100)`);
+    await as(C1);
+    expect(await one(`select (app_flags()->'rollout_test'->>'on')::boolean as on`)).toEqual({ on: true });
+
+    await as(ADMIN);
+    await db.query(`select admin_set_flag('shops_signup_closed', true)`);
+    await as(U1);
+    expect(await fails(`select register_owner('مقفول', '01066000081', 'صالون مقفول', 'شبرا', 30.1, 31.24, '', array['مقفول'], '{"hair":60}'::jsonb)`)).toMatch(/تسجيل المحلات الجديدة مقفول/);
+
+    await as(C1);
+    expect(await fails(`select admin_config_history()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const h = (await one<{ h: { id: number; key: string; can_undo: boolean; before: { enabled: boolean } }[] }>(`select admin_config_history() as h`))!.h;
+    const change = h.find((x) => x.key === 'shops_signup_closed' && x.can_undo)!;
+    expect(change.before.enabled).toBe(false);
+    await db.query(`select admin_config_rollback($1)`, [change.id]);
+    expect(await one(`select enabled from feature_flags where key = 'shops_signup_closed'`)).toEqual({ enabled: false });
+    await db.query(`delete from feature_flags where key = 'rollout_test'`);
+  });
+});
+
+describe('guest booking needs a WhatsApp code; a proven number merges the guest (guest_code_and_merge)', () => {
+  const OWNER = '00000000-0000-0000-0000-00000000c351', GUEST = '00000000-0000-0000-0000-00000000c352';
+  const REAL = '00000000-0000-0000-0000-00000000c353', OTHER = '00000000-0000-0000-0000-00000000c354';
+  const asAnon = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: uid, is_anonymous: true })]); };
+  const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  let shopId = '';
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id, is_anonymous) values ($1, false), ($2, true), ($3, false), ($4, false)`, [OWNER, GUEST, REAL, OTHER]);
+    await asReal(OWNER);
+    shopId = (await one<{ id: string }>(`select register_owner('كريم', '01035100000', 'صالون الكود', 'الدقي', 30.03, 31.21) as id`))!.id;
+    await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [shopId]);
+    await asReal(ADMIN);
+    await one(`select admin_set_verified($1, true)`, [shopId]);
+    await db.query(`update shops set is_open = true where id = $1`, [shopId]);
+  });
+  afterAll(async () => { await asReal(ADMIN); });
+
+  it('a guest without a confirmed number is asked for the code; the admin switch lets it through', async () => {
+    await asAnon(GUEST);
+    await one(`select ensure_profile('زبون جديد', '01035200000')`);
+    expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shopId])).toMatch(/كود على واتساب/);
+    await db.query(`update feature_flags set enabled = true where key = 'guest_booking_code_off'`);
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shopId]))!.r;
+    await one(`select cancel($1)`, [r.ticket_ids[0]]);
+    await db.query(`update feature_flags set enabled = false where key = 'guest_booking_code_off'`);
+    await db.query('update profiles set phone_verified = true where id = $1', [GUEST]);   // the code was typed
+    expect(await one(`select book($1, '[["hair"]]'::jsonb)->>'status' as s`, [shopId])).toBeTruthy();
+  });
+
+  it('a real account never needs the guest code', async () => {
+    await asReal(OTHER);
+    await one(`select ensure_profile('حساب كامل', '01035400000')`);
+    const r = (await one<{ r: { ticket_ids: string[] } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shopId]))!.r;
+    await one(`select cancel($1)`, [r.ticket_ids[0]]);
+  });
+
+  it('merge_guest_account moves the guest\'s bookings, favourites and notifications to the account', async () => {
+    await asReal(REAL);
+    await one(`select ensure_profile('نفس الزبون', '01035300000')`);
+    await one(`select favorite_set($1)`, [shopId]);
+    await asAnon(GUEST);
+    await one(`select favorite_set($1)`, [shopId]);                     // the same favourite on both: kept once
+    await asReal(ADMIN);
+    await one(`select notify_user($1, $2, 'bell', 'تجربة', 'تجربة')`, [GUEST, shopId]);
+    await db.query(`update profiles set points = 3 where id = $1`, [GUEST]);
+    const before = (await one<{ n: number }>(`select count(*)::int as n from tickets where customer_id = $1`, [GUEST]))!.n;
+    expect(before).toBeGreaterThan(0);
+    const res = (await one<{ r: { tickets: number } }>(`select merge_guest_account($1, $2) as r`, [GUEST, REAL]))!.r;
+    expect(res.tickets).toBe(before);
+    expect(await one(`select count(*)::int as n from tickets where customer_id = $1`, [GUEST])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from favorites where customer_id = $1`, [REAL])).toEqual({ n: 1 });
+    expect(await one(`select count(*)::int as n from favorites where customer_id = $1`, [GUEST])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1`, [GUEST])).toEqual({ n: 0 });
+    expect(await one(`select phone, phone_verified from profiles where id = $1`, [GUEST])).toEqual({ phone: null, phone_verified: false });
+    expect((await one<{ p: number }>(`select points as p from profiles where id = $1`, [REAL]))!.p).toBeGreaterThanOrEqual(3);
+    // nothing is left that would stop the server from deleting the guest's sign-in
+    await db.query(`delete from profiles where id = $1`, [GUEST]);
+    for (const t of await db.query<{ id: string }>(`select id from tickets where customer_id = $1 and status in ('requested','booked','queued')`, [REAL]).then((r) => r.rows)) {
+      await asReal(REAL); await one(`select cancel($1)`, [t.id]);
+    }
+    await asReal(ADMIN);
+  });
+
+  it('only a guest can be merged, and never into itself', async () => {
+    expect(await fails(`select merge_guest_account($1, $2)`, [OTHER, REAL])).toMatch(/not a guest/);
+    expect(await fails(`select merge_guest_account($1, $1)`, [REAL])).toMatch(/bad ids/);
   });
 });

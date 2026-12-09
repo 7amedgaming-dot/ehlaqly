@@ -1,12 +1,14 @@
 # HANDOFF
 
-Last updated 2026-12-08. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-09. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
 Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
+
+- 2026-12-09: launched for selling (owner). Test data removed from the live DB: the seed (`seed-dev.cjs --remove`), the «(تجربة)» demo set on `01599992xxx` (5 shops, 11 accounts), `tracyphillips…@gmail.com` and one nameless anonymous sign-in. Owner's decision on booking: a full account, or name + phone with no account; the no-account way needs a WhatsApp code once per device, and a proven number merges that number's guests into one account. Branch `feat/guest-booking-verified-merge` (migration 352). After merge + migrate: merge the 20 existing duplicate guests (18 with no data, 2 «Gerges Mafia» guests with a booking and favourites) with the same `merge_guest_account` + delete sign-in.
 
 - Of 92 decisions: 57 implemented with test evidence, 31 partially implemented, 0 unimplemented, 4 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
 - Existing production deployment `bea4d2e4-9a70-4d61-b93f-755b14c39198` serves `8752303`; public checks succeeded and the removed home service redirects to bookings.
@@ -39,8 +41,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
-- 2026-12-09: customer area suggestions (owner: «اقترح عليه أماكن أو مناطق احلقلي موجود فيها already», branch `claude/areas-live`, migration 350 `areas_live`): the area picker, the landing area chips and the area page «مناطق تانية» show only areas with live shops; the barber shop form keeps every active area. Apply migration 350 from an up-to-date `main` after merge.
-
+- 2026-12-09: decision 79 closed (#306): «عندك حساب؟ ادخل» on the booking confirm step opens `SignInSheet` (phone + password via /api/signin, or Google) over the shop page; the step and choices stay. e2e `booking-signin.spec.ts`; local e2e 29/29. Next: decision 85.
+- 2026-12-09: customer area suggestions (owner: «اقترح عليه أماكن أو مناطق احلقلي موجود فيها already», branch `claude/areas-live`, migration 353 `areas_live`): the area picker, the landing area chips and the area page «مناطق تانية» show only areas with live shops; the barber shop form keeps every active area. Apply migration 350 from an up-to-date `main` after merge.
 - 2026-12-09: decision 69 closed (#299): the request page (`/r/[id]`) showed «قدامك N» and the near-turn alert for «محل بسيط» too; both now only for queue shops (bookings page already gated on mode). e2e `request-queue.spec.ts`. Next: decision 72.
 - 2026-12-09: decisions 59 and 60 closed (#297): `PLAN_QUESTIONS` moved to src/lib/plans.ts and shown in «الاشتراك» too (pick by need, then cards with server prices); the comparison table stays folded. e2e plans.spec.ts; local e2e 26/26. Next: decision 69.
 - 2026-12-09: decision 55 closed (#295): `toAppError` turns any English technical message into plain Arabic with the next step (network → code `offline`, JWT → `session_expired`, permission, timeout, duplicate, else a generic «كلّم الدعم»). `isOffline` also reads the `offline` code. Unit tests; local e2e 26/26. Next: decision 59.

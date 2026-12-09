@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { call, sb } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import AdminFlags from '@/components/AdminFlags';
+import { askText } from '@/components/Dialogs';
 import { can, ROLE_LABEL, type BuiltinPlatformRole, type PlatformMe, type PlatformPerm, type PlatformRole } from '@/lib/platform';
 
 /**
@@ -64,7 +65,13 @@ export function MfaCode({ onDone, title }: { onDone: () => void; title: string }
   </section>;
 }
 
-type Staff = { user_id: string; name: string; phone: string | null; role: PlatformRole; role_label?: string | null; granted_at: string | null; mfa: boolean };
+type Staff = { user_id: string; name: string; phone: string | null; role: PlatformRole; role_label?: string | null; granted_at: string | null; mfa: boolean;
+  suspended_at?: string | null; suspended_reason?: string | null; last_sign_in?: string | null; actions_30d?: number;
+  sessions?: { id: string; device: string; started: string; last_active: string }[] };
+const stamp = (iso?: string | null) => iso ? new Date(iso).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' }) : '—';
+/** A short device name from the browser's user agent. */
+const deviceName = (ua: string) => /ehlaqly|wv\)/i.test(ua) ? 'تطبيق أندرويد' : /iPhone|iPad/i.test(ua) ? 'آيفون' : /Android/i.test(ua) ? 'أندرويد'
+  : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : ua ? 'جهاز تاني' : 'جهاز';
 type CustomRole = { id: string; name: string; perms: PlatformPerm[] };
 const DELEGABLE: { key: PlatformPerm; label: string }[] = [
   { key: 'stats', label: 'الأرقام' }, { key: 'shops.read', label: 'عرض المحلات' },
@@ -95,6 +102,7 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
   const [role, setRole] = useState<PlatformRole>('support');
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [openStaff, setOpenStaff] = useState<string | null>(null);
   const boss = can(me, 'platform');
   const roleName = (role: string, label?: string | null) => label ?? t(ROLE_LABEL[role as BuiltinPlatformRole] ?? 'دور مخصص');
 
@@ -135,10 +143,30 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
 
     {boss && <section className="card grid gap-3">
       <h2 className="h3">{t('فريق الإدارة')}</h2>
-      {staff?.map((s) => <div className="between" key={s.user_id}>
-        <span><b>{s.name || '—'}</b> <span className="muted small" dir="ltr">{s.phone ?? ''}</span><br />
-          <span className="small">{roleName(s.role, s.role_label)}{s.mfa ? t(' · تحقق بخطوتين') : ''}</span></span>
-        {s.phone && <button className="btn sm ghost" disabled={busy} onClick={() => void act(() => call('admin_set_role', { p_phone: s.phone, p_role: null }))}>{t('شيل')}</button>}
+      {staff?.map((s) => <div className="grid gap-1" key={s.user_id} style={{ borderBottom: '1px solid var(--line)', paddingBottom: 8 }}>
+        <div className="between">
+          <span><b>{s.name || '—'}</b> <span className="muted small" dir="ltr">{s.phone ?? ''}</span><br />
+            <span className="small">{roleName(s.role, s.role_label)}{s.mfa ? t(' · تحقق بخطوتين') : ''}</span>
+            {s.suspended_at && <span className="pill busy small" style={{ marginInlineStart: 6 }}>{t('موقوف')}</span>}</span>
+          <span className="row">
+            <button className="btn sm ghost" onClick={() => setOpenStaff(openStaff === s.user_id ? null : s.user_id)} aria-expanded={openStaff === s.user_id}>{t('التفاصيل')}</button>
+            {s.phone && s.role !== 'super_admin' && <button className="btn sm ghost" disabled={busy} onClick={() => void act(() => call('admin_set_role', { p_phone: s.phone, p_role: null }))}>{t('شيل')}</button>}
+          </span>
+        </div>
+        {openStaff === s.user_id && <div className="grid gap-1 small">
+          <span>{t('آخر دخول')}: {stamp(s.last_sign_in)} · {t('تعديلات آخر 30 يوم')}: <b className="num">{(s.actions_30d ?? 0).toLocaleString(uiLocale())}</b></span>
+          {s.suspended_at && <span className="err">{t('موقوف من')} {stamp(s.suspended_at)}{s.suspended_reason ? ` · ${s.suspended_reason}` : ''}</span>}
+          <b>{t('الأجهزة المفتوحة')}</b>
+          {!s.sessions?.length ? <span className="muted">{t('مفيش أجهزة مفتوحة.')}</span> : s.sessions.map((d) => <div key={d.id} className="between">
+            <span title={d.device}>{t(deviceName(d.device))} · {t('آخر نشاط')} {stamp(d.last_active)}</span>
+            {(s.role !== 'super_admin' || me.role === 'super_admin') && <button className="btn sm ghost" disabled={busy}
+              onClick={() => void act(() => call('admin_staff_session_end', { p_session: d.id }))}>{t('اقفل الجهاز ده')}</button>}
+          </div>)}
+          {s.role !== 'super_admin' && <button className="btn sm ghost danger" style={{ width: 'auto' }} disabled={busy} onClick={() => void (async () => {
+            const why = await askText(t(s.suspended_at ? 'سبب رجوع الحساب؟' : 'سبب إيقاف الحساب؟ كل أجهزته هتتقفل.'), { ok: t(s.suspended_at ? 'رجّعه' : 'وقّفه'), required: true });
+            if (why !== null) await act(() => call('admin_account_suspend', { p_user: s.user_id, p_suspend: !s.suspended_at, p_reason: why }));
+          })()}>{t(s.suspended_at ? 'رجّع الحساب' : 'وقّف الحساب')}</button>}
+        </div>}
       </div>)}
       <div className="grid gap-2">
         <input className="input" inputMode="tel" dir="ltr" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(e.target.value.trim())} aria-label={t('رقم موبايل الحساب')} />
