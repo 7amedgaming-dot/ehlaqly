@@ -4776,7 +4776,7 @@ describe('phase 13: referral rewards and promo codes (20261212000148_referral_re
       'coupon_for(text,uuid,text,text,boolean)', 'shop_invite_reward(invoices)', 'settle_invoice(uuid,boolean,text)']) {
       expect(await one(`select has_function_privilege('authenticated', $1, 'execute') as ok`, [f])).toEqual({ ok: false });
     }
-    expect(await one(`select has_function_privilege('anon', 'admin_coupon_save(text,text,integer,timestamptz,text[],text[],text,boolean)', 'execute') as ok`)).toEqual({ ok: false });
+    expect(await one(`select has_function_privilege('anon', 'admin_coupon_save(text,text,integer,timestamptz,text[],text[],text,boolean,timestamptz,uuid[],boolean)', 'execute') as ok`)).toEqual({ ok: false });
   });
 });
 
@@ -7913,5 +7913,55 @@ describe('decisions 13 and 23: add workers, services and products with the least
     } finally {
       await db.query('rollback');
     }
+  });
+});
+
+describe('coupon targeting (20261212000339_coupon_targeting.sql)', () => {
+  const T_OWNER = '00000000-0000-0000-0000-0000000002f6';
+  const T_OTHER = '00000000-0000-0000-0000-0000000002f7';
+  let fresh = '';
+  let other = '';
+  const until = `now() + interval '30 days'`;
+
+  beforeAll(async () => {
+    for (const id of [T_OWNER, T_OTHER]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(T_OWNER);
+    fresh = (await one<{ id: string }>(
+      `select register_owner('مالك الكوبون', '01066000021', 'صالون الكوبون', 'شبرا', 30.07, 31.24, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(T_OTHER);
+    other = (await one<{ id: string }>(
+      `select register_owner('مالك تاني', '01066000022', 'صالون تاني للكوبون', 'شبرا', 30.07, 31.24, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+  });
+
+  it('a coupon kept to one shop works only there', async () => {
+    await as(ADMIN);
+    await db.query(`select admin_coupon_save('ONLYFRESH', 'pct', 20, ${until}, null, null, '', true, null, $1)`, [[fresh]]);
+    const listed = (await one<{ c: { code: string; shops: { id: string }[] }[] }>(`select admin_coupons() as c`))!.c.find((x) => x.code === 'ONLYFRESH')!;
+    expect(listed.shops.map((s) => s.id)).toEqual([fresh]);
+    await as(T_OWNER);
+    expect(await one(`select coupon_check($1, 'ONLYFRESH') ->> 'code' as code`, [fresh])).toEqual({ code: 'ONLYFRESH' });
+    await as(T_OTHER);
+    expect(await fails(`select coupon_check($1, 'ONLYFRESH')`, [other])).toMatch(/مش لمحلك/);
+  });
+
+  it('a coupon that starts later is refused until its day; start must be before the end', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_coupon_save('LATER', 'pct', 10, now() + interval '1 day', null, null, '', true, now() + interval '2 days')`)).toMatch(/يوم البداية/);
+    await db.query(`select admin_coupon_save('LATER', 'pct', 10, ${until}, null, null, '', true, now() + interval '3 days')`);
+    await as(T_OWNER);
+    expect(await fails(`select coupon_check($1, 'LATER')`, [fresh])).toMatch(/لسه ما بدأش/);
+  });
+
+  it('new subscribers only: a shop that paid before is refused', async () => {
+    await as(ADMIN);
+    await db.query(`select admin_coupon_save('NEWONLY', 'pct', 30, ${until}, null, null, '', true, null, null, true)`);
+    await as(T_OWNER);
+    expect(await one(`select coupon_check($1, 'NEWONLY') ->> 'code' as code`, [fresh])).toEqual({ code: 'NEWONLY' });
+    await as(OWNER);
+    expect(await fails(`select coupon_check($1, 'NEWONLY')`, [shop])).toMatch(/الجداد/);
+    // the old call shape (8 arguments) still saves
+    await as(ADMIN);
+    await db.query(`select admin_coupon_save('OLDSHAPE', 'amount', 100, ${until}, null, null, 'note', true)`);
+    expect(await one(`select new_only, shops from coupons where code = 'OLDSHAPE'`)).toEqual({ new_only: false, shops: null });
   });
 });
