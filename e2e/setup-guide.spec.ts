@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { ID, openFixture, useFixture } from './fixtures';
+
+/** Ehlaqly 2.0 decision 43: the home shows what is left to set up, from the shop's real state; ✕ hides it and the choice is kept. */
+test('the setup guide follows the shop state and stays hidden once closed', async ({ context, page }) => {
+  let dismissed = false;
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'dash'); }, { id: ID });
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_setup_dismiss') { dismissed = true; return route.fulfill({ json: null }); }
+    if (name === 'shop_setup_get') return route.fulfill({ json: { photos: false, services: true, hours: true, team: false, profile: false, dismissed } });
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_entitlements: { features: ['queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['queue'] },
+      shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [], photos: [] },
+      shop_unbilled_history: { rows: [], hasMore: false },
+      shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+        bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  const guide = page.getByRole('heading', { name: 'كمّل إعداد محلك' });
+  await expect(guide).toBeVisible();
+  await expect(page.getByText(/جاهز 2 من 5|جاهز ٢ من ٥/)).toBeVisible();
+  await page.getByRole('button', { name: 'اقفل قائمة الإعداد' }).click();
+  await expect(guide).toHaveCount(0);
+  expect(dismissed).toBe(true);
+  await page.reload();
+  await expect(page.locator('main')).toBeVisible();
+  await expect(guide).toHaveCount(0);
+});
