@@ -13,7 +13,7 @@ import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo, type DeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
-import GuidedTour, { TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
+import GuidedTour, { FirstHint, TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
 import { useLive } from '@/lib/live';
 import HoursEditor from '@/components/barber/HoursEditor';
 import LinkWays from '@/components/LinkWays';
@@ -1031,6 +1031,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
+      {!tour && <FirstHint tab={tab} />}
       {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}

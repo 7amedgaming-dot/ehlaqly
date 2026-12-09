@@ -49,3 +49,30 @@ export default function GuidedTour({ shopId, open, steps, onGo, onClose }: {
     </div>
   );
 }
+
+/** Ehlaqly 2.0 decision 16: one short line the first time each section opens on this device; «فهمت» hides it for good. */
+const HINTS: Record<string, string> = {
+  ...Object.fromEntries(TOUR_STEPS.filter((s) => s.tab && s.tab !== 'dash').map((s) => [s.tab, s.body])),
+  pos: 'سجّل البيع بالمبلغ بس، أو ضيف تفاصيل الفاتورة لو محتاجها.',
+  accounts: 'فلوس المحل: ملخص اليوم، المصروفات، الخزنة والتقفيل.',
+  customers: 'زباينك وزياراتهم وفلوسهم المتأخرة في مكان واحد.',
+  products: 'المنتجات اللي بتبيعها ومخزونها. ضيف بالاسم والسعر وكمّل بعدين.',
+  invoices: 'كل فواتير المحل. الفاتورة مبتتمسحش، بتتلغي بس.',
+  report: 'أرقام المحل في أي فترة تختارها.',
+};
+const hintKey = (tab: string) => `ehlaqly:hint:v1:${tab}`;
+
+export function FirstHint({ tab }: { tab: string }) {
+  const t = useT();
+  const [seen, setSeen] = useState(true);
+  useEffect(() => { try { setSeen(!!localStorage.getItem(hintKey(tab))); } catch { setSeen(true); } }, [tab]);
+  const body = HINTS[tab];
+  if (seen || !body) return null;
+  const close = () => { try { localStorage.setItem(hintKey(tab), '1'); } catch { /* private mode */ } setSeen(true); };
+  return (
+    <div className="first-hint card row" role="note">
+      <Icon name="info" size={20} /><span className="small flex-1">{t(body)}</span>
+      <button type="button" className="btn sm ghost" onClick={close}>{t('فهمت')}</button>
+    </div>
+  );
+}
