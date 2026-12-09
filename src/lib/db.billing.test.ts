@@ -8319,6 +8319,40 @@ describe('help bot admin (20261212000349_help_bot_admin.sql)', () => {
   });
 });
 
+describe('customer area suggestions (20261212000353_areas_live.sql)', () => {
+  it('lists only areas with live shops a customer can find; System, unverified and hidden shops make none', async () => {
+    const L_OWNER = '00000000-0000-0000-0000-0000000003b7';
+    type Area = { name: string; lat: number; lng: number; shops: number };
+    const live = async () => (await one<{ l: Area[] }>(`select areas_live() as l`))!.l;
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users values ($1)', [L_OWNER]);
+      await as(L_OWNER);
+      const s = (await one<{ id: string }>(`select register_owner('صاحب نصر', '01066000371', 'صالون نصر', '  مدينة   نصر ', 30.06, 31.34, '', array['صاحب نصر'], '{"hair":70}'::jsonb) as id`))!.id;
+      await as(null);
+      // the main test shop is live: its area is suggested, with its map point
+      const main = (await one<{ area: string }>(`select area from shops where id = $1`, [shop]))!.area;
+      expect((await live()).find((a) => a.name === main)).toEqual(expect.objectContaining({ lat: expect.any(Number), lng: expect.any(Number) }));
+      // a new shop (approved on sign-up) adds its area, spaces tidied
+      expect((await live()).find((a) => a.name === 'مدينة نصر')).toEqual({ name: 'مدينة نصر', lat: 30.06, lng: 31.34, shops: 1 });
+      // a shop waiting for review does not
+      await db.query(`update shops set is_verified = false where id = $1`, [s]);
+      expect((await live()).map((a) => a.name)).not.toContain('مدينة نصر');
+      await db.query(`update shops set is_verified = true where id = $1`, [s]);
+      // the internal System plan is hidden from customers, so its area is too
+      await db.query(`update subscriptions set plan = 'system' where shop_id = $1`, [s]);
+      expect((await live()).map((a) => a.name)).not.toContain('مدينة نصر');
+      await db.query(`update subscriptions set plan = 'start' where shop_id = $1`, [s]);
+      await db.query(`update shops set admin_hidden = true where id = $1`, [s]);
+      expect((await live()).map((a) => a.name)).not.toContain('مدينة نصر');
+      // guests can read it
+      expect(await one(`select has_function_privilege('anon', 'areas_live()', 'execute') as a`)).toEqual({ a: true });
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('admin team sessions (20261212000350_admin_staff_sessions.sql)', () => {
   it('lists devices, last sign-in and activity per team member; signs one device out, audited', async () => {
     const SID = '00000000-0000-0000-0000-000000000300';

@@ -3,7 +3,8 @@ import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSession } from '@/lib/session';
-import { AREA_PAGES } from '@/lib/area-pages';
+import type { LiveArea } from '@/lib/area-pages';
+import { call } from '@/lib/sb';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
 import GoogleNearby from '@/components/GoogleNearby';
@@ -48,6 +49,8 @@ export default function NearbyBarbers({ title, top, hero }: {
   const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
   const [areaQuery, setAreaQuery] = useState('');
+  // only areas احلقلي has live shops in (owner, 2026-12-09); null = loading, false = failed
+  const [liveAreas, setLiveAreas] = useState<LiveArea[] | null | false>(null);
   const [locMsg, setLocMsg] = useState<string | null>(null);
   const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
@@ -85,11 +88,17 @@ export default function NearbyBarbers({ title, top, hero }: {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
     );
   };
-  const pickArea = (a: (typeof AREA_PAGES)[number]) => {
+  useEffect(() => {
+    if (!picking || liveAreas !== null) return;
+    let live = true;
+    call<LiveArea[]>('areas_live').then((l) => { if (live) setLiveAreas(l); }).catch(() => { if (live) setLiveAreas(false); });
+    return () => { live = false; };
+  }, [picking, liveAreas]);
+  const pickArea = (a: LiveArea) => {
     setLocation(a.lat, a.lng, a.name);
     setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS);
   };
-  const areas = AREA_PAGES.filter((a) => matchesSearch(`${a.name} ${a.slug}`, areaQuery));
+  const areas = (liveAreas || []).filter((a) => matchesSearch(`${a.name} ${t(a.name)}`, areaQuery));
 
   const areaPicker = (
     <div className="grid gap-2">
@@ -99,7 +108,10 @@ export default function NearbyBarbers({ title, top, hero }: {
       </label>
       <div className="area-picker area-results" role="group" aria-label={t('اختار منطقتك')}>
         {areas.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{t(a.name)}</button>)}
-        {!areas.length && <p className="muted" role="status">{t('مفيش منطقة بالاسم ده.')}</p>}
+        {liveAreas === null && <p className="muted" role="status">{t('بنجيب المناطق...')}</p>}
+        {liveAreas === false && <p className="muted" role="status">{t('مقدرناش نجيب المناطق. جرّب تاني بعد شوية.')}</p>}
+        {liveAreas && !liveAreas.length && <p className="muted" role="status">{t('لسه مفيش محلات على احلقلي في أي منطقة.')}</p>}
+        {liveAreas && liveAreas.length > 0 && !areas.length && <p className="muted" role="status">{t('مفيش منطقة بالاسم ده.')}</p>}
       </div>
     </div>
   );

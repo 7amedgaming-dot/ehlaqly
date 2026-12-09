@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import { AREA_PAGES, SITE, areaBySlug } from '@/lib/area-pages';
+import { AREA_PAGES, SITE, areaBySlug, liveAreaPages, type LiveArea } from '@/lib/area-pages';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 
@@ -26,6 +26,16 @@ async function shopsNear(lat: number, lng: number): Promise<Shop[]> {
   } catch { return []; }
 }
 
+/** Areas with live shops, for «مناطق تانية» (owner, 2026-12-09: suggest only areas احلقلي is in). */
+async function liveAreas(): Promise<LiveArea[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return [];
+  try {
+    const { data } = await createClient(url, key, { auth: { persistSession: false } }).rpc('areas_live');
+    return (data ?? []) as LiveArea[];
+  } catch { return []; }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ area: string }> }): Promise<Metadata> {
   const a = areaBySlug((await params).area);
   if (!a) return {};
@@ -37,7 +47,8 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
 export default async function AreaPage({ params }: { params: Promise<{ area: string }> }) {
   const a = areaBySlug((await params).area);
   if (!a) notFound();
-  const shops = await shopsNear(a.lat, a.lng);
+  const [shops, live] = await Promise.all([shopsNear(a.lat, a.lng), liveAreas()]);
+  const others = liveAreaPages(live).filter((x) => x.slug !== a.slug);
   const ld = {
     '@context': 'https://schema.org', '@type': 'ItemList', name: `حلاقين في ${a.name}`,
     itemListElement: shops.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/s/${s.slug}`, name: s.name })),
@@ -69,10 +80,10 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
       ) : (
         <div className="empty-ico"><Icon name="store" size={40} /><span>احلقلي لسه بيبدأ في {a.name}. عندك محل هنا؟ سجّله ببلاش أول أسبوع.</span><Link className="btn sm" href="/barbers">سجّل محلك</Link></div>
       )}
-      <section className="grid gap-2" style={{ marginTop: 24 }}>
+      {others.length > 0 && <section className="grid gap-2" style={{ marginTop: 24 }}>
         <h2 className="h3">مناطق تانية</h2>
-        <div className="area-links">{AREA_PAGES.filter((x) => x.slug !== a.slug).map((x) => <Link key={x.slug} href={`/area/${x.slug}`} className="chip">حلاق في {x.name}</Link>)}</div>
-      </section>
+        <div className="area-links">{others.map((x) => <Link key={x.slug} href={`/area/${x.slug}`} className="chip">حلاق في {x.name}</Link>)}</div>
+      </section>}
       <section className="card grid gap-2" style={{ marginTop: 24 }}>
         <h2 className="h3">إزاي احلقلي بيشتغل؟</h2>
         <p className="small" style={{ margin: 0 }}>1. اختار الحلاق الأقرب ليك وشوف أسعاره وصوره. 2. احجز دلوقتي أو اختار يوم وساعة. 3. المحل يأكد، وإحنا نبلغك لما دورك يقرّب.</p>
