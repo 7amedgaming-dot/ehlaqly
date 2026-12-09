@@ -2392,6 +2392,8 @@ export const EN: Record<string, string> = {
   "تقفيل اليوم": "Close the day",
   "عدد الأشخاص: {v0}": "People: {v0}",
   "اقترح موعد آخر": "Suggest another time",
+  "الاسم والخدمة اختياري: من غيرهم بيدخل «زبون» على قص الشعر.": "Name and service are optional: without them it adds «Customer» for a haircut.",
+  "ضيفه للدور": "Add to the queue",
   "إضافة تفاصيل الفاتورة عند الحاجة": "Add invoice details if needed",
   "الدفع بـ": "Paid by",
   "سجّل البيع": "Record sale",

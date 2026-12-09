@@ -302,7 +302,9 @@ test('the account greets by name, edits it, sends a suggestion and signs out in 
 
 test('the pro desk home greets the owner and opens «حجز جديد» on a set time', async ({ context, page }) => {
   await page.setViewportSize({ width: 360, height: 850 });
+  const added: Record<string, unknown>[] = [];
   await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_desk_book_retryable') { added.push(route.request().postDataJSON()); return route.fulfill({ json: { id: ID, no: 7, status: 'queued' } }); }
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
         plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 100 }],
@@ -326,5 +328,9 @@ test('the pro desk home greets the owner and opens «حجز جديد» on a set 
   await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'إضافة زبون', exact: true }).click();
   await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'false');
+  // decision 7: no name, no service → one tap adds «زبون» on the usual haircut
+  await form.getByRole('button', { name: /^ضيفه للدور/ }).click();
+  await expect.poll(() => added.length).toBe(1);
+  expect(added[0]).toMatchObject({ p_name: 'زبون', p_services: ['hair'], p_at: null });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

@@ -38,7 +38,10 @@ export default function DeskBooking({ shopId, onDone, onClose, start }: { shopId
   const [err, setErr] = useState<string | null>(null);
   const offered = info?.services.filter((s) => s.offered) ?? [];
   const toggle = (k: string) => setSvcs((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]));
-  const total = offered.filter((s) => svcs.includes(s.key)).reduce((a, s) => a + s.price, 0);
+  // decision 7: «دلوقتي» adds a person to the queue with no data at all: «زبون» and the usual haircut
+  const quick = when === 'now' && !svcs.length;
+  const pick = svcs.length ? svcs : [(offered.find((s) => s.key === 'hair') ?? offered[0])?.key].filter(Boolean) as string[];
+  const total = offered.filter((s) => pick.includes(s.key)).reduce((a, s) => a + s.price, 0);
 
   const save = async () => {
     if (submitting.current) return;
@@ -46,7 +49,7 @@ export default function DeskBooking({ shopId, onDone, onClose, start }: { shopId
     setBusy(true); setErr(null);
     try {
       const args = {
-        p_shop: shopId, p_name: name.trim(), p_phone: latinDigits(phone).replace(/[^0-9+]/g, ''), p_services: svcs,
+        p_shop: shopId, p_name: name.trim() || (when === 'now' ? 'زبون' : ''), p_phone: latinDigits(phone).replace(/[^0-9+]/g, ''), p_services: when === 'now' ? pick : svcs,
         p_at: when === 'later' ? cairoIso(day, time) : null,
       };
       const storageKey = `ehlaqly:desk-book-attempt:${shopId}`;
@@ -90,8 +93,9 @@ export default function DeskBooking({ shopId, onDone, onClose, start }: { shopId
       )}
       <p className="muted small" style={{ margin: 0 }}>{t('الحجز اللي بتسجله إنت مش بيتحسب على باقتك.')}</p>
       {err && <p className="err" role="alert">{err}</p>}
-      <Button busy={busy} disabled={!name.trim() || !svcs.length} onClick={() => void save()}>
-        {t('احجز')}{total > 0 ? ` · ${n(total)} ${t('جنيه')}` : ''}
+      {when === 'now' && <p className="muted small" style={{ margin: 0 }}>{t('الاسم والخدمة اختياري: من غيرهم بيدخل «زبون» على قص الشعر.')}</p>}
+      <Button busy={busy} disabled={when === 'now' ? !pick.length : !name.trim() || !svcs.length} onClick={() => void save()}>
+        {quick && !name.trim() ? t('ضيفه للدور') : t('احجز')}{total > 0 ? ` · ${n(total)} ${t('جنيه')}` : ''}
       </Button>
     </section>
   );
