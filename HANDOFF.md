@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 79 closed (#306): «عندك حساب؟ ادخل» on the booking confirm step opens `SignInSheet` (phone + password via /api/signin, or Google) over the shop page; the step and choices stay. e2e `booking-signin.spec.ts`; local e2e 29/29. Next: decision 85.
 - 2026-12-09: decision 69 closed (#299): the request page (`/r/[id]`) showed «قدامك N» and the near-turn alert for «محل بسيط» too; both now only for queue shops (bookings page already gated on mode). e2e `request-queue.spec.ts`. Next: decision 72.
 - 2026-12-09: decisions 59 and 60 closed (#297): `PLAN_QUESTIONS` moved to src/lib/plans.ts and shown in «الاشتراك» too (pick by need, then cards with server prices); the comparison table stays folded. e2e plans.spec.ts; local e2e 26/26. Next: decision 69.
 - 2026-12-09: decision 55 closed (#295): `toAppError` turns any English technical message into plain Arabic with the next step (network → code `offline`, JWT → `session_expired`, permission, timeout, duplicate, else a generic «كلّم الدعم»). `isOffline` also reads the `offline` code. Unit tests; local e2e 26/26. Next: decision 59.
