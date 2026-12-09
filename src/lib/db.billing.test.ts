@@ -7831,3 +7831,53 @@ describe('payments review centre (20261212000336_admin_payments_center.sql)', ()
     await db.query(`delete from invoices where id = $1`, [dup]);
   });
 });
+
+describe('plans page (20261212000337_admin_plans_page.sql)', () => {
+  type P = { key: string; name: string; description: string | null; signup_hidden: boolean; sort: number };
+  const plans = async () => (await one<{ p: P[] }>(`select admin_plans() as p`))!.p;
+
+  it('only plan editors change details or order; prices stay as they were', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_set_plan_details('pro', 'x', null, false)`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_set_plan_order(array['pro'])`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_plan_changes()`)).toMatch(/مش مسموح/);
+  });
+
+  it('renames, describes and hides a plan from sign-up; the public list carries it; the last sign-up plan cannot hide', async () => {
+    await as(ADMIN);
+    const before = (await one<{ usd: number }>(`select usd from plans where key = 'pro'`))!.usd;
+    const old = (await plans()).find((p) => p.key === 'pro')!;
+    await db.query(`select admin_set_plan_details('pro', 'الاحترافي', 'للمحلات اللي فيها أكتر من كرسي', true)`);
+    const pub = (await one<{ p: P[] }>(`select plans_public() as p`))!.p.find((p) => p.key === 'pro')!;
+    expect(pub).toMatchObject({ description: 'للمحلات اللي فيها أكتر من كرسي', signup_hidden: true });
+    expect((await one<{ usd: number }>(`select usd from plans where key = 'pro'`))!.usd).toBe(before);
+    expect(await fails(`select admin_set_plan_details('pro', 'ب', null, false)`)).toMatch(/من 2 لـ 30/);
+    // hide every other public plan → the last one must stay
+    const shown = (await plans()).filter((p) => p.key !== 'pro').map((p) => p.key);
+    const offered = (await db.query<{ key: string }>(`select key from plans where active and public_offer and not signup_hidden`)).rows.map((r) => r.key);
+    for (const k of offered.slice(0, -1)) await db.query(`select admin_set_plan_details($1, name, null, true) from plans where key = $1`, [k]);
+    expect(await fails(`select admin_set_plan_details($1, 'آخر باقة', null, true)`, [offered.at(-1)])).toMatch(/باقة واحدة على الأقل/);
+    for (const k of offered.slice(0, -1)) await db.query(`select admin_set_plan_details($1, name, null, false) from plans where key = $1`, [k]);
+    await db.query(`select admin_set_plan_details('pro', $1, null, false)`, [old.name]);
+    expect(shown.length).toBeGreaterThan(0);
+    const log = (await one<{ l: { plan: string; changes: Record<string, unknown> }[] }>(`select admin_plan_changes() as l`))!.l;
+    expect(log.some((x) => x.plan === 'pro' && 'signup_hidden' in x.changes)).toBe(true);
+    // a price change reads in pounds, at the plan_quote rate
+    const egp = (await one<{ e: number }>(`select (plan_quote('pro', 'month') ->> 'egp')::int as e`))!.e;
+    await db.query(`select admin_set_plan('pro', $1, monthly_tickets, discount_pct) from plans where key = 'pro'`, [egp + 50]);
+    await db.query(`select admin_set_plan('pro', $1, monthly_tickets, discount_pct) from plans where key = 'pro'`, [egp]);
+    const priced = (await one<{ l: { plan: string; changes: { egp?: number[] } }[] }>(`select admin_plan_changes() as l`))!.l.find((x) => x.changes.egp);
+    expect(priced?.changes.egp).toEqual([egp + 50, egp]);
+  });
+
+  it('reorders only with every plan once', async () => {
+    await as(ADMIN);
+    const keys = (await plans()).map((p) => p.key);
+    expect(await fails(`select admin_set_plan_order($1)`, [keys.slice(1)])).toMatch(/كل الباقات/);
+    expect(await fails(`select admin_set_plan_order($1)`, [[keys[0], ...keys.slice(0, -1)]])).toMatch(/كل الباقات/);
+    await db.query(`select admin_set_plan_order($1)`, [[...keys].reverse()]);
+    expect((await plans()).map((p) => p.key)).toEqual([...keys].reverse());
+    await db.query(`select admin_set_plan_order($1)`, [keys]);
+    expect((await plans()).map((p) => p.key)).toEqual(keys);
+  });
+});

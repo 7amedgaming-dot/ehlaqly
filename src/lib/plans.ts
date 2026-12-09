@@ -14,6 +14,8 @@ export type PublicPlan = {
   public_listing?: boolean; public_offer?: boolean; referral_rewards?: boolean;
   /** What the plan opens (plans.features) and its colour, both set by the admin (R5.8, R5.11). */
   features?: string[]; color?: string | null;
+  /** Admin-written card text and «hide from sign-up» (Admin 2.0 §11). */
+  description?: string | null; signup_hidden?: boolean;
   month: PlanQuote; year: PlanQuote;
 };
 
