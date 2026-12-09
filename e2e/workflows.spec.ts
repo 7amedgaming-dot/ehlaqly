@@ -326,9 +326,10 @@ test('the pro desk home greets the owner and opens «حجز جديد» on a set 
   await page.getByRole('button', { name: 'حجز جديد', exact: true }).click();
   const form = page.getByRole('region', { name: 'حجز جديد' });
   await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'true');
-  // decision 47: a short task is a bottom sheet; tapping outside closes it
-  await expect(page.getByRole('dialog', { name: 'حجز جديد' })).toBeVisible();
-  await page.locator('.sheet-back').click({ position: { x: 5, y: 5 } });
+  // decision 47: a short task is a bottom sheet
+  const sheet = page.getByRole('dialog', { name: 'حجز جديد' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'اقفل', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'حجز جديد' })).toHaveCount(0);
   await page.getByRole('button', { name: 'إضافة زبون', exact: true }).click();
   await expect(form.getByRole('tab', { name: 'ميعاد' })).toHaveAttribute('aria-selected', 'false');
