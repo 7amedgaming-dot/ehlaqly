@@ -5,10 +5,13 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sbAvailable, whoami } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
+import { uiLocale } from '@/lib/i18n';
 
 type Plan = { key: string; name: string; tier: number; egp_month: number; egp_per_usd: number; monthly_tickets: number | null; discount_pct: number;
-  max_staff: number | null; max_chairs: number | null; features: string[]; color: string | null };
-type Draft = { egp: string; tickets: string; discount: string; staff: string; chairs: string; features: string[]; color: string };
+  max_staff: number | null; max_chairs: number | null; features: string[]; color: string | null;
+  description?: string | null; signup_hidden?: boolean; public_offer?: boolean };
+type Draft = { egp: string; tickets: string; discount: string; staff: string; chairs: string; features: string[]; color: string;
+  name: string; description: string; hidden: boolean };
 
 /** What a plan can open (plans.features, R5.8): every desk and server check follows this list. */
 const FEATURES: { k: string; label: string }[] = [
@@ -21,7 +24,8 @@ const FEATURES: { k: string; label: string }[] = [
 
 const opt = (n: number | null) => (n == null ? '' : String(n));
 const draftOf = (p: Plan): Draft => ({ egp: String(p.egp_month), tickets: opt(p.monthly_tickets), discount: String(p.discount_pct), staff: opt(p.max_staff), chairs: opt(p.max_chairs),
-  features: [...(p.features ?? [])].sort(), color: p.color ?? '#0B5BD3' });
+  features: [...(p.features ?? [])].sort(), color: p.color ?? '#0B5BD3',
+  name: p.name, description: p.description ?? '', hidden: !!p.signup_hidden });
 const num = (v: string) => (v === '' ? null : Number(v));
 const digits = (v: string, max: number) => onlyDigits(v, max);
 
@@ -62,6 +66,9 @@ export default function AdminPlans() {
       if (d.staff !== o.staff || d.chairs !== o.chairs) {
         await call('admin_set_plan_limits', { p_plan: p.key, p_max_staff: num(d.staff), p_max_chairs: num(d.chairs) });
       }
+      if (d.name !== o.name || d.description !== o.description || d.hidden !== o.hidden) {
+        await call('admin_set_plan_details', { p_plan: p.key, p_name: d.name.trim(), p_description: d.description.trim() || null, p_signup_hidden: d.hidden });
+      }
       if (JSON.stringify(d.features) !== JSON.stringify(o.features) || d.color !== o.color) {
         await call('admin_set_plan_features', { p_plan: p.key, p_features: d.features, p_color: d.color });
       }
@@ -70,19 +77,37 @@ export default function AdminPlans() {
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
   };
 
+  const move = async (i: number, by: -1 | 1) => {
+    const keys = plans.map((p) => p.key);
+    [keys[i], keys[i + by]] = [keys[i + by], keys[i]];
+    setBusy('order'); setMsg(null);
+    try { await call('admin_set_plan_order', { p_keys: keys }); await load(); }
+    catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
+  };
+
   return (
     <div className="card grid gap-3">
       <h2 className="h4"><Icon name="sliders" size={20} /> {t('أسعار وحدود الباقات')}</h2>
       <p className="muted small">{t('السعر بالجنيه في الشهر (السنة = ١٠ شهور). الفواتير القديمة بتفضل بسعرها.')}</p>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
-      {plans.map((p) => {
+      {plans.map((p, i) => {
         const d = draft[p.key] ?? draftOf(p);
-        const set = (k: keyof Draft, v: string | string[]) => setDraft((x) => ({ ...x, [p.key]: { ...d, [k]: v } }));
+        const set = (k: keyof Draft, v: string | string[] | boolean) => setDraft((x) => ({ ...x, [p.key]: { ...d, [k]: v } }));
         const toggle = (f: string) => set('features', (d.features.includes(f) ? d.features.filter((x) => x !== f) : [...d.features, f]).sort());
         const changed = JSON.stringify(d) !== JSON.stringify(draftOf(p));
         return (
           <section key={p.key} className="card grid gap-2">
-            <div className="between" style={{ '--plan': d.color } as React.CSSProperties}><b className="row"><span className="plan-dot" aria-hidden />{t(p.name)}</b><span className="muted small">{t('فئة')} {p.tier}</span></div>
+            <div className="between" style={{ '--plan': d.color } as React.CSSProperties}><b className="row"><span className="plan-dot" aria-hidden />{t(p.name)}
+              {p.signup_hidden && <span className="pill warn">{t('مخفية من التسجيل')}</span>}</b>
+              <span className="row"><span className="muted small">{t('فئة')} {p.tier}</span>
+                <button type="button" className="btn sm ghost" disabled={!!busy || i === 0} onClick={() => move(i, -1)} aria-label={t('طلّع «{name}» لفوق', { name: p.name })}><Icon name="chevronUp" size={16} /></button>
+                <button type="button" className="btn sm ghost" disabled={!!busy || i === plans.length - 1} onClick={() => move(i, 1)} aria-label={t('نزّل «{name}» لتحت', { name: p.name })}><Icon name="chevronDown" size={16} /></button></span></div>
+            <label className="field"><span className="small muted">{t('اسم الباقة')}</span>
+              <input className="input" maxLength={30} value={d.name} onChange={(e) => set('name', e.target.value)} /></label>
+            <label className="field"><span className="small muted">{t('وصف الباقة في التسجيل (فاضي = الوصف العادي)')}</span>
+              <textarea className="input" rows={2} maxLength={300} value={d.description} onChange={(e) => set('description', e.target.value)} /></label>
+            {p.public_offer !== false && <label className="row small"><input type="checkbox" checked={d.hidden} onChange={(e) => set('hidden', e.target.checked)} />
+              {t('اخفيها من التسجيل (المحلات اللي عليها بتفضل عليها بنفس شروطها)')}</label>}
             <label className="field"><span className="small muted">{t('السعر في الشهر (جنيه، مضاعفات')} {p.egp_per_usd})</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={d.egp} onChange={(e) => set('egp', digits(e.target.value, 6))} /></label>
             <label className="field"><span className="small muted">{t('عدد العملاء في الشهر (فاضي = من غير حد)')}</span>
@@ -107,6 +132,7 @@ export default function AdminPlans() {
           </section>
         );
       })}
+      <PlanChanges key={plans.map((p) => p.name).join()} names={Object.fromEntries(plans.map((p) => [p.key, p.name]))} />
       <LaunchOffer />
     </div>
   );
@@ -140,5 +166,30 @@ function LaunchOffer() {
       <button className="btn sm" disabled={busy} onClick={save}>{busy ? '...' : t('احفظ التواريخ')}</button>
       {msg && <p className="note">{msg}</p>}
     </section>
+  );
+}
+
+/** Admin 2.0 §11: every change to a plan's price, limits, name or visibility, from the audit log. */
+function PlanChanges({ names }: { names: Record<string, string> }) {
+  const t = useT();
+  const [list, setList] = useState<{ at: string; plan: string; by_name: string | null; changes: Record<string, [unknown, unknown]> }[] | null>(null);
+  useEffect(() => { void call<typeof list>('admin_plan_changes', { p_limit: 30 }).then(setList).catch(() => setList([])); }, []);
+  if (!list?.length) return null;
+  const FIELD: Record<string, string> = { name: 'الاسم', egp: 'السعر في الشهر', monthly_tickets: 'العملاء في الشهر', discount_pct: 'خصم أول شهر', max_staff: 'العمال',
+    max_chairs: 'الكراسي', features: 'المميزات', signup_hidden: 'مخفية من التسجيل', description: 'الوصف', active: 'شغالة' };
+  const show = (k: string, v: unknown) => v == null ? '—' : k === 'egp' ? `${Number(v).toLocaleString(uiLocale())} ${t('ج')}` : Array.isArray(v) ? String(v.length) : typeof v === 'boolean' ? t(v ? 'أيوه' : 'لأ') : String(v);
+  return (
+    <details className="card">
+      <summary className="row"><Icon name="clock" size={18} /><b>{t('سجل تغييرات الباقات')}</b></summary>
+      <ul className="grid gap-2" style={{ marginTop: 10 }}>
+        {list.map((c, i) => (
+          <li key={i} className="small">
+            <b>{t(names[c.plan] ?? c.plan)}</b> · {new Date(c.at).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}
+            {c.by_name && <span className="muted"> · {c.by_name}</span>}
+            <div className="muted">{Object.entries(c.changes).map(([k, [a, b]]) => `${t(FIELD[k] ?? k)}: ${show(k, a)} ← ${show(k, b)}`).join(' · ')}</div>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

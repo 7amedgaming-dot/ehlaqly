@@ -29,7 +29,8 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §13 | Payments centre: every Vodafone Cash / InstaPay payment by status (waiting, new proof asked, confirmed, refused, void) with counts, date range, search (shop, payer, reference, invoice no.), who reviewed it, CSV export (formula-safe) | P0 | ✅ | `AdminDashboard.tsx` (AdminPaymentHistory), migration `admin_payments_center` | DB tests «payments review centre» | after merge + migration |
 | §13 | Same transfer reference on two orders flagged (centre + waiting list); same picture and same payer were already flagged | P0 | ✅ | `admin_pending_payments`, `AdminPayments.tsx` | DB test | after merge + migration |
 | §13 | Already there before Admin 2.0: confirm / refuse with reason, ask for new proof, 7-day temporary activation, receipt image, plan invoice | — | ✅ | | | live |
-| §11 | Plans page: description, features, order, hide from sign-up, price history | P1 | ⬜ | prices and limits are edited today in «أسعار الباقات» | | |
+| §11 | Plans page: rename, sign-up description, hide from sign-up (existing shops keep the plan; the last sign-up plan cannot be hidden), display order, change history in pounds from the audit log. Prices, limits and features were already editable | P1 | ✅ | `AdminPlans.tsx`, `barber/page.tsx` (sign-up cards), migration `admin_plans_page` | DB tests «plans page» | after merge + migration |
+| §11 | Per-plan yearly price, extension / renewal by hand, per-shop special discount, branch prices, expiry alerts | P2 | ⬜ | per-shop limits and plan change exist («الباقة والحدود») | | |
 | §12 | Offers engine (multi-month offers, per-shop / per-plan targeting) | P1 | ⬜ | coupons exist today | | |
 | §14 | Platform finance | P1 | 🟡 | «الحسابات» tab exists | | |
 | §24–25 | Roles UI and audit log UI | P1 | 🟡 | roles with 2FA and the audit log table exist | | |
