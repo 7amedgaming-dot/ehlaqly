@@ -1,7 +1,7 @@
 'use client';
 import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
-import { Loading } from '@/components/ui';
+import { Loading, UNDO_MS } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { sourceLabel } from '@/lib/receipt-source';
@@ -40,6 +40,14 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
     if (navigator.share) { try { await navigator.share({ title: tr('فاتورة #{no}', { no: cur.no }), text }); return; } catch { /* closed */ } }
     window.open(wa, '_blank', 'noopener');
   };
+  // decision 39: a fresh sale can be taken back for a few seconds (a void with the reason «تراجع», so it stays on the audit log)
+  const [undoable, setUndoable] = useState(!!fresh);
+  useEffect(() => { if (!undoable) return; const id = setTimeout(() => setUndoable(false), UNDO_MS); return () => clearTimeout(id); }, [undoable]);
+  const undo = async () => {
+    setUndoable(false);
+    try { const v = await call<Invoice>('pos_void', { p_receipt: cur.id, p_reason: 'تراجع' }); const nv = { ...cur, ...v }; setCur(nv); onVoided?.(nv); }
+    catch (e) { setErr((e as Error).message); }
+  };
   const voidIt = async () => {
     const why = await askText(tr('ليه هتلغي الفاتورة؟ (اختياري)'), { ok: tr('الغي الفاتورة') });
     if (why === null) return;
@@ -48,7 +56,8 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
   };
   return (
     <div className="grid gap-3">
-      {fresh && !cur.voided_at && <p className="note ok"><Icon name="check" size={18} /><span>{cur.repeat ? tr('البيعة دي اتسجلت قبل كده.') : tr('اتدفع واتسجلت الفاتورة.')}</span></p>}
+      {fresh && !cur.voided_at && <p className="note ok"><Icon name="check" size={18} /><span className="flex-1">{cur.repeat ? tr('البيعة دي اتسجلت قبل كده.') : tr('اتدفع واتسجلت الفاتورة.')}</span>
+        {undoable && !cur.repeat && <button type="button" className="btn sm ghost" onClick={() => void undo()}>{tr('تراجع')}</button>}</p>}
       {cur.voided_at && <p className="note busy"><Icon name="x" size={18} /><span>{tr('الفاتورة دي اتلغت')}{cur.void_reason ? `: ${cur.void_reason}` : ''}.</span></p>}
       <article className={`receipt paper-${look.paper}${cur.voided_at ? ' voided' : ''}`} id="print-receipt">
         {/* eslint-disable-next-line @next/next/no-img-element */}

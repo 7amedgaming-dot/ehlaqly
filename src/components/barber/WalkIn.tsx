@@ -1,7 +1,8 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { UNDO_MS } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import type { DeskInfo } from './ReceiptDesk';
@@ -18,6 +19,7 @@ export default function WalkIn({ shopId, info, onChange }: { shopId: string; inf
   const [busy, setBusy] = useState(false);
   const [last, setLast] = useState<{ id: string; name: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { if (!last) return; const id = setTimeout(() => setLast(null), UNDO_MS); return () => clearTimeout(id); }, [last]);
   const offered = (info?.services ?? []).filter((s) => s.offered && s.price > 0);
   if (!offered.length) return null;
   const add = async (s: { name: string; price: number }) => {

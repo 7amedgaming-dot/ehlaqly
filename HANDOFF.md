@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 39 closed (#PR): one undo window `UNDO_MS` (10 s, src/components/ui.tsx) for a fresh sale («تراجع» = `pos_void` reason «تراجع»), a walk-in and deleting an expense; after it the button goes. e2e in quick-sale.spec.ts; local e2e 24/24. Next: decision 43.
 - 2026-12-09: decision 33 closed (#284): the desk calendar (day / week) lists the free half hours from `shop_slots` under each day's bookings. e2e `calendar.spec.ts`. Next: decision 39.
 - 2026-12-09: decision 24 closed (#282): offline quick sales. `src/lib/offline-sales.ts` queues a `pos_sell` that failed for lack of a connection under `ehlaqly:offline-sales:v1:<uid>:<shop>`; Pos sends it on load and on `online` with the same `p_key` (server dedupes). Unit test + e2e; local e2e 22/22. Next: decision 33.
 - 2026-12-09: decisions 16 and 22 closed (#280): `FirstHint` in GuidedTour.tsx shows one line the first time each desk section opens on a device; «فهمت» stores `ehlaqly:hint:v1:<tab>`. e2e `first-hint.spec.ts`; full local e2e 21/21. Decision 22 = decision 14. Next: decision 24.

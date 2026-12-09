@@ -96,3 +96,44 @@ test('a quick sale made offline is kept and sent once the internet is back', asy
   await page.waitForTimeout(300);
   expect(sold).toHaveLength(1);
 });
+
+/** Ehlaqly 2.0 decision 39: «تراجع» right after a sale voids it (reason «تراجع»); the button goes after a few seconds. */
+test('a fresh sale can be taken back for a few seconds only', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await page.clock.install();
+  const voids: Record<string, unknown>[] = [];
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'pos'); }, { id: ID });
+  const inv = (a: { p_lines: { price: number }[]; p_pay: string }, n: number) => ({ id: `inv-${n}`, no: n, barber: '', customer_name: '', customer_phone: null, customer_id: null,
+    source: '', items: a.p_lines, discount: 0, total: a.p_lines[0].price, pay_method: a.p_pay, note: '', created_at: new Date().toISOString(), ticket_id: null, voided_at: null, void_reason: '' });
+  let n = 0;
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'pos_sell') return route.fulfill({ json: inv(route.request().postDataJSON(), ++n) });
+    if (name === 'pos_void') { const a = route.request().postDataJSON(); voids.push(a); return route.fulfill({ json: { voided_at: new Date().toISOString(), void_reason: a.p_reason } }); }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      pos_accounts: [],
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  const sell = async (amount: string) => {
+    const quick = page.locator('.quick-sale');
+    await quick.getByLabel('المبلغ').fill(amount);
+    await quick.getByRole('button', { name: 'تسجيل عملية البيع' }).click();
+  };
+  await sell('80');
+  await page.getByRole('button', { name: 'تراجع' }).click();
+  await expect.poll(() => voids.length).toBe(1);
+  expect(voids[0]).toEqual({ p_receipt: 'inv-1', p_reason: 'تراجع' });
+  await expect(page.getByText('الفاتورة دي اتلغت')).toBeVisible();
+
+  await page.getByRole('button', { name: 'بيعة جديدة' }).click();
+  await sell('60');
+  await expect(page.getByRole('button', { name: 'تراجع' })).toBeVisible();
+  await page.clock.runFor(11_000);
+  await expect(page.getByRole('button', { name: 'تراجع' })).toHaveCount(0);
+  expect(voids).toHaveLength(1);
+});

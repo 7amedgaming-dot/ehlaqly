@@ -2,7 +2,7 @@
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
 import StaffJoinRequests from './StaffJoinRequests';
-import { softFail, loadFailed, ErrorNote, Loading, useDraft } from '@/components/ui';
+import { softFail, loadFailed, ErrorNote, Loading, useDraft, UNDO_MS } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
@@ -263,11 +263,11 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
   const startEdit = (e: { id: string; category: string; amount: number; note: string }) => {
     setEditing(e.id); setCat(e.category); setAmount(String(e.amount)); setNote(e.note); setAsking(null); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  // delete waits 5 seconds so «تراجع» can bring it back without a round trip
+  // delete waits the undo window so «تراجع» can bring it back without a round trip
   const remove = (id: string) => {
     setAsking(null);
     if (gone) { clearTimeout(gone.timer); void call('shop_expense_delete', { p_expense: gone.id }).then(() => { void load(); onChange(); }); }
-    const timer = setTimeout(() => { setGone(null); void call('shop_expense_delete', { p_expense: id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }, 5000);
+    const timer = setTimeout(() => { setGone(null); void call('shop_expense_delete', { p_expense: id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }, UNDO_MS);
     setGone({ id, timer });
   };
   return (
