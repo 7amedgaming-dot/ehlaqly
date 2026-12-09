@@ -8330,3 +8330,35 @@ describe('admin team sessions (20261212000350_admin_staff_sessions.sql)', () => 
     expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'auth.sessions' and after->>'session' = $1`, [SID])).toEqual({ n: 1 });
   });
 });
+
+describe('remote config history (20261212000351_remote_config_history.sql)', () => {
+  it('rolls a switch out to part of the people, closes shop sign-up, shows history and rolls back', async () => {
+    const U1 = '00000000-0000-0000-0000-000000000301';
+    await db.query('insert into auth.users values ($1)', [U1]);
+    await as(ADMIN);
+    await db.query(`select admin_set_flag('rollout_test', true)`);
+    await db.query(`select admin_set_flag_rollout('rollout_test', 0)`);
+    expect(await fails(`select admin_set_flag_rollout('maintenance', 50)`)).toMatch(/للكل أو لا حد/);
+    await as(C1);
+    expect(await one(`select (app_flags()->'rollout_test'->>'on')::boolean as on`)).toEqual({ on: false });
+    await as(ADMIN);
+    await db.query(`select admin_set_flag_rollout('rollout_test', 100)`);
+    await as(C1);
+    expect(await one(`select (app_flags()->'rollout_test'->>'on')::boolean as on`)).toEqual({ on: true });
+
+    await as(ADMIN);
+    await db.query(`select admin_set_flag('shops_signup_closed', true)`);
+    await as(U1);
+    expect(await fails(`select register_owner('مقفول', '01066000081', 'صالون مقفول', 'شبرا', 30.1, 31.24, '', array['مقفول'], '{"hair":60}'::jsonb)`)).toMatch(/تسجيل المحلات الجديدة مقفول/);
+
+    await as(C1);
+    expect(await fails(`select admin_config_history()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const h = (await one<{ h: { id: number; key: string; can_undo: boolean; before: { enabled: boolean } }[] }>(`select admin_config_history() as h`))!.h;
+    const change = h.find((x) => x.key === 'shops_signup_closed' && x.can_undo)!;
+    expect(change.before.enabled).toBe(false);
+    await db.query(`select admin_config_rollback($1)`, [change.id]);
+    expect(await one(`select enabled from feature_flags where key = 'shops_signup_closed'`)).toEqual({ enabled: false });
+    await db.query(`delete from feature_flags where key = 'rollout_test'`);
+  });
+});
