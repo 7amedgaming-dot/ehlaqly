@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
+import SignInSheet from '@/components/SignInSheet';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
@@ -93,6 +94,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [signedIn, setSignedIn] = useState(false);
+  const [signIn, setSignIn] = useState(false);   // decision 79: «عندك حساب؟» opens a sheet over the shop
   const [needPhone, setNeedPhone] = useState(false);
   const [agree, setAgree] = useState(false);   // a new account on this device needs the terms first (R9.8)
   const [busy, setBusy] = useState(false);
@@ -685,8 +687,13 @@ export default function LiveShop({ slug }: { slug: string }) {
                 <div className="field"><label htmlFor="bk-name">{t('اسمك')}</label><input id="bk-name" className="input big" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" /></div>
                 <div className="field"><label htmlFor="bk-phone">{t('رقم موبايلك')}</label><input id="bk-phone" className="input big num" dir="ltr" inputMode="numeric" placeholder="01xxxxxxxxx" value={phone} onChange={(e) => setPhone(onlyDigits(e.target.value, 11))} autoComplete="tel" /></div>
                 {!signedIn && <TermsCheck id="bk-terms" checked={agree} onChange={setAgree} />}
+                {!signedIn && <button type="button" className="link-btn small" style={{ justifySelf: 'start' }} onClick={() => setSignIn(true)}>{t('عندك حساب؟ ادخل')}</button>}
               </div>
             )}
+            {signIn && <SignInSheet onClose={() => setSignIn(false)} onIn={() => {
+              setSignIn(false); setSignedIn(true);
+              void myProfile().then((p) => { if (p) { setName(p.full_name ?? ''); setPhone(p.phone ?? ''); setNeedPhone(!p.phone); } }).catch(() => {});
+            }} />}
             <p className="note"><Icon name="bell" size={18} /><span>{when === 'later'
               ? t('الطلب بيروح للحلاق يأكد الميعاد. رقم دورك بيظهر قبل ميعادك بربع ساعة.')
               : shop.mode === 'simple'
