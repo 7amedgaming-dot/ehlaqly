@@ -52,7 +52,6 @@ export default function AdminFlags() {
   return <section className="card grid gap-3">
     <h2 className="h3">{t('المفاتيح والصيانة')}</h2>
     <p className="muted small">{t('«maintenance» بيوقف الحجز الجديد وتسجيل المحلات الجديدة، وبيظهر الرسالة دي لكل الناس. المحلات بتكمّل مع الحجوزات اللي عندها.')}</p>
-    <p className="muted small">{t('مفتاح google_nearby بيتحكّم في نتائج الحلاقين الخارجية. الحصة والاستهلاك في')} <a className="underline" href="https://console.cloud.google.com/google/maps-apis/metrics" target="_blank" rel="noreferrer">Google Cloud</a>.</p>
     {flags?.map((f) => <div className="grid gap-2" key={f.key}>
       <div className="between">
         <span><b dir="ltr">{f.key}</b>{f.note && <span className="muted small"> · {t(f.note)}</span>}</span>

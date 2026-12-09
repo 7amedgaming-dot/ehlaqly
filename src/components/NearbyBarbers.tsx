@@ -7,7 +7,6 @@ import type { LiveArea } from '@/lib/area-pages';
 import { call } from '@/lib/sb';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
-import GoogleNearby from '@/components/GoogleNearby';
 import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/components/PrefsProvider';
@@ -295,8 +294,7 @@ export default function NearbyBarbers({ title, top, hero }: {
       })}</div>}
       {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
       {/* Real barbers from the open map who aren't on احلقلي yet: shown with booking closed (call / map / claim). */}
-      {data && <GoogleNearby lat={loc.lat} lng={loc.lng} radius={radius} linked={all.flatMap((s) => s.placeId ? [s.placeId] : [])}
-        query={filters.q} fallback={<ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />} />}
+      {data && <ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />}
     </section>
     </>
   );

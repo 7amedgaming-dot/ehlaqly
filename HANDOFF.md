@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-09: owner cancelled decision 72 («دي هنلغيها اصلا»): the customer home no longer shows Google shops (`GoogleNearby`, `/api/places/nearby` and `external-places` removed). A shop page still reads its own linked Google place (`/api/place`). Owner also put Sign in with Apple back on («هنعملو عادي»): it needs a Services ID and a `.p8` key in Supabase Auth.
+
 - 2026-12-09: launched for selling (owner). Test data removed from the live DB: the seed (`seed-dev.cjs --remove`), the «(تجربة)» demo set on `01599992xxx` (5 shops, 11 accounts), `tracyphillips…@gmail.com` and one nameless anonymous sign-in. Owner's decision on booking: a full account, or name + phone with no account; the no-account way needs a WhatsApp code once per device, and a proven number merges that number's guests into one account. Branch `feat/guest-booking-verified-merge` (migration 352). After merge + migrate: merge the 20 existing duplicate guests (18 with no data, 2 «Gerges Mafia» guests with a booking and favourites) with the same `merge_guest_account` + delete sign-in.
 
 - Of 92 decisions: 57 implemented with test evidence, 31 partially implemented, 0 unimplemented, 4 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
