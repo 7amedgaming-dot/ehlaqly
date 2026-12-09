@@ -6956,6 +6956,37 @@ describe('phase 07: service timer on the desk (R11.5)', () => {
   });
 });
 
+describe('decision 8: chairs are picked on their own, the desk can steer, nobody sits twice', () => {
+  it('a free chair takes the next customer, a moved customer waits for their chair, a busy chair takes nobody', async () => {
+    await clearQueue();
+    await as(OWNER);
+    const [a, b] = (await db.query<{ id: string }>(`select id from chairs where shop_id = $1 order by position limit 2`, [shop])).rows.map((r) => r.id);
+    expect(b).toBeTruthy();
+    await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);
+    try {
+      await db.query(`select shop_add_walk_in($1, array['hair'], null, 'كرسي أول')`, [shop]);
+      await db.query(`select shop_add_walk_in($1, array['hair'], null, 'كرسي تاني')`, [shop]);
+      const tk = async (name: string) => (await one<{ id: string; status: string; chair_id: string | null }>(
+        `select id, status, chair_id from tickets where shop_id = $1 and name = $2 order by created_at desc limit 1`, [shop, name]))!;
+      expect((await tk('كرسي أول')).status).toBe('queued');
+      // the desk steers the first customer to chair B
+      await db.query(`select shop_queue_move($1, $2)`, [(await tk('كرسي أول')).id, b]);
+      await db.query(`update chairs set status = 'free' where id = any($1)`, [[a, b]]);
+      // any desk action settles the shop first (lock_shop): free chairs take the queue on their own, A skips the one waiting for B
+      await db.query(`select settle_shop($1, now())`, [shop]);
+      expect((await tk('كرسي تاني')).chair_id).toBe(a);
+      expect((await tk('كرسي أول')).chair_id).toBe(b);
+      // a chair that already has someone takes nobody else
+      expect(await fails(`select shop_start_next($1)`, [a])).toMatch(/مفيش زبون/);
+      const twice = await one<{ n: number }>(`select count(*)::int as n from (select ticket_id from chairs where shop_id = $1 and ticket_id is not null
+        group by ticket_id having count(*) > 1) x`, [shop]);
+      expect(twice).toEqual({ n: 0 });
+    } finally {
+      await clearQueue();
+    }
+  });
+});
+
 describe('phase 08: service categories (R13.5)', () => {
   it('the owner groups services into categories; the desk and the shop page see them; nobody else may set them', async () => {
     await as(OWNER);
