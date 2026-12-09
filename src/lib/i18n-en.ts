@@ -1,5 +1,12 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "فهمت": "Got it",
+  "سجّل البيع بالمبلغ بس، أو ضيف تفاصيل الفاتورة لو محتاجها.": "Log a sale with just the amount, or add invoice details if you need them.",
+  "فلوس المحل: ملخص اليوم، المصروفات، الخزنة والتقفيل.": "The shop’s money: today’s summary, expenses, the cash box and closing the day.",
+  "زباينك وزياراتهم وفلوسهم المتأخرة في مكان واحد.": "Your customers, their visits and what they owe, in one place.",
+  "المنتجات اللي بتبيعها ومخزونها. ضيف بالاسم والسعر وكمّل بعدين.": "The products you sell and their stock. Add a name and price, finish the rest later.",
+  "كل فواتير المحل. الفاتورة مبتتمسحش، بتتلغي بس.": "All the shop’s invoices. An invoice is never deleted, only voided.",
+  "أرقام المحل في أي فترة تختارها.": "The shop’s numbers for any period you pick.",
   "صباح الخير يا {v0}": "Good morning, {v0}",
   "مساء الخير يا {v0}": "Good evening, {v0}",
   "إجراءات سريعة": "Quick actions",
