@@ -65,6 +65,7 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 |---|------|----------|--------|-------|-------|------|
 | §21 | Support desk: ticket number, category, priority, assignee, 6 stages kept in step with the customer's open / resolved, internal notes, ready replies (editable by RPC), search and filters, first-response and resolution report; customer side unchanged | P1 | ✅ | `AdminSupportDesk.tsx`, migration `support_desk` | DB test «support desk» | after merge + migration |
 | §21 | Attachments, ready-replies editor screen | P2 | ⬜ | | | |
+| §22 | Shop support session: chosen length 5–60 min (auto end), owner notified + banner on the desk while it runs + owner can end it, every view audited (`support_view`), session history; still read only, no money figures, no password, fresh 2FA | P1 | ✅ | `AdminShopSupport.tsx`, `barber/page.tsx` (SupportSessionBanner), migration `shop_support_session_controls` | DB test «shop support session controls» | after merge + migration |
 
 ## Phases 3 to 6 (rest)
 

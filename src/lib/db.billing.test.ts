@@ -8263,3 +8263,26 @@ describe('support desk (20261212000347_support_desk.sql)', () => {
     expect((await one<{ c: unknown[] }>(`select admin_support_canned() as c`))!.c.length).toBeGreaterThan(2);
   });
 });
+
+describe('shop support session controls (20261212000348_shop_support_session_controls.sql)', () => {
+  it('chosen length, owner told and can end it, views audited, history', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_shop_support_start($1, 'فحص', 90)`, [shop])).toMatch(/من 5 لـ 60/);
+    const id = (await one<{ id: string }>(`select admin_shop_support_start($1, 'فحص المواعيد', 30) as id`, [shop]))!.id;
+    expect(await one(`select minutes, round(extract(epoch from expires_at - started_at) / 60)::int as m from shop_support_sessions where id = $1`, [id])).toEqual({ minutes: 30, m: 30 });
+    await db.query(`select admin_shop_support_view($1)`, [shop]);
+    expect(await one(`select count(*)::int as n from platform_audit_log where action = 'support_view' and after->>'session' = $1`, [id])).toEqual({ n: 1 });
+    await as(OWNER);
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title like 'فريق احلقلي فتح جلسة دعم%'`, [OWNER])).toEqual({ n: 1 });
+    expect((await one<{ a: { reason: string } | null }>(`select shop_support_active($1) as a`, [shop]))!.a?.reason).toBe('فحص المواعيد');
+    await as(C1);
+    expect(await fails(`select shop_support_end_mine($1)`, [shop])).toBeTruthy();
+    await as(OWNER);
+    expect(await one(`select shop_support_end_mine($1) as n`, [shop])).toEqual({ n: 1 });
+    expect(await one(`select shop_support_active($1) as a`, [shop])).toEqual({ a: null });
+    await as(ADMIN);
+    const h = (await one<{ h: { id: string; ended_by: string; views: number }[] }>(`select admin_shop_support_history($1) as h`, [shop]))!.h;
+    expect(h.find((x) => x.id === id)).toMatchObject({ ended_by: 'owner', views: 1 });
+    await db.query(`delete from notifications where user_id = $1 and title like 'فريق احلقلي فتح جلسة دعم%'`, [OWNER]);
+  });
+});
