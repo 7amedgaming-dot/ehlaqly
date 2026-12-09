@@ -18,6 +18,7 @@ import { Loading } from '@/components/ui';
 import { AdminSearch, type SearchGo } from '@/components/AdminSearch';
 const AdminShopDetail = lazy(() => import('@/components/AdminShopDetail').then((m) => ({ default: m.AdminShopDetail })));
 const AdminGeo = lazy(() => import('@/components/AdminGeo'));
+const AdminSupportDesk = lazy(() => import('@/components/AdminSupportDesk'));
 const AdminCrm = lazy(() => import('@/components/AdminCrm'));
 const AdminShops = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminShops })));
 const AdminAccounts = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminAccounts })));
@@ -37,7 +38,6 @@ const AdminSafety = lazy(() => import('@/components/AdminSafety'));
 const AdminFaq = lazy(() => import('@/components/AdminHelp'));
 const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
 const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
-const SupportTickets = lazy(() => import('@/components/SupportTickets'));
 const AdminAreas = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminAreas })));
 const AdminBanners = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminBanners })));
 const AdminTermsVersion = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminTermsVersion })));
@@ -164,7 +164,7 @@ function AdminPage() {
           {tab === 'bookings' && can(me, 'bookings.read') && <AdminBookings canCancel={can(me, 'shops.edit')} />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
-            {can(me, 'support.tickets') && <section className="card"><SupportTickets staff /></section>}
+            {can(me, 'support.tickets') && <AdminSupportDesk />}
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
           </>}
           {tab === 'map' && <>{can(me, 'shops.read') && <AdminGeo />}{can(me, 'listings') && <AdminListings />}</>}

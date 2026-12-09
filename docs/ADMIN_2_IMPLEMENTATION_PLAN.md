@@ -59,9 +59,16 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §20 | Referrals overview: invitations with state from the existing rules (qualified / waiting for first payment / not eligible: same owner, System plan, deleted, refunded), totals, free months given by kind, top inviting shops with codes; rules unchanged; reward review existed | P1 | ✅ | `AdminCoupons.tsx` (ReferralOverview), migration `admin_referral_overview` | DB test «referral overview» | after merge + migration |
 | §19 | Marketing: notices (schedule, templates, cancel), coupon campaigns and banners exist; still to do: sign-up source / UTM tracking and conversion, notice delivery stats | P2 | 🟡 | | | |
 
+## Phase 5: Support
+
+| # | Task | Priority | Status | Files | Tests | Live |
+|---|------|----------|--------|-------|-------|------|
+| §21 | Support desk: ticket number, category, priority, assignee, 6 stages kept in step with the customer's open / resolved, internal notes, ready replies (editable by RPC), search and filters, first-response and resolution report; customer side unchanged | P1 | ✅ | `AdminSupportDesk.tsx`, migration `support_desk` | DB test «support desk» | after merge + migration |
+| §21 | Attachments, ready-replies editor screen | P2 | ⬜ | | | |
+
 ## Phases 3 to 6 (rest)
 
-Not started: ticketing (§21),
+Not started:
 support session (§22), chatbot (§23), remote config (§26), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
 Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,
