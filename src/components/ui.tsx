@@ -189,3 +189,6 @@ export const scrollMemory = {
     if (y) setTimeout(() => { if (Math.abs(window.scrollY - y) > 40) window.scrollTo({ top: y }); }, 450);
   },
 };
+
+/** Ehlaqly 2.0 decision 39: «تراجع» after a simple action (a sale, a walk-in, deleting an expense) stays this long, then goes. */
+export const UNDO_MS = 10_000;
