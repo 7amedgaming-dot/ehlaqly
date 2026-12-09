@@ -3,6 +3,7 @@ import { useT } from '@/components/PrefsProvider';
 
 import { useCallback, useEffect, useState } from 'react';
 import { call, sb } from '@/lib/sb';
+import { uiLocale } from '@/lib/i18n';
 import AdminFlags from '@/components/AdminFlags';
 import { can, ROLE_LABEL, type BuiltinPlatformRole, type PlatformMe, type PlatformPerm, type PlatformRole } from '@/lib/platform';
 
@@ -90,7 +91,6 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
   const [staff, setStaff] = useState<Staff[] | null>(null);
   const [customRoles, setCustomRoles] = useState<CustomRole[]>([]);
   const [roleForm, setRoleForm] = useState<CustomRole | null>(null);
-  const [log, setLog] = useState<Entry[] | null>(null);
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<PlatformRole>('support');
   const [msg, setMsg] = useState<string | null>(null);
@@ -104,7 +104,6 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
         setStaff(await call<Staff[]>('admin_staff_list'));
         setCustomRoles(await call<CustomRole[]>('admin_custom_roles').catch(() => []));
       }
-      if (can(me, 'audit.read')) setLog(await call<Entry[]>('admin_audit_log', { p_limit: 100 }));
     } catch (e) { setMsg((e as Error).message); }
   }, [boss, me]);
   useEffect(() => { void load(); }, [load]);
@@ -193,15 +192,62 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
 
     {boss && <AdminFlags />}
 
-    {log && <section className="card grid gap-2">
+    {can(me, 'audit.read') && <AuditLog roleName={(r) => roleName(r, customRoles.find((c) => `custom:${c.id}` === r)?.name)} />}
+  </>;
+}
+
+const AUDIT_TABLES: [string, string][] = [['', 'كل الحاجات'], ['shops', 'المحلات'], ['profiles', 'الحسابات'], ['invoices', 'المدفوعات'],
+  ['subscriptions', 'الاشتراكات'], ['plans', 'الباقات'], ['coupons', 'الكوبونات'], ['coupon_campaigns', 'حملات الكوبونات'],
+  ['platform_roles', 'الصلاحيات'], ['app_settings', 'الإعدادات'], ['reviews', 'التقييمات'], ['platform_expenses', 'المصاريف'],
+  ['subscription_transfer_receipts', 'صور التحويل'], ['listings', 'الخريطة'], ['safety_reports', 'البلاغات']];
+const AUDIT_ACTIONS: Record<string, string> = { insert: 'إضافة', update: 'تعديل', delete: 'مسح', purge: 'مسح نهائي' };
+
+/** Admin 2.0 §25: the audit log with filters (what, which action, who, dates, one row) and «load more». Read only. */
+function AuditLog({ roleName }: { roleName: (role: string) => string }) {
+  const t = useT();
+  const [f, setF] = useState({ table: '', action: '', actor: '', from: '', to: '', target: '' });
+  const [rows, setRows] = useState<Entry[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [actors, setActors] = useState<{ id: string; name: string }[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void call<{ id: string; name: string }[]>('admin_audit_actors').then(setActors).catch(() => {}); }, []);
+  const fetchPage = useCallback((before: number | null) => call<Entry[]>('admin_audit_log', {
+    p_limit: 100, p_before: before, p_table: f.table || null, p_actor: f.actor || null, p_action: f.action || null,
+    p_from: f.from || null, p_to: f.to || null, p_target: f.target.trim() || null }), [f]);
+  useEffect(() => {
+    let live = true;
+    const h = setTimeout(() => { void fetchPage(null).then((r) => { if (live) { setRows(r); setMore(r.length === 100); setErr(null); } })
+      .catch((e) => { if (live) setErr((e as Error).message); }); }, 250);
+    return () => { live = false; clearTimeout(h); };
+  }, [fetchPage]);
+  const loadMore = async () => {
+    try { const r = await fetchPage(rows?.at(-1)?.id ?? null); setRows([...(rows ?? []), ...r]); setMore(r.length === 100); }
+    catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <section className="card grid gap-2">
       <h2 className="h3">{t('سجل المراجعة')}</h2>
-      {log.length === 0 && <p className="muted small">{t('مفيش حاجة متسجلة لسه.')}</p>}
-      {log.map((e) => <article className="admin-shop" key={e.id}>
+      <p className="muted small">{t('كل تعديل بيعمله فريق الإدارة بيتسجّل هنا ومحدش يقدر يعدّله أو يمسحه.')}</p>
+      <div className="row wrap gap-2">
+        <select className="input sm" aria-label={t('نوع البيانات')} value={f.table} onChange={(e) => setF({ ...f, table: e.target.value })}>
+          {AUDIT_TABLES.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+        <select className="input sm" aria-label={t('العملية')} value={f.action} onChange={(e) => setF({ ...f, action: e.target.value })}>
+          <option value="">{t('كل العمليات')}</option>{Object.entries(AUDIT_ACTIONS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+        <select className="input sm" aria-label={t('مين عمل العملية')} value={f.actor} onChange={(e) => setF({ ...f, actor: e.target.value })}>
+          <option value="">{t('كل الفريق')}</option>{actors.map((a) => <option key={a.id} value={a.id}>{a.name || a.id.slice(0, 8)}</option>)}</select>
+        <label className="row small">{t('من')}<input className="input sm" type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+        <label className="row small">{t('لحد')}<input className="input sm" type="date" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+        <input className="input sm" dir="ltr" placeholder={t('رقم العنصر (اختياري)')} aria-label={t('رقم العنصر (اختياري)')} value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} />
+      </div>
+      {err && <p className="err">{err}</p>}
+      {rows?.length === 0 && <p className="muted small">{t('مفيش حاجة متسجلة بالشروط دي.')}</p>}
+      {rows?.map((e) => <article className="admin-shop" key={e.id}>
         <div className="between"><b>{e.actor_name || t('النظام')}</b>
-          <time className="muted small" dateTime={e.at}>{new Date(e.at).toLocaleString('ar-EG')}</time></div>
-        <p className="small" dir="auto">{e.action} · {e.target_table}{e.target_id ? ` · ${e.target_id}` : ''}{e.actor_role ? ` · ${roleName(e.actor_role, customRoles.find((r) => `custom:${r.id}` === e.actor_role)?.name)}` : ''}</p>
+          <time className="muted small" dateTime={e.at}>{new Date(e.at).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo' })}</time></div>
+        <p className="small" dir="auto">{t(AUDIT_ACTIONS[e.action] ?? e.action)} · {t(AUDIT_TABLES.find(([k]) => k === e.target_table)?.[1] ?? e.target_table)}{e.target_id ? ` · ${e.target_id}` : ''}{e.actor_role ? ` · ${roleName(e.actor_role)}` : ''}{e.aal === 'aal2' ? ` · ${t('بخطوتين')}` : ''}</p>
         {changes(e) && <p className="muted small" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{changes(e)}</p>}
       </article>)}
-    </section>}
-  </>;
+      {more && <button type="button" className="btn ghost" onClick={() => void loadMore()}>{t('اعرض أقدم')}</button>}
+    </section>
+  );
 }

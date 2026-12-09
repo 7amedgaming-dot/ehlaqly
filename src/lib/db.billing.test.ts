@@ -7967,3 +7967,34 @@ describe('coupon targeting (20261212000339_coupon_targeting.sql)', () => {
     expect(await one(`select new_only, shops from coupons where code = 'OLDSHAPE'`)).toEqual({ new_only: false, shops: null });
   });
 });
+
+describe('platform finance and audit filters (20261212000340_admin_finance_and_audit.sql)', () => {
+  type B = { revenue_egp: number; refunds_egp: number; net_revenue_egp: number; expenses: number; profit_egp: number; mrr_egp: number; arr_egp: number;
+    renewals_30d: { shops: number; egp: number }; previous: { revenue_egp: number; refunds_egp: number; expenses: number } };
+
+  it('profit takes refunds and expenses off; ARR is 12 × MRR; the period before is there', async () => {
+    await as(ADMIN);
+    const b = (await one<{ b: B }>(`select admin_books(current_date - 700, current_date) as b`))!.b;
+    const refunds = (await one<{ n: number }>(`select coalesce(sum(egp), 0)::int as n from plan_refunds where created_at >= (current_date - 700)::timestamp at time zone 'Africa/Cairo'`))!.n;
+    expect(Number(b.refunds_egp)).toBe(refunds);
+    expect(Number(b.net_revenue_egp)).toBe(Number(b.revenue_egp) - refunds);
+    expect(Number(b.profit_egp)).toBe(Number(b.revenue_egp) - refunds - Number(b.expenses));
+    expect(Number(b.arr_egp)).toBe(Number(b.mrr_egp) * 12);
+    expect(b.renewals_30d).toHaveProperty('egp');
+    expect(b.previous).toHaveProperty('revenue_egp');
+  });
+
+  it('the audit log filters by table, action, who and dates; staff without audit.read cannot read it', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_audit_log()`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_audit_actors()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const rows = (await one<{ l: { target_table: string; action: string; actor: string }[] }>(
+      `select admin_audit_log(50, null, 'plans', $1, 'update') as l`, [ADMIN]))!.l;
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.target_table === 'plans' && r.action === 'update' && r.actor === ADMIN)).toBe(true);
+    expect((await one<{ l: unknown[] }>(`select admin_audit_log(50, null, null, null, null, current_date + 2) as l`))!.l).toEqual([]);
+    const actors = (await one<{ a: { id: string }[] }>(`select admin_audit_actors() as a`))!.a;
+    expect(actors.map((a) => a.id)).toContain(ADMIN);
+  });
+});
