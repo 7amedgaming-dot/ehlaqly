@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 55 closed (#PR): `toAppError` turns any English technical message into plain Arabic with the next step (network → code `offline`, JWT → `session_expired`, permission, timeout, duplicate, else a generic «كلّم الدعم»). `isOffline` also reads the `offline` code. Unit tests; local e2e 26/26. Next: decision 59.
 - 2026-12-09: decision 53 closed (#294): confirms added to «مجاش» (bookings and chair), deleting an offer / add-on / custom role, removing a worker's account, removing the logo and cancelling a plan order. e2e no-show confirm; local e2e 26/26. Next: decision 55.
 - 2026-12-09: decision 52 closed (#293): empty states that can start something now carry the first action (home «الجاي» → «حجز جديد», empty products/drinks → «… جديد»). e2e workflows; local e2e 25/25. Next: decision 53.
 - 2026-12-09: decision 47 closed (#291): the desk's «حجز جديد» / «إضافة زبون» (DeskBooking) now opens in a bottom sheet instead of an inline card; inventory of short (sheet) and long (page) flows in IMPLEMENTATION_STATUS row 47. e2e workflows updated; local e2e 25/25. Decision 44 waits for the owner's visual approval. Next: decision 52.

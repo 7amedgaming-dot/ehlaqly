@@ -33,3 +33,19 @@ describe('database messages use Arabic digits on Arabic screens', () => {
     expect(toAppError({ message: 'أقصى عدد 30 كرسي.' }).message).toBe('أقصى عدد ٣٠ كرسي.');
   });
 });
+
+describe('technical messages become plain Arabic with a next step (decision 55)', () => {
+  it('maps the network, the sign-in, permissions, timeouts and duplicates', () => {
+    const net = toAppError({ message: 'TypeError: Failed to fetch' });
+    expect(net.message).toMatch(/النت فاصل.*جرّب تاني/);
+    expect(errorCode(net)).toBe('offline');
+    expect(errorCode(toAppError({ message: 'JWT expired' }))).toBe('session_expired');
+    expect(toAppError({ message: 'permission denied for function pos_sell' }).message).toMatch(/مش مسموح.*صاحب المحل/);
+    expect(toAppError({ message: 'canceling statement due to statement timeout' }).message).toMatch(/استنى/);
+    expect(toAppError({ message: 'duplicate key value violates unique constraint "x"' }).message).toMatch(/متسجلة قبل كده/);
+  });
+  it('never shows an unknown English message; Arabic messages from the database stay', () => {
+    expect(toAppError({ message: 'column "x" does not exist' }).message).toBe('حصلت مشكلة. جرّب تاني، ولو فضلت كلّم الدعم.');
+    expect(toAppError({ message: 'مفيش وردية مفتوحة.' }).message).toBe('مفيش وردية مفتوحة.');
+  });
+});
