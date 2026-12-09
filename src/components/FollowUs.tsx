@@ -44,7 +44,7 @@ export default function FollowUs({ guide, audience = 'customer', plan }: { guide
           <SupportLinks />
           <button type="button" className="between link-row" aria-expanded={faq} onClick={() => setFaq(!faq)}>
             <span className="row"><Icon name="chat" size={20} />{t('أسئلة شائعة')}</span><Icon name="chevron" size={18} /></button>
-          {faq && <FaqBot audience={audience} plan={plan} />}
+          {faq && <FaqBot audience={audience} plan={plan} onHandoff={() => setTickets(true)} />}
           <button type="button" className="between link-row" aria-expanded={tickets} onClick={() => setTickets(!tickets)}>
             <span className="row"><Icon name="ticket" size={20} />{t('طلبات الدعم')}</span><Icon name="chevron" size={18} />
           </button>

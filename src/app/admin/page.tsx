@@ -37,6 +37,7 @@ const AdminCustomers = lazy(() => import('@/components/AdminCustomers'));
 const AdminSafety = lazy(() => import('@/components/AdminSafety'));
 const AdminFaq = lazy(() => import('@/components/AdminHelp'));
 const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
+const AdminHelpBot = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpBot })));
 const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
 const AdminAreas = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminAreas })));
 const AdminBanners = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminBanners })));
@@ -165,6 +166,7 @@ function AdminPage() {
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
             {can(me, 'support.tickets') && <AdminSupportDesk />}
+            {can(me, 'support.tickets') && <AdminHelpBot />}
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
           </>}
           {tab === 'map' && <>{can(me, 'shops.read') && <AdminGeo />}{can(me, 'listings') && <AdminListings />}</>}
