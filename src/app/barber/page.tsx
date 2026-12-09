@@ -7,7 +7,7 @@ import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInW
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY, styleName, svcList } from '@/lib/catalog';
-import { launchOffer, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
+import { launchOffer, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
 import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
@@ -373,12 +373,6 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
 }
 
 /** The four questions of the 2.0 plan, each pointing at one plan (the plan key never changes). */
-const PLAN_QUESTIONS: { k: PlanKey; q: string; s: string }[] = [
-  { k: 'start', q: 'عايز أستقبل حجوزات بس', s: 'محل بسيط' },
-  { k: 'pro', q: 'عايز أدير محلي بالكامل', s: 'محل بسيستم' },
-  { k: 'chain', q: 'عندي أكتر من فرع', s: 'محل كبير' },
-  { k: 'system', q: 'عايز سيستم حسابات لمحلي بس', s: 'من غير حجوزات أونلاين' },
-];
 
 /**
  * «اختيار الباقة بالسؤال» (Ehlaqly 2.0): the barber answers what they need and sees the plan that fits,

@@ -14,7 +14,7 @@ import { shrink } from './ShopEditor';
 import ShopRecordArchive from './ShopRecordArchive';
 import PlanPayments from './PlanPayments';
 import Branches, { BranchNote, BranchesOverview, type BranchInfo } from './Branches';
-import { planLabel } from '@/lib/plans';
+import { PLAN_QUESTIONS, planLabel } from '@/lib/plans';
 import { latinDigits, onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
@@ -207,6 +207,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               {tr('شهري')}{chosen?.month.egp != null ? <span className="small muted"> · {n(chosen.month.egp_full ?? chosen.month.egp)} {tr('ج')}</span> : null}</button>
             <button role="tab" aria-selected={cycle === 'year'} className={cycle === 'year' ? 'on' : ''} onClick={() => { setCycle('year'); setConfirm(null); }}>
               {tr('سنوي')}{chosen && yearSaving(chosen) > 0 ? <span className="small"> {tr('· وفّر')} {n(yearSaving(chosen))} {tr('ج')}</span> : null}</button>
+          </div>
+          {/* decision 59: start from what the shop needs; the cards below carry the details and the server's price */}
+          <div className="plan-q" role="radiogroup" aria-label={tr('إيه اللي محتاجه أكتر؟')}>
+            {PLAN_QUESTIONS.filter((x) => plans.some((p) => p.key === x.k)).map((x) => (
+              <button type="button" key={x.k} role="radio" aria-checked={pick === x.k} className={`plan-q-opt${pick === x.k ? ' on' : ''}`} onClick={() => { setPick(x.k); setConfirm(null); }}>
+                <b>{tr(x.q)}</b><span className="muted small">{tr(x.s)}</span>
+              </button>
+            ))}
           </div>
           <div className="plan-cards">
             {plans.map((p) => {

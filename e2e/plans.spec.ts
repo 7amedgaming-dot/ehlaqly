@@ -58,6 +58,13 @@ for (const current of ['pro', 'chain'] as const) {
       await expect(card.locator('.plan-price > b')).toHaveText((p.month.egp * 10).toLocaleString('ar-EG'));
       await expect(card.locator('.plan-off')).toHaveCount(0);
     }
+    // decision 59: pick by need first; decision 60: the full comparison stays folded until asked for
+    await page.getByRole('radio', { name: /عندي أكتر من فرع/ }).click();
+    await expect(cards.filter({ has: page.locator('.plan-name', { hasText: /^بيزنس$/ }) })).toHaveAttribute('aria-pressed', 'true');
+    const compare = page.locator('details', { hasText: 'إيه اللي في كل باقة؟' });
+    await expect(compare).not.toHaveAttribute('open', '');
+    await compare.locator('summary').click();
+    await expect(compare.locator('table')).toBeVisible();
     expect(ordered).toEqual([]);
   });
 }

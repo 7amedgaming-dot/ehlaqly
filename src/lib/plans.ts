@@ -43,3 +43,11 @@ export const staffText = (p: Pick<PublicPlan, 'max_staff' | 'max_chairs'>) =>
   p.max_staff != null && p.max_chairs != null
     ? `${p.max_staff.toLocaleString(uiLocale())} عامل · ${p.max_chairs.toLocaleString(uiLocale())} كرسي`
     : '';
+
+/** «اختيار الباقة بالسؤال» (decision 59): what the shop needs → the plan that fits; used at sign-up and in «الاشتراك». */
+export const PLAN_QUESTIONS: { k: PlanKey; q: string; s: string }[] = [
+  { k: 'start', q: 'عايز أستقبل حجوزات بس', s: 'محل بسيط' },
+  { k: 'pro', q: 'عايز أدير محلي بالكامل', s: 'محل بسيستم' },
+  { k: 'chain', q: 'عندي أكتر من فرع', s: 'محل كبير' },
+  { k: 'system', q: 'عايز سيستم حسابات لمحلي بس', s: 'من غير حجوزات أونلاين' },
+];
