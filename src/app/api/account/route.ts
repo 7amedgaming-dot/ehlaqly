@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
-import { clearUnfinished, phoneOwner, releaseGuestPhone } from '@/lib/server/accounts';
+import { clearUnfinished, phoneOwner, mergeGuests } from '@/lib/server/accounts';
 import { NEED_TERMS, TERMS_VERSION, acceptedTerms } from '@/lib/terms';
 
 /**
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
   });
   if (!prof.ok) { console.error('account: profile failed', prof.status); return Response.json({ error: 'مقدرناش نحفظ بياناتك. جرّب تاني.' }, { status: 502 }); }
   await admin().from('profiles').update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
-  if (verified) { await releaseGuestPhone(profilePhone(phone), uid); await admin().from('profiles').update({ phone_verified: true }).eq('id', uid); }
+  if (verified) { await mergeGuests(profilePhone(phone), uid); await admin().from('profiles').update({ phone_verified: true }).eq('id', uid); }
 
   return Response.json({ access_token: session.access_token, refresh_token: session.refresh_token, verified }, { headers: { 'Cache-Control': 'no-store' } });
 }

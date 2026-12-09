@@ -1,6 +1,6 @@
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, issueCode, otpOn } from '@/lib/server/otp';
-import { phoneOwner, releaseGuestPhone, requestUser } from '@/lib/server/accounts';
+import { mergeGuests, phoneOwner, requestUser, verifiedHolder } from '@/lib/server/accounts';
 import { privateCodeStarted } from '@/lib/server/recovery';
 
 /**
@@ -14,6 +14,7 @@ import { privateCodeStarted } from '@/lib/server/recovery';
  */
 export const dynamic = 'force-dynamic';
 const TAKEN = 'الرقم ده مربوط بحساب تاني.';
+const HAS_ACCOUNT = 'الرقم ده عليه حساب. ادخل بحسابك وكمّل الحجز.';
 const INVALID_CODE = 'الكود مش صالح. اطلب كود جديد لو محتاج.';
 
 export async function POST(req: Request) {
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
     }
     const wrong = await checkCode(phone, 'link', String(body.code));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
-    await releaseGuestPhone(profilePhone(phone), me.id);
+    await mergeGuests(profilePhone(phone), me.id);
     const { error } = await admin().from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
     if (error) { console.error('phone confirm: save failed'); return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 500 }); }
     return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
@@ -55,8 +56,15 @@ export async function POST(req: Request) {
     }
     const wrong = await checkCode(phone, 'link', String(body.code));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
+    // Only after the code (R9.2: no probing numbers). The number has a real account: sign in to it instead.
+    const owner = await phoneOwner(phone).catch(() => undefined);
+    if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
+    if (owner) return Response.json({ error: HAS_ACCOUNT, exists: true }, { status: 409 });
+    // the same number proven on another device as a guest: the same person, one guest from now on
+    const holder = await verifiedHolder(profilePhone(phone), me.id).catch(() => null);
+    if (holder && !holder.guest) return Response.json({ error: HAS_ACCOUNT, exists: true }, { status: 409 });
+    if (holder) await mergeGuests(profilePhone(phone), me.id);
     const { error } = await admin().from('profiles').update({ phone_verified: true }).eq('id', me.id);
-    // the number is already confirmed on a real account (or another device): it stays there
     if (error) return Response.json({ error: error.code === '23505' ? TAKEN : 'حصلت مشكلة. جرّب تاني.' }, { status: error.code === '23505' ? 409 : 500 });
     return Response.json({ linked: true, verified: true, phone: profilePhone(phone) });
   }
@@ -91,7 +99,7 @@ export async function POST(req: Request) {
   if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
   const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
   if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
-  await releaseGuestPhone(profilePhone(phone), me.id);
+  await mergeGuests(profilePhone(phone), me.id);
   const { error } = await db.from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
   if (error) {
     // unique phone: someone else holds it unverified — the verified owner wins, never a merge
