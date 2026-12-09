@@ -4,7 +4,8 @@ import { onlyDigits, onlyPhone } from '@/lib/format';
 import { Loading, softFail } from '@/components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { call } from '@/lib/sb';
+import { call, sb } from '@/lib/sb';
+import { flushSales, isOffline, queuedSales, queueSale } from '@/lib/offline-sales';
 import { SERVICE_ICON } from '@/lib/catalog';
 import { flushPush } from '@/lib/push';
 import { PICK_SOURCES } from '@/lib/receipt-source';
@@ -140,6 +141,26 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
     finally { setBusy(false); }
   };
 
+  // Ehlaqly 2.0 decision 24: quick sales made offline wait on this device (per account and shop) and go when the internet is back
+  const [waiting, setWaiting] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+  const uid = async () => (await sb().auth.getSession()).data.session?.user.id ?? null;
+  const sendQueued = async () => {
+    const u = await uid(); if (!u) return;
+    if (queuedSales(localStorage, u, shopId).length) {
+      const r = await flushSales(localStorage, u, shopId, (a) => call('pos_sell', a));
+      if (r.sent) { onSold?.(); setNote(tr('اتبعت {n} بيع اتسجل والنت فاصل.', { n: r.sent })); }
+      if (r.refused.length) setErr(r.refused.map((x) => `${x.sale.amount} ${tr('ج')}: ${x.message}`).join(' · '));
+    }
+    setWaiting(queuedSales(localStorage, u, shopId).length);
+  };
+  useEffect(() => {
+    void sendQueued();
+    const on = () => void sendQueued();
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [shopId]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   // Ehlaqly 2.0 decision 18: a quick sale by amount, one line «بيع سريع», on the same safe pos_sell path
   const quickSell = async () => {
     if (!quick) return;
@@ -147,15 +168,22 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
     if (!Number.isInteger(amount) || amount < 1 || amount > 100000) return setErr(tr('اكتب المبلغ من 1 لـ 100,000 جنيه.'));
     const credit = quick.pay === 'credit';
     if (credit && !quick.phone) return setErr(tr('الآجل لزبون متسجل بس: اختار الزبون أو اكتب رقمه.'));
-    setErr(null); setBusy(true);
+    setErr(null); setNote(null); setBusy(true);
+    const args = {
+      p_shop: shopId, p_key: quick.key, p_lines: [{ kind: 'custom', name: 'بيع سريع', price: amount, qty: 1 }],
+      p_discount: 0, p_pay: quick.pay, p_barber: barber, p_note: '',
+      ...(credit ? { p_name: quick.name.trim(), p_phone: quick.phone } : {}),
+    };
     try {
-      const r = await call<Invoice>('pos_sell', {
-        p_shop: shopId, p_key: quick.key, p_lines: [{ kind: 'custom', name: 'بيع سريع', price: amount, qty: 1 }],
-        p_discount: 0, p_pay: quick.pay, p_barber: barber, p_note: '',
-        ...(credit ? { p_name: quick.name.trim(), p_phone: quick.phone } : {}),
-      });
+      const r = await call<Invoice>('pos_sell', args);
       setDone(r); setQuick(newQuick()); onSold?.(); flushPush();
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      const u = isOffline(e) ? await uid() : null;
+      if (!u) return setErr((e as Error).message);
+      queueSale(localStorage, u, shopId, { key: quick.key, at: new Date().toISOString(), amount, args });
+      setWaiting(queuedSales(localStorage, u, shopId).length); setQuick(newQuick());
+      setNote(tr('النت فاصل: البيع اتحفظ على الجهاز ده وهيتبعت لوحده أول ما النت يرجع.'));
+    }
     finally { setBusy(false); }
   };
 
@@ -313,6 +341,8 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
               </div>
             )}
             {err && <p className="err" role="alert">{err}</p>}
+            {note && <p className="small" role="status">{note}</p>}
+            {waiting > 0 && <p className="small muted" role="status">{tr('مستني النت: {n} بيع على الجهاز ده.', { n: waiting })}</p>}
             <button type="button" className="btn lg" disabled={busy || !quick.amount} onClick={() => void quickSell()}><Icon name="check" size={20} />{tr('تسجيل عملية البيع')}</button>
             <button type="button" className="link-btn small" style={{ justifySelf: 'center' }} onClick={() => setQuick(null)}>{tr('إضافة تفاصيل الفاتورة عند الحاجة')}</button>
           </div>

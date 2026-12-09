@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 24 closed (#282): offline quick sales. `src/lib/offline-sales.ts` queues a `pos_sell` that failed for lack of a connection under `ehlaqly:offline-sales:v1:<uid>:<shop>`; Pos sends it on load and on `online` with the same `p_key` (server dedupes). Unit test + e2e; local e2e 22/22. Next: decision 33.
 - 2026-12-09: decisions 16 and 22 closed (#280): `FirstHint` in GuidedTour.tsx shows one line the first time each desk section opens on a device; «فهمت» stores `ehlaqly:hint:v1:<tab>`. e2e `first-hint.spec.ts`; full local e2e 21/21. Decision 22 = decision 14. Next: decision 24.
 - 2026-12-09: decision 14 closed (#278): the summary and optional close were already there (#261); DB test now checks the drawer difference and its reason stay on the closed day. Next: decision 16.
 - 2026-12-09: decisions 13 and 23 closed (#276): DB test, the least data for a worker (name), a service (name, price) and a product (name, price), the rest filled in later. No code change. Next: decision 14.
