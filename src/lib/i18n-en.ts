@@ -1,5 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "تمسح العرض ده؟": "Delete this offer?",
+  "تمسح الإضافة دي؟": "Delete this add-on?",
+  "تشيل اللوجو من المحل والفواتير؟": "Remove the logo from the shop and its invoices?",
+  "تلغي طلب الباقة؟ لو حوّلت فلوس متلغيش، كلّم الدعم الأول.": "Cancel the plan order? If you already sent money, don't cancel: contact support first.",
+  "تشيل حساب {name} من المحل؟ مش هيقدر يدخل الديسك تاني لحد ما ينضم من جديد.": "Remove {name}'s account from the shop? They can't open the desk again until they rejoin.",
+  "تمسح الدور «{name}»؟": "Delete the role “{name}”?",
+  "تسجّل إن {name} مجاش؟ ده بيتحسب عليه.": "Mark {name} as a no-show? It counts against them.",
+  "تسجّل إن الزبون مجاش؟ ده بيتحسب عليه.": "Mark the customer as a no-show? It counts against them.",
   "اتبعت {n} بيع اتسجل والنت فاصل.": "Sent {n} sales recorded while offline.",
   "النت فاصل: البيع اتحفظ على الجهاز ده وهيتبعت لوحده أول ما النت يرجع.": "No internet: the sale is saved on this device and will be sent when the internet is back.",
   "مستني النت: {n} بيع على الجهاز ده.": "Waiting for the internet: {n} sales on this device.",

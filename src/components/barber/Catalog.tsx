@@ -203,7 +203,7 @@ function ServiceExtras({ shopId, services }: { shopId: string; services: Service
           <div className="actions two">
             <button className="btn sm" disabled={bundle.name.trim().length < 2 || bundle.services.length < 2 || !Number(bundle.price)}
               onClick={() => void run(() => call('shop_bundle_save', { p_shop: shopId, p_id: bundle.id, p_name: bundle.name, p_services: bundle.services, p_price: Number(bundle.price), p_active: bundle.active })).then((ok) => ok && setBundle(null))}>{t('احفظ الباقة')}</button>
-            {bundle.id ? <button className="btn sm ghost danger" onClick={() => void run(() => call('shop_bundle_delete', { p_id: bundle.id })).then((ok) => ok && setBundle(null))}>{t('امسح')}</button>
+            {bundle.id ? <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm(t('تمسح العرض ده؟'), { danger: true, ok: t('امسح') })) void run(() => call('shop_bundle_delete', { p_id: bundle.id })).then((ok) => ok && setBundle(null)); }}>{t('امسح')}</button>
               : <button className="btn sm ghost" onClick={() => setBundle(null)}>{t('إلغاء')}</button>}
           </div>
         </div>
@@ -230,7 +230,7 @@ function ServiceExtras({ shopId, services }: { shopId: string; services: Service
           <div className="actions two">
             <button className="btn sm" disabled={option.name.trim().length < 2 || option.price === ''}
               onClick={() => void run(() => call('shop_option_save', { p_shop: shopId, p_id: option.id, p_key: option.key, p_name: option.name, p_price: Number(option.price), p_active: option.active })).then((ok) => ok && setOption(null))}>{t('احفظ الإضافة')}</button>
-            {option.id ? <button className="btn sm ghost danger" onClick={() => void run(() => call('shop_option_delete', { p_id: option.id })).then((ok) => ok && setOption(null))}>{t('امسح')}</button>
+            {option.id ? <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm(t('تمسح الإضافة دي؟'), { danger: true, ok: t('امسح') })) void run(() => call('shop_option_delete', { p_id: option.id })).then((ok) => ok && setOption(null)); }}>{t('امسح')}</button>
               : <button className="btn sm ghost" onClick={() => setOption(null)}>{t('إلغاء')}</button>}
           </div>
         </div>

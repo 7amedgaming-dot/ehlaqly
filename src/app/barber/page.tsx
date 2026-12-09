@@ -1101,7 +1101,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                         <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
                         <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="clock" size={24} /><span>{t('خلص والفاتورة بعدين')}</span></button>
                       </> : <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="check" size={24} /><span>{t('تم تقديم الخدمة')}</span></button>}
-                      <button className="ia no" onClick={() => act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.'))}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
+                      <button className="ia no" onClick={async () => { if (await askConfirm(t('تسجّل إن {name} مجاش؟ ده بيتحسب عليه.', { name: a.name }), { danger: true, ok: t('مجاش') })) await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.')); }}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
                     </>
                   )}
                 </div>
@@ -1228,7 +1228,7 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
               {c.status === 'waiting' && <>
                 <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>{t('وصل، ابدأ')}</button>
-                <button className="btn sm danger" onClick={() => act('shop_no_show', { p_chair: c.id })}>{t('مجاش')}</button>
+                <button className="btn sm danger" onClick={async () => { if (await askConfirm(t('تسجّل إن الزبون مجاش؟ ده بيتحسب عليه.'), { danger: true, ok: t('مجاش') })) await act('shop_no_show', { p_chair: c.id }); }}>{t('مجاش')}</button>
               </>}
               {(c.status === 'free' || c.status === 'off') && (
                 <button className={`btn sm ${c.status === 'off' ? '' : 'ghost'}`} aria-pressed={c.status !== 'off'}
