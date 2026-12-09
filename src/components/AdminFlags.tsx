@@ -79,9 +79,9 @@ export default function AdminFlags() {
         {t(history ? 'اخفي تاريخ الإعدادات' : 'تاريخ الإعدادات والرجوع')}</button>
       {history && (!history.length ? <span className="muted small">{t('مفيش تغييرات لسه.')}</span> : history.map((c) => (
         <div key={c.id} className="qitem">
-          <div className="qmain"><b dir="ltr">{c.key}</b>
+          <div className="qmain" style={{ minWidth: 0 }}><b dir="ltr">{c.key}</b>
             <span className="muted small">{new Date(c.at).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' })} · {c.by || '—'}</span>
-            <span className="small" dir="ltr">{show(c.before)} → {show(c.after)}</span></div>
+            <span className="small muted" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{show(c.before)} → {show(c.after)}</span></div>
           {c.can_undo && <button className="btn sm ghost" disabled={busy} onClick={() => void undo(c)}>{t('رجّع')}</button>}
         </div>)))}
     </div>
