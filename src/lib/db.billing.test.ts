@@ -7834,7 +7834,7 @@ describe('payments review centre (20261212000336_admin_payments_center.sql)', ()
   });
 });
 
-describe('plans page (20261212000337_admin_plans_page.sql)', () => {
+describe('plans page (20261212000338_admin_plans_page.sql)', () => {
   type P = { key: string; name: string; description: string | null; signup_hidden: boolean; sort: number };
   const plans = async () => (await one<{ p: P[] }>(`select admin_plans() as p`))!.p;
 
