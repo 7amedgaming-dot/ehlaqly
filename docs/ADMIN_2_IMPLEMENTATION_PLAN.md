@@ -35,7 +35,8 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §12 | Stepped multi-month offers («شهرين ببلاش والتالت بنص التمن»), multi-use codes, extend by N months | P1 | ⬜ | needs invoice / subscription changes | | |
 | §14 | Platform finance: refunds, net revenue, branch revenue, ARR, expected renewals in 30 days (kept apart from collected money), comparison with the period before; profit now takes refunds off (revenue, MRR, discounts, expenses, unpaid, overdue, CSV/PDF existed) | P1 | ✅ | `AdminBooks.tsx`, migration `admin_finance_and_audit` | DB test «platform finance» | after merge + migration |
 | §25 | Audit log: filter by data type, action, who, dates, item id; «show older» paging; Arabic labels; write-once log (existing triggers) | P1 | ✅ | `AdminSecurity.tsx` (AuditLog), `admin_audit_log`, `admin_audit_actors` | DB test «audit filters» | after merge + migration |
-| §24 | Roles: built-in roles, custom roles, 2FA, staff list existed; per-staff sessions / devices and suspend switch still to do | P1 | 🟡 | `AdminSecurity.tsx` | | |
+| §24 | Roles: built-in and custom roles, 2FA, staff list existed; now per staff: last sign-in, changes in 30 days, signed-in devices (no IP shown) with sign-out per device (fresh 2FA, audited), stop / reactivate (existing suspend, never the super admin) | P1 | ✅ | `AdminSecurity.tsx`, migration `admin_staff_sessions` | DB test «admin team sessions» | after merge + migration |
+| §24 | Finer per-section verbs (create / edit / delete / approve / export) beyond today's permission keys | P2 | ⬜ | | | |
 
 ## Phase 3: CRM and operations
 
