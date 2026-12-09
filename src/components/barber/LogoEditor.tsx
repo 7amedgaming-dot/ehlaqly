@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
+import { askConfirm } from '@/components/Dialogs';
 import { call, sb } from '@/lib/sb';
 
 /** A logo keeps its transparent background: PNG, longest side 512px. */
@@ -45,6 +46,7 @@ export default function LogoEditor({ shopId, logo, onChange }: { shopId: string;
     finally { setBusy(false); }
   };
   const remove = async () => {
+    if (!(await askConfirm(t('تشيل اللوجو من المحل والفواتير؟'), { danger: true, ok: t('شيل اللوجو') }))) return;
     setBusy(true); setMsg(null);
     try { await save(null); setMsg({ ok: true, t: t('اللوجو اتشال.') }); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }

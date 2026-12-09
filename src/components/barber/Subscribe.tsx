@@ -2,6 +2,7 @@
 import type React from 'react';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
+import { askConfirm } from '@/components/Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorNote, Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
@@ -117,6 +118,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   };
   const cancelOrder = async () => {
+    if (!(await askConfirm(tr('تلغي طلب الباقة؟ لو حوّلت فلوس متلغيش، كلّم الدعم الأول.'), { danger: true, ok: tr('إلغي الطلب') }))) return;
     setBusy(true); setErr(null);
     try { await call('plan_order_cancel', { p_shop: shopId }); setChanging(false); await load(); }
     catch (e) { setErr((e as Error).message); }

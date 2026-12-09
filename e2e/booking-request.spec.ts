@@ -70,3 +70,34 @@ test('after the service the desk either opens the invoice or only ends the turn'
   await expect(page.locator('.pos-ticket')).toContainText('كريم');
   expect(sold).toBe(0);
 });
+
+/** Ehlaqly 2.0 decision 53: «مجاش» counts against the customer, so it asks first; «لأ، رجوع» records nothing. */
+test('marking a no-show asks for a confirmation first', async ({ context, page }) => {
+  const closed: Record<string, unknown>[] = [];
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'requests'); }, { id: ID });
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_close_ticket') { closed.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      shop_state: { chairs: [], queue: [] }, shop_requests: [], shop_dashboard: { bookings: 1, served: 0, sales: { total: 0 } },
+      shop_desk_info: { name: 'صالون الاختبار', services: [{ key: 'hair', name: 'قص شعر', duration_min: 30, price: 150, offered: true }], barbers: [] },
+      shop_accepted: [{ id: 't-1', group_id: 'g-1', booking_no: 12, no: 3, name: 'كريم', phone: '', services: ['hair'], price: 150, status: 'queued', scheduled_at: null }],
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  const noShow = page.getByRole('button', { name: 'مجاش', exact: true });
+  await noShow.click();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('تسجّل إن كريم مجاش؟');
+  await ask.getByRole('button', { name: 'لأ، رجوع' }).click();
+  await expect(ask).toHaveCount(0);
+  expect(closed).toHaveLength(0);
+  await noShow.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'مجاش' }).click();
+  await expect.poll(() => closed.length).toBe(1);
+  expect(closed[0]).toEqual({ p_ticket: 't-1', p_outcome: 'no_show' });
+});

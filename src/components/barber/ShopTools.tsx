@@ -1,6 +1,7 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
+import { askConfirm } from '@/components/Dialogs';
 import StaffJoinRequests from './StaffJoinRequests';
 import { softFail, loadFailed, ErrorNote, Loading, useDraft, UNDO_MS } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
@@ -101,7 +102,7 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
             <label className="row small">{t('نسبته')}
               <input className="input num" style={{ width: 70 }} dir="ltr" inputMode="numeric" defaultValue={m.commission_pct}
                 onBlur={(e) => { const v = Math.max(0, Math.min(100, Number(e.target.value) || 0)); if (v !== m.commission_pct) void run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: m.role, p_commission: v, p_custom_role: m.custom_role_id })); }} />%</label>
-            {m.linked && <button className="btn sm ghost danger" onClick={() => run(() => call('shop_team_unlink', { p_chair: m.chair_id }))}>{t('شيل حسابه')}</button>}
+            {m.linked && <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm(t('تشيل حساب {name} من المحل؟ مش هيقدر يدخل الديسك تاني لحد ما ينضم من جديد.', { name: m.barber }), { danger: true, ok: t('شيل حسابه') })) void run(() => call('shop_team_unlink', { p_chair: m.chair_id })); }}>{t('شيل حسابه')}</button>}
           </div>
         </div>
       ))}
@@ -130,7 +131,7 @@ function CustomRoles({ shopId, roles, run }: { shopId: string; roles: CustomRole
           <span><b>{r.name}</b> · {r.perms.map((p) => t(PERM_LABEL[p as keyof typeof PERM_LABEL] ?? p)).join('، ')}{r.members ? t(' · {v0} في الفريق', { v0: r.members.toLocaleString(uiLocale()) }) : ''}</span>
           <span className="row" style={{ flex: 'none' }}>
             <button className="btn sm ghost" onClick={() => setEdit({ id: r.id, name: r.name, perms: r.perms })}>{t('تعديل')}</button>
-            {!r.members && <button className="btn sm ghost danger" onClick={() => run(() => call('shop_custom_role_delete', { p_id: r.id }))}>{t('امسح')}</button>}
+            {!r.members && <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm(t('تمسح الدور «{name}»؟', { name: r.name }), { danger: true, ok: t('امسح') })) void run(() => call('shop_custom_role_delete', { p_id: r.id })); }}>{t('امسح')}</button>}
           </span>
         </div>
       ))}
