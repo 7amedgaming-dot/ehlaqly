@@ -13,9 +13,12 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §4 | Sidebar in groups, shrink to icons (saved per device), counts of shops and payments waiting, sections hidden without permission | P0 | ✅ | `src/app/admin/page.tsx`, `globals.css` | type-check, build, Chrome | after merge |
 | §7 | Shop card: call / WhatsApp / e-mail on the card, every other action in one «⋯ إجراءات» menu, risky ones in red | P0 | ✅ | `AdminDashboard.tsx`, `AdminReviewShop.tsx`, `Icon.tsx` | e2e shop-controls, Chrome | after merge |
 | §6 | Dashboard: what waits first, then the numbers (done earlier, #256) | P1 | 🟡 | period presets beyond 7/14/30, card ordering, growth charts per metric still to do | | |
-| §5 | Header: global search, notification centre, quick actions, breadcrumbs | P1 | ⬜ | | | |
-| §7 | Shops: table view, filters, sort, pagination, bulk actions, export | P1 | ⬜ | | | |
-| §8 | Shop details page with tabs | P1 | ⬜ | | | |
+| §5 | Header search (Ctrl+K): shops, people, bookings by id, plan payments, support tickets, each by permission | P1 | ✅ | `AdminSearch.tsx`, migration `admin_search_and_shop_detail` | DB tests «admin search and shop detail» | after merge + migration |
+| §5 | Notification centre, quick actions, breadcrumbs | P2 | ⬜ | | | |
+| §7 | Shops: filter by state, sort (newest / bookings / rating / name), 30 at a time, count | P1 | ✅ | `AdminDashboard.tsx` | type-check, build | after merge |
+| §7 | Shops: table view, bulk actions, export | P2 | ⬜ | | | |
+| §8 | Shop details panel: owner + last sign-in, activity, team, branches, setup checklist, subscription, last plan invoices (payments permission) | P1 | ✅ | `AdminShopDetail.tsx`, `admin_shop_detail` | DB tests | after merge + migration |
+| §8 | Detail tabs for bookings, reviews, notes, audit of that shop | P2 | ⬜ | | | |
 | §3 | Design system pass (skeletons, toasts, drawers, bottom sheets) | P1 | ⬜ | | | |
 | §32 | Mobile pass 320 px and up | P1 | 🟡 | phones keep the scrolling section row; not re-checked at 320 px | | |
 

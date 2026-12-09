@@ -30,12 +30,16 @@ type Shop = { id: string; name: string; slug: string; area: string; is_verified:
   used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
   plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
-const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
+export const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canPurge = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canPurge?: boolean }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
   const [hot, setHot] = useState(false);
+  // filter, order and page the list on this screen (admin_shops already returns every match)
+  const [show, setShow] = useState<'all' | 'live' | 'off' | 'suspended' | 'hidden' | 'deleted'>('all');
+  const [order, setOrder] = useState<'new' | 'bookings' | 'rating' | 'name'>('new');
+  const [pageSize, setPageSize] = useState(30);
   const [list, setList] = useState<Shop[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [featuredShop, setFeaturedShop] = useState<string | null>(null);
@@ -44,6 +48,11 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const [planShop, setPlanShop] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [purging, setPurging] = useState<string | null>(null);
+  const shown = (list ?? []).filter((s) => (!hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at))
+    && (show === 'all' ? true : show === 'deleted' ? !!s.deleted_at : !s.deleted_at && (
+      show === 'live' ? s.is_verified : show === 'off' ? !s.is_verified : show === 'suspended' ? !!s.admin_suspended : !!s.admin_hidden)))
+    .sort((a, b) => order === 'bookings' ? b.bookings_30d - a.bookings_30d : order === 'rating' ? Number(b.rating_avg) - Number(a.rating_avg)
+      : order === 'name' ? a.name.localeCompare(b.name, 'ar') : b.created_at.localeCompare(a.created_at));
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   if (!ok) return ok === null ? <Loading /> : null;
@@ -90,7 +99,21 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
       <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />{tr('استهلكوا 70% أو أكتر (')}{n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
       {msg && <p className="err">{msg}</p>}
       {done && <p className="note ok" role="status"><span>{done}</span></p>}
-      {!list ? <Loading /> : !list.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : list.filter((s) => !hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at)).map((s) => (
+      <div className="row wrap gap-2">
+        <label className="row small">{tr('اعرض')}
+          <select className="input sm" value={show} onChange={(e) => { setShow(e.target.value as typeof show); setPageSize(30); }}>
+            <option value="all">{tr('كل المحلات')}</option><option value="live">{tr('المفعّلة')}</option><option value="off">{tr('مش مفعّلة')}</option>
+            <option value="suspended">{tr('المعلّقة')}</option><option value="hidden">{tr('المخفية')}</option><option value="deleted">{tr('الممسوحة')}</option>
+          </select></label>
+        <label className="row small">{tr('رتّب')}
+          <select className="input sm" value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
+            <option value="new">{tr('الأحدث')}</option><option value="bookings">{tr('الأكتر حجوزات')}</option>
+            <option value="rating">{tr('الأعلى تقييم')}</option><option value="name">{tr('بالاسم')}</option>
+          </select></label>
+      </div>
+      {!list ? <Loading /> : !shown.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : <>
+      <span className="small muted">{tr('{n} محل', { n: n(shown.length) })}</span>
+      {shown.slice(0, pageSize).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between">
             <b className="row"><span>{tr(s.name)}</span>{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
@@ -99,11 +122,13 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
               : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}
           </div>
           <span className="small muted">{s.area || '—'} · {s.owner ?? '—'} {s.phone && <a className="num underline" dir="ltr" href={`tel:${s.phone}`}>{s.phone}</a>}</span>
-          {!s.deleted_at && (s.phone || s.email) && <div className="chips" aria-label={tr('كلّم صاحب المحل')}>
-            {s.phone && <a className="chip" href={`tel:${s.phone}`}><Icon name="phone" size={14} />{tr('اتصل')}</a>}
-            {bookingWhatsApp(s.phone) && <a className="chip" href={bookingWhatsApp(s.phone)!} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={14} />{tr('واتساب')}</a>}
-            {s.email && <a className="chip" href={`mailto:${s.email}`} title={s.email}><Icon name="mail" size={14} />{tr('إيميل')}</a>}
-          </div>}
+          <div className="chips" aria-label={tr('كلّم صاحب المحل')}>
+            {!s.deleted_at && s.phone && <a className="chip" href={`tel:${s.phone}`}><Icon name="phone" size={14} />{tr('اتصل')}</a>}
+            {!s.deleted_at && bookingWhatsApp(s.phone) && <a className="chip" href={bookingWhatsApp(s.phone)!} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={14} />{tr('واتساب')}</a>}
+            {!s.deleted_at && s.email && <a className="chip" href={`mailto:${s.email}`} title={s.email}><Icon name="mail" size={14} />{tr('إيميل')}</a>}
+            <button className="chip" type="button" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: s.id }))}>
+              <Icon name="info" size={14} />{tr('التفاصيل')}</button>
+          </div>
           <span className="small">★ {Number(s.rating_avg).toFixed(1)} ({n(s.rating_count)}) · {n(s.bookings_30d)} {tr('حجز آخر 30 يوم · من')} {day(s.created_at)}</span>
           {!s.deleted_at && s.used != null && (
             <span className="row small">{tr('الشهر ده:')} <b className="num">{n(s.used)}</b>{s.limit ? <> {tr('من')} <span className="num">{n(s.limit)}</span></> : tr(' · من غير حد')}
@@ -151,6 +176,8 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
           {canPlans && !s.deleted_at && planShop === s.id && <ShopPlanForm shop={s} onDone={() => void load()} />}
         </div>
       ))}
+      {shown.length > pageSize && <button type="button" className="btn ghost" onClick={() => setPageSize(pageSize + 30)}>{tr('اعرض {n} كمان', { n: n(Math.min(30, shown.length - pageSize)) })}</button>}
+      </>}
       <span className="muted small">{tr('المحل المميّز بيظهر بعلامة في التواريخ المحددة. الزبون يقدر يختار ترتيب المحلّات المميّزة من البحث.')}</span>
     </section>
   );
