@@ -3347,4 +3347,12 @@ export const EN: Record<string, string> = {
   "امسح المحل نهائي": "Delete shop for good",
   "دفعات مستنياك": "Payments waiting for you",
   "اظهره في كل مصر (تجربة)": "Show everywhere in Egypt (trial)",
+  "مفعّل": "Active",
+  "مش مفعّل": "Not active",
+  "كلّم صاحب المحل": "Contact the owner",
+  "إيميل": "Email",
+  "الغي تفعيل المحل": "Deactivate shop",
+  "فعّل المحل": "Activate shop",
+  "شيل التوثيق": "Remove verified badge",
+  "وثّق المحل": "Verify shop",
 };
