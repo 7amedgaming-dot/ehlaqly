@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 14 closed (#278): the summary and optional close were already there (#261); DB test now checks the drawer difference and its reason stay on the closed day. Next: decision 16.
 - 2026-12-09: decisions 13 and 23 closed (#276): DB test, the least data for a worker (name), a service (name, price) and a product (name, price), the rest filled in later. No code change. Next: decision 14.
 - 2026-12-09: decision 9 closed (#275): tests only. e2e: «خلص والفاتورة بعدين» calls `shop_close_ticket` checkout and stays, «خلص واعمل الفاتورة» opens the sale on the booking; DB: checkout makes no receipt. Next: decision 13.
 - 2026-12-09: decision 8 closed (#272): `pull_next` locks the chair (`for update`) and skips a ticket another chair is taking (`for update of tk skip locked`), so the cron ticks and the desk can't double-seat. DB test: free chairs take the queue on their own (`lock_shop` → `settle_shop`), a moved customer waits for their chair, a busy chair takes nobody. Migration `20261212000337_pull_next_locks.sql` (apply after merge). Next: decision 9.
