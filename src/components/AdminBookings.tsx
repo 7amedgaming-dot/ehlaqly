@@ -131,7 +131,8 @@ function BookingReport() {
       .catch((e) => { if (live) setErr((e as Error).message); });
     return () => { live = false; };
   }, [days]);
-  const d = r?.days === days ? r.data : null;
+  // a reply without the fields (old server, empty answer) shows nothing rather than breaking the page
+  const d = r?.days === days && r.data?.by_status ? r.data : null;
   const n = (x: number | null | undefined) => (x ?? 0).toLocaleString(uiLocale());
   return (
     <section className="card grid gap-3">
@@ -140,7 +141,7 @@ function BookingReport() {
         {([[1, 'النهارده'], [7, 'آخر 7 أيام'], [30, 'آخر 30 يوم']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={days === k} className={days === k ? 'on' : ''} onClick={() => setDays(k)}>{t(l)}</button>)}
       </div>
       {err && <p className="err">{err}</p>}
-      {!d ? !err && <Loading /> : <>
+      {!d ? !err && !r && <Loading /> : <>
         <div className="kpi-grid">
           <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(d.total)}</b><span>{t('حجز')}</span></div>
           <div className="kpi"><Icon name="check" size={20} /><b className="num">{n((d.by_status.done ?? 0) + (d.by_status.paid ?? 0))}</b><span>{t('خلصوا')}</span></div>
@@ -149,7 +150,7 @@ function BookingReport() {
           <div className="kpi"><Icon name="clock" size={20} /><b className="num">{n(d.avg_wait_min)}</b><span>{t('متوسط الانتظار المتوقع (دقيقة)')}</span></div>
           <div className={`kpi${d.late_now ? ' warn' : ''}`}><Icon name="bell" size={20} /><b className="num">{n(d.late_now)}</b><span>{t('متأخرة دلوقتي')}</span></div>
         </div>
-        <div className="chips">{Object.entries(d.by_source).map(([k, v]) => <span key={k} className="chip">{t(SOURCE[k] ?? k)}: <b className="num">{n(v)}</b></span>)}</div>
+        <div className="chips">{Object.entries(d.by_source ?? {}).map(([k, v]) => <span key={k} className="chip">{t(SOURCE[k] ?? k)}: <b className="num">{n(v)}</b></span>)}</div>
       </>}
     </section>
   );
