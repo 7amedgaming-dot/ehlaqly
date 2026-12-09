@@ -39,6 +39,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
+- 2026-12-09: decision 69 closed (#PR): the request page (`/r/[id]`) showed «قدامك N» and the near-turn alert for «محل بسيط» too; both now only for queue shops (bookings page already gated on mode). e2e `request-queue.spec.ts`. Next: decision 72.
 - 2026-12-09: decisions 59 and 60 closed (#297): `PLAN_QUESTIONS` moved to src/lib/plans.ts and shown in «الاشتراك» too (pick by need, then cards with server prices); the comparison table stays folded. e2e plans.spec.ts; local e2e 26/26. Next: decision 69.
 - 2026-12-09: decision 55 closed (#295): `toAppError` turns any English technical message into plain Arabic with the next step (network → code `offline`, JWT → `session_expired`, permission, timeout, duplicate, else a generic «كلّم الدعم»). `isOffline` also reads the `offline` code. Unit tests; local e2e 26/26. Next: decision 59.
 - 2026-12-09: decision 53 closed (#294): confirms added to «مجاش» (bookings and chair), deleting an offer / add-on / custom role, removing a worker's account, removing the logo and cancelling a plan order. e2e no-show confirm; local e2e 26/26. Next: decision 55.

@@ -99,7 +99,8 @@ export default function RequestPage() {
   useLive(load, [{ table: 'tickets', filter: `group_id=eq.${id}` }], 30000);
 
   const called = tickets?.some((row) => row.status === 'called');
-  const near = tickets?.some((row) => {
+  // decision 69: the live queue count is only for shops that run a queue (not «محل بسيط»); their bookings keep number and time
+  const near = !simple && tickets?.some((row) => {
     const estimate = ticketEstimate(queue, row.id);
     return row.status === 'queued' && estimate !== null && estimate.minutes <= 10;
   });
@@ -197,7 +198,7 @@ export default function RequestPage() {
                     {row.status === 'queued' && simple ? t('المحل هيكلمك على رقمك') : row.status === 'queued' ? (estimate ? t('الكرسي حوالي {v0}', { v0: clock(now + estimate.minutes * 60000) }) : t('وقت الانتظار لسه مش متاح'))
                       : row.status === 'called' ? t('دورك جه! روح المحل') : row.status === 'serving' ? t('بتحلق دلوقتي') : row.status === 'cancelled' ? t('الطلب اتلغى') : t('خلصت')}
                   </span>
-                  {row.status === 'queued' && estimate?.ahead != null && <span className="small muted">{t('قدامك {count} في دور الكرسي', { count: estimate.ahead })}</span>}
+                  {!simple && row.status === 'queued' && estimate?.ahead != null && <span className="small muted">{t('قدامك {count} في دور الكرسي', { count: estimate.ahead })}</span>}
                 </div>
               ); })}
             </div>
