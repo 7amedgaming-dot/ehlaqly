@@ -8286,3 +8286,29 @@ describe('shop support session controls (20261212000348_shop_support_session_con
     await db.query(`delete from notifications where user_id = $1 and title like 'فريق احلقلي فتح جلسة دعم%'`, [OWNER]);
   });
 });
+
+describe('help bot admin (20261212000349_help_bot_admin.sql)', () => {
+  it('counts opened questions, keeps unanswered ones without a person, on / off', async () => {
+    await as(ADMIN);
+    const f = (await one<{ f: { id: string } }>(`select admin_faq_save(null, 'support', 'all', null, 'سؤال تجربة البوت', 'إجابة تجربة البوت') as f`))!.f;
+    await as(C1);
+    await db.query(`select faq_hit($1)`, [f.id]);
+    await db.query(`select faq_hit($1)`, [f.id]);
+    expect(await fails(`select faq_miss('customer', 'support', 'x')`)).toMatch(/اكتب سؤالك/);
+    await db.query(`select faq_miss('customer', 'support', 'إزاي أغيّر رقمي؟')`);
+    expect(await fails(`select admin_help_bot()`)).toMatch(/مش مسموح/);
+    expect(await one(`select count(*)::int as n from information_schema.columns where table_name = 'faq_misses' and column_name in ('user_id', 'actor', 'requester')`)).toEqual({ n: 0 });
+    await as(ADMIN);
+    const b = (await one<{ b: { enabled: boolean; top: { id: string; n: number }[]; misses: { id: string; body: string }[] } }>(`select admin_help_bot() as b`))!.b;
+    expect(b.enabled).toBe(true);
+    expect(b.top.find((x) => x.id === f.id)?.n).toBe(2);
+    const miss = b.misses.find((x) => x.body === 'إزاي أغيّر رقمي؟')!;
+    await db.query(`select admin_faq_miss_handle($1)`, [miss.id]);
+    expect((await one<{ b: { misses: { id: string }[] } }>(`select admin_help_bot() as b`))!.b.misses.map((x) => x.id)).not.toContain(miss.id);
+    await db.query(`select admin_help_bot_set(false)`);
+    expect(await one(`select help_bot_enabled() as e`)).toEqual({ e: false });
+    await db.query(`select admin_help_bot_set(true)`);
+    await db.query(`select admin_faq_delete($1)`, [f.id]);
+    await db.query(`delete from faq_misses where id = $1`, [miss.id]);
+  });
+});

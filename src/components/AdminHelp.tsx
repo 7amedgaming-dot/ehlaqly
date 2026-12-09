@@ -1,11 +1,12 @@
 'use client';
 import { askConfirm } from '@/components/Dialogs';
 import { useCallback, useEffect, useState } from 'react';
+import { uiLocale } from '@/lib/i18n';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { call } from '@/lib/sb';
 import { resetSupport } from '@/lib/support-live';
-import { FAQ_SECTIONS, type Faq, type FaqSection } from './FaqBot';
+import FaqBot, { FAQ_SECTIONS, type Faq, type FaqSection } from './FaqBot';
 
 type PlanRow = { key: string; name: string };
 type Msg = { ok: boolean; t: string } | null;
@@ -193,6 +194,62 @@ export default function AdminFaq() {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+type BotState = { enabled: boolean; top: { id: string; q: string; section: FaqSection; n: number }[];
+  misses: { id: string; section: FaqSection | null; audience: 'customer' | 'barber'; body: string; at: string }[]; open_misses: number };
+
+/**
+ * Admin 2.0 §23: the help bot's controls. On / off, the questions people open most (30 days), the questions it
+ * could not answer (no person stored), and a test run of every question, hidden ones too, before they go live.
+ */
+export function AdminHelpBot() {
+  const t = useT();
+  const [s, setS] = useState<BotState | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [busy, setBusy] = useState(false);
+  const [test, setTest] = useState<'customer' | 'barber' | null>(null);
+  const [all, setAll] = useState<Faq[] | null>(null);
+  const load = useCallback(() => call<BotState>('admin_help_bot').then((x) => { if (x && 'enabled' in x) setS(x); }).catch((e) => setMsg({ ok: false, t: (e as Error).message })), []);
+  useEffect(() => { void load(); }, [load]);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setMsg(null);
+    try { await fn(); await load(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
+  };
+  const startTest = (who: 'customer' | 'barber') => {
+    setTest(test === who ? null : who);
+    if (!all) void call<Faq[]>('admin_faq_list').then(setAll).catch((e) => setMsg({ ok: false, t: (e as Error).message }));
+  };
+  if (!s) return msg ? <p className="err">{msg.t}</p> : null;
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="chat" size={22} />{t('مساعد احلقلي (البوت)')}</h2>
+      <span className="muted small">{t('البوت بيعرض الإجابات الجاهزة بس، ومش بيغيّر أي حاجة في أي حساب. الأسئلة اللي ماعندوش إجابتها بتتسجل من غير اسم أو رقم.')}</span>
+      <label className="row"><input type="checkbox" checked={s.enabled} disabled={busy} onChange={(e) => void run(() => call('admin_help_bot_set', { p_enabled: e.target.checked }))} />
+        {t(s.enabled ? 'البوت شغّال للزباين والحلاقين' : 'البوت متوقف (بيظهر واتساب وإيميل بس)')}</label>
+      {msg && <p className={msg.ok ? 'note ok' : 'err'} role="status"><span>{msg.t}</span></p>}
+      <div className="grid gap-1"><b>{t('أكتر أسئلة بتتفتح (آخر 30 يوم)')}</b>
+        {!s.top.length ? <span className="muted small">{t('لسه مفيش.')}</span> : s.top.map((x) => (
+          <div key={x.id} className="between small"><span>{x.q}</span><b className="num">{x.n.toLocaleString(uiLocale())}</b></div>))}
+      </div>
+      <div className="grid gap-1"><b>{t('أسئلة البوت مالقاش إجابتها')} ({s.open_misses.toLocaleString(uiLocale())})</b>
+        {!s.misses.length ? <span className="muted small">{t('مفيش.')}</span> : s.misses.map((m) => (
+          <div key={m.id} className="qitem">
+            <div className="qmain"><b>{m.body}</b>
+              <span className="muted small">{t(m.audience === 'barber' ? 'حلاق' : 'زبون')}{m.section ? ` · ${t(FAQ_SECTIONS.find((x) => x.k === m.section)?.ar ?? m.section)}` : ''} · {new Date(m.at).toLocaleDateString(uiLocale())}</span></div>
+            <button className="btn sm ghost" disabled={busy} onClick={() => void run(() => call('admin_faq_miss_handle', { p_id: m.id }))}>{t('اتعامل معاه')}</button>
+          </div>))}
+      </div>
+      <div className="grid gap-2"><b>{t('جرّب البوت قبل النشر')}</b>
+        <span className="muted small">{t('التجربة بتعرض كل الأسئلة حتى المخفية، ومش بتتحسب في الإحصائيات.')}</span>
+        <div className="chips">
+          <button type="button" className={`chip${test === 'customer' ? ' on' : ''}`} onClick={() => startTest('customer')}>{t('زي الزبون')}</button>
+          <button type="button" className={`chip${test === 'barber' ? ' on' : ''}`} onClick={() => startTest('barber')}>{t('زي الحلاق')}</button>
+        </div>
+        {test && all && <FaqBot key={test} audience={test} preview={all.filter((q) => q.audience === 'all' || q.audience === test)} />}
+      </div>
     </section>
   );
 }
