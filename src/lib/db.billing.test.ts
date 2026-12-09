@@ -3124,6 +3124,8 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     await as(OWNER);
     const adj = (await one<{ n: number }>(`select count(*)::int as n from acc_ledger where ref_id = $1 and kind = 'adjust' and amount = 10`, [s.id]))!.n;
     expect(adj).toBe(1);
+    // decision 14: the difference and its reason stay on the closed day
+    expect(await one(`select diff::int as d, note from acc_shifts where id = $1`, [s.id])).toEqual({ d: -10, note: 'فكّة ناقصة' });
     expect(await fails(`select acc_shift_close($1, 1)`, [shop])).toMatch(/مفيش وردية/);
   });
 
