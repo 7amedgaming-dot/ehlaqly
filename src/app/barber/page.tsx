@@ -42,6 +42,7 @@ import { orderMore } from '@/lib/more-order';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
+import LocationNotice from '@/components/barber/LocationNotice';
 import { fixInShopData, hiddenMessage } from '@/components/barber/shop-approval';
 import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/home-lib';
 import ShopReview from '@/components/barber/ShopReview';
@@ -1022,6 +1023,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
       {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
 
+      {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {
+        history.replaceState(null, '', '#shop-place'); setSection('info'); void setTab('shop'); }} />}
       {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}

@@ -18,15 +18,18 @@ export type ShopIdentity = {
 export default function ShopContact({ shop, identity, onSaved }: { shop: string; identity: ShopIdentity; onSaved: () => void }) {
   const t = useT();
   const [showMap, setShowMap] = useState(false);
+  const [legacy, setLegacy] = useState(false);   // #310: saved before the city list; the owner is asked to update
   const [phone, setPhone] = useState(identity.phone ?? '');
   // #304: the place (governorate, city, address, pin) is saved on its own, with the pin checked
   const [place, setPlace] = useState<Place>(EMPTY_PLACE);
   const [placeChanged, setPlaceChanged] = useState(false);
   const [far, setFar] = useState<string | null>(null);
   useEffect(() => {
-    void sb().from('shops').select('governorate, city_id, area, lat, lng').eq('id', shop).maybeSingle().then(({ data }) => {
+    void sb().from('shops').select('governorate, city_id, area, lat, lng, location_status').eq('id', shop).maybeSingle().then(({ data }) => {
       if (!data) return;
-      const d = data as { governorate: string | null; city_id: number | null; area: string | null; lat: number | null; lng: number | null };
+      const d = data as { governorate: string | null; city_id: number | null; area: string | null; lat: number | null; lng: number | null; location_status: string };
+      setLegacy(d.location_status === 'legacy');
+      if (location.hash === '#shop-place') { history.replaceState(null, '', location.pathname + location.search); setShowMap(true); setTimeout(() => document.getElementById('shop-place')?.scrollIntoView({ behavior: 'smooth' }), 100); }
       setPlace({ governorate: d.governorate, city: d.city_id, address: d.area ?? '',
         point: d.lat === null || d.lng === null ? null : { lat: d.lat, lng: d.lng }, source: null, accuracy: null });
     });
@@ -61,7 +64,7 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
     try {
       await call('shop_set_place', { p_shop: shop, p_city: place.city, p_address: place.address.trim(), p_lat: place.point.lat, p_lng: place.point.lng,
         p_source: place.source, p_accuracy: place.accuracy, p_confirm_far: far !== null });
-      setFar(null); setPlaceChanged(false); setSaved(true); setShowMap(false);
+      setFar(null); setPlaceChanged(false); setSaved(true); setShowMap(false); setLegacy(false);
       onSaved();
     } catch (e) {
       if (errorCode(e) === 'location_far' && far === null) setFar((e as Error).message);
@@ -77,7 +80,8 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
       {visible !== null && <label className="opt-row"><input type="checkbox" checked={visible} disabled={sharingBusy} onChange={(e) => void share(e.target.checked)} />
         <span>{t('اظهر رقمي للزباين بعد الحجز')}</span></label>}
       <button type="button" className="btn sm" disabled={!changed || busy} onClick={() => void save()}>{t('احفظ رقم التواصل')}</button>
-      <button type="button" className="btn sm ghost" aria-expanded={showMap} onClick={() => setShowMap(!showMap)}><Icon name="pin" size={16} />{t('تحديث موقع المحل')}</button>
+      {legacy && <p className="note warn" role="note"><Icon name="pin" size={18} /><span>{t('برجاء تحديث موقع محلك على الخريطة عشان زباينك يقدروا يوصلولك بسهولة.')}</span></p>}
+      <button id="shop-place" type="button" className={`btn sm${legacy ? '' : ' ghost'}`} aria-expanded={showMap} onClick={() => setShowMap(!showMap)}><Icon name="pin" size={16} />{t('تحديث موقع المحل')}</button>
       {showMap && <>
         <ShopPlace value={place} onChange={(p) => {
           // a pin that came from the database is kept; a new one comes with its source

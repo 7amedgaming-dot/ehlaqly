@@ -48,12 +48,16 @@ export default function NearbyBarbers({ title, top, hero }: {
   const { location: loc, locationSet: located, setLocation } = useSession();
   const [picking, setPicking] = useState(false);
   const [areaQuery, setAreaQuery] = useState('');
+  const [gov, setGov] = useState('');   // #310: the governorate first, then its cities
   // only areas احلقلي has live shops in (owner, 2026-12-09); null = loading, false = failed
   const [liveAreas, setLiveAreas] = useState<LiveArea[] | null | false>(null);
   const [locMsg, setLocMsg] = useState<string | null>(null);
   const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
   useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
+  // #310: no shop in the chosen distance → the search widens by itself to the next step, and says so
+  const [widened, setWidened] = useState<{ from: number; to: number } | null>(null);
+  useEffect(() => { setWidened(null); }, [loc.lat, loc.lng]);
   const [data, setData] = useState<Result | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
@@ -71,6 +75,13 @@ export default function NearbyBarbers({ title, top, hero }: {
       .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
     return () => ctrl.abort();
   }, [located, loc.lat, loc.lng, radius, tries]);
+  useEffect(() => {
+    if (!data || data.radius !== radius || data.shops.length) return;
+    const next = RADII.find((r) => r > radius);
+    if (!next) return;
+    setWidened((w) => ({ from: w?.from ?? radius, to: next }));
+    setRadius(next);
+  }, [data, radius]);
 
   const askLocation = () => {
     if (!('geolocation' in navigator)) { setLocMsg(t('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.')); setPicking(true); return; }
@@ -97,16 +108,25 @@ export default function NearbyBarbers({ title, top, hero }: {
     setLocation(a.lat, a.lng, a.name);
     setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS);
   };
-  const areas = (liveAreas || []).filter((a) => matchesSearch(`${a.name} ${t(a.name)}`, areaQuery));
+  const govs = [...new Map((liveAreas || []).filter((a) => a.governorate).map((a) => [a.governorate!, a.gov_name ?? a.governorate!])).entries()];
+  const areas = (liveAreas || []).filter((a) => (!gov || a.governorate === gov) && matchesSearch(`${a.name} ${t(a.name)} ${a.gov_name ?? ''}`, areaQuery));
 
   const areaPicker = (
     <div className="grid gap-2">
+      {govs.length > 1 && <label className="field">
+        <span>{t('المحافظة')}</span>
+        <select className="input" value={gov} onChange={(e) => setGov(e.target.value)}>
+          <option value="">{t('كل المحافظات')}</option>
+          {govs.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+        </select>
+      </label>}
       <label className="field">
         <span>{t('ابحث عن منطقتك')}</span>
         <input className="input" type="search" value={areaQuery} onChange={(e) => setAreaQuery(e.target.value)} placeholder={t('مثال: مدينة نصر')} />
       </label>
       <div className="area-picker area-results" role="group" aria-label={t('اختار منطقتك')}>
-        {areas.map((a) => <button key={a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>{t(a.name)}</button>)}
+        {areas.map((a) => <button key={a.city ?? a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>
+          {t(a.name)}{!gov && a.gov_name && a.gov_name !== a.name && <small className="muted"> · {a.gov_name}</small>}</button>)}
         {liveAreas === null && <p className="muted" role="status">{t('بنجيب المناطق...')}</p>}
         {liveAreas === false && <p className="muted" role="status">{t('مقدرناش نجيب المناطق. جرّب تاني بعد شوية.')}</p>}
         {liveAreas && !liveAreas.length && <p className="muted" role="status">{t('لسه مفيش محلات على احلقلي في أي منطقة.')}</p>}
@@ -162,6 +182,8 @@ export default function NearbyBarbers({ title, top, hero }: {
         </div>
       )}
       {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
+      {widened && widened.to === radius && <p className="note" role="status"><Icon name="pin" size={18} />
+        <span>{t('مفيش محلات على بُعد {from} كيلو، فوسّعنا البحث لحد {to} كيلو.', { from: widened.from, to: widened.to })}</span></p>}
       {top}
       {(near || hero) && (
         <div className="home-hero">
