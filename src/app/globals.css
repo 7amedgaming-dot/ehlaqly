@@ -81,6 +81,28 @@ main:focus { outline: none; }
 .btn.ghost { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
 .btn.danger { background: var(--busy-soft); color: var(--busy); }
 .chip.danger { color: var(--busy); border-color: var(--busy-soft); }
+/* admin header search (Admin 2.0 §5): results open under the box */
+.admin-search { position: relative; display: flex; align-items: center; gap: 6px; flex: 1; max-width: 420px; color: var(--muted); }
+.admin-search .input { flex: 1; min-width: 0; }
+.admin-search-list { position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 60; max-height: 60dvh; overflow-y: auto; display: grid; gap: 4px;
+  padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 10px 30px rgba(0, 0, 0, .12); color: var(--ink); }
+.admin-search-list .admin-group-h { display: block; font-size: 12px; color: var(--muted); padding: 6px 8px 2px; }
+.admin-search-hit { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border-radius: 10px; background: none; border: 0; text-align: start; color: inherit; cursor: pointer; }
+.admin-search-hit:hover, .admin-search-hit:focus-visible { background: var(--bg); }
+.admin-search-hit svg { color: var(--muted); flex: none; }
+/* the shop details panel: a bottom sheet on phones, a side drawer on a computer */
+.drawer .h4 { margin-top: 4px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.drawer-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.drawer-kpis .kpi b { font-size: 20px; }
+.setup-list { display: grid; gap: 4px; font-size: 14px; }
+.setup-list li { display: flex; align-items: center; gap: 6px; }
+.setup-list li.ok svg { color: var(--ok); } .setup-list li.warn { color: var(--busy); }
+@media (min-width: 64rem) {
+  .drawer-back { justify-items: start; align-items: stretch; }
+  .drawer { height: 100dvh; max-height: none; border-radius: 0; width: 440px; align-content: start; }
+}
 /* the «⋯ إجراءات» menu on admin cards: closed by default, opens in place */
 .more-menu > summary { list-style: none; cursor: pointer; width: fit-content; }
 .more-menu > summary::-webkit-details-marker { display: none; }

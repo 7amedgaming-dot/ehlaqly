@@ -7719,3 +7719,50 @@ describe('admin shop list gives the owner e-mail (20261212000333_admin_shops_con
     await db.query(`delete from recovery_emails where user_id = $1`, [OWNER]);
   });
 });
+
+describe('admin search and shop detail (20261212000335_admin_search_and_shop_detail.sql)', () => {
+  const S_OWNER = '00000000-0000-0000-0000-0000000002f4';
+  const S_CUST = '00000000-0000-0000-0000-0000000002f5';
+  let found = '';
+
+  beforeAll(async () => {
+    for (const id of [S_OWNER, S_CUST]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(S_OWNER);
+    found = (await one<{ id: string }>(
+      `select register_owner('مالك البحث', '01066000011', 'صالون البحث الشامل', 'الدقي', 30.03, 31.21, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(S_CUST); await one(`select ensure_profile('زبون البحث', '01066000012')`);
+  });
+
+  it('only platform accounts may search or open a shop', async () => {
+    for (const who of [S_OWNER, S_CUST, OWNER]) {
+      await as(who);
+      expect(await fails(`select admin_search('صالون')`)).toMatch(/مش مسموح/);
+      expect(await fails(`select admin_shop_detail($1)`, [found])).toMatch(/مش مسموح/);
+    }
+  });
+
+  it('finds the shop by name, owner phone and id; the customer by name with only 4 digits', async () => {
+    await as(ADMIN);
+    const byName = (await one<{ r: { shops: { id: string }[]; people: { name: string; phone_last4: string }[] } }>(
+      `select admin_search('البحث الشامل') as r`))!.r;
+    expect(byName.shops.map((s) => s.id)).toContain(found);
+    const byPhone = (await one<{ r: { shops: { id: string }[] } }>(`select admin_search('01066000011') as r`))!.r;
+    expect(byPhone.shops.map((s) => s.id)).toContain(found);
+    const byId = (await one<{ r: { shops: { id: string }[] } }>(`select admin_search($1) as r`, [found]))!.r;
+    expect(byId.shops.map((s) => s.id)).toEqual([found]);
+    const people = (await one<{ r: { people: Record<string, unknown>[] } }>(`select admin_search('زبون البحث') as r`))!.r.people;
+    expect(people[0]).toMatchObject({ name: 'زبون البحث', phone_last4: '0012' });
+    expect(JSON.stringify(people)).not.toContain('01066000012');
+    expect((await one<{ r: object }>(`select admin_search('ص') as r`))!.r).toEqual({});
+  });
+
+  it('shop detail: owner, counts and setup checklist; unknown shop says so', async () => {
+    await as(ADMIN);
+    const d = (await one<{ r: Record<string, unknown> }>(`select admin_shop_detail($1) as r`, [found]))!.r;
+    expect(d).toMatchObject({ id: found, name: 'صالون البحث الشامل', bookings_total: 0, branches: 0 });
+    expect((d.owner as { phone: string }).phone).toBe('01066000011');
+    expect((d.setup as { services: boolean }).services).toBe(true);
+    expect(Array.isArray(d.invoices)).toBe(true);
+    expect(await fails(`select admin_shop_detail('00000000-0000-0000-0000-0000000002ff')`)).toMatch(/مش موجود/);
+  });
+});

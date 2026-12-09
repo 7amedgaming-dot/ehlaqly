@@ -15,6 +15,8 @@ import AdminSecurity, { MfaCode } from '@/components/AdminSecurity';
 import { can, platformMe, type PlatformMe, type PlatformPerm } from '@/lib/platform';
 import { Loading } from '@/components/ui';
 
+import { AdminSearch, type SearchGo } from '@/components/AdminSearch';
+const AdminShopDetail = lazy(() => import('@/components/AdminShopDetail').then((m) => ({ default: m.AdminShopDetail })));
 const AdminShops = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminShops })));
 const AdminAccounts = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminAccounts })));
 const AdminReviews = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminReviews })));
@@ -104,6 +106,15 @@ function AdminPage() {
     return () => window.removeEventListener('hashchange', read);
   }, []);
   useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
+  // the shop side panel opens from the search box or from a shop card («التفاصيل»), over any section
+  const [detailShop, setDetailShop] = useState<string | null>(null);
+  useEffect(() => {
+    const open = (e: Event) => setDetailShop((e as CustomEvent<string>).detail);
+    window.addEventListener('admin-shop-detail', open);
+    return () => window.removeEventListener('admin-shop-detail', open);
+  }, []);
+  const SEARCH_TAB: Record<SearchGo['kind'], Tab> = { shop: 'shops', person: 'accounts', booking: 'bookings', payment: 'payments', ticket: 'help' };
+  const onSearch = (to: SearchGo) => { if (to.kind === 'shop') setDetailShop(to.id); else setTab(SEARCH_TAB[to.kind]); };
   const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
     <div className="dash">
@@ -111,6 +122,7 @@ function AdminPage() {
         <div className="dash-inner admin-wide">
           <div className="dash-head">
             <HomeLogo sub={t('لوحة الإدارة')} />
+            {me?.aal_ok && <AdminSearch onGo={onSearch} />}
             <span className="row"><HeaderTools /><button className="btn sm ghost" onClick={async () => { if (sbAvailable) await sb().auth.signOut().catch(() => {}); signOut(); router.replace('/admin/login'); }}>{t('خروج')}</button></span>
           </div>
         </div>
@@ -161,6 +173,7 @@ function AdminPage() {
           {tab === 'security' && <AdminSecurity me={me} reload={reload} />}
         </Suspense>}
       </main>
+      {detailShop && me?.aal_ok && <Suspense fallback={null}><AdminShopDetail shop={detailShop} onClose={() => setDetailShop(null)} /></Suspense>}
     </div>
   );
 }
