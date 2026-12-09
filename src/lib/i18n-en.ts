@@ -1,5 +1,9 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "أول حجز من الموبايل ده: هنبعتلك كود من 6 أرقام على واتساب على": "First booking from this phone: we'll send a 6-digit code on WhatsApp to",
+  "أكّد واحجز": "Confirm and book",
+  "الرقم ده عليه حساب. ادخل بحسابك وكمّل الحجز.": "This number has an account. Sign in to it to finish booking.",
+  "أكّد رقمك بكود على واتساب الأول.": "Confirm your number with a WhatsApp code first.",
   "ادخل بحسابك": "Sign in to your account",
   "حجزك هيفضل زي ما هو.": "Your booking stays as it is.",
   "عندك حساب؟ ادخل": "Have an account? Sign in",

@@ -152,7 +152,7 @@ async function authed<T>(path: string, body: unknown): Promise<T> {
   const token = (await sb().auth.getSession()).data.session?.access_token;
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token ?? ''}` }, body: JSON.stringify(body) });
   const j = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok || j.error) throw new Error(j.error || 'مقدرناش نكمل دلوقتي. جرّب تاني.');
+  if (!res.ok || j.error) throw Object.assign(new Error(j.error || 'مقدرناش نكمل دلوقتي. جرّب تاني.'), { exists: !!(j as { exists?: boolean }).exists });
   return j;
 }
 /** Recovery e-mail: send a code to it, then confirm with the code. */

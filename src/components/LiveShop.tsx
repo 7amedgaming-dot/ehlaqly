@@ -7,6 +7,7 @@ import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-st
 import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
 import SignInSheet from '@/components/SignInSheet';
+import GuestCodeSheet from '@/components/GuestCodeSheet';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
@@ -95,6 +96,7 @@ export default function LiveShop({ slug }: { slug: string }) {
   const [phone, setPhone] = useState('');
   const [signedIn, setSignedIn] = useState(false);
   const [signIn, setSignIn] = useState(false);   // decision 79: «عندك حساب؟» opens a sheet over the shop
+  const [codeFor, setCodeFor] = useState<string | null>(null);   // a guest's first booking: WhatsApp code to this number
   const [needPhone, setNeedPhone] = useState(false);
   const [agree, setAgree] = useState(false);   // a new account on this device needs the terms first (R9.8)
   const [busy, setBusy] = useState(false);
@@ -332,8 +334,12 @@ export default function LiveShop({ slug }: { slug: string }) {
       flushPush();
       router.push(`/r/${r.request_id}`);
     } catch (e) {
-      setErr((e as Error).message);
       const code = errorCode(e);
+      if (code === 'phone_unverified') {   // a guest's first booking on this device: the code, then the same booking
+        const p = phone || (await myProfile().catch(() => null))?.phone || '';
+        if (p) { setCodeFor(p); return; }
+      }
+      setErr((e as Error).message);
       if (code === 'booking_active') {
         try { const last = localStorage.getItem('ehlaqly:request'); if (last) router.push(`/r/${last}`); } catch { /* ignore */ }
       }
@@ -690,6 +696,9 @@ export default function LiveShop({ slug }: { slug: string }) {
                 {!signedIn && <button type="button" className="link-btn small" style={{ justifySelf: 'start' }} onClick={() => setSignIn(true)}>{t('عندك حساب؟ ادخل')}</button>}
               </div>
             )}
+            {codeFor && <GuestCodeSheet phone={codeFor} onClose={() => setCodeFor(null)}
+              onDone={() => { setCodeFor(null); void send(); }}
+              onHasAccount={(message) => { setCodeFor(null); setErr(message); setSignIn(true); }} />}
             {signIn && <SignInSheet onClose={() => setSignIn(false)} onIn={() => {
               setSignIn(false); setSignedIn(true);
               void myProfile().then((p) => { if (p) { setName(p.full_name ?? ''); setPhone(p.phone ?? ''); setNeedPhone(!p.phone); } }).catch(() => {});

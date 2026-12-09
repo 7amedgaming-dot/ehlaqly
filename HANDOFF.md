@@ -1,12 +1,14 @@
 # HANDOFF
 
-Last updated 2026-12-08. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-09. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
 Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
+
+- 2026-12-09: launched for selling (owner). Test data removed from the live DB: the seed (`seed-dev.cjs --remove`), the «(تجربة)» demo set on `01599992xxx` (5 shops, 11 accounts), `tracyphillips…@gmail.com` and one nameless anonymous sign-in. Owner's decision on booking: a full account, or name + phone with no account; the no-account way needs a WhatsApp code once per device, and a proven number merges that number's guests into one account. Branch `feat/guest-booking-verified-merge` (migration 352). After merge + migrate: merge the 20 existing duplicate guests (18 with no data, 2 «Gerges Mafia» guests with a booking and favourites) with the same `merge_guest_account` + delete sign-in.
 
 - Of 92 decisions: 57 implemented with test evidence, 31 partially implemented, 0 unimplemented, 4 need verification (`docs/IMPLEMENTATION_STATUS.md`). The register has 214 / 220 done; the 6 left are R9.5, R26.3, R27.8, R28.2, R30.1, R31.2. Decision 46 is implemented and tested on this review branch.
 - Existing production deployment `bea4d2e4-9a70-4d61-b93f-755b14c39198` serves `8752303`; public checks succeeded and the removed home service redirects to bookings.

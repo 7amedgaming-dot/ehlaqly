@@ -44,6 +44,7 @@ describe('SMS providers', () => {
 const fake = vi.hoisted(() => ({
   after: [] as (() => Promise<void>)[],
   owner: null as string | null,
+  holder: null as { id: string; guest: boolean } | null,
   emails: {} as Record<string, string>,
   unfinished: new Set<string>(),
   grant: vi.fn(),
@@ -88,7 +89,8 @@ vi.mock('@/lib/server/accounts', () => ({
   signInEmailOf: async (uid: string) => fake.emails[uid] ?? null,
   loginOwner: async (e: string) => Object.entries(fake.emails).find(([, v]) => v === e)?.[0] ?? fake.linkedEmail[e] ?? null,
   clearUnfinished: async (uid: string) => { if (!fake.unfinished.has(uid)) return false; fake.cleared.push(uid); return true; },
-  releaseGuestPhone: async () => {},
+  mergeGuests: async () => {},
+  verifiedHolder: async () => fake.holder,
   passwordGrant: (...a: unknown[]) => fake.grant(...a),
   requestUser: async () => fake.me,
   tokenHeaders: { 'Cache-Control': 'no-store' },
@@ -120,7 +122,7 @@ const req = (body: unknown, headers: Record<string, string> = {}) =>
 
 beforeEach(() => {
   fake.after.length = 0;
-  fake.owner = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
+  fake.owner = null; fake.holder = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
   fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset(); fake.mailDeliver.mockReset();
   fake.profile = undefined; fake.authUser = null; fake.mePhone = null; fake.deleted = []; fake.linkedEmail = {};
@@ -291,6 +293,24 @@ describe('POST /api/phone/link', () => {
     fake.check.mockResolvedValueOnce(null);
     expect((await POST(req({ phone: '+201001234567', code: '123456' }))).status).toBe(200);
     expect(fake.profileUpdate).toHaveBeenCalledWith({ phone_verified: true });
+  });
+
+  it('a guest whose number has a real account is sent to sign in, only after the code', async () => {
+    const { POST } = await import('@/app/api/phone/link/route');
+    fake.me = { id: 'g1', email: null, anonymous: true }; fake.mePhone = '01001234567'; fake.owner = 'u9';
+    fake.issue.mockResolvedValueOnce({ error: null, status: 200 });
+    expect((await POST(req({ phone: '+201001234567' }))).status).toBe(200);    // same answer as a free number
+    fake.check.mockResolvedValueOnce(null);
+    const r = await POST(req({ phone: '+201001234567', code: '123456' }));
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ exists: true });
+    expect(fake.profileUpdate).not.toHaveBeenCalled();
+    fake.owner = null; fake.holder = { id: 'u8', guest: false };              // proven on a Google account
+    fake.check.mockResolvedValueOnce(null);
+    expect((await POST(req({ phone: '+201001234567', code: '123456' }))).status).toBe(409);
+    fake.holder = { id: 'g0', guest: true };                                   // another device's guest: merged
+    fake.check.mockResolvedValueOnce(null);
+    expect((await POST(req({ phone: '+201001234567', code: '123456' }))).status).toBe(200);
   });
 });
 
