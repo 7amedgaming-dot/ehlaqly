@@ -7375,8 +7375,12 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
       string_agg(distinct privilege_type, ',' order by privilege_type) p from information_schema.role_table_grants
       where grantee in ${BROWSER} and table_schema = 'public' group by 1, 2 order by 1, 2`);
     expect(tables).toEqual([
+      { grantee: 'anon', table_name: 'eg_cities', p: 'SELECT' },          // #304: the governorate and city lists
+      { grantee: 'anon', table_name: 'eg_governorates', p: 'SELECT' },
       { grantee: 'anon', table_name: 'review_suggestions', p: 'SELECT' },
       { grantee: 'anon', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'eg_cities', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'eg_governorates', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'notifications', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'profiles', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'push_tokens', p: 'DELETE,INSERT,SELECT,UPDATE' },
@@ -8469,5 +8473,68 @@ describe('guest booking needs a WhatsApp code; a proven number merges the guest 
   it('only a guest can be merged, and never into itself', async () => {
     expect(await fails(`select merge_guest_account($1, $2)`, [OTHER, REAL])).toMatch(/not a guest/);
     expect(await fails(`select merge_guest_account($1, $1)`, [REAL])).toMatch(/bad ids/);
+  });
+});
+
+describe('shop place: governorate, city, address and a checked pin (20261212000354_shop_place_city.sql)', () => {
+  const OWNER = '00000000-0000-0000-0000-00000000d351', OTHER = '00000000-0000-0000-0000-00000000d352';
+  const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  const city = async (gov: string, name: string) => (await one<{ id: number }>(
+    `select id from eg_cities where governorate = $1 and name = $2`, [gov, name]))!.id;
+  const place = (shopId: string, cityId: number, lat: number, lng: number, confirm = false) => one<{ s: string }>(
+    `select shop_set_place($1, $2, 'شارع الجيش أمام البنك', $3, $4, 'map', null, $5) as s`, [shopId, cityId, lat, lng, confirm]);
+  let shopId = '';
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id) values ($1), ($2)`, [OWNER, OTHER]);
+    await asReal(OWNER);
+    shopId = (await one<{ id: string }>(`select register_owner('حسام', '01035500000', 'صالون السويس', 'السويس', 29.9668, 32.5498) as id`))!.id;
+  });
+  afterAll(async () => { await asReal(ADMIN); });
+
+  it('has every governorate, and each city sits inside its governorate', async () => {
+    expect(await one(`select count(*)::int as n from eg_governorates`)).toEqual({ n: 27 });
+    expect(await one(`select count(*)::int as n from eg_cities c join eg_governorates g on g.code = c.governorate
+      where c.lat not between g.min_lat and g.max_lat or c.lng not between g.min_lng and g.max_lng`)).toEqual({ n: 0 });
+  });
+
+  it('saves a pin inside the chosen governorate (Suez, Cairo, Giza, Alexandria) as ok', async () => {
+    await asReal(OWNER);
+    expect((await place(shopId, await city('suez', 'السويس'), 29.9701, 32.5262))!.s).toBe('ok');
+    expect(await one(`select governorate, area, location_status, location_source from shops where id = $1`, [shopId]))
+      .toEqual({ governorate: 'suez', area: 'شارع الجيش أمام البنك', location_status: 'ok', location_source: 'map' });
+    expect((await place(shopId, await city('cairo', 'مدينة نصر'), 30.0566, 31.3301))!.s).toBe('ok');
+    expect((await place(shopId, await city('giza', 'الدقي'), 30.0380, 31.2110))!.s).toBe('ok');
+    expect((await place(shopId, await city('alex', 'سموحة'), 31.2150, 29.9450))!.s).toBe('ok');
+  });
+
+  it('refuses the map start point and a pin outside Egypt', async () => {
+    await asReal(OWNER);
+    expect(await fails(`select shop_set_place($1, $2, 'شارع الجيش', 30.0444, 31.2357, 'map')`, [shopId, await city('cairo', 'وسط البلد')]))
+      .toMatch(/بالظبط/);
+    expect(await fails(`select shop_set_place($1, $2, 'شارع الجيش', 40.0, 31.0, 'gps')`, [shopId, await city('suez', 'السويس')])).toMatch(/جوه مصر/);
+  });
+
+  it('a Suez shop pinned in downtown Cairo needs the barber to confirm, then goes to review', async () => {
+    await asReal(OWNER);
+    const suez = await city('suez', 'السويس');
+    expect(await fails(`select shop_set_place($1, $2, 'شارع الجيش', 30.0478, 31.2400, 'map')`, [shopId, suez])).toMatch(/مش في محافظة السويس/);
+    expect((await place(shopId, suez, 30.0478, 31.2400, true))!.s).toBe('review');
+    expect((await place(shopId, suez, 29.9701, 32.5262))!.s).toBe('ok');   // fixed
+  });
+
+  it('only the owner sets the place; the contact number no longer moves the pin', async () => {
+    await asReal(OTHER);
+    expect(await fails(`select shop_set_place($1, $2, 'شارع', 29.97, 32.52, 'map')`, [shopId, await city('suez', 'السويس')])).toBeTruthy();
+    await asReal(OWNER);
+    const { lat, lng } = (await one<{ lat: number; lng: number }>(`select lat, lng from shops where id = $1`, [shopId]))!;
+    await one(`select shop_set_contact_location($1, '01035500001', $2, $3)`, [shopId, lat, lng]);
+    expect(await fails(`select shop_set_contact_location($1, '01035500001', 30.0444, 31.2357)`, [shopId])).toMatch(/مكان المحل/);
+  });
+
+  it('place_issue tells the screen before the shop is opened', async () => {
+    const suez = await city('suez', 'السويس');
+    expect(await one(`select place_issue($1, 29.9701, 32.5262) as i`, [suez])).toEqual({ i: null });
+    expect(await one(`select place_issue($1, 30.0444, 31.2357) as i`, [suez])).toEqual({ i: 'default' });
+    expect(await one(`select place_issue($1, 30.0478, 31.2400) as i`, [suez])).toEqual({ i: 'far' });
   });
 });

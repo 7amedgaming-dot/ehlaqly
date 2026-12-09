@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
-import ShopLocation, { type ShopPoint } from './ShopLocation';
+import ShopPlace, { EMPTY_PLACE, placeReady, type Place } from './ShopPlace';
 import type { ApprovalIssue } from './shop-approval';
 import { onlyPhone } from '@/lib/format';
-import { call } from '@/lib/sb';
+import { errorCode } from '@/lib/errors';
+import { call, sb } from '@/lib/sb';
 
 export type ShopIdentity = {
   issue: ApprovalIssue | null; lat: number | null; lng: number | null; phone: string | null;
@@ -18,7 +19,18 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
   const t = useT();
   const [showMap, setShowMap] = useState(false);
   const [phone, setPhone] = useState(identity.phone ?? '');
-  const [point, setPoint] = useState<ShopPoint | null>(identity.lat === null || identity.lng === null ? null : { lat: identity.lat, lng: identity.lng });
+  // #304: the place (governorate, city, address, pin) is saved on its own, with the pin checked
+  const [place, setPlace] = useState<Place>(EMPTY_PLACE);
+  const [placeChanged, setPlaceChanged] = useState(false);
+  const [far, setFar] = useState<string | null>(null);
+  useEffect(() => {
+    void sb().from('shops').select('governorate, city_id, area, lat, lng').eq('id', shop).maybeSingle().then(({ data }) => {
+      if (!data) return;
+      const d = data as { governorate: string | null; city_id: number | null; area: string | null; lat: number | null; lng: number | null };
+      setPlace({ governorate: d.governorate, city: d.city_id, address: d.area ?? '',
+        point: d.lat === null || d.lng === null ? null : { lat: d.lat, lng: d.lng }, source: null, accuracy: null });
+    });
+  }, [shop]);
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,25 +43,30 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
     catch (e) { setErr((e as Error).message); }
     finally { setSharingBusy(false); }
   };
-  const changed = phone !== (identity.phone ?? '') || !!point && (point.lat !== identity.lat || point.lng !== identity.lng);
-
-  const here = () => {
-    const failed = () => setErr(t('مقدرناش نحدد مكانك. اختاره على الخريطة.'));
-    if (!navigator.geolocation) return failed();
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      setErr(null);
-      setPoint({ lat: coords.latitude, lng: coords.longitude });
-      setShowMap(true);
-    }, failed, { timeout: 10000, enableHighAccuracy: true });
-  };
+  const changed = phone !== (identity.phone ?? '');
 
   const save = async () => {
     setBusy(true); setErr(null); setSaved(false);
     try {
-      await call('shop_set_contact_location', { p_shop: shop, p_phone: phone, p_lat: point?.lat ?? null, p_lng: point?.lng ?? null });
+      await call('shop_set_contact_location', { p_shop: shop, p_phone: phone, p_lat: identity.lat, p_lng: identity.lng });
       setSaved(true);
       onSaved();
     } catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+
+  const savePlace = async () => {
+    if (!placeReady(place) || !place.point) return setErr(t('اختار المدينة واكتب العنوان وحط الـ pin على محلك.'));
+    setBusy(true); setErr(null); setSaved(false);
+    try {
+      await call('shop_set_place', { p_shop: shop, p_city: place.city, p_address: place.address.trim(), p_lat: place.point.lat, p_lng: place.point.lng,
+        p_source: place.source, p_accuracy: place.accuracy, p_confirm_far: far !== null });
+      setFar(null); setPlaceChanged(false); setSaved(true); setShowMap(false);
+      onSaved();
+    } catch (e) {
+      if (errorCode(e) === 'location_far' && far === null) setFar((e as Error).message);
+      else setErr((e as Error).message);
+    }
     finally { setBusy(false); }
   };
 
@@ -59,12 +76,16 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
       <label className="field">{t('رقم التواصل')}<input className="input num" type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(onlyPhone(e.target.value))} /></label>
       {visible !== null && <label className="opt-row"><input type="checkbox" checked={visible} disabled={sharingBusy} onChange={(e) => void share(e.target.checked)} />
         <span>{t('اظهر رقمي للزباين بعد الحجز')}</span></label>}
-      <div className="actions two">
-        <button type="button" className="btn sm ghost" aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>{t('حدد المكان على الخريطة')}</button>
-        <button type="button" className="btn sm ghost" onClick={here}>{t('استخدم مكاني')}</button>
-      </div>
-      {showMap && <ShopLocation point={point} onPick={setPoint} />}
-      <button type="button" className="btn sm" disabled={!changed || busy} onClick={() => void save()}>{t('احفظ التواصل والمكان')}</button>
+      <button type="button" className="btn sm" disabled={!changed || busy} onClick={() => void save()}>{t('احفظ رقم التواصل')}</button>
+      <button type="button" className="btn sm ghost" aria-expanded={showMap} onClick={() => setShowMap(!showMap)}><Icon name="pin" size={16} />{t('تحديث موقع المحل')}</button>
+      {showMap && <>
+        <ShopPlace value={place} onChange={(p) => {
+          // a pin that came from the database is kept; a new one comes with its source
+          setPlace(p); setPlaceChanged(true); setFar(null);
+        }} />
+        {far && <p className="note warn" role="alert"><Icon name="alert" size={18} /><span>{t(far)} {t('لو متأكد دوس «احفظ موقع المحل» تاني.')}</span></p>}
+        <button type="button" className="btn sm" disabled={busy || !placeChanged || !placeReady(place)} onClick={() => void savePlace()}>{t('احفظ موقع المحل')}</button>
+      </>}
       {err && <p className="err" role="alert">{t(err)}</p>}
       {saved && !changed && <p className="small" role="status">{t('اتحفظ ✓')}</p>}
     </section>

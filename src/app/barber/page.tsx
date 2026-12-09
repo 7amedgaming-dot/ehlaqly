@@ -35,7 +35,7 @@ import { deskAllows, deskNav, deskStart, pinNav, type BarItem, type DeskSection 
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import dynamic from 'next/dynamic';
 import { playTone } from '@/lib/sound';
-import ShopLocation, { type ShopPoint } from '@/components/barber/ShopLocation';
+import ShopPlace, { EMPTY_PLACE, placeReady, type Place } from '@/components/barber/ShopPlace';
 import { ShopLogo, useShopLogo, useShopLogoUrl } from '@/components/barber/shop-logo';
 import MoreList from '@/components/barber/MoreList';
 import { orderMore } from '@/lib/more-order';
@@ -228,7 +228,7 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
   );
 }
 
-const REGISTER_EMPTY = { shop: '', name: '', phone: '', address: '' };
+const REGISTER_EMPTY = { shop: '', name: '', phone: '' };
 
 /**
  * Quick sign-up (R9.6) in 3 steps (Ehlaqly 2.0): 1 the shop and the person, 2 the place (the shop
@@ -239,7 +239,8 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   const t = useT();
   const [f, setF] = useState(REGISTER_EMPTY);
   const [draftKey, setDraftKey] = useState<string | null>(null);
-  const [point, setPoint] = useState<ShopPoint | null>(null);
+  const [place, setPlace] = useState<Place>(EMPTY_PLACE);
+  const [far, setFar] = useState<string | null>(null);   // #304: the pin is outside the governorate; the barber confirms
   const [created, setCreated] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanKey | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -255,8 +256,8 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
         localStorage.removeItem('ehlaqly:draft:register-shop');
         localStorage.removeItem('ehlaqly:draft:register-shop-point');
         const draft = JSON.parse(sessionStorage.getItem(key) ?? '{}') as { shop?: string; address?: string } | null;
-        setF((cur) => ({ ...cur, shop: cur.shop || (typeof draft?.shop === 'string' ? draft.shop.slice(0, 80) : ''),
-          address: cur.address || (typeof draft?.address === 'string' ? draft.address.slice(0, 100) : '') }));
+        setF((cur) => ({ ...cur, shop: cur.shop || (typeof draft?.shop === 'string' ? draft.shop.slice(0, 80) : '') }));
+        if (typeof draft?.address === 'string') setPlace((cur) => ({ ...cur, address: cur.address || draft.address!.slice(0, 200) }));
       } catch { /* storage unavailable */ }
       setDraftKey(key);
     }).catch(() => {});
@@ -266,10 +267,10 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     if (!draftKey) return;
     try {
-      if (f.shop || f.address) sessionStorage.setItem(draftKey, JSON.stringify({ shop: f.shop, address: f.address }));
+      if (f.shop || place.address) sessionStorage.setItem(draftKey, JSON.stringify({ shop: f.shop, address: place.address }));
       else sessionStorage.removeItem(draftKey);
     } catch { /* storage unavailable */ }
-  }, [draftKey, f.shop, f.address]);
+  }, [draftKey, f.shop, place.address]);
 
   useEffect(() => {
     let active = true;
@@ -282,24 +283,26 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
     const value = key === 'phone' ? onlyPhone(e.target.value) : e.target.value;
     setF((cur) => ({ ...cur, [key]: value }));
   };
-  const here = () => {
-    const failed = () => setErr(t('مقدرناش نحدد مكانك. اختاره على الخريطة.'));
-    if (!navigator.geolocation) return failed();
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      setErr(null);
-      setPoint({ lat: coords.latitude, lng: coords.longitude });
-    }, failed, { timeout: 10000, enableHighAccuracy: true });
-  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!point) return setErr(t('حدد مكان المحل على الخريطة.'));
+    if (!place.city) return setErr(t('اختار المحافظة والمدينة.'));
+    if (place.address.trim().length < 3) return setErr(t('اكتب عنوان المحل بالتفصيل.'));
+    if (!place.point || !place.source) return setErr(t('حط الـ pin على مكان محلك بالظبط.'));
+    const point = place.point;
     setBusy(true);
     try {
+      // #304: the pin is checked before the shop exists; outside the governorate needs the barber's OK
+      const issue = await call<string | null>('place_issue', { p_city: place.city, p_lat: point.lat, p_lng: point.lng });
+      if (issue === 'default') { setBusy(false); return setErr(t('حط الـ pin على مكان محلك بالظبط.')); }
+      if (issue === 'outside_egypt') { setBusy(false); return setErr(t('مكان المحل لازم يكون جوه مصر.')); }
+      if (issue === 'far' && far === null) { setBusy(false); return setFar(t('الـ pin مش في المحافظة اللي اخترتها. اتأكد إنه على محلك.')); }
       const id = await call<string>('register_owner', {
-        p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: f.address.trim(),
+        p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: place.address.trim(),
         p_lat: point.lat, p_lng: point.lng,
       });
+      await call('shop_set_place', { p_shop: id, p_city: place.city, p_address: place.address.trim(), p_lat: point.lat, p_lng: point.lng,
+        p_source: place.source, p_accuracy: place.accuracy, p_confirm_far: issue === 'far' }).catch(() => {});   // the pin is saved by register_owner already
       try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
       setCreated(id);
     } catch (e) { setErr((e as Error).message); }
@@ -345,13 +348,11 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
     <form className="card grid gap-3 reg-shop" onSubmit={submit} style={{ maxWidth: 640 }}>
       {progress}
       <h1 className="h3">{t('محلك فين؟')}</h1>
-      <label className="field">{t('عنوان المحل ومكانه')}<input className="input" autoComplete="street-address" maxLength={200} value={f.address} onChange={set('address')} /></label>
-      <button type="button" className="btn ghost" onClick={here}><Icon name="pin" size={18} />{t('استخدم مكاني')}</button>
-      <ShopLocation point={point} onPick={setPoint} />
-      {point && <p className="small" role="status">✓ {t('مكان المحل اتحدد')}</p>}
+      <ShopPlace value={place} onChange={(p) => { setPlace(p); setFar(null); setErr(null); }} />
+      {far && <p className="note warn" role="alert"><Icon name="alert" size={18} /><span>{far} {t('لو متأكد دوس «افتح محلك» تاني.')}</span></p>}
       {err && <p className="err" role="alert">{t(err)}</p>}
       <div className="actions two">
-        <button className="btn lg" disabled={busy}>{t(busy ? 'بنفتح محلك...' : 'افتح محلك')}</button>
+        <button className="btn lg" disabled={busy || !placeReady(place)}>{t(busy ? 'بنفتح محلك...' : 'افتح محلك')}</button>
         <button type="button" className="btn ghost lg" disabled={busy} onClick={() => { setErr(null); setStep(1); }}>{t('رجوع')}</button>
       </div>
     </form>
