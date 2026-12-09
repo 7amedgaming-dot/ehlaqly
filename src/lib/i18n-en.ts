@@ -3720,4 +3720,13 @@ export const EN: Record<string, string> = {
   "التجربة بتعرض كل الأسئلة حتى المخفية، ومش بتتحسب في الإحصائيات.": "The test shows every question, hidden ones too, and isn't counted.",
   "زي الزبون": "As a customer",
   "زي الحلاق": "As a barber",
+  "تطبيق أندرويد": "Android app",
+  "جهاز تاني": "Other device",
+  "تعديلات آخر 30 يوم": "Changes in 30 days",
+  "موقوف من": "Stopped since",
+  "الأجهزة المفتوحة": "Signed-in devices",
+  "مفيش أجهزة مفتوحة.": "No signed-in devices.",
+  "اقفل الجهاز ده": "Sign this device out",
+  "سبب رجوع الحساب؟": "Reason for reactivating?",
+  "سبب إيقاف الحساب؟ كل أجهزته هتتقفل.": "Reason for stopping? All its devices are signed out.",
 };

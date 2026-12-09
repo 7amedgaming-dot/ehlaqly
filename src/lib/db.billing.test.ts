@@ -8312,3 +8312,21 @@ describe('help bot admin (20261212000349_help_bot_admin.sql)', () => {
     await db.query(`delete from faq_misses where id = $1`, [miss.id]);
   });
 });
+
+describe('admin team sessions (20261212000350_admin_staff_sessions.sql)', () => {
+  it('lists devices, last sign-in and activity per team member; signs one device out, audited', async () => {
+    const SID = '00000000-0000-0000-0000-000000000300';
+    await db.query(`insert into auth.sessions (id, user_id, user_agent) values ($1, $2, 'Mozilla/5.0 test')`, [SID, ADMIN]);
+    await as(C1);
+    expect(await fails(`select admin_staff_session_end($1)`, [SID])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const me = (await one<{ l: { user_id: string; sessions: { id: string; device: string }[]; actions_30d: number }[] }>(`select admin_staff_list() as l`))!.l
+      .find((s) => s.user_id === ADMIN)!;
+    expect(me.sessions.find((s) => s.id === SID)?.device).toBe('Mozilla/5.0 test');
+    expect(me.actions_30d).toBeGreaterThan(0);
+    expect(await fails(`select admin_staff_session_end(gen_random_uuid())`)).toMatch(/مش موجود/);
+    await db.query(`select admin_staff_session_end($1)`, [SID]);
+    expect(await one(`select count(*)::int as n from auth.sessions where id = $1`, [SID])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'auth.sessions' and after->>'session' = $1`, [SID])).toEqual({ n: 1 });
+  });
+});
