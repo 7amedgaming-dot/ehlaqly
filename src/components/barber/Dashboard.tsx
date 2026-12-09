@@ -72,7 +72,14 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
         </div>
       </section>
       {note && <p className="note ok" role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
-      {booking && <DeskBooking key={booking} start={booking} shopId={shopId} onClose={() => setBooking(false)} onDone={(m) => { setBooking(false); setNote(m); void load(); }} />}
+      {/* decision 47: a short task opens in a bottom sheet; long ones (sale, accounts, services) are their own pages */}
+      {booking && (
+        <div className="sheet-back" onClick={() => setBooking(false)} onKeyDown={(e) => { if (e.key === 'Escape') setBooking(false); }}>
+          <div className="sheet sheet-card" role="dialog" aria-modal="true" aria-labelledby="desk-book-title" onClick={(e) => e.stopPropagation()}>
+            <DeskBooking key={booking} start={booking} shopId={shopId} onClose={() => setBooking(false)} onDone={(m) => { setBooking(false); setNote(m); void load(); }} />
+          </div>
+        </div>
+      )}
       <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />
       {!d ? <Loading label={t('بنحمّل النهارده...')} /> : (
         <>
