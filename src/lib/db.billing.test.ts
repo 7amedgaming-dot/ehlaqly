@@ -7706,7 +7706,7 @@ describe('admin deletes a shop for good (20261212000330_admin_purge_shop.sql)', 
   });
 });
 
-describe('admin shop list gives the owner e-mail (20261212000332_admin_shops_contact.sql)', () => {
+describe('admin shop list gives the owner e-mail (20261212000333_admin_shops_contact.sql)', () => {
   it('uses the recovery e-mail when the login is a phone', async () => {
     await db.query(`insert into recovery_emails (user_id, email) values ($1, 'owner@example.com') on conflict (user_id) do update set email = excluded.email`, [OWNER]);
     await as(ADMIN);
