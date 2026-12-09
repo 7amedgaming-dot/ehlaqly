@@ -69,7 +69,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
           <h3 className="h4">{tr('صاحب المحل')}</h3>
           <dl className="kv">
             <dt>{tr('الاسم')}</dt><dd>{d.owner.name || '—'}</dd>
-            <dt>{tr('الموبايل')}</dt><dd className="num" dir="ltr">{d.owner.phone || '—'}</dd>
+            <dt>{tr('الموبايل')}</dt><dd><bdi className="num" dir="ltr">{d.owner.phone || '—'}</bdi></dd>
             <dt>{tr('آخر دخول')}</dt><dd>{when(d.owner.last_sign_in)}</dd>
           </dl>
           {!d.deleted_at && d.owner.phone && <div className="chips">

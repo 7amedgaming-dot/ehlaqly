@@ -100,8 +100,8 @@ main:focus { outline: none; }
 .setup-list li { display: flex; align-items: center; gap: 6px; }
 .setup-list li.ok svg { color: var(--ok); } .setup-list li.warn { color: var(--busy); }
 @media (min-width: 64rem) {
-  .drawer-back { justify-items: start; align-items: stretch; }
-  .drawer { height: 100dvh; max-height: none; border-radius: 0; width: 440px; align-content: start; }
+  .sheet-back.drawer-back { justify-items: start; align-items: stretch; }
+  .sheet.drawer { height: 100dvh; max-height: none; border-radius: 0; width: 440px; align-content: start; }
 }
 /* the «⋯ إجراءات» menu on admin cards: closed by default, opens in place */
 .more-menu > summary { list-style: none; cursor: pointer; width: fit-content; }
