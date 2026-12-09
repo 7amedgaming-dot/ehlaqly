@@ -8193,3 +8193,32 @@ describe('geo dashboard (20261212000345_admin_geo_dashboard.sql)', () => {
     expect(await fails(`select admin_geo(null, 'gone')`)).toMatch(/الحالة/);
   });
 });
+
+describe('referral overview (20261212000346_admin_referral_overview.sql)', () => {
+  const R1 = '00000000-0000-0000-0000-0000000002fd';
+  const R2 = '00000000-0000-0000-0000-0000000002fe';
+  let x = '', y = '';
+  beforeAll(async () => {
+    await db.query('insert into auth.users values ($1), ($2)', [R1, R2]);
+    await as(R1);
+    x = (await one<{ id: string }>(`select register_owner('داعي', '01066000071', 'صالون الداعي', 'شبرا', 30.1, 31.24, '', array['داعي'], '{"hair":60}'::jsonb) as id`))!.id;
+    await as(R2);
+    y = (await one<{ id: string }>(`select register_owner('مدعو', '01066000072', 'صالون المدعو', 'شبرا', 30.11, 31.25, '', array['مدعو'], '{"hair":60}'::jsonb) as id`))!.id;
+    await db.query(`update shops set referred_by = $1 where id = $2`, [x, y]);
+  });
+
+  it('shows an unpaid invitation as pending, by inviter; only coupon staff', async () => {
+    await as(R1);
+    expect(await fails(`select admin_referral_overview()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const o = (await one<{ o: { totals: { invites: number; pending: number }; invites: { id: string; by_id: string; state: string }[]; top: { id: string; invites: number }[] } }>(
+      `select admin_referral_overview() as o`))!.o;
+    expect(o.invites.find((i) => i.id === y)).toMatchObject({ by_id: x, state: 'pending' });
+    expect(o.totals.pending).toBeGreaterThanOrEqual(1);
+    expect(o.top.find((t) => t.id === x)?.invites).toBe(1);
+    await db.query(`update subscriptions set plan = 'system' where shop_id = $1`, [x]);
+    const s = (await one<{ o: { invites: { id: string; state: string }[] } }>(`select admin_referral_overview() as o`))!.o;
+    expect(s.invites.find((i) => i.id === y)?.state).toBe('ineligible:system_plan');
+    await db.query(`update shops set referred_by = null where id = $1`, [y]);
+  });
+});
