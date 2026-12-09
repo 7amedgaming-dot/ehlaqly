@@ -47,7 +47,8 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §16 | Calendar view, CSV export | P2 | ⬜ | | | |
 | §17 | Reviews: search by shop or customer, filter by stars and visible / hidden / reported, verified-booking badge, open report count, average and per-star summary, moderation trail per review, written policy (no hide for a low rating alone), «show older» paging; hide/show with reason (existing, audited), no delete | P1 | ✅ | `AdminReviews` in `AdminDashboard.tsx`, migration `admin_reviews_and_accounts` | DB test «reviews moderation» | after merge + migration |
 | §15 | Accounts: details drawer from customer and barber search (role, sign-up, last sign-in, devices, bookings by status, recent bookings, shops, reviews, support, reports; phone last 4 only) | P1 | ✅ | `AdminAccountDetail.tsx` | DB test «account detail» | after merge + migration |
-| §15 | Account suspend / reactivate and session sign-out (needs a server route with the auth admin API), data export | P1 | ⬜ | | | |
+| §15 | Account suspend / reactivate with a reason and sign-out of every device: enforced in the database (`require_live_session` refuses a suspended account; its `auth.sessions` rows are deleted); accounts.delete + fresh 2FA; never self, deleted or super admin; admin-team accounts only with «platform»; audited | P1 | ✅ | `AdminAccountDetail.tsx`, migration `account_suspend` | DB test «account suspend» | after merge + migration |
+| §15 | Account data export for authorised staff | P2 | ⬜ | | | |
 
 ## Phases 3 to 6 (rest)
 

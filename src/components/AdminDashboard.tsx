@@ -317,7 +317,7 @@ type Deleted = { already: boolean; bookings_cancelled?: number; invoices_voided?
  * closes their shops (bookings cancelled and customers told, unpaid plan invoice voided, records kept) and the
  * server disables the login (/api/admin/delete-account).
  */
-export function AdminAccounts() {
+export function AdminAccounts({ canSuspend = false }: { canSuspend?: boolean }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
@@ -375,7 +375,7 @@ export function AdminAccounts() {
       </section>}
       <input className="input" placeholder={tr('اسم الحلاق أو رقمه')} aria-label={tr('اسم الحلاق أو رقمه')} value={q} onChange={(e) => setQ(e.target.value)} />
       {msg && <p className={`note ${msg.ok ? 'ok' : 'warn'}`} role="status"><span>{tr(msg.text)}</span></p>}
-      {detail && <AdminAccountDetail id={detail} onClose={() => setDetail(null)} />}
+      {detail && <AdminAccountDetail id={detail} canSuspend={canSuspend} onClose={() => setDetail(null)} />}
       {list === null ? null : !list.length ? <span className="muted small">{tr('مفيش حلاق بالاسم أو الرقم ده.')}</span> : list.map((a) => (
         <div key={a.id} className="admin-shop">
           <div className="between">
