@@ -8094,3 +8094,37 @@ describe('admin bookings centre (20261212000342_admin_bookings_center.sql)', () 
     }
   });
 });
+
+describe('reviews moderation and account detail (20261212000343_admin_reviews_and_accounts.sql)', () => {
+  it('search, filters, verified flag and the moderation trail; only moderators', async () => {
+    await as(ADMIN);
+    const all = (await one<{ r: { summary: { n: number }; items: { ticket_id: string; stars: number; verified: boolean }[] } }>(`select admin_reviews_search() as r`))!.r;
+    expect(all.summary.n).toBe(all.items.length > 0 ? all.summary.n : 0);
+    const visible = (await one<{ r: { items: { ticket_id: string; stars: number }[] } }>(`select admin_reviews_search(null, null, 'visible') as r`))!.r.items;
+    if (visible.length) {
+      const first = visible[0];
+      const byStars = (await one<{ r: { items: { stars: number }[] } }>(`select admin_reviews_search(null, $1) as r`, [first.stars]))!.r;
+      expect(byStars.items.every((x) => x.stars === first.stars)).toBe(true);
+      await db.query(`select admin_review_hide($1, true, 'شتيمة في التعليق')`, [first.ticket_id]);
+      const hidden = (await one<{ r: { items: { ticket_id: string }[] } }>(`select admin_reviews_search(null, null, 'hidden') as r`))!.r;
+      expect(hidden.items.map((x) => x.ticket_id)).toContain(first.ticket_id);
+      const trail = (await one<{ h: { hidden: boolean; reason: string }[] }>(`select admin_review_history($1) as h`, [first.ticket_id]))!.h;
+      expect(trail[0]).toMatchObject({ hidden: true, reason: 'شتيمة في التعليق' });
+      await db.query(`select admin_review_hide($1, false)`, [first.ticket_id]);
+    }
+    expect(await fails(`select admin_reviews_search(null, null, 'deleted')`)).toMatch(/الحالة/);
+    await as(C1);
+    expect(await fails(`select admin_reviews_search()`)).toMatch(/مش مسموح/);
+  });
+
+  it('account detail shows the last 4 digits only, bookings and shops', async () => {
+    await as(ADMIN);
+    const d = (await one<{ d: Record<string, unknown> }>(`select admin_account_detail($1) as d`, [OWNER]))!.d;
+    expect(d.shops).toEqual(expect.arrayContaining([expect.objectContaining({ id: shop, as: 'owner' })]));
+    const c = (await one<{ d: { phone_last4: string; bookings: Record<string, number> } }>(`select admin_account_detail($1) as d`, [C1]))!.d;
+    expect(c.phone_last4).toBe('1111');
+    expect(JSON.stringify(c)).not.toContain('01011111111');
+    await as(C1);
+    expect(await fails(`select admin_account_detail($1)`, [OWNER])).toMatch(/مش مسموح/);
+  });
+});

@@ -45,10 +45,13 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §10 | CRM extras: templates editor screen, bulk assign, CSV export, automatic tasks | P2 | ⬜ | | | |
 | §16 | Bookings: filters (shop, type, dates, late), barber / services / expected wait in the list, details drawer with timeline and admin actions (customer = first name + last 4 digits), admin cancel with a reason (shops.edit + fresh 2FA, customer and shop notified, audited), performance report (1 / 7 / 30 days) | P1 | ✅ | `AdminBookings.tsx`, migration `admin_bookings_center` | DB test «admin bookings centre» | after merge + migration |
 | §16 | Calendar view, CSV export | P2 | ⬜ | | | |
+| §17 | Reviews: search by shop or customer, filter by stars and visible / hidden / reported, verified-booking badge, open report count, average and per-star summary, moderation trail per review, written policy (no hide for a low rating alone), «show older» paging; hide/show with reason (existing, audited), no delete | P1 | ✅ | `AdminReviews` in `AdminDashboard.tsx`, migration `admin_reviews_and_accounts` | DB test «reviews moderation» | after merge + migration |
+| §15 | Accounts: details drawer from customer and barber search (role, sign-up, last sign-in, devices, bookings by status, recent bookings, shops, reviews, support, reports; phone last 4 only) | P1 | ✅ | `AdminAccountDetail.tsx` | DB test «account detail» | after merge + migration |
+| §15 | Account suspend / reactivate and session sign-out (needs a server route with the auth admin API), data export | P1 | ⬜ | | | |
 
 ## Phases 3 to 6 (rest)
 
-Not started: users (§15), reviews (§17), geo dashboard (§18), marketing (§19), referrals (§20), ticketing (§21),
+Not started: geo dashboard (§18), marketing (§19), referrals (§20), ticketing (§21),
 support session (§22), chatbot (§23), remote config (§26), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
 Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,

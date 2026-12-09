@@ -6,6 +6,7 @@ import { useT } from '@/components/PrefsProvider';
 import { latinDigits } from '@/lib/format';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
+import AdminAccountDetail from '@/components/AdminAccountDetail';
 
 type Customer = { id: string; name: string; phone_last4: string | null; phone_verified: boolean; created_at: string };
 
@@ -15,6 +16,7 @@ export default function AdminCustomers() {
   const [results, setResults] = useState<Customer[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
   const search = async () => {
     setBusy(true);
     setResults(null);
@@ -44,8 +46,10 @@ export default function AdminCustomers() {
             <span dir="ltr">•••• {customer.phone_last4}</span>{customer.phone_verified && <span> · {t('رقم مؤكّد')}</span>}
           </span>}
           <span className="small muted" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{customer.id}</span>
+          <button type="button" className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => setOpen(customer.id)}>{t('التفاصيل')}</button>
         </article>
       ))}
+      {open && <AdminAccountDetail id={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }
