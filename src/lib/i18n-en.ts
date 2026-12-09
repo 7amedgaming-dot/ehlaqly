@@ -1,5 +1,8 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "اتبعت {n} بيع اتسجل والنت فاصل.": "Sent {n} sales recorded while offline.",
+  "النت فاصل: البيع اتحفظ على الجهاز ده وهيتبعت لوحده أول ما النت يرجع.": "No internet: the sale is saved on this device and will be sent when the internet is back.",
+  "مستني النت: {n} بيع على الجهاز ده.": "Waiting for the internet: {n} sales on this device.",
   "فهمت": "Got it",
   "سجّل البيع بالمبلغ بس، أو ضيف تفاصيل الفاتورة لو محتاجها.": "Log a sale with just the amount, or add invoice details if you need them.",
   "فلوس المحل: ملخص اليوم، المصروفات، الخزنة والتقفيل.": "The shop’s money: today’s summary, expenses, the cash box and closing the day.",

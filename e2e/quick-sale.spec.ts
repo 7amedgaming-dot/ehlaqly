@@ -57,3 +57,42 @@ test('the quick sale opens first and records cash, transfer and credit on pos_se
   await expect(page.locator('.quick-sale')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+/** Ehlaqly 2.0 decision 24: a quick sale with no internet waits on the device and goes once, with the same key, when it is back. */
+test('a quick sale made offline is kept and sent once the internet is back', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  let offline = true;
+  const sold: Record<string, unknown>[] = [];
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'pos'); }, { id: ID });
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'pos_sell') {
+      if (offline) return route.abort('internetdisconnected');
+      const a = route.request().postDataJSON();
+      sold.push(a);
+      return route.fulfill({ json: { id: 'inv-1', no: 1, items: a.p_lines, total: a.p_lines[0].price, pay_method: a.p_pay, created_at: new Date().toISOString() } });
+    }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      pos_accounts: [],
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  const quick = page.locator('.quick-sale');
+  await quick.getByLabel('المبلغ').fill('90');
+  await quick.getByRole('button', { name: 'تسجيل عملية البيع' }).click();
+  await expect(quick.getByText('مستني النت: 1 بيع على الجهاز ده.')).toBeVisible();
+  expect(sold).toHaveLength(0);
+
+  offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => sold.length).toBe(1);
+  expect(sold[0]).toMatchObject({ p_pay: 'cash', p_lines: [{ kind: 'custom', name: 'بيع سريع', price: 90, qty: 1 }] });
+  await expect(quick.getByText('مستني النت')).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(300);
+  expect(sold).toHaveLength(1);
+});
