@@ -6087,6 +6087,11 @@ describe('phase 02: one entitlements system (plan_features_entitlements)', () =>
     expect(f.find((x) => x.key === 'system')!.features).not.toContain('requests');
     expect(f.find((x) => x.key === 'chain')!.features).toEqual(expect.arrayContaining(['custom', 'branches', 'auto_accept']));
     expect(f.every((x) => /^#[0-9A-F]{6}$/i.test(x.color))).toBe(true);
+    // decision 4: the approved matrix, the same lists as desk-access.test.ts «the four plans match the approved matrix»
+    const of = (k: string) => [...f.find((x) => x.key === k)!.features].sort();
+    expect(of('pro')).toEqual(['accounts', 'auto_accept', 'customers', 'money', 'pos', 'queue', 'reports', 'requests', 'staff', 'stats', 'stock']);
+    expect(of('chain')).toEqual(['accounts', 'auto_accept', 'branches', 'custom', 'customers', 'money', 'pos', 'queue', 'reports', 'requests', 'staff', 'stats', 'stock']);
+    expect(of('system')).toEqual(['accounts', 'customers', 'money', 'pos', 'queue', 'reports', 'staff', 'stock']);
     await as(OWNER);
     const e = (await one<{ e: { plan: string; features: string[] } }>(`select shop_entitlements($1) as e`, [shop]))!.e;
     expect(e.plan).toBe(await planOf());
