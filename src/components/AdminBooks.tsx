@@ -11,6 +11,8 @@ import AdminReportExport, { type ReportSection } from '@/components/AdminReportE
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
+  refunds_egp?: number; net_revenue_egp?: number; arr_egp?: number; branches_egp?: number; renewals_30d?: { shops: number; egp: number };
+  previous?: { from: string; to: string; revenue_egp: number; refunds_egp: number; expenses: number };
   by_month: { month: string; egp: number; usd: number; n: number }[];
   by_plan: { plan: string; egp: number; n: number }[];
   by_method: { method: string; egp: number; n: number }[];
@@ -61,8 +63,10 @@ export default function AdminBooks() {
   const sections: ReportSection[] = b ? [
     { title: t('الملخص'), headers: [t('المؤشر'), t('القيمة')], rows: [
       [t('الدخل بالجنيه'), b.revenue_egp], [t('الدخل بالدولار'), b.revenue_usd], [t('فواتير'), b.invoices],
-      [t('جنيه خصومات (أول شهر)'), b.discounts_egp], [t('دخل شهري ثابت (MRR)'), b.mrr_egp],
+      [t('جنيه خصومات'), b.discounts_egp], [t('جنيه مرتجعات'), b.refunds_egp ?? 0], [t('صافي الدخل'), b.net_revenue_egp ?? b.revenue_egp],
+      [t('دخل شهري ثابت (MRR)'), b.mrr_egp], [t('دخل سنوي ثابت (ARR)'), b.arr_egp ?? 0], [t('دخل الفروع'), b.branches_egp ?? 0],
       [t('جنيه مصاريف'), b.expenses], [t('جنيه ربح'), b.profit_egp],
+      [t('تجديدات متوقعة في 30 يوم (مش متحصّلة)'), b.renewals_30d?.egp ?? 0],
     ] },
     { title: t('كل شهر'), headers: [t('الشهر'), t('جنيه'), t('دولار'), t('فواتير')], rows: b.by_month.map((m) => [m.month, m.egp, m.usd, m.n]) },
     { title: t('كل باقة'), headers: [t('الباقة'), t('جنيه'), t('فواتير')], rows: b.by_plan.map((p) => [p.plan, p.egp, p.n]) },
@@ -88,8 +92,18 @@ export default function AdminBooks() {
             <div className="kpi"><Icon name="chart" size={20} /><b className="num">{n(b.mrr_egp)}</b><span>{t('دخل شهري ثابت (MRR)')}</span></div>
             <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.expenses)}</b><span>{t('جنيه مصاريف')}</span></div>
             <div className={`kpi${b.profit_egp < 0 ? ' warn' : ''}`}><Icon name="wallet" size={20} /><b className="num">{n(b.profit_egp)}</b><span>{t('جنيه ربح')}</span></div>
-            <div className="kpi"><Icon name="gift" size={20} /><b className="num">{n(b.discounts_egp)}</b><span>{t('جنيه خصومات (أول شهر)')}</span></div>
+            <div className="kpi"><Icon name="gift" size={20} /><b className="num">{n(b.discounts_egp)}</b><span>{t('جنيه خصومات')}</span></div>
+            <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.refunds_egp ?? 0)}</b><span>{t('جنيه مرتجعات')}</span></div>
+            <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.net_revenue_egp ?? b.revenue_egp)}</b><span>{t('صافي الدخل (بعد المرتجعات)')}</span></div>
+            <div className="kpi"><Icon name="chart" size={20} /><b className="num">{n(b.arr_egp ?? 0)}</b><span>{t('دخل سنوي ثابت (ARR)')}</span></div>
           </div>
+          {b.renewals_30d && <p className="note"><span>{t('متوقع يتجدد في الـ 30 يوم الجايين: {n} محل بحوالي {egp} ج. ده توقع، مش فلوس اتحصّلت.', { n: n(b.renewals_30d.shops), egp: n(b.renewals_30d.egp) })}</span></p>}
+          {b.previous && <div className="chips" aria-label={t('مقارنة بالفترة اللي قبلها')}>
+            <span className="small muted">{t('مقارنة بالفترة اللي قبلها ({from} – {to}):', { from: b.previous.from, to: b.previous.to })}</span>
+            <Delta label={t('الدخل')} now={b.revenue_egp} before={b.previous.revenue_egp} />
+            <Delta label={t('الربح')} now={b.profit_egp} before={b.previous.revenue_egp - b.previous.refunds_egp - b.previous.expenses} />
+            <Delta label={t('المصاريف')} now={b.expenses} before={b.previous.expenses} lowerIsBetter />
+          </div>}
           {b.shops && <div className="chips">{Object.entries(b.shops).map(([k, v]) => <span key={k} className="chip">{STATE[k] ?? k}: <b className="num">{n(v)}</b></span>)}</div>}
           {b.by_month.length > 0 && <div className="grid gap-1"><b>{t('كل شهر')}</b>{b.by_month.map((m) => <div key={m.month} className="between small"><span>{m.month}</span><span className="num">{n(m.n)} {t('فاتورة ·')} <b>{n(m.egp)} {t('ج')}</b></span></div>)}</div>}
           {b.by_plan.length > 0 && <div className="grid gap-1"><b>{t('كل باقة')}</b>{b.by_plan.map((p) => <div key={p.plan} className="between small"><span>{p.plan}</span><span className="num">{n(p.n)} · <b>{n(p.egp)} {t('ج')}</b></span></div>)}</div>}
@@ -115,4 +129,13 @@ export default function AdminBooks() {
       )}
     </section>
   );
+}
+
+/** «الدخل ١٬٢٠٠ ج (+20%)»: this period against the one before; green when it went the good way. */
+function Delta({ label, now, before, lowerIsBetter = false }: { label: string; now: number; before: number; lowerIsBetter?: boolean }) {
+  const a = Number(now); const b = Number(before);
+  const pct = b ? Math.round(((a - b) / Math.abs(b)) * 100) : null;
+  const good = pct == null ? null : (pct >= 0) !== lowerIsBetter;
+  return <span className={`chip${good == null ? '' : good ? ' ok' : ' danger'}`}>{label}: <b className="num">{n(a)}</b>
+    {pct != null && <span className="num" dir="ltr">{pct > 0 ? '+' : ''}{pct}%</span>}</span>;
 }

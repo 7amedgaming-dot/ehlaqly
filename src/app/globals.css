@@ -81,6 +81,7 @@ main:focus { outline: none; }
 .btn.ghost { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
 .btn.danger { background: var(--busy-soft); color: var(--busy); }
 .chip.danger { color: var(--busy); border-color: var(--busy-soft); }
+.chip.ok { color: var(--ok); border-color: var(--ok-soft); }
 /* admin header search (Admin 2.0 §5): results open under the box */
 .admin-search { position: relative; display: flex; align-items: center; gap: 6px; flex: 1; max-width: 420px; color: var(--muted); }
 .admin-search .input { flex: 1; min-width: 0; }

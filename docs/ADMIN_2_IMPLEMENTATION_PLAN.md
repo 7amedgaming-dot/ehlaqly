@@ -33,8 +33,9 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §11 | Per-plan yearly price, extension / renewal by hand, per-shop special discount, branch prices, expiry alerts | P2 | ⬜ | per-shop limits and plan change exist («الباقة والحدود») | | |
 | §12 | Coupons: start day, kept to chosen shops, new subscribers only (on top of %, amount, free months, plans, cycles, expiry, one use, campaigns that existed) | P1 | ✅ | `AdminCoupons.tsx`, migration `coupon_targeting` | DB tests «coupon targeting» | after merge + migration |
 | §12 | Stepped multi-month offers («شهرين ببلاش والتالت بنص التمن»), multi-use codes, extend by N months | P1 | ⬜ | needs invoice / subscription changes | | |
-| §14 | Platform finance | P1 | 🟡 | «الحسابات» tab exists | | |
-| §24–25 | Roles UI and audit log UI | P1 | 🟡 | roles with 2FA and the audit log table exist | | |
+| §14 | Platform finance: refunds, net revenue, branch revenue, ARR, expected renewals in 30 days (kept apart from collected money), comparison with the period before; profit now takes refunds off (revenue, MRR, discounts, expenses, unpaid, overdue, CSV/PDF existed) | P1 | ✅ | `AdminBooks.tsx`, migration `admin_finance_and_audit` | DB test «platform finance» | after merge + migration |
+| §25 | Audit log: filter by data type, action, who, dates, item id; «show older» paging; Arabic labels; write-once log (existing triggers) | P1 | ✅ | `AdminSecurity.tsx` (AuditLog), `admin_audit_log`, `admin_audit_actors` | DB test «audit filters» | after merge + migration |
+| §24 | Roles: built-in roles, custom roles, 2FA, staff list existed; per-staff sessions / devices and suspend switch still to do | P1 | 🟡 | `AdminSecurity.tsx` | | |
 
 ## Phases 3 to 6
 
