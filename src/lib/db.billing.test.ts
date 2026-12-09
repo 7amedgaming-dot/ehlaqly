@@ -207,7 +207,7 @@ describe('platform booking history (R25.1)', () => {
   it('requires the bookings permission, pages consistently and returns only operational fields', async () => {
     await db.query('begin');
     try {
-      const signature = 'admin_bookings(text,uuid,timestamptz,uuid)';
+      const signature = 'admin_bookings(text,uuid,timestamptz,uuid,text,text,date,date,boolean)';
       const access = await one(`select has_function_privilege('anon',$1,'execute') as anon,
         'bookings.read'=any(platform_role_perms('support')) as support,
         'bookings.read'=any(platform_role_perms('marketing')) as marketing,
@@ -8050,5 +8050,47 @@ describe('shop CRM (20261212000341_admin_crm.sql)', () => {
     await db.query(`select admin_crm_templates_save('[{"key":"a","title":"ترحيب","text":"أهلًا يا {name}"}]')`);
     expect((await one<{ t: { key: string }[] }>(`select admin_crm_templates() as t`))!.t).toEqual([{ key: 'a', title: 'ترحيب', text: 'أهلًا يا {name}' }]);
     await db.query(`delete from app_settings where key = 'crm_templates'`);
+  });
+});
+
+describe('admin bookings centre (20261212000342_admin_bookings_center.sql)', () => {
+  const ins = (status: string, extra = '') => one<{ id: string }>(`insert into tickets (shop_id, customer_id, no, name, phone, source, services, duration_min, price, status, queue_pos${extra ? ', scheduled_at' : ''})
+    values ($1, $2, 9001, 'عمر محمد', '01011111111', 'app', array['hair'], 20, 80, $3, 9001${extra ? `, ${extra}` : ''}) returning id`, [shop, C1, status]);
+
+  it('filters, details without the phone, admin cancel with a reason, report', async () => {
+    let late = '';
+    try {
+      await as(ADMIN);
+      late = (await ins('booked', `now() - interval '2 hours'`))!.id;
+      const list = (await one<{ r: { items: { id: string; late: boolean }[] } }>(
+        `select admin_bookings(null, null, null, null, null, 'app', current_date - 1, current_date, true) as r`))!.r;
+      expect(list.items.find((x) => x.id === late)?.late).toBe(true);
+      expect(JSON.stringify(list)).not.toContain('01011111111');
+
+      const d = (await one<{ d: { customer: string; phone_last4: string; timeline: { step: string }[] } }>(`select admin_booking_detail($1) as d`, [late]))!.d;
+      expect(d).toMatchObject({ customer: 'عمر', phone_last4: '1111' });
+      expect(JSON.stringify(d)).not.toContain('01011111111');
+      expect(d.timeline.map((x) => x.step)).toContain('created');
+
+      expect(await fails(`select admin_booking_cancel($1, 'x')`, [late])).toMatch(/سبب/);
+      expect((await one<{ n: number }>(`select admin_booking_cancel($1, 'المحل قفل النهارده') as n`, [late]))!.n).toBe(1);
+      expect(await one(`select status, reject_reason from tickets where id = $1`, [late])).toEqual({ status: 'cancelled', reject_reason: 'إلغاء من إدارة احلقلي: المحل قفل النهارده' });
+      expect(await fails(`select admin_booking_cancel($1, 'المحل قفل النهارده')`, [late])).toMatch(/اتلغى قبل كده/);
+      const after = (await one<{ d: { admin_actions: { reason: string }[] } }>(`select admin_booking_detail($1) as d`, [late]))!.d;
+      expect(after.admin_actions.map((a) => a.reason)).toContain('المحل قفل النهارده');
+      expect(await one(`select count(*)::int as n from notifications where user_id = $1 and body like 'إدارة احلقلي لغت%'`, [C1])).toEqual({ n: 1 });
+
+      const r = (await one<{ r: { total: number; by_status: Record<string, number> } }>(`select admin_booking_report(current_date - 1, current_date) as r`))!.r;
+      expect(r.total).toBeGreaterThanOrEqual(1);
+      expect(r.by_status.cancelled).toBeGreaterThanOrEqual(1);
+
+      await as(C1);
+      expect(await fails(`select admin_booking_cancel($1, 'مش مسموح ليه')`, [late])).toMatch(/مش مسموح/);
+      expect(await fails(`select admin_booking_detail($1)`, [late])).toMatch(/مش مسموح/);
+    } finally {
+      await as(null);
+      await db.query(`delete from notifications where user_id = $1 and body like 'إدارة احلقلي لغت%'`, [C1]);
+      if (late) await db.query(`delete from tickets where id = $1`, [late]);
+    }
   });
 });
