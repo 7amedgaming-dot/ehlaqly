@@ -37,7 +37,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-08: «اختيار الخدمات» checklist: merged as #251 and live.
 
-- 2026-12-09: decision 4 closed (#PR): tests tie the approved plan matrix to the desk (`desk-access.test.ts`) and to the `plans` table (`db.billing.test.ts`); the live `plans` features were read and match. No code change. Next: decision 7.
+- 2026-12-09: decision 4 closed (#266): tests tie the approved plan matrix to the desk (`desk-access.test.ts`) and to the `plans` table (`db.billing.test.ts`); the live `plans` features were read and match. No code change. Next: decision 7.
 - 2026-12-09: decision 2 closed (#264): `register_owner` (6 args) returns the same shop for the same owner and shop name within 10 minutes (double tap / lost answer), under a per-account lock. Migration `20261212000332_register_owner_once.sql` (apply after merge). Part ج continues with decision 4.
 - 2026-12-08: new booking request (#262): the request card shows «عدد الأشخاص» always and a third button «اقترح موعد آخر» next to اقبل / ارفض (the same `shop_propose_time`, the customer must agree). No SQL. The barber screens of part B are done; next: part ج.
 - 2026-12-08: day summary (#261): «الحسابات» ← «اليوم» opens, for the owner, on «ملخص اليوم»: the day's net on a dark card, then المبيعات / المصروفات / تكلفة المنتجات / مستحقات العمال / عدد الزباين / التحصيل النقدي / التحويلات, and «تقفيل اليوم» that takes the owner to the shift close. From `acc_report` (today) + `acc_day_report`, no SQL. Next barber screen: new booking request.
