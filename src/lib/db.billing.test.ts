@@ -7883,3 +7883,35 @@ describe('plans page (20261212000338_admin_plans_page.sql)', () => {
     expect((await plans()).map((p) => p.key)).toEqual(keys);
   });
 });
+
+describe('decisions 13 and 23: add workers, services and products with the least data, finish later', () => {
+  it('a worker by name only, a service by name and price, a product by name and price; the rest is filled in later', async () => {
+    const owner = '00000000-0000-0000-0000-000000009850';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users (id) values ($1)', [owner]);
+      await as(owner);
+      const id = (await one<{ id: string }>(`select register_owner('منير','01098500000','صالون أقل بيانات','الدقي',30.03,31.21) as id`))!.id;
+      await one(`select shop_choose_tier($1,'pro')`, [id]);
+      // worker: the name is enough; role and commission later
+      const chair = (await one<{ id: string }>(`select shop_team_add($1, 'حلاق جديد') as id`, [id]))!.id;
+      expect(await one(`select barber_name, profile_id from chairs where id=$1`, [chair])).toEqual({ barber_name: 'حلاق جديد', profile_id: null });
+      await db.query(`select shop_team_set($1, 'barber', 20)`, [chair]);
+      expect(await one(`select commission_pct::int as c from chairs where id=$1`, [chair])).toEqual({ c: 20 });
+      // service: name and price (the desk sends its default 30 minutes)
+      const key = (await one<{ k: string }>(`select shop_service_add($1, 'تهذيب', 60, 30) as k`, [id]))!.k;
+      const svc = (await one<{ l: { key: string; price: number; description: string }[] }>(`select shop_service_list($1) as l`, [id]))!.l.find((s) => s.key === key)!;
+      expect(svc).toMatchObject({ price: 60, description: '' });
+      // product: name and price; cost, category and stock later
+      const item = (await one<{ i: { id: string; cost: number | null; category: string } }>(`select shop_item_save($1, null, 'product', 'كريم', 40) as i`, [id]))!.i;
+      expect(item).toMatchObject({ cost: null, category: '' });
+      await db.query(`select shop_item_save($1, $2, 'product', 'كريم', 45, p_cost => 25, p_category => 'شعر')`, [id, item.id]);
+      expect((await one<{ l: { id: string; price: number; cost: number; category: string }[] }>(`select shop_item_list($1) as l`, [id]))!.l.find((x) => x.id === item.id))
+        .toMatchObject({ price: 45, cost: 25, category: 'شعر' });
+      // too little is refused with a plain message
+      expect(await fails(`select shop_team_add($1, 'ح')`, [id])).toBeTruthy();
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
