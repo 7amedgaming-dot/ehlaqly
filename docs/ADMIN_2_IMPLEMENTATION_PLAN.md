@@ -56,10 +56,12 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 |---|------|----------|--------|-------|-------|------|
 | §18 | Geo dashboard: shops on a map by state, demand per ~5 km cell (bookings, counts only), per-area table (shops, live, paying, bookings, map listings), areas with no live shop, pins outside Egypt, possible duplicates (< 60 m); filters plan / state / area; map listings counted apart, never shown as bookable | P1 | ✅ | `AdminGeo.tsx` in «الخريطة», migration `admin_geo_dashboard` | DB test «geo dashboard» | after merge + migration |
 | §18 | Customer distribution (needs consented location data), visibility radius, featured shops on the map | P2 | ⬜ | | | |
+| §20 | Referrals overview: invitations with state from the existing rules (qualified / waiting for first payment / not eligible: same owner, System plan, deleted, refunded), totals, free months given by kind, top inviting shops with codes; rules unchanged; reward review existed | P1 | ✅ | `AdminCoupons.tsx` (ReferralOverview), migration `admin_referral_overview` | DB test «referral overview» | after merge + migration |
+| §19 | Marketing: notices (schedule, templates, cancel), coupon campaigns and banners exist; still to do: sign-up source / UTM tracking and conversion, notice delivery stats | P2 | 🟡 | | | |
 
 ## Phases 3 to 6 (rest)
 
-Not started: marketing (§19), referrals (§20), ticketing (§21),
+Not started: ticketing (§21),
 support session (§22), chatbot (§23), remote config (§26), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
 Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,

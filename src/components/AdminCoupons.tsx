@@ -193,6 +193,8 @@ export function AdminReferrals() {
     if (note !== null) await run(() => call('admin_reward_refuse', { p_id: reward.id, p_note: note }));
   };
   return (
+    <>
+    <ReferralOverview />
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="gift" size={22} />{t('مكافآت الدعوات')}</h2>
       <span className="muted small">{t('المحل اللي بيدعي محل تاني بياخد شهر ببلاش بعد أول دفعة حقيقية للمحل الجديد. كل ١٠ زباين جداد يخلصوا أول خدمة = شهر ببلاش للمحل. باقة سيستم مالهاش مكافآت.')}</span>
@@ -223,6 +225,55 @@ export function AdminReferrals() {
           </div>
         </article>
       ))}
+    </section>
+    </>
+  );
+}
+
+type RefOverview = { totals: { invites: number; qualified: number; pending: number; ineligible: number; months: Record<string, number>; pending_rewards: number; codes: number };
+  invites: { id: string; name: string; by_id: string; by_name: string; at: string; state: string }[];
+  top: { id: string; name: string; code: string | null; invites: number; qualified: number }[] };
+const REF_STATE: Record<string, string> = { qualified: 'مؤهلة (المدعو دفع)', pending: 'مستنية أول دفعة', 'ineligible:same_owner': 'مش مؤهلة: نفس صاحب المحل',
+  'ineligible:system_plan': 'مش مؤهلة: باقة سيستم', 'ineligible:deleted': 'مش مؤهلة: محل اتمسح', 'ineligible:refunded': 'مش مؤهلة: الدفعة اترجعت' };
+
+/** Admin 2.0 §20: the referral programme at a glance (codes, invitations and their state, free months given). Read only. */
+function ReferralOverview() {
+  const t = useT();
+  const [o, setO] = useState<RefOverview | null>(null);
+  const [state, setState] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { void call<RefOverview>('admin_referral_overview').then((x) => { if (x?.totals) setO(x); }).catch((e) => setErr((e as Error).message)); }, []);
+  if (err) return <p className="err">{err}</p>;
+  if (!o) return null;
+  const list = o.invites.filter((i) => !state || (state === 'ineligible' ? i.state.startsWith('ineligible') : i.state === state));
+  const detail = (id: string) => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: id }));
+  return (
+    <section className="card grid gap-3">
+      <h2 className="desk-h"><Icon name="users" size={22} />{t('برنامج الدعوات')}</h2>
+      <div className="kpi-grid">
+        <div className="kpi"><b className="num">{n(o.totals.invites)}</b><span>{t('دعوة')}</span></div>
+        <div className="kpi"><b className="num">{n(o.totals.qualified)}</b><span>{t('مؤهلة')}</span></div>
+        <div className="kpi"><b className="num">{n(o.totals.pending)}</b><span>{t('مستنية أول دفعة')}</span></div>
+        <div className="kpi"><b className="num">{n(o.totals.ineligible)}</b><span>{t('مش مؤهلة')}</span></div>
+        <div className="kpi"><b className="num">{n(o.totals.codes)}</b><span>{t('محل عنده كود دعوة')}</span></div>
+      </div>
+      <div className="chips">
+        <span className="chip">{t('شهور ببلاش اتدت للدعوات')}: <b className="num">{n((o.totals.months.invite ?? 0) + (o.totals.months.invited ?? 0))}</b></span>
+        <span className="chip">{t('شهور ببلاش اتدت للزباين الجداد')}: <b className="num">{n(o.totals.months.customers ?? 0)}</b></span>
+        {o.totals.pending_rewards > 0 && <span className="chip">{t('مكافآت مستنية')}: <b className="num">{n(o.totals.pending_rewards)}</b></span>}
+      </div>
+      {o.top.length > 0 && <div className="grid gap-1"><b>{t('أكتر محلات بتدعي')}</b>
+        {o.top.slice(0, 10).map((x) => <div key={x.id} className="between small"><button type="button" className="link-btn" onClick={() => detail(x.id)}>{x.name}{x.code ? ` · ${x.code}` : ''}</button>
+          <span className="num">{n(x.invites)} · {t('مؤهلة')} {n(x.qualified)}</span></div>)}</div>}
+      <label className="row small">{t('الدعوات')}
+        <select className="input sm" value={state} onChange={(e) => setState(e.target.value)} aria-label={t('حالة الدعوة')}>
+          <option value="">{t('الكل')}</option><option value="qualified">{t('مؤهلة')}</option><option value="pending">{t('مستنية أول دفعة')}</option><option value="ineligible">{t('مش مؤهلة')}</option>
+        </select></label>
+      {!list.length ? <span className="muted small">{t('مفيش دعوات.')}</span> : list.slice(0, 100).map((i) => (
+        <div key={i.id} className="between small">
+          <span><button type="button" className="link-btn" onClick={() => detail(i.id)}>{i.name}</button> {t('← من')} <button type="button" className="link-btn" onClick={() => detail(i.by_id)}>{i.by_name}</button></span>
+          <span className={`pill${i.state === 'qualified' ? ' ok' : i.state === 'pending' ? '' : ' busy'}`}>{t(REF_STATE[i.state] ?? i.state)}</span>
+        </div>))}
     </section>
   );
 }
