@@ -1014,6 +1014,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
+      <SupportSessionBanner shopId={shop.id} owner={shop.owner} />
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
@@ -1395,6 +1396,28 @@ function StartExpenses({ shopId }: { shopId: string }) {
           <span>{t('صافي الشهر =')} {r.income.toLocaleString(uiLocale())} {t('دخل −')} {(r.expenses ?? 0).toLocaleString(uiLocale())} {t('مصاريف')}</span></div>
       )}
       <ExpensesPanel shopId={shopId} from={from} to={to} onChange={() => setTick((x) => x + 1)} />
+    </div>
+  );
+}
+
+/** Admin 2.0 §22: tells the shop's team while احلقلي support is looking at the shop; the owner can end it at once. */
+function SupportSessionBanner({ shopId, owner }: { shopId: string; owner: boolean }) {
+  const t = useT();
+  const [s, setS] = useState<{ reason: string; expires_at: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => void call<{ reason: string; expires_at: string } | null>('shop_support_active', { p_shop: shopId })
+      .then((x) => { if (live) setS(x && typeof x === 'object' && 'reason' in x ? x : null); }).catch(() => {});
+    load();
+    const h = setInterval(load, 60000);
+    return () => { live = false; clearInterval(h); };
+  }, [shopId]);
+  if (!s) return null;
+  return (
+    <div className="note sub-banner soon" role="status"><Icon name="alert" size={18} />
+      <span>{t('فريق احلقلي فاتح جلسة دعم لمحلك (للاطلاع بس) لحد {time}. السبب: {reason}', {
+        time: new Date(s.expires_at).toLocaleTimeString(uiLocale(), { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }), reason: s.reason })}</span>
+      {owner && <button type="button" className="link-btn" onClick={() => void call('shop_support_end_mine', { p_shop: shopId }).then(() => setS(null)).catch(() => {})}>{t('انهِ الجلسة')}</button>}
     </div>
   );
 }
