@@ -9,7 +9,8 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'admin_account' | 'account_not_found' | 'shop_deleted' | 'booking_rate' | 'duplicate_shop' | 'plan_limit' | 'shop_blocked' | 'shop_busy'
   | 'push_endpoint' | 'role_denied' | 'receipt_used'
   | 'mfa_required' | 'mfa_recent' | 'bad_role' | 'last_super_admin' | 'staff_is_barber' | 'audit_locked' | 'maintenance' | 'bad_flag'
-  | 'bookings_paused' | 'bad_amount' | 'late_limit' | 'session_ended' | 'shop_not_found' | 'confirm_needed' | 'has_branches';
+  | 'bookings_paused' | 'bad_amount' | 'late_limit' | 'session_ended' | 'shop_not_found' | 'confirm_needed' | 'has_branches'
+  | 'offline' | 'session_expired';
 
 export class AppError extends Error {
   constructor(message: string, readonly code: string | null = null) {
@@ -34,7 +35,25 @@ export function arabicDigits(msg: string): string {
 
 export function toAppError(e: { message?: string | null; hint?: string | null } | null | undefined): AppError {
   const hint = e?.hint?.trim() ?? '';
-  return new AppError(arabicDigits(e?.message || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint : null);
+  const msg = e?.message || '';
+  if (msg && !/[؀-ۿ]/.test(msg)) return plain(msg);
+  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint : null);
+}
+
+/**
+ * Ehlaqly 2.0 decision 55: a technical (English) message from the network, the auth server or Postgres
+ * never reaches the screen; the person reads what happened in plain words and what to do next.
+ */
+const PLAIN: [RegExp, string, string | null][] = [
+  [/failed to fetch|networkerror|load failed|network request failed|fetch failed/i, 'النت فاصل أو ضعيف. اتأكد من الاتصال وجرّب تاني.', 'offline'],
+  [/jwt|token.*expired|not authenticated|invalid claim/i, 'خلصت مدة الدخول. اخرج وادخل تاني.', 'session_expired'],
+  [/permission denied|row-level security/i, 'مش مسموح لك بالعملية دي. لو محتاجها، اطلبها من صاحب المحل.', 'not_allowed'],
+  [/timeout|canceling statement/i, 'السيرفر اتأخر في الرد. استنى ثانية وجرّب تاني.', null],
+  [/duplicate key/i, 'العملية دي متسجلة قبل كده. حدّث الصفحة وشوف.', null],
+];
+function plain(msg: string): AppError {
+  const hit = PLAIN.find(([re]) => re.test(msg));
+  return hit ? new AppError(hit[1], hit[2]) : new AppError('حصلت مشكلة. جرّب تاني، ولو فضلت كلّم الدعم.');
 }
 
 /** The stable code of an error thrown by call(), or null. */

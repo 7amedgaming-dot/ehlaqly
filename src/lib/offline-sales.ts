@@ -24,7 +24,7 @@ export function queueSale(store: Store, uid: string, shop: string, sale: QueuedS
 
 /** No connection (the browser says so, or the request never reached the server). */
 export function isOffline(e: unknown, online = typeof navigator === 'undefined' || navigator.onLine !== false): boolean {
-  return !online || /failed to fetch|networkerror|load failed|network request failed/i.test(String((e as Error)?.message ?? e));
+  return !online || (e as { code?: unknown })?.code === 'offline' || /failed to fetch|networkerror|load failed|network request failed/i.test(String((e as Error)?.message ?? e));
 }
 
 /**
