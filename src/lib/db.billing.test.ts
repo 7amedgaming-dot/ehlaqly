@@ -7998,3 +7998,57 @@ describe('platform finance and audit filters (20261212000340_admin_finance_and_a
     expect(actors.map((a) => a.id)).toContain(ADMIN);
   });
 });
+
+describe('shop CRM (20261212000341_admin_crm.sql)', () => {
+  const R_OWNER = '00000000-0000-0000-0000-0000000002f8';
+  let crmShop = '';
+  type Row = { id: string; stage: string; priority: string; next_follow_up: string | null; owner_staff: string | null; last_note: { body: string } | null };
+  const list = async (args = 'null, null, false, null') => (await one<{ r: { counts: Record<string, number>; due: number; items: Row[] } }>(`select admin_crm(${args}) as r`))!.r;
+
+  beforeAll(async () => {
+    await db.query('insert into auth.users values ($1)', [R_OWNER]);
+    await as(R_OWNER);
+    crmShop = (await one<{ id: string }>(
+      `select register_owner('مالك المتابعة', '01066000031', 'صالون المتابعة', 'الهرم', 29.99, 31.15, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+  });
+
+  it('only staff read or write the CRM; nobody can call the stage helper', async () => {
+    await as(R_OWNER);
+    expect(await fails(`select admin_crm()`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_crm_note_add($1, 'call', null, 'x')`, [crmShop])).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_crm_templates()`)).toMatch(/مش مسموح/);
+    expect(await one(`select has_function_privilege('authenticated', 'crm_stage(uuid)', 'execute') as ok`)).toEqual({ ok: false });
+  });
+
+  it('a new shop that never took a booking is «trial, not used»; switched off it waits for review', async () => {
+    await as(ADMIN);
+    expect((await list()).items.find((x) => x.id === crmShop)?.stage).toBe('trial_unused');
+    await db.query(`select admin_set_verified($1, false)`, [crmShop]);
+    expect((await list()).items.find((x) => x.id === crmShop)?.stage).toBe('needs_review');
+    await db.query(`select admin_set_verified($1, true)`, [crmShop]);
+  });
+
+  it('owner, priority, follow-up day and notes; due filter; notes cannot be changed', async () => {
+    await as(ADMIN);
+    expect(await fails(`select admin_crm_save($1, $2, 'normal', null, null)`, [crmShop, R_OWNER])).toMatch(/فريق الإدارة/);
+    expect(await fails(`select admin_crm_save($1, null, 'urgent', null, null)`, [crmShop])).toMatch(/الأولوية/);
+    await db.query(`select admin_crm_save($1, $2, 'high', (now() at time zone 'Africa/Cairo')::date, 'السعر عالي')`, [crmShop, ADMIN]);
+    await db.query(`select admin_crm_note_add($1, 'call', 'interested', 'كلمته وعايز يجرب الأساسي')`, [crmShop]);
+    expect(await fails(`select admin_crm_note_add($1, 'call', 'maybe', 'x')`, [crmShop])).toMatch(/النتيجة|نتيجة/);
+    const due = await list('null, null, true, null');
+    expect(due.items.find((x) => x.id === crmShop)).toMatchObject({ priority: 'high', owner_staff: ADMIN, last_note: { body: 'كلمته وعايز يجرب الأساسي' } });
+    expect(due.due).toBeGreaterThanOrEqual(1);
+    expect((await one<{ n: { by: string }[] }>(`select admin_crm_notes($1) as n`, [crmShop]))!.n).toHaveLength(1);
+    expect(await one(`select has_table_privilege('authenticated', 'shop_crm_notes', 'update') as ok`)).toEqual({ ok: false });
+  });
+
+  it('templates: defaults, then saved ones; bad ones refused', async () => {
+    await as(ADMIN);
+    const t = (await one<{ t: { key: string }[] }>(`select admin_crm_templates() as t`))!.t;
+    expect(t.length).toBeGreaterThan(3);
+    expect(await fails(`select admin_crm_templates_save('[{"key":"a","title":"x","text":"short"}]')`)).toMatch(/قالب/);
+    await db.query(`select admin_crm_templates_save('[{"key":"a","title":"ترحيب","text":"أهلًا يا {name}"}]')`);
+    expect((await one<{ t: { key: string }[] }>(`select admin_crm_templates() as t`))!.t).toEqual([{ key: 'a', title: 'ترحيب', text: 'أهلًا يا {name}' }]);
+    await db.query(`delete from app_settings where key = 'crm_templates'`);
+  });
+});
