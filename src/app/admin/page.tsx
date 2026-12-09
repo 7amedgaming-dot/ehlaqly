@@ -159,7 +159,7 @@ function AdminPage() {
           </>)}
           {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} />}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
-          {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers /><AdminAccounts /></>}
+          {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers canSuspend={can(me, 'accounts.delete')} /><AdminAccounts canSuspend={can(me, 'accounts.delete')} /></>}
           {tab === 'bookings' && can(me, 'bookings.read') && <AdminBookings canCancel={can(me, 'shops.edit')} />}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>

@@ -10,7 +10,7 @@ import AdminAccountDetail from '@/components/AdminAccountDetail';
 
 type Customer = { id: string; name: string; phone_last4: string | null; phone_verified: boolean; created_at: string };
 
-export default function AdminCustomers() {
+export default function AdminCustomers({ canSuspend = false }: { canSuspend?: boolean }) {
   const t = useT();
   const [value, setValue] = useState('');
   const [results, setResults] = useState<Customer[] | null>(null);
@@ -49,7 +49,7 @@ export default function AdminCustomers() {
           <button type="button" className="btn sm ghost" style={{ justifySelf: 'start' }} onClick={() => setOpen(customer.id)}>{t('التفاصيل')}</button>
         </article>
       ))}
-      {open && <AdminAccountDetail id={open} onClose={() => setOpen(null)} />}
+      {open && <AdminAccountDetail id={open} canSuspend={canSuspend} onClose={() => setOpen(null)} />}
     </section>
   );
 }

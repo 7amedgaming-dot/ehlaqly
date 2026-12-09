@@ -8128,3 +8128,41 @@ describe('reviews moderation and account detail (20261212000343_admin_reviews_an
     expect(await fails(`select admin_account_detail($1)`, [OWNER])).toMatch(/مش مسموح/);
   });
 });
+
+describe('account suspend and sign-out (20261212000344_account_suspend.sql)', () => {
+  const SUS = '00000000-0000-0000-0000-0000000002fa';
+  const SID = '00000000-0000-0000-0000-0000000002fb';
+  beforeAll(async () => {
+    await db.query('insert into auth.users values ($1)', [SUS]);
+    await db.query(`insert into profiles (id, full_name, phone, role) values ($1, 'زبون موقوف', '01066000051', 'customer')`, [SUS]);
+  });
+
+  it('suspends with a reason, ends every sign-in, blocks the account, and reactivates', async () => {
+    await db.query(`insert into auth.sessions (id, user_id) values ($1, $2)`, [SID, SUS]);
+    await as(SUS);
+    expect(await fails(`select admin_account_suspend($1, true, 'سبب كافي')`, [ADMIN])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_account_suspend($1, true, 'x')`, [SUS])).toMatch(/السبب/);
+    expect(await fails(`select admin_account_suspend($1, true, 'سبب كافي')`, [ADMIN])).toMatch(/حسابك/);
+    expect((await one<{ r: { sessions_ended: number } }>(`select admin_account_suspend($1, true, 'حجوزات وهمية كتير') as r`, [SUS]))!.r.sessions_ended).toBe(1);
+    expect(await one(`select count(*)::int as n from auth.sessions where user_id = $1`, [SUS])).toEqual({ n: 0 });
+    expect((await one<{ d: { suspended_at: string | null } }>(`select admin_account_detail($1) as d`, [SUS]))!.d.suspended_at).not.toBeNull();
+    await as(SUS);
+    expect(await fails(`select my_sessions()`)).toMatch(/متوقف/);
+    await as(ADMIN);
+    await db.query(`select admin_account_suspend($1, false, 'اتأكدنا إنه زبون حقيقي')`, [SUS]);
+    await as(SUS);
+    expect(await fails(`select my_sessions()`)).toBeNull();
+    await as(ADMIN);
+    const audit = await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'profiles' and target_id = $1`, [SUS]);
+    expect(audit!.n).toBeGreaterThanOrEqual(2);
+  });
+
+  it('signs an account out of every device without suspending it', async () => {
+    await db.query(`insert into auth.sessions (id, user_id) values ($1, $2)`, [SID, SUS]);
+    await as(ADMIN);
+    expect((await one<{ n: number }>(`select admin_account_sign_out($1) as n`, [SUS]))!.n).toBe(1);
+    expect((await one<{ d: { suspended_at: string | null } }>(`select admin_account_detail($1) as d`, [SUS]))!.d.suspended_at).toBeNull();
+    await as(null);
+  });
+});
