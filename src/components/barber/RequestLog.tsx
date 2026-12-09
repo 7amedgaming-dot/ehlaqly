@@ -144,7 +144,7 @@ type CalRow = { request_id: string; at: string; name: string; people: number; pr
 const cairoDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const addDays = (day: string, n: number) => cairoDay(new Date(new Date(day + 'T12:00:00Z').getTime() + n * 86400000));
 
-/** Timed bookings by day, week or month; arrows move by one period. */
+/** Timed bookings by day, week or month; arrows move by one period. Day and week also list the free half hours (decision 33). */
 function Calendar({ shopId }: { shopId: string }) {
   const t = useT();
   const [span, setSpan] = useState<'day' | 'week' | 'month'>('week');
@@ -158,6 +158,15 @@ function Calendar({ shopId }: { shopId: string }) {
     void call<CalRow[]>('shop_calendar', { p_shop: shopId, p_from: from, p_to: to }).then(setRows).catch((e) => { setErr((e as Error).message); setRows([]); });
   }, [shopId, from, to]);
   const days = Array.from({ length: len }, (_, i) => addDays(from, i));
+  const [free, setFree] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    setFree({});
+    if (len > 7) return;
+    let live = true;
+    void Promise.all(days.map((d) => call<{ at: string }[]>('shop_slots', { p_shop: shopId, p_day: d, p_minutes: 30 }).then((s) => [d, s.map((x) => x.at)] as const).catch(() => [d, []] as const)))
+      .then((all) => { if (live) setFree(Object.fromEntries(all)); });
+    return () => { live = false; };
+  }, [shopId, from, len]);   // eslint-disable-line react-hooks/exhaustive-deps
   const label = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
   const hour = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
   return (
@@ -177,6 +186,7 @@ function Calendar({ shopId }: { shopId: string }) {
         return (
           <div key={d} className="grid gap-1">
             <b className="small">{label(d)}</b>
+            {free[d]?.length ? <span className="small cal-free"><b>{t('فاضي')}:</b> <span className="num">{free[d].map(hour).join(' · ')}</span></span> : null}
             {!list.length ? <span className="muted small">{t('مفيش مواعيد.')}</span> : list.map((r) => {
               const s = STATUS[r.status] ?? { label: r.status, cls: '' };
               return (
