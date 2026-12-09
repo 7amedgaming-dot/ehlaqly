@@ -7,7 +7,8 @@ import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
 import LogoMark from '@/components/Logo';
-import { AREA_PAGES } from '@/lib/area-pages';
+import { liveAreaPages, type LiveArea } from '@/lib/area-pages';
+import { call } from '@/lib/sb';
 
 import { useIosApp, useNative } from '@/lib/useNative';
 import { useT } from '@/components/PrefsProvider';
@@ -70,6 +71,9 @@ export default function Landing() {
   const { setLocation } = useSession();
   const locationAsked = useRef(false);
   const { ref, cls } = useReveal();
+  // area links only where احلقلي has live shops (owner, 2026-12-09)
+  const [areaLinks, setAreaLinks] = useState<ReturnType<typeof liveAreaPages>>([]);
+  useEffect(() => { void call<LiveArea[]>('areas_live').then((l) => setAreaLinks(liveAreaPages(l))).catch(() => {}); }, []);
 
   useEffect(() => {
     if (locationAsked.current || !('geolocation' in navigator)) return;
@@ -183,12 +187,12 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="lp-sec slim">
+      {areaLinks.length > 0 && <section className="lp-sec slim">
         <div className="lp-wrap grid gap-3">
           <h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2>
-          <div className="area-links">{AREA_PAGES.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">{t('حلاق في {area}', { area: t(a.name) })}</Link>)}</div>
+          <div className="area-links">{areaLinks.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">{t('حلاق في {area}', { area: t(a.name) })}</Link>)}</div>
         </div>
-      </section>
+      </section>}
 
       <SiteFooter />
     </div>

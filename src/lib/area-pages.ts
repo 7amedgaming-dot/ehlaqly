@@ -1,4 +1,5 @@
 import { CAIRO_AREAS } from './areas';
+import { kmBetween } from './shop-filters';
 
 /** Web addresses for the area pages («حلاق في المعادي» → /area/maadi), for Google search. */
 const SLUG: Record<string, string> = {
@@ -15,4 +16,8 @@ const SLUG: Record<string, string> = {
 
 export const AREA_PAGES = CAIRO_AREAS.map((a, i) => ({ ...a, slug: SLUG[a.name] ?? `area-${i + 1}` }));
 export const areaBySlug = (slug: string) => AREA_PAGES.find((a) => a.slug === slug);
+/** An area احلقلي has live shops in, from the database (`areas_live()`). */
+export type LiveArea = { name: string; lat: number; lng: number; shops: number };
+/** Area pages with live shops: near a live area, within the 6 km the area page lists shops in. */
+export const liveAreaPages = (live: LiveArea[]) => AREA_PAGES.filter((a) => live.some((l) => kmBetween(a, l) <= 6));
 export { SITE } from './site';
