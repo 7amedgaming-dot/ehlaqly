@@ -1522,6 +1522,8 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 
 .first-hint { gap: var(--s-2); align-items: center; border-inline-start: 4px solid var(--accent); }
 
+.cal-free { color: var(--ok); }
+
 /* maintenance message (MaintenanceBanner) */
 .platform-banner { display: flex; align-items: center; justify-content: center; gap: var(--s-2); background: var(--accent-soft); color: var(--ink); border-bottom: 1px solid var(--line); padding: var(--s-1) var(--s-4); padding-inline-end: var(--s-1); font-weight: 600; font-size: 14px; line-height: 1.5; text-align: center; }
 .platform-banner > :first-child { flex: 1; padding-block: var(--s-2); overflow-wrap: anywhere; }
