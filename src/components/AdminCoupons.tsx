@@ -10,7 +10,8 @@ import { askText } from '@/components/Dialogs';
 
 type Kind = 'pct' | 'amount' | 'period';
 type Coupon = { code: string; kind: Kind; pct: number | null; amount: number | null; months: number | null; plans: string[] | null;
-  cycles: string[] | null; active: boolean; expires_at: string; note: string; uses: number; used_by: string | null };
+  cycles: string[] | null; active: boolean; expires_at: string; note: string; uses: number; used_by: string | null;
+  starts_at?: string | null; new_only?: boolean; shops?: { id: string; name: string }[] };
 type PlanRow = { key: string; name: string };
 const n = (x: number) => x.toLocaleString(uiLocale());
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' });
@@ -21,7 +22,8 @@ const KINDS: { k: Kind; l: string; unit: string; max: number }[] = [
 ];
 export const couponValue = (c: { kind: Kind; pct: number | null; amount: number | null; months: number | null }) =>
   c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
-const EMPTY = { code: '', kind: 'pct' as Kind, value: '', until: '', note: '', plans: [] as string[], cycle: '' as '' | 'month' | 'year' };
+const EMPTY = { code: '', kind: 'pct' as Kind, value: '', until: '', note: '', plans: [] as string[], cycle: '' as '' | 'month' | 'year',
+  from: '', newOnly: false, shops: [] as { id: string; name: string }[] };
 
 /**
  * «كوبونات الاشتراك»: codes the barber types when subscribing: % off, an amount off, or a free period, for
@@ -49,6 +51,8 @@ export default function AdminCoupons() {
       p_code: f.code, p_kind: f.kind, p_value: Number(f.value),
       p_expires_at: f.until ? new Date(`${f.until}T23:59:59+02:00`).toISOString() : null,
       p_plans: f.plans.length ? f.plans : null, p_cycles: f.kind === 'period' || !f.cycle ? null : [f.cycle], p_note: f.note,
+      p_starts_at: f.from ? new Date(`${f.from}T00:00:00+02:00`).toISOString() : null,
+      p_shops: f.shops.length ? f.shops.map((x) => x.id) : null, p_new_only: f.newOnly,
     }), t('اتحفظ الكوبون.'));
     if (ok) setF(EMPTY);
   };
@@ -73,6 +77,7 @@ export default function AdminCoupons() {
             <input className="input num" dir="ltr" inputMode="numeric" aria-label={kind.l} value={f.value}
               onChange={(e) => setF({ ...f, value: onlyDigits(e.target.value, kind.max) })} />{kind.unit}</label>
         </div>
+        <label className="row small">{t('يبدأ من (اختياري)')}<input className="input" type="date" dir="ltr" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
         <label className="row small">{t('آخر يوم')}<input className="input" type="date" dir="ltr" aria-label={t('آخر يوم')} value={f.until} onChange={(e) => setF({ ...f, until: e.target.value })} /></label>
         {plans.length > 0 && (
           <div className="row flex-wrap small" role="group" aria-label={t('الباقات')}>
@@ -91,6 +96,8 @@ export default function AdminCoupons() {
             <option value="">{t('شهري وسنوي')}</option><option value="month">{t('شهري بس')}</option><option value="year">{t('سنوي بس')}</option>
           </select>
         ) : <span className="muted small">{t('المدة الببلاش بتبدأ زي الاشتراك الشهري.')}</span>}
+        <label className="row small"><input type="checkbox" checked={f.newOnly} onChange={(e) => setF({ ...f, newOnly: e.target.checked })} />{t('للمشتركين الجداد بس (محل عمره ما دفع باقة)')}</label>
+        <ShopPick value={f.shops} onChange={(shops) => setF({ ...f, shops })} />
         <input className="input" placeholder={t('ملاحظة (مثلًا: لحلاق المعادي)')} aria-label={t('ملاحظة (مثلًا: لحلاق المعادي)')} maxLength={80} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         <button className="btn" disabled={busy || f.code.length < 3 || !Number(f.value) || !f.until} onClick={add}><Icon name="plus" size={18} />{t('ضيف الكوبون')}</button>
       </div>
@@ -101,7 +108,10 @@ export default function AdminCoupons() {
             <b dir="ltr">{c.code}</b> · {couponValue(c)}
             <span className="muted small">
               {' · '}{c.uses > 0 ? t('اتستخدم{v0}', { v0: c.used_by ? ` (${c.used_by})` : '' }) : t('لسه ما اتستخدمش')}
+              {c.starts_at ? <>{' · '}{t('من')} {day(c.starts_at)}</> : null}
               {' · '}{t('لحد')} {day(c.expires_at)}
+              {c.new_only ? t(' · {v0}', { v0: t('للمشتركين الجداد') }) : ''}
+              {c.shops?.length ? t(' · {v0}', { v0: c.shops.map((x) => x.name).join('، ') }) : ''}
               {c.plans ? t(' · {v0}', { v0: c.plans.map(planName).join('، ') }) : ''}
               {c.cycles?.length === 1 ? t(' · {v0}', { v0: c.cycles[0] === 'month' ? 'شهري' : 'سنوي' }) : ''}
               {c.note ? ` · ${c.note}` : ''}
@@ -113,6 +123,30 @@ export default function AdminCoupons() {
         </div>
       ))}
     </section>
+  );
+}
+
+/** Keeps a coupon to chosen shops: search by name (admin_search), up to 200; empty = every shop. */
+function ShopPick({ value, onChange }: { value: { id: string; name: string }[]; onChange: (v: { id: string; name: string }[]) => void }) {
+  const t = useT();
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<{ id: string; name: string; deleted?: boolean }[]>([]);
+  useEffect(() => {
+    if (q.trim().length < 2) { setHits([]); return; }
+    let live = true;
+    const h = setTimeout(() => { void call<{ shops?: { id: string; name: string; deleted?: boolean }[] }>('admin_search', { p_q: q.trim() })
+      .then((r) => { if (live) setHits((r.shops ?? []).filter((x) => !x.deleted)); }).catch(() => { if (live) setHits([]); }); }, 300);
+    return () => { live = false; clearTimeout(h); };
+  }, [q]);
+  return (
+    <div className="grid gap-1">
+      <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('لمحلات معيّنة بس؟ دوّر باسم المحل')} aria-label={t('لمحلات معيّنة بس؟ دوّر باسم المحل')} />
+      {hits.length > 0 && <div className="chips">{hits.filter((h) => !value.some((v) => v.id === h.id)).map((h) => (
+        <button key={h.id} type="button" className="chip" onClick={() => { onChange([...value, { id: h.id, name: h.name }].slice(0, 200)); setQ(''); }}><Icon name="plus" size={14} />{h.name}</button>))}</div>}
+      {value.length > 0 ? <div className="chips">{value.map((v) => (
+        <button key={v.id} type="button" className="chip on" aria-label={t('شيل {name}', { name: v.name })} onClick={() => onChange(value.filter((x) => x.id !== v.id))}>{v.name}<Icon name="x" size={14} /></button>))}</div>
+        : <span className="muted small">{t('(ولا محل = كل المحلات)')}</span>}
+    </div>
   );
 }
 

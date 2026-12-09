@@ -31,7 +31,8 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §13 | Already there before Admin 2.0: confirm / refuse with reason, ask for new proof, 7-day temporary activation, receipt image, plan invoice | — | ✅ | | | live |
 | §11 | Plans page: rename, sign-up description, hide from sign-up (existing shops keep the plan; the last sign-up plan cannot be hidden), display order, change history in pounds from the audit log. Prices, limits and features were already editable | P1 | ✅ | `AdminPlans.tsx`, `barber/page.tsx` (sign-up cards), migration `admin_plans_page` | DB tests «plans page» | after merge + migration |
 | §11 | Per-plan yearly price, extension / renewal by hand, per-shop special discount, branch prices, expiry alerts | P2 | ⬜ | per-shop limits and plan change exist («الباقة والحدود») | | |
-| §12 | Offers engine (multi-month offers, per-shop / per-plan targeting) | P1 | ⬜ | coupons exist today | | |
+| §12 | Coupons: start day, kept to chosen shops, new subscribers only (on top of %, amount, free months, plans, cycles, expiry, one use, campaigns that existed) | P1 | ✅ | `AdminCoupons.tsx`, migration `coupon_targeting` | DB tests «coupon targeting» | after merge + migration |
+| §12 | Stepped multi-month offers («شهرين ببلاش والتالت بنص التمن»), multi-use codes, extend by N months | P1 | ⬜ | needs invoice / subscription changes | | |
 | §14 | Platform finance | P1 | 🟡 | «الحسابات» tab exists | | |
 | §24–25 | Roles UI and audit log UI | P1 | 🟡 | roles with 2FA and the audit log table exist | | |
 

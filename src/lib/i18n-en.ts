@@ -3439,4 +3439,9 @@ export const EN: Record<string, string> = {
   "المميزات": "Features",
   "الظهور في التسجيل": "Hidden from sign-up",
   "الوصف": "Description",
+  "يبدأ من (اختياري)": "Starts on (optional)",
+  "للمشتركين الجداد بس (محل عمره ما دفع باقة)": "New subscribers only (shop never paid a plan)",
+  "للمشتركين الجداد": "New subscribers",
+  "لمحلات معيّنة بس؟ دوّر باسم المحل": "Only for some shops? Search by name",
+  "(ولا محل = كل المحلات)": "(none = every shop)",
 };
