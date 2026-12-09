@@ -37,3 +37,36 @@ test('a new booking request shows everything and offers another time in one tap'
   await expect.poll(() => proposed).toEqual({ p_request: 'req-1', p_at: slot });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+/** Ehlaqly 2.0 decision 9: after the service, «خلص واعمل الفاتورة» opens the sale; «خلص والفاتورة بعدين» only ends the turn. */
+test('after the service the desk either opens the invoice or only ends the turn', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  const closed: Record<string, unknown>[] = [];
+  let sold = 0;
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'requests'); }, { id: ID });
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_close_ticket') { closed.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+    if (name === 'pos_sell') { sold++; return route.fulfill({ json: null }); }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_entitlements: { features: ['pos', 'queue', 'requests'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      shop_state: { chairs: [], queue: [] }, shop_requests: [], shop_dashboard: { bookings: 1, served: 0, sales: { total: 0 } },
+      shop_desk_info: { name: 'صالون الاختبار', services: [{ key: 'hair', name: 'قص شعر', duration_min: 30, price: 150, offered: true }], barbers: [] },
+      shop_accepted: [{ id: 't-1', group_id: 'g-1', booking_no: 12, no: 3, name: 'كريم', phone: '', services: ['hair'], price: 150, status: 'serving', scheduled_at: null }],
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await page.getByRole('button', { name: 'خلص والفاتورة بعدين' }).click();
+  await expect.poll(() => closed.length).toBe(1);
+  expect(closed[0]).toEqual({ p_ticket: 't-1', p_outcome: 'checkout' });
+  await expect(page.locator('.pos')).toHaveCount(0);
+  expect(sold).toBe(0);
+
+  await page.getByRole('button', { name: 'خلص واعمل الفاتورة' }).click();
+  await expect.poll(() => closed.length).toBe(2);
+  await expect(page.locator('.pos-ticket')).toContainText('كريم');
+  expect(sold).toBe(0);
+});

@@ -625,6 +625,8 @@ describe('deferred booking invoices', () => {
       await db.query(`select shop_close_ticket($1, 'checkout')`, [ticket]);
       expect(await one(`select status, checkout_managed, paid_total, pay_method from tickets where id=$1`, [ticket]))
         .toEqual({ status: 'done', checkout_managed: true, paid_total: null, pay_method: null });
+      // decision 9: «خلص والفاتورة بعدين» ends the turn only; no invoice until the desk makes one
+      expect(await one(`select count(*)::int as n from receipts where shop_id=$1`, [shopId])).toEqual({ n: 0 });
       const income = () => one(`select (shop_report($1, current_date-2,current_date+1)->>'income')::int as total`, [shopId]);
       expect(await income()).toEqual({ total: 0 });
       await db.query(`update tickets set finished_at=now()-interval '1 day' where id=$1`, [ticket]);
