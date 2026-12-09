@@ -6,6 +6,7 @@ import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { uiLocale } from '@/lib/i18n';
+import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 
 type Booking = {
@@ -112,7 +113,8 @@ export default function AdminBookings({ canCancel = false }: { canCancel?: boole
         {query.before && <button className="btn sm ghost" onClick={() => setQuery({ status: query.status, reference: query.reference })}>{t('أول صفحة')}</button>}
         {current?.page?.hasMore && last && <button className="btn sm ghost" onClick={() => setQuery({ ...query, before: last })}>{t('عرض حجوزات أقدم')}</button>}
       </div>
-      {open && <BookingDetail id={open} canCancel={canCancel} onClose={() => setOpen(null)} onChanged={() => setRevision((n) => n + 1)} />}
+      {/* in a portal: a card can be the containing block of a fixed backdrop on some widths */}
+      {open && createPortal(<BookingDetail id={open} canCancel={canCancel} onClose={() => setOpen(null)} onChanged={() => setRevision((n) => n + 1)} />, document.body)}
     </section>
     </>
   );
@@ -184,7 +186,7 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
             <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop_id }))}><Icon name="info" size={14} />{d.shop}</button></div>
           <dl className="kv">
             {d.booking_no != null && <><dt>{t('رقم الحجز')}</dt><dd className="num">{d.booking_no}</dd></>}
-            <dt>{t('رقم الدور')}</dt><dd className="num">#{d.no}</dd>
+            {d.no != null && <><dt>{t('رقم الدور')}</dt><dd className="num">#{d.no}</dd></>}
             <dt>{t('الزبون')}</dt><dd>{d.customer || '—'}{d.phone_last4 ? <span className="muted" dir="ltr"> ••{d.phone_last4}</span> : null}</dd>
             <dt>{t('الحلاق')}</dt><dd>{d.barber || '—'}</dd>
             <dt>{t('الخدمة')}</dt><dd>{d.services?.join('، ') || '—'}</dd>

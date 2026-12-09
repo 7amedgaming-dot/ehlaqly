@@ -3,6 +3,7 @@
 // (admin_crm); the team adds who follows it, priority, the next follow-up day and contact notes (kept for good).
 // WhatsApp templates open a chat with the text ready; nothing is sent automatically.
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import { bookingWhatsApp } from '@/lib/phone';
@@ -86,7 +87,8 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
             <td className="small">{r.last_note ? `${t(KINDS[r.last_note.kind])} · ${when(r.last_note.at)}` : '—'}</td></tr>)}</tbody>
         </table></div>
       )}
-      {open && <CrmPanel row={open} staff={staff} canEdit={canEdit} stageName={stageName} onClose={() => setOpen(null)} onSaved={() => void load()} />}
+      {/* in a portal: a card can be the containing block of a fixed backdrop on some widths */}
+      {open && createPortal(<CrmPanel row={open} staff={staff} canEdit={canEdit} stageName={stageName} onClose={() => setOpen(null)} onSaved={() => void load()} />, document.body)}
     </section>
   );
 }
