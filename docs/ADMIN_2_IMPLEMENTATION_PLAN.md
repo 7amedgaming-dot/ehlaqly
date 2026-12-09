@@ -36,6 +36,8 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §14 | Platform finance: refunds, net revenue, branch revenue, ARR, expected renewals in 30 days (kept apart from collected money), comparison with the period before; profit now takes refunds off (revenue, MRR, discounts, expenses, unpaid, overdue, CSV/PDF existed) | P1 | ✅ | `AdminBooks.tsx`, migration `admin_finance_and_audit` | DB test «platform finance» | after merge + migration |
 | §25 | Audit log: filter by data type, action, who, dates, item id; «show older» paging; Arabic labels; write-once log (existing triggers) | P1 | ✅ | `AdminSecurity.tsx` (AuditLog), `admin_audit_log`, `admin_audit_actors` | DB test «audit filters» | after merge + migration |
 | §24 | Roles: built-in and custom roles, 2FA, staff list existed; now per staff: last sign-in, changes in 30 days, signed-in devices (no IP shown) with sign-out per device (fresh 2FA, audited), stop / reactivate (existing suspend, never the super admin) | P1 | ✅ | `AdminSecurity.tsx`, migration `admin_staff_sessions` | DB test «admin team sessions» | after merge + migration |
+| §26 | Remote config: switches and maintenance existed; now gradual rollout per switch (0–100 %, default everyone), «shops_signup_closed» switch (off), settings history from the audit log with roll back of one change (fresh 2FA, audited) | P1 | ✅ | `AdminFlags.tsx`, migration `remote_config_history` | DB test «remote config history» | after merge + migration |
+| §26 | Close customer sign-up, minimum app version and update notices | P2 | ⬜ | needs the sign-up route and the Android wrapper | | |
 | §24 | Finer per-section verbs (create / edit / delete / approve / export) beyond today's permission keys | P2 | ⬜ | | | |
 
 ## Phase 3: CRM and operations
@@ -72,7 +74,7 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 ## Phases 3 to 6 (rest)
 
 Not started:
-support session (§22), chatbot (§23), remote config (§26), analytics (§27),
+support session (§22), chatbot (§23), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).
 Several already exist in part (roles with 2FA, audit log tables, coupons, campaigns, notices, support tickets,
 support sessions, feature flags, maintenance switch): each phase starts by listing what exists so nothing is rebuilt.

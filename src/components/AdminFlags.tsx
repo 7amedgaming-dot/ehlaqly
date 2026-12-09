@@ -3,8 +3,13 @@ import { useT } from '@/components/PrefsProvider';
 
 import { useCallback, useEffect, useState } from 'react';
 import { call } from '@/lib/sb';
+import { uiLocale } from '@/lib/i18n';
+import { askConfirm } from '@/components/Dialogs';
 
-type Flag = { key: string; enabled: boolean; message: string; note: string; updated_at: string };
+type Flag = { key: string; enabled: boolean; message: string; note: string; rollout_pct?: number; updated_at: string };
+type Change = { id: number; at: string; by: string; table: string; key: string; action: string; before: unknown; after: unknown; can_undo: boolean };
+const GLOBAL = ['maintenance', 'shops_signup_closed'];
+const show = (v: unknown) => { const s = JSON.stringify(v); return s && s.length > 140 ? `${s.slice(0, 140)}…` : s ?? '—'; };
 
 /**
  * Super admin: feature switches and the maintenance switch (admin_flags / admin_set_flag). A change is a
@@ -17,6 +22,7 @@ export default function AdminFlags() {
   const [key, setKey] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<Change[] | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +38,16 @@ export default function AdminFlags() {
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setErr(null);
+    try { await fn(); await load(); if (history) setHistory(await call<Change[]>('admin_config_history')); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const undo = async (c: Change) => {
+    if (!await askConfirm(t('ترجّع «{key}» للي كان عليه قبل التغيير ده؟', { key: c.key }), { title: t('رجوع لإعداد قبل كده'), ok: t('رجّعه'), cancel: t('إلغاء') })) return;
+    await run(() => call('admin_config_rollback', { p_audit: c.id }));
+  };
 
   return <section className="card grid gap-3">
     <h2 className="h3">{t('المفاتيح والصيانة')}</h2>
@@ -45,6 +61,11 @@ export default function AdminFlags() {
           {f.enabled ? t('شغّال · اقفله') : t('مقفول · شغّله')}
         </button>
       </div>
+      {!GLOBAL.includes(f.key) && <label className="row small">{t('بيظهر لـ')}
+        <select className="input sm" value={f.rollout_pct ?? 100} disabled={busy} aria-label={t('نسبة الإطلاق')}
+          onChange={(e) => void run(() => call('admin_set_flag_rollout', { p_key: f.key, p_pct: Number(e.target.value) }))}>
+          {[0, 5, 10, 25, 50, 75, 100].map((p) => <option key={p} value={p}>{p === 100 ? t('كل الناس') : `${p}%`}</option>)}
+        </select></label>}
       {f.key === 'maintenance' && <input className="input" value={msgs[f.key] ?? ''} maxLength={300} aria-label={t('رسالة الصيانة')}
         onChange={(e) => setMsgs({ ...msgs, [f.key]: e.target.value })} />}
     </div>)}
@@ -53,5 +74,16 @@ export default function AdminFlags() {
       <button className="btn sm ghost" disabled={busy || key.length < 2} onClick={() => void set(key, false).then(() => setKey(''))}>{t('زوّد مفتاح')}</button>
     </div>
     {err && <p className="err" role="alert">{err}</p>}
+    <div className="grid gap-2">
+      <button type="button" className="link-btn small" onClick={() => void (history ? setHistory(null) : call<Change[]>('admin_config_history').then(setHistory).catch((e) => setErr((e as Error).message)))}>
+        {t(history ? 'اخفي تاريخ الإعدادات' : 'تاريخ الإعدادات والرجوع')}</button>
+      {history && (!history.length ? <span className="muted small">{t('مفيش تغييرات لسه.')}</span> : history.map((c) => (
+        <div key={c.id} className="qitem">
+          <div className="qmain"><b dir="ltr">{c.key}</b>
+            <span className="muted small">{new Date(c.at).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' })} · {c.by || '—'}</span>
+            <span className="small" dir="ltr">{show(c.before)} → {show(c.after)}</span></div>
+          {c.can_undo && <button className="btn sm ghost" disabled={busy} onClick={() => void undo(c)}>{t('رجّع')}</button>}
+        </div>)))}
+    </div>
   </section>;
 }
