@@ -74,3 +74,43 @@ describe('a person own bottom bar (R8.6)', () => {
     expect(pinNav(base, ['stock', 'accounts'], catalog, (k) => k !== 'stock').map((i) => i.k)).toEqual(['accounts', 'more']);
   });
 });
+
+/**
+ * Ehlaqly 2.0 decision 4: one desk per plan, from the approved matrix (EHLAQLY_V2_MASTER_PLAN «الصلاحيات المعتمدة»).
+ * The feature lists are the ones in the plans table (db.billing.test.ts checks the table matches them).
+ */
+const PLAN_FEATURES: Record<string, string[]> = {
+  start: ['requests', 'stats'],
+  pro: ['requests', 'stats', 'auto_accept', 'pos', 'queue', 'accounts', 'reports', 'money', 'staff', 'stock', 'customers'],
+  chain: ['requests', 'stats', 'auto_accept', 'pos', 'queue', 'accounts', 'reports', 'money', 'staff', 'stock', 'customers', 'custom', 'branches'],
+  system: ['pos', 'queue', 'accounts', 'reports', 'money', 'staff', 'stock', 'customers'],
+};
+describe('the four plans match the approved matrix (decision 4)', () => {
+  const MODE: Record<string, [string, number]> = { start: ['simple', 3], pro: ['system', 2], chain: ['system', 1], system: ['system', 2] };
+  const can = (plan: string, k: Parameters<typeof deskAllows>[2]) => deskAllows(MODE[plan][0], MODE[plan][1], k, PLAN_FEATURES[plan]);
+  // matrix rows → desk sections: bookings, queue, shop system, sales, accounts and reports, staff (inside accounts), stock
+  const rows: [string, Parameters<typeof deskAllows>[2][], Record<string, boolean>][] = [
+    ['استقبال الحجوزات', ['requests', 'log'], { start: true, pro: true, chain: true, system: false }],
+    ['الدور', ['queue'], { start: false, pro: true, chain: true, system: true }],
+    ['المبيعات والفواتير', ['pos', 'invoices'], { start: false, pro: true, chain: true, system: true }],
+    ['الحسابات والتقارير', ['accounts', 'report'], { start: false, pro: true, chain: true, system: true }],
+    ['المخزون', ['products', 'drinks'], { start: false, pro: true, chain: true, system: true }],
+    ['تخصيص المحل (Business)', ['custom'], { start: false, pro: false, chain: true, system: false }],
+  ];
+  for (const [label, sections, want] of rows) {
+    it(label, () => {
+      for (const plan of Object.keys(want)) for (const k of sections) expect([plan, k, can(plan, k)]).toEqual([plan, k, want[plan]]);
+    });
+  }
+  it('branches only on Business; the shop page and services on every plan', () => {
+    expect(Object.keys(PLAN_FEATURES).filter((p) => PLAN_FEATURES[p].includes('branches'))).toEqual(['chain']);
+    for (const plan of Object.keys(PLAN_FEATURES)) for (const k of ['shop', 'services'] as const) expect(can(plan, k)).toBe(true);
+  });
+  it('a pinned section or favorite the plan lacks never shows (Basic keeps its own bar)', () => {
+    const base = deskNav('start', 'simple', false);
+    const catalog = [{ k: 'accounts', label: 'الحسابات', icon: 'wallet' }, { k: 'pos', label: 'بيع', icon: 'receipt' }];
+    expect(pinNav(base, ['pos', 'accounts'], catalog, (k) => can('start', k as Parameters<typeof deskAllows>[2]))).toEqual(base);
+    const pro = deskNav('pro', 'system', true);
+    expect(pinNav(pro, ['accounts', 'custom'], catalog, (k) => can('pro', k as Parameters<typeof deskAllows>[2])).map((i) => i.k)).toEqual(['accounts', 'more']);
+  });
+});
