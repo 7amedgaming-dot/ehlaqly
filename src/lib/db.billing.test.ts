@@ -8166,3 +8166,30 @@ describe('account suspend and sign-out (20261212000344_account_suspend.sql)', ()
     await as(null);
   });
 });
+
+describe('geo dashboard (20261212000345_admin_geo_dashboard.sql)', () => {
+  const G_OWNER = '00000000-0000-0000-0000-0000000002fc';
+  let near = '';
+  beforeAll(async () => {
+    await db.query('insert into auth.users values ($1)', [G_OWNER]);
+    await as(G_OWNER);
+    // about 20 m from the main test shop (29.96, 31.25)
+    near = (await one<{ id: string }>(`select register_owner('جار', '01066000061', 'صالون الجيران', 'المعادي', 29.96015, 31.25008, '', array['جار'], '{"hair":70}'::jsonb) as id`))!.id;
+  });
+
+  it('areas, filters, duplicates, and only shops staff', async () => {
+    await as(G_OWNER);
+    expect(await fails(`select admin_geo()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const g = (await one<{ g: { shops: { id: string; state: string }[]; by_area: { area: string; shops: number }[];
+      duplicates: { a: { id: string }; b: { id: string }; m: number }[]; totals: { shops: number } } }>(`select admin_geo() as g`))!.g;
+    expect(g.shops.map((s) => s.id)).toEqual(expect.arrayContaining([shop, near]));
+    expect(g.by_area.find((a) => a.area === 'المعادي')!.shops).toBeGreaterThanOrEqual(2);
+    const pair = g.duplicates.find((d) => [d.a.id, d.b.id].includes(near));
+    expect(pair).toBeTruthy();
+    expect(pair!.m).toBeLessThan(60);
+    const area = (await one<{ g: { shops: { id: string }[] } }>(`select admin_geo(null, null, 'الدقي') as g`))!.g;
+    expect(area.shops.map((s) => s.id)).not.toContain(near);
+    expect(await fails(`select admin_geo(null, 'gone')`)).toMatch(/الحالة/);
+  });
+});

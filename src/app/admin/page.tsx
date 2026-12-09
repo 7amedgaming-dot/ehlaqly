@@ -17,6 +17,7 @@ import { Loading } from '@/components/ui';
 
 import { AdminSearch, type SearchGo } from '@/components/AdminSearch';
 const AdminShopDetail = lazy(() => import('@/components/AdminShopDetail').then((m) => ({ default: m.AdminShopDetail })));
+const AdminGeo = lazy(() => import('@/components/AdminGeo'));
 const AdminCrm = lazy(() => import('@/components/AdminCrm'));
 const AdminShops = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminShops })));
 const AdminAccounts = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminAccounts })));
@@ -55,7 +56,7 @@ const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm
     { k: 'accounts', label: 'المستخدمين', icon: 'users', perm: ['accounts.read'] },
     { k: 'bookings', label: 'الحجوزات', icon: 'calendar', perm: ['bookings.read'] },
     { k: 'reviews', label: 'التقييمات', icon: 'star', perm: ['moderation'] },
-    { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings'] },
+    { k: 'map', label: 'الخريطة', icon: 'map', perm: ['listings', 'shops.read'] },
   ] },
   { label: 'الإدارة المالية', tabs: [
     { k: 'payments', label: 'المدفوعات والباقات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
@@ -166,7 +167,7 @@ function AdminPage() {
             {can(me, 'support.tickets') && <section className="card"><SupportTickets staff /></section>}
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
           </>}
-          {tab === 'map' && <AdminListings />}
+          {tab === 'map' && <>{can(me, 'shops.read') && <AdminGeo />}{can(me, 'listings') && <AdminListings />}</>}
           {tab === 'notices' && can(me, 'platform') && <AdminNotices />}
           {tab === 'content' && <>
             {can(me, 'listings') && <AdminBanners />}
