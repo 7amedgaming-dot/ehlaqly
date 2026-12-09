@@ -8222,3 +8222,44 @@ describe('referral overview (20261212000346_admin_referral_overview.sql)', () =>
     await db.query(`update shops set referred_by = null where id = $1`, [y]);
   });
 });
+
+describe('support desk (20261212000347_support_desk.sql)', () => {
+  it('number, stage workflow, internal notes, first response, customer side unchanged', async () => {
+    await as(C1);
+    const id = (await one<{ id: string }>(`select support_ticket_create(gen_random_uuid(), 'مشكلة في الدفع', 'التحويل ما اتأكدش') as id`))!.id;
+    expect(await fails(`select admin_tickets()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const list = (await one<{ r: { items: { id: string; no: number; stage: string }[] } }>(`select admin_tickets('مشكلة في الدفع') as r`))!.r;
+    const row = list.items.find((x) => x.id === id)!;
+    expect(row.stage).toBe('new');
+    expect((await one<{ r: { items: { id: string }[] } }>(`select admin_tickets($1) as r`, [`#${row.no}`]))!.r.items.map((x) => x.id)).toContain(id);
+
+    await db.query(`select support_ticket_reply($1, gen_random_uuid(), 'بنراجع التحويل')`, [id]);
+    await db.query(`select admin_ticket_note_add($1, 'كلمت الحسابات')`, [id]);
+    let d = (await one<{ d: { stage: string; first_response_at: string | null; notes: unknown[] } }>(`select admin_ticket_detail($1) as d`, [id]))!.d;
+    expect(d).toMatchObject({ stage: 'reviewing' });
+    expect(d.first_response_at).not.toBeNull();
+    expect(d.notes).toHaveLength(1);
+
+    await db.query(`select admin_ticket_update($1, 'waiting_customer', 'high', 'payment', $2)`, [id, ADMIN]);
+    expect(await fails(`select admin_ticket_update($1, 'done', 'high', 'payment', null)`, [id])).toMatch(/مش مظبوطة/);
+    expect(await fails(`select admin_ticket_update($1, 'new', 'high', 'payment', $2)`, [id, C1])).toMatch(/فريق الإدارة/);
+
+    await as(C1);
+    const mine = (await one<{ t: Record<string, unknown> }>(`select support_ticket_read($1) as t`, [id]))!.t;
+    expect(mine.status).toBe('open');
+    expect(JSON.stringify(mine)).not.toContain('كلمت الحسابات');
+    await db.query(`select support_ticket_reply($1, gen_random_uuid(), 'لسه ما وصلش')`, [id]);
+    await as(ADMIN);
+    expect((await one<{ d: { stage: string } }>(`select admin_ticket_detail($1) as d`, [id]))!.d.stage).toBe('reviewing');
+    await db.query(`select admin_ticket_update($1, 'resolved', 'high', 'payment', $2)`, [id, ADMIN]);
+    expect(await one(`select status from support_tickets where id = $1`, [id])).toEqual({ status: 'resolved' });
+    await as(C1);
+    await db.query(`select support_ticket_set_status($1, 'open')`, [id]);
+    expect(await one(`select stage from support_tickets where id = $1`, [id])).toEqual({ stage: 'reviewing' });
+    await as(ADMIN);
+    const r = (await one<{ r: { opened: number; first_response_min: number | null } }>(`select admin_support_report(current_date - 1, current_date) as r`))!.r;
+    expect(r.opened).toBeGreaterThanOrEqual(1);
+    expect((await one<{ c: unknown[] }>(`select admin_support_canned() as c`))!.c.length).toBeGreaterThan(2);
+  });
+});
