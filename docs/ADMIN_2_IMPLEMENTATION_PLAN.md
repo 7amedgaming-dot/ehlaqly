@@ -22,9 +22,21 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | §3 | Design system pass (skeletons, toasts, drawers, bottom sheets) | P1 | ⬜ | | | |
 | §32 | Mobile pass 320 px and up | P1 | 🟡 | phones keep the scrolling section row; not re-checked at 320 px | | |
 
-## Phases 2 to 6
+## Phase 2: Finance & Security
 
-Not started: plans page (§11), offers engine (§12), payments centre (§13), platform finance (§14), users (§15),
+| # | Task | Priority | Status | Files | Tests | Live |
+|---|------|----------|--------|-------|-------|------|
+| §13 | Payments centre: every Vodafone Cash / InstaPay payment by status (waiting, new proof asked, confirmed, refused, void) with counts, date range, search (shop, payer, reference, invoice no.), who reviewed it, CSV export (formula-safe) | P0 | ✅ | `AdminDashboard.tsx` (AdminPaymentHistory), migration `admin_payments_center` | DB tests «payments review centre» | after merge + migration |
+| §13 | Same transfer reference on two orders flagged (centre + waiting list); same picture and same payer were already flagged | P0 | ✅ | `admin_pending_payments`, `AdminPayments.tsx` | DB test | after merge + migration |
+| §13 | Already there before Admin 2.0: confirm / refuse with reason, ask for new proof, 7-day temporary activation, receipt image, plan invoice | — | ✅ | | | live |
+| §11 | Plans page: description, features, order, hide from sign-up, price history | P1 | ⬜ | prices and limits are edited today in «أسعار الباقات» | | |
+| §12 | Offers engine (multi-month offers, per-shop / per-plan targeting) | P1 | ⬜ | coupons exist today | | |
+| §14 | Platform finance | P1 | 🟡 | «الحسابات» tab exists | | |
+| §24–25 | Roles UI and audit log UI | P1 | 🟡 | roles with 2FA and the audit log table exist | | |
+
+## Phases 3 to 6
+
+Not started: users (§15),
 bookings (§16), reviews (§17), geo dashboard (§18), marketing (§19), referrals (§20), ticketing (§21),
 support session (§22), chatbot (§23), RBAC UI (§24), audit log UI (§25), remote config (§26), analytics (§27),
 tasks (§28), system health (§29), AI assistant (§30), performance/security review (§31), final QA (§34).

@@ -10,7 +10,7 @@ import { call, sbAvailable, whoami } from '@/lib/sb';
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
   method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string; has_receipt: boolean;
   shop_id: string; owner?: string | null; pay_to?: { number?: string; link?: string; name?: string } | null; note?: string | null;
-  temp_until?: string | null; paid_before?: number; refused_before?: number; same_receipt_refused?: boolean; payer_other_shops?: number };
+  temp_until?: string | null; paid_before?: number; refused_before?: number; same_receipt_refused?: boolean; payer_other_shops?: number; same_ref_other?: boolean };
 type Summary = { waiting: number; new_today: number; resubmit: number; temp_active: number; temp_ending: number;
   paid_month: number; paid_month_egp: number; refused_month: number };
 type Account = { number: string; name?: string; link?: string; vodafone?: boolean; instapay?: boolean };
@@ -85,6 +85,7 @@ export default function AdminPayments({ home = false }: { home?: boolean }) {
             <span className="small muted">{tr('دفعات اتأكدت قبل كده: {a} · اترفضت: {b}', { a: String(r.paid_before ?? 0), b: String(r.refused_before ?? 0) })}</span>
             {r.temp_until && <span className="small"><Icon name="clock" size={14} /> {tr('مفتوح مؤقتًا لحد')} {new Date(r.temp_until).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo' })}</span>}
             {r.same_receipt_refused && <span className="small err">{tr('نفس صورة التحويل اتبعتت لطلب تاني قبل كده.')}</span>}
+            {r.same_ref_other && <span className="small err">{tr('نفس رقم العملية متسجّل على طلب تاني. اتأكد قبل ما تقبل.')}</span>}
             {(r.payer_other_shops ?? 0) > 0 && <span className="small err">{tr('نفس رقم المحوّل دفع لمحلات تانية: {v}', { v: String(r.payer_other_shops) })}</span>}
             <p className="small muted">{tr('قبل التأكيد: اتأكد إن المبلغ وصل فعلًا على حساب الاستلام. صورة التحويل لوحدها مش دليل.')}</p>
             <span className="muted small">{tr('اتبعت')} {new Date(r.submitted_at).toLocaleString(uiLocale(), { timeZone: 'Africa/Cairo' })}</span>
