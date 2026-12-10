@@ -5,15 +5,16 @@ import { useEffect, useState } from 'react';
 import { type Listing, listingsAvailable, nearbyListings, sendListingRequest, waNumber } from '@/lib/listings';
 import { PHONE_RE, fmtDist, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
+import { directionsUrl } from '@/lib/maps';
 
 const PAGE = 6;
-const mapsUrl = (l: Listing) => `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`;
+const mapsUrl = (l: Listing) => directionsUrl(l.lat, l.lng) ?? '#';
 
 /**
- * Barber shops near the customer that are not on احلقلي yet: book by phone or WhatsApp.
- * No queue or wait time is shown for them, because we don't know it.
+ * Barber shops near the customer that are not on احلقلي yet (OpenStreetMap, ODbL): real map data only, no booking
+ * button, no queue or wait time (we don't know it), and «ده محلك؟ سجله على احلقلي». Same radius as the shop search.
  */
-export default function ListingsSection({ lat, lng, first }: { lat: number; lng: number; first?: boolean }) {
+export default function ListingsSection({ lat, lng, radius = 5, approx = false, first }: { lat: number; lng: number; radius?: number; approx?: boolean; first?: boolean }) {
   const t = useT();
   const [items, setItems] = useState<Listing[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -24,11 +25,11 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
     if (!listingsAvailable) return;
     let alive = true;
     setItems(null); setFailed(false); setShown(PAGE);
-    nearbyListings(lat, lng, 15)
+    nearbyListings(lat, lng, radius)
       .then((r) => { if (alive) setItems(r); })
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [lat, lng]);
+  }, [lat, lng, radius]);
 
   if (!listingsAvailable || failed) return null;
   if (items && !items.length) {
@@ -48,7 +49,7 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
       </div>
       {!items && <div className="empty">{t('بنجيب الحلاقين القريبين...')}</div>}
       {items && <div className="shop-cards nearby-cards">{items.slice(0, shown).map((l) => (
-        <article key={l.id} className="shop-card listing-card">
+        <article key={l.id} id={`listing-${l.id}`} className="shop-card listing-card">
           <div className="shop-card-top">
             <span className="shop-thumb empty listing-thumb" aria-hidden="true"><Icon name="scissors" size={28} /></span>
             <span className="shop-card-main">
@@ -57,15 +58,15 @@ export default function ListingsSection({ lat, lng, first }: { lat: number; lng:
             </span>
           </div>
           <div className="shop-card-facts">
-            <span><Icon name="pin" size={16} />{l.address ? `${l.address} · ` : ''}{fmtDist(l.distance_km)}</span>
+            <span><Icon name="pin" size={16} />{l.address ? `${l.address} · ` : ''}{approx ? t('حوالي') + ' ' : ''}{fmtDist(l.distance_km)}</span>
             {l.hours && <span><Icon name="clock" size={16} /><bdi dir="ltr">{l.hours}</bdi></span>}
           </div>
           <div className="listing-actions">
             {l.phone && <a href={`tel:${l.phone}`} className="btn"><Icon name="phone" size={18} />{t('اتصل بالمحل')}</a>}
             {l.whatsapp && <a href={`https://wa.me/${waNumber(l.whatsapp)}`} target="_blank" rel="noreferrer" className={`btn${l.phone ? ' ghost' : ''}`}>{t('واتساب')}</a>}
-            <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className={`btn${l.phone || l.whatsapp ? ' ghost' : ''}`}><Icon name="map" size={18} />{t('افتح الخريطة')}</a>
+            <a href={mapsUrl(l)} target="_blank" rel="noreferrer" className={`btn${l.phone || l.whatsapp ? ' ghost' : ''}`}><Icon name="map" size={18} />{t('الاتجاهات')}</a>
           </div>
-          <button className="listing-claim" onClick={() => setClaim(l)}>{t('ده محلك؟ سجّله على احلقلي أو اطلب نشيله')}</button>
+          <button className="listing-claim" onClick={() => setClaim(l)}>{t('ده محلك؟ سجله على احلقلي')}</button>
         </article>
       ))}</div>}
       {items && shown < items.length && <button className="btn ghost" onClick={() => setShown((n) => n + PAGE)}>{t('وريني حلاقين أكتر')}</button>}

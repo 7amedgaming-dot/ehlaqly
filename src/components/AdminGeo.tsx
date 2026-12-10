@@ -2,14 +2,16 @@
 // Admin 2.0 §18: where احلقلي is. Registered shops on a map by state, booking demand per ~5 km cell (counts only),
 // areas without a live shop, pins outside Egypt and possible duplicates. Map listings are counted apart and never
 // drawn as shops that take bookings.
-import { useEffect, useRef, useState } from 'react';
-import type { LayerGroup, Map } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import type { MapPoint } from './MapView';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/components/PrefsProvider';
 import { Loading } from '@/components/ui';
 import Icon from './Icon';
+
+const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
 type Shop = { id: string; name: string; area: string; lat: number; lng: number; plan: string | null; state: string; sub: string; b30: number };
 type Geo = { shops: Shop[]; totals: { shops: number; live: number; paying: number; bookings_30d: number };
@@ -28,10 +30,6 @@ export default function AdminGeo() {
   const [g, setG] = useState<Geo | null>(null);
   const [areas, setAreas] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const map = useRef<Map | null>(null);
-  const layer = useRef<LayerGroup | null>(null);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -42,34 +40,13 @@ export default function AdminGeo() {
     return () => { live = false; };
   }, [f]);
 
-  useEffect(() => {
-    let gone = false;
-    void import('leaflet').then((L) => {
-      if (gone || !box.current || map.current) return;
-      map.current = L.map(box.current, { scrollWheelZoom: false }).setView([30.0444, 31.2357], 10);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map.current);
-      layer.current = L.layerGroup().addTo(map.current);
-      setReady(true);
-    });
-    return () => { gone = true; map.current?.remove(); map.current = null; layer.current = null; };
-  }, []);
-
-  useEffect(() => {
-    if (!ready || !g || !layer.current || !map.current) return;
-    void import('leaflet').then((L) => {
-      const group = layer.current!;
-      group.clearLayers();
-      const top = Math.max(1, ...g.demand.map((d) => d.n));
-      // demand first, under the shops: a soft circle sized by bookings in the cell
-      g.demand.forEach((d) => L.circle([d.lat, d.lng], { radius: 600 + 2400 * (d.n / top), color: '#2563eb', weight: 0, fillOpacity: 0.18 })
-        .bindTooltip(t('{n} حجز في آخر 30 يوم', { n: n(d.n) })).addTo(group));
-      const pts = g.shops.filter((s) => s.lat >= 22 && s.lat <= 32 && s.lng >= 24.5 && s.lng <= 37);
-      pts.forEach((s) => L.circleMarker([s.lat, s.lng], { radius: 6, color: STATE[s.state]?.[1] ?? '#555', fillOpacity: 0.85, weight: 1 })
-        .bindTooltip(`${s.name} · ${t(STATE[s.state]?.[0] ?? s.state)}`).on('click', () => detail(s.id)).addTo(group));
-      if (pts.length) map.current!.fitBounds(L.latLngBounds(pts.map((s) => [s.lat, s.lng] as [number, number])).pad(0.2), { maxZoom: 14 });
-    });
-  }, [ready, g, t]);
+  // Location 2.0: MapLibre + OpenFreeMap. Demand under the shops as soft blue circles sized by bookings in the cell.
+  const top = Math.max(1, ...(g?.demand ?? []).map((d) => d.n));
+  const points: MapPoint[] = g ? [
+    ...g.demand.map((d, i) => ({ id: `demand:${i}`, lat: d.lat, lng: d.lng, kind: 'demand', color: '#2563eb', size: 10 + 22 * (d.n / top), opacity: 0.18 })),
+    ...g.shops.filter((s) => s.lat >= 22 && s.lat <= 32 && s.lng >= 24.5 && s.lng <= 37)
+      .map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, kind: 'shop', color: STATE[s.state]?.[1] ?? '#555', size: 6 })),
+  ] : [];
 
   const plans = [...new Set((g?.shops ?? []).map((s) => s.plan).filter(Boolean))] as string[];
   return (
@@ -91,7 +68,7 @@ export default function AdminGeo() {
         <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(g.totals.bookings_30d)}</b><span>{t('حجز في آخر 30 يوم')}</span></div>
         <div className="kpi"><Icon name="map" size={20} /><b className="num">{n(g.listings)}</b><span>{t('محل من الخريطة (مش بيحجز)')}</span></div>
       </div>}
-      <div ref={box} style={{ height: 360, borderRadius: 12, overflow: 'hidden' }} role="img" aria-label={t('خريطة المحلات')} />
+      <MapView label={t('خريطة المحلات')} height={360} points={points} onPick={(id) => { if (!id.startsWith('demand:')) detail(id); }} />
       <div className="chips small">{Object.entries(STATE).map(([k, [l, c]]) => <span key={k} className="chip"><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: c }} />{t(l)}</span>)}
         <span className="chip"><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: '#2563eb', opacity: 0.4 }} />{t('طلب (حجوزات آخر 30 يوم)')}</span></div>
       {!g ? !err && <Loading /> : <>

@@ -28,7 +28,7 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
     void sb().from('shops').select('governorate, city_id, area, lat, lng, location_status').eq('id', shop).maybeSingle().then(({ data }) => {
       if (!data) return;
       const d = data as { governorate: string | null; city_id: number | null; area: string | null; lat: number | null; lng: number | null; location_status: string };
-      setLegacy(d.location_status === 'legacy');
+      setLegacy(['legacy', 'invalid', 'mismatch', 'missing'].includes(d.location_status ?? ''));   // Location 2.0: also a place found wrong
       if (location.hash === '#shop-place') { history.replaceState(null, '', location.pathname + location.search); setShowMap(true); setTimeout(() => document.getElementById('shop-place')?.scrollIntoView({ behavior: 'smooth' }), 100); }
       setPlace({ governorate: d.governorate, city: d.city_id, address: d.area ?? '',
         point: d.lat === null || d.lng === null ? null : { lat: d.lat, lng: d.lng }, source: null, accuracy: null });
@@ -80,8 +80,8 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
       {visible !== null && <label className="opt-row"><input type="checkbox" checked={visible} disabled={sharingBusy} onChange={(e) => void share(e.target.checked)} />
         <span>{t('اظهر رقمي للزباين بعد الحجز')}</span></label>}
       <button type="button" className="btn sm" disabled={!changed || busy} onClick={() => void save()}>{t('احفظ رقم التواصل')}</button>
-      {legacy && <p className="note warn" role="note"><Icon name="pin" size={18} /><span>{t('برجاء تحديث موقع محلك على الخريطة عشان زباينك يقدروا يوصلولك بسهولة.')}</span></p>}
-      <button id="shop-place" type="button" className={`btn sm${legacy ? '' : ' ghost'}`} aria-expanded={showMap} onClick={() => setShowMap(!showMap)}><Icon name="pin" size={16} />{t('تحديث موقع المحل')}</button>
+      {legacy && <p className="note warn" role="note"><Icon name="pin" size={18} /><span>{t('عشان الزباين اللي جنبك يلاقوك صح، حدّث عنوان محلك وحط الـ pin على باب المحل.')}</span></p>}
+      <button id="shop-place" type="button" className={`btn sm${legacy ? '' : ' ghost'}`} aria-expanded={showMap} onClick={() => setShowMap(!showMap)}><Icon name="pin" size={16} />{t('تحديث عنوان وموقع المحل')}</button>
       {showMap && <>
         <ShopPlace value={place} onChange={(p) => {
           // a pin that came from the database is kept; a new one comes with its source

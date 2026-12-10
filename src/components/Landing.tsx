@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
 import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
@@ -68,22 +67,12 @@ export default function Landing() {
   const ios = useIosApp();
   const inApp = useNative();
   const t = useT();
-  const { setLocation } = useSession();
-  const locationAsked = useRef(false);
   const { ref, cls } = useReveal();
   // area links only where احلقلي has live shops (owner, 2026-12-09)
   const [areaLinks, setAreaLinks] = useState<ReturnType<typeof liveAreaPages>>([]);
   useEffect(() => { void call<LiveArea[]>('areas_live').then((l) => setAreaLinks(liveAreaPages(l))).catch(() => {}); }, []);
 
-  useEffect(() => {
-    if (locationAsked.current || !('geolocation' in navigator)) return;
-    locationAsked.current = true;
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setLocation(p.coords.latitude, p.coords.longitude); },
-      () => { /* the guest can still browse; the nearby page offers another location button */ },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
-    );
-  }, [setLocation]);
+  // Location 2.0: no GPS request on opening the page; the customer asks for it on the nearby page.
 
   return (
     <div className={`lp lp2${cls}`} ref={ref}>
