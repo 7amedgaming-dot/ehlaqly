@@ -3002,6 +3002,12 @@ describe('database: user settings and notification switches', () => {
     expect(await t('bell', 'عرض سعر جديد')).toBe('home');
     expect(await t('warn', 'المحل لغى ميعادك')).toBeNull();
     expect(await t('info', 'استخدمت 80% من باقتك')).toBeNull();
+    // decision 91: the haircut reminder and booking changes have their own switches
+    expect(await t('info', 'جه وقت الحلاقة؟')).toBe('reminder');
+    expect(await t('bell', 'المحل اقترح ميعاد تاني')).toBe('changes');
+    expect(await t('bell', 'زبون هيتأخر')).toBe('changes');
+    expect(await t('info', 'المحل اتقفل للطلبات')).toBe('changes');
+    expect(await t('info', 'خصم 20% الأسبوع ده')).toBe('offers');
   });
 
   it('admins hear about a new shop, unless they switched it off', async () => {
