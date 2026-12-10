@@ -28,7 +28,7 @@ function icsLink(at: string, shop: string) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
 }
 
-type T = { id: string; no: number | null; booking_no?: number | null; status: string; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
+type T = { confirmed_at?: string | null; arrival?: 'on_way' | 'arrived' | null; id: string; no: number | null; booking_no?: number | null; status: string; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
 type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
@@ -55,13 +55,16 @@ export default function RequestPage() {
   const [simple, setSimple] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [rated, setRated] = useState<boolean | null>(null);
+  const [chatFromLink, setChatFromLink] = useState(false);
+  const [arrivalBusy, setArrivalBusy] = useState(false);
+  useEffect(() => { setChatFromLink(new URLSearchParams(location.search).get('chat') === '1'); }, []);
 
   const load = useCallback(async () => {
     try {
       if (!(await hasSession())) { setTickets([]); setTicketShop(null); return; }
       const columns = 'id,no,booking_no,status,services,price,reject_reason,group_index,shop_id,name,scheduled_at,proposed_at,preferred_chair_id';
       const result = await sb().from('tickets')
-        .select(`${columns},checkout_managed`).eq('group_id', id).order('group_index');
+        .select(`${columns},checkout_managed,confirmed_at,arrival`).eq('group_id', id).order('group_index');
       // The app and migration deploy independently, so keep the ticket available during rollout.
       const { data, error } = result.error?.code === '42703' || result.error?.code === 'PGRST204'
         ? await sb().from('tickets').select(columns).eq('group_id', id).order('group_index')
@@ -134,6 +137,16 @@ export default function RequestPage() {
   const finishedAtCheckout = !inProgress && tickets.some((row) => row.status === 'done' && row.checkout_managed);
   const status = inProgress?.status ?? (finishedAtCheckout ? 'done' : tickets[0].status);
   const whatsapp = bookingWhatsApp(ticketShop?.phone);
+  // «أنا في الطريق» / «وصلت المحل»: a confirmed booking, from 3 hours before its time (or a queue turn)
+  const arrival = tickets.find((row) => row.arrival === 'arrived')?.arrival ?? tickets.find((row) => row.arrival)?.arrival ?? null;
+  const canArrive = ['booked', 'queued', 'called'].includes(status)
+    && (!tickets[0].scheduled_at || new Date(tickets[0].scheduled_at).getTime() - now < 3 * 3600_000);
+  const arrive = async (state: 'on_way' | 'arrived') => {
+    setArrivalBusy(true);
+    try { await call('booking_arrival', { p_group: id, p_state: state }); await load(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setArrivalBusy(false); }
+  };
   const total = tickets.reduce((a, t) => a + t.price, 0);
   const unpriced = tickets.some((ticket) => !ticket.services.length);
   const priceLabel = `${total} ${t('جنيه')}`;
@@ -227,7 +240,12 @@ export default function RequestPage() {
       <IosBookingActions ticket={id} />
       {['booked', 'queued', 'called'].includes(status) && <LateNotice group={id} />}
       {['requested', 'booked', 'queued', 'called', 'serving'].includes(status) && <ShareBooking group={id} />}
-      {ticketShop?.chat_open && <BookingChat key={id} group={id} unread={badges[id] ?? false} />}
+      {canArrive && arrival !== 'arrived' && <div className={`actions${arrival === 'on_way' ? '' : ' two'}`}>
+        {arrival !== 'on_way' && <button type="button" className="btn ghost" disabled={arrivalBusy} onClick={() => void arrive('on_way')}>🚶 {t('أنا في الطريق')}</button>}
+        <button type="button" className="btn ghost" disabled={arrivalBusy} onClick={() => void arrive('arrived')}>📍 {t('وصلت المحل')}</button>
+      </div>}
+      {arrival && <p className="muted small" role="status">{t(arrival === 'arrived' ? 'المحل عارف إنك وصلت.' : 'المحل عارف إنك في الطريق.')}</p>}
+      {(ticketShop?.chat_open || tickets.some((row) => row.confirmed_at)) && <BookingChat key={id} group={id} unread={badges[id] ?? 0} startOpen={chatFromLink} onChange={() => void load()} />}
 
       {cancellableTicket && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>

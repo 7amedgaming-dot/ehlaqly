@@ -10,7 +10,9 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'push_endpoint' | 'role_denied' | 'receipt_used'
   | 'mfa_required' | 'mfa_recent' | 'bad_role' | 'last_super_admin' | 'staff_is_barber' | 'audit_locked' | 'maintenance' | 'signup_closed' | 'bad_flag'
   | 'bookings_paused' | 'bad_amount' | 'late_limit' | 'session_ended' | 'shop_not_found' | 'confirm_needed' | 'has_branches' | 'phone_unverified' | 'location_far' | 'location_default'
-  | 'offline' | 'session_expired';
+  | 'offline' | 'session_expired'
+  | 'chat_closed' | 'chat_rate' | 'chat_repeat' | 'bad_message' | 'bad_image' | 'no_location' | 'bad_arrival' | 'arrival_closed' | 'bad_late'
+  | 'bad_settings' | 'retry_not_allowed';
 
 export class AppError extends Error {
   constructor(message: string, readonly code: string | null = null) {

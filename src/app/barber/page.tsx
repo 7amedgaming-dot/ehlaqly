@@ -51,7 +51,7 @@ import Debts from '@/components/barber/Debts';
 import { MyPay } from '@/components/barber/PaySlips';
 import SheetImport from '@/components/barber/SheetImport';
 import { bookingWhatsApp } from '@/lib/phone';
-import BookingChat, { RecentBookingChats, useBookingChatBadges } from '@/components/BookingChat';
+import BookingChat, { ARRIVAL, BookingChatSheet, RecentBookingChats, openBookingChat, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
 import { loyaltyGift, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 import { resolveView } from '@/lib/desk-view';
@@ -92,10 +92,10 @@ type MyShop = {
   main_shop_id?: string | null;
 };
 type Req = { request_id: string; booking_no?: number | null; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
-type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean };
+type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: string; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean; arrival?: string | null; late_min?: number | null; can_chat?: boolean };
 type State = {
   chairs: { id: string; position: number; barber: string; status: string; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];
-  queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null; late_min?: number | null }[];
+  queue: { id: string; no: number; start_min: number; name: string | null; services: string[] | null; checked_in: boolean | null; late_min?: number | null; arrival?: string | null; chat?: string | null }[];
 };
 const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 const svcName = (k: string[]) => svcList(k);
@@ -466,7 +466,7 @@ function useDesk(shop: MyShop, withState: boolean) {
       await load(); return true;
     } catch (e) { setMsg((e as Error).message); return false; }
   };
-  return { reqs, accepted, st, msg, setMsg, act };
+  return { reqs, accepted, st, msg, setMsg, act, load };
 }
 type Act = ReturnType<typeof useDesk>['act'];
 
@@ -510,7 +510,7 @@ function History({ r }: { r: Req }) {
   return <span className="pill app">{t('زبون جديد')}</span>;
 }
 
-function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: boolean; unread: boolean; shopId: string }) {
+function RequestCard({ r, act, big, shopId }: { r: Req; act: Act; big?: boolean; shopId: string }) {
   const t = useT();
   const [rejecting, setRejecting] = useState(false);
   const [proposing, setProposing] = useState(false);
@@ -529,7 +529,7 @@ function RequestCard({ r, act, big, unread, shopId }: { r: Req; act: Act; big?: 
       {r.proposed_at
         ? <span className="note warn small"><Icon name="clock" size={16} />{t('اقترحت')} {dayTime(r.proposed_at)}{t(': مستنيين رد الزبون (لحد 30 دقيقة).')}</span>
         : <span className="muted small">{t('الطلب من')} {time(r.requested_at)} {t('· لو ما ردتش خلال 10 دقايق بيتلغي')}</span>}
-      <BookingChat group={r.request_id} unread={unread} />
+      <span className="muted small">{t('الرسايل مع الزبون بتتفتح أول ما تقبل الحجز.')}</span>
       {proposing ? (
         <ProposeTime shopId={shopId} minutes={Math.max(30, Math.round(r.duration_min / Math.max(1, r.people)))} onCancel={() => setProposing(false)}
           onPick={async (at) => { if (await act('shop_propose_time', { p_request: r.request_id, p_at: at }, t('اتبعت الميعاد للزبون.'))) setProposing(false); }} />
@@ -893,7 +893,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       setSavingFavorites(false);
     }
   };
-  const { reqs, accepted, st, msg, setMsg, act } = useDesk(shop, !simple);
+  const { reqs, accepted, st, msg, setMsg, act, load } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const lastKey = `ehlaqly:desk-tab:${shop.id}`;
   const [tab, setTabRaw] = useState<Tab>(() => {
@@ -1012,6 +1012,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
+    <BookingChatSheet />
     <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
@@ -1065,7 +1066,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             free={st?.chairs.filter((c) => c.status === 'free').length ?? 0} confirmed={accepted.length}
             showMoney={has('money') && show('report')} show={show} onGo={setTab} />
           <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
-          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} unread={chatBadges[r.request_id] ?? false} shopId={shop.id} />)
+          {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} shopId={shop.id} />)
             : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
           {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString(uiLocale())})</h2>}
@@ -1081,7 +1082,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 {a.group_id && a.status !== 'booked' && !a.services.length && info && roleAllows(access, 'queue') &&
                   <ArrivalServices ticketId={a.id} services={info.services} act={act} />}
                 {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء')}</span>}
-                {a.group_id && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? false} />}
+                {a.arrival && a.arrival !== 'none' && <span className={`pill${a.arrival === 'late' ? ' warn' : ' ok'}`}>{t(ARRIVAL[a.arrival] ?? a.arrival)}{a.arrival === 'late' && a.late_min ? ` · ${t('{v0} دقيقة', { v0: a.late_min })}` : ''}</span>}
+                {a.group_id && a.can_chat !== false && <BookingChat group={a.group_id} unread={chatBadges[a.group_id] ?? 0} onChange={load} />}
                 {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
                   <Icon name="bell" size={20} />{t('نادي الزبون')}
                 </button>}
@@ -1250,6 +1252,9 @@ function QueueTab({ st, act }: { st: State; act: Act }) {
           <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
           {q.checked_in === false && <span className="pill warn">{t('لسه موصلش')}</span>}
           {q.late_min ? <span className="pill warn">{t('هيتأخر {v0} د', { v0: q.late_min })}</span> : null}
+          {q.arrival === 'on_way' && <span className="pill">{t('في الطريق')}</span>}
+          {q.arrival === 'arrived' && <span className="pill ok">{t('وصل المحل')}</span>}
+          {q.chat && <button type="button" className="btn sm ghost" aria-label={t('تواصل مع الزبون')} onClick={() => openBookingChat(q.chat!)}><Icon name="chat" size={16} /></button>}
           <span className="row" style={{ gap: 4 }}>
             {i > 0 && <button className="btn sm ghost" aria-label={t('قدّمه خطوة في الدور')} onClick={() => moveBefore(q.id, st.queue[i - 1].id)}>{t('قدّم')}</button>}
             {st.chairs.length > 1 && (

@@ -34,6 +34,7 @@ const AdminCampaigns = lazy(() => import('@/components/AdminCampaigns'));
 const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
 const AdminBooks = lazy(() => import('@/components/AdminBooks'));
 const AdminBookings = lazy(() => import('@/components/AdminBookings'));
+const AdminBookingComms = lazy(() => import('@/components/AdminBookingComms'));
 const AdminCustomers = lazy(() => import('@/components/AdminCustomers'));
 const AdminSafety = lazy(() => import('@/components/AdminSafety'));
 const AdminFaq = lazy(() => import('@/components/AdminHelp'));
@@ -163,7 +164,7 @@ function AdminPage() {
           {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} />}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers canSuspend={can(me, 'accounts.delete')} /><AdminAccounts canSuspend={can(me, 'accounts.delete')} /></>}
-          {tab === 'bookings' && can(me, 'bookings.read') && <AdminBookings canCancel={can(me, 'shops.edit')} />}
+          {tab === 'bookings' && can(me, 'bookings.read') && <><AdminBookings canCancel={can(me, 'shops.edit')} /><AdminBookingComms canEdit={can(me, 'shops.edit')} /></>}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
             {can(me, 'support.tickets') && <AdminSupportDesk />}

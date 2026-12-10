@@ -176,6 +176,7 @@ function UpcomingCard({ b, onChange }: { b: Booking; onChange: () => Promise<voi
         <div className="bk-actions">
           {extra?.map && <a className="btn ghost sm" href={extra.map} target="_blank" rel="noopener noreferrer"><Icon name="pin" size={18} />{t('اللوكيشن')}</a>}
           {LATE.includes(b.status) && <LateNotice group={b.request_id} label={t('هتأخر شوية')} />}
+          {LATE.includes(b.status) && <Link className="btn ghost sm" href={`/r/${b.request_id}?chat=1`}><Icon name="chat" size={18} />{t('تواصل مع الحلاق')}</Link>}
           {extra?.ticket && <button type="button" className="btn ghost sm bk-cancel" onClick={() => setAsk(true)}><Icon name="x" size={18} />{t('إلغاء الحجز')}</button>}
         </div>
       )}

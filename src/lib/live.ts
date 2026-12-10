@@ -11,7 +11,7 @@ import { usePoll } from './poll';
  *  watch: 'tickets' rows by filter (e.g. shop_id=eq.<id>, group_id=eq.<id>), and/or 'mine' = new
  *         notifications for the signed-in person (covers home-visit offers, chat messages, requests).
  */
-export type Watch = { table: 'tickets'; filter: string } | { table: 'mine' };
+export type Watch = { table: 'tickets' | 'booking_chat_events'; filter: string } | { table: 'mine' };
 
 export function useLive(load: () => unknown, watch: Watch[], fallbackMs = 60000, enabled = true) {
   const fn = useRef(load);
@@ -33,7 +33,7 @@ export function useLive(load: () => unknown, watch: Watch[], fallbackMs = 60000,
       if (list.some((w) => w.table === 'mine')) uid = (await client.auth.getSession()).data.session?.user.id ?? null;
       if (!alive) return;
       for (const w of list) {
-        if (w.table === 'tickets') channel.on('postgres_changes', { event: '*', schema: 'public', table: 'tickets', filter: w.filter }, kick);
+        if (w.table !== 'mine') channel.on('postgres_changes', { event: '*', schema: 'public', table: w.table, filter: w.filter }, kick);
         else if (uid) channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, kick);
       }
       // after a reconnect, catch up on anything missed while offline

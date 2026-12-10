@@ -17,7 +17,7 @@ import { flushDueAccountDeletions } from '@/lib/server/account-delete';
  */
 export const dynamic = 'force-dynamic';
 
-type Row = { id: number; user_id: string; shop_id: string | null; title: string; body: string; kind: string };
+type Row = { id: number; user_id: string; shop_id: string | null; title: string; body: string; kind: string; url: string | null };
 type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string };
 type Device = { token: string; user_id: string };
 
@@ -44,7 +44,7 @@ async function flush() {
   if (web) webpush.setVapidDetails(subject, pub!, priv!);
   const db = admin();
   const since = new Date(Date.now() - 30 * 60_000).toISOString();
-  const { data: rows } = await db.from('notifications').select('id, user_id, shop_id, title, body, kind')
+  const { data: rows } = await db.from('notifications').select('id, user_id, shop_id, title, body, kind, url')
     .is('sent_at', null).gte('created_at', since).order('id').limit(200);
   if (!rows?.length) return NextResponse.json({ sent: 0 });
   // claim them first so two runs never send the same message
@@ -70,6 +70,7 @@ async function flush() {
   const dead: string[] = [], deadTokens: string[] = [];
   let sent = 0;
   const urlOf = (n: Row) => {
+    if (n.url?.startsWith('/') && !n.url.startsWith('//')) return n.url;   // the database set where it opens (a ticket, a chat)
     if (n.kind === 'announcement') return '/';
     const forShop = n.shop_id && ownerOf.get(n.shop_id) === n.user_id;
     return forShop ? '/barber' : '/bookings';
