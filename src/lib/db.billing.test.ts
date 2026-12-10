@@ -8679,7 +8679,11 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
     await as(OWNER);
     const reg = (cityId: number, lat: number, lng: number, confirm = false, name = 'لوك تسجيل') => one<{ r: { shop: string; status: string } }>(
       `select register_shop('سامح', '01037100000', $1, $2, 'شارع رئيسي 5', $3, $4, 'map', null, $5) as r`, [name, cityId, lat, lng, confirm]);
-    expect((await reg(await city('suez', 'السويس'), 29.9690, 32.5400, false, 'لوك ت سويس'))!.r.status).toBe('ok');
+    const suez = (await reg(await city('suez', 'السويس'), 29.9690, 32.5400, false, 'لوك ت سويس'))!.r;
+    expect(suez.status).toBe('ok');
+    // 359: one log line for the sign-up, not «create → legacy» then «owner → ok»
+    expect(await db.query(`select action, to_status from shop_location_log where shop_id = $1`, [suez.shop]).then((r) => r.rows))
+      .toEqual([{ action: 'create', to_status: 'ok' }]);
     expect((await reg(await city('cairo', 'مدينة نصر'), 30.0600, 31.3400, false, 'لوك ت قاهرة'))!.r.status).toBe('ok');
     expect((await reg(await city('giza', 'الدقي'), 30.0390, 31.2100, false, 'لوك ت جيزة'))!.r.status).toBe('ok');
     expect((await reg(await city('alex', 'سموحة'), 31.2160, 29.9460, false, 'لوك ت اسكندرية'))!.r.status).toBe('ok');
