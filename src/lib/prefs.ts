@@ -43,7 +43,7 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 export const PREFS_KEY = 'ehlaqly:prefs';
-export const RADII = [5, 15, 30];   // the same steps as the nearby-barbers search
+export const RADII = [1, 3, 5, 10, 20];   // Location 2.0: the steps of the nearby search (shops_search snaps to these)
 export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'offers', 'announcements', 'chat', 'request', 'payment', 'admin_shop', 'admin_payment'];
 
 const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);

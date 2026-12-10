@@ -90,10 +90,12 @@ export default function MapView({ points, center, cluster = false, fit = true, h
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the parent may pass a new array each render: redraw only when the points really change
+  const key = JSON.stringify(points);
   useEffect(() => {
     const m = map.current;
     if (!ready || !m) return;
-    const good = points.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    const good = (JSON.parse(key) as MapPoint[]).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
     (m.getSource('pts') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: good.map((p) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
       properties: { id: p.id, kind: p.kind, color: p.color ?? COLORS[p.kind] ?? '#555', size: p.size ?? (p.kind === 'ehlaqly' ? 8 : 6),
@@ -102,13 +104,13 @@ export default function MapView({ points, center, cluster = false, fit = true, h
       const lats = good.map((p) => p.lat), lngs = good.map((p) => p.lng);
       m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 40, maxZoom: 15, duration: 0 });
     } else if (fit && good.length === 1) m.jumpTo({ center: [good[0].lng, good[0].lat], zoom: 15 });
-  }, [ready, points, fit]);
+  }, [ready, key, fit]);
 
   useEffect(() => {
     const m = map.current;
     if (!ready || !m || !center) return;
     m.jumpTo({ center: [center.lng, center.lat], zoom: center.zoom ?? m.getZoom() });
-  }, [ready, center]);
+  }, [ready, center?.lat, center?.lng, center?.zoom]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (failed) return <div className="empty small" role="status">{t('الخريطة مش شغالة دلوقتي. القايمة تحت شغالة عادي.')}</div>;
   return <div ref={box} role="region" aria-label={label} className="map-view" style={{ height, borderRadius: 12, overflow: 'hidden', isolation: 'isolate' }} />;

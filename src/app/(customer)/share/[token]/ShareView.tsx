@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { directionsUrl } from '@/lib/maps';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
@@ -25,7 +26,7 @@ export default function ShareView({ token }: { token: string }) {
       <Link className="btn ghost" href="/">{t('افتح احلقلي')}</Link>
     </div>
   );
-  const map = s.lat != null && s.lng != null ? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}` : null;
+  const map = s.lat != null && s.lng != null ? directionsUrl(s.lat, s.lng) : null;
   return (
     <div className="c-pad grid gap-3">
       <section className="card grid gap-2">

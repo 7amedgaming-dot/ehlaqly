@@ -25,6 +25,11 @@ import { fmtDist } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
 import { track } from '@/lib/pixel';
+import dynamic from 'next/dynamic';
+import { directionsUrl } from '@/lib/maps';
+import { approximate } from '@/lib/location';
+
+const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 type PublicShop = {
@@ -351,16 +356,14 @@ export default function LiveShop({ slug }: { slug: string }) {
     }
   };
 
-  const mapsUrl = g?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${shop.lat},${shop.lng}${shop.google_place_id ? `&query_place_id=${shop.google_place_id}` : ''}`;
+  const mapsUrl = directionsUrl(shop.lat, shop.lng) ?? g?.mapsUrl ?? '#';   // directions as a link only (Location 2.0)
   const gallery = [...shop.photos.map((src) => ({ src, credit: null as null | { author: string; authorUri: string | null } })),
     ...(g?.photos ?? []).map((p) => ({ src: `/api/places/photo?name=${encodeURIComponent(p.name)}`, credit: { author: p.author, authorUri: p.authorUri } }))];
   const freeNow = shop.chairs.filter((c) => c.status === 'free').length;
   const open = shop.is_open;
   const opens = !open ? opensLabel(shop.opens_at, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
-  const d = 0.004;
-  const osm = `https://www.openstreetmap.org/export/embed.html?bbox=${shop.lng - d},${shop.lat - d},${shop.lng + d},${shop.lat + d}&layer=mapnik&marker=${shop.lat},${shop.lng}`;
   const shown = gallery[Math.min(photo, gallery.length - 1)];
-  const away = locationSet ? kmBetween(here, shop) : null;
+  const away = locationSet && here ? kmBetween(here, shop) : null;   // no customer location, no distance
   const todayHours = week.find((w) => w.dow === cairoDow(new Date()));
   const closesAt = open && todayHours && !todayHours.closed && todayHours.closes
     ? (prefs.lang === 'ar' ? hourWords(todayHours.closes) : todayHours.closes.slice(0, 5)) : null;
@@ -412,7 +415,7 @@ export default function LiveShop({ slug }: { slug: string }) {
         <h1 className="title big">{t(shop.name)}{shop.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={16} />{t('موثّق')}</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small flex-wrap">
-          {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{fmtDist(away)}</span>}
+          {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{approximate(here?.source) ? t('حوالي') + ' ' : ''}{fmtDist(away)}</span>}
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
           <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>
         </span>
@@ -472,8 +475,8 @@ export default function LiveShop({ slug }: { slug: string }) {
       <LiveReviews shopId={shop.id} avg={Number(shop.rating_avg)} count={shop.rating_count} />
 
       <section className="shop-map">
-        <iframe title={t('مكان {name} على الخريطة', { name: shop.name })} src={osm} loading="lazy" />
-        <small className="muted">{t('الخريطة © مساهمو OpenStreetMap')}</small>
+        <MapView label={t('مكان {name} على الخريطة', { name: shop.name })} height={220}
+          points={[{ id: shop.id, lat: shop.lat, lng: shop.lng, kind: 'ehlaqly' }]} />
       </section>
 
       {!shop.bookable || previewing ? (

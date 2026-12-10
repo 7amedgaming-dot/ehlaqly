@@ -3,7 +3,8 @@ import { matchesSearch } from '@/lib/search-text';
 
 /** The fields of a nearby shop the customer's search and filters look at. */
 export type FilterableShop = {
-  name: string; area: string; distanceKm: number; everywhere?: boolean; isOpen: boolean; freeChairs: number;
+  // distanceKm null: the customer has no location
+  name: string; area: string; distanceKm: number | null; everywhere?: boolean; isOpen: boolean; freeChairs: number;
   minPrice: number | null; rating: number | null; featuredOrder?: number | null; services?: string[]; serviceNames?: string[];
 };
 
@@ -33,12 +34,14 @@ export function activeFilterCount(f: ShopFilters): number {
  * Search and filter the nearby list. Open-now and rating come from the caller (Google's when linked, else احلقلي's).
  * «everywhere» test shops stay first, as in the database order; the rest keep nearest-first unless another sort is chosen.
  */
+const km = (s: { distanceKm: number | null }) => s.distanceKm ?? Infinity;
+
 export function filterShops<S extends FilterableShop>(list: S[], f: ShopFilters, view: { open: (s: S) => boolean; rating: (s: S) => number | null }): S[] {
   const out = list.filter((s) => {
     if (f.q.trim() && !matchesSearch([s.name, s.area, ...(s.serviceNames ?? [])].join(' '), f.q)) return false;
     if (f.openNow && !view.open(s)) return false;
     if (f.freeChair && !(s.isOpen && s.freeChairs > 0)) return false;
-    if (f.maxKm != null && !s.everywhere && s.distanceKm > f.maxKm) return false;
+    if (f.maxKm != null && !s.everywhere && km(s) > f.maxKm) return false;
     if (f.maxPrice != null && (s.minPrice == null || s.minPrice > f.maxPrice)) return false;
     if (f.minRating != null && (view.rating(s) ?? 0) < f.minRating) return false;
     if (f.service && !(s.services ?? []).includes(f.service)) return false;
@@ -51,15 +54,15 @@ export function filterShops<S extends FilterableShop>(list: S[], f: ShopFilters,
       case 'cheap': return s.minPrice;
       case 'chairs': return view.open(s) ? s.freeChairs : 0;
       case 'featured': return s.featuredOrder ?? null;
-      default: return s.distanceKm;
+      default: return s.distanceKm;   // null without a location: the database order stays
     }
   };
   return out.sort((a, b) => {
     const pinned = first(a, b);
     if (pinned) return pinned;
     const av = value(a), bv = value(b);
-    if (av == null || bv == null) return Number(av == null) - Number(bv == null) || a.distanceKm - b.distanceKm;
-    return (av - bv) || a.distanceKm - b.distanceKm;
+    if (av == null || bv == null) return Number(av == null) - Number(bv == null) || (a.distanceKm == null || b.distanceKm == null ? 0 : km(a) - km(b));
+    return (av - bv) || km(a) - km(b);
   });
 }
 
@@ -82,10 +85,11 @@ export function opensLabel(iso: string | null | undefined, now: Date = new Date(
 
 /**
  * The shop for the big «أقرب حلاق ليك» card on the customer home (decision 80): the nearest open shop, else the
- * nearest one. «everywhere» test shops come after real nearby shops.
+ * nearest one. «everywhere» test shops come after real nearby shops. Without a distance (no location) there is no
+ * «nearest» (Location 2.0: never call a shop near without a real location).
  */
 export function nearestShop<S extends FilterableShop>(list: S[]): S | null {
-  const byDist = [...list].sort((a, b) => Number(!!a.everywhere) - Number(!!b.everywhere) || a.distanceKm - b.distanceKm);
+  const byDist = list.filter((s) => s.distanceKm != null || s.everywhere).sort((a, b) => Number(!!a.everywhere) - Number(!!b.everywhere) || km(a) - km(b));
   return byDist.find((x) => x.isOpen) ?? byDist[0] ?? null;
 }
 

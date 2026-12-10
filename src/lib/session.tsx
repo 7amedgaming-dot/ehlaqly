@@ -5,27 +5,36 @@ import { useT } from '@/components/PrefsProvider';
  * - `me`: a mirror of the REAL Supabase session (signed in? which role? name, phone), kept in line by
  *   SessionSync. Screens read it to pick the right page right away, before any network call.
  *   It is never trusted for data: the database rules (RLS + function checks) are the real protection.
- * - `location`: where the customer wants to look for barbers (their GPS position or an area they picked).
+ * - `location`: where the customer wants to look for barbers (their GPS position, an area they picked, or a spot on
+ *   the map), or null: no location means no distances. Never a made-up default (Location System 2.0).
  *
  * Saved in localStorage and shared between open tabs (storage event).
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { HOME } from './catalog';
+import type { LocationSource } from './location';
 import type { UserRole } from './types';
 
 export type Me = { loggedIn: boolean; role: UserRole | null; name: string; phone: string };
-export type Place = { lat: number; lng: number; label: string };
-type Saved = { v: 1; me: Me; location: Place; locationSet: boolean };
+export type Place = { lat: number; lng: number; label: string; source: LocationSource; accuracy?: number | null; at?: number };
+type Saved = { v: 1; me: Me; location: Place | null; locationSet: boolean };
 
 const KEY = 'ehlaqly:app';
 const SIGNED_OUT: Me = { loggedIn: false, role: null, name: '', phone: '' };
 
-const fresh = (): Saved => ({ v: 1, me: { ...SIGNED_OUT }, location: { ...HOME }, locationSet: false });
+const fresh = (): Saved => ({ v: 1, me: { ...SIGNED_OUT }, location: null, locationSet: false });
 
 function validPlace(p: unknown): p is Place {
   const x = p as Place | null;
-  return !!x && typeof x.label === 'string' && Math.abs(x.lat) <= 90 && Math.abs(x.lng) <= 180;
+  return !!x && typeof x.label === 'string' && Number.isFinite(x.lat) && Number.isFinite(x.lng) && Math.abs(x.lat) <= 90 && Math.abs(x.lng) <= 180;
+}
+
+/** A saved state from before 2.0 kept the old default (Maadi) even with no choice: that is no location. */
+function upgrade(s: Saved): Saved {
+  if (!s.locationSet || !validPlace(s.location)) return { ...s, location: null, locationSet: false };
+  const src = s.location.source;
+  if (src === 'gps' || src === 'area' || src === 'map') return s;
+  return { ...s, location: { ...s.location, source: s.location.label === 'مكانك دلوقتي' ? 'gps' : 'area' } };
 }
 
 /** Read the saved state, or start fresh. */
@@ -34,7 +43,7 @@ function load(): Saved {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as Saved;
-      if (s?.v === 1 && s.me && validPlace(s.location)) return s;
+      if (s?.v === 1 && s.me) return upgrade(s);
     }
   } catch { /* storage unavailable or broken: start fresh */ }
   return fresh();
@@ -42,14 +51,17 @@ function load(): Saved {
 
 interface Ctx {
   me: Me;
-  location: Place;
+  /** null = no location chosen: show no distances. */
+  location: Place | null;
   locationSet: boolean;
   /** Mark this device signed in (after the real Supabase sign-in succeeded). */
   signIn: (me: Omit<Me, 'loggedIn'>) => void;
   /** Mark this device signed out (call sb().auth.signOut() first). */
   signOut: () => void;
-  /** Returns an error message, or null. */
-  setLocation: (lat: number, lng: number, label?: string) => string | null;
+  /** Returns an error message, or null. source: gps (exact), area or map (approximate). */
+  setLocation: (lat: number, lng: number, label?: string, source?: LocationSource, accuracy?: number | null) => string | null;
+  /** Browse without a location. */
+  clearLocation: () => void;
 }
 const AppCtx = createContext<Ctx | null>(null);
 
@@ -74,7 +86,7 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
       if (e.key !== KEY || !e.newValue) return;
       try {
         const s = JSON.parse(e.newValue) as Saved;
-        if (s?.v === 1 && s.me && validPlace(s.location)) { ref.current = s; setState(s); }
+        if (s?.v === 1 && s.me) { const u = upgrade(s); ref.current = u; setState(u); }
       } catch { /* ignore */ }
     };
     window.addEventListener('storage', onStorage);
@@ -91,11 +103,15 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     commit({ ...cur, me: { ...SIGNED_OUT } });
   }, [commit]);
 
-  const setLocation = useCallback((lat: number, lng: number, label = 'مكانك دلوقتي') => {
-    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return 'المكان مش مظبوط.';
+  const setLocation = useCallback((lat: number, lng: number, label = 'مكانك دلوقتي', source: LocationSource = 'gps', accuracy: number | null = null) => {
+    if (!(Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return 'المكان مش مظبوط.';
     const cur = ref.current ?? fresh();
-    commit({ ...cur, location: { lat, lng, label }, locationSet: true });
+    commit({ ...cur, location: { lat, lng, label, source, accuracy, at: Date.now() }, locationSet: true });
     return null;
+  }, [commit]);
+  const clearLocation = useCallback(() => {
+    const cur = ref.current ?? fresh();
+    commit({ ...cur, location: null, locationSet: false });
   }, [commit]);
 
   // Public pages for Google (area pages) render on the server without the saved state.
@@ -109,7 +125,7 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     );
   }
   return (
-    <AppCtx.Provider value={{ me: state.me, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation }}>
+    <AppCtx.Provider value={{ me: state.me, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation, clearLocation }}>
       {children}
       {extra}
     </AppCtx.Provider>

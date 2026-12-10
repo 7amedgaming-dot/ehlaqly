@@ -1,5 +1,6 @@
 'use client';
 import { useT } from '@/components/PrefsProvider';
+import { directionsUrl } from '@/lib/maps';
 import { useCallback, useEffect, useState } from 'react';
 import { call, sbAvailable, whoami } from '@/lib/sb';
 import AdminReviewShop, { REVIEW_LABEL, type ReviewStatus } from '@/components/AdminReviewShop';
@@ -53,7 +54,7 @@ export default function AdminPendingShops({ home = false }: { home?: boolean }) 
           {r.approval_status && <span className={`pill ${r.approval_status === 'resubmitted' ? 'app' : 'warn'}`}>{t(REVIEW_LABEL[r.approval_status])}</span>}
           {r.approval_reason && <span className="small muted">{t('السبب:')} {r.approval_reason}</span>}
           {r.approval_note && <span className="small">{t('رد صاحب المحل:')} {r.approval_note}</span>}
-          <a className="small underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`}>{t('شوف المكان على الخريطة')}</a>
+          <a className="small underline" target="_blank" rel="noreferrer" href={directionsUrl(r.lat, r.lng) ?? '#'}>{t('شوف المكان على الخريطة')}</a>
           <input className="input" dir="ltr" placeholder={t('Google Place ID (اختياري)')} value={place[r.id] ?? r.google_place_id ?? ''}
             onChange={(e) => setPlace((x) => ({ ...x, [r.id]: e.target.value }))} aria-label="Google Place ID" />
           <button className="btn sm" onClick={() => verify(r)}>{t('كلّمت صاحب المحل · فعّله')}</button>
