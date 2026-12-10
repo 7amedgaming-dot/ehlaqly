@@ -22,7 +22,7 @@ Failed critical checks, migration mismatch, unauthorized data exposure, negative
 - [x] All 103 repository migration filenames at 9ae21de present in the production ledger (2026-12-02). This did not compare every live function body.
 - [x] Staging provisioned: Supabase project `ehlaqly-staging` (Free, eu-west-1), 2026-12-08. Its URL is `STAGING_DATABASE_URL` in `.env.local`; it holds a restored copy of production data and has no cron jobs, so it sends nothing. The staging site is https://ehlaqly-staging-staging.up.railway.app (Railway environment `staging`, service `ehlaqly-staging`), with no message, e-mail or push keys.
 - [x] Backup validated and restoration rehearsed: 2026-12-08, see «Restore drill» below.
-- [ ] Rollback compatibility tested
+- [x] Rollback compatibility reviewed (2026-12-10, below; not executed)
 - [ ] Recovery owner and escalation path confirmed
 - [ ] Owner release approval
 
@@ -126,3 +126,14 @@ If the owner loses the authenticator app:
 
 - `node scripts/db-migrate.cjs --staging` applies `main`'s migrations to the staging project (`STAGING_DATABASE_URL`), with the same rule as production: only from an up-to-date `main`. `--check --staging` lists what staging lacks. Keep staging level with production after each migration.
 - `.github/workflows/uptime.yml` checks `/`, `/api/health` and `/login` every 10 minutes. A failed run is the alert: GitHub e-mails the owner of the schedule and the run shows red in Actions. Free; no error tracking (Sentry) yet.
+
+### Rollback compatibility, 2026-12-10 (review of migrations 331–358, not executed)
+
+Reverting the app to an earlier `main` keeps the database as it is, so an old app runs on the new schema.
+No migration from 331 to 358 drops or renames a table or column, or makes a column stricter: they add
+tables, columns, functions and triggers, and two of them widen CHECK constraints (coupons 339, shop
+location 358). Customer and barber screens of an older app keep working.
+Four admin functions changed their arguments (the old version was dropped): `admin_coupon_save` (339),
+`admin_audit_log` (340), `admin_bookings` (342), `admin_shop_support_start` (348). An app older than
+those migrations shows an error on those admin screens only. So: rolling the app back one or two
+releases is safe; going back before 339 needs those admin screens avoided until the app is current again.
