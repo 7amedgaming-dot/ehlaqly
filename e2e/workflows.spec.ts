@@ -259,7 +259,7 @@ test('my bookings shows the queue, the wait and the actions on an upcoming booki
   await expect(card.locator('.bk-stats')).toContainText('قبلك في الدور');
   await expect(card.locator('.bk-stats')).toContainText(/1|١/);
   await expect(card.locator('.bk-stats')).toContainText(/(15|١٥) دقيقة/);
-  await expect(card.getByRole('link', { name: 'اللوكيشن' })).toHaveAttribute('href', /30\.05%2C31\.25/);
+  await expect(card.getByRole('link', { name: 'اللوكيشن' })).toHaveAttribute('href', /destination=30\.050000,31\.250000/);
   await expect(card.getByRole('link', { name: 'تفاصيل الحجز' })).toHaveAttribute('href', `/r/${ID}`);
   await expect(card.getByRole('button', { name: 'هتأخر شوية' })).toBeVisible();
   await card.getByRole('button', { name: 'إلغاء الحجز' }).click();
