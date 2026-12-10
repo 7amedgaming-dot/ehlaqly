@@ -2491,6 +2491,7 @@ export const EN: Record<string, string> = {
   "جنيه بإنستاباي على رقم من دول:": "EGP by InstaPay to one of these numbers:",
   "رقم الاستلام": "Receiving number",
   "بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.": "After sending to the number you chose, type the phone you sent from and upload a screenshot showing the amount and the transfer reference.",
+  "احجز عند حلاقك المعتاد: {name}": "Book with your usual barber: {name}",
   "عليه {v0} آجل": "Owes {v0} on credit",
   "التحصيل من «الفواتير» ← «الآجل».": "Collect it from «Invoices» → «Credit».",
   "الفاتورة كلها على الزبون، وبتتحصّل مرة واحدة من «الفواتير» ← «الآجل».": "The whole invoice is on credit, collected once from «Invoices» → «Credit».",

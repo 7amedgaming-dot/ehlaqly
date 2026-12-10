@@ -213,7 +213,9 @@ export default function LiveShop({ slug }: { slug: string }) {
     && services.every((key) => barber.services.some((service) => service.key === key));
   const choices = orders.map((services, index) => {
     const linked = [...new Set(services.map((key) => own[key]).filter(Boolean))];
-    const chairId = linked[0] ?? barberChoices[index] ?? null;
+    // a barber from a link (?barber=) who left the shop is dropped: the booking goes to any barber
+    const picked = barberChoices[index] ?? null;
+    const chairId = linked[0] ?? (picked && barbers.some((barber) => barber.chair_id === picked) ? picked : null);
     return { linked, chairId, barber: barbers.find((barber) => barber.chair_id === chairId) };
   });
   // each person's price with their chosen barber (the barber's own price when set, else the shop's; book() prices the same way)

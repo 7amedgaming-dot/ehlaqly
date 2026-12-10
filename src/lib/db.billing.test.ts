@@ -2188,6 +2188,12 @@ describe('2.0 phase 0.5: my bookings and opening hours', () => {
     await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [g1]);
     await as(C2);
     expect((await one<{ b: { request_id: string; tab: string }[] }>(`select my_bookings() as b`))!.b.find((x) => x.request_id === g1)!.tab).toBe('cancelled');
+    // decision 85: the barber who served a finished visit comes with its id, for «احجز عند حلاقك المعتاد»
+    const chair = (await one<{ id: string; barber_name: string }>(`select id, barber_name from chairs where shop_id = $1 order by position limit 1`, [shop]))!;
+    await db.query(`update tickets set chair_id = $2 where group_id = $1`, [g2, chair.id]);
+    expect((await one<{ b: { request_id: string; barber_id: string; barber: string }[] }>(`select my_bookings() as b`))!.b.find((x) => x.request_id === g2))
+      .toMatchObject({ barber_id: chair.id, barber: chair.barber_name });
+    await db.query(`update tickets set chair_id = null where group_id = $1`, [g2]);
   });
 
   it('owner sets weekly hours; open-at handles past-midnight; slots and appointments follow them', async () => {
