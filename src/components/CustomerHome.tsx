@@ -11,14 +11,16 @@ import RateLastVisit from '@/components/RateVisit';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { usePrefs, useT } from '@/components/PrefsProvider';
 import { fmtNum } from '@/lib/i18n';
-import { rebookLink } from '@/lib/rebook';
+import { rebookLink, usualBarber, usualLink } from '@/lib/rebook';
 
-type Last = { shop: string; slug: string; tab: string; services: string[][]; people: number; finished_at: string | null };
+type Last = { shop: string; slug: string; tab: string; services: string[][]; people: number; finished_at: string | null;
+  barber?: string | null; barber_id?: string | null };
 
 /** «احجز تاني»: the last finished visit (real data). Booking again re-checks prices and times on the shop page. */
 function BookAgain() {
   const { t, prefs } = usePrefs();
   const [last, setLast] = useState<Last | null>(null);
+  const [usual, setUsual] = useState<(Last & { visits: number }) | null>(null);   // decision 85 «حلاقي المعتاد»
   const [remind, setRemind] = useState<number | null>(null);   // decision 88: the customer's own period, null = off
   useEffect(() => {
     if (!sbAvailable) return;
@@ -28,6 +30,7 @@ function BookAgain() {
       const list = await call<Last[]>('my_bookings').catch(() => []);
       if (list.some((b) => b.tab === 'upcoming' || b.tab === 'in_progress')) return;   // already has one
       setLast(list.find((b) => b.tab === 'completed') ?? null);
+      setUsual(usualBarber(list));
     });
   }, []);
   if (!last) return null;
@@ -39,6 +42,11 @@ function BookAgain() {
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>
       <span className="muted">{last.shop} · {what}{days != null ? t(' · {v0}', { v0: t('من {n} يوم', { n: fmtNum(days, prefs.lang) }) }) : ''}</span>
       <Link className="btn" href={rebookLink(last.slug, last.services)}>{t('احجز تاني في')}{' '}{last.shop}</Link>
+      {usual?.barber_id && usual.barber && (
+        <Link className="btn ghost" href={usualLink(usual.slug, usual.barber_id, usual.services)}>
+          <Icon name="user" size={18} />{t('احجز عند حلاقك المعتاد: {name}', { name: usual.barber })}{usual.slug !== last.slug ? ` · ${usual.shop}` : ''}
+        </Link>
+      )}
       <label className="between small"><span>{t('فكّرني أحلق كل')}</span>
         <select className="input" style={{ maxWidth: 140 }} value={remind ?? ''} aria-label={t('فكّرني أحلق كل')}
           onChange={(e) => { const v = e.target.value ? Number(e.target.value) : null;
