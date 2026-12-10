@@ -121,3 +121,8 @@ If the owner loses the authenticator app:
 1. Supabase dashboard → Authentication → Users → the owner's account → remove the MFA factor. With no factor and the switch off, the password session works again.
 2. If the switch «2FA required» is on, also run in the SQL editor: `update app_settings set value = 'false' where key = 'admin_mfa_required';` (this change is written to the audit log with no actor).
 3. Sign in, enroll a new authenticator app in «الأمان», and turn the switch on again.
+
+### Staging migrations and uptime check, 2026-12-10
+
+- `node scripts/db-migrate.cjs --staging` applies `main`'s migrations to the staging project (`STAGING_DATABASE_URL`), with the same rule as production: only from an up-to-date `main`. `--check --staging` lists what staging lacks. Keep staging level with production after each migration.
+- `.github/workflows/uptime.yml` checks `/`, `/api/health` and `/login` every 10 minutes. A failed run is the alert: GitHub e-mails the owner of the schedule and the run shows red in Actions. Free; no error tracking (Sentry) yet.
