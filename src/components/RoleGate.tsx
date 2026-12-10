@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from '@/lib/session';
+import { useOptionalSession, useSession } from '@/lib/session';
 import { HOME_OF, canOpen } from '@/lib/auth';
 import type { UserRole } from '@/lib/types';
 
@@ -28,7 +28,8 @@ export default function RoleGate({ role, children }: { role: Exclude<UserRole, '
  * decides what the page may load; the page shows a «دي معاينة» bar and no booking).
  */
 export function CustomerOnly({ children }: { children: React.ReactNode }) {
-  const { me } = useSession();
+  // public shop pages paint before the saved state loads (no session yet): show them as to a guest until it does
+  const me = useOptionalSession()?.me ?? { loggedIn: false, role: null };
   const router = useRouter();
   const preview = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') === '1';
   const other = !preview && !canOpen(me.role, me.loggedIn, 'customer') && me.role;

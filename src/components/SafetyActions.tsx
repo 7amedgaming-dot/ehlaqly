@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useT } from '@/components/PrefsProvider';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 import { call } from '@/lib/sb';
 
 export default function SafetyActions({ kind, id, onBlock }: {
@@ -10,13 +10,13 @@ export default function SafetyActions({ kind, id, onBlock }: {
   id: string | number;
   onBlock: () => void;
 }) {
-  const { me } = useSession();
+  const me = useOptionalSession()?.me;   // null before the saved state loads (server-rendered shop page)
   const t = useT();
   const [reportSent, setReportSent] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!me.loggedIn) return null;
+  if (!me?.loggedIn) return null;
 
   const act = async (block: boolean) => {
     setBusy(true);
