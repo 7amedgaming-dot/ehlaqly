@@ -390,7 +390,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 ## Booking reminders, live chat and customer arrival — owner brief 2026-12-10 (phase 15)
 
-Branch `feat/booking-comms`, migration `20261212000357_booking_reminders_chat_arrival.sql`. Not applied to production until merged. Screenshots: `docs/screenshots/booking-comms/` (local build on the staging database, throwaway data deleted).
+Branch `feat/booking-comms`, migration `20261212000358_booking_reminders_chat_arrival.sql`. Not applied to production until merged. Screenshots: `docs/screenshots/booking-comms/` (local build on the staging database, throwaway data deleted).
 
 | # | Requirement | Status | Done | Evidence |
 |---|---|---|---|---|
