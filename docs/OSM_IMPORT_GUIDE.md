@@ -15,3 +15,6 @@ node scripts/import-osm.cjs --file D:/ehlaqly-osm/egypt-latest.osm.pbf          
 
 ## Dry run against production (2026-12-10)
 Extract dated 2026-12-09T21:20:55Z (md5 1ef8f7186432d5d37f3eb095f016b8cb). 166 barber entries (4 buildings) → **83** named in Egypt (9 with a phone): **39 new, 44 updated, 0 gone**. Coverage **16 / 27** governorates (Cairo 38, Alexandria 13, Red Sea 12, Giza 6, Sharqia 2, Sohag 2, others 1). 20 s. Nothing written.
+
+## Import on production (2026-12-10)
+Same extract, written: **83** saved (39 new, 44 updated), 0 gone, 0 possible duplicates; all 83 have `synced_at` and are shown. 17 s.
