@@ -21,5 +21,8 @@ Date 2026-12-10. Read-only against production (no writes).
   - Lala barber shop: address in Suez, pin in Cairo → mismatch
   - ElShita: address in Sohag (El Balyana), pin in Giza → mismatch
   - AZ3 | ازعرينا: pin on the downtown default point → invalid
+## Update after the migration (live functions, 2026-12-10 03:06 UTC)
+- Shops: **20**, branches **0**; status legacy 18, ok 2. No issue **14**; text_mismatch **3**, default **3**; would hide **6**: the 4 above plus `Hamed (test)` and `Maher (test)` (seed-dev test shops back on production, pins on default points).
+
 - Owners to confirm: those **4** (notice once, after apply), plus the 12 other `legacy` shops through the soft prompt.
 - Customers: places live only on the device; **0** stored on the server, nothing to update.
