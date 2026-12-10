@@ -22,7 +22,7 @@ import { rememberRef } from '@/lib/referral';
 import { parseAgain } from '@/lib/rebook';
 import { kmBetween, opensLabel } from '@/lib/shop-filters';
 import { fmtDist } from '@/lib/format';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
 import { track } from '@/lib/pixel';
 import dynamic from 'next/dynamic';
@@ -32,7 +32,7 @@ import { approximate } from '@/lib/location';
 const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
-type PublicShop = {
+export type PublicShop = {
   id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean; bookings_paused_until?: string | null;
   services: Svc[]; chairs: { id: string; barber: string; status: string; label?: string | null; off_reason?: string | null }[]; queue_len: number; free_chairs: number;
@@ -65,14 +65,17 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour:
  * A real shop's page: everything about the shop first (photos, place, hours, chairs, prices, payment),
  * then booking — now, or on a chosen day and time. The barber confirms the request.
  */
-export default function LiveShop({ slug }: { slug: string }) {
+export default function LiveShop({ slug, initial }: { slug: string; initial?: PublicShop }) {
   const { t, prefs } = usePrefs();
-  const { location: here, locationSet } = useSession();
+  // null on the first paint: the server renders the shop before this device's saved state loads
+  const session = useOptionalSession();
+  const here = session?.location ?? null;
+  const locationSet = session?.locationSet ?? false;
   const router = useRouter();
   const bookRef = useRef<HTMLDivElement | null>(null);
   const [bookInView, setBookInView] = useState(false);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
-  const [shop, setShop] = useState<PublicShop | null | undefined>(undefined);
+  const [shop, setShop] = useState<PublicShop | null | undefined>(initial);   // initial: shop_public read on the server
   const [g, setG] = useState<Google | null>(null);
   const [week, setWeek] = useState<DayHours[]>([]);
   const [photo, setPhoto] = useState(0);
@@ -133,8 +136,8 @@ export default function LiveShop({ slug }: { slug: string }) {
   const selectedDay = days[day];
 
   useEffect(() => {
-    call<PublicShop | null>('shop_public', { p_slug: slug }).then((s) => {
-      setShop(s);
+    (initial ? Promise.resolve(initial) : call<PublicShop | null>('shop_public', { p_slug: slug })).then((s) => {
+      if (s !== initial) setShop(s);
       if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
       if (s) call<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
       if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).catch(() => null).then((w) => {

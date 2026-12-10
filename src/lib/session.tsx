@@ -114,9 +114,10 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     commit({ ...cur, location: null, locationSet: false });
   }, [commit]);
 
-  // Public pages for Google (area pages) render on the server without the saved state.
-  if (!state && (pathname?.startsWith('/area/') || pathname === '/app')) return <>{children}</>;
-  if (!state) {
+  // Public pages for Google (area and shop pages) render on the server without the saved state: the context is null
+  // until it loads (useOptionalSession). The provider stays in the tree so the page is not remounted when it loads.
+  const open = !!pathname && (pathname.startsWith('/area/') || pathname.startsWith('/s/') || pathname === '/app');
+  if (!state && !open) {
     return (
       <div className="boot" aria-busy="true">
         <span className="pole" aria-hidden="true" />
@@ -125,9 +126,9 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     );
   }
   return (
-    <AppCtx.Provider value={{ me: state.me, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation, clearLocation }}>
+    <AppCtx.Provider value={state && { me: state.me, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation, clearLocation }}>
       {children}
-      {extra}
+      {state && extra}
     </AppCtx.Provider>
   );
 }
