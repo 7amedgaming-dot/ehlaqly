@@ -254,10 +254,12 @@ function HomeNumbersCard({ shopId, hide, onHide, order, onOrder, onReport }: { s
               return (
                 <div key={c.k} className={`kpi${c.k === 'profit' && cur < 0 ? ' warn' : ''}`}>
                   <Icon name={c.icon} size={22} /><b className="num">{c.k === 'customers' ? n(cur) : money(cur)}</b><span>{t(c.label)}</span>
-                  <span className={`kpi-delta ${ch.dir}`}>
-                    {ch.dir === 'same' ? t('زي اللي قبلها') : t('{v0} {v1}', { v0: ch.dir === 'up' ? '▲' : '▼', v1: ch.pct == null ? t('جديد') : `${n(ch.pct)}٪` })}
-                    <span className="muted"> · {t('قبلها')} {c.k === 'customers' ? n(prev) : money(prev)}</span>
-                  </span>
+                  {/* only a change is shown (owner, 2026-12-10); the earlier figure stays in the tooltip */}
+                  {ch.dir !== 'same' && (
+                    <span className={`kpi-delta ${ch.dir}`} title={`${t('قبلها')} ${c.k === 'customers' ? n(prev) : money(prev)}`}>
+                      {t('{v0} {v1}', { v0: ch.dir === 'up' ? '▲' : '▼', v1: ch.pct == null ? t('جديد') : `${n(ch.pct)}٪` })}
+                    </span>
+                  )}
                 </div>
               );
             })}
