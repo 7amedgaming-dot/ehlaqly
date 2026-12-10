@@ -158,7 +158,7 @@ export default function RequestPage() {
       <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
       {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
-      <BookingTicketDetails key={id} reference={id} bookingNo={tickets[0].booking_no} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+      <BookingTicketDetails reference={id} bookingNo={tickets[0].booking_no} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
         area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets.length === 1 ? tickets[0].no : null} />
       <section className="card grid gap-2" aria-label={t('الخدمات')}>
         {tickets.map((row) => <div key={row.id} className="grid gap-1">
@@ -245,7 +245,7 @@ export default function RequestPage() {
         <button type="button" className="btn ghost" disabled={arrivalBusy} onClick={() => void arrive('arrived')}>📍 {t('وصلت المحل')}</button>
       </div>}
       {arrival && <p className="muted small" role="status">{t(arrival === 'arrived' ? 'المحل عارف إنك وصلت.' : 'المحل عارف إنك في الطريق.')}</p>}
-      {(ticketShop?.chat_open || tickets.some((row) => row.confirmed_at)) && <BookingChat key={id} group={id} unread={badges[id] ?? 0} startOpen={chatFromLink} onChange={() => void load()} />}
+      {(ticketShop?.chat_open || tickets.some((row) => row.confirmed_at)) && <BookingChat group={id} unread={badges[id] ?? 0} startOpen={chatFromLink} onChange={() => void load()} />}
 
       {cancellableTicket && (askCancel ? (
         <div className="note busy" style={{ display: 'grid', gap: 8 }}>

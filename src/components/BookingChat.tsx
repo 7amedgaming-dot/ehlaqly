@@ -9,7 +9,7 @@ import { call, sb } from '@/lib/sb';
 import { usePoll } from '@/lib/poll';
 import { useLive } from '@/lib/live';
 import { shrink } from '@/components/barber/ShopEditor';
-import { mergeBookingMessages, type BookingMessage } from './booking-chat';
+import { mergeBookingMessages, systemLine, type BookingMessage } from './booking-chat';
 
 type Head = {
   booking_no: number | null; at: string | null; created_at: string; status: string; shop: string; customer: string;
@@ -237,7 +237,7 @@ export default function BookingChat({ group, unread, startOpen = false, onChange
         <div className="chat-msgs" ref={box} role="log" aria-live="polite" aria-label={t('رسايل الحجز')}>
           {!messages.length && !pending.length && <span className="muted small">{t(loaded ? 'ابدأ الكلام مع الطرف التاني.' : 'بنحمّل الرسايل...')}</span>}
           {messages.map((m) => m.kind === 'system'
-            ? <div className="chat-sys" key={m.id}><span dir="auto">{t(m.body ?? '')}</span> <time dateTime={m.at}>{when(m.at)}</time></div>
+            ? <div className="chat-sys" key={m.id}><span dir="auto">{t(...systemLine(m.body ?? ''))}</span> <time dateTime={m.at}>{when(m.at)}</time></div>
             : <div className={`bubble${m.mine ? ' mine' : ''}`} key={m.id}>
               {m.kind === 'image'
                 ? (urls[m.id] ? <a href={urls[m.id]!} target="_blank" rel="noreferrer"><img className="chat-img" src={urls[m.id]!} alt={t('صورة')} loading="lazy" /></a>

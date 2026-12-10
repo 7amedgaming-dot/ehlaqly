@@ -652,7 +652,7 @@ begin
       where group_id = p_group and customer_id = u and status in ('booked', 'queued', 'called');
     perform booking_system_message(p_group, 'late:c:' || (used + 1), '⏳ الزبون هيتأخر حوالي ' || p_minutes || ' دقيقة.');
     for recipient in select * from booking_staff_recipients(p_group) loop
-      perform booking_notify(recipient, shop_, 'bell', null, 'زبون هيتأخر',
+      perform booking_notify(recipient, shop_, 'bell', 'changes', 'زبون هيتأخر',
         coalesce(nullif(trim(nm), ''), 'زبون') || ' هيتأخر حوالي ' || p_minutes || ' دقيقة.', '/barber?chat=' || p_group);
     end loop;
     return 3 - (used + 1);
@@ -670,7 +670,7 @@ begin
   update tickets set staff_late_minutes = p_minutes, staff_late_at = now(), staff_late_count = staff_late_count + 1
     where group_id = p_group and customer_id is not null and status in ('booked', 'queued', 'called');
   perform booking_system_message(p_group, 'late:s:' || (used + 1), '⏳ المحل هيتأخر حوالي ' || p_minutes || ' دقيقة.');
-  perform booking_notify(cust, shop_, 'bell', null, 'المحل هيتأخر شوية',
+  perform booking_notify(cust, shop_, 'bell', 'changes', 'المحل هيتأخر شوية',
     (select name from shops where id = shop_) || ' هيتأخر حوالي ' || p_minutes || ' دقيقة. ميعادك زي ما هو.', '/r/' || p_group);
   return 3 - (used + 1);
 end $$;

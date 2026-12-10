@@ -8814,7 +8814,9 @@ describe('booking reminders, live chat and customer arrival', () => {
     await one(`select admin_booking_reminder_retry($1)`, [failed[0].id]);
     expect(await bad(`select admin_booking_reminder_retry($1)`, [failed[0].id])).toMatch(/مش فاشل/);
     expect(await one(`select (admin_booking_comms_stats(7)->>'messages')::int > 0 as ok`)).toEqual({ ok: true });
+    const views = () => one<{ n: number }>(`select count(*)::int as n from platform_audit_log where action = 'view' and target_table = 'safety_reports'`);
+    const before = (await views())!.n;
     await one(`select admin_safety_reports()`);
-    expect(await one(`select count(*)::int as n from platform_audit_log where action = 'view' and target_table = 'safety_reports'`)).toEqual({ n: 1 });
+    expect((await views())!.n).toBe(before + 1);   // every look at reported content is logged
   }));
 });

@@ -3895,4 +3895,8 @@ export const EN: Record<string, string> = {
   "«وصل» (النص)": "“Arrived” (text)",
   "عنوان رسالة للزبون": "Message title to customer",
   "عنوان رسالة للمحل": "Message title to shop",
+  "⏰ تذكير: فاضل {v0} دقيقة على الميعاد ({v1}).": "⏰ Reminder: {v0} minutes to the appointment ({v1}).",
+  "⏳ الزبون هيتأخر حوالي {v0} دقيقة.": "⏳ The customer will be about {v0} min late.",
+  "⏳ المحل هيتأخر حوالي {v0} دقيقة.": "⏳ The shop is running about {v0} min late.",
+  "🕒 الميعاد اتغيّر: {v0}.": "🕒 New time: {v0}.",
 };
