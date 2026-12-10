@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-09. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-10. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
@@ -8,6 +8,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-10: Location System 2.0 (R9.7b, branch `feat/location-system-v2`, migration 358, not merged). See [docs/LOCATION_SYSTEM_2.0.md](docs/LOCATION_SYSTEM_2.0.md). After merge + migrate: show the owner the dry run (`node scripts/location-dry-run.cjs`: 4 shops would be hidden: صالون البرنس, Lala barber shop, ElShita, AZ3), apply only with their OK, then the OSM import ([docs/OSM_IMPORT_GUIDE.md](docs/OSM_IMPORT_GUIDE.md)). Noted bug, not fixed: on `/r/[id]` the «تذكرة الحجز» card repeats and the count grows over time.
 - 2026-12-10: decision 85 closed (branch `feat/v2-usual-barber`, migration 356): `my_bookings` gives `barber_id`; the home «احجز تاني» card adds «احجز عند حلاقك المعتاد» (most finished visits, `usualBarber`), opening the shop with `?barber=`; a barber who left is dropped on the shop page. Apply 356 after merge.
 - 2026-12-10: decision 91 closed (branch `feat/v2-notify-kinds`, migration 357): two new switches in Settings, «تغييرات الحجز» (`changes`: new time proposed / answered, late customer, shop stopped requests) and «تذكير الحلاقة» (`reminder`, was under offers). Warnings stay always on. Decision 85 merged as #312, migration 356 applied.
 - 2026-12-09: owner cancelled decision 72 («دي هنلغيها اصلا»): the customer home no longer shows Google shops (`GoogleNearby`, `/api/places/nearby` and `external-places` removed). A shop page still reads its own linked Google place (`/api/place`). Owner also put Sign in with Apple back on («هنعملو عادي»): it needs a Services ID and a `.p8` key in Supabase Auth.
