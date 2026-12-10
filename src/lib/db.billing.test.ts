@@ -2188,6 +2188,12 @@ describe('2.0 phase 0.5: my bookings and opening hours', () => {
     await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [g1]);
     await as(C2);
     expect((await one<{ b: { request_id: string; tab: string }[] }>(`select my_bookings() as b`))!.b.find((x) => x.request_id === g1)!.tab).toBe('cancelled');
+    // decision 85: the barber who served a finished visit comes with its id, for «احجز عند حلاقك المعتاد»
+    const chair = (await one<{ id: string; barber_name: string }>(`select id, barber_name from chairs where shop_id = $1 order by position limit 1`, [shop]))!;
+    await db.query(`update tickets set chair_id = $2 where group_id = $1`, [g2, chair.id]);
+    expect((await one<{ b: { request_id: string; barber_id: string; barber: string }[] }>(`select my_bookings() as b`))!.b.find((x) => x.request_id === g2))
+      .toMatchObject({ barber_id: chair.id, barber: chair.barber_name });
+    await db.query(`update tickets set chair_id = null where group_id = $1`, [g2]);
   });
 
   it('owner sets weekly hours; open-at handles past-midnight; slots and appointments follow them', async () => {
@@ -2996,6 +3002,12 @@ describe('database: user settings and notification switches', () => {
     expect(await t('bell', 'عرض سعر جديد')).toBe('home');
     expect(await t('warn', 'المحل لغى ميعادك')).toBeNull();
     expect(await t('info', 'استخدمت 80% من باقتك')).toBeNull();
+    // decision 91: the haircut reminder and booking changes have their own switches
+    expect(await t('info', 'جه وقت الحلاقة؟')).toBe('reminder');
+    expect(await t('bell', 'المحل اقترح ميعاد تاني')).toBe('changes');
+    expect(await t('bell', 'زبون هيتأخر')).toBe('changes');
+    expect(await t('info', 'المحل اتقفل للطلبات')).toBe('changes');
+    expect(await t('info', 'خصم 20% الأسبوع ده')).toBe('offers');
   });
 
   it('admins hear about a new shop, unless they switched it off', async () => {
@@ -8592,7 +8604,7 @@ describe('shop place review and city areas (20261212000355_shop_place_review.sql
   });
 });
 
-describe('Location System 2.0 (20261212000356_location_system_v2.sql)', () => {
+describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
   const OWNER = '00000000-0000-0000-0000-00000000d371', OTHER = '00000000-0000-0000-0000-00000000d372';
   const city = async (gov: string, name: string) => (await one<{ id: number }>(
     `select id from eg_cities where governorate = $1 and name = $2`, [gov, name]))!.id;

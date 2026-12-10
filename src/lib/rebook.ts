@@ -21,3 +21,35 @@ export function parseAgain(raw: string | null | undefined, offered: Iterable<str
   const people = raw.split('~').slice(0, MAX_PEOPLE).map((p) => [...new Set(p.split('.').filter((k) => ok.has(k)))]);
   return people.length && people.some((m) => m.length) ? people : null;
 }
+
+type Visit = { slug: string; shop: string; tab: string; barber?: string | null; barber_id?: string | null; finished_at?: string | null; services: string[][] };
+
+/**
+ * Decision 85 «حلاقي المعتاد»: the barber the customer finished most visits with (ties: the latest visit).
+ * Null when no finished visit names a barber.
+ */
+export function usualBarber<T extends Visit>(visits: T[]): (T & { visits: number }) | null {
+  const seen = new Map<string, { last: T; n: number }>();
+  for (const v of visits) {
+    if (v.tab !== 'completed' || !v.barber_id || !v.barber) continue;
+    const key = v.slug + '/' + v.barber_id;
+    const cur = seen.get(key);
+    if (!cur) seen.set(key, { last: v, n: 1 });
+    else {
+      cur.n += 1;
+      if ((v.finished_at ?? '') > (cur.last.finished_at ?? '')) cur.last = v;
+    }
+  }
+  let best: { last: T; n: number } | null = null;
+  for (const x of seen.values()) {
+    if (!best || x.n > best.n || (x.n === best.n && (x.last.finished_at ?? '') > (best.last.finished_at ?? ''))) best = x;
+  }
+  return best ? { ...best.last, visits: best.n } : null;
+}
+
+/** The shop page with the usual barber chosen and the same services as that visit. */
+export function usualLink(slug: string, barberId: string, services: string[][]): string {
+  const link = rebookLink(slug, services);
+  const [path, hash] = link.split('#');
+  return `${path}${path.includes('?') ? '&' : '?'}barber=${encodeURIComponent(barberId)}#${hash}`;
+}

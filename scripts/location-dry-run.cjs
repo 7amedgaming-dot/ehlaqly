@@ -2,7 +2,7 @@
  * Location 2.0 dry run: what admin_location_audit(true) WOULD change, without changing anything.
  * Usage: node scripts/location-dry-run.cjs [--staging] [--json]
  * - Reads the database in one transaction that is always rolled back.
- * - Before migration 20261212000356 is live, the check functions are loaded from the migration file as
+ * - Before migration 20261212000358 is live, the check functions are loaded from the migration file as
  *   temporary functions (pg_temp) inside that transaction, so the result is the same rule the database will use.
  * - Prints shop names and statuses only: no phone, no owner, no customer data.
  */
@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
 
-const MIGRATION = path.join(__dirname, '..', 'supabase', 'migrations', '20261212000356_location_system_v2.sql');
+const MIGRATION = path.join(__dirname, '..', 'supabase', 'migrations', '20261212000358_location_system_v2.sql');
 
 function loadEnv() {
   const env = {};
