@@ -94,3 +94,29 @@ Items 1–4 of the remaining work are done: OTP single use and compare-and-set a
 - Verified the local dependency audit (zero reported vulnerabilities at the time of the check) and the isolated Vitest suite on actual repository migrations. The suite contains role and tenant isolation, RLS/grants, OTP replay, booking and POS idempotency, subscription and inventory checks. The production homepage returned HSTS, CSP with frame-ancestors none, X-Frame-Options DENY, Referrer-Policy and nosniff.
 - Railway reports success for the same commit as GitHub main (8752303). Public HTML and health checks were read-only. Signed-in workflows, the current Supabase migration ledger, live provider and MFA settings, production session revocation and restore readiness were not independently verified. GitHub reports main unprotected; the branch rules endpoint returned 403 for this private repository.
 - The updated decision 46 serves one local 81,320-byte Montserrat Arabic Bold WOFF2 for both scripts, replacing the 256,712-byte SemiBold TTF. This is the asset-size comparison, separate from JavaScript and request timing.
+
+## Final review before launch — 2026-12-10 (decisions 74, 75)
+
+Read-only checks on the live database and live site, at `main` after #315 (migrations up to 357 applied, none pending).
+
+Database (queries as the owner role, nothing changed):
+- Every table in `public` has RLS on. No view in `public`. Every SECURITY DEFINER function sets `search_path`.
+- Table-level grants to `anon` / `authenticated` are only on reference tables (`eg_cities`, `eg_governorates`, `service_catalog`, `review_suggestions`) and own-row tables (`profiles`, `notifications`, `user_settings`, `push_tokens`), each behind an own-row policy (`profiles` also admin).
+- 131 `admin*` functions: none executable by `anon`; every one checks admin rights in its body.
+- 172 SECURITY DEFINER functions are executable by `anon`. Each one that writes was read: it signs in or checks rights through `my_ticket_locked`, `staff_chair`, `ensure_profile`, `require_*` or the function it calls. The only open writes are `faq_hit` (a counter on an active FAQ, capped) and `faq_miss` (3–200 characters, at most 300 a day). Kept: revoking `anon` would only change the error a signed-out caller sees.
+- Storage: one bucket, `shop-photos` (public read, 2 MB, JPEG/WebP/PNG), no storage policies: uploads go only through `/api/shop-photo`.
+- 79 foreign keys have no index. All are audit columns (`*_by`) or keys to small tables that are never deleted (`plans`, `coupons`, `service_catalog`). Kept: an index would slow writes on busy tables for no read gain. `pg_net` sits in `public` (Supabase installs it there; it cannot be moved).
+- No large table is read mostly by sequential scans. Database size 52 MB.
+
+Live API as a signed-out visitor (public anon key from the site's own JavaScript):
+- `cancel` and `register_owner` → «لازم تسجل دخول الأول.»; `shop_finish` with an unknown chair → refused; `my_bookings` → `[]`.
+- Reading `shops.invite_code`, `chairs.profile_id`, `reviews.customer_id`, `profiles`, `invoices`, `tickets`, `notifications` → 401 (no grant). `shops.name` → allowed, as intended.
+- Routes: `/api/admin/delete-account`, `/api/shop-photo`, `/api/account/delete`, `/api/phone/link` → 401 without a session; `/api/paymob/webhook` → 404 (Paymob off). `/api/push/flush` answers anyone by design (it only delivers what is already queued, to its owner; the database calls it every minute). `/.env`, `/.env.local`, `/.git/config` and path tricks → 404.
+- Headers on `/`: HSTS, CSP (`frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+
+Performance: `/`, `/login`, `/bookings`, `/settings` answer in about 0.2 s (time to first byte, measured from the team's machine to Railway EU West). Home page JavaScript ≈ 365 KB compressed. `npm audit --omit=dev`: 0 vulnerabilities.
+
+Not closed here:
+- Branch protection on `main`: GitHub answers «Upgrade to GitHub Pro or make this repository public». Needs the owner's decision (paid plan). Until then, the rule stays a process rule: merge only green PRs.
+- Admin 2FA: cancelled by the owner (2026-12-07).
+- Staging and the backup restore drill stay the last item of the plan.
