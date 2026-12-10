@@ -208,7 +208,8 @@ textarea.input { min-height: 90px; resize: vertical; }
   .desk > .desk-nav .more-btn { display: none; }
   .desk > .desk-nav .side-only { display: flex; }
   .desk > .desk-nav .side-h { display: block; font-size: 12px; color: var(--muted); padding: 10px 10px 2px; }
-  .desk > .desk-nav button.main .ico { background: var(--accent); color: var(--accent-ink); }
+  /* the sidebar shows «بيع» like every other section (the big round button is for the phone's bottom bar) */
+  :root:root .desk > .desk-nav button.main .ico { background: none; color: inherit; box-shadow: none; transform: none; }
   .desk > .desk-nav .side-sub { min-height: 36px; padding-inline-start: 22px; font-size: .9rem; }
   /* the shop's sub-tabs live in the sidebar here */
   .desk .shop-tabs { display: none; }

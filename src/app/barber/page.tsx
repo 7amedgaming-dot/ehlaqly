@@ -1021,16 +1021,19 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
-      {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
-
-      {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {
-        history.replaceState(null, '', '#shop-place'); setSection('info'); void setTab('shop'); }} />}
-      {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
+      {/* one notice at a time (owner, 2026-12-10): the first one that shows hides the rest until it is done or closed */}
+      <div className="desk-alerts">
+        {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {
+          history.replaceState(null, '', '#shop-place'); setSection('info'); void setTab('shop'); }} />}
+        {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
+        {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
+        {!tour && tab === 'requests' && <FirstHint tab={tab} />}
+      </div>
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
-      {!tour && <FirstHint tab={tab} />}
+      {!tour && tab !== 'requests' && <FirstHint tab={tab} />}
       {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
@@ -1058,7 +1061,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         <>
           {simple && has('money') && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
           {canAutoAccept && (
-            <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
+            <p className="small muted row"><Icon name={shop.auto_accept ? 'check' : 'bell'} size={16} />
               <span>{shop.auto_accept ? t('القبول التلقائي شغال.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
           )}
           <HomeSummary shopId={shop.id} requests={reqs.length} queue={st ? st.queue.length : null} chairs={st?.chairs.length ?? 0}
