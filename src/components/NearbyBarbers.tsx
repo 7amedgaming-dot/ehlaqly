@@ -75,6 +75,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   const [failed, setFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [tries, setTries] = useState(0);
+  // shortcut: the map view has no button since owner 2026-12-11 (list only); the code stays for when it comes back
   const [view, setView] = useState<'list' | 'map'>('list');
   const [mapMoved, setMapMoved] = useState<{ lat: number; lng: number } | null>(null);
   const [mapListings, setMapListings] = useState<Listing[]>([]);
@@ -290,10 +291,6 @@ export default function NearbyBarbers({ title, top, hero }: {
             ? <span className="muted small">{t('حوالين')} {t(loc.label)} {t('· لحد')} {radius} {t('كيلو')}</span>
             : data && <span className="muted small">{t('{n} محل', { n: data.total.toLocaleString(uiLocale()) })}</span>}
         </div>
-        {loc && <div className="row gap-1" role="group" aria-label={t('طريقة العرض')}>
-          <button type="button" className={`btn sm ${view === 'list' ? '' : 'ghost'}`} aria-pressed={view === 'list'} onClick={() => setView('list')}><Icon name="more" size={16} />{t('قايمة')}</button>
-          <button type="button" className={`btn sm ${view === 'map' ? '' : 'ghost'}`} aria-pressed={view === 'map'} onClick={() => setView('map')}><Icon name="map" size={16} />{t('الخريطة')}</button>
-        </div>}
       </div>
       {loc && <div className="chips" role="group" aria-label={t('المسافة')}>
         {RADII.map((r) => <button key={r} type="button" className={`chip${r === radius ? ' on' : ''}`} aria-pressed={r === radius}
