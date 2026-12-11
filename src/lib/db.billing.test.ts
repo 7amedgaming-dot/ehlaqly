@@ -720,16 +720,16 @@ describe('booking calls and messages', () => {
     await as(customer);
     expect(await fails(`select booking_chat_send($1, repeat('س', 1001))`, [group])).toMatch(/١٠٠٠/);
     await one(`select booking_chat_send($1,'أهلًا')`, [group]);
-    expect(await one(`select count(*)::int as n from notifications where user_id=$1 and title='رسالة من الزبون'`, [barber])).toEqual({ n: 1 });
+    expect(await one(`select count(*)::int as n from notifications where user_id=$1 and title='رسالة جديدة من رامي 💬'`, [barber])).toEqual({ n: 1 });
     await as(barber);
-    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: { [group]: true } });
-    expect(await one(`select booking_chat_list($1)->0->>'body' as body`, [group])).toEqual({ body: 'أهلًا' });
-    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: { [group]: false } });
+    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: { [group]: 1 } });
+    expect(await one(`select m->>'body' as body from jsonb_array_elements(booking_chat_list($1)) m where m->>'kind'='text'`, [group])).toEqual({ body: 'أهلًا' });
+    expect(await one(`select booking_chat_badges(array[$1::uuid]) as badges`, [group])).toEqual({ badges: { [group]: 0 } });
     await as(customer); await one(`select settings_save('{"notify":{"chat":false}}'::jsonb)`);
     await as(barber); await one(`select booking_chat_send($1,'أهلًا بيك')`, [group]);
-    expect(await one(`select count(*)::int as n from notifications where user_id=$1 and title='رسالة من الحلاق'`, [customer])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from notifications where user_id=$1 and title like 'رسالة جديدة من%'`, [customer])).toEqual({ n: 0 });
     await as(customer);
-    expect(await one(`select jsonb_array_length(booking_chat_list($1)) as n`, [group])).toEqual({ n: 2 });
+    expect(await one(`select count(*)::int as n from jsonb_array_elements(booking_chat_list($1)) m where m->>'kind'='text'`, [group])).toEqual({ n: 2 });
   });
 
   it('limits each sender and closes the conversation 24 hours after a booking ends', async () => {
@@ -742,7 +742,7 @@ describe('booking calls and messages', () => {
     expect(await one(`select shop_recent_booking_chats($1)->0->>'id' as id`, [shopId])).toEqual({ id: group });
     await db.query(`update tickets set chat_closed_at=now()-interval '25 hours' where id=$1`, [ticket]);
     expect(await one(`select shop_recent_booking_chats($1) as chats`, [shopId])).toEqual({ chats: [] });
-    expect(await fails(`select booking_chat_list($1)`, [group])).toMatch(/اتقفلت/);
+    expect(await fails(`select booking_chat_list($1)`, [group])).toBeNull();   // the history stays readable
     await as(customer);
     expect(await fails(`select booking_chat_send($1,'بعد القفل')`, [group])).toMatch(/اتقفلت/);
   });
@@ -7391,6 +7391,7 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
       { grantee: 'anon', table_name: 'eg_governorates', p: 'SELECT' },
       { grantee: 'anon', table_name: 'review_suggestions', p: 'SELECT' },
       { grantee: 'anon', table_name: 'service_catalog', p: 'SELECT' },
+      { grantee: 'authenticated', table_name: 'booking_chat_events', p: 'SELECT' },   // Realtime signal only (no content), RLS: the two sides
       { grantee: 'authenticated', table_name: 'eg_cities', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'eg_governorates', p: 'SELECT' },
       { grantee: 'authenticated', table_name: 'notifications', p: 'SELECT' },
@@ -7611,11 +7612,11 @@ describe('Ehlaqly 2.0: «هتأخر» late notice (decision 71)', () => {
       await db.query(`update chairs set status = 'busy', ticket_id = null, ends_at = now() + interval '60 minutes' where shop_id = $1`, [shop]);
       await respond(r.request_id, true);
       await as(C1);
-      expect(await fails(`select booking_late($1, 7)`, [r.request_id])).toMatch(/قد إيه/);
+      expect(await fails(`select booking_late($1, 0)`, [r.request_id])).toMatch(/قد إيه/);
       const before = (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title = 'زبون هيتأخر'`, [shop]))!.n;
       expect((await one<{ n: number }>(`select booking_late($1, 10) as n`, [r.request_id]))!.n).toBe(2);
       expect((await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title = 'زبون هيتأخر'`, [shop]))!.n).toBeGreaterThan(before);
-      expect(await one(`select body from booking_messages where group_id = $1 order by id desc limit 1`, [r.request_id])).toEqual({ body: 'هتأخر حوالي 10 دقيقة.' });
+      expect(await one(`select body from booking_messages where group_id = $1 order by id desc limit 1`, [r.request_id])).toEqual({ body: '⏳ الزبون هيتأخر حوالي 10 دقيقة.' });
       await as(C3);
       expect(await fails(`select booking_late($1, 10)`, [r.request_id])).toMatch(/مش متاح/);   // not their booking
       await as(OWNER);
@@ -8602,6 +8603,222 @@ describe('shop place review and city areas (20261212000355_shop_place_review.sql
     expect(await at(24.0501, 32.8590, 15)).toEqual({ n: 1 });
     expect(await at(24.0890, 32.8980, 5)).toEqual({ n: 1 });
   });
+});
+
+describe('booking reminders, live chat and customer arrival', () => {
+  const owner = '00000000-0000-0000-0000-0000000098a1';
+  const cust = '00000000-0000-0000-0000-0000000098a2';
+  const worker = '00000000-0000-0000-0000-0000000098a3';
+  const stranger = '00000000-0000-0000-0000-0000000098a4';
+  const others = ['00000000-0000-0000-0000-0000000098a5', '00000000-0000-0000-0000-0000000098a6', '00000000-0000-0000-0000-0000000098a7'];
+  let shopId = '';
+  let chairA = '';
+  let chairB = '';
+
+  beforeAll(async () => {
+    for (const [uid, name, phone] of [[owner, 'حسام', '01098000001'], [cust, 'سامح علي', '01098000002'], [worker, 'وليد', '01098000003'], [stranger, 'غريب', '01098000004'],
+      [others[0], 'تامر', '01098000005'], [others[1], 'هاني', '01098000006'], [others[2], 'ماجد', '01098000007']]) {
+      await db.query('insert into auth.users (id) values ($1)', [uid]);
+      await as(uid); await one(`select ensure_profile($1, $2)`, [name, phone]);
+    }
+    await as(owner);
+    shopId = (await one<{ id: string }>(`select register_owner('حسام','01098000001','صالون التذكير','الدقي',30.03,31.21, '10 ص – 12', array['حسام','وليد'], '{"hair":80}'::jsonb) as id`))!.id;
+    await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [shopId]);
+    [chairA, chairB] = (await db.query<{ id: string }>(`select id from chairs where shop_id = $1 order by position`, [shopId])).rows.map((r) => r.id);
+  });
+
+  /** A booking accepted by the shop, then moved to a confirmed appointment p_minutes from now. */
+  const appointment = async (minutes: number, chair: string | null = null, who = cust) => {
+    await as(who);
+    const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"]]', $2) as r`, [shopId, chair]))!.r;
+    await as(owner); await one(`select shop_respond($1, true)`, [r.request_id]);
+    await db.query(`update tickets set status = 'booked', scheduled_at = now() + make_interval(mins => $2) where group_id = $1`, [r.request_id, minutes]);
+    return r.request_id;
+  };
+  const reminders = (group: string, status = 'scheduled') => db.query<{ audience: string; offset_min: number }>(
+    `select audience, offset_min from booking_reminders where group_id = $1 and status = $2 order by offset_min desc, audience`, [group, status]).then((r) => r.rows);
+  const due = (group: string, offset: number) => db.query(
+    `update booking_reminders set due_at = now() - interval '1 minute' where group_id = $1 and offset_min = $2 and status = 'scheduled'`, [group, offset]);
+  const notes = (user: string, title: string) => one<{ n: number; body: string | null; url: string | null }>(
+    `select count(*)::int as n, max(body) as body, max(url) as url from notifications where user_id = $1 and title = $2`, [user, title]);
+  /** fails() inside the test's transaction: a savepoint keeps the transaction usable. */
+  const bad = async (sql: string, params: unknown[] = []) => {
+    await db.query('savepoint bad');
+    const e = await fails(sql, params);
+    await db.query(e ? 'rollback to savepoint bad' : 'release savepoint bad');
+    return e;
+  };
+  const inTx = async (fn: () => Promise<void>) => {
+    await db.query('begin');
+    try { await fn(); } finally { await db.query('rollback'); }
+  };
+
+  it('schedules 30 and 15 minute reminders for both sides, sends each once with the owner texts', () => inTx(async () => {
+    const g = await appointment(120);
+    expect(await reminders(g)).toEqual([
+      { audience: 'customer', offset_min: 30 }, { audience: 'staff', offset_min: 30 },
+      { audience: 'customer', offset_min: 15 }, { audience: 'staff', offset_min: 15 }]);
+    expect(await one(`select count(*)::int as n from booking_reminders where group_id = $1 and due_at <> slot_at - make_interval(mins => offset_min)`, [g])).toEqual({ n: 0 });
+    await due(g, 30);
+    expect(await one(`select booking_reminders_tick() as n`)).toEqual({ n: 2 });
+    expect(await notes(cust, 'معاد حلاقتك قرب 💈')).toEqual({ n: 1, body: 'فاضل نص ساعة على معاد حلاقتك في محل صالون التذكير، جهز نفسك!', url: `/r/${g}` });
+    expect(await notes(owner, 'عندك حجز قريب 💈')).toMatchObject({ n: 1, body: 'الزبون سامح معاد حجزه بعد نص ساعة، جهز نفسك لاستقباله.' });
+    // on the way: one push to the shop however many taps, and the 15-minute text changes
+    await as(cust);
+    expect(await one(`select booking_arrival($1, 'on_way') as s`, [g])).toEqual({ s: 'on_way' });
+    expect(await one(`select booking_arrival($1, 'on_way') as s`, [g])).toEqual({ s: 'on_way' });
+    expect((await notes(owner, 'زبونك في الطريق 🚶'))!.n).toBe(1);
+    await due(g, 15);
+    expect(await one(`select booking_reminders_tick() as n`)).toEqual({ n: 2 });
+    expect(await notes(cust, 'جاهز للحلاقة؟ ✂️')).toMatchObject({ n: 1, body: 'فاضل ربع ساعة على معادك، اتحرك دلوقتي ومتنساش توصل في الوقت المحدد.' });
+    expect((await notes(owner, 'استعد لاستقبال زبونك ✂️'))!.body).toMatch(/^فاضل ربع ساعة على معاد سامح، حجز رقم \d+\. الزبون اتحرك وفي الطريق ليك$/);
+    // no duplicates: ticking again, resyncing, or re-running sends nothing more
+    expect(await one(`select booking_reminders_tick() as n`)).toEqual({ n: 0 });
+    await one(`select booking_reminders_sync($1)`, [g]);
+    expect(await reminders(g)).toEqual([]);
+    expect((await notes(cust, 'معاد حلاقتك قرب 💈'))!.n).toBe(1);
+    expect(await one(`select count(*)::int as n from booking_messages where group_id = $1 and event like 'reminder:%'`, [g])).toEqual({ n: 2 });
+    await as(cust);
+    expect(await one(`select booking_arrival($1, 'arrived') as s`, [g])).toEqual({ s: 'arrived' });
+    expect(await one(`select booking_arrival($1, 'on_way') as s`, [g])).toEqual({ s: 'arrived' });
+    expect((await notes(owner, 'زبونك وصل 📍'))!.n).toBe(1);
+    expect(await one(`select status from tickets where group_id = $1`, [g])).toEqual({ status: 'booked' });   // the queue is not touched
+  }));
+
+  it('reschedules, cancels, and skips reminders already past for a booking made late', () => inTx(async () => {
+    const g = await appointment(120);
+    await db.query(`update tickets set scheduled_at = scheduled_at + interval '1 hour' where group_id = $1`, [g]);
+    expect((await reminders(g, 'cancelled')).length).toBe(4);
+    expect((await reminders(g)).length).toBe(4);
+    expect(await one(`select count(*)::int as n from booking_messages where group_id = $1 and event like 'rescheduled:%'`, [g])).toEqual({ n: 1 });
+    await due(g, 30);
+    // the old (cancelled) rows never send even when their time comes
+    await db.query(`update booking_reminders set due_at = now() - interval '1 minute' where group_id = $1 and status = 'cancelled'`, [g]);
+    expect(await one(`select booking_reminders_tick() as n`)).toEqual({ n: 2 });
+    await as(cust);
+    const t = (await one<{ id: string }>(`select id from tickets where group_id = $1`, [g]))!.id;
+    await one(`select cancel($1)`, [t]);
+    expect(await reminders(g)).toEqual([]);
+    expect(await one(`select count(*)::int as n from booking_reminders where group_id = $1 and status = 'cancelled' and reason = 'cancelled'`, [g])).toEqual({ n: 2 });
+    expect(await bad(`select booking_chat_send($1, 'لسه هنا؟')`, [g])).toMatch(/اتقفلت/);
+    expect(await one(`select count(*)::int as n from jsonb_array_elements(booking_chat_list($1)) m where m->>'body' like '%اتلغى%'`, [g])).toEqual({ n: 1 });
+
+    const soon = await appointment(20, null, others[0]);
+    expect(await reminders(soon)).toEqual([{ audience: 'customer', offset_min: 15 }, { audience: 'staff', offset_min: 15 }]);
+    const now = await appointment(10, null, others[1]);
+    expect(await reminders(now)).toEqual([]);
+  }));
+
+  it('opens the chat only on a confirmed booking, only to its two sides, and never shows phone numbers', () => inTx(async () => {
+    await as(cust);
+    const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"]]') as r`, [shopId]))!.r;
+    expect(await bad(`select booking_chat_send($1, 'أهلًا')`, [r.request_id])).toMatch(/مش مسموح/);   // still a request
+    await as(owner); await one(`select shop_respond($1, true)`, [r.request_id]);
+    await as(cust);
+    const id = (await one<{ id: number }>(`select booking_chat_send($1, 'أهلًا', 'aaaaaaaa-0000-4000-8000-000000000001') as id`, [r.request_id]))!.id;
+    // a retry with the same client id gives the same message back
+    expect(await one(`select booking_chat_send($1, 'أهلًا', 'aaaaaaaa-0000-4000-8000-000000000001') as id`, [r.request_id])).toEqual({ id });
+    expect(await bad(`select booking_chat_send($1, 'أهلًا')`, [r.request_id])).toMatch(/لسه متبعتة/);
+    expect(await bad(`select booking_chat_send($1, null, null, 'location')`, [r.request_id])).toMatch(/المحل بس/);
+    expect(await bad(`select booking_chat_send($1, null, null, 'image', 'x/y.jpg')`, [r.request_id])).toMatch(/الصورة/);
+    const head = (await one<{ h: Record<string, unknown> }>(`select booking_chat_head($1) as h`, [r.request_id]))!.h;
+    expect(head).toMatchObject({ shop: 'صالون التذكير', staff: false, open: true, can_act: true });
+    expect(JSON.stringify(head)).not.toMatch(/0109800/);
+    await as(stranger);
+    for (const sql of [`select booking_chat_send($1, 'هاي')`, `select booking_chat_list($1)`, `select booking_chat_head($1)`,
+      `select booking_chat_seen($1, true)`, `select booking_chat_images($1, array[1]::bigint[])`, `select booking_arrival($1, 'on_way')`]) {
+      expect(await bad(sql, [r.request_id])).toBeTruthy();
+    }
+    expect(await one(`select booking_chat_member($1) as m`, [r.request_id])).toEqual({ m: false });
+    expect(await one(`select has_table_privilege('authenticated','booking_reminders','select') as r,
+      has_function_privilege('authenticated','booking_reminders_tick()','execute') as t,
+      has_function_privilege('authenticated','booking_notify(uuid,uuid,text,text,text,text,text,uuid,boolean)','execute') as n`)).toEqual({ r: false, t: false, n: false });
+    // the shop sends its stored location as a directions link; the customer is viewing, so no push
+    await as(cust); await one(`select booking_chat_seen($1, true)`, [r.request_id]);
+    await as(owner);
+    await one(`select booking_chat_send($1, null, null, 'location')`, [r.request_id]);
+    expect(await one(`select body from booking_messages where group_id = $1 and kind = 'location'`, [r.request_id]))
+      .toEqual({ body: 'https://www.google.com/maps/dir/?api=1&destination=30.03,31.21' });
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title like 'رسالة جديدة من%'`, [cust])).toEqual({ n: 0 });
+    await as(cust); await one(`select booking_chat_seen($1, false)`, [r.request_id]);
+    await as(owner); await one(`select booking_chat_send($1, 'منور')`, [r.request_id]);
+    expect(await notes(cust, 'رسالة جديدة من صالون التذكير 💈')).toMatchObject({ n: 1, body: 'منور', url: `/r/${r.request_id}` });
+    // read receipts: the customer's message reads «read» once the shop opened the chat
+    expect(await one(`select m->>'state' as s from jsonb_array_elements(booking_chat_list($1)) m where (m->>'id')::bigint = $2`, [r.request_id, id])).toEqual({ s: null });
+    await as(cust);
+    expect(await one(`select m->>'state' as s from jsonb_array_elements(booking_chat_list($1)) m where (m->>'id')::bigint = $2`, [r.request_id, id])).toEqual({ s: 'read' });
+    // the shop's late notice goes to the customer and never moves the time
+    await as(owner);
+    const at = await one(`select scheduled_at from tickets where group_id = $1`, [r.request_id]);
+    expect(await one(`select booking_late($1, 25) as n`, [r.request_id])).toEqual({ n: 2 });
+    expect((await notes(cust, 'المحل هيتأخر شوية'))!.n).toBe(1);
+    expect(await one(`select scheduled_at from tickets where group_id = $1`, [r.request_id])).toEqual(at);
+  }));
+
+  it('keeps a plain barber to the bookings of their own chair, and roles without the queue out', () => inTx(async () => {
+    await db.query(`update chairs set profile_id = $1, role = 'barber' where id = $2`, [worker, chairB]);
+    const mine = await appointment(120, chairB);
+    const other = await appointment(120, chairA, others[0]);
+    const open = await appointment(120, null, others[1]);
+    await as(worker);
+    expect(await one(`select booking_chat_send($1, 'أهلًا')`, [mine])).toBeTruthy();
+    expect(await one(`select booking_chat_send($1, 'أهلًا')`, [open])).toBeTruthy();
+    expect(await bad(`select booking_chat_send($1, 'أهلًا')`, [other])).toMatch(/مش مسموح/);
+    expect(await bad(`select booking_late($1, 10)`, [other])).toMatch(/مش متاح/);
+    await due(other, 30); await due(mine, 30);
+    await one(`select booking_reminders_tick()`);
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title = 'عندك حجز قريب 💈'`, [worker])).toEqual({ n: 1 });
+    await db.query(`update chairs set role = 'accountant' where id = $1`, [chairB]);
+    await as(worker);
+    expect(await bad(`select booking_chat_send($1, 'تاني')`, [mine])).toMatch(/مش مسموح/);
+  }));
+
+  it('gives the System plan no chat and no reminders', () => inTx(async () => {
+    const g = await appointment(120);
+    await db.query(`insert into subscriptions (shop_id, plan, status, period_end) values ($1, 'system', 'active', now() + interval '30 days')
+      on conflict (shop_id) do update set plan = 'system', status = 'active', period_end = now() + interval '30 days'`, [shopId]);
+    expect(await one(`select (shop_plan($1)).key as k`, [shopId])).toEqual({ k: 'system' });
+    await one(`select booking_reminders_sync($1)`, [g]);
+    expect(await reminders(g)).toEqual([]);
+    await as(cust);
+    expect(await bad(`select booking_chat_send($1, 'أهلًا')`, [g])).toMatch(/اتقفلت/);
+    expect(await bad(`select booking_arrival($1, 'on_way')`, [g])).toMatch(/مش متاح/);
+  }));
+
+  it('closes sending on time after the booking is done, keeps the history, and lets the admin change the window', () => inTx(async () => {
+    await db.query(`update tickets set status = 'queued', scheduled_at = null where shop_id = $1 and status = 'booked'`, [shopId]);
+    const g = await appointment(120);
+    await as(cust); await one(`select booking_chat_send($1, 'شكرًا')`, [g]);
+    await db.query(`update tickets set status = 'done', finished_at = now() where group_id = $1`, [g]);
+    expect(await one(`select count(*)::int as n from booking_messages where group_id = $1 and event in ('confirmed', 'done')`, [g])).toEqual({ n: 2 });
+    await as(cust);
+    expect(await one(`select booking_chat_send($1, 'تسلم') > 0 as ok`, [g])).toEqual({ ok: true });
+    await db.query(`update tickets set chat_closed_at = now() - interval '25 hours', finished_at = now() - interval '25 hours' where group_id = $1`, [g]);
+    expect(await bad(`select booking_chat_send($1, 'لسه؟')`, [g])).toMatch(/اتقفلت/);
+    expect(await one(`select count(*)::int as n from jsonb_array_elements(booking_chat_list($1)) m where m->>'kind' = 'text'`, [g])).toEqual({ n: 2 });
+    expect(await bad(`select admin_booking_comms_set('{"chat_hours":48}'::jsonb)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await bad(`select admin_booking_comms_set('{"offsets":[15,15]}'::jsonb)`)).toMatch(/مواعيد التذكير/);
+    expect(await bad(`select admin_booking_comms_set('{"texts":{"unknown":"x"}}'::jsonb)`)).toMatch(/نص الإشعار/);
+    await one(`select admin_booking_comms_set('{"chat_hours":48,"offsets":[60,10],"texts":{"c1_title":"قرّب ميعادك"}}'::jsonb)`);
+    expect(await one(`select booking_comms()->'texts'->>'c1_title' as t, booking_comms()->'texts'->>'c2_title' as u`)).toEqual({ t: 'قرّب ميعادك', u: 'جاهز للحلاقة؟ ✂️' });
+    const g2 = await appointment(120, null, others[0]);
+    expect((await reminders(g2)).map((r) => r.offset_min)).toEqual([60, 60, 10, 10]);
+    await as(cust);
+    expect(await one(`select booking_chat_send($1, 'رجعت') > 0 as ok`, [g])).toEqual({ ok: true });
+    // admin: stats, the log, and a retry only when it is still safe
+    await as(ADMIN);
+    await db.query(`update booking_reminders set status = 'failed', reason = 'test' where group_id = $1 and offset_min = 60`, [g2]);
+    const failed = (await one<{ l: { id: number }[] }>(`select admin_booking_reminders('failed') as l`))!.l;
+    expect(failed.length).toBe(2);
+    await one(`select admin_booking_reminder_retry($1)`, [failed[0].id]);
+    expect(await bad(`select admin_booking_reminder_retry($1)`, [failed[0].id])).toMatch(/مش فاشل/);
+    expect(await one(`select (admin_booking_comms_stats(7)->>'messages')::int > 0 as ok`)).toEqual({ ok: true });
+    const views = () => one<{ n: number }>(`select count(*)::int as n from platform_audit_log where action = 'view' and target_table = 'safety_reports'`);
+    const before = (await views())!.n;
+    await one(`select admin_safety_reports()`);
+    expect((await views())!.n).toBe(before + 1);   // every look at reported content is logged
+  }));
 });
 
 describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {

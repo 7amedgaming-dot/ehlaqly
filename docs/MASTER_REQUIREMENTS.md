@@ -389,6 +389,23 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 
 ---
 
+## Booking reminders, live chat and customer arrival — owner brief 2026-12-10 (phase 15)
+
+Branch `feat/booking-comms`, migration `20261212000400_booking_reminders_chat_arrival.sql`. Not applied to production until merged. Screenshots: `docs/screenshots/booking-comms/` (local build on the staging database, throwaway data deleted).
+
+| # | Requirement | Status | Done | Evidence |
+|---|---|---|---|---|
+| BC.1 | Reminders 30 / 15 min before a confirmed timed booking, customer and shop, owner's texts, on-the-way variant; reschedule, cancel, done and short-notice bookings handled; no duplicates; survives restarts | `booking_reminders` (unique `idem_key`), `booking_reminders_sync` on every status / time change, `booking_reminders_tick` from pg_cron every minute, `missed` when over 10 min late, backfill of existing bookings | ✅ Done | DB test «booking reminders, live chat and customer arrival»; staging run |
+| BC.2 | Chat per confirmed booking, both sides; text, photo (private bucket, 2 MB, type from bytes, owner check), emoji, shop location link; sent / delivered / read, typing, unread, retry, paging, draft; report; no phones; closes 24 h after done and at once on cancel, history kept | `booking_chat_send` / `_list` / `_badges` / `_seen` / `_head` / `_images`, signal table `booking_chat_events` on Realtime, `/api/booking-chat/image`, `BookingChat.tsx` | ✅ Done | DB tests; staging photo upload |
+| BC.3 | Quick replies per side; «أنا في الطريق», «وصلت المحل», «هتأخر» run actions | Quick strip in the chat; texts in admin | ✅ Done | `BookingChat.tsx` |
+| BC.4 | Arrival separate from ticket status; system message + one push to the shop; shown on the desk; no GPS; never moves the queue | `tickets.arrival`, `booking_arrival`; pills in requests / queue | ✅ Done | DB test |
+| BC.5 | Late notice both sides 5 – 30 or another value; never moves the official time | `booking_late` (1 – 120, both sides), `LateNotice.tsx` | ✅ Done | DB test |
+| BC.6 | Chat push only when the receiver is not looking; owner's titles; mute and «نص الرسالة في الإشعار» respected; no duplicates | `booking_notify` (viewing window, 2 min de-dupe, topic prefs) | ✅ Done | DB test |
+| BC.7 | System messages exactly once (confirmed, rescheduled, cancelled, reminder, on the way, arrived, late, started, done) | `booking_messages.event` unique per booking | ✅ Done | DB test |
+| BC.8 | Basic / Pro / Business only, not System; workers only their bookings | `booking_comms_on`, `booking_chat_access` | ✅ Done | DB test |
+| BC.9 | Admin: switches, offsets, texts, quick replies, chat hours, stats, reminder log with safe retry; abuse reports only for allowed admins, every view logged | `AdminBookingComms.tsx`, `admin_booking_comms_*`, `admin_safety_reports` / `admin_safety_image` log to `platform_audit_log` | ✅ Done | DB test |
+| BC.10 | Native push on iOS / Android | Web push works as before. iOS needs an APNs key and the native app; Android needs `FIREBASE_SERVICE_ACCOUNT` (FCM). Not verified | ⬜ Waiting on the owner's keys | — |
+
 ## Conflicts between the plan and the live app
 
 The plan says: "عند التعارض طبق القرار الأحدث والأكثر تحديدًا ووثقه" (on conflict, apply the newest, most specific decision). Every item below changes live data or a rule other code relies on, so each needs the owner's explicit answer before the phase starts.

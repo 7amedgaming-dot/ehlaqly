@@ -8,7 +8,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export type Style = 'current' | 'classic' | 'simple' | 'pro';
 export type Lang = 'ar' | 'en';
 export type TextSize = 'sm' | 'md' | 'lg' | 'xl';
-export type Topic = 'booking' | 'move' | 'turn' | 'changes' | 'reminder' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment';
+export type Topic = 'booking' | 'move' | 'turn' | 'changes' | 'reminder' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment' | 'chat_preview';
 export type Start = 'home' | 'explore' | 'bookings';
 /** How the barber desk shows itself (Ehlaqly 2.0 decisions 11, 12): 'auto' follows the shop's default. */
 export type DeskView = 'auto' | 'easy' | 'full';
@@ -44,7 +44,7 @@ export const DEFAULT_PREFS: Prefs = {
 
 export const PREFS_KEY = 'ehlaqly:prefs';
 export const RADII = [1, 3, 5, 10];   // Location 2.0: the steps of the nearby search (shops_search snaps to these); 20 removed by the owner 2026-12-11
-export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'changes', 'reminder', 'offers', 'announcements', 'chat', 'request', 'payment', 'admin_shop', 'admin_payment'];
+export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'changes', 'reminder', 'offers', 'announcements', 'chat', 'request', 'payment', 'admin_shop', 'admin_payment', 'chat_preview'];
 
 const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 

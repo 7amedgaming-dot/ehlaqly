@@ -42,6 +42,7 @@ const TOPICS: { k: Topic; label: string; hint: string; who: ('customer' | 'barbe
   { k: 'offers', label: 'العروض', hint: 'عروض المحلات اللي حلقت فيها', who: ['customer'] },
   { k: 'announcements', label: 'أخبار إحلقلي', hint: 'الإشعارات العامة من إحلقلي', who: ['customer', 'barber'] },
   { k: 'chat', label: 'الرسايل', hint: 'رسايل الشات بين الزبون والحلاق', who: ['customer', 'barber'] },
+  { k: 'chat_preview', label: 'نص الرسالة في الإشعار', hint: 'لو قفلته، الإشعار يقول «رسالة جديدة» من غير ما يبين الكلام', who: ['customer', 'barber'] },
   { k: 'request', label: 'طلب حجز جديد', hint: 'كل طلب أو ميعاد جديد للمحل', who: ['barber'] },
   { k: 'payment', label: 'الدفع', hint: 'لما زبون يقول إنه دفع، والاشتراك', who: ['barber'] },
   { k: 'admin_shop', label: 'محل جديد', hint: 'محل سجّل ومستني التفعيل', who: ['admin'] },
