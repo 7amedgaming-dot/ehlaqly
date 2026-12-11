@@ -1,48 +1,58 @@
 'use client';
 import { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
-import { myProfile, sb, sbAvailable, whoami } from '@/lib/sb';
+import { call, sb, sbAvailable } from '@/lib/sb';
 
-/**
- * Keeps this device's sign-in mirror (read by the home page, the bottom bar and the role gates) in line
- * with the REAL Supabase session. Signed in on this device → marked signed in with the right role, even
- * on a new phone; signed out → marked signed out.
- * Opening the app on the home page takes a signed-in barber to their desk and the admin to the panel
- * (once per visit, so they can still come back to the home page).
- */
+/** Restore the role from Supabase and keep the local display state in sync. */
 export default function SessionSync() {
-  const { me, signIn, signOut } = useSession();
-  const loggedIn = me.loggedIn;
-  const role = me.role;
-  const pathname = usePathname();
-  const router = useRouter();
+  const { signIn, signOut, setStartupRole } = useSession();
 
   useEffect(() => {
-    if (!loggedIn || pathname !== '/') return;
-    const to = role === 'barber' ? '/barber' : role === 'admin' ? '/admin' : null;
-    if (!to) return;
-    try { if (sessionStorage.getItem('ehlaqly:routed') === '1') return; sessionStorage.setItem('ehlaqly:routed', '1'); } catch { return; }
-    router.replace(to);
-  }, [loggedIn, role, pathname, router]);
-
-  useEffect(() => {
-    if (!sbAvailable) return;
-    let alive = true;
-    const sync = async () => {
-      const { data } = await sb().auth.getSession();
-      if (!alive) return;
-      if (!data.session) { if (loggedIn) signOut(); return; }
-      if (loggedIn) return;
-      const [who, prof] = await Promise.all([whoami().catch(() => null), myProfile().catch(() => null)]);
-      if (!alive || !who) return;
-      const r = who.is_admin ? 'admin' : prof?.role === 'barber' ? 'barber' : 'customer';
-      signIn({ role: r, name: prof?.full_name ?? '', phone: prof?.phone ?? '' });
+    if (!sbAvailable) { setStartupRole('guest'); return; }
+    const client = sb();
+    let active = true;
+    let revision = 0;
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => {
+      revision += 1;
+      setStartupRole('guest');
+      signOut();
     };
-    void sync();
-    const { data: sub } = sb().auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') void sync(); });
-    return () => { alive = false; sub.subscription.unsubscribe(); };
-  }, [loggedIn, signIn, signOut]);
+    const sync = async () => {
+      const current = ++revision;
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (!active || current !== revision) return;
+        if (error) { setStartupRole('offline'); return; }
+        const uid = data.session?.user.id;
+        if (!uid) { clear(); return; }
+        const [who, profile] = await Promise.all([
+          call<{ id: string; role: string | null; is_admin: boolean }>('whoami'),
+          client.from('profiles').select('full_name, phone, role').eq('id', uid).maybeSingle(),
+        ]);
+        if (!active || current !== revision || !who || who.id !== uid) return;
+        const nextRole = who.is_admin ? 'admin' : (who.role ?? profile.data?.role) === 'barber' ? 'barber' : 'customer';
+        setStartupRole(nextRole);
+        signIn({ role: nextRole, name: profile.data?.full_name ?? '', phone: profile.data?.phone ?? '' });
+      } catch { if (active && current === revision) setStartupRole('offline'); }
+    };
+    const schedule = () => {
+      clearTimeout(pending);
+      pending = setTimeout(() => void sync(), 0);
+    };
+    const { data: sub } = client.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') { clearTimeout(pending); clear(); }
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') schedule();
+    });
+    schedule();
+    window.addEventListener('online', schedule);
+    return () => {
+      active = false;
+      clearTimeout(pending);
+      sub.subscription.unsubscribe();
+      window.removeEventListener('online', schedule);
+    };
+  }, [signIn, signOut, setStartupRole]);
 
   return null;
 }

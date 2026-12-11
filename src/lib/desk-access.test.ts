@@ -33,12 +33,13 @@ describe('desk bottom bar and start page per plan (master plan §6–§7)', () =
   });
   it('opens Basic on requests, System on the system, Pro / Business on the last allowed page', () => {
     const all = () => true;
-    expect(deskStart('start', 'simple', 'pos', all)).toBe('requests');
+    expect(deskStart('start', 'simple', 'pos', (k) => k !== 'pos')).toBe('requests');
     expect(deskStart('system', 'system', 'pos', all)).toBe('dash');
     expect(deskStart('pro', 'system', 'pos', all)).toBe('pos');
     expect(deskStart('chain', 'system', null, all)).toBe('dash');
-    expect(deskStart('pro', 'system', 'custom', (k) => k !== 'custom')).toBe('dash');
-    expect(deskStart('pro', 'system', 'more', all)).toBe('dash');
+    expect(deskStart('pro', 'system', 'custom', (k) => k !== 'custom')).toBe('requests');
+    expect(deskStart('pro', 'system', 'more', all)).toBe('requests');
+    expect(deskStart('start', 'simple', 'log', all)).toBe('log');
   });
 });
 

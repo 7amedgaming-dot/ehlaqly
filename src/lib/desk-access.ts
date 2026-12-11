@@ -81,12 +81,9 @@ export function pinNav(base: BarItem[], pins: string[], catalog: BarItem[], allo
   return picked.length ? [...picked, more] : base;
 }
 
-/**
- * The page the desk opens on (master plan §7): Basic on its requests, System on the system, Pro and Business on the
- * last page used on this device (if it is still allowed), else the system.
- */
+/** Restore an allowed page, with each plan's opening page as the fallback. */
 export function deskStart(plan: string, mode: string, last: string | null, allowed: (k: string) => boolean): string {
-  if (mode === 'simple') return 'requests';
   if (plan === 'system') return 'dash';
-  return last && last !== 'more' && allowed(last) ? last : 'dash';
+  if (last && last !== 'more' && allowed(last)) return last;
+  return mode === 'simple' || plan === 'pro' ? 'requests' : 'dash';
 }

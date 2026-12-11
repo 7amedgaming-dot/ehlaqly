@@ -909,7 +909,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [tab, setTabRaw] = useState<Tab>(() => {
     let last: string | null = null;
     try { last = localStorage.getItem(lastKey); } catch { /* private mode */ }
-    return deskStart(shop.plan, simple ? 'simple' : 'system', last, (k) => k === 'dash' || k === 'log' || show(k as Go)) as Tab;
+    return deskStart(shop.plan, simple ? 'simple' : 'system', last, (k) => k === 'dash' || show(k as Go)) as Tab;
   });
   const chatBadges = useBookingChatBadges(tab === 'requests' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);

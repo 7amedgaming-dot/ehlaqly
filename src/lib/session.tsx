@@ -15,6 +15,7 @@ import { usePathname } from 'next/navigation';
 import type { LocationSource } from './location';
 import type { UserRole } from './types';
 
+export type StartupRole = UserRole | 'guest' | 'pending' | 'offline';
 export type Me = { loggedIn: boolean; role: UserRole | null; name: string; phone: string };
 export type Place = { lat: number; lng: number; label: string; source: LocationSource; accuracy?: number | null; at?: number };
 type Saved = { v: 1; me: Me; location: Place | null; locationSet: boolean };
@@ -51,6 +52,10 @@ function load(): Saved {
 
 interface Ctx {
   me: Me;
+  startupRole: StartupRole;
+  introDone: boolean;
+  setIntroDone: (done: boolean) => void;
+  setStartupRole: (value: StartupRole) => void;
   /** null = no location chosen: show no distances. */
   location: Place | null;
   locationSet: boolean;
@@ -68,6 +73,8 @@ const AppCtx = createContext<Ctx | null>(null);
 export function AppProvider({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
   const t = useT();
   const pathname = usePathname();
+  const [introDone, setIntroDone] = useState(false);
+  const [startupRole, setStartupRole] = useState<StartupRole>('pending');
   const [state, setState] = useState<Saved | null>(null);
   const ref = useRef<Saved | null>(null);
 
@@ -126,7 +133,7 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     );
   }
   return (
-    <AppCtx.Provider value={state && { me: state.me, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation, clearLocation }}>
+    <AppCtx.Provider value={state && { me: state.me, startupRole, setStartupRole, introDone, setIntroDone, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation, clearLocation }}>
       {children}
       {state && extra}
     </AppCtx.Provider>

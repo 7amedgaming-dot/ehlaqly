@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GPS_MESSAGE, LOW_ACCURACY_M, approximate, locate } from './location';
+import { locationMoved, GPS_MESSAGE, LOW_ACCURACY_M, approximate, locate } from './location';
 import { directionsUrl } from './maps';
 
 const geo = (fn: (ok: PositionCallback, err: PositionErrorCallback) => void) => ({ getCurrentPosition: fn } as Pick<Geolocation, 'getCurrentPosition'>);
@@ -32,4 +32,11 @@ describe('location service', () => {
     expect(directionsUrl(NaN, 1)).toBeNull();
     expect(directionsUrl(100, 1)).toBeNull();
   });
+});
+
+it('only refreshes after meaningful movement relative to GPS accuracy', () => {
+  const from = { lat: 30, lng: 31, accuracy: 100 };
+  expect(locationMoved(from, { lat: 30.002, lng: 31, accuracy: 100 })).toBe(false);
+  expect(locationMoved(from, { lat: 30.006, lng: 31, accuracy: 100 })).toBe(true);
+  expect(locationMoved(from, { lat: 30.006, lng: 31, accuracy: 900 })).toBe(false);
 });
