@@ -37,13 +37,17 @@ export default function AdminBookingComms({ canEdit }: { canEdit: boolean }) {
   const [busy, setBusy] = useState(false);
 
   const loadLog = useCallback(async (before?: number) => {
-    const rows = await call<Reminder[]>('admin_booking_reminders', { p_status: filter || null, p_before: before ?? null });
+    const reply = await call<Reminder[]>('admin_booking_reminders', { p_status: filter || null, p_before: before ?? null });
+    const rows = Array.isArray(reply) ? reply : [];
     setLog((l) => before ? [...l, ...rows] : rows); setMore(rows.length === 50);
   }, [filter]);
   const load = useCallback(async () => {
     try {
       const [a, b] = await Promise.all([call<Settings>('admin_booking_comms'), call<Stats>('admin_booking_comms_stats', { p_days: 7 })]);
-      setS(a); setStats(b); await loadLog();
+      // Keep only well-formed replies: a malformed one must not crash the bookings tab this panel shares.
+      setS(a && Array.isArray(a.offsets) ? { ...a, texts: a.texts ?? {}, quick_customer: a.quick_customer ?? [], quick_barber: a.quick_barber ?? [] } : null);
+      setStats(b && !Array.isArray(b) ? { ...b, reminders: b.reminders ?? {} } : null);
+      await loadLog();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   }, [loadLog]);
   useEffect(() => { void load(); }, [load]);

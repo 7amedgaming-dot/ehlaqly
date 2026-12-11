@@ -8819,6 +8819,7 @@ describe('booking reminders, live chat and customer arrival', () => {
     await one(`select admin_safety_reports()`);
     expect((await views())!.n).toBe(before + 1);   // every look at reported content is logged
   }));
+});
 
 describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
   const OWNER = '00000000-0000-0000-0000-00000000d371', OTHER = '00000000-0000-0000-0000-00000000d372';
