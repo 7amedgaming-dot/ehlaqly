@@ -89,6 +89,12 @@ describe('nearestShop («أقرب حلاق ليك», decision 80)', () => {
     expect(nearestShop([t, a])?.name).toBe('t');
     expect(nearestShop([])).toBeNull();
   });
+  it('without a customer location nothing is «nearest», and no distance filter keeps a shop', () => {
+    const x = shop({ name: 'x', distanceKm: null });
+    expect(nearestShop([x])).toBeNull();
+    expect(filterShops([x], { ...NO_FILTERS, maxKm: 5 }, { open: () => true, rating: () => null })).toEqual([]);
+    expect(filterShops([x, shop({ name: 'y', distanceKm: null })], NO_FILTERS, { open: () => true, rating: () => null }).map((s) => s.name)).toEqual(['x', 'y']);
+  });
 });
 
 describe('shop page helpers', () => {

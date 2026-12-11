@@ -2,8 +2,11 @@ import { NextRequest } from 'next/server';
 import { allow, clientIp } from '@/lib/server/otp';
 
 /**
- * Nearby barbers for the customer's home page.
- * - Which shops: احلقلي shops only (verified, on a trial or a valid plan), nearest first. Membership,
+ * Nearby barbers for the customer's home page (Location System 2.0: shops_search).
+ * - With lat/lng: only shops inside the circle (1, 3, 5, 10 or 20 km), nearest first, each with its distance.
+ *   Without: no distance at all; filter by governorate / city instead. q = name, district, governorate, city, service.
+ *   Pages of 20 (offset). Shops whose place is unverified-bad are left out by the database.
+ * - Which shops: احلقلي shops only (verified, on a trial or a valid plan). Membership,
  *   services, prices, queue and booking come from احلقلي.
  * - Google Places adds the photo, rating, address and open-now for shops linked to their own place.
  *   Google data is fetched for each request and not stored. The key stays on the server.
@@ -11,7 +14,8 @@ import { allow, clientIp } from '@/lib/server/otp';
  */
 
 type DbShop = {
-  id: string; slug: string; name: string; area: string; lat: number; lng: number; distance_km: number;
+  id: string; slug: string; name: string; area: string; lat: number; lng: number; distance_km: number | null;
+  gov_name?: string | null; city_name?: string | null;
   rating_avg: number; rating_count: number; is_open: boolean; queue_len: number; free_chairs: number; chairs: number;
   photo: string | null; offer: string | null; hours: string; min_price: number | null; google_place_id: string | null; everywhere: boolean; badge?: boolean;
   services?: string[]; service_names?: string[]; featured?: boolean; featured_order?: number | null; opens_at?: string | null;
@@ -42,29 +46,35 @@ export async function GET(req: NextRequest) {
   // each search can call Google once per shop: cap it per visitor
   if (!(await allow('nearby:' + clientIp(req.headers), 60, 40, true))) return Response.json({ error: 'RATE_LIMITED' }, { status: 429 });
 
-  const lat = Number(req.nextUrl.searchParams.get('lat') || NaN);
-  const lng = Number(req.nextUrl.searchParams.get('lng') || NaN);
-  const radius = Math.max(1, Math.min(30, Number(req.nextUrl.searchParams.get('radius') ?? 5) || 5));
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+  const sp = req.nextUrl.searchParams;
+  const rawLat = sp.get('lat'), rawLng = sp.get('lng');
+  const located = !!rawLat && !!rawLng;
+  const lat = located ? Number(rawLat) : null;
+  const lng = located ? Number(rawLng) : null;
+  if (located && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat!) > 90 || Math.abs(lng!) > 180)) {
     return Response.json({ error: 'INVALID_LOCATION' }, { status: 400 });
   }
+  const radius = Math.max(1, Math.min(20, Number(sp.get('radius') ?? 5) || 5));
+  const text = (k: string, max: number) => (sp.get(k) || '').trim().slice(0, max) || null;
+  const city = Number(sp.get('city')) || null;
+  const offset = Math.max(0, Math.min(2000, Number(sp.get('offset')) || 0));
 
   // 1. احلقلي shops (the database decides who is listed and bookable).
-  const fetchNearby = (rpc: string) => fetch(`${url}/rest/v1/rpc/${rpc}`, {
+  const db = await fetch(`${url}/rest/v1/rpc/shops_search`, {
     method: 'POST',
     headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_lat: lat, p_lng: lng, p_radius_km: radius }),
+    body: JSON.stringify({ p_lat: lat, p_lng: lng, p_radius_km: radius, p_q: text('q', 60), p_governorate: text('gov', 20),
+                           p_city: city, p_service: text('service', 30), p_limit: 20, p_offset: offset }),
     cache: 'no-store',
   }).catch(() => null);
-  let db = await fetchNearby('nearby_shops_ranked');
-  if (db?.status === 404) db = await fetchNearby('nearby_shops');
   if (!db || !db.ok) {
-    console.error('nearby_shops failed:', db?.status ?? 'network');
+    console.error('shops_search failed:', db?.status ?? 'network');
     return Response.json({ error: 'SEARCH_FAILED' }, { status: 502 });
   }
-  const shops = ((await db.json()) as DbShop[]).slice(0, 40);
+  const found = (await db.json()) as { located: boolean; radius: number | null; total: number; offset: number; shops: DbShop[] };
+  const shops = found.shops;
 
-  // 2. Google details for linked shops.
+  // 2. Google details for linked shops (only when a key is set; off today: Location 2.0 uses no Google API).
   const key = process.env.GOOGLE_MAPS_API_KEY;
   let google: GoogleState = key ? 'ok' : 'off';
   const details = new Map<string, GooglePlace>();
@@ -82,12 +92,16 @@ export async function GET(req: NextRequest) {
 
   return Response.json({
     google,
-    radius,
+    located: found.located,
+    radius: found.radius ?? radius,
+    total: found.total,
+    offset: found.offset,
     shops: shops.map((s) => {
       const g = details.get(s.id);
       const photo = g?.photos?.[0];
       return {
-        id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km,
+        id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km ?? null,
+        govName: s.gov_name ?? null, cityName: s.city_name ?? null,
         placeId: s.google_place_id, isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
         offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere, badge: !!s.badge,
         services: s.services ?? [], serviceNames: s.service_names ?? [], featured: !!s.featured,

@@ -1,7 +1,8 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSession } from '@/lib/session';
 import type { LiveArea } from '@/lib/area-pages';
 import { call } from '@/lib/sb';
@@ -11,31 +12,40 @@ import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/components/PrefsProvider';
 import { matchesSearch } from '@/lib/search-text';
+import { GPS_MESSAGE, approximate, locate } from '@/lib/location';
+import { directionsUrl } from '@/lib/maps';
+import { nearbyListings, type Listing } from '@/lib/listings';
+import type { MapPoint } from '@/components/MapView';
 import { DISTANCE_STEPS, NO_FILTERS, PRICE_STEPS, RATING_STEPS, filterShops, nearestShop, opensLabel, type ShopFilters } from '@/lib/shop-filters';
 import { SERVICES, SERVICE_KEYS } from '@/lib/catalog';
+
+const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
 type GoogleInfo = {
   address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
   photoName: string | null; photoAuthor: { name: string; uri: string | null } | null;
 };
 type NearbyShop = {
-  id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number; everywhere?: boolean; badge?: boolean;
+  id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number | null; everywhere?: boolean; badge?: boolean;
+  govName?: string | null; cityName?: string | null;
   placeId?: string | null; isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
   minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
   services?: string[]; serviceNames?: string[]; featured?: boolean; featuredOrder?: number | null; opensAt?: string | null;
 };
-type Result = { google: 'ok' | 'off' | 'denied' | 'failed'; radius: number; shops: NearbyShop[] };
-
+type Page = { google: 'ok' | 'off' | 'denied' | 'failed'; located: boolean; radius: number; total: number; offset: number; shops: NearbyShop[] };
+type Query = { lat: number | null; lng: number | null; radius: number; q: string; gov: string };
 
 const shopOpen = (x: NearbyShop) => x.isOpen;
 const shopRating = (x: NearbyShop) => x.rating;
 const num = (v: string) => (v === '' ? null : Number(v));
-const mapsLink = (s: NearbyShop) => s.google?.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+const queryKey = (x: Query) => JSON.stringify(x);
 
 /**
- * Nearby barbers: only shops on احلقلي (verified, trial or valid plan), nearest first.
- * Google adds photos, ratings and the address for shops linked to their place, with Google's credit.
- * Location: explain first, ask only when the customer taps; if refused, pick a Cairo area.
+ * Nearby barbers (Location System 2.0): only shops on احلقلي, searched on the server (shops_search through /api/nearby).
+ * - No location yet: say why, then GPS on tap, an area, or browsing without a location (no distances at all).
+ * - An area picked by hand or a map spot: distances are marked approximate.
+ * - Every change of place, radius or search cancels the request before it, and an answer for an old place is dropped.
+ * - The map (MapLibre + OpenFreeMap) is optional: if it fails the list stays.
  */
 export default function NearbyBarbers({ title, top, hero }: {
   /** the page question, e.g. «هتحلق فين النهارده؟» */
@@ -45,69 +55,118 @@ export default function NearbyBarbers({ title, top, hero }: {
   /** a second big card next to «أقرب حلاق ليك», e.g. «احجز تاني» */
   hero?: ReactNode;
 } = {}) {
-  const { location: loc, locationSet: located, setLocation } = useSession();
+  const { location: loc, setLocation, clearLocation } = useSession();
   const [picking, setPicking] = useState(false);
+  const [browsing, setBrowsing] = useState(false);   // «تصفح من غير موقع»
   const [areaQuery, setAreaQuery] = useState('');
-  const [gov, setGov] = useState('');   // #310: the governorate first, then its cities
+  const [gov, setGov] = useState('');   // the governorate first, then its cities
   // only areas احلقلي has live shops in (owner, 2026-12-09); null = loading, false = failed
   const [liveAreas, setLiveAreas] = useState<LiveArea[] | null | false>(null);
   const [locMsg, setLocMsg] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
   const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
   useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
-  // #310: no shop in the chosen distance → the search widens by itself to the next step, and says so
   const [widened, setWidened] = useState<{ from: number; to: number } | null>(null);
-  useEffect(() => { setWidened(null); }, [loc.lat, loc.lng]);
-  const [data, setData] = useState<Result | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [tries, setTries] = useState(0);
   const [filters, setFilters] = useState<ShopFilters>(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
+  const [q, setQ] = useState('');   // the server search text (debounced from filters.q)
+  const [pages, setPages] = useState<{ key: string; data: Page } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [tries, setTries] = useState(0);
+  // shortcut: the map view has no button since owner 2026-12-11 (list only); the code stays for when it comes back
+  const [view, setView] = useState<'list' | 'map'>('list');
+  const [mapMoved, setMapMoved] = useState<{ lat: number; lng: number } | null>(null);
+  const [mapListings, setMapListings] = useState<Listing[]>([]);
   const set = (patch: Partial<ShopFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
+  const active = !!loc || browsing;
+  const query: Query = { lat: loc?.lat ?? null, lng: loc?.lng ?? null, radius, q, gov: loc ? '' : gov };
+  const key = queryKey(query);
+  const live = useRef(key);
+  live.current = key;
+
+  useEffect(() => { const id = setTimeout(() => setQ(filters.q.trim()), 350); return () => clearTimeout(id); }, [filters.q]);
+  useEffect(() => { setWidened(null); }, [loc?.lat, loc?.lng]);
+
+  const url = (x: Query, offset: number) => {
+    const p = new URLSearchParams({ radius: String(x.radius), offset: String(offset) });
+    if (x.lat != null && x.lng != null) { p.set('lat', String(x.lat)); p.set('lng', String(x.lng)); }
+    if (x.q) p.set('q', x.q);
+    if (x.gov) p.set('gov', x.gov);
+    return `/api/nearby?${p}`;
+  };
+  const get = (x: Query, offset: number, signal: AbortSignal) => fetch(url(x, offset), { signal, cache: 'no-store' })
+    .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as Page; });
+
+  // the first page for this place / radius / search; the previous request is cancelled
   useEffect(() => {
-    if (!located) return;
+    if (!active) return;
     const ctrl = new AbortController();
-    setData(null); setFailed(false);
-    fetch(`/api/nearby?lat=${loc.lat}&lng=${loc.lng}&radius=${radius}`, { signal: ctrl.signal, cache: 'no-store' })
-      .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as Result; })
-      .then((result) => { if (!ctrl.signal.aborted) setData(result); })
-      .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
+    const mine = key;
+    setFailed(false);
+    get(JSON.parse(mine) as Query, 0, ctrl.signal)
+      .then((data) => { if (!ctrl.signal.aborted && live.current === mine) setPages({ key: mine, data }); })
+      .catch(() => { if (!ctrl.signal.aborted && live.current === mine) setFailed(true); });
     return () => ctrl.abort();
-  }, [located, loc.lat, loc.lng, radius, tries]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, key, tries]);
+
+  const data = pages && pages.key === key ? pages.data : null;   // never show an answer for an old place
+  // nothing in the chosen distance → widen once per step, and say so (#310)
   useEffect(() => {
-    if (!data || data.radius !== radius || data.shops.length) return;
+    if (!data || !data.located || data.shops.length || q) return;
     const next = RADII.find((r) => r > radius);
     if (!next) return;
     setWidened((w) => ({ from: w?.from ?? radius, to: next }));
     setRadius(next);
-  }, [data, radius]);
+  }, [data, radius, q]);
 
-  const askLocation = () => {
-    if (!('geolocation' in navigator)) { setLocMsg(t('الموبايل ده مش بيدعم تحديد المكان. اختار منطقتك.')); setPicking(true); return; }
+  const more = async () => {
+    if (!data) return;
+    const mine = key;
+    setLoadingMore(true);
+    try {
+      const next = await get(JSON.parse(mine) as Query, data.shops.length, new AbortController().signal);
+      if (live.current === mine) setPages((p) => (p && p.key === mine ? { key: mine, data: { ...next, shops: [...p.data.shops, ...next.shops] } } : p));
+    } catch { /* the button stays; the person can tap again */ }
+    finally { setLoadingMore(false); }
+  };
+
+  const reset = () => { setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); setMapMoved(null); };
+  const askLocation = async () => {
+    setLocating(true);
     setLocMsg(t('بنحدد مكانك...'));
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        if (!Number.isFinite(p.coords.accuracy) || p.coords.accuracy > 1000) {
-          setLocMsg(t('دقة الموقع ضعيفة. اختار منطقتك من القائمة.'));
-          setPicking(true);
-          return;
-        }
-        setLocation(p.coords.latitude, p.coords.longitude); setLocMsg(null); setPicking(false); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); },
-      () => { setLocMsg(t('مقدرناش نعرف مكانك. اختار منطقتك من تحت.')); setPicking(true); },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
-    );
+    const r = await locate();
+    setLocating(false);
+    if (!r.ok) { setLocMsg(t(GPS_MESSAGE[r.reason])); setPicking(true); return; }
+    setLocation(r.lat, r.lng, 'مكانك دلوقتي', 'gps', r.accuracy);
+    setBrowsing(false);
+    reset();
   };
   useEffect(() => {
-    if (!picking || liveAreas !== null) return;
-    let live = true;
-    call<LiveArea[]>('areas_live').then((l) => { if (live) setLiveAreas(l); }).catch(() => { if (live) setLiveAreas(false); });
-    return () => { live = false; };
-  }, [picking, liveAreas]);
-  const pickArea = (a: LiveArea) => {
-    setLocation(a.lat, a.lng, a.name);
-    setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS);
+    if (!(picking || browsing) || liveAreas !== null) return;
+    let ok = true;
+    call<LiveArea[]>('areas_live').then((l) => { if (ok) setLiveAreas(l); }).catch(() => { if (ok) setLiveAreas(false); });
+    return () => { ok = false; };
+  }, [picking, browsing, liveAreas]);
+  const pickArea = (a: LiveArea) => { setLocation(a.lat, a.lng, a.name, 'area'); setBrowsing(false); reset(); };
+  const browse = () => { clearLocation(); setBrowsing(true); reset(); };
+  const searchHere = () => {
+    if (!mapMoved) return;
+    setLocation(mapMoved.lat, mapMoved.lng, 'المنطقة على الخريطة', 'map');
+    setMapMoved(null);
   };
+
+  // external (OSM) places for the map: only with a location, inside the same radius
+  useEffect(() => {
+    if (view !== 'map' || !loc) { setMapListings([]); return; }
+    let ok = true;
+    nearbyListings(loc.lat, loc.lng, radius).then((l) => { if (ok) setMapListings(l); }).catch(() => { if (ok) setMapListings([]); });
+    return () => { ok = false; };
+  }, [view, loc, radius]);
+
   const govs = [...new Map((liveAreas || []).filter((a) => a.governorate).map((a) => [a.governorate!, a.gov_name ?? a.governorate!])).entries()];
   const areas = (liveAreas || []).filter((a) => (!gov || a.governorate === gov) && matchesSearch(`${a.name} ${t(a.name)} ${a.gov_name ?? ''}`, areaQuery));
 
@@ -125,7 +184,7 @@ export default function NearbyBarbers({ title, top, hero }: {
         <input className="input" type="search" value={areaQuery} onChange={(e) => setAreaQuery(e.target.value)} placeholder={t('مثال: مدينة نصر')} />
       </label>
       <div className="area-picker area-results" role="group" aria-label={t('اختار منطقتك')}>
-        {areas.map((a) => <button key={a.city ?? a.name} className={`chip big${loc.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>
+        {areas.map((a) => <button key={a.city ?? a.name} className={`chip big${loc?.label === a.name ? ' on' : ''}`} onClick={() => pickArea(a)}>
           {t(a.name)}{!gov && a.gov_name && a.gov_name !== a.name && <small className="muted"> · {a.gov_name}</small>}</button>)}
         {liveAreas === null && <p className="muted" role="status">{t('بنجيب المناطق...')}</p>}
         {liveAreas === false && <p className="muted" role="status">{t('مقدرناش نجيب المناطق. جرّب تاني بعد شوية.')}</p>}
@@ -135,18 +194,19 @@ export default function NearbyBarbers({ title, top, hero }: {
     </div>
   );
 
-  // 1. Before any location: say why, then ask on tap.
-  if (!located) {
+  // 1. Before any location: say why, then GPS on tap, an area, or browse without a location.
+  if (!active) {
     return (
       <>
       {title && <h1 className="title home-q">{title}</h1>}
       {top}
       <section className="card grid gap-2.5 loc-ask" aria-labelledby="loc-title">
         <Icon name="pin" size={30} />
-        <h2 id="loc-title" className="h3">{t('عايز نوريك أقرب حلاقين ليك؟')}</h2>
+        <h2 id="loc-title" className="h3">{t('خلينا نجيبلك أقرب حلاق 💙')}</h2>
         <p className="muted">{t('محتاجين نعرف مكانك تقريبًا عشان نرتب الحلاقين بالأقرب ونحسبلك المسافة. مش بنتابع مكانك ولا بنحفظه على السيرفر.')}</p>
-        <button className="btn lg" onClick={askLocation}><Icon name="pin" size={20} />{t('استخدم مكاني')}</button>
-        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>{t('أو اختار منطقتك')}</button>
+        <button className="btn lg" onClick={() => void askLocation()} disabled={locating}><Icon name="pin" size={20} />{t('استخدم موقعي')}</button>
+        <button className="btn ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>{t('اختار منطقتك')}</button>
+        <button className="btn ghost" onClick={browse}>{t('تصفح من غير موقع')}</button>
         {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
         {picking && areaPicker}
       </section>
@@ -157,18 +217,25 @@ export default function NearbyBarbers({ title, top, hero }: {
 
   const all = data?.shops ?? [];
   const shops = filterShops(all, filters, { open: shopOpen, rating: shopRating });
-  const nextRadius = RADII.find((r) => r > radius);
-  const near = nearestShop(all);
-  const mapUrl = `https://www.google.com/maps/search/${encodeURIComponent(t('حلاق'))}/@${loc.lat},${loc.lng},15z`;
+  const nextRadius = loc ? RADII.find((r) => r > radius) : undefined;
+  const near = loc && !q ? nearestShop(all) : null;
+  const approx = !!loc && approximate(loc.source);
+  const dist = (s: NearbyShop) => (s.everywhere ? t('متاح في كل مصر · للتجربة')
+    : s.distanceKm == null ? null : `${approx ? t('حوالي') + ' ' : ''}${fmtDist(s.distanceKm)}`);
+  const place = (s: NearbyShop) => [s.cityName, s.govName].filter(Boolean).join('، ');
   const toggleSort = (k: ShopFilters['sort']) => set({ sort: filters.sort === k ? 'near' : k });
   const moreCount = [filters.freeChair, filters.maxKm != null, filters.maxPrice != null, filters.minRating != null, filters.service != null].filter(Boolean).length;
+  const points: MapPoint[] = [
+    ...shops.filter((s) => !s.everywhere).map((s) => ({ id: `s:${s.slug}`, lat: s.lat, lng: s.lng, kind: 'ehlaqly' })),
+    ...mapListings.map((l) => ({ id: `l:${l.id}`, lat: l.lat, lng: l.lng, kind: 'external' })),
+  ];
 
   return (
     <>
       <div className="home-bar">
         <button type="button" className="area-btn" onClick={() => setPicking((v) => !v)} aria-expanded={picking} aria-label={t('غيّر المنطقة')}>
           <Icon name="pin" size={18} />
-          <span className="grid"><small className="muted">{t('منطقتك')}</small><b>{t(loc.label)}</b></span>
+          <span className="grid"><small className="muted">{t('منطقتك')}</small><b>{loc ? t(loc.label) : t('من غير موقع')}</b></span>
           <Icon name="chevronDown" size={16} />
         </button>
         <Link href="/account" className="icon-btn" aria-label={t('الإشعارات')}><Icon name="bell" size={20} /></Link>
@@ -177,11 +244,25 @@ export default function NearbyBarbers({ title, top, hero }: {
       <label className="compact-search"><Icon name="search" size={19} /><span className="sr-only">{t('ابحث باسم المحل أو المنطقة أو الخدمة')}</span><input className="input" type="search" value={filters.q} onChange={(e) => set({ q: e.target.value })} placeholder={t('ابحث باسم المحل أو المنطقة أو الخدمة')} /></label>
       {picking && (
         <div className="card grid gap-2">
-          <button className="btn ghost" onClick={askLocation}><Icon name="pin" size={18} />{t('استخدم مكاني دلوقتي')}</button>
+          <button className="btn ghost" onClick={() => void askLocation()} disabled={locating}><Icon name="pin" size={18} />{t('استخدم موقعي دلوقتي')}</button>
           {areaPicker}
+          {loc && <button className="btn ghost" onClick={browse}>{t('تصفح من غير موقع')}</button>}
         </div>
       )}
+      {!loc && !picking && govs.length > 0 && (
+        <label className="field">
+          <span>{t('المحافظة')}</span>
+          <select className="input" value={gov} onChange={(e) => setGov(e.target.value)}>
+            <option value="">{t('كل المحافظات')}</option>
+            {govs.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </label>
+      )}
       {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
+      {!loc && <p className="note small" role="note"><Icon name="info" size={16} /><span>{t('من غير موقعك مش هنقدر نحسب المسافة. اختار منطقتك أو استخدم موقعك عشان نرتبلك بالأقرب.')}</span></p>}
+      {approx && <p className="note small" role="note"><Icon name="info" size={16} /><span>{loc!.source === 'map'
+        ? t('المسافات تقريبية من المنطقة اللي اخترتها على الخريطة.')
+        : t('المسافات تقريبية عشان اخترت المنطقة بنفسك. استخدم موقعك عشان تبقى أدق.')}</span></p>}
       {widened && widened.to === radius && <p className="note" role="status"><Icon name="pin" size={18} />
         <span>{t('مفيش محلات على بُعد {from} كيلو، فوسّعنا البحث لحد {to} كيلو.', { from: widened.from, to: widened.to })}</span></p>}
       {top}
@@ -192,7 +273,7 @@ export default function NearbyBarbers({ title, top, hero }: {
               <span className="hero-label"><Icon name="pin" size={16} />{t('أقرب حلاق ليك')}</span>
               <b className="hero-name">{t(near.name)}</b>
               <span className="small">
-                {near.everywhere ? t('متاح في كل مصر · للتجربة') : fmtDist(near.distanceKm)}
+                {dist(near)}
                 {' · '}
                 {near.isOpen ? (near.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: near.freeChairs }) : t('{queueLen} في الدور', { queueLen: near.queueLen })) : t('مقفول دلوقتي')}
               </span>
@@ -205,11 +286,31 @@ export default function NearbyBarbers({ title, top, hero }: {
     <section className="grid gap-2.5 compact-nearby" aria-labelledby="nearby-title">
       <div className="between compact-location">
         <div>
-          <h2 id="nearby-title" className="h3">{t('الحلاقين القريبين منك')}</h2>
-          <span className="muted small">{t('حوالين')} {t(loc.label)} {t('· لحد')} {radius} {t('كيلو')}</span>
+          <h2 id="nearby-title" className="h3">{loc ? t('الحلاقين القريبين منك') : t('حلاقين على احلقلي')}</h2>
+          {loc
+            ? <span className="muted small">{t('حوالين')} {t(loc.label)} {t('· لحد')} {radius} {t('كيلو')}</span>
+            : data && <span className="muted small">{t('{n} محل', { n: data.total.toLocaleString(uiLocale()) })}</span>}
         </div>
-        <a className="btn sm ghost" href={mapUrl} target="_blank" rel="noreferrer"><Icon name="map" size={16} />{t('الخريطة')}</a>
       </div>
+      {loc && <div className="chips" role="group" aria-label={t('المسافة')}>
+        {RADII.map((r) => <button key={r} type="button" className={`chip${r === radius ? ' on' : ''}`} aria-pressed={r === radius}
+          onClick={() => { setWidened(null); setRadius(r); }}>{t('{n} كيلو', { n: r })}</button>)}
+      </div>}
+      {view === 'map' && loc && (
+        <div className="grid gap-1.5">
+          <MapView label={t('خريطة الحلاقين')} cluster points={points} center={{ lat: loc.lat, lng: loc.lng, zoom: 13 }} fit={false} height={360}
+            onPick={(id) => {
+              if (id.startsWith('s:')) { window.location.href = `/s/${id.slice(2)}`; return; }
+              document.getElementById(`listing-${id.slice(2)}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+            onMove={(c) => setMapMoved({ lat: c.lat, lng: c.lng })} onFail={() => setView('list')} />
+          <div className="row wrap gap-2 small muted">
+            <span className="row gap-1"><i className="map-dot ehlaqly" aria-hidden="true" />{t('على احلقلي (تقدر تحجز)')}</span>
+            <span className="row gap-1"><i className="map-dot external" aria-hidden="true" />{t('من الخريطة (مش بيحجز)')}</span>
+          </div>
+          {mapMoved && <button type="button" className="btn" onClick={searchHere}><Icon name="search" size={18} />{t('ابحث في المنطقة دي')}</button>}
+        </div>
+      )}
       {all.length > 0 && (
         <div className="nearby-controls">
           <div className="home-filters" role="group" aria-label={t('رتّب وفلتر')}>
@@ -221,11 +322,11 @@ export default function NearbyBarbers({ title, top, hero }: {
           {showFilters && <div className="more-filters compact-filter-panel">
             <div className="more-filters-grid">
               <label className="row"><input type="checkbox" checked={filters.freeChair} onChange={(e) => set({ freeChair: e.target.checked })} />{t('فيه كرسي فاضي')}</label>
-              <label className="field"><span>{t('المسافة')}</span>
+              {loc && <label className="field"><span>{t('المسافة')}</span>
                 <select className="input" value={filters.maxKm ?? ''} onChange={(e) => set({ maxKm: num(e.target.value) })}>
                   <option value="">{t('أي مسافة')}</option>
                   {DISTANCE_STEPS.filter((k) => k < radius).map((k) => <option key={k} value={k}>{t('لحد {n} كيلو', { n: k })}</option>)}
-                </select></label>
+                </select></label>}
               <label className="field"><span>{t('السعر')}</span>
                 <select className="input" value={filters.maxPrice ?? ''} onChange={(e) => set({ maxPrice: num(e.target.value) })}>
                   <option value="">{t('أي سعر')}</option>
@@ -247,7 +348,7 @@ export default function NearbyBarbers({ title, top, hero }: {
       )}
       {data && all.length > 0 && !shops.length && <div className="empty">{t('مفيش محلات مطابقة للبحث دلوقتي.')}<button className="btn sm ghost" onClick={() => setFilters(NO_FILTERS)}>{t('وريني الكل')}</button></div>}
 
-      {!data && !failed && <div className="empty" aria-live="polite">{t('بندوّر على الحلاقين القريبين منك...')}</div>}
+      {!data && !failed && <div className="empty" aria-live="polite">{loc ? t('بندوّر على الحلاقين القريبين منك...') : t('بنجيب الحلاقين...')}</div>}
 
       {failed && (
         <div className="empty" role="alert">
@@ -259,11 +360,11 @@ export default function NearbyBarbers({ title, top, hero }: {
 
       {data && !all.length && (
         <div className="empty">
-          <b>{t('مفيش حلاقين على احلقلي في المسافة دي لسه.')}</b>
-          {nextRadius
-            ? <button className="btn sm" onClick={() => setRadius(nextRadius)}>{t('دوّر لحد')} {nextRadius} {t('كيلو')}</button>
-            : <span className="muted small">{t('احلقلي لسه بيبدأ في المنطقة دي.')}</span>}
+          <b>{t('لسه مفيش حلاقين في النطاق ده.')}</b>
+          {nextRadius && <button className="btn sm" onClick={() => setRadius(nextRadius)}>{t('دوّر لحد')} {nextRadius} {t('كيلو')}</button>}
           <button className="btn sm ghost" onClick={() => setPicking(true)}>{t('اختار منطقة تانية')}</button>
+          {loc && <button className="btn sm ghost" onClick={browse}>{t('تصفح من غير موقع')}</button>}
+          {q && <button className="btn sm ghost" onClick={() => setFilters(NO_FILTERS)}>{t('امسح البحث')}</button>}
           <Link href="/barbers" className="small underline">{t('عندك محل؟ سجّله على احلقلي')}</Link>
         </div>
       )}
@@ -275,6 +376,7 @@ export default function NearbyBarbers({ title, top, hero }: {
         const ratingCount = sh.ratingCount;
         const open = sh.isOpen;
         const opens = !open ? opensLabel(sh.opensAt, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
+        const way = directionsUrl(sh.lat, sh.lng);
         return (
           <article key={sh.id} className={`shop-card${sh.featured ? ' featured' : ''}`}>
             <Link href={`/s/${sh.slug}`} className="shop-card-link" aria-label={t('تفاصيل {name}', { name: sh.name })}>
@@ -295,7 +397,7 @@ export default function NearbyBarbers({ title, top, hero }: {
               </span>
             </div>
             <div className="shop-card-facts">
-              <span><Icon name="pin" size={16} />{g?.address || sh.area || t('العنوان على الخريطة')} · {sh.everywhere ? t('متاح في كل مصر · للتجربة') : fmtDist(sh.distanceKm)}</span>
+              <span><Icon name="pin" size={16} />{[g?.address || sh.area || place(sh) || t('العنوان على الخريطة'), dist(sh)].filter(Boolean).join(' · ')}</span>
               {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: sh.freeChairs }) : t('{queueLen} في الدور', { queueLen: sh.queueLen })}</span>}
               {sh.minPrice != null && <span><Icon name="cash" size={16} />{t('من')} {sh.minPrice} {t('جنيه')}</span>}
             </div>
@@ -303,7 +405,7 @@ export default function NearbyBarbers({ title, top, hero }: {
             </Link>
             <div className="shop-card-actions book-row">
               <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />{sh.isOpen ? t('احجز دورك') : t('احجز ميعاد')}</Link>
-              <a href={mapsLink(sh)} target="_blank" rel="noreferrer" className="btn ghost icon-only" aria-label={t('شاهد المكان')}><Icon name="pin" size={18} /></a>
+              {way && <a href={way} target="_blank" rel="noreferrer" className="btn ghost icon-only" aria-label={t('الاتجاهات')}><Icon name="pin" size={18} /></a>}
             </div>
             {g && (
               <small className="muted google-credit">
@@ -314,9 +416,10 @@ export default function NearbyBarbers({ title, top, hero }: {
           </article>
         );
       })}</div>}
-      {data && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
-      {/* Real barbers from the open map who aren't on احلقلي yet: shown with booking closed (call / map / claim). */}
-      {data && <ListingsSection lat={loc.lat} lng={loc.lng} first={!all.length} />}
+      {data && all.length < data.total && <button className="btn ghost" disabled={loadingMore} onClick={() => void more()}>{loadingMore ? t('لحظة...') : t('وريني محلات أكتر')}</button>}
+      {data && all.length >= data.total && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
+      {/* Real barbers from OpenStreetMap who aren't on احلقلي yet: no booking, «ده محلك؟». Only with a location. */}
+      {data && loc && <ListingsSection lat={loc.lat} lng={loc.lng} radius={radius} approx={approx} first={!all.length} />}
     </section>
     </>
   );

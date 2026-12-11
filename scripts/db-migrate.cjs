@@ -1,6 +1,6 @@
 /**
  * Applies the SQL files in supabase/migrations to the Supabase database, in order, once each.
- * Reads POSTGRES_URL_NON_POOLING from .env.local (never printed). Usage: node scripts/db-migrate.cjs [--check]
+ * Reads POSTGRES_URL_NON_POOLING from .env.local (never printed). Usage: node scripts/db-migrate.cjs [--check] [--staging]
  *
  * Applies only from an up-to-date `main` with no local changes to the migrations: a migration from an
  * unmerged branch must never reach the shared database (that is how 20261204000000_pos.sql got there
@@ -43,8 +43,10 @@ function loadEnv() {
     if (why) { console.error(`Not applying migrations: ${why}`); process.exit(1); }
   }
   const env = loadEnv();
-  const url = env.POSTGRES_URL_NON_POOLING || env.POSTGRES_URL;
-  if (!url) throw new Error('POSTGRES_URL_NON_POOLING is missing in .env.local');
+  // --staging: the same migrations into the staging project (STAGING_DATABASE_URL), still only from main
+  const staging = process.argv.includes('--staging');
+  const url = staging ? env.STAGING_DATABASE_URL : env.POSTGRES_URL_NON_POOLING || env.POSTGRES_URL;
+  if (!url) throw new Error(`${staging ? 'STAGING_DATABASE_URL' : 'POSTGRES_URL_NON_POOLING'} is missing in .env.local`);
   // Supabase uses its own certificate authority; the connection is still encrypted.
   const client = new Client({ connectionString: url.replace(/[?&]sslmode=[^&]*/, ''), ssl: { rejectUnauthorized: false } });
   await client.connect();

@@ -256,9 +256,18 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
       try {
         localStorage.removeItem('ehlaqly:draft:register-shop');
         localStorage.removeItem('ehlaqly:draft:register-shop-point');
-        const draft = JSON.parse(sessionStorage.getItem(key) ?? '{}') as { shop?: string; address?: string } | null;
+        // Location 2.0: the whole draft (shop, step, governorate, city, address, pin) survives a reload in this tab
+        const draft = JSON.parse(sessionStorage.getItem(key) ?? '{}') as { shop?: string; address?: string; step?: number; place?: Partial<Place> } | null;
         setF((cur) => ({ ...cur, shop: cur.shop || (typeof draft?.shop === 'string' ? draft.shop.slice(0, 80) : '') }));
         if (typeof draft?.address === 'string') setPlace((cur) => ({ ...cur, address: cur.address || draft.address!.slice(0, 200) }));
+        const dp = draft?.place;
+        if (dp && typeof dp === 'object') setPlace((cur) => ({ ...cur,
+          governorate: typeof dp.governorate === 'string' ? dp.governorate : cur.governorate,
+          city: typeof dp.city === 'number' ? dp.city : cur.city,
+          point: dp.point && Number.isFinite(dp.point.lat) && Number.isFinite(dp.point.lng) ? { lat: dp.point.lat, lng: dp.point.lng } : cur.point,
+          source: dp.source === 'gps' || dp.source === 'map' ? dp.source : cur.source,
+          accuracy: typeof dp.accuracy === 'number' ? dp.accuracy : cur.accuracy }));
+        if (draft?.step === 2 && typeof draft.shop === 'string' && draft.shop.trim().length >= 2) setStep(2);
       } catch { /* storage unavailable */ }
       setDraftKey(key);
     }).catch(() => {});
@@ -268,10 +277,11 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     if (!draftKey) return;
     try {
-      if (f.shop || place.address) sessionStorage.setItem(draftKey, JSON.stringify({ shop: f.shop, address: place.address }));
+      if (f.shop || place.address || place.city) sessionStorage.setItem(draftKey, JSON.stringify({ shop: f.shop, address: place.address, step,
+        place: { governorate: place.governorate, city: place.city, point: place.point, source: place.source, accuracy: place.accuracy } }));
       else sessionStorage.removeItem(draftKey);
     } catch { /* storage unavailable */ }
-  }, [draftKey, f.shop, place.address]);
+  }, [draftKey, f.shop, place, step]);
 
   useEffect(() => {
     let active = true;
@@ -298,12 +308,12 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
       if (issue === 'default') { setBusy(false); return setErr(t('حط الـ pin على مكان محلك بالظبط.')); }
       if (issue === 'outside_egypt') { setBusy(false); return setErr(t('مكان المحل لازم يكون جوه مصر.')); }
       if (issue === 'far' && far === null) { setBusy(false); return setFar(t('الـ pin مش في المحافظة اللي اخترتها. اتأكد إنه على محلك.')); }
-      const id = await call<string>('register_owner', {
-        p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_area: place.address.trim(),
-        p_lat: point.lat, p_lng: point.lng,
-      });
-      await call('shop_set_place', { p_shop: id, p_city: place.city, p_address: place.address.trim(), p_lat: point.lat, p_lng: point.lng,
-        p_source: place.source, p_accuracy: place.accuracy, p_confirm_far: issue === 'far' }).catch(() => {});   // the pin is saved by register_owner already
+      // Location 2.0: the shop and its checked place in one step; the server checks the pin again (no default point,
+      // inside the governorate, a far pin only with the barber's OK → the team reviews it before customers see it)
+      const id = (await call<{ shop: string; status: string }>('register_shop', {
+        p_name: f.name.trim(), p_phone: f.phone, p_shop_name: f.shop.trim(), p_city: place.city, p_address: place.address.trim(),
+        p_lat: point.lat, p_lng: point.lng, p_source: place.source, p_accuracy: place.accuracy, p_confirm_far: issue === 'far',
+      })).shop;
       try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
       setCreated(id);
     } catch (e) { setErr((e as Error).message); }
@@ -1022,16 +1032,19 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
         onPlan={() => { setTab('shop'); setSection('plan'); setTimeout(() => document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }), 50); }} />}
-      {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
-
-      {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {
-        history.replaceState(null, '', '#shop-place'); setSection('info'); void setTab('shop'); }} />}
-      {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
+      {/* one notice at a time (owner, 2026-12-10): the first one that shows hides the rest until it is done or closed */}
+      <div className="desk-alerts">
+        {(tab === 'dash' || tab === 'requests') && shop.owner && <LocationNotice shopId={shop.id} onOpen={() => {
+          history.replaceState(null, '', '#shop-place'); setSection('info'); void setTab('shop'); }} />}
+        {(tab === (simple ? 'requests' : 'dash')) && shop.owner && <ShopSetup shop={shop.id} status={setup} onOpen={openSetup} onChange={reloadSetup} />}
+        {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
+        {!tour && tab === 'requests' && <FirstHint tab={tab} />}
+      </div>
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
-      {!tour && <FirstHint tab={tab} />}
+      {!tour && tab !== 'requests' && <FirstHint tab={tab} />}
       {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
@@ -1059,7 +1072,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         <>
           {simple && has('money') && <button className="btn ghost" type="button" onClick={() => setTab('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
           {canAutoAccept && (
-            <p className={`note ${shop.auto_accept ? 'ok' : ''}`}><Icon name={shop.auto_accept ? 'check' : 'bell'} size={18} />
+            <p className="small muted row"><Icon name={shop.auto_accept ? 'check' : 'bell'} size={16} />
               <span>{shop.auto_accept ? t('القبول التلقائي شغال.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
           )}
           <HomeSummary shopId={shop.id} requests={reqs.length} queue={st ? st.queue.length : null} chairs={st?.chairs.length ?? 0}

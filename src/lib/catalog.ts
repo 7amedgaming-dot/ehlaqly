@@ -21,7 +21,6 @@ export const SERVICE_ICON: Record<ServiceKey, string> = {
   hair: 'scissors', beard: 'razor', both: 'pole', kids: 'child', wash: 'drop', style: 'wind', skin: 'face', mask: 'leaf', color: 'brush', thread: 'spool',
 };
 
-export const HOME = { lat: 29.9602, lng: 31.2569, label: 'المعادي، القاهرة' };
 
 /** Haircut styles the customer can ask for when booking (key saved on the ticket, see tickets.style). */
 export const STYLES: { key: string; name: string; en: string; beard?: boolean }[] = [

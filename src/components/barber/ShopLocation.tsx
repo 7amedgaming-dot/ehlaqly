@@ -1,44 +1,49 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { Map, Marker } from 'leaflet';
+import type { Map as MlMap, Marker } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useT } from '@/components/PrefsProvider';
-import 'leaflet/dist/leaflet.css';
+import { isDarkDocument, mapStyle } from '@/lib/maps';
 
 export type ShopPoint = { lat: number; lng: number };
 
 /**
- * #304: the shop's pin. The map opens on `center` (the chosen city); the pin is put by a tap on the map
- * or by dragging it, never taken from the map's centre, so an untouched map saves nothing.
+ * #304 + Location 2.0: the shop's pin on MapLibre + OpenFreeMap. The map opens on `center` (the chosen city); the pin
+ * is put by a tap on the map or by dragging it, never taken from the map's centre, so an untouched map saves nothing.
  */
 export default function ShopLocation({ point, center, onPick }: {
   point: ShopPoint | null; center: ShopPoint | null; onPick: (point: ShopPoint) => void;
 }) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
-  const picker = useRef<Map | null>(null);
+  const picker = useRef<MlMap | null>(null);
   const marker = useRef<Marker | null>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let disposed = false;
-    void import('leaflet').then((L) => {
+    void import('maplibre-gl').then((ml) => {
       if (disposed || !container.current) return;
       const start = point ?? center;
-      const map = L.map(container.current, { scrollWheelZoom: false }).setView(start ? [start.lat, start.lng] : [26.8, 30.8], start ? (point ? 17 : 14) : 6);
+      let map: MlMap;
+      try {
+        map = new ml.Map({ container: container.current, style: mapStyle(isDarkDocument()), attributionControl: { compact: true },
+          center: start ? [start.lng, start.lat] : [30.8, 26.8], zoom: start ? (point ? 17 : 14) : 5, cooperativeGestures: true });
+      } catch { setFailed(true); return; }
       picker.current = map;
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(map);
-      const icon = L.divIcon({ className: 'shop-pin', html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 36] });   // the rotated tip sits ~21px under the box centre
-      marker.current = L.marker(map.getCenter(), { draggable: true, icon, keyboard: false });
-      marker.current.on('dragend', () => { const p = marker.current?.getLatLng(); if (p) pick.current({ lat: p.lat, lng: p.lng }); });
-      map.on('click', ({ latlng }) => pick.current({ lat: latlng.lat, lng: latlng.lng }));
-      setLoaded(true);
-    });
+      map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-left');
+      const el = document.createElement('div');
+      el.className = 'shop-pin';
+      el.innerHTML = '<span></span>';
+      marker.current = new ml.Marker({ element: el, draggable: true, anchor: 'bottom' });
+      marker.current.on('dragend', () => { const p = marker.current?.getLngLat(); if (p) pick.current({ lat: p.lat, lng: p.lng }); });
+      map.on('click', ({ lngLat }) => pick.current({ lat: lngLat.lat, lng: lngLat.lng }));
+      map.on('load', () => setLoaded(true));
+    }).catch(() => setFailed(true));
     return () => {
       disposed = true;
       picker.current?.remove();
@@ -53,7 +58,7 @@ export default function ShopLocation({ point, center, onPick }: {
   useEffect(() => {
     const map = picker.current;
     if (!loaded || !map || point || !center) return;
-    map.setView([center.lat, center.lng], 14);
+    map.jumpTo({ center: [center.lng, center.lat], zoom: 14 });
   }, [loaded, center, point]);
 
   useEffect(() => {
@@ -61,11 +66,12 @@ export default function ShopLocation({ point, center, onPick }: {
     const pin = marker.current;
     if (!loaded || !map || !pin) return;
     if (!point) { pin.remove(); return; }
-    pin.setLatLng([point.lat, point.lng]).addTo(map);
-    if (!map.getBounds().contains(pin.getLatLng())) map.setView(pin.getLatLng(), 17);
+    pin.setLngLat([point.lng, point.lat]).addTo(map);
+    if (!map.getBounds().contains([point.lng, point.lat])) map.jumpTo({ center: [point.lng, point.lat], zoom: 17 });
   }, [loaded, point]);
 
+  if (failed) return <p className="err" role="status">{t('الخريطة مش شغالة دلوقتي. استخدم «أنا في المحل دلوقتي» وإنت في المحل.')}</p>;
   return (
-    <div ref={container} role="region" aria-label={t('خريطة مكان المحل')} style={{ height: 260, isolation: 'isolate' }} />
+    <div ref={container} role="region" aria-label={t('خريطة مكان المحل')} style={{ height: 260, isolation: 'isolate', borderRadius: 12, overflow: 'hidden' }} />
   );
 }

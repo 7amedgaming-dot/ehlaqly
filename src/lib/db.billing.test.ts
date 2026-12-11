@@ -8579,7 +8579,7 @@ describe('shop place review and city areas (20261212000355_shop_place_review.sql
     const list = (await one<{ l: { id: string; status: string }[] }>(`select admin_shop_locations() as l`))!.l;
     expect(list.find((x) => x.id === shopId)).toEqual(expect.objectContaining({ status: 'legacy' }));
     await one(`select admin_ask_location_update($1)`, [shopId]);
-    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title = 'حدّث موقع محلك'`, [OWNER])).toEqual({ n: 1 });
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title = 'محتاجين نأكد موقع محلك 📍'`, [OWNER])).toEqual({ n: 1 });
     expect(await fails(`select admin_ask_location_update($1)`, [shopId])).toMatch(/استنى لبكرة/);
   });
 
@@ -8819,4 +8819,170 @@ describe('booking reminders, live chat and customer arrival', () => {
     await one(`select admin_safety_reports()`);
     expect((await views())!.n).toBe(before + 1);   // every look at reported content is logged
   }));
+
+describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
+  const OWNER = '00000000-0000-0000-0000-00000000d371', OTHER = '00000000-0000-0000-0000-00000000d372';
+  const city = async (gov: string, name: string) => (await one<{ id: number }>(
+    `select id from eg_cities where governorate = $1 and name = $2`, [gov, name]))!.id;
+  const mk = async (name: string, area: string, lat: number, lng: number) => {
+    await as(OWNER);
+    return (await one<{ id: string }>(`select register_owner('سامح', '01037100000', $1, $2, $3, $4) as id`, [name, area, lat, lng]))!.id;
+  };
+  const issue = async (id: string) => (await one<{ i: string | null }>(`select location_issue($1) as i`, [id]))!.i;
+  const status = async (id: string) => (await one<{ s: string }>(`select location_status as s from shops where id = $1`, [id]))!.s;
+  const inSearch = async (id: string, args = 'p_lat => 29.97, p_lng => 32.53, p_radius_km => 20') => {
+    await as(null);
+    const r = (await one<{ r: { shops: { id: string }[] } }>(`select shops_search(${args}, p_limit => 50) as r`))!.r;
+    return r.shops.some((s) => s.id === id);
+  };
+  beforeAll(async () => { await db.query(`insert into auth.users (id) values ($1), ($2)`, [OWNER, OTHER]); });
+  afterAll(async () => { await as(ADMIN); });
+
+  it('finds what is wrong with a point, never a fix', async () => {
+    // a Suez address with a Cairo pin (the bug the owner saw), a Hurghada address in Giza, the downtown default
+    expect(await issue(await mk('لوك سويس', 'السويس/ الجناين سكه البنا', 30.0076, 31.2240))).toBe('text_mismatch');
+    expect(await issue(await mk('لوك غردقة', 'الغردقه شارع الباشا', 29.8470, 30.9101))).toBe('text_mismatch');
+    expect(await issue(await mk('لوك وسط', '', 30.0443, 31.2358))).toBe('default');
+    expect(await issue(await mk('لوك معادي', '', 29.9602, 31.2569))).toBe('default');
+    // swapped lat/lng, zero, outside Egypt (shops.lat/lng are not null, so «missing» only comes from a branch)
+    expect(await issue(await mk('لوك مقلوب', '', 32.5498, 29.9668))).toBe('swapped');
+    expect(await issue(await mk('لوك صفر', '', 0, 0))).toBe('invalid_coords');
+    expect(await issue(await mk('لوك برا', '', 40.0, 10.0))).toBe('outside_egypt');
+    // a right one: Suez address, Suez pin; Alexandria and Giza too
+    expect(await issue(await mk('لوك سويس صح', 'السويس شارع الجيش', 29.9713, 32.5281))).toBeNull();
+    expect(await issue(await mk('لوك اسكندرية', 'الإسكندرية سموحة', 31.2163, 29.9471))).toBeNull();
+    expect(await issue(await mk('لوك جيزة', 'الجيزة الدقي', 30.0395, 31.2127))).toBeNull();
+  });
+
+  it('the dry run changes nothing; applying hides bad places, logs them and tells each owner once', async () => {
+    const bad = await mk('لوك مراجعة', 'السويس الأربعين', 30.0590, 31.2500);
+    await as(OTHER);
+    expect(await fails(`select admin_location_audit(true, $1)`, [bad])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const dry = (await one<{ r: { applied: boolean; changes: { id: string; to: string; issue: string }[] } }>(
+      `select admin_location_audit(false, $1) as r`, [bad]))!.r;
+    expect(dry.applied).toBe(false);
+    expect(dry.changes).toEqual([expect.objectContaining({ id: bad, to: 'mismatch', issue: 'text_mismatch' })]);
+    expect(await status(bad)).toBe('legacy');
+    expect(await inSearch(bad, 'p_lat => 30.0590, p_lng => 31.2500, p_radius_km => 1')).toBe(true);
+    await as(ADMIN);
+    await one(`select admin_location_audit(true, $1)`, [bad]);
+    expect(await status(bad)).toBe('mismatch');
+    expect(await inSearch(bad, 'p_lat => 30.0590, p_lng => 31.2500, p_radius_km => 1')).toBe(false);
+    expect(await one(`select count(*)::int as n from nearby_shops(30.0590, 31.2500, 1) where id = $1`, [bad])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n from shop_location_log where shop_id = $1 and action = 'audit' and to_status = 'mismatch'`, [bad])).toEqual({ n: 1 });
+    await as(ADMIN);
+    await one(`select admin_location_audit(true, $1)`, [bad]);   // again: no second notice
+    expect(await one(`select count(*)::int as n from notifications n join shops s on s.id = n.shop_id
+      where s.id = $1 and n.title = 'محتاجين نأكد موقع محلك 📍'`, [bad])).toEqual({ n: 1 });
+    expect(await one(`select admin_location_notify(array[$1]::uuid[]) as n`, [bad])).toEqual({ n: 0 });
+    // a hidden place refuses new online bookings; the desk check is not involved
+    expect(await fails(`select enforce_guest_booking_limits($1, '01000000000', null)`, [bad])).toMatch(/بيأكد مكانه/);
+  });
+
+  it('the owner fixing the place brings the shop back', async () => {
+    const id = await mk('لوك يتصلح', 'السويس الأربعين', 30.0590, 31.2600);
+    await as(ADMIN); await one(`select admin_location_audit(true, $1)`, [id]);
+    expect(await status(id)).toBe('mismatch');
+    await as(OWNER);
+    await one(`select shop_set_place($1, $2, 'الأربعين شارع الجيش', 29.9720, 32.5300, 'gps', 8)`, [id, await city('suez', 'السويس')]);
+    expect(await status(id)).toBe('ok');
+    expect(await inSearch(id)).toBe(true);
+    expect(await one(`select action from shop_location_log where shop_id = $1 order by id desc limit 1`, [id])).toEqual({ action: 'owner' });
+  });
+
+  it('register_shop checks the place before the shop exists (Suez, Cairo, Giza, Alexandria; far needs the OK)', async () => {
+    await as(OWNER);
+    const reg = (cityId: number, lat: number, lng: number, confirm = false, name = 'لوك تسجيل') => one<{ r: { shop: string; status: string } }>(
+      `select register_shop('سامح', '01037100000', $1, $2, 'شارع رئيسي 5', $3, $4, 'map', null, $5) as r`, [name, cityId, lat, lng, confirm]);
+    const suez = (await reg(await city('suez', 'السويس'), 29.9690, 32.5400, false, 'لوك ت سويس'))!.r;
+    expect(suez.status).toBe('ok');
+    // 359: one log line for the sign-up, not «create → legacy» then «owner → ok»
+    expect(await db.query(`select action, to_status from shop_location_log where shop_id = $1`, [suez.shop]).then((r) => r.rows))
+      .toEqual([{ action: 'create', to_status: 'ok' }]);
+    expect((await reg(await city('cairo', 'مدينة نصر'), 30.0600, 31.3400, false, 'لوك ت قاهرة'))!.r.status).toBe('ok');
+    expect((await reg(await city('giza', 'الدقي'), 30.0390, 31.2100, false, 'لوك ت جيزة'))!.r.status).toBe('ok');
+    expect((await reg(await city('alex', 'سموحة'), 31.2160, 29.9460, false, 'لوك ت اسكندرية'))!.r.status).toBe('ok');
+    const n = (await one<{ n: number }>(`select count(*)::int as n from shops where owner_id = $1`, [OWNER]))!.n;
+    expect(await fails(`select register_shop('سامح', '01037100000', 'لوك ت بعيد', $1, 'شارع', 30.0478, 31.2400, 'map')`,
+      [await city('suez', 'السويس')])).toMatch(/مش في المحافظة/);
+    expect(await fails(`select register_shop('سامح', '01037100000', 'لوك ت افتراضي', $1, 'شارع', 30.0444, 31.2357, 'map')`,
+      [await city('cairo', 'وسط البلد')])).toMatch(/بالظبط/);
+    expect(await one(`select count(*)::int as n from shops where owner_id = $1`, [OWNER])).toEqual({ n });   // nothing made
+    const far = (await reg(await city('suez', 'السويس'), 30.0478, 31.2410, true, 'لوك ت مراجعة'))!.r;
+    expect(far.status).toBe('review');
+    expect(await inSearch(far.shop, 'p_lat => 30.0478, p_lng => 31.2410, p_radius_km => 1')).toBe(false);
+  });
+
+  it('a new branch on the main shop\'s pin is hidden until it gets its own place', async () => {
+    const main = await mk('لوك رئيسي', 'السويس', 29.9750, 32.5350);
+    const br = await mk('لوك فرع', 'السويس', 29.9750, 32.5350);
+    await db.query(`update shops set main_shop_id = $1 where id = $2`, [main, br]);
+    expect(await status(br)).toBe('missing');
+    expect(await issue(br)).toBe('branch_copy');
+    expect(await inSearch(br)).toBe(false);
+  });
+
+  it('the admin confirms, rejects with a reason (owner told) and edits the pin; all logged', async () => {
+    const id = await mk('لوك أدمن', 'السويس', 29.9812, 32.5433);
+    await as(OTHER);
+    expect(await fails(`select admin_location_set($1, 'confirm')`, [id])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await one(`select admin_location_set($1, 'confirm') as s`, [id])).toEqual({ s: 'verified' });
+    expect(await fails(`select admin_location_set($1, 'reject', '')`, [id])).toMatch(/سبب/);
+    expect(await one(`select admin_location_set($1, 'reject', 'الـ pin في البحر') as s`, [id])).toEqual({ s: 'invalid' });
+    expect(await one(`select location_note from shops where id = $1`, [id])).toEqual({ location_note: 'الـ pin في البحر' });
+    expect(await fails(`select admin_location_set($1, 'edit', null, $2, 30.0444, 31.2357)`, [id, await city('cairo', 'وسط البلد')])).toMatch(/مينفعش/);
+    expect(await one(`select admin_location_set($1, 'edit', 'من صورة الواجهة', $2, 29.9810, 32.5410) as s`, [id, await city('suez', 'السويس')]))
+      .toEqual({ s: 'verified' });
+    const log = (await one<{ l: { action: string }[] }>(`select admin_location_log($1) as l`, [id]))!.l;
+    expect(log.filter((x) => x.action === 'admin')).toHaveLength(3);
+    const ov = (await one<{ o: { shops: number; by_status: Record<string, number> } }>(`select admin_location_overview() as o`))!.o;
+    expect(ov.by_status.verified).toBeGreaterThan(0);
+  });
+
+  it('the search: radius steps, no distance without a location, filters and pages', async () => {
+    await as(null);
+    const at = (await one<{ r: { located: boolean; radius: number; shops: { distance_km: number | null }[] } }>(
+      `select shops_search(29.97, 32.53, 7) as r`))!.r;
+    expect(at).toEqual(expect.objectContaining({ located: true, radius: 5 }));
+    expect(at.shops.every((s) => s.distance_km !== null && s.distance_km <= 5)).toBe(true);
+    const off = (await one<{ r: { located: boolean; radius: number | null; total: number; shops: { distance_km: number | null; governorate: string }[] } }>(
+      `select shops_search(p_governorate => 'suez', p_limit => 2) as r`))!.r;
+    expect(off.located).toBe(false);
+    expect(off.radius).toBeNull();
+    expect(off.shops).toHaveLength(2);
+    expect(off.total).toBeGreaterThan(2);
+    expect(off.shops.every((s) => s.distance_km === null && s.governorate === 'suez')).toBe(true);
+    const page2 = (await one<{ r: { shops: { id: string }[] } }>(`select shops_search(p_governorate => 'suez', p_limit => 2, p_offset => 2) as r`))!.r;
+    expect(page2.shops.length).toBeGreaterThan(0);
+    const byName = (await one<{ r: { shops: { name: string }[] } }>(`select shops_search(p_q => 'سويس صح') as r`))!.r;
+    expect(byName.shops.map((s) => s.name)).toContain('لوك سويس صح');
+    const byGov = (await one<{ r: { total: number } }>(`select shops_search(p_q => 'السويس') as r`))!.r;
+    expect(byGov.total).toBeGreaterThan(0);
+  });
+
+  it('the System plan never shows to customers', async () => {
+    const id = await mk('لوك سيستم', 'السويس', 29.9660, 32.5450);
+    expect(await inSearch(id)).toBe(true);
+    await db.query(`update subscriptions set plan = 'system', status = 'active', period_end = now() + interval '1 month' where shop_id = $1`, [id]);
+    expect(await inSearch(id)).toBe(false);
+  });
+
+  it('a map place next to a registered shop waits for the admin, and is never merged on the name alone', async () => {
+    const shopId = await mk('صالون النخبة', 'السويس', 29.9600, 32.5500);
+    await db.query(`insert into listings (source, source_id, name, lat, lng) values
+      ('osm', 'node/9371001', 'حلاق قريب', 29.9605, 32.5503),
+      ('osm', 'node/9371002', 'صالون النخبة', 30.5000, 31.0000)`);
+    expect(await one(`select listings_find_matches() as n`)).toEqual({ n: 1 });
+    expect(await one(`select count(*)::int as n from listing_matches m join listings l on l.id = m.listing_id where l.source_id = 'node/9371002'`)).toEqual({ n: 0 });
+    await as(null);
+    expect(await one(`select count(*)::int as n from nearby_listings(29.9600, 32.5500, 1) where name = 'حلاق قريب'`)).toEqual({ n: 0 });
+    await as(ADMIN);
+    const m = (await one<{ l: { id: number; shop: { id: string } }[] }>(`select admin_listing_matches() as l`))!.l;
+    expect(m.find((x) => x.shop.id === shopId)).toBeTruthy();
+    await one(`select admin_listing_match_decide($1, false)`, [m.find((x) => x.shop.id === shopId)!.id]);
+    await as(null);
+    expect(await one(`select count(*)::int as n from nearby_listings(29.9600, 32.5500, 1) where name = 'حلاق قريب'`)).toEqual({ n: 1 });
+  });
 });

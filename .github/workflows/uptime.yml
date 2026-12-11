@@ -1,0 +1,30 @@
+# Free uptime check (no paid monitoring yet): every 10 minutes the live site and its health route must answer
+# 200. A failed run is GitHub's alert: it e-mails the account that owns this schedule and shows red in Actions.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Site answers
+        run: |
+          fail=0
+          for url in https://ehlaqly.com/ https://ehlaqly.com/api/health https://ehlaqly.com/login; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 2 --retry-delay 10 --max-time 20 "$url" || echo 000)
+            echo "$url -> $code"
+            [ "$code" = 200 ] || fail=1
+          done
+          exit $fail

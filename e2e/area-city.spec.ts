@@ -3,7 +3,7 @@ import { useFixture, openFixture } from './fixtures';
 
 /**
  * #310: a customer without GPS picks the governorate, then a city that has live shops (never a free address).
- * With no shop in 5 km the search widens by itself and says so. Every request goes to the local fixture.
+ * With no shop in 5 km the search widens by itself to the next step (10 km, Location 2.0) and says so. Every request goes to the local fixture.
  */
 const AREAS = [
   { name: 'مدينة نصر', city: 1, governorate: 'cairo', gov_name: 'القاهرة', lat: 30.06, lng: 31.33, shops: 3 },
@@ -21,12 +21,12 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
   await context.route('**/api/nearby**', (route) => {
     const r = Number(new URL(route.request().url()).searchParams.get('radius'));
     radii.push(r);
-    return route.fulfill({ json: { google: 'off', radius: r, shops: r >= 15 ? [SHOP] : [] } });
+    return route.fulfill({ json: { google: 'off', located: true, radius: r, total: r >= 10 ? 1 : 0, offset: 0, shops: r >= 10 ? [SHOP] : [] } });
   });
   await context.route('**/api/places**', (route) => route.fulfill({ json: { places: [] } }));
   await openFixture(page, '/explore');
 
-  await page.getByRole('button', { name: 'أو اختار منطقتك' }).click();
+  await page.getByRole('button', { name: 'اختار منطقتك', exact: true }).click();
   const picker = page.getByRole('group', { name: 'اختار منطقتك' });
   await expect(picker.getByRole('button')).toHaveCount(3);
   await page.getByLabel('المحافظة').selectOption('suez');
@@ -35,5 +35,5 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
 
   await expect(page.getByText(/فوسّعنا البحث لحد/)).toBeVisible();
   await expect(page.getByText('صالون السويس').first()).toBeVisible();
-  expect(radii).toEqual([5, 15]);
+  expect(radii).toEqual([5, 10]);
 });
