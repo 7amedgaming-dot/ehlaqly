@@ -169,6 +169,7 @@ for (const plan of ['basic', 'pro'] as const) {
       expect(arrival).toEqual({ p_ticket: ID, p_services: ['hair'] });
       return;
     }
+    await page.getByRole('button', { name: 'سيستم المحل', exact: true }).filter({ visible: true }).first().click();
     await open.click();
     const form = page.getByRole('region', { name: 'حجز جديد' });
     await form.getByLabel('اسم الزبون').fill('عميل تجريبي');
@@ -321,6 +322,7 @@ test('the pro desk home greets the owner and opens «حجز جديد» on a set 
   });
   await openFixture(page, '/barber');
   await expect(page.locator('.desk-hello')).toHaveText(/^(صباح|مساء) الخير يا حساب$/);
+  await page.getByRole('button', { name: 'سيستم المحل', exact: true }).filter({ visible: true }).first().click();
   const acts = page.locator('.quick-acts .quick-act');
   await expect(acts).toHaveText(['إضافة زبون', 'حجز جديد', 'فاتورة جديدة']);
   // decision 52: an empty list offers its first action

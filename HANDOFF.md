@@ -120,3 +120,5 @@ Order agreed with the owner on 2026-12-07 (one part per PR):
 3. Business queue, after the owner answers.
 4. Integrations with the owner's accounts (code for Paymob + Apple Pay and the Apple sign-in button done in migration 324 (branch `feat/v2-integrations`); waiting for the owner's keys): Google Places key and billing, Google sign-in name and logo (R9.5), Paymob plan payments and Apple Pay, Sign in with Apple (76), mail domain.
 5. Before launch: staging, nightly backup and restore drill, monitoring, R28.2 cleanup with the owner's yes, Go / No-Go.
+
+2026-12-11 Smart startup V2. The branch updates intro completion, session-driven routing, plan defaults and permission-aware GPS refresh. Location System 2.0 already provides the location editor, branch separation and admin review. Pending CI, live verification, native QA and the remaining startup/location requirements.

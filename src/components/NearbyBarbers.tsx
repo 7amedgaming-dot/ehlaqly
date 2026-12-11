@@ -12,7 +12,7 @@ import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/components/PrefsProvider';
 import { matchesSearch } from '@/lib/search-text';
-import { GPS_MESSAGE, approximate, locate } from '@/lib/location';
+import { GPS_MESSAGE, GPS_REFRESH_INTERVAL_MS, approximate, locate, locationMoved } from '@/lib/location';
 import { directionsUrl } from '@/lib/maps';
 import { nearbyListings, type Listing } from '@/lib/listings';
 import type { MapPoint } from '@/components/MapView';
@@ -38,6 +38,10 @@ type Query = { lat: number | null; lng: number | null; radius: number; q: string
 const shopOpen = (x: NearbyShop) => x.isOpen;
 const shopRating = (x: NearbyShop) => x.rating;
 const num = (v: string) => (v === '' ? null : Number(v));
+const BROWSE_KEY = 'ehlaqly:browse-without-location';
+const NEARBY_CACHE_KEY = 'ehlaqly:nearby:last-page';
+const NEARBY_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+
 const queryKey = (x: Query) => JSON.stringify(x);
 
 /**
@@ -56,8 +60,57 @@ export default function NearbyBarbers({ title, top, hero }: {
   hero?: ReactNode;
 } = {}) {
   const { location: loc, setLocation, clearLocation } = useSession();
+  const savedGps = loc?.source === 'gps';
+  const currentLocation = useRef(loc);
+  currentLocation.current = loc;
+  useEffect(() => {
+    if (!savedGps || !navigator.permissions) return;
+    let active = true;
+    let pending = false;
+    const refresh = async () => {
+      if (!active || pending || document.visibilityState !== 'visible' || !navigator.onLine) return;
+      pending = true;
+      try {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        if (!active || permission.state !== 'granted' || document.visibilityState !== 'visible') return;
+        const next = await locate();
+        const current = currentLocation.current;
+        if (active && document.visibilityState === 'visible' && next.ok
+            && current?.source === 'gps' && locationMoved(current, next)) {
+          setLocation(next.lat, next.lng, current.label, 'gps', next.accuracy);
+        }
+      } catch { /* the saved search origin remains available */ }
+      finally { pending = false; }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), GPS_REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [savedGps, setLocation]);
+
   const [picking, setPicking] = useState(false);
-  const [browsing, setBrowsing] = useState(false);   // «تصفح من غير موقع»
+  const [browsing, setBrowsing] = useState(false);
+  useEffect(() => {
+    try { setBrowsing(localStorage.getItem(BROWSE_KEY) === '1'); } catch { /* storage unavailable */ }
+  }, []);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const online = () => { setOffline(false); setTries((n) => n + 1); };
+    const disconnected = () => setOffline(true);
+    setOffline(!navigator.onLine);
+    window.addEventListener('online', online);
+    window.addEventListener('offline', disconnected);
+    return () => {
+      window.removeEventListener('online', online);
+      window.removeEventListener('offline', disconnected);
+    };
+  }, []);
   const [areaQuery, setAreaQuery] = useState('');
   const [gov, setGov] = useState('');   // the governorate first, then its cities
   // only areas احلقلي has live shops in (owner, 2026-12-09); null = loading, false = failed
@@ -71,7 +124,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   const [filters, setFilters] = useState<ShopFilters>(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [q, setQ] = useState('');   // the server search text (debounced from filters.q)
-  const [pages, setPages] = useState<{ key: string; data: Page } | null>(null);
+  const [pages, setPages] = useState<{ key: string; data: Page; stale?: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [tries, setTries] = useState(0);
@@ -106,22 +159,34 @@ export default function NearbyBarbers({ title, top, hero }: {
     const ctrl = new AbortController();
     const mine = key;
     setFailed(false);
+    try {
+      const saved = JSON.parse(localStorage.getItem(NEARBY_CACHE_KEY) ?? 'null') as { key: string; data: Page; at: number } | null;
+      if (saved?.key === mine && Date.now() - saved.at < NEARBY_CACHE_MAX_AGE && Array.isArray(saved.data?.shops)) {
+        setPages((old) => old?.key === mine ? old : { key: mine, data: saved.data, stale: true });
+      }
+    } catch { /* ignore invalid or unavailable cache */ }
+    if (offline) return;
     get(JSON.parse(mine) as Query, 0, ctrl.signal)
-      .then((data) => { if (!ctrl.signal.aborted && live.current === mine) setPages({ key: mine, data }); })
+      .then((data) => {
+        if (ctrl.signal.aborted || live.current !== mine) return;
+        setPages({ key: mine, data });
+        try { localStorage.setItem(NEARBY_CACHE_KEY, JSON.stringify({ key: mine, data, at: Date.now() })); } catch { /* cache is optional */ }
+      })
       .catch(() => { if (!ctrl.signal.aborted && live.current === mine) setFailed(true); });
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, key, tries]);
+  }, [active, key, offline, tries]);
 
+  const stale = pages?.key === key && pages.stale === true;
   const data = pages && pages.key === key ? pages.data : null;   // never show an answer for an old place
   // nothing in the chosen distance → widen once per step, and say so (#310)
   useEffect(() => {
-    if (!data || !data.located || data.shops.length || q) return;
+    if (offline || stale || !data || !data.located || data.shops.length || q) return;
     const next = RADII.find((r) => r > radius);
     if (!next) return;
     setWidened((w) => ({ from: w?.from ?? radius, to: next }));
     setRadius(next);
-  }, [data, radius, q]);
+  }, [data, offline, radius, q, stale]);
 
   const more = async () => {
     if (!data) return;
@@ -152,7 +217,10 @@ export default function NearbyBarbers({ title, top, hero }: {
     return () => { ok = false; };
   }, [picking, browsing, liveAreas]);
   const pickArea = (a: LiveArea) => { setLocation(a.lat, a.lng, a.name, 'area'); setBrowsing(false); reset(); };
-  const browse = () => { clearLocation(); setBrowsing(true); reset(); };
+  const browse = () => {
+    try { localStorage.setItem(BROWSE_KEY, '1'); } catch { /* storage unavailable */ }
+    clearLocation(); setBrowsing(true); reset();
+  };
   const searchHere = () => {
     if (!mapMoved) return;
     setLocation(mapMoved.lat, mapMoved.lng, 'المنطقة على الخريطة', 'map');
@@ -348,9 +416,12 @@ export default function NearbyBarbers({ title, top, hero }: {
       )}
       {data && all.length > 0 && !shops.length && <div className="empty">{t('مفيش محلات مطابقة للبحث دلوقتي.')}<button className="btn sm ghost" onClick={() => setFilters(NO_FILTERS)}>{t('وريني الكل')}</button></div>}
 
-      {!data && !failed && <div className="empty" aria-live="polite">{loc ? t('بندوّر على الحلاقين القريبين منك...') : t('بنجيب الحلاقين...')}</div>}
+      {offline && <p className="note warn" role="status">{t(data
+        ? 'أنت مش متصل بالإنترنت حاليًا، بنعرضلك آخر بيانات محفوظة.'
+        : 'أنت مش متصل بالإنترنت حاليًا.')}</p>}
+      {!offline && !data && !failed && <div className="empty" aria-live="polite">{loc ? t('بندوّر على الحلاقين القريبين منك...') : t('بنجيب الحلاقين...')}</div>}
 
-      {failed && (
+      {failed && !offline && (
         <div className="empty" role="alert">
           <b>{t('مقدرناش نجيب الحلاقين دلوقتي.')}</b>
           {t('اتأكد من النت وجرّب تاني.')}
@@ -416,7 +487,7 @@ export default function NearbyBarbers({ title, top, hero }: {
           </article>
         );
       })}</div>}
-      {data && all.length < data.total && <button className="btn ghost" disabled={loadingMore} onClick={() => void more()}>{loadingMore ? t('لحظة...') : t('وريني محلات أكتر')}</button>}
+      {!offline && data && all.length < data.total && <button className="btn ghost" disabled={loadingMore} onClick={() => void more()}>{loadingMore ? t('لحظة...') : t('وريني محلات أكتر')}</button>}
       {data && all.length >= data.total && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
       {/* Real barbers from OpenStreetMap who aren't on احلقلي yet: no booking, «ده محلك؟». Only with a location. */}
       {data && loc && <ListingsSection lat={loc.lat} lng={loc.lng} radius={radius} approx={approx} first={!all.length} />}

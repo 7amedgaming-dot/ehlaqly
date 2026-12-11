@@ -9,7 +9,7 @@
   inset-inline-start: 12px; width: auto; min-height: 44px; padding-inline: 16px; }
 
 .intro-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 14px; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
-.intro.up .intro-logo, .intro.out .intro-logo { transform: translate(-50%, calc(-50% - min(20dvh, 170px))) scale(.8); }
+.intro.out .intro-logo { transform: translate(-50%, calc(-50% - min(20dvh, 170px))) scale(.8); }
 .intro-stage { position: relative; width: 190px; height: 190px; }
 .intro-mark { display: block; filter: drop-shadow(0 14px 24px rgba(11, 91, 211, .22)); }
 
@@ -47,27 +47,6 @@
 .intro-name { font-family: var(--f-display); font-size: 60px; line-height: 1.1; color: var(--brand-ink); animation: intro-write .6s ease-out 2.5s both; }
 @keyframes intro-write { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
 
-/* tap to skip: show the finished logo right away */
-.intro.skip .intro-stage *, .intro.skip .intro-pole, .intro.skip .intro-name { animation: none !important; }
-
-/* 4. button and taglines */
-.intro-cta { position: absolute; left: 50%; top: calc(50% + min(4dvh, 34px)); transform: translate(-50%, 18px); width: min(360px, calc(100% - 32px)); display: grid; gap: 14px; justify-items: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity .45s ease .25s, transform .45s ease .25s; }
-.intro.up .intro-cta { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-.intro-tag { margin: 0 0 6px; min-height: 2.8em; display: grid; place-items: center; font-size: 19px; font-weight: 600; color: var(--muted); text-wrap: balance; animation: intro-tag .5s ease-out both; }
-@keyframes intro-tag { from { opacity: 0; transform: translateY(8px); } }
-.intro-cta .btn { min-height: 64px; font-size: 21px; border-radius: 16px; background: var(--brand); color: #fff; }
-.intro-link { font-weight: 700; color: var(--brand); padding: 10px 14px; font-size: 16px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .intro-link { color: #7FB0FF; }
-}
-:root[data-theme="dark"] .intro-link { color: #7FB0FF; }
-
 @media (prefers-reduced-motion: reduce) {
-  .intro-logo, .intro-cta { transition: none; }
+  .intro-logo { transition: none; }
 }
-/* second big button: shops sign up */
-.intro-cta .btn.intro-shop { background: transparent; color: var(--brand-ink); border: 2px solid var(--brand); box-shadow: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .intro-cta .btn.intro-shop { color: #F2EDE4; border-color: #6EA4FF; }
-}
-:root[data-theme="dark"] .intro-cta .btn.intro-shop { color: #F2EDE4; border-color: #6EA4FF; }

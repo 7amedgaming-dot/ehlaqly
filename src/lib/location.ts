@@ -1,6 +1,6 @@
 /**
  * Location System 2.0: the customer's location, one service for every screen.
- * - GPS only when the person taps (never on opening a page), with a time limit.
+ * - GPS needs a deliberate choice. A saved GPS mode can refresh in the foreground with permission.
  * - A rough fix (worse than LOW_ACCURACY_M) is not used as «your place»: the person picks an area instead.
  * - The choice is kept on the device only (src/lib/session.tsx), never sent to be stored on the server.
  * - No location = no distances. An area picked by hand = distances are approximate.
@@ -51,3 +51,21 @@ export const GPS_MESSAGE: Record<GpsFail, string> = {
 
 /** Distances from a hand-picked area or a map spot are approximate. */
 export const approximate = (source: LocationSource | null | undefined) => source !== 'gps';
+
+export const GPS_REFRESH_INTERVAL_MS = 60_000;
+export const GPS_MOVEMENT_METRES = 500;
+
+/** Refresh the search origin only when movement exceeds the noise of both readings. */
+export function locationMoved(
+  previous: { lat: number; lng: number; accuracy?: number | null },
+  next: { lat: number; lng: number; accuracy: number },
+  threshold = GPS_MOVEMENT_METRES,
+) {
+  const radians = Math.PI / 180;
+  const deltaLat = (next.lat - previous.lat) * radians;
+  const deltaLng = (next.lng - previous.lng) * radians;
+  const a = Math.sin(deltaLat / 2) ** 2
+    + Math.cos(previous.lat * radians) * Math.cos(next.lat * radians) * Math.sin(deltaLng / 2) ** 2;
+  const metres = 12_742_000 * Math.asin(Math.sqrt(Math.min(1, a)));
+  return metres >= Math.max(threshold, previous.accuracy ?? 0, next.accuracy);
+}
