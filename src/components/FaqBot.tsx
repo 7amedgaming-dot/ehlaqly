@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { call, sbAvailable } from '@/lib/sb';
+import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { usePrefs } from '@/components/PrefsProvider';
 import Icon from '@/components/Icon';
 import SupportLinks from './SupportLinks';
@@ -47,6 +47,8 @@ export default function FaqBot({ audience, plan, preview, onHandoff }: {
   const [enabled, setEnabled] = useState(true);
   const [asking, setAsking] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   useEffect(() => {
     if (preview) { setList(preview); return; }
@@ -71,12 +73,27 @@ export default function FaqBot({ audience, plan, preview, onHandoff }: {
     setChat((c) => [...c, { who: 'me', text: q(f) }, { who: 'bot', text: a(f) }]);
     if (!preview && sbAvailable) void call('faq_hit', { p_faq: f.id }).catch(() => {});
   };
-  const sendMiss = () => {
+  const sendMiss = async () => {
     const text = (asking ?? '').trim();
-    if (text.length < 3) return;
+    if (text.length < 3 || sending) return;
+    setSendError(null);
+    setSending(true);
+    try {
+      if (!preview) {
+        if (!sbAvailable || !(await hasSession())) {
+          setSendError(t('سجّل دخولك عشان تبعت سؤالك، أو كلمنا مباشرة.'));
+          return;
+        }
+        await call('faq_miss', { p_audience: audience, p_section: section, p_body: text });
+      }
+    } catch {
+      setSendError(t('حصلت مشكلة. جرّب تاني.'));
+      return;
+    } finally {
+      setSending(false);
+    }
     setAsking(null); setAsked(true);
     setChat((c) => [...c, { who: 'me', text }, { who: 'bot', text: t('شكرًا، وصلنا سؤالك وهنضيف إجابته. لو مستعجل افتح طلب دعم أو كلمنا.') }]);
-    if (!preview && sbAvailable) void call('faq_miss', { p_audience: audience, p_section: section, p_body: text }).catch(() => {});
   };
   if (!enabled) return (
     <div className="faq-bot grid gap-2">
@@ -109,7 +126,8 @@ export default function FaqBot({ audience, plan, preview, onHandoff }: {
       {asking !== null ? (
         <div className="grid gap-1">
           <textarea className="input" rows={2} maxLength={200} autoFocus aria-label={t('اكتب سؤالك')} placeholder={t('اكتب سؤالك')} value={asking} onChange={(e) => setAsking(e.target.value)} />
-          <button type="button" className="btn sm" disabled={asking.trim().length < 3} onClick={sendMiss}>{t('ابعت السؤال')}</button>
+          <button type="button" className="btn sm" disabled={sending || asking.trim().length < 3} onClick={sendMiss}>{t('ابعت السؤال')}</button>
+          {sendError && <p className="err" role="alert">{sendError}</p>}
         </div>
       ) : !asked && list && !failed && <button type="button" className="link-btn small" onClick={() => setAsking('')}>{t('سؤالي مش هنا')}</button>}
       <div className="faq-msg bot grid gap-2">

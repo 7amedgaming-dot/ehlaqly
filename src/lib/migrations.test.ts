@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
@@ -67,5 +68,18 @@ describe('migration order', () => {
 
   it('rolls the seconds over correctly', () => {
     expect(order.nextStamp(['20261231235959_x.sql'], new Date(0))).toBe('20270101000000');
+  });
+});
+
+
+describe('migration function map', () => {
+  it('reports each overload and remembers dropped signatures independently', () => {
+    const report = execFileSync(process.execPath, [
+      path.resolve(__dirname, '../../scripts/db-map.cjs'), 'register_owner', 'shop_slots',
+    ], { encoding: 'utf8' });
+    expect(report).toContain('register_owner(text, text, text, text, double precision, double precision)\t');
+    expect(report).toContain('register_owner(text, text, text, text, double precision, double precision, text, text[], jsonb)\t');
+    expect(report).toContain('shop_slots(uuid, date)\t(dropped in ');
+    expect(report).toMatch(/shop_slots\(uuid, date, integer\)\t\d/);
   });
 });

@@ -10,21 +10,24 @@ Rules for every PR here (AGENTS.md §2–3):
 - Apply migrations only from an up-to-date `main` after the merge, then deploy on Railway.
 - Update `HANDOFF.md` and tick the PR's box here in the same PR.
 
-Status: ✅ done · ⬜ not started. "Live" means checked on the production database on 2026-12-11 with a read-only query.
+Status: ✅ done · 🟨 partially implemented · ⬜ not started. "Live" means checked on the production database on 2026-12-11 with a read-only query.
 
 ---
 
-## PR 1 ⬜ `security:` close function grants (database)
+## PR 1 🟨 `security:` close function grants (database)
 
 The most urgent one: two holes are open on production now.
 
-- [ ] Revoke the old 9-argument `register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)` from `public, anon, authenticated`. It is live and executable by `anon` and `authenticated`, and it skips every check added in `20261212000332_register_owner_once.sql` (phone format, lat/lng range, name length, the 10-minute de-dupe lock). Body: `20261115000000_init.sql:676`. The 6-argument version calls it as definer, so it keeps working.
-- [ ] `alter default privileges in schema public revoke execute on functions from public, anon, authenticated` for both `postgres` and `supabase_admin` (live `pg_default_acl` still grants `X` to `anon` and `authenticated`). `20261212000318_browser_grants_and_banner_links.sql:52` closed only tables.
-- [ ] Before that revoke, list every function the browser really calls (`call('…')` / `.rpc('…')` in `src/`) and make sure each has an explicit `grant execute`. Anything else stays closed.
-- [ ] Revoke from `anon` (or guard with `shop_visible`): `sub_state(uuid)`, `ticket_limit(uuid)`, `plan_quote_for(...)`, `slot_taken(...)`. They leak any shop's subscription state, quota and load.
-- [ ] `faq_miss` (`20261212000349_help_bot_admin.sql:43`): add `rate_take()` per user / IP, or allow only `authenticated`.
-- [ ] Teach `scripts/db-map.cjs` to print every overload of a name, not only one.
+- [x] Revoke the old 9-argument `register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)` from `public, anon, authenticated`. It is live and executable by `anon` and `authenticated`, and it skips every check added in `20261212000332_register_owner_once.sql` (phone format, lat/lng range, name length, the 10-minute de-dupe lock). Body: `20261115000000_init.sql:676`. The 6-argument version calls it as definer, so it keeps working.
+- [x] Close implicit execute privileges for routines created by the app migration role (`postgres`). The migration revokes PostgreSQL’s global PUBLIC default and Supabase’s additive defaults in `public`.
+- [ ] Close the same defaults for `supabase_admin`. Read-only checks confirmed that both hosted databases grant browser execute through this provider-managed role and the available migration login cannot change it. Supabase or someone authorized to act as that role must change its defaults. All existing app routines are owned by `postgres`.
+- [x] Before that revoke, list every function the browser really calls (`call('…')` / `.rpc('…')` in `src/`) and make sure each has an explicit `grant execute`. Anything else stays closed.
+- [x] Revoke from `anon` (or guard with `shop_visible`): `sub_state(uuid)`, `ticket_limit(uuid)`, `plan_quote_for(...)`, `slot_taken(...)`. They leak any shop's subscription state, quota and load.
+- [x] Limit `faq_miss` to `authenticated`. The FAQ shows a sign-in prompt for a signed-out caller and retains the question when a send fails.
+- [x] Teach `scripts/db-map.cjs` to print every overload of a name, not only one.
 - **Tests:** a DB test that lists every function `anon` can execute and compares it with an allow-list in the test file, so a new open function fails CI. A test that `anon` / `authenticated` can't run the 9-argument `register_owner`.
+
+Implementation evidence for PR 1: migration `20261212000401_refactor_function_grants.sql`, the catalog tests in `src/lib/db.billing.test.ts`, and the overload test in `src/lib/migrations.test.ts`. A read-only production preflight found all 449 app signatures and confirmed the proposed grants add access to no signature. Staging and production application are tracked separately from code completion.
 
 ## PR 2 ⬜ `fix:` duplicate reminders and small race fixes (database)
 

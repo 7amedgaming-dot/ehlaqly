@@ -3720,6 +3720,7 @@ export const EN: Record<string, string> = {
   "فريق احلقلي فاتح جلسة دعم لمحلك (للاطلاع بس) لحد {time}. السبب: {reason}": "The Ehlaqly team has a view-only support session open on your shop until {time}. Reason: {reason}",
   "انهِ الجلسة": "End session",
   "فريق احلقلي فتح جلسة دعم لمحلك": "The Ehlaqly team opened a support session on your shop",
+  "سجّل دخولك عشان تبعت سؤالك، أو كلمنا مباشرة.": "Sign in to send your question, or contact us directly.",
   "شكرًا، وصلنا سؤالك وهنضيف إجابته. لو مستعجل افتح طلب دعم أو كلمنا.": "Thanks, we got your question and will add an answer. If it's urgent, open a support request or contact us.",
   "المساعد متوقف دلوقتي. كلمنا واتساب أو ابعتلنا إيميل.": "The assistant is off right now. Message us on WhatsApp or e-mail.",
   "اكتب سؤالك": "Type your question",

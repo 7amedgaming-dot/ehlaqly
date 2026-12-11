@@ -42,6 +42,8 @@ beforeAll(async () => {
     create role anon;
     create role authenticated;
     create role service_role;
+    create role supabase_admin;
+    alter default privileges for role supabase_admin in schema public grant execute on functions to anon, authenticated;
     -- Supabase's default privileges: every new table, function and sequence in public is granted to the API
     -- roles. Migrations must take away what the browser must not have, so the tests start from the same place.
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
@@ -3835,6 +3837,7 @@ describe('security audit fixes (docs/SECURITY_AUDIT.md)', () => {
                     on conflict (shop_id) do update set vodafone = '01012345678'`, [shop]);
     await db.exec(`
       do $$ begin if not exists (select 1 from pg_roles where rolname = 'app_user') then create role app_user; end if; end $$;
+      grant authenticated to app_user;
       grant usage on schema public, auth to app_user;
       grant select on all tables in schema public to app_user;
       grant execute on function auth.uid() to app_user;
@@ -7439,6 +7442,72 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
     // admin functions are not open to signed-out visitors
     expect(await rows(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.proname like 'admin\_%' and has_function_privilege('anon', p.oid, 'execute')`)).toEqual([]);
+  });
+
+  it('exposes only the approved signatures to signed-out callers', async () => {
+    expect((await rows<{ signature: string }>(`select p.oid::regprocedure::text as signature
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1`))
+      .map(({ signature }) => signature)).toEqual([
+      'app_flags()',
+      'areas_live()',
+      'areas_public()',
+      'banners_now()',
+      'barber_public(uuid)',
+      'booking_share_view(text)',
+      'faq_hit(uuid)',
+      'faq_list(text,text)',
+      'help_bot_enabled()',
+      'help_videos()',
+      'is_admin()',
+      'is_shop_owner(uuid)',
+      'is_shop_staff(uuid)',
+      'listing_request(uuid,text,text,text,text)',
+      'nearby_listings(double precision,double precision,double precision,integer)',
+      'nearby_shops(double precision,double precision,double precision)',
+      'pay_targets()',
+      'plans_public(uuid)',
+      'shop_barbers(uuid)',
+      'shop_book_window(uuid)',
+      'shop_custom_services(uuid)',
+      'shop_customer_slots(uuid,date,integer[],uuid[])',
+      'shop_extras(uuid)',
+      'shop_hours_get(uuid)',
+      'shop_public(text)',
+      'shop_queue_state(uuid)',
+      'shop_reviews(uuid,integer,text)',
+      'shops_search(double precision,double precision,double precision,text,text,integer,text,integer,integer)',
+      'support_contacts()',
+      'terms_required()',
+      'whoami()',
+    ]);
+  });
+
+  it('keeps registration and FAQ grants scoped to the supported entry points', async () => {
+    expect(await one(`select
+      has_function_privilege('anon', 'register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)', 'execute') as legacy_anon,
+      has_function_privilege('authenticated', 'register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)', 'execute') as legacy_user,
+      has_function_privilege('authenticated', 'register_owner(text,text,text,text,double precision,double precision)', 'execute') as validated_user,
+      has_function_privilege('anon', 'faq_miss(text,text,text)', 'execute') as faq_anon,
+      has_function_privilege('authenticated', 'faq_miss(text,text,text)', 'execute') as faq_user`))
+      .toEqual({ legacy_anon: false, legacy_user: false, validated_user: true, faq_anon: false, faq_user: true });
+  });
+
+  it('keeps routines created by either migration owner private by default', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(`create function public.refactor_default_app() returns int language sql as 'select 1';
+        grant create on schema public to supabase_admin;
+        set local role supabase_admin;
+        create function public.refactor_default_admin() returns int language sql as 'select 1';
+        reset role;`);
+      expect(await rows(`select p.proname, has_function_privilege('anon', p.oid, 'execute') as anon,
+        has_function_privilege('authenticated', p.oid, 'execute') as authenticated
+        from pg_proc p where p.proname in ('refactor_default_app', 'refactor_default_admin') order by 1`)).toEqual([
+        { proname: 'refactor_default_admin', anon: false, authenticated: false },
+        { proname: 'refactor_default_app', anon: false, authenticated: false },
+      ]);
+    } finally { await db.exec('rollback'); }
   });
 
   it('lets one code check win the try and one use win the code (the statements checkCode sends)', async () => {

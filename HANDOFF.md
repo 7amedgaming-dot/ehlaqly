@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-10. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-11. The ten-PR audit backlog is in [docs/refactor.md](docs/refactor.md). Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
@@ -102,6 +102,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## What changed (this round)
 
+- Refactor PR 1 hardens app function grants in migration 401, scopes FAQ submissions to signed-in users, and reports every SQL overload in db-map. Catalog and overload regression tests pass. The read-only preflight found every candidate signature in production and confirmed no added RPC access.
+
 - 2026-12-09 #310 (#304 parts 2 and 3, migration 355): legacy shops get one «حدّث موقع محلك» notice and a dashboard banner that opens «تحديث موقع المحل»; admin map tab «مراجعة مواقع المحلات» (`admin_shop_locations`, `admin_ask_location_update`, once a day). `areas_live` is by city (`nearest_city` for legacy pins) with the governorate; `nearby_shops` keeps only shops inside the circle; the customer search widens 5 → 15 → 30 km by itself when empty. No shop is moved or hidden.
 - 2026-12-09 #304 part 1 (migration 354): shop place = governorate + city (tables `eg_governorates` 27 / `eg_cities` 247, readable by the browser), full address in `shops.area`, a checked pin through `shop_set_place` (start point and outside Egypt refused; outside the governorate needs a confirm → `location_status = 'review'`). `shop_set_contact_location` now saves only the phone. Old shops stay `legacy`. Next: part 2 (owner alert «برجاء تحديث موقع محلك», admin review, branch pins) and part 3 (customer governorate/city picker, `areas_live` by city, nearby radius widening + circle filter).
 - Mapped the 75 decisions to source, earlier requirements/PRs and acceptance checks. Implemented the owner's revised decision 46 with self-hosted, OFL-licensed Montserrat Arabic Bold (700) for both interface languages.
@@ -109,10 +111,14 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## What failed and why
 
+- The hosted postgres login cannot change supabase_admin default privileges on staging or production. The app-owned routines remain covered by migration 401. The provider-level default stays open in docs/refactor.md.
+
 - Production database migration ledger and the live integrations were not independently verified in this pass. GitHub reports main unprotected and declined to list branch rules for this private repository.
 - The latest repository copy contains old queue entitlement assumptions. Switching off the feature without addressing booking and lifecycle paths could strand existing work.
 
 ## Next step
+
+Finish CI and apply and verify migration 401 on staging and then production through the normal release workflow. Continue with PR 2 after PR 1 lands. Request the provider-managed default change through an authorized Supabase channel.
 
 Order agreed with the owner on 2026-12-07 (one part per PR):
 1. Code with no outside dependency: simple / full desk view (11, 12, 31) done in migration 319; hide amounts (41) and partial debt payments (37) done in migration 320; pause bookings (34, migration 321), «هتأخر» (71, migration 322) and quick sale (18) done; opt-in haircut reminder (88) and booking share link (89) done in migration 323; 3-step booking (65) done; next security (R27.4, 73, RLS matrix).

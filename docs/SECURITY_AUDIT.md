@@ -120,3 +120,7 @@ Not closed here:
 - Branch protection on `main`: GitHub answers «Upgrade to GitHub Pro or make this repository public». Needs the owner's decision (paid plan). Until then, the rule stays a process rule: merge only green PRs.
 - Admin 2FA: cancelled by the owner (2026-12-07).
 - Staging and the backup restore drill stay the last item of the plan.
+
+## Refactor audit follow-up — 2026-12-11
+
+Migration 401 reduces app routine grants to explicit signatures. The browser-role catalog test and application suite cover the supported entry points. Read-only checks on both environments found that the provider-managed supabase_admin defaults cannot be changed from the app migration login. Existing app routines are owned by postgres. See [refactor PR 1](refactor.md#pr-1--security-close-function-grants-database).
