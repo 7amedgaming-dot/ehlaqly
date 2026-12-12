@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 — Owner requested independent branded A4 door QR poster. Branch fix/door-qr-a4-poster: separates QR from thermal receipt print, official logo, actual shop link/referral parameter, vector QR with four-module quiet zone, clear steps, Arabic/English, isolated single-sheet print, Playwright PDF regression. No subscription screen/pricing changes (issue #368 deferred). CI and release verification pending.
+
 - 2026-12-12 — Owner approved concept 3 Premium Smart Dashboard (mobile + desktop). New [Barber Smart Home plan](docs/BARBER_SMART_HOME_PLAN.md), branch `feat/barber-smart-home` (#364) package A: responsive Bento, live summary, next appointment, remaining bookings, chair status from existing `shop_state`, attention alerts, existing setup, finance and quick actions preserved. Packages B–F remain open.
 
 - 2026-12-12 — #359 (Marketing WhatsApp enquiries and interactive user guides) merged as `6650d51` after green CI `49005843580`. #358 (lazy-load ShopEditor) merged as `e4fec8b` after green CI `49005268929`.

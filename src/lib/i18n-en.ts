@@ -2715,6 +2715,8 @@ export const EN: Record<string, string> = {
   "لسه مفيش تقييمات. كل زبون بيخلص بيقدر يقيّم.": "No reviews yet. Every customer who finishes can rate.",
   "مخفي بقرار الإدارة": "Hidden by the admins",
   "QR على باب المحل": "QR on the shop door",
+  "افتح الكاميرا": "Open your camera",
+  "امسح الكود": "Scan the code",
   "احجز دورك من موبايلك ومتستناش": "Book your turn from your phone, no waiting",
   "صوّر الكود بكاميرا الموبايل": "Scan the code with your phone camera",
   "اطبعه": "Print it",

@@ -5,7 +5,6 @@ import { askConfirm } from '@/components/Dialogs';
 import StaffJoinRequests from './StaffJoinRequests';
 import { softFail, loadFailed, ErrorNote, Loading, useDraft, UNDO_MS } from '@/components/ui';
 import { useCallback, useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
 import { CUSTOM_PERMS, PERM_LABEL, ROLE_LABEL, TEAM_ROLES } from '@/lib/shop-roles';
 import { call } from '@/lib/sb';
@@ -175,28 +174,7 @@ export function ReviewsPanel({ shopId }: { shopId: string; owner?: boolean }) {
 }
 
 /* ============================================================ door QR poster */
-export function QrPanel({ slug, name }: { slug: string; name: string }) {
-  const t = useT();
-  const [svg, setSvg] = useState('');
-  const url = `${SITE}/s/${slug}?r=1`;   // ?r=1: customers it brings count for the shop (QR referrals)
-  useEffect(() => { void QRCode.toString(url, { type: 'svg', margin: 1, width: 240, color: { dark: '#1D1B18', light: '#FFFFFF' } }).then(setSvg); }, [url]);
-  return (
-    <section className="card grid gap-3">
-      <h2 className="desk-h"><Icon name="ticket" size={22} />{t('QR على باب المحل')}</h2>
-      <div className="qr-poster" id="print-receipt">
-        <b className="qr-title">{name}</b>
-        <span>{t('احجز دورك من موبايلك ومتستناش')}</span>
-        <div className="qr-img" dangerouslySetInnerHTML={{ __html: svg }} />
-        <span className="small">{t('صوّر الكود بكاميرا الموبايل')}</span>
-        <b className="qr-brand">{t('احلقلي')}</b>
-      </div>
-      <div className="actions two">
-        <button className="btn ghost" onClick={() => window.print()}><Icon name="print" size={18} />{t('اطبعه')}</button>
-        <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(`احجز دورك في ${name} من غير انتظار: ${url}`)}`} target="_blank" rel="noreferrer"><Icon name="share" size={18} />{t('شارك اللينك')}</a>
-      </div>
-    </section>
-  );
-}
+export { default as QrPanel } from './DoorQrPoster';
 
 /* ============================================================ shop referrals */
 type InviteInfo = { code: string; rewards_on: boolean; invitee_months: number; referred_by: string | null; my_months: number | null;

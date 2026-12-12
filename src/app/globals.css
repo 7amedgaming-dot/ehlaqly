@@ -1751,3 +1751,32 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 /* barber desk: one notice at a time; the next shows once the first is done or closed */
 .desk-alerts:empty { display: none; }
 .desk-alerts > * ~ * { display: none !important; }
+
+
+/* Door QR: paper preview and isolated A4 print, never the thermal receipt layout. */
+.door-qr-preview { width: min(100%, 360px); margin-inline: auto; container-type: inline-size; }
+.door-qr-paper { width: 100%; aspect-ratio: 210 / 297; background: #fff; color: #0B2A5B; padding: 4.76cqw; box-sizing: border-box; font-family: var(--f-display); line-height: 1.35; text-align: center; color-scheme: light; }
+.door-qr-frame { height: 100%; border: .6cqw solid #023FCC; border-radius: 3.5cqw; padding: 5cqw 4cqw; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2cqw; box-sizing: border-box; }
+.door-qr-brand { display: flex; align-items: center; justify-content: center; gap: 2cqw; font-size: 6.6cqw; color: #023FCC; }
+.door-qr-brand svg { width: 10cqw; height: 10cqw; flex: none; }
+.door-qr-heading { display: grid; justify-items: center; gap: 1.6cqw; max-width: 100%; }
+.door-qr-name { font-size: 5cqw; line-height: 1.25; overflow-wrap: anywhere; max-width: 100%; }
+.door-qr-heading strong { font-size: 7cqw; line-height: 1.2; color: #023FCC; }
+.door-qr-heading > span { font-size: 3.5cqw; color: #1D1B18; }
+.door-qr-code { display: grid; place-items: center; flex: none; width: 62cqw; height: 62cqw; border: .35cqw solid #D6E3F8; border-radius: 2cqw; background: #fff; padding: 1.25cqw; color: #1D1B18; font-size: 3cqw; box-sizing: border-box; }
+.door-qr-code > div, .door-qr-code svg { width: 100%; height: 100%; display: block; }
+.door-qr-instructions { display: grid; justify-items: center; gap: 2cqw; max-width: 100%; }
+.door-qr-instructions > b { font-size: 4cqw; color: #0B2A5B; }
+.door-qr-steps { display: flex; gap: 2cqw; justify-content: center; flex-wrap: wrap; font-size: 2.8cqw; color: #1D1B18; }
+.door-qr-steps > span { display: flex; align-items: center; gap: .8cqw; }
+.door-qr-steps i { display: inline-grid; place-items: center; color: #023FCC; border: .3cqw solid #023FCC; border-radius: 50%; width: 4.3cqw; height: 4.3cqw; font-style: normal; }
+.door-qr-link { font-size: 2.6cqw; color: #023FCC; max-width: 100%; overflow-wrap: anywhere; }
+#print-door-qr { display: none; }
+@page ehlaqly-door-qr { size: A4 portrait; margin: 0; }
+@media print {
+  html:has(> body[data-print-door-qr="true"]), body[data-print-door-qr="true"] { margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; background: #fff !important; zoom: 1 !important; }
+  body[data-print-door-qr="true"] > :not(#print-door-qr) { display: none !important; }
+  body[data-print-door-qr="true"] > #print-door-qr { display: block !important; position: static; page: ehlaqly-door-qr; width: 210mm; height: 296mm; margin: 0; padding: 0; container-type: inline-size; break-inside: avoid; }
+  body[data-print-door-qr="true"] #print-door-qr, body[data-print-door-qr="true"] #print-door-qr * { visibility: visible !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body[data-print-door-qr="true"] #print-door-qr .door-qr-paper { height: 296mm; aspect-ratio: auto; }
+}
