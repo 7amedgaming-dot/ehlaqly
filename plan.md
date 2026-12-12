@@ -23,3 +23,7 @@
 ## Subscription V2 — 2026-12-12
 
 New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; phases 02a, 02b-1 and 02b-2a merged and deployed (#350); gate OFF. #355 invoice observations merged and deployed; next private versioned quotes and target revision capture coded and staging rollback tests passed; CI, settlement/renewal lifecycle and commercial activation pending. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
+
+- 2026-12-12: V2 #357 merged and fifth migration applied on both DBs; paid-period lifecycle and gated quota/add-on drafts coded (#360, gate OFF). See `docs/SUBSCRIPTION_V2_HANDOFF.md`.
+
+- 2026-12-12 — CI optimization (#365) merged as `e3c4e74`, issue #361 closed. See [setup](docs/SELF_HOSTED_RUNNER_GUIDE.md), [plan](docs/CI_CD_OPTIMIZATION_PLAN.md), [cost report](docs/GITHUB_ACTIONS_COST_REPORT.md) and [handoff](docs/CI_CD_OPTIMIZATION_HANDOFF.md).

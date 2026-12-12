@@ -118,3 +118,26 @@ Fresh connector verification, not inherited status:
   1. Owner resolves GitHub Actions billing/allowance OR enables the isolated ephemeral Linux runner per `#365` (`docs/SELF_HOSTED_RUNNER_GUIDE.md`).
   2. Run green CI and squash-merge in dependency order: `#365` (if runner/CI opt needed) -> `#363` (P0 security; apply 3 migrations to staging then production after fresh backup/restore check) -> `#358` -> `#359` -> `#364` (resolve minor `src/app/barber/page.tsx` overlap with `#358`/`#359`) -> `#360` (renumber migrations after `#363`, keep V2 gate OFF) -> `#362`.
   3. After `#363` deploys to staging, execute synthetic Google/social re-registration verification before closing `#356`, then continue Refactor remaining 12 items, Smart Home B–F, Subscription V2 remaining phases, and Admin 3.0.
+
+
+## Post-merge checkpoint — 2026-12-12 20:05 Africa/Cairo (18:05 UTC), 6/6 code PRs green & merged
+
+- **Repository transferred to `https://github.com/7amedgaming-dot/ehlaqly`** (fresh Actions allowance; `#361` closed).
+- **Merged to `main` in strict dependency order (every PR passed full 14-step GitHub CI including `tsc`, `lint`, `vitest`/PGlite, `next build`, and Playwright E2E on its exact head):**
+  1. **#365** (`e3c4e74`, CI `48997758575`): hourly uptime, PR concurrency, opt-in isolated Linux runner. Closed **#361**.
+  2. **#363** (`49e4475`, CI `49004775194`): P0 deleted/suspended account isolation (3 migrations: `20261212160109`, `20261212160203`, `20261212165252`; 15 restrictive RLS policies; `requestUser` on all privileged routes).
+  3. **#358** (`e4fec8b`, CI `49005268929`): lazy-load `ShopEditor` (refactor part 9).
+  4. **#359** (`6650d51`, CI `49005843580`): marketing WhatsApp enquiries & interactive user guides (fixed `TS2345` in `src/app/barber/page.tsx:1107`).
+  5. **#364** (`766a9cf`, CI `49006487221`): Barber Smart Home Package A (Premium Smart Dashboard Bento layout).
+  6. **#360** (`aebd147`, CI `49007104464`): Subscription V2 paid periods & monthly quota capacity (migrations renumbered cleanly to `20261212175901`, `20261212175902`; V2 gate remains **OFF**).
+- **Pending DB migrations on `main` (5 new migrations to apply staging -> production from clean `main` checkout):**
+  1. `20261212160109_deleted_account_isolation.sql`
+  2. `20261212160203_deleted_account_isolation.sql`
+  3. `20261212165252_deleted_account_isolation_helpers.sql`
+  4. `20261212175901_subscription_v2_paid_periods.sql`
+  5. `20261212175902_subscription_v2_quota_capacity.sql`
+- **Exact Next Action:**
+  1. Merge this final handoff PR (`#362`) after green CI.
+  2. From an up-to-date `main` checkout with `.env.local` DB credentials: apply the 5 migrations to **Staging first** (`node scripts/db-migrate.cjs` + `--check`), deploy Staging on Railway, run smoke tests + synthetic Google/social re-registration check for `#356`.
+  3. After fresh backup/restore drill & staging verification: apply the 5 migrations to **Production**, deploy Production on Railway, verify `/api/health` and live flows, then close `#356` once all acceptance criteria pass.
+  4. Continue remaining scope: Refactor remaining 12 items (`docs/refactor.md`), Smart Home Packages B–F, remaining Subscription V2 phases (gate stays OFF until commercial approval), and Admin Dashboard 3.0 (A3.1–A3.11).

@@ -9,7 +9,7 @@ import Icon from '@/components/Icon';
 import { call, paymobCheckout } from '@/lib/sb';
 import { timeLeft } from '@/lib/time-left';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
-import { shrink } from './ShopEditor';
+import { shrink } from '@/lib/shrink-photo';
 import ShopRecordArchive from './ShopRecordArchive';
 import PlanPayments from './PlanPayments';
 import Branches, { BranchNote, BranchesOverview, type BranchInfo } from './Branches';

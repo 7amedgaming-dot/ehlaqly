@@ -1,0 +1,41 @@
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+.home > * { min-width: 0; }
+.full { grid-column: 1 / -1; }
+@media (min-width: 1100px) {
+  .home { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  gap: var(--s-2);
+}
+.metric {
+  display: grid; gap: var(--s-1); align-content: center; text-align: start;
+  min-width: 0; min-height: 100px; padding: var(--s-3);
+  color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--r-lg); font: inherit;
+}
+.metric svg { color: var(--accent); }
+.metric b { font-size: clamp(20px, 3vw, 28px); overflow-wrap: anywhere; }
+.metric span { color: var(--muted); font-size: var(--fs-sm); }
+button.metric { cursor: pointer; }
+.urgent { background: var(--warn-soft); border-color: var(--warn); }
+.next {
+  display: grid; gap: var(--s-3); padding: var(--s-4);
+  border-radius: var(--r-lg); background: var(--accent); color: var(--accent-ink);
+}
+.next h2, .next p { margin: 0; }
+.next button { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.chairs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,112px),1fr)); gap: var(--s-2); }
+.chair { display: grid; justify-items: center; text-align: center; align-content: center; gap: var(--s-2); min-height: 104px; padding: var(--s-2); border-radius: var(--r-lg); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.chair[data-tone="free"] { background: var(--ok-soft); color: var(--ok); }
+.chair[data-tone="busy"] { background: var(--busy-soft); color: var(--busy); }
+.chair[data-tone="waiting"] { background: var(--warn-soft); color: var(--warn); }
+.chair[data-tone="off"] { background: var(--surface-2); color: var(--muted); }
+.chair b { color: var(--ink); }
+.home :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.next button:focus-visible { outline-color: var(--accent-ink); }

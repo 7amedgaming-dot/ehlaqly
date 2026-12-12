@@ -3,7 +3,7 @@ import { useT } from '@/lib/prefs-context';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { BarberAvatar } from '@/components/Favorites';
-import { shrink } from '@/components/barber/ShopEditor';
+import { shrink } from '@/lib/shrink-photo';
 import { call, sb } from '@/lib/sb';
 import { onlyDigits } from '@/lib/format';
 

@@ -1,5 +1,12 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'خارج الخدمة': 'Out of service',
+  "الزبون القادم": "Next customer",
+  "متبقي {n} دقيقة": "{n} minutes remaining",
+  "محتاج اهتمامك": "Needs your attention",
+  "الحالة غير معروفة": "Unknown status",
+  "باقي المواعيد": "Remaining appointments",
+  'وثّق وروّج لمحلك': 'Verify and promote your shop',
   "الحساب ده مش متاح للدخول حاليًا. لو محتاج مساعدة كلّم الدعم.": "This account cannot sign in right now. Contact support if you need help.",
   "الحساب ده متربط بحساب تاني في احلقلي. ادخل بيه.": "This sign-in is linked to another Ehlaqly account. Sign in with that account.",
   "محتاجين إيميلك عشان نعملك حساب. اسمح بالإيميل، أو ادخل برقم الموبايل.": "We need your email to create an account. Allow email access, or sign in with your phone.",

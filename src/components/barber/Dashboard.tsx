@@ -11,6 +11,8 @@ import type { Sales } from './SalesReport';
 import { cairoDay, money, n, type Prefill } from './pos-lib';
 import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, moveCard, orderCards, type HomeNumbers, type HomeRange } from './home-lib';
 import DeskBooking from './DeskBooking';
+import styles from './SmartHome.module.css';
+import { chairPresentation, nextHomeAppointment, type HomeChair } from './smart-home-lib';
 
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
@@ -22,11 +24,12 @@ export type DeskTile = { key: string; label: string; icon: string; open: () => v
 const hm = (iso: string) => new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 /** الرئيسية: today in numbers, what is next, and one tap to every section. */
-export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide, order = null, onOrder = () => {}, shortcuts }: {
+export default function Dashboard({ shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, hide, onHide, order = null, onOrder = () => {}, shortcuts, chairs = null }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
   owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
   order?: string[] | null; onOrder?: (o: string[]) => void;
   shortcuts: DeskTile[];
+  chairs?: HomeChair[] | null;
 }) {
   const tr = useT();
   const t = useT();
@@ -52,10 +55,41 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
   ];
   const tiles = all.filter((t) => show(t.k));
   const s = d?.sales;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
+  const upcoming = (d?.upcoming ?? []).filter(item => show(simple || item.status === 'booked' ? 'requests' : 'queue'));
+  const hasTimeline = show('requests') || show('queue');
+  const next = show('requests') ? nextHomeAppointment(upcoming, now) : undefined;
+  const metrics: { key: string; icon: string; value: number | undefined; label: string; target?: Go; urgent?: boolean }[] = [
+    ...(show('requests') ? [{ key: 'bookings', icon: 'calendar', value: d?.bookings, label: 'حجز النهارده', target: 'requests' as Go }, { key: 'requests', icon: 'bell', value: d?.requests, label: 'طلب مستني ردك', target: 'requests' as Go, urgent: (d?.requests ?? 0) > 0 }] : []),
+    ...(show('queue') ? [{ key: 'waiting', icon: 'users', value: d?.waiting, label: 'في الدور', target: 'queue' as Go }, { key: 'free', icon: 'chair', value: chairs?.filter(c => c.status === 'free').length, label: 'كرسي فاضي', target: 'queue' as Go }] : []),
+    ...(hasTimeline ? [{ key: 'slots', icon: 'clock', value: d?.free_slots, label: d?.next_free ? t('مكان فاضي · أقربهم {v0}', { v0: hm(d.next_free) }) : t('مكان فاضي النهارده') }] : []),
+    { key: 'served', icon: 'check', value: d?.served, label: 'زبون خلص' },
+  ];
   return (
-    <div className="grid gap-3">
-      {err && <p className="err">{err}</p>}
-      <section className="card grid gap-2" aria-labelledby="barber-today-title">
+    <div className={styles.home} data-smart-home>
+      {err && <p className={`err ${styles.full}`} role="alert">{err}</p>}
+      <section className={`card grid gap-2 ${styles.full}`} aria-labelledby="smart-home-summary">
+        <h2 className="h3" id="smart-home-summary">{t('ملخص النهارده')}</h2>
+        <div className={styles.metrics}>
+          {metrics.filter(m => typeof m.value === 'number' && Number.isFinite(m.value)).map(m => {
+            const body = <><Icon name={m.icon} size={24} /><b className="num">{n(m.value!)}</b><span>{t(m.label)}</span></>;
+            const cls = `${styles.metric}${m.urgent ? ' ' + styles.urgent : ''}`;
+            return m.target ? <button type="button" key={m.key} className={cls} onClick={() => onGo(m.target!)}>{body}</button> : <div key={m.key} className={cls}>{body}</div>;
+          })}
+        </div>
+        {!d && !err && <Loading label={t('بنحمّل النهارده...')} />}
+      </section>
+      {next && (
+        <section className={styles.next} aria-labelledby="smart-home-next">
+          <h2 className="h3" id="smart-home-next"><Icon name="calendar" size={22} /> {t('الزبون القادم')}</h2>
+          <div className="between"><b>{next.name || t('زبون')}</b><b className="num">{hm(next.at)}</b></div>
+          <p>{svcList(next.services ?? [])}</p>
+          <p>{t('متبقي {n} دقيقة', { n: n(Math.max(0, Math.ceil((Date.parse(next.at) - now) / 60000))) })}</p>
+          <button type="button" className="btn" onClick={() => onGo('requests')}>{t('الحجوزات المؤكدة')}</button>
+        </section>
+      )}
+      <section className={`card grid gap-2 ${next ? "" : styles.full}`} aria-labelledby="barber-today-title">
         <h2 className="h3" id="barber-today-title">{t('إجراءات سريعة')}</h2>
         {/* Ehlaqly 2.0: the three everyday actions first, as big tiles */}
         <div className="quick-acts">
@@ -66,12 +100,12 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
           {show('pos') && <button className="quick-act" onClick={() => onGo('pos')}><Icon name="receipt" size={26} /><span>{t('فاتورة جديدة')}</span></button>}
         </div>
         <div className="desk-today-actions">
-          {show('requests') && <button className="btn ghost" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{d ? ` (${n(d.requests)})` : ''}</button>}
-          {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{d ? ` (${n(d.waiting)})` : ''}</button>}
+          {show('requests') && <button className="btn ghost" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{typeof d?.requests === 'number' ? ` (${n(d.requests)})` : ''}</button>}
+          {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{typeof d?.waiting === 'number' ? ` (${n(d.waiting)})` : ''}</button>}
           {owner && onExpense && show('accounts') && <button className="btn ghost" onClick={onExpense}><Icon name="wallet" size={20} />{t('مصروف جديد')}</button>}
         </div>
       </section>
-      {note && <p className="note ok" role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
+      {note && <p className={`note ok ${styles.full}`} role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
       {/* decision 47: a short task opens in a bottom sheet; long ones (sale, accounts, services) are their own pages */}
       {booking && (
         <div className="sheet-back" onClick={() => setBooking(false)} onKeyDown={(e) => { if (e.key === 'Escape') setBooking(false); }}>
@@ -80,44 +114,47 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
           </div>
         </div>
       )}
-      <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />
-      {!d ? <Loading label={t('بنحمّل النهارده...')} /> : (
+      <div className={styles.full}><HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} /></div>
+      {d && (
         <>
-          <div className="dash-kpis">
-            <button className="kpi" onClick={() => onGo('requests')}><Icon name="calendar" size={22} /><b className="num">{n(d.bookings)}</b><span>{t('حجز النهارده')}</span></button>
-            <div className="kpi"><Icon name="clock" size={22} /><b className="num">{n(d.free_slots)}</b><span>{d.next_free ? t('مكان فاضي · أقربهم {v0}', { v0: hm(d.next_free) }) : t('مكان فاضي النهارده')}</span></div>
-            {d.requests > 0 && <button className="kpi warn" onClick={() => onGo('requests')}><Icon name="bell" size={22} /><b className="num">{n(d.requests)}</b><span>{t('طلب مستني ردك')}</span></button>}
-          </div>
-
-          {d.low_stock.length > 0 && (
-            <button className="note warn dash-note" onClick={() => onGo(d.low_stock[0].kind === 'drink' ? 'drinks' : 'products')}>
-              <Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {d.low_stock.slice(0, 4).map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></button>
+          {((show('requests') && d.requests > 0) || (d.low_stock ?? []).some(i => show(i.kind === 'drink' ? 'drinks' : 'products'))) && (
+            <section className="card grid gap-2" aria-labelledby="smart-home-attention">
+              <h2 className="desk-h" id="smart-home-attention"><Icon name="bell" size={22} />{t('محتاج اهتمامك')}</h2>
+              {show('requests') && d.requests > 0 && <button type="button" className="note warn dash-note" onClick={() => onGo('requests')}><Icon name="bell" size={18} /><span>{n(d.requests)} {t('طلب مستني ردك')}</span></button>}
+              {(d.low_stock ?? []).filter(i => show(i.kind === 'drink' ? 'drinks' : 'products')).slice(0, 4).map(i => <button key={i.id} type="button" className="note warn dash-note" onClick={() => onGo(i.kind === 'drink' ? 'drinks' : 'products')}><Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {i.name} ({n(i.stock)})</span></button>)}
+            </section>
+          )}
+          {show('queue') && chairs !== null && chairs.length > 0 && (
+            <section className="card grid gap-2" aria-labelledby="smart-home-chairs">
+              <div className="between"><h2 className="desk-h" id="smart-home-chairs"><Icon name="chair" size={22} />{t('الكراسي')}</h2><button type="button" className="btn sm ghost" onClick={() => onGo('queue')}>{t('الدور والكراسي')}</button></div>
+              <div className={styles.chairs}>{chairs.map(c => { const state = chairPresentation(c.status, c.off_reason); return <div key={c.id} className={styles.chair} data-tone={state.tone}><Icon name="chair" size={26} /><b>{c.label || c.barber || n(c.position + 1)}</b><span>{t(state.label)}</span>{c.status === 'busy' && c.ends_at && Number.isFinite(Date.parse(c.ends_at)) && <small className="num">{hm(c.ends_at)}</small>}</div>; })}</div>
+            </section>
           )}
 
           {show('pos') && <UnbilledBookings key={shopId} shopId={shopId} refresh={d} onBill={onBill} />}
 
-          <section className="grid gap-2">
-            <h2 className="desk-h"><Icon name="clock" size={20} />{t('الجاي (')}{n(d.upcoming.length)})</h2>
-            {!d.upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span>
-              {show('queue') && <button type="button" className="btn sm" onClick={() => setBooking('later')}><Icon name="plus" size={16} />{t('حجز جديد')}</button>}</div> : d.upcoming.map((t) => (
-              <button key={t.id} className="qitem receipt-row" onClick={() => onGo(simple || t.status === 'booked' ? 'requests' : 'queue')}>
-                <span className="qno num">{t.scheduled ? hm(t.at) : `#${t.no}`}</span>
-                <div className="qmain"><b>{t.name || tr('زبون')}</b>{svcList(t.services)}</div>
+          {hasTimeline && (!next || upcoming.length > 1) && <section className="card grid gap-2" aria-labelledby="smart-home-timeline">
+            <h2 className="desk-h" id="smart-home-timeline"><Icon name="clock" size={20} />{next ? t('باقي المواعيد') : t('مواعيد النهارده')}</h2>
+            {!upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span>
+              {show('queue') && <button type="button" className="btn sm" onClick={() => setBooking('later')}><Icon name="plus" size={16} />{t('حجز جديد')}</button>}</div> : upcoming.filter(item => item.id !== next?.id).map((t) => (
+              <button key={t.id} className="qitem receipt-row" disabled={!show(simple || t.status === 'booked' ? 'requests' : 'queue')} onClick={() => onGo(simple || t.status === 'booked' ? 'requests' : 'queue')}>
+                <span className="qno num">{t.scheduled ? (cairoDay(new Date(t.at)) === cairoDay() ? hm(t.at) : new Date(t.at).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })) : `#${t.no}`}</span>
+                <div className="qmain"><b>{t.name || tr('زبون')}</b>{svcList(t.services ?? [])}</div>
                 <span className={`pill ${t.status === 'serving' ? 'busy' : t.status === 'booked' ? 'app' : 'ok'}`}>
                   {t.status === 'serving' ? tr('بيحلق') : t.status === 'booked' ? tr('ميعاد') : t.status === 'called' ? tr('اتنادى') : tr('في الدور')}</span>
               </button>
             ))}
-          </section>
+          </section>}
         </>
       )}
-      <section className="grid gap-2">
+      <section className={`card grid gap-2 ${styles.full}`}>
         <h2 className="desk-h"><Icon name="sliders" size={20} />{t('كل الأقسام')}</h2>
         <div className="dash-tiles">
           {tiles.map((t) => <button key={t.k} className="dash-tile" onClick={() => onGo(t.k)}><Icon name={t.icon} size={26} /><span>{tr(t.label)}</span></button>)}
           {shortcuts.map(tile => <button key={tile.key} className="dash-tile" onClick={tile.open}><Icon name={tile.icon} size={26} /><span>{t(tile.label)}</span></button>)}
         </div>
       </section>
-      {s && s.invoices > 0 && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
+      {show('pos') && s && s.invoices > 0 && Number.isFinite(s.average) && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
     </div>
   );
 }
