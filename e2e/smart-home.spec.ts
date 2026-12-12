@@ -102,3 +102,63 @@ test('system only hides customer-marketplace features', async ({ context, page }
   await page.getByRole('button', { name: 'المزيد' }).click();
   await expect(page.getByText('مشاركة المحل')).toHaveCount(0);
 });
+
+
+test('home shortcuts and modules are personalizable without changing plan access', async ({ context, page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  let moduleHide: string[] = [];
+  let moduleOrder: string[] = [];
+  let favoriteKeys = ['requests'];
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_home_modules_set') {
+      const body = route.request().postDataJSON() as { p_hide: string[]; p_order: string[] };
+      moduleHide = body.p_hide;
+      moduleOrder = body.p_order;
+      return route.fulfill({ json: { hide: moduleHide, order: moduleOrder } });
+    }
+    if (name === 'desk_favorites_set') {
+      const body = route.request().postDataJSON() as { p_keys: string[] };
+      favoriteKeys = body.p_keys;
+      return route.fulfill({ json: favoriteKeys });
+    }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'basic-home', name: 'صالون أساسي', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'start', tier: 3, mode: 'simple', plan_name: 'start', used: 2, limit: 30 }],
+      shop_entitlements: { features: ['requests', 'stats'] },
+      shop_my_access: { role: 'owner', perms: ['requests'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون أساسي', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], desk_favorites_get: favoriteKeys,
+      shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 1, served: 0, waiting: 0, requests: 1, free_slots: 0, next_free: null,
+        upcoming: [{ id: 'next', name: 'زبون قادم', at: new Date(Date.now() + 20 * 60_000).toISOString(), scheduled: true, status: 'booked', no: 0, services: [] }],
+        low_stock: [] },
+      shop_report: { customers: 2, income: 300, app_bookings: 1, no_shows: 0 },
+      shop_home_status: { visible: true, hidden_reasons: [], sub: null, hide: [], order: [], module_hide: moduleHide, module_order: moduleOrder },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  const home = page.locator('[data-smart-home]');
+  const favourites = home.getByRole('region', { name: 'اختصاراتك' });
+  await expect(favourites.getByRole('button', { name: 'الطلبات' })).toBeVisible();
+
+  await home.getByRole('button', { name: 'تخصيص الرئيسية' }).click();
+  const dialog = page.getByRole('dialog', { name: 'تخصيص الرئيسية' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('region', { name: 'اختصاراتك' }).getByRole('button', { name: 'الأرقام' }).click();
+  await expect(favourites.getByRole('button', { name: 'الأرقام' })).toBeVisible();
+
+  await dialog.getByRole('region', { name: 'أقسام الرئيسية' }).getByRole('button', { name: /محتاج اهتمامك/ }).click();
+  await expect(home.getByRole('region', { name: 'محتاج اهتمامك' })).toHaveCount(0);
+
+  // The display choice changes presentation only: this simple plan still cannot open POS or the queue.
+  await dialog.getByRole('button', { name: 'كاملة' }).click();
+  await expect(dialog.getByRole('button', { name: 'كاملة' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'إغلاق' }).click();
+  await expect(home.getByRole('button', { name: 'فاتورة جديدة' })).toHaveCount(0);
+  await expect(home.getByRole('button', { name: 'الدور والكراسي' })).toHaveCount(0);
+  expect(moduleHide).toContain('attention');
+  expect(moduleOrder).toContain('sections');
+  expect(favoriteKeys).toContain('stats');
+});
