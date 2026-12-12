@@ -1,0 +1,39 @@
+# Subscription V2 — test report
+2026-12-12, phase 01 only.
+| Check | Result |
+|---|---|
+| GitHub repo discovered and README/AGENTS/HANDOFF/plan.md inspected | PASS |
+| Supabase staging and production aggregate preflight SQL | PASS (same query in both environments) |
+| Active catalog match across environments | PASS: start 500 EGP/500 accepted people, pro 1000/2000, chain 5000/unlimited + extra branch 1000, system 150/no online booking; inactive salon retained |
+| Subscription/invoice exposure | PASS for discovery: staging 7 subscription rows, 3 invoices; production 41 trial subscription rows, 2 pending invoices; protect these from repricing |
+| Branch state counts | 0 active/paused/archived children in each at query time |
+| RLS enabled for six existing tables | PASS for enabled flag only (not proof of correct tenant policies) |
+| SQL dependency scan | 62 functions in each; lexical inventory, not exhaustive indirect dependency graph |
+| Live function review | month_key uses Africa/Cairo calendar month; ticket_limit reads plan_for_shop, which applies shop overrides; plans_public only active catalog; current branch_fee_lines charges all active children |
+| App tests, tsc, lint, build, E2E, CI, migration and deployed verification | NOT RUN/NOT VERIFIED |
+No write to Supabase, no customer data exported, no migration, no activation. Re-run preflight before changes and after staging rollout. GitHub draft PR is not a release.
+
+## Phase 02a — private catalog (2026-12-12)
+- Migration commit 3e22d5d: `subscription_v2.plan_versions`, private schema, no public plan/RPC change, legacy snapshots and six inactive draft records. Existing pricing units preserved. New manifest entry tracks exact migration blob; generated public type file unchanged because migration only touches private schema. Actual regeneration remains pending.
+- Staging: executed the exact committed migration and assertions inside a single BEGIN/ROLLBACK transaction. All assertions passed: exact legacy catalog snapshots; six draft prices, quotas, worker limits and included shops (Business 3 and 1,000 each), proposed extra branch 1,500; inactive/hidden draft; System Only hidden/no requests; RLS and no schema/table/function access for anon/authenticated/service_role; UPDATE and DELETE rejected; active draft rejected. Final SELECT confirmed no schema remained. Separate post-check in both staging and production confirmed no schema and old public catalog intact.
+- Added 3 PGlite regression tests to src/lib/db.billing.test.ts (20e3a191). Full suite and CI not yet verified; no persistent migration or deployment.
+- Per-subscription pinning, invoice snapshots, effective version lookup and cutover still unimplemented. Do not change the live catalog.
+
+## Phase 02b-1 — legacy candidates (2026-12-12)
+- Reconciled main d7cc8d0 into feature branch with both histories (77760b6); no changes to main.
+- Added private migration `20261212133741_subscription_v2_legacy_candidates.sql`: release gate fixed OFF, shop-specific candidates including existing overrides/branch state, first-observed pending quote snapshots, repeated capture and drift report; no payment secrets in snapshots. Existing public billing functions unchanged.
+- Staging rollback-only test of both exact migrations and `scripts/subscription-v2-legacy-checks.sql`: passed. Verified candidate counts/effective plan match, pending quote fidelity, UTC canonical serialization across Cairo timezone, repeat capture with no duplicate/drift, private ACL, all four RLS tables, disabled gate. One intermediate syntax error from a dollar delimiter was corrected and final test passed.
+- Independent read-back: V2 schema absent and four live plan prices/limits unchanged in staging and production.
+- Added 2 PGlite tests for synthetic override, quote drift and disabled gate; manifest updated. Full CI run 48980980900 on 048ed990 was in progress at observation, not a pass. Fresh CI on final head required.
+- No live entitlement pin, quote settlement changes, customer UI, persistent migration, merge or deployment. Final capture/reconciliation must happen in controlled cutover; candidates are not source of truth.
+
+- CI 48980980900 failed at TypeScript TS2345 (untyped PGlite query rows in the 02a test). Added explicit row type in 6ea8b7b; fresh CI required. Migration ordering, dependency installation and npm audit passed on that failed run. Lint/Vitest/build/E2E were skipped.
+
+## Phase 02b-2a — period-bounded version pins (2026-12-12)
+- Previous corrected head 4ca454f passed full CI run 48981163178.
+- Added `20261212134503_subscription_v2_entitlement_pins.sql` (b068d84): private per-shop version pins with business binding, valid-from/until, legacy trial/paid/grace bounds, explicit RLS/ACL revocation, preparation blocked on changed pending quotes. Existing `plan_for_shop(uuid,text)` signature/grants preserved, version lookup gated OFF; existing override path preserved. No billing writers, checkout, settlement or branch fee changes.
+- Exact three migrations executed in a rollback-only staging transaction with `scripts/subscription-v2-pin-checks.sql`: nonempty pin capture, exact snapshot, wrong-plan and expiry rejection, OFF equivalence, no API role access, RLS passed.
+- Separate rollback-only staging simulation: changed only a transaction-private pin, simulated gate ON inside the transaction, confirmed `plan_for_shop` and `ticket_limit` use the pinned quota; gate OFF and expired pin use original quota. Rollback verified. The gate remains hard-disabled in committed SQL.
+- Independent read-back: V2 schema absent and current four live plans unchanged in staging and production.
+- Added 2 PGlite regression tests and updated manifest (0180b23). CI run 48981612690 in progress at observation; verify final-head CI. Public type regeneration still pending.
+- Remaining: pin lifecycle for renewals, scheduled plan changes/reward extensions, future effective-time callers, all direct catalog reads, invoice version linkage and cutover locking/quote reconciliation. No runtime activation, no persistent DB changes, no merge or deploy.
