@@ -22,10 +22,11 @@ Registered 2026-12-12. Source: owner's Ehlaqly_Subscription_V2_ChatGPT.md and ch
 
 ## Execution gates
 - [x] 01 baseline discovery and aggregate preflight: scripts/subscription-v2-preflight.sql; test report and handoff. No feature code completed.
-- [x] 02a private versioned catalog and legacy catalog snapshot; six inactive proposed versions, ACL/RLS and immutable revision checks verified in rollback-only staging. Migration `20261212133125_subscription_v2_catalog.sql`; CI pending.
+- [x] 02a private versioned catalog and legacy catalog snapshot; six inactive proposed versions, ACL/RLS and immutable revision checks verified in rollback-only staging. Migration `20261212133125_subscription_v2_catalog.sql`; CI passed in #350; migration applied staging and production.
 - [x] 02b-1 private legacy candidates: capture effective per-shop/branch terms including overrides; preserve first observed pending invoice quote; detect quote drift; gate V2 off; rollback-only staging assertions passed.
-- [x] 02b-2a private period-bounded entitlement pins and gate-aware existing plan_for_shop lookup, including ticket_limit integration in the isolated gate simulation. Staging rollback assertions passed; latest full CI pending.
-- [ ] 02b-2b integrate invoice version with checkout/settlement, upgrades, scheduled changes, renewals/reward extensions and all remaining direct catalog reads. Reconcile overrides, quote drift and final capture atomically at cutover. No activation or persistent rollout.
+- [x] 02b-2a private period-bounded entitlement pins and gate-aware existing plan_for_shop lookup, including ticket_limit integration in the isolated gate simulation. Staging rollback assertions passed; full CI passed in #350; migration applied staging and production.
+- [x] 02b-2b-1 private observed invoice-version snapshots on order creation, pending backfill and gated settlement drift guard. Isolated staging SQL checks passed; PGlite/CI and merge pending. Backup workflow now includes private schema (new backup/restore drill pending).
+- [ ] 02b-2b-2 explicit V2 checkout revision binding, settlement-to-pin lifecycle, upgrades, scheduled changes, renewals/reward extensions and remaining direct catalog reads. Atomic cutover reconciliation, backup/restore and release tests. Gate remains OFF.
 - [ ] 03 effective entitlement, plan keys/aliases, backend feature checks; no legacy regressions.
 - [ ] 04 atomic quota ledger, cycle handling, pending/group/concurrent tests.
 - [ ] 05 add-on catalog/payment/settlement/expiry/idempotency.

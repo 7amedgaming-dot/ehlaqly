@@ -225,6 +225,42 @@ describe('Subscription V2 period-bounded entitlement pins (R19/R20)', () => {
   });
 });
 
+
+describe('Subscription V2 invoice version observations (R19/R20)', () => {
+  it('captures quote and plan on insert, retains original quote, and blocks drift only with simulated V2 release', async () => {
+    await db.query('begin');
+    try {
+      const inv = (await one<{ id: string }>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
+        values($1,'pro','month',20,50,now(),1000,'pending','instapay') returning id`, [shop]))!.id;
+      expect(await one(`select (quote_core->>'egp')::int as egp, source, quote_core ? 'payer' as payer
+        from subscription_v2.invoice_versions where invoice_id=$1`,[inv]))
+        .toEqual({egp:1000,source:'checkout_observed',payer:false});
+      expect(await fails(`update subscription_v2.invoice_versions set quote_core='{}'::jsonb where invoice_id=$1`,[inv])).toContain('immutable');
+    } finally { await db.query('rollback'); }
+    // Separate transaction: PostgreSQL aborts a transaction on a failed query.
+    await db.query('begin');
+    try {
+      const inv = (await one<{ id: string }>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
+        values($1,'pro','month',20,50,now(),1000,'pending','instapay') returning id`, [shop]))!.id;
+      await db.query(`update invoices set egp=1001 where id=$1`,[inv]);
+      expect(await one(`select (quote_core->>'egp')::int as egp from subscription_v2.invoice_versions where invoice_id=$1`,[inv])).toEqual({egp:1000});
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('savepoint before_approval');
+      expect(await fails(`update invoices set status='paid' where id=$1`,[inv])).toContain('راجع شروط');
+      await db.query('rollback to savepoint before_approval');
+      expect(await one(`select status from invoices where id=$1`,[inv])).toEqual({status:'pending'});
+    } finally { await db.query('rollback'); }
+  });
+  it('does not expose version snapshots or trigger entry points', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.invoice_versions','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.capture_invoice_version()','EXECUTE') as capture,
+        has_function_privilege($1,'subscription_v2.guard_invoice_version()','EXECUTE') as guard`,[role])).toEqual({tbl:false,capture:false,guard:false});
+    }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');

@@ -47,7 +47,7 @@ jobs:
           # app data, sign-in accounts and storage metadata; Supabase recreates its own internal schemas.
           # Grants are kept: without them a restore leaves every function open to anon (drill 2026-12-08).
           /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --compress=9 \
-            --no-owner --schema=public --schema=auth --schema=storage \
+            --no-owner --schema=public --schema=auth --schema=storage --schema=subscription_v2 \
             --file="$RUNNER_TEMP/$name.dump"
           # refuse an empty or unreadable dump before keeping it
           tables=$(/usr/lib/postgresql/17/bin/pg_restore --list "$RUNNER_TEMP/$name.dump" | grep -c ' TABLE DATA public ' || true)
@@ -56,6 +56,10 @@ jobs:
           acls=$(/usr/lib/postgresql/17/bin/pg_restore --list "$RUNNER_TEMP/$name.dump" | grep -c ' ACL public ' || true)
           echo "grants in public: $acls"
           test "$acls" -ge 100 || { echo "::error::dump has no grants ($acls)"; exit 1; }
+          # V2 private billing snapshots are now part of the recoverable application data.
+          v2_tables=$(/usr/lib/postgresql/17/bin/pg_restore --list "$RUNNER_TEMP/$name.dump" | grep -c ' TABLE DATA subscription_v2 ' || true)
+          echo "tables with data in subscription_v2: $v2_tables"
+          test "$v2_tables" -ge 5 || { echo "::error::V2 billing schema missing from dump"; exit 1; }
           mkdir -p out
           openssl cms -encrypt -binary -aes256 -stream -outform DER \
             -in "$RUNNER_TEMP/$name.dump" -out "out/$name.dump.cms" scripts/backup-cert.pem
