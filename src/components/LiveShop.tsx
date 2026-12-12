@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePoll } from '@/lib/poll';
 import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';
-import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
+import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
 import SignInSheet from '@/components/SignInSheet';
 import GuestCodeSheet from '@/components/GuestCodeSheet';
 import { errorCode } from '@/lib/errors';
@@ -24,7 +24,8 @@ import { parseAgain } from '@/lib/rebook';
 import { kmBetween, opensLabel } from '@/lib/shop-filters';
 import { fmtDist } from '@/lib/format';
 import { useOptionalSession } from '@/lib/session';
-import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
+import type { BookingAttempt } from '@/lib/booking-attempt';
+import { placeBooking, useSlotAvailability } from '@/lib/booking';
 import { track } from '@/lib/pixel';
 import dynamic from 'next/dynamic';
 import { directionsUrl } from '@/lib/maps';
@@ -46,8 +47,6 @@ type Google = {
   google: string; address?: string | null; rating?: number | null; ratingCount?: number; mapsUrl?: string | null;
   openNow?: boolean | null; week?: string[]; photos?: { name: string; author: string; authorUri: string | null }[];
 };
-type Slot = { at: string; state: 'available' | 'full' | 'unavailable' };
-type SlotAvailability = { slots: Slot[]; next: string | null };
 type Look = { style: string; note: string };
 type BookingDraft = {
   people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null;
@@ -97,7 +96,6 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     return () => io.disconnect();
   }, [shop, step]);
   const [day, setDay] = useState(0);
-  const [slotResult, setSlotResult] = useState<{ key: string; availability: SlotAvailability | null } | null>(null);
   const [slotRetry, setSlotRetry] = useState(0);
   const [at, setAt] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -240,37 +238,12 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     p_shop: shopId, p_day: dayKey(selectedDay), p_minutes: durations,
     p_workers: choices.map(({ chairId }) => chairId),
   }) : null;
-  const currentSlots = slotResult?.key === slotKey ? slotResult?.availability : undefined;
+  const currentSlots = useSlotAvailability(slotKey, slotRetry);
   const slots = currentSlots?.slots;
   const nextSlot = currentSlots?.next;
   const chosenSlotAvailable = !!slots?.some((slot) => slot.at === at && slot.state === 'available');
   // a kept confirm step whose hour was taken meanwhile goes back to picking the time
   useEffect(() => { if (step === 3 && when === 'later' && slots && !chosenSlotAvailable) setStep(2); }, [step, when, slots, chosenSlotAvailable]);
-  useEffect(() => {
-    if (!slotKey) return;
-    let current = true;
-    let loading = false;
-    const refresh = async () => {
-      if (loading || document.hidden) return;
-      loading = true;
-      try {
-        const availability = await call<SlotAvailability>('shop_customer_slots', JSON.parse(slotKey));
-        if (current) setSlotResult({ key: slotKey, availability });
-      } catch {
-        if (current) setSlotResult({ key: slotKey, availability: null });
-      } finally {
-        loading = false;
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 20000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      current = false;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [slotKey, slotRetry]);
   useEffect(() => {
     if (at && slots && !chosenSlotAvailable) setAt(null);
   }, [at, slots, chosenSlotAvailable]);
@@ -325,22 +298,14 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     setBusy(true);
     try {
       if (!signedIn || needPhone) { await guestSignIn(name, phone); setSignedIn(true); setNeedPhone(false); }
-      const args = {
+      const id = await placeBooking(`ehlaqly:booking-attempt:${slug}`, attempt, {
         p_shop: shop.id, p_members: orders.map((services, index) => ({ services, chair_id: choices[index].chairId })),
         p_mode: 'walk', p_travel_min: 10,
         p_at: when === 'later' ? at : null,
-      };
-      const { data: { session } } = await sb().auth.getSession();
-      const storageKey = `ehlaqly:booking-attempt:${slug}`;
-      attempt.current = await bookingAttempt(storageKey, attempt.current, { ...args, account: session?.user.id });
-      const r = await call<{ request_id: string }>('book', { ...args, p_request_id: attempt.current.key });
-      track('Schedule', r.request_id, { people, when: when === 'later' ? 'later' : 'now' });
-      const picked = looks.slice(0, people);
-      if (picked.some((l) => l.style || l.note.trim())) await call('set_request_style', { p_request: r.request_id, p_items: picked }).catch(() => {});
-      try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
-      attempt.current = null;
-      clearBookingAttempt(storageKey);
-      router.push(`/r/${r.request_id}`);
+      }, looks.slice(0, people));
+      track('Schedule', id, { people, when: when === 'later' ? 'later' : 'now' });
+      try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', id); } catch { /* ignore */ }
+      router.push(`/r/${id}`);
     } catch (e) {
       const code = errorCode(e);
       if (code === 'phone_unverified') {   // a guest's first booking on this device: the code, then the same booking

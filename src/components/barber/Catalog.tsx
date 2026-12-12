@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loading, softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { call, callOr, sb } from '@/lib/sb';
+import { call, sb } from '@/lib/sb';
+import { addService, removeService, saveService, saveServices, useShopServices } from '@/lib/shop-services';
 import { shrink } from '@/lib/shrink-photo';
 import { price as money, n, type Extras, type Item, type Service } from './pos-lib';
 import { usePrefs, useT } from '@/lib/prefs-context';
@@ -62,16 +63,9 @@ function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; labe
 /** الخدمات: price, minutes (own services), short description, photo, on/off. Booking with several services keeps working. */
 export function ServicesManager({ shopId, owner, onChange }: { shopId: string; owner: boolean; onChange?: () => void }) {
   const t = useT();
-  const [list, setList] = useState<Service[] | null>(null);
+  const { list, costs, err, load } = useShopServices(shopId, owner);
   const [edit, setEdit] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [costs, setCosts] = useState<Record<string, number>>({});
-  const load = useCallback(() => Promise.all([
-    call<Service[]>('shop_service_list', { p_shop: shopId }),
-    owner ? call<Record<string, number>>('shop_service_costs_get', { p_shop: shopId }) : Promise.resolve({}),
-  ]).then(([l, c]) => { setList(l); setCosts(c); }).catch((e) => setErr((e as Error).message)), [shopId, owner]);
-  useEffect(() => { void load(); }, [load]);
   const saved = () => { setEdit(null); setAdding(false); void load(); onChange?.(); };
 
   if (!list) return <Loading label={t('بنحمّل الخدمات...')} />;
@@ -125,15 +119,8 @@ function ServicesPick({ shopId, list, onSaved }: { shopId: string; list: Service
   const save = async () => {
     setBusy(true); setMsg(null);
     try {
-      // one request, all or nothing (refactor part 9); one call per service where the batch isn't there yet
-      const items = changed.map((s) => ({ key: s.key, name: s.name, price: Number(pick[s.key].price), active: pick[s.key].on,
-        description: s.description, photo: s.photo_url, duration: s.duration_min }));
-      await callOr('shop_services_configure_batch', { p_shop: shopId, p_items: items }, async () => {
-        for (const it of items) {
-          await call('shop_service_configure', { p_shop: shopId, p_key: it.key, p_name: it.name, p_price: it.price, p_active: it.active,
-            p_description: it.description, p_photo: it.photo, p_duration: it.duration });
-        }
-      });
+      await saveServices(shopId, changed.map((s) => ({ key: s.key, name: s.name, price: Number(pick[s.key].price), active: pick[s.key].on,
+        description: s.description, photo: s.photo_url, duration: s.duration_min })));
       setMsg({ ok: true, t: t('الخدمات اتحفظت.') });
       onSaved();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
@@ -259,17 +246,15 @@ function ServiceForm({ shopId, s, cost, categories, onDone, onCancel }: { shopId
   const save = async () => {
     setErr(null); setBusy(true);
     try {
-      await call('shop_service_configure', { p_shop: shopId, p_key: s.key, p_name: name, p_price: Number(price), p_active: active, p_description: desc, p_photo: photo, p_duration: Number(mins) });
-      const next = costIn === '' ? null : Number(costIn);
-      if (next !== cost) await call('shop_service_cost_set', { p_shop: shopId, p_key: s.key, p_cost: next });
-      if (cat.trim() !== (s.category ?? '')) await call('shop_service_category_set', { p_shop: shopId, p_key: s.key, p_category: cat });
+      await saveService(shopId, { key: s.key, name, price: Number(price), active, description: desc, photo, duration: Number(mins) },
+        { was: cost, now: costIn === '' ? null : Number(costIn) }, { was: s.category ?? '', now: cat });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   const remove = async () => {
     if (!(await askConfirm(t('تشيل «{name}» من الخدمات؟ الحجوزات اللي اتعملت هتفضل زي ما هي.', { name: s.name })))) return;
     setBusy(true);
-    try { await call('shop_service_remove', { p_shop: shopId, p_key: s.key }); onDone(); }
+    try { await removeService(shopId, s.key); onDone(); }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -305,7 +290,7 @@ function NewService({ shopId, onDone, onCancel }: { shopId: string; onDone: () =
   const add = async () => {
     setErr(null); setBusy(true);
     try {
-      await call('shop_service_add', { p_shop: shopId, p_name: name, p_price: Number(price), p_duration: Number(mins) });
+      await addService(shopId, name, Number(price), Number(mins));
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
