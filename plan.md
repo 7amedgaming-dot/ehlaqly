@@ -18,7 +18,7 @@
 
 ## Barber Smart Home — 2026-12-13
 
-الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) مدموج وموجود في نشر Staging وProduction الحاليين؛ B (#384) قيد الإغلاق بعد مزامنة الفرع مع main وإضافة اختبارات عزل System Only. بعده C ثم D ثم E ثم F، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
+الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction. B اتقفل على `08feb838` بعد CI أخضر (821 اختبار وحدة و56 E2E). التالي C — تخصيص كروت الرئيسية والمفضلة، ثم D وE وF، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
 
 ## تطوير التسويق والحساب والدعم
 
