@@ -17,7 +17,7 @@ import { PW_MIN, newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark, AppleMark } from '@/components/SocialMarks';
 import TermsCheck from '@/components/TermsCheck';
 
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import {
   checkStatus, emailConfirm, emailResend, emailSignUp, myProfile, signInEmail, resetPassword, sbAvailable, sendCode, startCheck,
   signInPhone, signInSocial, signUpPhone, socialProviders, whoami,

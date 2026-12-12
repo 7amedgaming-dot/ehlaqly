@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import PasswordInput from '@/components/PasswordInput';
 import { newPasswordError, passwordStrength } from '@/lib/password';
 import { sb } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 type Acct = { email: string; hasPassword: boolean } | null;
 

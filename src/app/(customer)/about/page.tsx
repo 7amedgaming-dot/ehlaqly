@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import SupportLinks from '@/components/SupportLinks';
 
 const TOPICS = [

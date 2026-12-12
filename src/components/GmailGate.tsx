@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import RecoveryEmail from '@/components/RecoveryEmail';
 import LinkWays from '@/components/LinkWays';
 import { GoogleMark } from '@/components/SocialMarks';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useIosApp } from '@/lib/useNative';
 import { linkSocial } from '@/lib/sb';
 

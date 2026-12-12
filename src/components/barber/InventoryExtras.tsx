@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { onlyDigits } from '@/lib/format';
 import { code128Bars } from '@/lib/code128';
 import { price as money, n, type Item } from './pos-lib';

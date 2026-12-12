@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-12. Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message (rewritten 2026-12-12 for every agent; no AI signature, per `AGENTS.md`). Active plans: [refactor](docs/REFACTOR_HANDOFF.md), then [Admin Dashboard 3.0](docs/ADMIN_3_MASTER_PLAN.md). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-12 14:00 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message (rewritten 2026-12-12 for every agent; no AI signature, per `AGENTS.md`). Active plans: [refactor](docs/REFACTOR_HANDOFF.md), then [Admin Dashboard 3.0](docs/ADMIN_3_MASTER_PLAN.md). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 

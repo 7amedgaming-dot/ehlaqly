@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useOptionalSession } from '@/lib/session';
 import { useIosApp } from '@/lib/useNative';
 import LogoMark from '@/components/Logo';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { canSkipIntro, shouldPlayIntro } from './intro-state';
 import './intro.css';
 

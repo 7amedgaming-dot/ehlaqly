@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { askConfirm } from '@/components/Dialogs';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';

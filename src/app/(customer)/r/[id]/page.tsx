@@ -15,7 +15,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import { useLive } from '@/lib/live';
 import { MyVisitReview, RateForm } from '@/components/RateVisit';
 import BookingChat, { useBookingChatBadges } from '@/components/BookingChat';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import IosBookingActions from '@/components/IosBookingActions';
 import BookingTicketDetails from '@/components/BookingTicketDetails';
 import type { TicketStatus } from '@/lib/types';

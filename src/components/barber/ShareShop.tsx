@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 import type { DeskInfo } from './ReceiptDesk';
 import { SITE } from '@/lib/site';

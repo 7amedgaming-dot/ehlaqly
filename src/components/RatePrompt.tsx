@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { SOCIAL } from '@/lib/support';
 import { nativeApp } from '@/lib/native';
 import { isEhlaqlyIos } from '@/lib/ios-app';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 
 /**

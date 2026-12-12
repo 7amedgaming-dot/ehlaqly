@@ -1,6 +1,6 @@
 'use client';
 import { appFont } from './font';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** Last-resort screen when the whole app fails to load (outside the normal layout). */
 export default function GlobalError({ reset }: { error: Error; reset: () => void }) {

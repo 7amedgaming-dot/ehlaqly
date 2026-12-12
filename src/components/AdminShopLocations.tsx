@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import { directionsUrl } from '@/lib/maps';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import ShopPlace, { EMPTY_PLACE, type Place } from '@/components/barber/ShopPlace';
 import type { MapPoint } from './MapView';

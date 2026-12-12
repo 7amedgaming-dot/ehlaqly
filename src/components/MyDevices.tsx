@@ -2,7 +2,7 @@
 import { uiLocale } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { askConfirm } from '@/components/Dialogs';
 import { call } from '@/lib/sb';
 import { deviceName } from '@/lib/device-name';

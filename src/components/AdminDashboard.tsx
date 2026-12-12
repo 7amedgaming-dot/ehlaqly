@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Link from 'next/link';
 import AdminAccountDetail from '@/components/AdminAccountDetail';
 import { Loading, softFail } from '@/components/ui';

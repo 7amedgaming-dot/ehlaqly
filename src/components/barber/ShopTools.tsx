@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { askConfirm } from '@/components/Dialogs';
 import StaffJoinRequests from './StaffJoinRequests';
 import { softFail, loadFailed, ErrorNote, Loading, useDraft, UNDO_MS } from '@/components/ui';

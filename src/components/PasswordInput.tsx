@@ -1,6 +1,6 @@
 'use client';
-import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import Icon from '@/components/Icon';
+import { useT } from '@/lib/prefs-context';
 
 /** A password field with an eye button to show or hide it. `show` can be shared by several fields. */
 export default function PasswordInput({ id, value, onChange, show, onToggle, autoComplete, invalid, describedBy }: {

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** 404: a wrong or old link, in the person's language. */
 export default function NotFound() {

@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';

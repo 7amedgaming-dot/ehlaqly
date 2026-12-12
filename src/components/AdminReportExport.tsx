@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { downloadCsv, downloadXls, toCsv } from '@/components/barber/acc-lib';
 import { uiLocale } from '@/lib/i18n';
 

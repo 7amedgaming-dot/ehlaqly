@@ -7,7 +7,7 @@ import CustomerShell from '@/components/CustomerShell';
 import CustomerHome from '@/components/CustomerHome';
 import { nativeApp } from '@/lib/native';
 import { HOME_OF, readView } from '@/lib/auth';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 
 /** "/" — visitors see the landing page, customers their home, barbers go to their shop. */
 export default function Root() {

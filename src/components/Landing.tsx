@@ -10,7 +10,7 @@ import { liveAreaPages, type LiveArea } from '@/lib/area-pages';
 import { call } from '@/lib/sb';
 
 import { useIosApp, useNative } from '@/lib/useNative';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** Only things the app really does today. */
 const SERVICES = [

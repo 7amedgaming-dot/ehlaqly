@@ -3,7 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import { roleLabel, type ShopRole } from '@/lib/shop-roles';
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import SafetyActions from '@/components/SafetyActions';
 import LateNotice from '@/components/LateNotice';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { call, sb } from '@/lib/sb';
 import { usePoll } from '@/lib/poll';
 import { useLive } from '@/lib/live';

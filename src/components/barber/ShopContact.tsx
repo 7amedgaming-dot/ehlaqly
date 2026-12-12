@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import ShopPlace, { EMPTY_PLACE, placeReady, type Place } from './ShopPlace';
 import type { ApprovalIssue } from './shop-approval';
 import { onlyPhone } from '@/lib/format';

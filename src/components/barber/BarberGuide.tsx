@@ -1,6 +1,6 @@
 'use client';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** «إزاي تستفيد من احلقلي»: everything the barber gets, in short lines (shown in «المحل»). */
 const ITEMS: { icon: string; t: string; d: string; needs?: string }[] = [

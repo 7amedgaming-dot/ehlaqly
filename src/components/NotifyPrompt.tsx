@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import { hasSession, sbAvailable } from '@/lib/sb';
 import { enablePush as enableWebPush, permission, savePushDevice } from '@/lib/push';
 import { enableNativePush, nativePermission, nativePush } from '@/lib/native';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 // In the Android app notifications go through Firebase; in the browser through Web Push.
 const enablePush = (): Promise<NotificationPermission | 'none'> => (nativePush() ? enableNativePush(true) : enableWebPush());

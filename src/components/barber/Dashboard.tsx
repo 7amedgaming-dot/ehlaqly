@@ -6,7 +6,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import type { Sales } from './SalesReport';
 import { cairoDay, money, n, type Prefill } from './pos-lib';
 import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, moveCard, orderCards, type HomeNumbers, type HomeRange } from './home-lib';
