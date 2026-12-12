@@ -26,3 +26,5 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 - Independent read-back: V2 schema absent and four live plan prices/limits unchanged in staging and production.
 - Added 2 PGlite tests for synthetic override, quote drift and disabled gate; manifest updated. Full CI run 48980980900 on 048ed990 was in progress at observation, not a pass. Fresh CI on final head required.
 - No live entitlement pin, quote settlement changes, customer UI, persistent migration, merge or deployment. Final capture/reconciliation must happen in controlled cutover; candidates are not source of truth.
+
+- CI 48980980900 failed at TypeScript TS2345 (untyped PGlite query rows in the 02a test). Added explicit row type in 6ea8b7b; fresh CI required. Migration ordering, dependency installation and npm audit passed on that failed run. Lint/Vitest/build/E2E were skipped.
