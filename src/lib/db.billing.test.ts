@@ -185,6 +185,46 @@ describe('Subscription V2 legacy entitlement candidates (R19/R20)', () => {
   });
 });
 
+
+describe('Subscription V2 period-bounded entitlement pins (R19/R20)', () => {
+  it('uses legacy catalog while OFF, and retains a pinned limit during a simulated cutover', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`, [shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days'
+        where shop_id=$1`, [shop]);
+      const before = (await one<{ n: number }>(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop]))!.n;
+      expect(before).toBeGreaterThan(1);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      const pin = await one<{ n: number }>(`select (effective_plan->>'monthly_tickets')::int as n
+        from subscription_v2.entitlement_pins where shop_id=$1`, [shop]);
+      expect(pin?.n).toBe(before);
+      // PGlite only: make the pin visible at the transaction's fixed now().
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '1 second' where shop_id=$1`, [shop]);
+      await db.query(`update plans set monthly_tickets=$1 where key='pro'`, [before-1]);
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before-1});
+      // Simulate a future approved release in this rolled-back test only.
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before});
+      expect(await one(`select ticket_limit($1) as n`, [shop])).toEqual({n:before});
+      expect(await one(`select (subscription_v2.pinned_plan($1,'start',now())).key as k`, [shop])).toEqual({k:null});
+      // Expired pins cannot authorize a later period.
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '2 days',
+        valid_until=now()-interval '1 day' where shop_id=$1`, [shop]);
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before-1});
+    } finally { await db.query('rollback'); }
+  });
+  it('keeps pin preparation and lookup unavailable to API roles', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.entitlement_pins','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.prepare_legacy_pins()','EXECUTE') as prep,
+        has_function_privilege($1,'subscription_v2.pinned_plan(uuid,text,timestamptz)','EXECUTE') as lookup`,[role]))
+        .toEqual({tbl:false,prep:false,lookup:false});
+    }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
