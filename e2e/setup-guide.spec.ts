@@ -13,11 +13,15 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
         plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
       shop_entitlements: { features: ['queue', 'requests'] },
       shop_my_access: { role: 'owner', perms: ['queue'] },
-      shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [], photos: [] },
+      shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], barbers: [], photos: [] },
       shop_unbilled_history: { rows: [], hasMore: false },
       shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
         bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
       shop_home_numbers: null, shop_approval_info: null, shop_home_status: null,
+      // Visiting the editor also mounts referrals and the owner profile; use their real response shapes.
+      shop_referrals: { code: 'FIXTURE', rewards_on: false, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] },
+      shop_team: { members: [] },
+      shop_hours_get: Array.from({ length: 7 }, (_, dow) => ({ dow, opens: '12:00', closes: '00:00', closed: false })),
     };
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
@@ -40,6 +44,13 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
     const r = tile.getBoundingClientRect();
     return r.left >= 0 && r.right <= window.innerWidth;
   }))).toBe(true);
+  // The editor now loads in its own chunk; the setup tile must still open its photo section.
+  await setup.getByRole('button', { name: /صور المحل/ }).click();
+  await expect(page.getByRole('tab', { name: 'بيانات المحل', exact: true }).first()).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#setup-photos')).toBeVisible();
+  await expect(page.locator('#setup-photos')).toBeInViewport();
+  await page.reload(); // fixture restores the dashboard tab on startup
+  await expect(guide).toBeVisible();
   await page.getByRole('button', { name: 'اقفل قائمة الإعداد' }).click();
   await expect(guide).toHaveCount(0);
   expect(dismissed).toBe(true);

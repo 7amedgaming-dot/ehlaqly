@@ -8,7 +8,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
-- 2026-12-12 — Continuation of #356 / #363: added migration `20261212165252_deleted_account_isolation_helpers.sql` (closing `platform_role` suspended check, `is_shop_staff`/`is_shop_owner`/`shop_state` `session_alive()` checks, and `booking_chat_badges` `require_live_session()`), routed `booking-chat/user.ts` and destructive admin routes through `requestUser(req)`, fixed 3 outdated `db.billing.test.ts` assertions, and verified full local `tsc`, `eslint`, 786/786 Vitest, and `next build` on `83276b7`. Prior work: `20261212160109_deleted_account_isolation.sql`, `20261212160203_deleted_account_isolation.sql`, 15 restrictive RLS policies, `whoami`/OAuth callback guard, and `requestUser` on shop-photo/recovery routes. #356 remains open until post-merge staging/production rollout and synthetic social re-registration verification.
+- 2026-12-12 — Refactor part 9 `perf/lazy-shop-editor` (#358): shared image resizing and unsaved guard extracted; ShopEditor loaded on demand; setup tiles wait for their target section even on lazy loading; E2E mock shapes fixed in `c6f1815`. No SQL changes.
+
+- 2026-12-12 — #363 (P0 #356) merged as `49e4475` after full green CI `49004775194` (3 isolation migrations, 15 restrictive RLS policies, `requestUser` on all privileged routes, 786/786 Vitest + Playwright E2E). Apply the 3 migrations to staging then production; #356 stays open until rollout and synthetic social re-registration check.
 
 - 2026-12-12 — #365 merged as `e3c4e74` after green CI `48997758575`; issue #361 closed. Hourly uptime, PR concurrency, and opt-in isolated Linux runner config are now on `main`.
 

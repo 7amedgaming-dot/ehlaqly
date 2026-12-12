@@ -27,7 +27,7 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 
 ## الحالة المؤكدة
 
-**7 من 10 مدموجين، و8 و9 جزئيين.** أول 5 مكتملين حسب السجل، وSQL الجزء 6 منشور ومتحقق منه في البيئتين؛ فحوص إضافية للجزء 6 متبقية. نشر Railway للجزء 7 ما اتفحصش من جلسة 2026-12-12 بعد الضهر.
+**الأجزاء 1–5 مكتملة؛ 6–10 جزئية.** آخر main مؤكد على Production وStaging هو `0493f77` (يشمل #349 و#352–355). فحوص الأمان الإضافية وتنظيف Knip وتحويل RPC والطلبات المجمعة وتقسيم الشاشات لا تزال متبقية.
 
 | الجزء | الحالة | الدليل |
 | --- | --- | --- |
@@ -40,11 +40,13 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 | 7. قواعد lint والأنواع | مدموج 2026-12-12 (squash). CI ناجح على `ff46a1e`، ومحليًا: tsc، lint (0 أخطاء، 157 تحذير)، vitest 703/703، build، ترتيب الترحيلات. فاضل تنظيف exports الميتة من Knip. مفيش ترحيل. | [#341](https://github.com/mediazone2025-web/ehlaqly/pull/341) · `a6f7e35` |
 | 8. الـproviders وأنواع Supabase | جزئي. النص الأول مدموج 2026-12-12: فك الاستيراد الدائري (`src/lib/prefs-context.tsx`)، useMemo للسياقين، `BootGate`. اتولّد snapshot من اتصال Supabase في فرع المتابعة، والبيئتين متطابقتين باستثناء PostgREST version؛ typed callRpc ابتدائي وفحص بصمات الترحيلات في Vitest، الاختبارات وتحويل باقي الاستدعاءات وفحص التجديد الحقيقي متبقّيين. | [#344](https://github.com/mediazone2025-web/ehlaqly/pull/344) · `897c834` |
 | 9. حجم الحزم والتحميل والطلبات | جزئي، مدموج #345 (`36f4edb`): قاموس الإنجليزي بيتحمّل عند الطلب، تابات المكتب الكبيرة `next/dynamic`، وpollerين بقوا `usePoll`. JS الرئيسية 1.23→0.96 ميجا، ومكتب الحلاق 1.53→1.10 ميجا (خام). فاضل: الصفحات العامة من غير spinner، `desk_boot` وحفظ دفعي (SQL)، صفحة المحل من السيرفر، قناة realtime واحدة. | فرع `perf/bundle-lazy` |
-| 10. تقسيم الشاشات واختبار المسارات | متبقٍ. | [خطة الريفاكتور](./refactor.md) |
+| 10. تقسيم الشاشات واختبار المسارات | جزئي: اختبارات المسارات الحساسة مدموجة #349، وتقسيم الشاشات والـhooks متبقٍ. | [خطة الريفاكتور](./refactor.md) |
 
 آخر نسخة احتياطية مؤكدة في المراجعة دي هي [تشغيل GitHub المشفّر](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48814366815). افحص أحدث نسخة ناجحة قبل أي تغيير جديد على الإنتاج.
 
 ## نقطة الاستئناف
+
+> 2026-12-12 — Refactor part 9 `perf/lazy-shop-editor`: extract photo resizing and unsaved guard into small shared modules, remove all four eager photo consumers' imports from ShopEditor, lazy-load editor and keep setup tile navigation waiting for the actual DOM section. Existing setup-guide browser test extended to open photos. No SQL, pricing or permission changes. Fresh full CI and build-size measurement pending. #349 and #352–355 merged; both Railway environments verified SUCCESS at 0493f77. Issue #356 (deleted-profile isolation/re-registration) remains P0.
 
 > 2026-12-12 — #348 merged as c3c6c73 after full green CI 48978750176 (including no-JS public first paint and protected boot gate); first-paint item complete at code/CI level. #347 startup already merged. Refactor 10 small test-only follow-up covers the two remaining destructive admin API handlers with 17 fully mocked cases: authentication, rate limit, invalid target, caller-scoped RPC refusal, database/network error, no privileged cleanup before success, partial deletion and retry. Existing account/signin/reset/shop-photo route tests already present. No handler changes, no actual deletion, no database changes. Fresh CI required; remaining part 9 batching/server-side shop data/realtime, part 6 live security checks, part 7 Knip, part 8 RPC migration and parts of 10 still open. Deployment of latest main not yet verified.
 
