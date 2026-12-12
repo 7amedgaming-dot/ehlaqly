@@ -14,7 +14,7 @@ import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/
 const TIMES = Array.from({ length: 30 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
 /** «2026-12-05» + «15:30» in Cairo → an ISO time with Cairo's offset (Egypt is UTC+2, no summer time). */
-export const cairoIso = (day: string, time: string) => `${day}T${time}:00+02:00`;
+const cairoIso = (day: string, time: string) => `${day}T${time}:00+02:00`;
 
 /**
  * «حجز جديد» from the desk (master plan R7.4): a customer called or stopped by. Now = joins the queue (not here

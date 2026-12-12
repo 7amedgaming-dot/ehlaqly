@@ -6,7 +6,7 @@ import { call, hasSession, sbAvailable } from './sb';
 
 const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
-export const pushSupported = () =>
+const pushSupported = () =>
   typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window && !!KEY;
 
 export function permission(): NotificationPermission | 'none' {

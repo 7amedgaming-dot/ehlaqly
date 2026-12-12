@@ -15,7 +15,7 @@ export function approvalMessage(issue: ApprovalIssue | null | undefined) {
  * Why customers can't find the shop, one reason each (shop_home_status.hidden_reasons, master plan R7.9).
  * The subscription is one reason among the others, never mixed with them.
  */
-export type HiddenReason = ApprovalIssue | 'review' | 'subscription' | 'plan' | 'deleted';
+type HiddenReason = ApprovalIssue | 'review' | 'subscription' | 'plan' | 'deleted';
 const HIDDEN: Record<Exclude<HiddenReason, ApprovalIssue | 'review'>, string> = {
   subscription: 'الاشتراك خلص. جدّد عشان المحل يرجع يظهر للزباين.',
   plan: 'باقتك للشغل جوه المحل بس، فالمحل مش بيظهر للزباين.',

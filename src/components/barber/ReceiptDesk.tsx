@@ -15,7 +15,7 @@ export type DeskInfo = {
   services: { key: string; name: string; duration_min: number; price: number; offered: boolean }[];
   barbers: string[];
 };
-export type Receipt = {
+type Receipt = {
   id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; source: Source; source_kind?: ReceiptSourceKind | null;
   items: { key: string | null; name: string; price: number }[]; discount: number; total: number; pay_method: string;
   note: string; created_at: string; shop_name?: string; shop_area?: string;
@@ -185,7 +185,7 @@ function ReceiptRow({ r, onOpen }: { r: Receipt; onOpen: () => void }) {
 }
 
 /** The receipt itself: print it, send it on WhatsApp, or start a new one. */
-export function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void }) {
+function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void }) {
   const t = useT();
   const lines = r.items.map((i) => `${i.name}: ${i.price} ج`).join('\n');
   const text = `فاتورة ${r.shop_name ? r.shop_name + ' ' : ''}#${r.no}\n${t(sourceLabel(r.source, r.source_kind))}\n${lines}${r.discount ? `\nخصم: ${r.discount} ج` : ''}\nالإجمالي: ${r.total} جنيه\nشكرًا لزيارتك 🙏 · احلقلي`;

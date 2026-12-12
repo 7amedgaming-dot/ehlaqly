@@ -8,7 +8,7 @@ import 'server-only';
  * A local Egyptian gateway can be added here as one more provider once it has a contract.
  */
 type Env = Record<string, string | undefined>;
-export type SmsRequest = { url: string; init: RequestInit };
+type SmsRequest = { url: string; init: RequestInit };
 
 export function smsProvider(env: Env = process.env): 'twilio' | 'infobip' | null {
   const p = String(env.SMS_PROVIDER ?? '').trim().toLowerCase();

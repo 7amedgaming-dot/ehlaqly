@@ -11,7 +11,7 @@ export const resolveView = (pref: DeskView, shopDefault: string | null | undefin
   pref === 'easy' || pref === 'full' ? pref : shopDefault === 'full' ? 'full' : 'easy';
 
 /** «المزيد» sections a simple desk shows straight away; the rest are one tap away («كل الأقسام»). */
-export const EASY_SECTIONS: readonly string[] = ['dash', 'requests', 'log', 'pos', 'queue', 'stats', 'invoices', 'services', 'shop'];
+const EASY_SECTIONS: readonly string[] = ['dash', 'requests', 'log', 'pos', 'queue', 'stats', 'invoices', 'services', 'shop'];
 
 export const splitSections = <T extends { k: string }>(items: T[], view: View) =>
   view === 'full' ? { first: items, rest: [] as T[] } : {

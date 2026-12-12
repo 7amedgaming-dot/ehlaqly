@@ -57,8 +57,6 @@ export const PLAN_COPY: Record<PlanKey, { blurb: string; extras: string[] }> = {
 /** Features every plan has. */
 export const PLAN_BASICS = ['حجز الزباين من الأبليكيشن', 'طلبات الحجز على الموبايل'];
 export const formatPlanEgp = (amount: number) => `${amount.toLocaleString(uiLocale())} جنيه`;
-/** «الفئة التالتة» / «التانية» / «الأولى». */
-export const TIER_LABEL: Record<1 | 2 | 3, string> = { 1: 'الفئة الأولى', 2: 'الفئة التانية', 3: 'الفئة التالتة' };
 
 /** A service's name: the fixed list, or a shop's own extra service (key «c<id>:<name>» carries its name). */
 export const svcLabel = (k: string) =>

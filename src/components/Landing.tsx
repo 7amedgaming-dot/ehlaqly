@@ -45,7 +45,7 @@ const FAQ = [
  * until this is true. Then it opens the Android download page (/app, which serves /ehlaqly.apk).
  * Switch it on only when the team says the app is ready, at the end of the current changes.
  */
-export const APP_DOWNLOAD_READY = false;
+const APP_DOWNLOAD_READY = false;
 const APP_DOWNLOAD_HREF = '/app';
 
 /** Fades sections in as they scroll into view (only when JS runs and motion is allowed). */

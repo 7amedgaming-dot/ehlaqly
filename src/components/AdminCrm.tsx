@@ -17,7 +17,7 @@ type Row = { id: string; name: string; area: string; owner: string | null; phone
 type Note = { id: string; kind: string; outcome: string | null; body: string; at: string; by: string };
 type Tpl = { key: string; title: string; text: string };
 
-export const CRM_STAGES: [string, string][] = [['incomplete', 'تسجيل مش مكتمل'], ['needs_review', 'محتاج مراجعة'], ['activated', 'اتفعّل'],
+const CRM_STAGES: [string, string][] = [['incomplete', 'تسجيل مش مكتمل'], ['needs_review', 'محتاج مراجعة'], ['activated', 'اتفعّل'],
   ['trial_unused', 'تجربة ومش بيستخدم'], ['trial', 'في التجربة'], ['paying', 'مشترك'], ['expiring', 'قرب يخلص'], ['ended', 'خلص اشتراكه'],
   ['inactive', 'مش نشط']];
 const KINDS: Record<string, string> = { call: 'مكالمة', whatsapp: 'واتساب', visit: 'زيارة', note: 'ملاحظة' };
