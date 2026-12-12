@@ -9664,3 +9664,48 @@ describe('push delivery retries (refactor PR 4)', () => {
     } finally { await db.query('rollback'); }
   });
 });
+
+
+describe('deleted account isolation (#356)', () => {
+  it('denies tombstoned RPCs and direct RLS reads/writes, preserves retries and new accounts', async () => {
+    const retired = 'eac20261-2120-4000-8000-000000000451';
+    const active = 'eac20261-2120-4000-8000-000000000452';
+    const fresh = 'eac20261-2120-4000-8000-000000000453';
+    await db.query('begin');
+    try {
+      await db.exec('grant usage on schema public, auth to authenticated');
+      await db.query(`insert into auth.users(id) values ($1),($2),($3)`, [retired, active, fresh]);
+      await db.query(`insert into profiles(id, full_name, deleted_at) values
+        ($1,'Synthetic tombstone',now()),($2,'Synthetic active',null)
+        on conflict(id) do update set full_name=excluded.full_name, deleted_at=excluded.deleted_at`, [retired, active]);
+      await db.query(`insert into push_tokens(token,user_id) values
+        ('synthetic-retired-356',$1),('synthetic-active-356',$2)`, [retired, active]);
+      await db.query(`select set_config('request.jwt.claims', '', true)`);
+      await as(retired);
+      await db.exec('set local role authenticated');
+      expect(await one('select session_alive() as alive')).toEqual({ alive: false });
+      expect(await one('select count(*)::int as n from profiles where id = $1', [retired])).toEqual({ n: 0 });
+      expect(await one('select count(*)::int as n from push_tokens where user_id = $1', [retired])).toEqual({ n: 0 });
+      await db.query('savepoint rpc_rejected');
+      expect(await fails(`select ensure_profile('Synthetic changed',null)`)).toMatch(/اتعمله خروج/);
+      await db.query('rollback to savepoint rpc_rejected');
+      await db.query('savepoint push_rejected');
+      expect(await fails(`insert into push_tokens(token,user_id) values ('synthetic-denied-356',$1)`, [retired])).not.toBeNull();
+      await db.query('rollback to savepoint push_rejected');
+      await db.query('select delete_my_account()');
+      await db.query('select delete_my_account()');
+      await as(active);
+      expect(await one('select session_alive() as alive')).toEqual({ alive: true });
+      expect(await one('select count(*)::int as n from profiles where id = $1', [active])).toEqual({ n: 1 });
+      expect(await one('select count(*)::int as n from push_tokens where user_id = $1', [active])).toEqual({ n: 1 });
+      expect(await one(`select (ensure_profile('Synthetic updated',null)).full_name as name`)).toEqual({ name: 'Synthetic updated' });
+      await as(fresh);
+      expect(await one(`select (ensure_profile('Synthetic new',null)).full_name as name`)).toEqual({ name: 'Synthetic new' });
+      await db.exec('reset role');
+      expect(await one('select full_name from profiles where id = $1', [retired])).toEqual({ full_name: 'Synthetic tombstone' });
+    } finally {
+      await db.query('rollback');
+      await as(null);
+    }
+  });
+});
