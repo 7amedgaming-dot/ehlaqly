@@ -22,4 +22,4 @@
 
 ## Subscription V2 — 2026-12-12
 
-New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; no feature implementation or activation. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
+New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; phase 02a private catalog migration coded and staging rollback assertions passed; full CI, effective entitlement integration and activation remain pending. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
