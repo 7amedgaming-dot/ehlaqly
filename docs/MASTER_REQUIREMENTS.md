@@ -473,3 +473,12 @@ The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_
 ## Ads measurement — 2026-12-08
 
 - ✅ **M-01 Meta Pixel** (owner, 2026-12-08): the Meta Pixel (dataset «ehlaqy», id `1472860501729846`, business MEDIA ZONE) loads on ehlaqly.com when `NEXT_PUBLIC_META_PIXEL_ID` is set (Railway + `.env.local`; no id = nothing loads). PageView on every route except `/share/*` and `/auth/*`; `CompleteRegistration` on a new phone / e-mail / barber Google account, custom `Login` on sign-in, `Schedule` when a booking is sent. Each event once, with an `eventID` for later Conversions API de-duplication. No name, phone or e-mail is sent; `autoConfig` off. Privacy page says so. Code: `src/lib/pixel.ts`, `src/components/MetaPixel.tsx`; tests `src/lib/pixel.test.ts`. Plan payments (`Subscribe` / `Purchase`) are not tracked unless the owner asks.
+
+## December 12 development plan
+
+| ID | Requirement | Status and evidence |
+| --- | --- | --- |
+| MD-01 | Audit and recovery point | In progress. Main baseline and local worktrees reviewed. Staging backup and restoration pending. |
+| MD-02 | Shared account navigation | Implemented on the review branch. Customer and barber menus reuse `AccountMenu.tsx`; browser coverage in `e2e/unified-account.spec.ts`. Native verification and release pending. |
+| MD-03–11 | Marketing, packages, pricing, orders, verification, in-app ads, About, help and admin | Open. See the [implementation plan](IMPLEMENTATION_PLAN.md#marketing-and-account-development). |
+| MD-12–15 | Security, performance, full regression, visual review and release | Open. Account checks are scoped evidence for MD-02. |

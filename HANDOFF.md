@@ -1,12 +1,17 @@
 # HANDOFF
 
-Last updated 2026-12-10. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-12. The current branch implements MD-02 of the December 12 development plan. See [execution order](docs/IMPLEMENTATION_PLAN.md#marketing-and-account-development) and [requirement status](docs/MASTER_REQUIREMENTS.md#december-12-development-plan). The existing Ehlaqly 2.0 decision history remains in [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
-Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
+Deliver the December 12 development plan in order on top of the approved Ehlaqly 2.0 decisions. Keep the four base plans and prices, current roles and existing data.
 
 ## Where things stand
+
+- MD-02 uses shared account rows and groups. The barber enters from the existing More button; the Shop screen links back to those tools. The customer keeps the signed-out state, name editing, phone verification, favorites and loyalty.
+- Existing settings, devices, help bot, support tickets, approved videos and shop sharing still use their existing routes or components. This branch contains UI changes and no SQL migration.
+- The original checkout has uncommitted startup and GPS work that overlaps the customer account page. This branch was created from clean main in a separate worktree; preserve that checkout and review the overlap when it is submitted.
+- MD-03 onward and staging restore validation are pending. The marketing work has no production rollout in this branch.
 
 - 2026-12-12: refactor plan PR 1 (`docs/refactor.md`, branch `security/function-grants`, migration 20261212005745): old 9-argument `register_owner` closed, `sub_state` / `ticket_limit` / `plan_quote_for` / `slot_taken` closed to the browser, new functions start closed (grant every new RPC by name), `faq_miss` capped per user / IP, `db-map.cjs` prints every overload. Anon allow-list test `ANON_FUNCTIONS` in `db.billing.test.ts`. Apply 20261212005745 after merge; if it warns about `supabase_admin`, run that `alter default privileges for role supabase_admin …` line in the SQL editor. Next: PR 2.
 

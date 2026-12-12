@@ -43,7 +43,7 @@
 | **Shop page** (`/s/<slug>`) | Photos, prices, hours, barbers, reviews. **Booking:** now (queue) or a time slot (half-hour slots, up to two weeks ahead), up to 5 people each with their own services, optional barber and haircut style |
 | **Barber page** (`/b/<id>`) | One barber's profile and "book with …" |
 | **My bookings** and status (`/r/<id>`) | Live status of each booking (pending, confirmed, in queue, your turn…), cancel, book again |
-| **My account** | Profile, favorites, loyalty, change password, recovery e-mail, notifications, **delete account** |
+| **My account** | Profile, favorites, loyalty and devices. Settings and help also link to notification preferences, privacy, and account deletion. |
 
 - After a visit: **rate it** (stars and a comment).
 - **Deleting the account:** customers delete it right away at `/delete-account`. Shops keep their records (finished bookings, invoices) without the name or phone; reviews stay as «زبون».
@@ -58,6 +58,7 @@
 | **Requests** | Accept or reject (with the customer's history), done, no-show, auto-accept switch | Same, without changing auto-accept |
 | **Sell (cashier)** | Cart of services, products, drinks and custom items; discount, payment method, invoice, WhatsApp share. A booking is charged **at the price it was booked at** | Same |
 | **Queue** | Chairs and the queue | Same |
+| **More → Account** | Profile, shop, plan, devices, settings, and help | Personal profile and devices, settings, and help |
 | **More → Reports** | Sales, **expenses and profit** | Sales only |
 | **More → Invoices** | Search, print, **void** (invoices are never deleted) | Void today's only |
 | **More → Customers** | The shop's private customer book and notes | Same |

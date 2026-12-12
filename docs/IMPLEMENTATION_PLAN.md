@@ -155,3 +155,27 @@ R10.10 uses the existing staff cancellation guard with a reason and the existing
 ## Approved update — 2026-12-07
 
 The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-02 / R5.7, R6.1 and R11.1 need reconciliation for the Pro-only queue. Keep the plan keys, database prices, limits and historical data. Test application and appointment compatibility before any release of a migration changing entitlements. Paymob remains deferred.
+
+## Marketing and account development
+
+Use the owner's December 12 development plan as the acceptance reference. Open one implementation PR at a time from current main. Record isolated test and staging evidence before release.
+
+| Order | Work | Acceptance gate |
+| --- | --- | --- |
+| 1 | Audit and recovery point | Record the starting commit, overlapping diffs, permissions, existing navigation, build and browser evidence. Verify the database backup and restore in staging before any production migration. |
+| 2 | Account UI | Reuse existing destinations and permission checks for both audiences. Cover all four barber plans and the worker role. Capture real browser screenshots and test AR/EN, light/dark and keyboard navigation. |
+| 3 | MEDIA ZONE foundation | Add a barber-owner entry gated by the server feature settings across the four plans. Use the supplied contact links and the approved original logo. |
+| 4 | Fixed packages | Seed the approved 30-day catalogue in the database. Read public amounts from the server. Keep fixed-package accounting fields private and preserve existing plan prices. |
+| 5 | External ads calculator | Calculate progressive marginal commission in minor units on the server. Test all boundaries and the 2,362.50 EGP example. Gate requests by the approved minimum and save a price revision with each quote. |
+| 6 | Orders and manual payment | Record the order before opening WhatsApp, avoid duplicates and validate state transitions. Reuse payment evidence patterns with private files and separate marketing accounting. |
+| 7 | Verification | Keep business identity review and paid entitlements separate. Reject duplicate coverage for the same period. Apply expiry and renewal from server data. |
+| 8 | In-app ads | Eligibility requires an approved creative and reviewed payment. Reuse location and listing eligibility, retain organic distance sorting, and limit event collection. |
+| 9 | About and contributors | Reuse the existing About route and brand assets. Publish contributor and partner details when approved. |
+| 10 | Help center | Build on the existing FAQ, guides, tickets and video settings. Keep unpublished content private and load media on demand. |
+| 11 | Admin | Use explicit platform permissions and audit operations for marketing, moderation, pricing and help content. Preserve mandatory legal and security navigation. |
+| 12–14 | Security, performance, regression and visual review | Use isolated test data, exercise app journeys across roles and platforms, and compare before/after evidence. |
+| 15 | Release | Validate staging, restore and rollback, document behavior and obtain release approval. |
+
+Reuse the live definitions of `shop_listed`, `shop_entitlements`, `require_owner`, platform permissions, support tickets, FAQ and video storage. Keep marketing entitlements distinct from subscription plan capabilities and keep existing verification records intact while reconciling their source. A paid feature may never bypass the System Only customer-listing restriction.
+
+Before publishing, record the approved campaign minimum and whether the Ehlaqly exception applies, the production Meta tax treatment, any fixed-package reference prices or accounting rates, verification duration for the upper tiers, upgrade and renewal rules, and local ad radius and capacity. Confirm which payment evidence workflow applies, the official logos, contributor spellings and consent, tutorials, final support content and any legal changes. Draft or unapproved records stay hidden.

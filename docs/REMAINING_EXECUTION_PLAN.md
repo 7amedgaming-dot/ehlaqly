@@ -150,3 +150,9 @@ R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped
 ## Release 2.0
 
 Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the new 75-decision scope. Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
+
+## December 12 development plan
+
+- [ ] MD-01. Finish staging database backup/restore verification.
+- [ ] MD-02. Review the shared account implementation, native validation, and release gate.
+- [ ] MD-03–15. Follow the [implementation order](IMPLEMENTATION_PLAN.md#marketing-and-account-development).

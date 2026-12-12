@@ -1,0 +1,109 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { join } from 'node:path';
+import { ID, openFixture, useFixture } from './fixtures';
+
+const plans = { start: 3, pro: 2, chain: 1, system: 2 } as const;
+
+async function barberFixture(context: BrowserContext, plan: keyof typeof plans, owner = true) {
+  const features = plan === 'start' ? ['requests', 'stats']
+    : plan === 'system' ? ['pos', 'accounts', 'stock'] : ['requests', 'queue', 'pos', 'accounts', 'stock'];
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner,
+        state: 'active', plan, tier: plans[plan], mode: plan === 'start' ? 'simple' : 'system', plan_name: plan, used: 1, limit: 100 }],
+      shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [], photos: [] },
+      shop_entitlements: { features },
+      shop_my_access: { role: owner ? 'owner' : 'barber', perms: owner ? ['pos', 'queue'] : ['requests'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_dashboard: { sales: { invoices: 0, total: 0, by_kind: {} }, bookings: 0, served: 0, waiting: 0,
+        requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_team: { members: [] }, shop_setup_get: null, shop_approval_info: null, shop_home_status: null, shop_home_numbers: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+}
+
+async function screenshot(page: Page, filename: string) {
+  const dir = process.env.EHLAQLY_ACCOUNT_SCREENSHOTS;
+  if (!dir) return;
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: join(dir, filename), fullPage: true, animations: 'disabled' });
+}
+
+test('customer account groups existing links and opens the right settings section', async ({ context, page }) => {
+  await useFixture(context, 'customer');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFixture(page, '/account');
+  await expect(page.getByText('بياناتي الشخصية', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'الأجهزة المسجلة' })).toHaveAttribute('href', '/account/devices');
+  await expect(page.getByRole('link', { name: 'عن احلقلي' })).toHaveAttribute('href', '/about');
+  await expect(page.getByText(/إصدار الويب [0-9]/)).toBeVisible();
+  await expect(page.getByText(/التسويق|وثّق وروّج/)).toHaveCount(0);
+  await screenshot(page, 'customer-after-ar-light.png');
+
+  await page.getByText('الخصوصية والأمان', { exact: true }).click();
+  await expect(page.getByRole('link', { name: 'سياسة الخصوصية' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'مسح الحساب' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'اللغة', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings#s-lang$/);
+  await expect(page.locator('#s-lang')).toBeInViewport();
+});
+
+for (const plan of ['start', 'pro', 'chain', 'system'] as const) {
+  test(`barber ${plan} sees account tools through the existing More button`, async ({ context, page }) => {
+    await barberFixture(context, plan);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFixture(page, '/barber');
+    const nav = page.getByRole('navigation', { name: 'أقسام المحل' });
+    const buttons = nav.getByRole('button');
+    const more = nav.getByRole('button', { name: 'المزيد', exact: true });
+    await expect(more).toBeVisible();
+    await more.click();
+
+    const account = page.getByRole('region', { name: 'حسابي' });
+    await expect(account.getByRole('button', { name: 'بياناتي الشخصية' })).toBeVisible();
+    await expect(account.getByRole('button', { name: 'بيانات المحل' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'الاشتراك', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'الإشعارات' })).toHaveAttribute('href', '/settings#s-notify');
+    await expect(page.getByRole('button', { name: 'تسجيل الخروج' })).toBeVisible();
+    await expect(buttons).toHaveCount(plan === 'start' || plan === 'system' ? 3 : 5);
+    if (plan === 'pro') await screenshot(page, 'barber-after-ar-light.png');
+
+    await account.getByText('الأجهزة المسجلة', { exact: true }).click();
+    await expect(page.getByText('الأجهزة اللي داخلة على حسابك')).toBeVisible();
+    await account.getByRole('button', { name: 'بياناتي الشخصية' }).click();
+    await expect(page.locator('#setup-profile')).toBeVisible();
+  });
+}
+
+test('non-owner account keeps personal tools without the owner subscription or share controls', async ({ context, page }) => {
+  await barberFixture(context, 'pro', false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFixture(page, '/barber');
+  await page.getByRole('button', { name: 'المزيد', exact: true }).click();
+  await expect(page.getByText('الأجهزة المسجلة', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'الاشتراك', exact: true })).toHaveCount(0);
+  await expect(page.getByText('مشاركة المحل', { exact: true })).toHaveCount(0);
+});
+
+for (const role of ['customer', 'barber'] as const) {
+  test(`${role} account fits all requested widths in English dark mode`, async ({ context, page }) => {
+    await context.addInitScript(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ lang: 'en', theme: 'dark' })));
+    await page.setViewportSize({ width: 390, height: 844 });
+    if (role === 'customer') await useFixture(context, 'customer');
+    else await barberFixture(context, 'pro');
+    await openFixture(page, role === 'customer' ? '/account' : '/barber');
+    if (role === 'barber') await page.locator('.desk-nav .more-btn').click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByText('Privacy and security', { exact: true })).toBeVisible();
+    await screenshot(page, `${role}-after-en-dark.png`);
+    for (const width of [320, 360, 390, 430, 768, 1024, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 844 });
+      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+      expect(fits, `${role} at ${width}px`).toBe(true);
+    }
+  });
+}
+

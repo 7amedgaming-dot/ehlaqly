@@ -1,7 +1,7 @@
 'use client';
-import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
+import { AccountRow, AccountSection } from '@/components/AccountMenu';
 import InstallApp from '@/components/InstallApp';
 import { usePrefs } from '@/components/PrefsProvider';
 import { findMore, moveMore, orderMore } from '@/lib/more-order';
@@ -14,8 +14,9 @@ export type MoreItem = { k: string; label: string; icon: string };
  * every section this plan opens, in the person's own order («رتّب»), and the sections pinned to the bottom bar.
  * Both are settings, so they are saved on the account and follow the person to other devices.
  */
-export default function MoreList({ items, bar = [], shopName, planName, photo, onOpen, found, favorites, view = 'full', onView }: {
+export default function MoreList({ items, bar = [], shopName, planName, photo, onOpen, found, favorites, account, accountName, view = 'full', onView }: {
   /** Simple or full desk (decisions 11, 12): simple shows the core sections first, the rest behind «كل الأقسام». */
+  account: ReactNode; accountName?: string;
   view?: View; onView?: (v: View) => void;
   items: MoreItem[]; shopName: string; planName: string; photo?: string | null; onOpen: (k: string) => void;
   /** The bottom bar as it shows now; in «رتّب» the person pins sections to it or takes them off (R8.6). */
@@ -43,7 +44,7 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
     <div className="grid gap-3">
       <div className="more-head">
         {photo ? <img src={photo} alt="" className="more-photo" /> : <span className="more-photo"><Icon name="store" size={28} /></span>}
-        <span className="grid"><b>{shopName}</b><span className="small muted">{planName}</span></span>
+        <span className="grid"><b>{shopName}</b>{accountName && <span className="small">{accountName}</span>}<span className="small muted">{planName}</span></span>
       </div>
       <InstallApp compact />
 
@@ -94,7 +95,7 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
           <span className="small muted">{t('دوس + جنب أي قسم تحت عشان تثبته في الشريط. الألوان بتفضل زي ما هي.')}</span>
         </div>
       )}
-      <div className="set-group more-list">
+      <AccountSection title={t('أقسام المحل')}>
         {shown.map((m, i) => sorting ? (
           <div key={m.k} className="set-row">
             <span className="row"><Icon name={m.icon} size={22} />{t(m.label)}</span>
@@ -105,17 +106,13 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
             </span>
           </div>
         ) : (
-          <button key={m.k} type="button" className="set-row more-row" onClick={() => onOpen(m.k)}>
-            <span className="row"><Icon name={m.icon} size={22} />{t(m.label)}</span><Icon name="chevron" size={18} />
-          </button>
+          <AccountRow key={m.k} icon={m.icon} label={t(m.label)} onClick={() => onOpen(m.k)} />
         ))}
         {!shown.length && <div className="set-row"><span className="muted">{t('مفيش حاجة بالاسم ده.')}</span></div>}
         {!sorting && !searching && rest.length > 0 && (
-          <button type="button" className="set-row more-row" onClick={() => setAll(true)} aria-expanded={false}>
-            <span className="row"><Icon name="plus" size={22} />{t('كل الأقسام ({n})', { n: rest.length })}</span><Icon name="chevron" size={18} />
-          </button>
+          <AccountRow icon="plus" label={t('كل الأقسام ({n})', { n: rest.length })} expanded={false} onClick={() => setAll(true)} />
         )}
-      </div>
+      </AccountSection>
 
       {onView && (
         <div className="row flex-wrap" role="radiogroup" aria-label={t('طريقة عرض السيستم')}>
@@ -138,7 +135,7 @@ export default function MoreList({ items, bar = [], shopName, planName, photo, o
         )}
       </div>
 
-      <Link href="/settings" className="set-group"><span className="set-row"><span className="row"><Icon name="gear" size={22} />{t('الإعدادات والإشعارات')}</span><Icon name="chevron" size={18} /></span></Link>
+      {!sorting && !searching && account}
     </div>
   );
 }
