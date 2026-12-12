@@ -66,7 +66,7 @@ test('basic plan opens on requests and renders permitted Smart Home summary', as
   });
   await openFixture(page, '/barber');
   await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
-  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByRole('button', { name: /المزيد|دوّر في المحل/ }).click();
   await page.getByRole('button', { name: 'الرئيسية' }).click();
   const home = page.locator('[data-smart-home]');
   await expect(home.getByRole('region', { name: 'ملخص النهارده' })).toBeVisible();
