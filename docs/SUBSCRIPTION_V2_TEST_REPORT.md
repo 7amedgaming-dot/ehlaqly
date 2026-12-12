@@ -28,3 +28,12 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 - No live entitlement pin, quote settlement changes, customer UI, persistent migration, merge or deployment. Final capture/reconciliation must happen in controlled cutover; candidates are not source of truth.
 
 - CI 48980980900 failed at TypeScript TS2345 (untyped PGlite query rows in the 02a test). Added explicit row type in 6ea8b7b; fresh CI required. Migration ordering, dependency installation and npm audit passed on that failed run. Lint/Vitest/build/E2E were skipped.
+
+## Phase 02b-2a — period-bounded version pins (2026-12-12)
+- Previous corrected head 4ca454f passed full CI run 48981163178.
+- Added `20261212134503_subscription_v2_entitlement_pins.sql` (b068d84): private per-shop version pins with business binding, valid-from/until, legacy trial/paid/grace bounds, explicit RLS/ACL revocation, preparation blocked on changed pending quotes. Existing `plan_for_shop(uuid,text)` signature/grants preserved, version lookup gated OFF; existing override path preserved. No billing writers, checkout, settlement or branch fee changes.
+- Exact three migrations executed in a rollback-only staging transaction with `scripts/subscription-v2-pin-checks.sql`: nonempty pin capture, exact snapshot, wrong-plan and expiry rejection, OFF equivalence, no API role access, RLS passed.
+- Separate rollback-only staging simulation: changed only a transaction-private pin, simulated gate ON inside the transaction, confirmed `plan_for_shop` and `ticket_limit` use the pinned quota; gate OFF and expired pin use original quota. Rollback verified. The gate remains hard-disabled in committed SQL.
+- Independent read-back: V2 schema absent and current four live plans unchanged in staging and production.
+- Added 2 PGlite regression tests and updated manifest (0180b23). CI run 48981612690 in progress at observation; verify final-head CI. Public type regeneration still pending.
+- Remaining: pin lifecycle for renewals, scheduled plan changes/reward extensions, future effective-time callers, all direct catalog reads, invoice version linkage and cutover locking/quote reconciliation. No runtime activation, no persistent DB changes, no merge or deploy.
