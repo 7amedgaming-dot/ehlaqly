@@ -1,0 +1,15 @@
+# Subscription V2 — handoff
+2026-12-12. Phase 01 complete; 02a, 02b-1 and 02b-2a implemented and staging rollback-only assertions passed; 02b-2b and phases 03–12 remain. Draft PR #350 on feature/subscription-system-v2. No persistent migration, commercial activation or deployment.
+## What changed
+- Phase 01: scripts/subscription-v2-preflight.sql; aggregate discovery.
+- 02a: private catalog migration 20261212133125_subscription_v2_catalog.sql; six inactive drafts and immutable legacy catalog snapshots.
+- 02b-1: private migration 20261212133741_subscription_v2_legacy_candidates.sql; shop-specific effective terms and first observed pending quotes, drift reporting, hard-disabled release gate. Previous corrected full CI 48981163178 on 4ca454f succeeded. Main #349 reconciled as 77760b6.
+- 02b-2a: private migration 20261212134503_subscription_v2_entitlement_pins.sql (b068d84); per-shop time-bounded pins, prepare with drift guard, private lookup by shop/business/plan/period, existing plan_for_shop reads pin only if gate ON. Existing signature, internal grants and override application retained. Reproducible staging checks in scripts/subscription-v2-pin-checks.sql (1d7724c).
+- Exact three migrations and assertions passed in staging rollback transaction. A second rollback-only simulation with transaction-private pin confirmed existing plan_for_shop/ticket_limit honor pinned quota with simulated gate ON; OFF and expiry return original quota. No persistent schema/plan changes, verified separately in both DBs.
+- Two extra PGlite tests and migration fingerprint (0180b23); CI 48981612690 in progress at observation, verify final-head CI. Public signature unchanged, actual public type regeneration after staging application pending.
+## Next exact step
+Recheck main, PR #350 and final-head CI; fix any failures without bypassing checks. Implement 02b-2b invoice version binding to checkout/settlement and pending quote reconciliation, including upgrades, scheduled changes, renewals/reward extensions. Inventory direct catalog reads (plan_status, plans_public, my_shops, branch billing, admin, effective_subscription) and future-effective-time callers; maintain legacy override behavior and historical terms. Final capture must run with concurrent billing writes excluded, no quote drift, before switching new catalog. Do not activate the gate until all integration and rollout approval. Then quota/add-ons and branch billing.
+## Blockers and decisions
+Full current-head CI not yet verified. Refactor gate remains open. Pin expiry currently captures trial/paid/grace bounds; extensions and future-dated evaluation need explicit lifecycle integration. Candidate and pin records are not authoritative while gate OFF. Plus name, staff limits, extra branch/add-on prices, annual terms and calendar vs anniversary quota boundary require approval. No production writes. No merge of unverified code, no commercial rollout until transition approval.
+## Acceptance
+Update handoff and root plan every verified part; include commit, CI evidence, actual staging/production state and next exact step.
