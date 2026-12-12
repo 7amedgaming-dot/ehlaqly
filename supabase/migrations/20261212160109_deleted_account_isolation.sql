@@ -86,3 +86,13 @@ begin
   delete from booking_requests where customer_id = u;
   update profiles set full_name = 'زبون', phone = null, phone_verified = false, deleted_at = now() where id = u;
 end $$;
+
+-- Startup and OAuth callback use whoami before loading the profile. Refuse the old
+-- session explicitly, rather than treating its newly hidden profile as a fresh signup.
+create or replace function public.whoami() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is not null then perform require_live_session(); end if;
+  return jsonb_build_object('id', auth.uid(), 'role', (select role from profiles where id = auth.uid()),
+                            'is_admin', platform_role(auth.uid()) is not null);
+end $$;
