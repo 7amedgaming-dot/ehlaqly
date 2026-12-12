@@ -1092,6 +1092,8 @@ export const EN: Record<string, string> = {
   'بنفتح محلك...': 'Opening your shop…',
   'افتح محلك': 'Open your shop',
   'كمّل إعداد محلك': 'Finish setting up your shop',
+  'الإعداد مكتمل': 'Setup complete',
+  'كمّل الخطوة': 'Finish this step',
   'اقفل قائمة الإعداد': 'Dismiss the setup checklist',
   'جاهز {done} من {total}': '{done} of {total} complete',
   'صور المحل': 'Shop photos',
