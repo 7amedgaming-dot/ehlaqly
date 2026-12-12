@@ -8,7 +8,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
-- 2026-12-12: refactor plan PR 4 (#336, migration 20261212011930) retries failed push, caps attempts and authenticates flush calls. Supabase Vault and Railway share a dedicated secret in each environment. The Vault URL selects the matching deployment. Keep #337 stacked until #336 lands.
+- 2026-12-12: refactor plan PR 5 (#337, no migration): offline sales move to «محتاج مراجعة» on a P0001 business refusal with a hint. Session expiry, timeout, and server failures keep the sale queued. Account, sign-in, reset, phone link and reset-by-mail answer 503 on a DB error. OTP and mail rate-limit selects refuse on error. Ticket and bookings pages keep the last queue. Failed reads show «ماقدرناش نحمّل». Paymob errors are logged.
+
+- 2026-12-12: refactor plan PR 4 (#336, migration 20261212011930) retries failed push, caps attempts and authenticates flush calls. Merged. Migration applied and verified in staging and production. Each environment has its own secret and endpoint.
 
 - 2026-12-12: refactor plan PR 3 (branch `perf/indexes-rls`, migration 20261212010928): `tickets_customer` and 8 FK indexes, RLS on tickets / invoices / subscriptions / shop_usage / shop_pay_settings runs `auth.uid()` / `is_admin()` once and the shop checks as `shop_id in (my_staff_shop_ids())`, `nearby_shops` / `shops_search` bbox in its own branch for `shops_geo`. Merged as #335. Applied on staging and production. Staging plans confirmed both index paths; public search verified in both environments.
 

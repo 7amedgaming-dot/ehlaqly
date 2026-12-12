@@ -27,18 +27,33 @@ export function isOffline(e: unknown, online = typeof navigator === 'undefined' 
   return !online || (e as { code?: unknown })?.code === 'offline' || /failed to fetch|networkerror|load failed|network request failed/i.test(String((e as Error)?.message ?? e));
 }
 
+/** Sales the server refused (a business rule): kept for the desk to review instead of deleted. */
+const reviewSlot = (uid: string, shop: string) => `ehlaqly:offline-sales-review:v1:${uid}:${shop}`;
+export type RefusedSale = { sale: QueuedSale; message: string };
+
+export function salesToReview(store: Store, uid: string, shop: string): RefusedSale[] {
+  try { const v = JSON.parse(store.getItem(reviewSlot(uid, shop)) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+
+export function clearSalesToReview(store: Store, uid: string, shop: string) { store.removeItem(reviewSlot(uid, shop)); }
+
 /**
- * Send what waits, oldest first. Stops at the first lost connection and keeps the rest; a sale the
- * server refuses leaves the queue and comes back in `refused` so the desk can show it.
+ * Send what waits, oldest first. Only a business refusal from the database (`refused(e)`, P0001) takes a sale
+ * out of the queue, into the «محتاج مراجعة» list. A lost connection, an expired sign-in, a timeout or a server
+ * error keeps it and stops this run: pos_sell is idempotent by p_key, so the next run may resend it safely.
  */
-export async function flushSales(store: Store, uid: string, shop: string, send: (args: Record<string, unknown>) => Promise<unknown>) {
-  let sent = 0; const refused: { sale: QueuedSale; message: string }[] = [];
+export async function flushSales(store: Store, uid: string, shop: string, send: (args: Record<string, unknown>) => Promise<unknown>,
+                                 refused: (e: unknown) => boolean) {
+  let sent = 0; const newlyRefused: RefusedSale[] = [];
   for (const sale of queuedSales(store, uid, shop)) {
     try { await send(sale.args); sent++; } catch (e) {
-      if (isOffline(e)) break;
-      refused.push({ sale, message: (e as Error).message });
+      if (isOffline(e) || !refused(e)) break;
+      const entry = { sale, message: (e as Error).message };
+      const review = salesToReview(store, uid, shop).filter((item) => item.sale.key !== sale.key);
+      store.setItem(reviewSlot(uid, shop), JSON.stringify([...review, entry]));
+      newlyRefused.push(entry);
     }
     save(store, uid, shop, queuedSales(store, uid, shop).filter((s) => s.key !== sale.key));
   }
-  return { sent, refused, left: queuedSales(store, uid, shop).length };
+  return { sent, refused: newlyRefused, left: queuedSales(store, uid, shop).length };
 }

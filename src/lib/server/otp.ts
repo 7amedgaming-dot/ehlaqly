@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { phoneCheck } from './phone-check';
 import { sendSms, smsReady, smsText } from './sms';
 import { beonReady, sendBeon } from './beon';
+import { DB_DOWN } from './db-down';
 
 /**
  * One-time codes on WhatsApp (Meta WhatsApp Cloud API, an approved AUTHENTICATION template with a
@@ -79,12 +80,14 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
   const db = admin();
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
   const day = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { data: recent } = await db.from('otp_codes').select('created_at').eq('phone', phone).gte('created_at', day).order('created_at', { ascending: false });
+  const { data: recent, error: re } = await db.from('otp_codes').select('created_at').eq('phone', phone).gte('created_at', day).order('created_at', { ascending: false });
+  if (re) { console.error('otp: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   const list = recent ?? [];
   if (list[0] && Date.now() - new Date(list[0].created_at).getTime() < 60_000) return { error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 };
   if (list.filter((r) => r.created_at >= since).length >= 3) return { error: 'طلبت كود كتير. جرّب بعد ربع ساعة.', status: 429 };
   if (list.length >= 10) return { error: 'طلبت كود كتير النهارده. جرّب بكرة أو كلّم الدعم.', status: 429 };
-  const { count: ipCount } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
+  const { count: ipCount, error: ie } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
+  if (ie) { console.error('otp: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
@@ -119,10 +122,12 @@ export async function checkCode(phone: string, purpose: Purpose, code: string): 
   if (!(await allow(`otp-check:${phone}`, 900, CHECKS_PER_15_MIN))) return 'محاولات كتير. استنى ربع ساعة وجرّب تاني.';
   const db = admin();
   const day = new Date(Date.now() - 24 * 3600_000).toISOString();
-  const { data: today } = await db.from('otp_codes').select('attempts').eq('phone', phone).gte('created_at', day);
+  const { data: today, error: te } = await db.from('otp_codes').select('attempts').eq('phone', phone).gte('created_at', day);
+  if (te) { console.error('otp: tries lookup failed'); return DB_DOWN; }
   if ((today ?? []).reduce((n, r) => n + (r.attempts ?? 0), 0) >= TRIES_PER_DAY) return 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.';
-  const { data: row } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at, consumed_at')
+  const { data: row, error: rowErr } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at, consumed_at')
     .eq('phone', phone).eq('purpose', purpose).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
+  if (rowErr) { console.error('otp: code lookup failed'); return DB_DOWN; }
   if (!row || row.consumed_at) return 'اطلب كود جديد.';
   if (new Date(row.expires_at).getTime() < Date.now()) return 'الكود خلص. اطلب كود جديد.';
   if (row.attempts >= MAX_TRIES) return 'جربت كتير. اطلب كود جديد.';

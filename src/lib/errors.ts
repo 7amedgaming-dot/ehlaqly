@@ -15,7 +15,13 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'bad_settings' | 'retry_not_allowed';
 
 export class AppError extends Error {
-  constructor(message: string, readonly code: string | null = null) {
+  /** `pg` is the Postgres error code when the database raised it (P0001 = a business rule refused). */
+  constructor(
+    message: string,
+    readonly code: string | null = null,
+    readonly pg: string | null = null,
+    readonly pgHint: string | null = null,
+  ) {
     super(message);
     this.name = 'AppError';
   }
@@ -35,11 +41,13 @@ export function arabicDigits(msg: string): string {
 
 /** A PostgREST/Supabase error (message + hint) as an AppError; the hint is a code only when it looks like one. */
 
-export function toAppError(e: { message?: string | null; hint?: string | null } | null | undefined): AppError {
+export function toAppError(e: { message?: string | null; hint?: string | null; code?: string | null } | null | undefined): AppError {
   const hint = e?.hint?.trim() ?? '';
   const msg = e?.message || '';
-  if (msg && !/[؀-ۿ]/.test(msg)) return plain(msg);
-  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint : null);
+  const pg = e?.code && /^[0-9A-Z]{5}$/.test(e.code) ? e.code : null;
+  const code = CODE.test(hint) ? hint : null;
+  if (msg && !/[؀-ۿ]/.test(msg)) { const p = plain(msg); return new AppError(p.message, p.code, pg, code); }
+  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), code, pg, code);
 }
 
 /**
@@ -56,6 +64,12 @@ const PLAIN: [RegExp, string, string | null][] = [
 function plain(msg: string): AppError {
   const hit = PLAIN.find(([re]) => re.test(msg));
   return hit ? new AppError(hit[1], hit[2]) : new AppError('حصلت مشكلة. جرّب تاني، ولو فضلت كلّم الدعم.');
+}
+
+/** A database business rule refused the sale. Session failures can clear on the next sign-in. */
+export function isRefusal(e: unknown): boolean {
+  return e instanceof AppError && e.pg === 'P0001' && e.pgHint !== null
+    && e.pgHint !== 'session_expired' && e.pgHint !== 'session_ended' && e.code !== 'session_expired';
 }
 
 /** The stable code of an error thrown by call(), or null. */

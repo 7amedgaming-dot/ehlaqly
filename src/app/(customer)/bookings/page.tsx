@@ -124,7 +124,7 @@ function UpcomingCard({ b, onChange }: { b: Booking; onChange: () => Promise<voi
       const { data } = await sb().from('tickets').select('id,status,shop_id').eq('group_id', b.request_id).order('group_index');
       const rows = (data ?? []) as { id: string; status: string; shop_id: string }[];
       const info = await call<{ lat: number | null; lng: number | null } | null>('booking_ticket_info', { p_group: b.request_id }).catch(() => null);
-      let ahead: number | null = null; let minutes: number | null = null;
+      let ahead: number | null = null; let minutes: number | null = null; let failed = false;
       const queued = rows.find((r) => r.status === 'queued');
       if (queued) {
         const scope = { p_shop: queued.shop_id };
@@ -132,11 +132,15 @@ function UpcomingCard({ b, onChange }: { b: Booking; onChange: () => Promise<voi
           call<string>('shop_mode', scope).catch(() => null),
           call<{ queue: { id: string; start_min: number | null; chair_id: string | null; mine: boolean }[] } | null>('shop_state', scope).catch(() => null),
         ]);
-        const est = mode === 'system' ? ticketEstimate(state?.queue ?? [], queued.id) : null;
+        failed = mode === null || (mode === 'system' && !state);
+        const est = mode === 'system' && state ? ticketEstimate(state.queue ?? [], queued.id) : null;
         if (est) { ahead = est.ahead; minutes = est.minutes; }
       }
-      setExtra({ map: ticketMap(info?.lat ?? null, info?.lng ?? null), ahead, minutes, ticket: rows.find((r) => CANCELLABLE.includes(r.status))?.id ?? null });
-    } catch { setExtra({ map: null, ahead: null, minutes: null, ticket: null }); }
+      // a failed refresh keeps the last known place in the queue: never «قدامك 0» because the network dropped
+      setExtra((prev) => ({ map: ticketMap(info?.lat ?? null, info?.lng ?? null) ?? prev?.map ?? null,
+        ahead: failed ? prev?.ahead ?? null : ahead, minutes: failed ? prev?.minutes ?? null : minutes,
+        ticket: rows.find((r) => CANCELLABLE.includes(r.status))?.id ?? null }));
+    } catch { setExtra((prev) => prev ?? { map: null, ahead: null, minutes: null, ticket: null }); }
   }, [b.request_id]);
   useEffect(() => { void loadExtra(); }, [loadExtra, b.status]);
 

@@ -43,7 +43,12 @@ export async function POST(req: NextRequest) {
   // 2. One account per number: a phone account, or the number linked and verified on another account.
   //    A sign-up for this number that someone started outside the app and never finished is cleared.
   //    Only answered after the code check (when codes are on), so a stranger can't probe numbers (R9.2).
-  const owner = await phoneOwner(phone).catch(() => null);
+  let owner: string | null;
+  try { owner = await phoneOwner(phone); } catch {
+    // never guess «free» on a database error: that would make a second account for the number
+    console.error('account: phone owner lookup failed');
+    return Response.json({ error: 'مقدرناش نتأكد من الرقم دلوقتي. جرّب تاني بعد شوية.' }, { status: 503 });
+  }
   if (owner && !(await clearUnfinished(owner))) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
 
   // 3. The user (the phone is the sign-in name).
@@ -73,8 +78,14 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify({ p_name: name, p_phone: profilePhone(phone) }),
   });
   if (!prof.ok) { console.error('account: profile failed', prof.status); return Response.json({ error: 'مقدرناش نحفظ بياناتك. جرّب تاني.' }, { status: 502 }); }
-  await admin().from('profiles').update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
-  if (verified) { await mergeGuests(profilePhone(phone), uid); await admin().from('profiles').update({ phone_verified: true }).eq('id', uid); }
+  // the account exists by now: a failed write is logged (and shows in the admin), not turned into a failed sign-up
+  const terms = await admin().from('profiles').update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
+  if (terms.error) console.error('account: saving the accepted terms failed', terms.error.message);
+  if (verified) {
+    await mergeGuests(profilePhone(phone), uid);
+    const mark = await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
+    if (mark.error) console.error('account: marking the phone verified failed', mark.error.message);
+  }
 
   return Response.json({ access_token: session.access_token, refresh_token: session.refresh_token, verified }, { headers: { 'Cache-Control': 'no-store' } });
 }

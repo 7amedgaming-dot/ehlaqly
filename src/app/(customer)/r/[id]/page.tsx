@@ -89,12 +89,13 @@ export default function RequestPage() {
         call<string>('shop_mode', scope).catch(() => null),
         call<{ queue: QueueRow[]; chairs: { id: string; barber: string }[] } | null>('shop_state', scope).catch(() => null),
       ]);
+      // a failed refresh keeps the last known queue: never «قدامك 0» because the network dropped
+      if (mode === null || (mode === 'system' && !state)) return;
       setSimple(mode === 'simple');
       setQueue(mode === 'system' ? state?.queue ?? [] : []);
       setBarbers(Object.fromEntries((state?.chairs ?? []).map((chair) => [chair.id, chair.barber])));
 
     } catch {
-      setQueue([]);
       setErr(t('مقدرناش نجيب حالة الطلب. اتأكد من النت.'));
     }
   }, [id, shop, t]);
