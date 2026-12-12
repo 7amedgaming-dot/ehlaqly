@@ -5,7 +5,8 @@ import { Loading, softFail } from '@/components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
-import { flushSales, isOffline, queuedSales, queueSale } from '@/lib/offline-sales';
+import { clearSalesToReview, flushSales, isOffline, queuedSales, queueSale, salesToReview, type RefusedSale } from '@/lib/offline-sales';
+import { isRefusal } from '@/lib/errors';
 import { SERVICE_ICON } from '@/lib/catalog';
 import { PICK_SOURCES } from '@/lib/receipt-source';
 import type { DeskInfo } from './ReceiptDesk';
@@ -143,16 +144,19 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
   // Ehlaqly 2.0 decision 24: quick sales made offline wait on this device (per account and shop) and go when the internet is back
   const [waiting, setWaiting] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  // sales the server refused: kept on the device until the barber has seen them («محتاج مراجعة»)
+  const [review, setReview] = useState<RefusedSale[]>([]);
   const uid = async () => (await sb().auth.getSession()).data.session?.user.id ?? null;
   const sendQueued = async () => {
     const u = await uid(); if (!u) return;
     if (queuedSales(localStorage, u, shopId).length) {
-      const r = await flushSales(localStorage, u, shopId, (a) => call('pos_sell', a));
+      const r = await flushSales(localStorage, u, shopId, (a) => call('pos_sell', a), isRefusal);
       if (r.sent) { onSold?.(); setNote(tr('اتبعت {n} بيع اتسجل والنت فاصل.', { n: r.sent })); }
-      if (r.refused.length) setErr(r.refused.map((x) => `${x.sale.amount} ${tr('ج')}: ${x.message}`).join(' · '));
     }
     setWaiting(queuedSales(localStorage, u, shopId).length);
+    setReview(salesToReview(localStorage, u, shopId));
   };
+  const reviewed = async () => { const u = await uid(); if (u) clearSalesToReview(localStorage, u, shopId); setReview([]); };
   useEffect(() => {
     void sendQueued();
     const on = () => void sendQueued();
@@ -342,6 +346,13 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
             {err && <p className="err" role="alert">{err}</p>}
             {note && <p className="small" role="status">{note}</p>}
             {waiting > 0 && <p className="small muted" role="status">{tr('مستني النت: {n} بيع على الجهاز ده.', { n: waiting })}</p>}
+            {review.length > 0 && (
+              <div className="note warn small" role="alert">
+                <b>{tr('محتاج مراجعة: بيع اتسجل والنت فاصل والسيستم رفضه')}</b>
+                {review.map((x) => <span key={x.sale.key}>{x.sale.amount} {tr('ج')}: {x.message}</span>)}
+                <button type="button" className="link-btn small" onClick={() => void reviewed()}>{tr('شفتها')}</button>
+              </div>
+            )}
             <button type="button" className="btn lg" disabled={busy || !quick.amount} onClick={() => void quickSell()}><Icon name="check" size={20} />{tr('تسجيل عملية البيع')}</button>
             <button type="button" className="link-btn small" style={{ justifySelf: 'center' }} onClick={() => setQuick(null)}>{tr('إضافة تفاصيل الفاتورة عند الحاجة')}</button>
           </div>

@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12: refactor plan PR 5 (branch `fix/failure-messages`, no migration): offline sales dropped only on a P0001 refusal (kept on expiry / timeout / 5xx, refused ones listed «محتاج مراجعة»); account, sign-in, reset, phone link and reset-by-mail answer 503 on a DB error; OTP / mail rate-limit selects refuse on error; ticket and bookings pages keep the last queue; listed `.catch(() => {})` now show «ماقدرناش نحمّل»; Paymob errors logged.
+
 - 2026-12-12: refactor plan PR 4 (branch `fix/push-delivery`, migration 20261212011930): push rows stay unsent until a device takes them (5 tries), failures logged, `/api/push/flush` needs `x-cron-secret`. **Owner, before deploying it:** create Vault secret `cron_secret` (Supabase → Project settings → Vault) and Railway variable `CRON_SECRET` with the same random value, or push stops. The browser no longer calls flush; a trigger on `notifications` does (pg_net).
 
 - 2026-12-12: refactor plan PR 3 (branch `perf/indexes-rls`, migration 20261212010928): `tickets_customer` and 8 FK indexes, RLS on tickets / invoices / subscriptions / shop_usage / shop_pay_settings runs `auth.uid()` / `is_admin()` once and the shop checks as `shop_id in (my_staff_shop_ids())`, `nearby_shops` / `shops_search` bbox in its own branch for `shops_geo`. EXPLAIN on staging still to do by hand. Apply after merge.

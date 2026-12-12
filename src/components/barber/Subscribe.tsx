@@ -54,17 +54,18 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
   const [coupon, setCoupon] = useState<Coupon | null>(null);   // checked by the database for the chosen plan and cycle
   const [refPct, setRefPct] = useState(0);   // old QR referral credits still unused: % off the next monthly payment (the database applies it)
-  useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct)).catch(() => {}); }, [shopId]);
+  useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct))
+    .catch(() => setErr(tr('ماقدرناش نحمّل خصم الدعوات. السعر قبل الخصم؛ حدّث الصفحة.'))); }, [shopId, tr]);
 
   const [branches, setBranches] = useState<BranchInfo | null>(null);
   const load = useCallback(async () => {
     try {
       const [p, s, b] = await Promise.all([call<Plan[]>('plans_public', { p_shop: shopId }), call<Status>('plan_status', { p_shop: shopId }),
-        call<BranchInfo>('shop_branches', { p_shop: shopId }).catch(() => null)]);
+        call<BranchInfo>('shop_branches', { p_shop: shopId }).catch(() => { setErr(tr('ماقدرناش نحمّل الفروع. حدّث الصفحة.')); return null; })]);
       setPlans(p); setSt(s); setBranches(b);
       setPick((x) => x ?? s.sub?.plan ?? p[0]?.key ?? null);
     } catch (e) { setErr((e as Error).message); }
-  }, [shopId]);
+  }, [shopId, tr]);
   useEffect(() => { void load(); }, [load]);
   // integrations: is online payment (Paymob) switched on on the server?
   const [online, setOnline] = useState(false);

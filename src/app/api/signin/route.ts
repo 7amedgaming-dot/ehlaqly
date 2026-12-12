@@ -2,6 +2,7 @@ import { isE164, phoneLogin } from '@/lib/phone';
 import { emailOk, normEmail } from '@/lib/server/mail';
 import { allow, clientIp } from '@/lib/server/otp';
 import { loginOwner, passwordGrant, phoneOwner, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { dbDown } from '@/lib/server/db-down';
 
 /**
  * Sign in with a password.
@@ -26,7 +27,8 @@ export async function POST(req: Request) {
     if (!(await allow('signin-id:' + email, 900, 10))) return Response.json({ error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' }, { status: 429 });
     login = email;
     // an e-mail linked to a phone account in «حسابي» signs in to that account with its password
-    const owner = await loginOwner(email).catch(() => null);
+    let owner: string | null;
+    try { owner = await loginOwner(email); } catch { return dbDown('signin'); }
     if (owner) login = (await signInEmailOf(owner)) ?? login;
   } else {
     const phone = String(body.phone ?? '');
@@ -34,7 +36,8 @@ export async function POST(req: Request) {
     if (!(await allow('signin-id:' + phone, 900, 10))) return Response.json({ error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' }, { status: 429 });
     login = phoneLogin(phone);
     // not a phone account: maybe the phone was linked to a Google / e-mail account
-    const owner = await phoneOwner(phone).catch(() => null);
+    let owner: string | null;
+    try { owner = await phoneOwner(phone); } catch { return dbDown('signin'); }
     if (owner) login = (await signInEmailOf(owner)) ?? login;
   }
 

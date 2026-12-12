@@ -44,9 +44,10 @@ export async function POST(req: Request) {
       phone_number: prof?.phone || '+201000000000',
     });
     const bound = await db.rpc('paymob_bind_order', { p_invoice: invoice.id, p_shop: input.shop, p_order: checkout.orderId });
-    if (bound.error || bound.data !== true) return failure(unavailable, 409);
+    if (bound.error || bound.data !== true) { console.error('paymob checkout: bind failed', bound.error?.message ?? 'refused'); return failure(unavailable, 409); }
     return Response.json({ url: checkout.url }, { headers: tokenHeaders });
-  } catch {
+  } catch (e) {
+    console.error('paymob checkout: intention failed', (e as Error).message);
     // the invoice stays pending and is replaced by the next order; nothing is marked paid
     return failure('مقدرناش نفتح صفحة الدفع. جرّب تاني.', 502);
   }

@@ -840,6 +840,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const ios = useIosApp();
   const { custom, reload: reloadCustom } = useCustom(shop.id);
   const { logo, reload: reloadLogo } = useShopLogo(shop.id);
+  // a part of the desk the owner decides on did not load: say so instead of showing it empty
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const failed = useCallback(() => setLoadErr(t('ماقدرناش نحمّل كل بيانات المحل. اتأكد من النت وحدّث الصفحة.')), [t]);
   // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
   const [acc, setAcc] = useState<AccSettings | null>(null);
   useEffect(() => { void call<AccSettings>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
@@ -913,11 +916,11 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const [imported, setImported] = useState(0);   // a sheet import finished: reload the lists (R9.16)
   const reloadIdentity = useCallback(() => {
-    if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(() => {});
+    if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(failed);
   }, [shop.id, shop.owner]);
   // the home's status: why the shop is hidden, days left in the plan, and the cards this person hid
   const [home, setHome] = useState<HomeStatus | null>(null);
-  const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(() => {}); }, [shop.id]);
+  const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(failed); }, [shop.id, failed]);
   useEffect(() => { reloadHome(); }, [reloadHome, shop.is_verified, shop.state, identity]);
   const [accStart, setAccStart] = useState<AccountSection>('today');
   useEffect(() => { if (tab !== 'accounts') setAccStart('today'); }, [tab]);
@@ -926,7 +929,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadIdentity(); }, [reloadIdentity, shop.is_verified]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const reloadSetup = useCallback(() => {
-    if (shop.owner) void call<SetupStatus>('shop_setup_get', { p_shop: shop.id }).then(setSetup).catch(() => {});
+    if (shop.owner) void call<SetupStatus>('shop_setup_get', { p_shop: shop.id }).then(setSetup).catch(failed);
   }, [shop.id, shop.owner]);
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
@@ -1026,6 +1029,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
       <SupportSessionBanner shopId={shop.id} owner={shop.owner} />
+      {loadErr && <p className="err small" role="alert">{loadErr}</p>}
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
         onEdit={() => { setSection('info'); setTab('shop'); }} onReview={() => { reloadIdentity(); reloadHome(); }}
@@ -1361,7 +1365,7 @@ function JoinOrRegister({ onDone }: { onDone: () => void }) {
     setRequests(list);
   }, [onDone]);
   useEffect(() => {
-    const refresh = () => { if (!document.hidden) void load().catch(() => {}); };
+    const refresh = () => { if (!document.hidden) void load().catch(() => setErr('ماقدرناش نحمّل طلبات الانضمام. اتأكد من النت.')); };
     refresh();
     const timer = setInterval(refresh, 15000);
     return () => clearInterval(timer);
@@ -1406,11 +1410,13 @@ function StartExpenses({ shopId }: { shopId: string }) {
   const t = useT();
   const [tick, setTick] = useState(0);
   const [r, setR] = useState<{ income: number; expenses: number | null; profit: number | null } | null>(null);
+  const [loadErr, setLoadErr] = useState(false);
   const to = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
   const from = to.slice(0, 8) + '01';
-  useEffect(() => { void call<{ income: number; expenses: number | null; profit: number | null }>('shop_report', { p_shop: shopId, p_from: from, p_to: to }).then(setR).catch(() => {}); }, [shopId, from, to, tick]);
+  useEffect(() => { void call<{ income: number; expenses: number | null; profit: number | null }>('shop_report', { p_shop: shopId, p_from: from, p_to: to }).then((x) => { setR(x); setLoadErr(false); }).catch(() => setLoadErr(true)); }, [shopId, from, to, tick]);
   return (
     <div className="grid gap-3">
+      {loadErr && <p className="err small" role="alert">{t('ماقدرناش نحمّل صافي الشهر. حدّث الصفحة.')}</p>}
       {r && r.profit != null && (
         <div className="kpi acc-net"><Icon name="chart" size={22} /><b className="num">{r.profit.toLocaleString(uiLocale())}</b>
           <span>{t('صافي الشهر =')} {r.income.toLocaleString(uiLocale())} {t('دخل −')} {(r.expenses ?? 0).toLocaleString(uiLocale())} {t('مصاريف')}</span></div>

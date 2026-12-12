@@ -58,16 +58,17 @@ The most urgent one: two holes are open on production now.
 - Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. **Before deploying:** Vault secret `cron_secret` and Railway `CRON_SECRET`, same value; without them push stops (401).
 - **Tests:** route test with a fake web-push / FCM that fails → row not marked sent, error logged; missing / wrong secret → 401.
 
-## PR 5 ⬜ `fix:` failures shown as the wrong thing
+## PR 5 ✅ `fix:` failures shown as the wrong thing
 
-- [ ] Offline sales (`src/lib/offline-sales.ts:37`, `src/components/barber/Pos.tsx:151`): drop a queued sale only on a real business refusal (`P0001` with a hint). Keep it on `session_expired`, timeouts and 5xx (`pos_sell` is idempotent by `p_key`). Keep refused sales in a «محتاج مراجعة» list instead of deleting them.
-- [ ] `src/app/api/account/route.ts:46`: `phoneOwner(...).catch(() => null)` → return 503 on a DB error. Check `error` on the `terms_version` and `phone_verified` updates (lines 76-77).
-- [ ] `src/app/api/password/reset/route.ts:22-29`, `src/app/api/signin/route.ts:29,37`, `src/app/api/phone/link/route.ts:60-97`, `src/app/api/password/email/route.ts:38`: a failed lookup returns 503 + log, never «الكود غلط» / «الباسورد غلط».
-- [ ] Rate-limit selects (`src/lib/server/otp.ts:82,122`, `src/lib/server/mail.ts:52,57`): on `error` refuse (503) instead of letting the request through.
-- [ ] Fire-and-forget without `.catch`: `ShopTools.tsx:270` (`shop_expense_delete`), `RequestLog.tsx:222` (`shop_unblock_customer`).
-- [ ] Customer ticket page (`src/app/(customer)/r/[id]/page.tsx:88`) and bookings page (`bookings/page.tsx:132`): keep the last known queue on a failed refresh, don't show «قدامك 0».
-- [ ] The `.catch(() => {})` that hide data the user decides on: admin badges (`admin/page.tsx:101`), `AdminPayments.tsx:46`, `barber/page.tsx` 918 / 922 / 931 / 1366 / 1413, `Subscribe.tsx:58,64,72`: show «ماقدرناش نحمّل» instead of empty.
-- [ ] Paymob routes (`paymob/webhook/route.ts:18`, `paymob/checkout/route.ts:49`): log the error.
+- [x] Offline sales (`src/lib/offline-sales.ts:37`, `src/components/barber/Pos.tsx:151`): drop a queued sale only on a real business refusal (`P0001` with a hint). Keep it on `session_expired`, timeouts and 5xx (`pos_sell` is idempotent by `p_key`). Keep refused sales in a «محتاج مراجعة» list instead of deleting them.
+- [x] `src/app/api/account/route.ts:46`: `phoneOwner(...).catch(() => null)` → return 503 on a DB error. Check `error` on the `terms_version` and `phone_verified` updates (lines 76-77).
+- [x] `src/app/api/password/reset/route.ts:22-29`, `src/app/api/signin/route.ts:29,37`, `src/app/api/phone/link/route.ts:60-97`, `src/app/api/password/email/route.ts:38`: a failed lookup returns 503 + log, never «الكود غلط» / «الباسورد غلط».
+- [x] Rate-limit selects (`src/lib/server/otp.ts:82,122`, `src/lib/server/mail.ts:52,57`): on `error` refuse (503) instead of letting the request through.
+- [x] Fire-and-forget without `.catch`: `ShopTools.tsx:270` (`shop_expense_delete`), `RequestLog.tsx:222` (`shop_unblock_customer`).
+- [x] Customer ticket page (`src/app/(customer)/r/[id]/page.tsx:88`) and bookings page (`bookings/page.tsx:132`): keep the last known queue on a failed refresh, don't show «قدامك 0».
+- [x] The `.catch(() => {})` that hide data the user decides on: admin badges (`admin/page.tsx:101`), `AdminPayments.tsx:46`, `barber/page.tsx` 918 / 922 / 931 / 1366 / 1413, `Subscribe.tsx:58,64,72`: show «ماقدرناش نحمّل» instead of empty.
+- [x] Paymob routes (`paymob/webhook/route.ts:18`, `paymob/checkout/route.ts:49`): log the error.
+- Done (no migration). `AppError.pg` carries the Postgres code and `isRefusal()` (P0001) decides a refused sale; refused sales go to a «محتاج مراجعة» list on the device (`salesToReview`). P0001 with or without a hint counts as a refusal, since both are business rules. `src/lib/server/db-down.ts` is the one 503 answer.
 - **Tests:** unit test for `flushSales` keeping a sale on `session_expired`; route tests for 503 on a DB failure in `account`, `signin`, `password/reset`.
 
 ## PR 6 ⬜ `security:` OTP and sign-in abuse
