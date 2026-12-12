@@ -29,6 +29,7 @@ export default function AboutPage() {
       {title === 'عندك محل؟' && <Link href="/barbers" className="underline small">{t('انضم كحلاق')}</Link>}
       {title === 'خصوصيتك' && <Link href="/privacy" className="underline small">{t('سياسة الخصوصية')}</Link>}
     </section>)}
+    <section className="card grid gap-2"><Link className="set-row account-row" href="/about/developers"><span lang="en" dir="ltr">Developers &amp; Contributors</span><Icon name="chevron" size={18} /></Link></section>
     <section className="card grid gap-2"><h2 className="h3">{t('محتاج مساعدة؟')}</h2><SupportLinks /></section>
   </article>;
 
