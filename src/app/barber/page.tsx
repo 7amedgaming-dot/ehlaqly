@@ -14,7 +14,7 @@ import { launchOffer, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type Pu
 import type { PlanKey } from '@/lib/types';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo, type DeskInfo } from '@/components/barber/ReceiptDesk';
-import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
+import { shopUnsaved } from '@/components/barber/shop-unsaved';
 import GuidedTour, { FirstHint, TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
 import { useLive } from '@/lib/live';
 import { usePoll } from '@/lib/poll';
@@ -67,6 +67,7 @@ const BarberProfileEditor = dynamic(() => import('@/components/barber/BarberProf
 const ChangePassword = dynamic(() => import('@/components/ChangePassword'), { loading: () => <Loading inline /> });
 const LinkedAccounts = dynamic(() => import('@/components/LinkedAccounts'), { loading: () => <Loading inline /> });
 // Refactor PR 9: the big desk tabs load when opened, not with the first screen.
+const ShopEditor = dynamic(() => import('@/components/barber/ShopEditor'), { loading: () => <Loading inline /> });
 const Accounts = dynamic(() => import('@/components/barber/Accounts'), { loading: () => <Loading inline /> });
 const Reports = dynamic(() => import('@/components/barber/SalesReport'), { loading: () => <Loading inline /> });
 const Invoices = dynamic(() => import('@/components/barber/Invoice').then((m) => m.Invoices), { loading: () => <Loading inline /> });
@@ -973,12 +974,35 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
   const setSection = async (k: string) => { if (k !== section && !(await leaveOk())) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
+  const [setupTarget, setSetupTarget] = useState<SetupKey | null>(null);
   const openSetup = (key: SetupKey) => {
-    if (key === 'services') { setTab('services'); return; }
-    setSection(key === 'team' ? 'team' : key === 'profile' ? 'me' : 'info');
-    setTab('shop');
-    window.requestAnimationFrame(() => document.getElementById(`setup-${key}`)?.scrollIntoView({ block: 'start' }));
+    if (key === 'services') { void setTab('services'); return; }
+    void setTab('shop', () => {
+      const k = key === 'team' ? 'team' : key === 'profile' ? 'me' : 'info';
+      setSectionState(k);
+      try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ }
+      setSetupTarget(key);
+    });
   };
+  // The shop editor is lazy: wait for its actual target, not just the next animation frame.
+  useEffect(() => {
+    if (!setupTarget) return;
+    if (tab !== 'shop') { setSetupTarget(null); return; }
+    let frame = 0;
+    const scroll = () => {
+      const target = document.getElementById(`setup-${setupTarget}`);
+      if (!target) return;
+      observer.disconnect();
+      frame = window.requestAnimationFrame(() => {
+        target.scrollIntoView({ block: 'start' });
+        setSetupTarget(null);
+      });
+    };
+    const observer = new MutationObserver(scroll);
+    observer.observe(document.body, { childList: true, subtree: true });
+    scroll();
+    return () => { observer.disconnect(); window.cancelAnimationFrame(frame); };
+  }, [setupTarget, tab]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // The dashboard keeps finished bookings available for checkout across dates.
