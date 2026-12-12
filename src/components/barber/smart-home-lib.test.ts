@@ -19,7 +19,9 @@ describe('smart home presentation', () => {
     expect(chairPresentation('free')).toEqual({ label: 'فاضي', tone: 'free' });
     expect(chairPresentation('busy').tone).toBe('busy');
     expect(chairPresentation('waiting').tone).toBe('waiting');
-    expect(chairPresentation('closed').tone).toBe('off');
+    expect(chairPresentation('off', 'break')).toEqual({ label: 'استراحة', tone: 'waiting' });
+    expect(chairPresentation('off', 'out_of_service')).toEqual({ label: 'خارج الخدمة', tone: 'off' });
+    expect(chairPresentation('off').tone).toBe('off');
     expect(chairPresentation('unexpected').label).toBe('الحالة غير معروفة');
   });
 });
