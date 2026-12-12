@@ -1,7 +1,7 @@
 import type { Tone } from './prefs';
 
 /** Notes per tone: [start s, frequency Hz, length s]. «جرس» is the ring the desk always had. */
-export const TONE_NOTES: Record<Tone, [number, number, number][]> = {
+const TONE_NOTES: Record<Tone, [number, number, number][]> = {
   bell: [[0, 880, 0.15], [0.25, 880, 0.15], [0.5, 880, 0.15]],
   chime: [[0, 660, 0.3], [0.3, 990, 0.45]],
   beep: [[0, 1000, 0.2]],

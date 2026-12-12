@@ -19,8 +19,8 @@ export type ImportRow = {
   error?: string;              // why this row will be skipped
 };
 
-export const MAX_ROWS = 200;
-export const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_ROWS = 200;
+const MAX_BYTES = 2 * 1024 * 1024;
 
 // ------------------------------------------------------------------ CSV
 export function parseCsv(text: string): string[][] {
@@ -57,7 +57,7 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
 }
 
 /** The files of a zip, by name (only the ones `want` accepts are unpacked). */
-export async function unzip(buf: ArrayBuffer, want: (name: string) => boolean): Promise<Map<string, string>> {
+async function unzip(buf: ArrayBuffer, want: (name: string) => boolean): Promise<Map<string, string>> {
   const b = new Uint8Array(buf);
   let eocd = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 65_557); i--) if (u32(b, i) === 0x06054b50) { eocd = i; break; }

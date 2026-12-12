@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePoll } from '@/lib/poll';
 import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';
-import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
+import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
 import SignInSheet from '@/components/SignInSheet';
 import GuestCodeSheet from '@/components/GuestCodeSheet';
 import { errorCode } from '@/lib/errors';
@@ -15,15 +15,17 @@ import { PHONE_RE, onlyDigits } from '@/lib/format';
 import Icon from '@/components/Icon';
 import TermsCheck from '@/components/TermsCheck';
 import LiveReviews from '@/components/LiveReviews';
+import { ShopBarbers, ShopFacts, ShopPrices } from '@/components/shop/ShopSections';
 import { Stamps, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
-import { hourWords, hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
-import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
+import { hourWords, type DayHours } from '@/components/barber/HoursEditor';
+import { BarberAvatar, FavButton, type Barber } from '@/components/Favorites';
 import { rememberRef } from '@/lib/referral';
 import { parseAgain } from '@/lib/rebook';
 import { kmBetween, opensLabel } from '@/lib/shop-filters';
 import { fmtDist } from '@/lib/format';
 import { useOptionalSession } from '@/lib/session';
-import { bookingAttempt, clearBookingAttempt, type BookingAttempt } from '@/lib/booking-attempt';
+import type { BookingAttempt } from '@/lib/booking-attempt';
+import { placeBooking, useSlotAvailability } from '@/lib/booking';
 import { track } from '@/lib/pixel';
 import dynamic from 'next/dynamic';
 import { directionsUrl } from '@/lib/maps';
@@ -45,15 +47,12 @@ type Google = {
   google: string; address?: string | null; rating?: number | null; ratingCount?: number; mapsUrl?: string | null;
   openNow?: boolean | null; week?: string[]; photos?: { name: string; author: string; authorUri: string | null }[];
 };
-type Slot = { at: string; state: 'available' | 'full' | 'unavailable' };
-type SlotAvailability = { slots: Slot[]; next: string | null };
 type Look = { style: string; note: string };
 type BookingDraft = {
   people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null;
   pref?: string | null; prefs?: (string | null)[]; day?: string; looks?: Look[]; step?: number;
 };
 const KEEP = (slug: string) => `ehlaqly:pick:${slug}`;
-const CHAIR_LABEL: Record<string, string> = { free: 'فاضي', busy: 'بيحلق', waiting: 'مستني زبون', off: 'استراحة' };
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const dayName = (d: Date, i: number) => (i === 0 ? 'النهارده' : i === 1 ? 'بكرة' : d.toLocaleDateString(uiLocale(), { weekday: 'long', timeZone: 'Africa/Cairo' }));
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -97,7 +96,6 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     return () => io.disconnect();
   }, [shop, step]);
   const [day, setDay] = useState(0);
-  const [slotResult, setSlotResult] = useState<{ key: string; availability: SlotAvailability | null } | null>(null);
   const [slotRetry, setSlotRetry] = useState(0);
   const [at, setAt] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -240,37 +238,12 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     p_shop: shopId, p_day: dayKey(selectedDay), p_minutes: durations,
     p_workers: choices.map(({ chairId }) => chairId),
   }) : null;
-  const currentSlots = slotResult?.key === slotKey ? slotResult?.availability : undefined;
+  const currentSlots = useSlotAvailability(slotKey, slotRetry);
   const slots = currentSlots?.slots;
   const nextSlot = currentSlots?.next;
   const chosenSlotAvailable = !!slots?.some((slot) => slot.at === at && slot.state === 'available');
   // a kept confirm step whose hour was taken meanwhile goes back to picking the time
   useEffect(() => { if (step === 3 && when === 'later' && slots && !chosenSlotAvailable) setStep(2); }, [step, when, slots, chosenSlotAvailable]);
-  useEffect(() => {
-    if (!slotKey) return;
-    let current = true;
-    let loading = false;
-    const refresh = async () => {
-      if (loading || document.hidden) return;
-      loading = true;
-      try {
-        const availability = await call<SlotAvailability>('shop_customer_slots', JSON.parse(slotKey));
-        if (current) setSlotResult({ key: slotKey, availability });
-      } catch {
-        if (current) setSlotResult({ key: slotKey, availability: null });
-      } finally {
-        loading = false;
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(refresh, 20000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      current = false;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [slotKey, slotRetry]);
   useEffect(() => {
     if (at && slots && !chosenSlotAvailable) setAt(null);
   }, [at, slots, chosenSlotAvailable]);
@@ -325,22 +298,14 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     setBusy(true);
     try {
       if (!signedIn || needPhone) { await guestSignIn(name, phone); setSignedIn(true); setNeedPhone(false); }
-      const args = {
+      const id = await placeBooking(`ehlaqly:booking-attempt:${slug}`, attempt, {
         p_shop: shop.id, p_members: orders.map((services, index) => ({ services, chair_id: choices[index].chairId })),
         p_mode: 'walk', p_travel_min: 10,
         p_at: when === 'later' ? at : null,
-      };
-      const { data: { session } } = await sb().auth.getSession();
-      const storageKey = `ehlaqly:booking-attempt:${slug}`;
-      attempt.current = await bookingAttempt(storageKey, attempt.current, { ...args, account: session?.user.id });
-      const r = await call<{ request_id: string }>('book', { ...args, p_request_id: attempt.current.key });
-      track('Schedule', r.request_id, { people, when: when === 'later' ? 'later' : 'now' });
-      const picked = looks.slice(0, people);
-      if (picked.some((l) => l.style || l.note.trim())) await call('set_request_style', { p_request: r.request_id, p_items: picked }).catch(() => {});
-      try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
-      attempt.current = null;
-      clearBookingAttempt(storageKey);
-      router.push(`/r/${r.request_id}`);
+      }, looks.slice(0, people));
+      track('Schedule', id, { people, when: when === 'later' ? 'later' : 'now' });
+      try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', id); } catch { /* ignore */ }
+      router.push(`/r/${id}`);
     } catch (e) {
       const code = errorCode(e);
       if (code === 'phone_unverified') {   // a guest's first booking on this device: the code, then the same booking
@@ -362,7 +327,6 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
   const mapsUrl = directionsUrl(shop.lat, shop.lng) ?? g?.mapsUrl ?? '#';   // directions as a link only (Location 2.0)
   const gallery = [...shop.photos.map((src) => ({ src, credit: null as null | { author: string; authorUri: string | null } })),
     ...(g?.photos ?? []).map((p) => ({ src: `/api/places/photo?name=${encodeURIComponent(p.name)}`, credit: { author: p.author, authorUri: p.authorUri } }))];
-  const freeNow = shop.chairs.filter((c) => c.status === 'free').length;
   const open = shop.is_open;
   const opens = !open ? opensLabel(shop.opens_at, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
   const shown = gallery[Math.min(photo, gallery.length - 1)];
@@ -432,46 +396,11 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
         <button type="button" onClick={nextPhoto} disabled={!gallery.length}><Icon name="image" size={22} />{t('الصور')}{gallery.length ? ` (${gallery.length})` : ''}</button>
       </div>
 
-      {shop.services.length > 0 && (
-        <section className="grid gap-2" aria-labelledby="svc-prices">
-          <h2 id="svc-prices" className="h3">{t('الخدمات والأسعار')}</h2>
-          <div className="price-grid">
-            {shop.services.map((sv) => (
-              <div key={sv.key} className="price-tile">
-                <Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />
-                <b>{t(sv.name)}</b>
-                <span className="num">{sv.price} {t('جنيه')}</span>
-                <span className="muted small">{t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <ShopPrices services={shop.services} />
 
-      <section className="card info-grid">
-        <div className="info-item"><Icon name="pin" size={20} /><span><b>{t('المكان')}</b><span className="muted small">{g?.address || shop.area || t('على الخريطة')}</span></span></div>
-        <div className="info-item" id="shop-hours"><Icon name="clock" size={20} /><span><b>{t('المواعيد')}</b>{<span className="muted small">{hoursSummary(week, prefs.lang) || shop.hours || t('كلّم المحل')}</span>}</span></div>
-        <div className="info-item"><Icon name="chair" size={20} /><span><b>{shop.chairs.length} {shop.chairs.length === 1 ? t('كرسي') : t('كراسي')}</b><span className="muted small">{shop.is_open ? (freeNow ? t('{freeNow} فاضي دلوقتي', { freeNow }) : t('{queue_len} في الدور', { queue_len: shop.queue_len })) : t('المحل مقفول')}</span></span></div>
-        <div className="info-item"><Icon name="cash" size={20} /><span><b>{t('الدفع')}</b><span className="muted small">{['كاش', shop.pay?.vodafone && 'فودافون كاش', shop.pay?.instapay && 'إنستاباي', shop.pay?.card && 'فيزا'].filter(Boolean).map((x) => t(x as string)).join(' · ')}</span></span></div>
-        {shop.loyalty10 && <div className="info-item"><Icon name="gift" size={20} /><span><b>{t('كارت الولاء')}</b><span className="muted small">{loyaltyText(loyalty ?? {})}</span></span></div>}
-      </section>
+      <ShopFacts shop={shop} address={g?.address} week={week} googleWeek={g?.week} loyaltyLine={loyaltyText(loyalty ?? {})} />
 
-      {g?.week && g.week.length > 0 && (
-        <details className="card"><summary><b>{t('مواعيد الأسبوع')}</b> <span className="muted small">{t('(من Google)')}</span></summary>
-          <ul className="week-hours">{g.week.map((w) => <li key={w}>{w}</li>)}</ul>
-        </details>
-      )}
-
-      <section className="card grid gap-2">
-        <b>{t('الحلاقين')}</b>
-        {barbers.length
-          ? barbers.map((b) => <BarberCard key={b.chair_id} b={b} open={shop.is_open} />)
-          : shop.chairs.map((c) => (
-            <div key={c.id} className="between small"><span><Icon name="user" size={16} /> {c.label ? <>{c.label} · </> : null}{c.barber}</span>
-              <span className={`pill ${c.status === 'free' ? 'ok' : c.status === 'busy' ? 'busy' : c.status === 'waiting' ? 'warn' : 'off'}`}>
-                {!shop.is_open ? '—' : c.status === 'off' && c.off_reason === 'out_of_service' ? t('عطلان') : t(CHAIR_LABEL[c.status])}</span></div>
-          ))}
-      </section>
+      <ShopBarbers shop={shop} barbers={barbers} />
 
       {signedIn && loyalty && <Stamps stamps={loyalty.stamps} freeNext={loyalty.free_next} rule={loyalty} />}
 

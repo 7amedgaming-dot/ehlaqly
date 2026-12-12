@@ -216,7 +216,7 @@ Example: "a shop can close bookings on a given day".
 
 ## Tests and CI
 - **About 280 tests** (279 on 2026-11-30). Database tests run **every real migration** on PGlite (except `cron_and_lock`) and exercise the rules the way users do: `as(user)`, then `select function(...)`.
-- **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR.
+- **GitHub Actions** (`.github/workflows/ci.yml`): type-check, tests and build on every push and PR; the browser tests (e2e) run as a second job beside them, and the `check` job passes only when both do.
 - **Rule:** every new rule or bug fix gets a test, ideally one you've seen **fail without the fix**.
 
 ---

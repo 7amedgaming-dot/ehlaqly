@@ -25,7 +25,7 @@ type GooglePlace = {
   regularOpeningHours?: { openNow?: boolean };
   photos?: { name?: string; authorAttributions?: { displayName?: string; uri?: string }[] }[];
 };
-export type GoogleState = 'ok' | 'off' | 'denied' | 'failed';
+type GoogleState = 'ok' | 'off' | 'denied' | 'failed';
 
 const DETAILS_FIELDS = 'id,formattedAddress,rating,userRatingCount,googleMapsUri,regularOpeningHours.openNow,photos';
 

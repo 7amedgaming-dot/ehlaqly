@@ -6,7 +6,7 @@ export type MarketingRequestInput =
   | { kind: 'meta'; dailyEgp: number; days: number }
   | { kind: 'promotion'; packageKey: string };
 
-export type MarketingRequestQuote = {
+type MarketingRequestQuote = {
   kind: MarketingRequestInput['kind'];
   packageKey: string;
   currency: 'EGP';

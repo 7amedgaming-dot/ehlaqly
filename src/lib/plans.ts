@@ -7,7 +7,7 @@ import { uiLocale } from '@/lib/i18n';
  */
 import type { PlanKey } from './types';
 
-export type PlanQuote = { egp: number; intro_egp: number | null; intro_pct: number };
+type PlanQuote = { egp: number; intro_egp: number | null; intro_pct: number };
 export type PublicPlan = {
   key: PlanKey; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null;
   name_en?: string | null; icon?: string | null; max_staff?: number | null; max_chairs?: number | null;

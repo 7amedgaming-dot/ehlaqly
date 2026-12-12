@@ -23,23 +23,37 @@ export function sb(): SupabaseClient {
 
 /**
  * Calls a database function. On failure throws an AppError: the Arabic message to show, and its stable
- * code (errorCode(e) from ./errors) to branch on.
+ * code (errorCode(e) from ./errors) to branch on. `fn` must be a function in the generated schema; the
+ * argument names of every call site are checked against it by src/lib/rpc-args.test.ts.
  */
-export async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function call<T>(fn: RpcName, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb().rpc(fn, args);
-  if (error) {
-    const e = toAppError(error);
-    // decision 73: this device was signed out from another one; drop its sign-in here too
-    if (e.code === 'session_ended') await sb().auth.signOut({ scope: 'local' }).catch(() => {});
-    throw e;
-  }
+  if (error) throw await failed(error);
+  return data as T;
+}
+
+async function failed(error: { message?: string | null; hint?: string | null; code?: string | null }) {
+  const e = toAppError(error);
+  // decision 73: this device was signed out from another one; drop its sign-in here too
+  if (e.code === 'session_ended') await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+  return e;
+}
+
+/**
+ * Like call(), but when the database does not have `fn` yet (PostgREST PGRST202: its migration is not
+ * applied in this environment) it runs `fallback` instead, so the app can ship before the SQL.
+ */
+export async function callOr<T>(fn: RpcName, args: Record<string, unknown>, fallback: () => Promise<T>): Promise<T> {
+  const { data, error } = await sb().rpc(fn, args);
+  if (error?.code === 'PGRST202') return fallback();
+  if (error) throw await failed(error);
   return data as T;
 }
 
 /** A typed entry point for gradually migrating the legacy RPC callers. JSON-returning RPCs still
  * need runtime/result-shape validation; a generated schema cannot infer keys inside arbitrary JSON. */
 type RpcFunctions = Database['public']['Functions'];
-type RpcName = keyof RpcFunctions;
+export type RpcName = keyof RpcFunctions;
 type RpcArgs<N extends RpcName> = RpcFunctions[N]['Args'];
 export function callRpc<N extends RpcName>(fn: N, ...params: Record<string, never> extends RpcArgs<N> ? [args?: RpcArgs<N>] : [args: RpcArgs<N>]): Promise<RpcFunctions[N]['Returns']> {
   return call<RpcFunctions[N]['Returns']>(fn, (params[0] ?? {}) as Record<string, unknown>);

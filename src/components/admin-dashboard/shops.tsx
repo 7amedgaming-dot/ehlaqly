@@ -1,0 +1,297 @@
+'use client';
+import { useT } from '@/lib/prefs-context';
+import Link from 'next/link';
+import { Loading } from '@/components/ui';
+import { useCallback, useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
+import { askConfirm, askText } from '@/components/Dialogs';
+import AdminReviewShop from '@/components/AdminReviewShop';
+import AdminShopSupport from '@/components/AdminShopSupport';
+import { call, sb, type RpcName } from '@/lib/sb';
+import { latinDigits } from '@/lib/format';
+import { bookingWhatsApp } from '@/lib/phone';
+import { useAdmin, n, day } from './shared';
+
+/* ============================================================ all shops */
+type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
+  state: string; plan: string | null; owner: string | null; phone: string | null; email?: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
+  used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
+  plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
+  featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
+
+export const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
+
+export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canPurge = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canPurge?: boolean }) {
+  const tr = useT();
+  const ok = useAdmin();
+  const [q, setQ] = useState('');
+  const [hot, setHot] = useState(false);
+  // filter, order and page the list on this screen (admin_shops already returns every match)
+  const [show, setShow] = useState<'all' | 'live' | 'off' | 'suspended' | 'hidden' | 'deleted'>('all');
+  const [order, setOrder] = useState<'new' | 'bookings' | 'rating' | 'name'>('new');
+  const [pageSize, setPageSize] = useState(30);
+  const [list, setList] = useState<Shop[] | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [featuredShop, setFeaturedShop] = useState<string | null>(null);
+  const [identityShop, setIdentityShop] = useState<string | null>(null);
+  const [supportShop, setSupportShop] = useState<string | null>(null);
+  const [planShop, setPlanShop] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [purging, setPurging] = useState<string | null>(null);
+  const shown = (list ?? []).filter((s) => (!hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at))
+    && (show === 'all' ? true : show === 'deleted' ? !!s.deleted_at : !s.deleted_at && (
+      show === 'live' ? s.is_verified : show === 'off' ? !s.is_verified : show === 'suspended' ? !!s.admin_suspended : !!s.admin_hidden)))
+    .sort((a, b) => order === 'bookings' ? b.bookings_30d - a.bookings_30d : order === 'rating' ? Number(b.rating_avg) - Number(a.rating_avg)
+      : order === 'name' ? a.name.localeCompare(b.name, 'ar') : b.created_at.localeCompare(a.created_at));
+  const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
+  useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
+  if (!ok) return ok === null ? <Loading /> : null;
+  const run = async (fn: RpcName, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
+  const setControl = async (shop: Shop, action: 'suspend' | 'restore' | 'hide' | 'show') => {
+    const needsReason = action === 'suspend' || action === 'restore';
+    const reason = needsReason ? await askText(tr(action === 'suspend' ? 'سبب تعليق المحل' : 'سبب إعادة تفعيل المحل'), { required: true }) : null;
+    if (needsReason && reason === null) return;
+    if (action === 'hide' && !await askConfirm(tr('تخفي المحل من البحث وصفحته العامة؟'))) return;
+    await run('admin_shop_set_control', { p_shop: shop.id, p_action: action, p_reason: reason });
+  };
+  const deactivate = async (shop: Shop) => {
+    if (!await askConfirm(tr('المحل «{name}» هيختفي من البحث لحد ما تفعّله تاني.', { name: shop.name }), {
+      title: tr('الغي تفعيل المحل'), ok: tr('الغي التفعيل'), cancel: tr('إلغاء'), danger: true })) return;
+    await run('admin_set_verified', { p_shop: shop.id, p_verified: false });
+  };
+  // Deletes the shop for good with everything on it (owner's decision). One confirm sheet, nothing to type (Admin 2.0 §9).
+  const purge = async (shop: Shop) => {
+    if (purging) return;
+    if (!await askConfirm(tr('هل أنت متأكد من حذف محل «{name}» نهائيًا؟', { name: shop.name }), {
+      title: tr('حذف المحل نهائيًا'), note: tr('لا يمكن التراجع عن هذا الإجراء بعد التأكيد.'),
+      ok: tr('تأكيد الحذف'), cancel: tr('إلغاء'), danger: true })) return;
+    setMsg(null); setDone(null); setPurging(shop.id);
+    try {
+      const { data } = await sb().auth.getSession();
+      if (!data.session) throw new Error(tr('سجّل دخول تاني الأول.'));
+      const r = await fetch('/api/admin/purge-shop', {
+        method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop: shop.id }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { error?: string; bookings_cancelled?: number; photosLeft?: boolean };
+      if (!r.ok) throw new Error(j.error || tr('مقدرناش نمسح المحل. جرّب تاني.'));
+      setDone([tr('اتمسح «{name}» نهائي.', { name: shop.name }),
+        j.bookings_cancelled ? tr('اتلغى {n} حجز واتبلغ أصحابها.', { n: n(j.bookings_cancelled) }) : '',
+        j.photosLeft ? tr('صور المحل ما اتمسحتش من التخزين. بلّغ المطوّر يمسحها.') : ''].filter(Boolean).join(' '));
+      await load();
+    } catch (e) { setMsg((e as Error).message); }
+    finally { setPurging(null); }
+  };
+  return (
+    <section className="card grid gap-3">
+      <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
+      <input className="input" placeholder={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل')} aria-label={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل')} value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />{tr('استهلكوا 70% أو أكتر (')}{n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
+      {msg && <p className="err">{msg}</p>}
+      {done && <p className="note ok" role="status"><span>{done}</span></p>}
+      <div className="row wrap gap-2">
+        <label className="row small">{tr('اعرض')}
+          <select className="input sm" value={show} onChange={(e) => { setShow(e.target.value as typeof show); setPageSize(30); }}>
+            <option value="all">{tr('كل المحلات')}</option><option value="live">{tr('المفعّلة')}</option><option value="off">{tr('مش مفعّلة')}</option>
+            <option value="suspended">{tr('المعلّقة')}</option><option value="hidden">{tr('المخفية')}</option><option value="deleted">{tr('الممسوحة')}</option>
+          </select></label>
+        <label className="row small">{tr('رتّب')}
+          <select className="input sm" value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
+            <option value="new">{tr('الأحدث')}</option><option value="bookings">{tr('الأكتر حجوزات')}</option>
+            <option value="rating">{tr('الأعلى تقييم')}</option><option value="name">{tr('بالاسم')}</option>
+          </select></label>
+      </div>
+      {!list ? <Loading /> : !shown.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : <>
+      <span className="small muted">{tr('{n} محل', { n: n(shown.length) })}</span>
+      {shown.slice(0, pageSize).map((s) => (
+        <div key={s.id} className="admin-shop">
+          <div className="between">
+            <b className="row"><span>{tr(s.name)}</span>{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
+              {!s.deleted_at && <span className={`pill ${s.is_verified ? 'ok' : 'warn'}`}>{tr(s.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}</b>
+            {s.deleted_at ? <span className="pill busy">{tr('اتمسح')} {day(s.deleted_at)}</span>
+              : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}
+          </div>
+          <span className="small muted">{s.area || '—'} · {s.owner ?? '—'} {s.phone && <a className="num underline" dir="ltr" href={`tel:${s.phone}`}>{s.phone}</a>}</span>
+          <div className="chips" aria-label={tr('كلّم صاحب المحل')}>
+            {!s.deleted_at && s.phone && <a className="chip" href={`tel:${s.phone}`}><Icon name="phone" size={14} />{tr('اتصل')}</a>}
+            {!s.deleted_at && bookingWhatsApp(s.phone) && <a className="chip" href={bookingWhatsApp(s.phone)!} target="_blank" rel="noreferrer"><Icon name="whatsapp" size={14} />{tr('واتساب')}</a>}
+            {!s.deleted_at && s.email && <a className="chip" href={`mailto:${s.email}`} title={s.email}><Icon name="mail" size={14} />{tr('إيميل')}</a>}
+            <button className="chip" type="button" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: s.id }))}>
+              <Icon name="info" size={14} />{tr('التفاصيل')}</button>
+          </div>
+          <span className="small">★ {Number(s.rating_avg).toFixed(1)} ({n(s.rating_count)}) · {n(s.bookings_30d)} {tr('حجز آخر 30 يوم · من')} {day(s.created_at)}</span>
+          {!s.deleted_at && s.used != null && (
+            <span className="row small">{tr('الشهر ده:')} <b className="num">{n(s.used)}</b>{s.limit ? <> {tr('من')} <span className="num">{n(s.limit)}</span></> : tr(' · من غير حد')}
+              {s.usage_pct != null && <span className={`pill ${s.usage_pct >= 100 ? 'busy' : s.usage_pct >= 70 ? 'warn' : 'ok'}`}>{n(s.usage_pct)}%</span>}</span>
+          )}
+          {/* Everyday actions stay on the card (contact, above); the rest sit in one «⋯» menu, the risky ones in red (Admin 2.0 §7). */}
+          {(!s.deleted_at || canPurge) && <details className="more-menu">
+            <summary className="chip"><Icon name="more" size={14} />{tr('إجراءات')}</summary>
+            <div className="more-panel">
+              {!s.deleted_at && <div className="chips">
+                {canEdit && !s.is_verified && <button className="chip on" type="button" onClick={() => run('admin_set_verified', { p_shop: s.id, p_verified: true })}>
+                  <Icon name="check" size={14} />{tr('فعّل المحل')}</button>}
+                {canEdit && <button className={`chip${s.badge ? ' on' : ''}`} type="button" onClick={() => run('admin_set_badge', { p_shop: s.id, p_on: !s.badge })}>
+                  <Icon name="shield" size={14} />{tr(s.badge ? 'شيل التوثيق' : 'وثّق المحل')}</button>}
+                {canEdit && <button className="chip" type="button" aria-expanded={identityShop === s.id}
+                  onClick={() => setIdentityShop(identityShop === s.id ? null : s.id)}>{tr('عدّل بيانات المحل')}</button>}
+                {canFeature && <button className={`chip${s.featured_until ? ' on' : ''}`} type="button" aria-expanded={featuredShop === s.id}
+                  onClick={() => setFeaturedShop(featuredShop === s.id ? null : s.id)}>
+                  <Icon name="star" size={14} />{tr(s.featured_until ? 'عدّل تمييز المحل' : 'جدول تمييز المحل')}</button>}
+                {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} type="button" onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('اظهره في كل مصر (تجربة)')}</button>}
+                {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
+                  onClick={() => setPlanShop(planShop === s.id ? null : s.id)}><Icon name="wallet" size={14} />{tr('الباقة والحدود')}</button>}
+                {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
+                  onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
+                {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
+              </div>}
+              <div className="chips danger-group" aria-label={tr('إجراءات خطيرة')}>
+                {!s.deleted_at && canEdit && s.is_verified && <button className="chip danger" type="button" onClick={() => void deactivate(s)}>
+                  <Icon name="x" size={14} />{tr('الغي تفعيل المحل')}</button>}
+                {!s.deleted_at && canEdit && <button className={`chip${s.admin_hidden ? '' : ' danger'}`} type="button" onClick={() => void setControl(s, s.admin_hidden ? 'show' : 'hide')}>
+                  {tr(s.admin_hidden ? 'اظهر المحل للزبائن' : 'اخفي المحل عن الزبائن')}</button>}
+                {!s.deleted_at && canEdit && <button className={`chip${s.admin_suspended ? '' : ' danger'}`} type="button" onClick={() => void setControl(s, s.admin_suspended ? 'restore' : 'suspend')}>
+                  {tr(s.admin_suspended ? 'رجّع المحل' : 'علّق المحل')}</button>}
+                {!s.deleted_at && canEdit && s.is_verified && <AdminReviewShop shop={s.id} onDone={() => void load()} onError={setMsg} />}
+                {canPurge && <button className="chip danger" type="button" disabled={!!purging} aria-busy={purging === s.id} onClick={() => void purge(s)}>
+                  <Icon name="trash" size={14} />{tr('امسح المحل نهائي')}</button>}
+              </div>
+            </div>
+          </details>}
+          {s.admin_suspended && <span className="pill busy">{tr('المحل معلّق')}</span>}
+          {s.admin_hidden && <span className="pill warn">{tr('المحل مخفي عن الزبائن')}</span>}
+          {canEdit && !s.deleted_at && identityShop === s.id && <ShopIdentityForm shop={s} onDone={() => { setIdentityShop(null); void load(); }} />}
+          {canFeature && !s.deleted_at && featuredShop === s.id && <FeaturedSchedule shop={s} onSave={() => { setFeaturedShop(null); void load(); }} />}
+          {canSupport && !s.deleted_at && supportShop === s.id && <AdminShopSupport shopId={s.id} />}
+          {canPlans && !s.deleted_at && planShop === s.id && <ShopPlanForm shop={s} onDone={() => void load()} />}
+        </div>
+      ))}
+      {shown.length > pageSize && <button type="button" className="btn ghost" onClick={() => setPageSize(pageSize + 30)}>{tr('اعرض {n} كمان', { n: n(Math.min(30, shown.length - pageSize)) })}</button>}
+      </>}
+      <span className="muted small">{tr('المحل المميّز بيظهر بعلامة في التواريخ المحددة. الزبون يقدر يختار ترتيب المحلّات المميّزة من البحث.')}</span>
+    </section>
+  );
+}
+
+type Limits = { max_staff: number | null; max_chairs: number | null; monthly_tickets: number | null };
+
+type PlanChange = { kind: 'plan' | 'limits'; from_plan: string | null; to_plan: string | null; reason: string; by: string; at: string } & Limits;
+
+/** One shop's plan and its own limits (R25.3). Each change needs a reason and is logged; an empty limit follows the plan. */
+function ShopPlanForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
+  const t = useT();
+  const o = shop.overrides;
+  const [plans, setPlans] = useState<{ key: string; name: string }[]>([]);
+  const [log, setLog] = useState<PlanChange[] | null>(null);
+  const [plan, setPlan] = useState(shop.plan_key ?? '');
+  const [staff, setStaff] = useState(o?.max_staff?.toString() ?? '');
+  const [chairs, setChairs] = useState(o?.max_chairs?.toString() ?? '');
+  const [tickets, setTickets] = useState(o?.monthly_tickets?.toString() ?? '');
+  const [planWhy, setPlanWhy] = useState('');
+  const [limitsWhy, setLimitsWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const loadLog = useCallback(() => call<PlanChange[]>('admin_shop_plan_changes', { p_shop: shop.id }).then(setLog).catch(() => setLog([])), [shop.id]);
+  useEffect(() => {
+    void call<{ key: string; name: string }[]>('admin_plans').then(setPlans).catch(() => setPlans([]));
+    void loadLog();
+  }, [loadLog]);
+  const num = (v: string) => (v.trim() === '' ? null : Number(latinDigits(v)));
+  const save = (fn: RpcName, args: Record<string, unknown>) => {
+    setError('');
+    setBusy(true);
+    void call(fn, args).then(() => { onDone(); void loadLog(); }).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
+  };
+  const hint = (v: number | null | undefined) => (v == null ? t('من غير حد') : n(v));
+  const own = (v: number | null) => (v == null ? t('حسب الباقة') : n(v));
+  const pl = shop.plan_limits;
+  return <div className="grid gap-3">
+    {shop.main_shop_id ? <p className="small muted">{t('الفرع بيمشي على باقة المحل الرئيسي. غيّر باقة المحل الرئيسي.')}</p>
+      : <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); save('admin_shop_set_plan', { p_shop: shop.id, p_plan: plan, p_reason: planWhy }); }}>
+        <label className="field">{t('باقة المحل')}
+          <select className="input" value={plan} onChange={(e) => setPlan(e.target.value)}>
+            {!shop.plan_key && <option value="">—</option>}
+            {plans.map((p) => <option key={p.key} value={p.key}>{t(p.name)}</option>)}
+          </select>
+        </label>
+        <label className="field">{t('السبب')}<input className="input" value={planWhy} required minLength={3} maxLength={180} onChange={(e) => setPlanWhy(e.target.value)} /></label>
+        <span className="small muted">{t('بيتغير للفترة الحالية من غير فاتورة. التجديد الجاي بيتحسب على الباقة الجديدة.')}</span>
+        <button className="btn sm" disabled={busy || !plan || plan === shop.plan_key}>{t('غيّر الباقة')}</button>
+      </form>}
+    <form className="grid gap-2" onSubmit={(e) => {
+      e.preventDefault();
+      save('admin_shop_set_limits', { p_shop: shop.id, p_max_staff: num(staff), p_max_chairs: num(chairs), p_monthly_tickets: num(tickets), p_reason: limitsWhy });
+    }}>
+      <b className="small">{t('حدود خاصة بالمحل ده (فاضي = حسب الباقة)')}</b>
+      <div className="two-inputs">
+        <label className="field">{t('العمال')}<input className="input" inputMode="numeric" value={staff} placeholder={hint(pl?.max_staff)} onChange={(e) => setStaff(e.target.value)} /></label>
+        <label className="field">{t('الكراسي')}<input className="input" inputMode="numeric" value={chairs} placeholder={hint(pl?.max_chairs)} onChange={(e) => setChairs(e.target.value)} /></label>
+      </div>
+      <label className="field">{t('العملاء من احلقلي في الشهر')}<input className="input" inputMode="numeric" value={tickets} placeholder={hint(pl?.monthly_tickets)} onChange={(e) => setTickets(e.target.value)} /></label>
+      <label className="field">{t('السبب')}<input className="input" value={limitsWhy} required minLength={3} maxLength={180} onChange={(e) => setLimitsWhy(e.target.value)} /></label>
+      <button className="btn sm" disabled={busy}>{t('احفظ الحدود')}</button>
+    </form>
+    {error && <p className="err" role="alert">{t(error)}</p>}
+    {log && log.length > 0 && <div className="grid gap-1">
+      <b className="small">{t('آخر التغييرات')}</b>
+      {log.map((c, i) => <span key={i} className="small muted">
+        {day(c.at)} · {c.by} · {c.kind === 'plan' ? `${c.from_plan ?? '—'} ← ${c.to_plan ?? '—'}`
+          : `${t('العمال')} ${own(c.max_staff)} · ${t('الكراسي')} ${own(c.max_chairs)} · ${t('العملاء من احلقلي في الشهر')} ${own(c.monthly_tickets)}`} · {c.reason}
+      </span>)}
+    </div>}
+  </div>;
+}
+
+function ShopIdentityForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
+  const t = useT();
+  const [name, setName] = useState(shop.name);
+  const [area, setArea] = useState(shop.area);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return <form className="grid gap-2" onSubmit={(e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    void call('admin_shop_edit_identity', { p_shop: shop.id, p_name: name, p_area: area })
+      .then(onDone).catch((error: Error) => setError(error.message)).finally(() => setBusy(false));
+  }}>
+    <div className="two-inputs">
+      <label className="field">{t('اسم المحل')}<input className="input" value={name} required minLength={2} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field">{t('المنطقة')}<input className="input" value={area} maxLength={160} onChange={(e) => setArea(e.target.value)} /></label>
+    </div>
+    {error && <p className="err" role="alert">{t(error)}</p>}
+    <button className="btn sm" disabled={busy || (name === shop.name && area === shop.area)}>{t('احفظ')}</button>
+  </form>;
+}
+
+function FeaturedSchedule({ shop, onSave }: { shop: Shop; onSave: () => void }) {
+  const t = useT();
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' });
+  const [start, setStart] = useState(shop.featured_start_day ?? today);
+  const [end, setEnd] = useState(shop.featured_end_day ?? '');
+  const [order, setOrder] = useState(String(shop.featured_order ?? 100));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async (clear = false) => {
+    setBusy(true); setError(null);
+    try {
+      await call('admin_schedule_featured', {
+        p_shop: shop.id, p_start: clear ? null : start, p_end: clear ? null : end, p_order: clear ? null : Number(order),
+      });
+      onSave();
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return <form className="grid gap-2" onSubmit={e => { e.preventDefault(); void save(); }}>
+    <div className="row flex-wrap">
+      <label className="field">{t('بداية التمييز')}<input className="input" type="date" value={start} onChange={e => setStart(e.target.value)} required /></label>
+      <label className="field">{t('نهاية التمييز')}<input className="input" type="date" min={start || today} value={end} onChange={e => setEnd(e.target.value)} required /></label>
+      <label className="field">{t('الترتيب، الأصغر يظهر الأول')}<input className="input" type="number" min="1" max="999" step="1" value={order} onChange={e => setOrder(e.target.value)} required /></label>
+    </div>
+    {error && <p className="err" role="alert">{error}</p>}
+    <div className="row flex-wrap">
+      <button type="submit" className="btn sm" disabled={busy}>{t('احفظ')}</button>
+      {shop.featured_until && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void save(true)}>{t('الغي التمييز')}</button>}
+    </div>
+  </form>;
+}

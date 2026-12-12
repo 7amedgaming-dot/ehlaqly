@@ -1,5 +1,5 @@
 /**
- * What each kind of shop can open on the barber desk. One source for the desk's tabs (barber/page.tsx
+ * What each kind of shop can open on the barber desk. One source for the desk's tabs (components/barber/desk/Desk.tsx
  * `show`) and the plan comparison table (Subscribe), so the table can't promise something the desk hides.
  *  - «محل بسيط» (mode simple): requests on the phone, the numbers, the shop page.
  *  - «محل بسيستم» / «محل كبير» (mode system): everything; «تخصيص» only for «محل كبير» (tier 1).
@@ -8,11 +8,11 @@ export type DeskSection = 'requests' | 'log' | 'shop' | 'stats' | 'pos' | 'queue
   | 'customers' | 'services' | 'products' | 'drinks' | 'custom';
 
 /** What a plan opens (plans.features, R5.8). The database checks the same list on every call. */
-export type PlanFeature = 'requests' | 'stats' | 'auto_accept' | 'pos' | 'queue' | 'accounts' | 'reports' | 'money'
+type PlanFeature = 'requests' | 'stats' | 'auto_accept' | 'pos' | 'queue' | 'accounts' | 'reports' | 'money'
   | 'staff' | 'stock' | 'customers' | 'custom' | 'branches';
 
 /** The plan feature each desk section needs; null = every plan (the shop's own page and services). */
-export const SECTION_FEATURE: Record<DeskSection, PlanFeature | null> = {
+const SECTION_FEATURE: Record<DeskSection, PlanFeature | null> = {
   requests: 'requests', log: 'requests', shop: null, services: null, stats: 'stats', pos: 'pos', invoices: 'pos',
   queue: 'queue', accounts: 'accounts', report: 'reports', customers: 'customers', products: 'stock', drinks: 'stock',
   custom: 'custom',
@@ -44,7 +44,7 @@ export const hasFeature = (mode: string, tier: number, needs: DeskSection[], fea
   needs.every((k) => deskAllows(mode, tier, k, features));
 
 /** A button of the desk's bottom bar. */
-export type NavItem = { k: 'dash' | 'more' | 'requests' | 'log' | 'pos' | 'queue' | 'report'; label: string; icon: string };
+type NavItem = { k: 'dash' | 'more' | 'requests' | 'log' | 'pos' | 'queue' | 'report'; label: string; icon: string };
 
 /**
  * The desk's bottom bar per plan (owner's master plan §6), in screen order: the first item is on the right (Arabic).

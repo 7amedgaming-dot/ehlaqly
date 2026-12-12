@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 
 /** One stop of the tour; `tab` opens that part of the desk behind the card (skipped if this plan hides it). */
-export type TourStep = { tab: string | null; icon: string; title: string; body: string };
+type TourStep = { tab: string | null; icon: string; title: string; body: string };
 
 export const TOUR_STEPS: TourStep[] = [
   { tab: 'dash', icon: 'home', title: 'الرئيسية', body: 'هنا أرقام النهارده واللي جاي، ولمسة واحدة لكل حاجة في المحل.' },

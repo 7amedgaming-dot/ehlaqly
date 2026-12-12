@@ -7,7 +7,7 @@ import { MANAGE_ON_WEB, useNative } from '@/lib/useNative';
 const n = (x: number) => x.toLocaleString(uiLocale());
 
 /** Share of the plan used this month (0–100+), or null when the plan has no limit. */
-export const usagePct = (used: number, limit: number | null) => (limit ? Math.round((used / limit) * 100) : null);
+const usagePct = (used: number, limit: number | null) => (limit ? Math.round((used / limit) * 100) : null);
 
 /**
  * «X من Y عميل الشهر ده» with a bar. From 80% a warning with an upgrade button; at 100% a stronger note

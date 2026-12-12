@@ -17,11 +17,11 @@ import { DB_DOWN } from './db-down';
  *   OTP_SECRET                any long random text, used to hash the codes
  * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it (ignored on Vercel).
  */
-export type Purpose = 'signup' | 'reset' | 'link';
+type Purpose = 'signup' | 'reset' | 'link';
 const TTL_MIN = 10;
 const MAX_TRIES = 5;
 
-export const whatsappReady = () =>
+const whatsappReady = () =>
   Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE && process.env.OTP_SECRET);
 /** Running on a real host (Vercel or Railway), not a developer's machine. */
 export const onHost = () => Boolean(process.env.VERCEL || process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_ENVIRONMENT_NAME);

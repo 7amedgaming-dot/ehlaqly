@@ -22,7 +22,7 @@ export const hourWords = (t: string) => {
   const part = h < 5 ? 'بالليل' : h < 12 ? 'الصبح' : h < 16 ? 'الضهر' : h < 19 ? 'العصر' : 'بالليل';
   return ar(`${hh}${m ? `:${String(m).padStart(2, '0')}` : ''} ${part}`);
 };
-export const hoursText = (d: DayHours) => (d.closed ? (isEn() ? 'Closed' : 'مقفول') : `${hourWords(d.opens)} – ${hourWords(d.closes)}`);
+const hoursText = (d: DayHours) => (d.closed ? (isEn() ? 'Closed' : 'مقفول') : `${hourWords(d.opens)} – ${hourWords(d.closes)}`);
 
 /** The week in one line, like the customer page shows it (shop_hours_text in SQL). */
 export function weekText(week: DayHours[]): string {
@@ -96,7 +96,7 @@ export function hoursError(week: DayHours[]): string | null {
   return null;
 }
 
-export const defaultWeek = (): DayHours[] => [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, opens: '12:00', closes: '00:00', closed: false }));
+const defaultWeek = (): DayHours[] => [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, opens: '12:00', closes: '00:00', closed: false }));
 export const loadWeek = (shopId: string) => call<DayHours[]>('shop_hours_get', { p_shop: shopId }).then((h) => (h.length === 7 ? h : defaultWeek()));
 
 /**
