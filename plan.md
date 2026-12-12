@@ -16,6 +16,10 @@
 | 8 | خطة الريفاكتور (10 أجزاء) | [refactor.md](docs/refactor.md) و[نقطة الاستئناف](docs/REFACTOR_HANDOFF.md). جزء واحد في كل PR؛ التجريبي قبل الإنتاج. شغالة (2026-12-12). |
 | 9 | Admin Dashboard 3.0 | A3.1–A3.11 في [ADMIN_3_MASTER_PLAN.md](docs/ADMIN_3_MASTER_PLAN.md). مسجّلة بس (2026-12-12). تبدأ بعد بوابة البدء في الملف: الريفاكتور، والتحقق من الإصلاحات الحرجة (A3.1)، وقرارات المالك المالية لـA3.6 / A3.7. |
 
+## Barber Smart Home — 2026-12-13
+
+الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) مدموج وموجود في نشر Staging وProduction الحاليين؛ B (#384) قيد الإغلاق بعد مزامنة الفرع مع main وإضافة اختبارات عزل System Only. بعده C ثم D ثم E ثم F، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
+
 ## تطوير التسويق والحساب والدعم
 
 تُتابع مراحل الطلب الجديد في [خطة التنفيذ](docs/IMPLEMENTATION_PLAN.md#marketing-and-account-development) مع الحفاظ على قرارات إحلقلي 2.0. لا تدخل تغييرات التسويق في صلاحيات باقات التطبيق الأساسية.
