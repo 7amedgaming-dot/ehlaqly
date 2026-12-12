@@ -83,8 +83,10 @@ export function pinNav(base: BarItem[], pins: string[], catalog: BarItem[], allo
 
 /** Whether this shop participates in the customer marketplace (derived from live server features when loaded). */
 export function hasMarketplace(plan: string, features?: readonly string[] | null): boolean {
+  // System Only is never part of the customer marketplace, even if a stale feature list says otherwise.
+  if (plan === 'system') return false;
   if (features) return features.includes('requests');
-  return plan !== 'system';
+  return true;
 }
 
 /** Restore an allowed page, with each plan's opening page as the fallback. */
