@@ -4,7 +4,7 @@ import { useT } from '@/lib/prefs-context';
 import { useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { call, sb } from '@/lib/sb';
+import { call, callOr, sb } from '@/lib/sb';
 import { SERVICE_ICON } from '@/lib/catalog';
 import type { DeskInfo } from './ReceiptDesk';
 import { onlyDigits } from '@/lib/format';
@@ -70,10 +70,11 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
       if (week) await call('shop_hours_set', { p_shop: shopId, p_hours: week });   // also writes the hours text customers see
       await call('shop_edit', { p_shop: shopId, p_name: f.name, p_area: f.area, p_hours: f.hours, p_offer: f.offer, p_prices: pricesChanged ? p : null });
       // minutes: only offered services whose time changed
-      for (const s of info.services) {
-        const m = Number(mins[s.key]);
-        if (Number(prices[s.key]) > 0 && m && m !== s.duration_min) await call('shop_service_minutes', { p_shop: shopId, p_key: s.key, p_minutes: m });
-      }
+      const minutes = info.services.filter((s) => Number(prices[s.key]) > 0 && Number(mins[s.key]) && Number(mins[s.key]) !== s.duration_min)
+        .map((s) => ({ key: s.key, minutes: Number(mins[s.key]) }));
+      if (minutes.length) await callOr('shop_service_minutes_batch', { p_shop: shopId, p_items: minutes }, async () => {
+        for (const it of minutes) await call('shop_service_minutes', { p_shop: shopId, p_key: it.key, p_minutes: it.minutes });
+      });
       setBase(JSON.stringify([f, prices, week, mins]));
       setMsg({ ok: true, t: t('اتحفظ ✓') }); onSaved();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); }

@@ -28,12 +28,25 @@ export function sb(): SupabaseClient {
  */
 export async function call<T>(fn: RpcName, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb().rpc(fn, args);
-  if (error) {
-    const e = toAppError(error);
-    // decision 73: this device was signed out from another one; drop its sign-in here too
-    if (e.code === 'session_ended') await sb().auth.signOut({ scope: 'local' }).catch(() => {});
-    throw e;
-  }
+  if (error) throw await failed(error);
+  return data as T;
+}
+
+async function failed(error: { message?: string | null; hint?: string | null; code?: string | null }) {
+  const e = toAppError(error);
+  // decision 73: this device was signed out from another one; drop its sign-in here too
+  if (e.code === 'session_ended') await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+  return e;
+}
+
+/**
+ * Like call(), but when the database does not have `fn` yet (PostgREST PGRST202: its migration is not
+ * applied in this environment) it runs `fallback` instead, so the app can ship before the SQL.
+ */
+export async function callOr<T>(fn: RpcName, args: Record<string, unknown>, fallback: () => Promise<T>): Promise<T> {
+  const { data, error } = await sb().rpc(fn, args);
+  if (error?.code === 'PGRST202') return fallback();
+  if (error) throw await failed(error);
   return data as T;
 }
 
