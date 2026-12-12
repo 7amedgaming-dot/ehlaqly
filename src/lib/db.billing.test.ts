@@ -9866,3 +9866,64 @@ describe('deleted account startup and token isolation (#356)', () => {
     }
   });
 });
+
+describe('desk_boot and batch saves (refactor part 9)', () => {
+  it('desk_boot gives the owner every part, each equal to its own call', async () => {
+    await as(OWNER);
+    const boot = (await one<{ b: Record<string, unknown> }>(`select desk_boot($1) as b`, [shop]))!.b;
+    expect(Object.keys(boot).sort()).toEqual(['acc', 'access', 'entitlements', 'favorites', 'home', 'identity', 'setup']);
+    const single: Record<string, string> = {
+      acc: 'acc_settings_get($1)', access: 'shop_my_access($1)', entitlements: 'shop_entitlements($1)',
+      favorites: 'to_jsonb(desk_favorites_get($1))', home: 'shop_home_status($1)', identity: 'shop_approval_info($1)', setup: 'shop_setup_get($1)',
+    };
+    for (const [k, fn] of Object.entries(single)) {
+      if (boot[k] === null) continue;   // a part that failed is read on its own by the app
+      const own = (await one<{ v: unknown }>(`select ${fn}::jsonb as v`, [shop]))!.v;
+      expect([k, boot[k]]).toEqual([k, own]);
+    }
+    expect(boot.access).not.toBeNull();
+    expect(boot.favorites).not.toBeNull();
+  });
+
+  it('desk_boot refuses someone who is not on the shop, and anon cannot call it', async () => {
+    await as(C3);
+    expect(await fails(`select desk_boot($1)`, [shop])).toBeTruthy();
+    const grants = await one<{ anon: boolean; auth: boolean }>(
+      `select has_function_privilege('anon', 'desk_boot(uuid)', 'execute') as anon, has_function_privilege('authenticated', 'desk_boot(uuid)', 'execute') as auth`);
+    expect(grants).toEqual({ anon: false, auth: true });
+  });
+
+  it('shop_service_minutes_batch saves every row or none', async () => {
+    await as(OWNER);
+    const before = (await db.query<{ key: string; duration_min: number | null }>(
+      `select key, duration_min from shop_services where shop_id = $1 and key in ('hair', 'beard') order by key`, [shop])).rows;
+    await db.query(`select shop_service_minutes_batch($1, '[{"key":"hair","minutes":35},{"key":"beard","minutes":20}]'::jsonb)`, [shop]);
+    const mins = async () => Object.fromEntries((await db.query<{ key: string; duration_min: number }>(
+      `select key, duration_min from shop_services where shop_id = $1 and key in ('hair', 'beard')`, [shop])).rows.map((r) => [r.key, r.duration_min]));
+    expect(await mins()).toEqual({ hair: 35, beard: 20 });
+    expect(await fails(`select shop_service_minutes_batch($1, '[{"key":"hair","minutes":40},{"key":"beard","minutes":999}]'::jsonb)`, [shop])).toBeTruthy();
+    expect(await mins()).toEqual({ hair: 35, beard: 20 });   // the good row rolled back with the bad one
+    expect(await fails(`select shop_service_minutes_batch($1, '{"key":"hair"}'::jsonb)`, [shop])).toBeTruthy();
+    await as(C3);
+    expect(await fails(`select shop_service_minutes_batch($1, '[{"key":"hair","minutes":30}]'::jsonb)`, [shop])).toBeTruthy();
+    await as(OWNER);
+    for (const r of before) await db.query(`update shop_services set duration_min = $3 where shop_id = $1 and key = $2`, [shop, r.key, r.duration_min]);
+  });
+
+  it('shop_services_configure_batch saves every service or none', async () => {
+    await as(OWNER);
+    const before = (await db.query<{ key: string; price: number; active: boolean; duration_min: number | null; description: string; photo_url: string | null; display_name: string | null }>(
+      `select key, price, active, duration_min, description, photo_url, display_name from shop_services where shop_id = $1 and key in ('hair', 'beard') order by key`, [shop])).rows;
+    const names = Object.fromEntries((await db.query<{ key: string; name: string }>(
+      `select key, name from service_catalog where key in ('hair', 'beard')`)).rows.map((r) => [r.key, r.name]));
+    const item = (key: string, price: number, duration: number) => ({ key, name: names[key], price, active: true, description: null, photo: null, duration });
+    await db.query(`select shop_services_configure_batch($1, $2::jsonb)`, [shop, JSON.stringify([item('hair', 90, 30), item('beard', 45, 15)])]);
+    const prices = async () => Object.fromEntries((await db.query<{ key: string; price: number }>(
+      `select key, price from shop_services where shop_id = $1 and key in ('hair', 'beard')`, [shop])).rows.map((r) => [r.key, r.price]));
+    expect(await prices()).toEqual({ hair: 90, beard: 45 });
+    expect(await fails(`select shop_services_configure_batch($1, $2::jsonb)`, [shop, JSON.stringify([item('hair', 95, 30), item('beard', 50, 999)])])).toBeTruthy();
+    expect(await prices()).toEqual({ hair: 90, beard: 45 });
+    for (const r of before) await db.query(`update shop_services set price = $3, active = $4, duration_min = $5, description = $6, photo_url = $7, display_name = $8 where shop_id = $1 and key = $2`,
+      [shop, r.key, r.price, r.active, r.duration_min, r.description, r.photo_url, r.display_name]);
+  });
+});

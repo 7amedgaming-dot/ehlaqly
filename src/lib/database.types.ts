@@ -7980,6 +7980,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      desk_boot: { Args: { p_shop: string }; Returns: Json }
       desk_favorites_get: { Args: { p_shop: string }; Returns: string[] }
       desk_favorites_set: {
         Args: { p_keys: string[]; p_shop: string }
@@ -9611,6 +9612,10 @@ export type Database = {
         Args: { p_key: string; p_minutes: number; p_shop: string }
         Returns: undefined
       }
+      shop_service_minutes_batch: {
+        Args: { p_items: Json; p_shop: string }
+        Returns: undefined
+      }
       shop_service_remove: {
         Args: { p_key: string; p_shop: string }
         Returns: undefined
@@ -9625,6 +9630,10 @@ export type Database = {
           p_price: number
           p_shop: string
         }
+        Returns: undefined
+      }
+      shop_services_configure_batch: {
+        Args: { p_items: Json; p_shop: string }
         Returns: undefined
       }
       shop_set_auto_accept: {

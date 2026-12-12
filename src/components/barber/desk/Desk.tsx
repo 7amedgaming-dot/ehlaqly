@@ -35,6 +35,7 @@ import { loyaltyGift } from '@/components/LoyaltyCard';
 import { resolveView } from '@/lib/desk-view';
 import { DeskViewCtx } from '@/components/barber/DeskView';
 import { RequestsTab } from './RequestsTab';
+import { useDeskBoot } from './boot';
 import { type MyShop, type Accepted } from './types';
 import { useMoneyMask, type AccSettings, MORE, type Tab, DeskNav, MONEY_TABS, MoneyEye } from './nav';
 import { useDesk } from './useDesk';
@@ -131,15 +132,16 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const failed = useCallback(() => setLoadErr(t('ماقدرناش نحمّل كل بيانات المحل. اتأكد من النت وحدّث الصفحة.')), [t]);
   // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
+  const first = useDeskBoot(shop.id);   // the desk's first reads come in one desk_boot request
   const [acc, setAcc] = useState<AccSettings | null>(null);
-  useEffect(() => { void call<AccSettings>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
+  useEffect(() => { void first('acc', () => call<AccSettings>('acc_settings_get', { p_shop: shop.id })).then(setAcc).catch(() => setAcc(null)); }, [shop.id, first]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
   // the caller's role in this shop (owner, manager, cashier, accountant, barber): hides what it can't open (R26.1)
   const [access, setAccess] = useState<ShopAccess | null>(null);
-  useEffect(() => { void call<ShopAccess>('shop_my_access', { p_shop: shop.id }).then(setAccess).catch(() => setAccess(null)); }, [shop.id]);
+  useEffect(() => { void first('access', () => call<ShopAccess>('shop_my_access', { p_shop: shop.id })).then(setAccess).catch(() => setAccess(null)); }, [shop.id, first]);
   // what the plan opens (plans.features, R5.8): the same list the database checks on every call
   const [features, setFeatures] = useState<string[] | null>(null);
-  useEffect(() => { void call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id }).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan]);
+  useEffect(() => { void first('entitlements', () => call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id })).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan, first]);
   const canAutoAccept = features?.includes('auto_accept') ?? false;
   const has = (f: string) => (features ? features.includes(f) : !simple);
   const show = (k: Go) => {
@@ -167,11 +169,11 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const favoriteSave = useRef(false);
   useEffect(() => {
     let current = true;
-    void call<string[]>('desk_favorites_get', { p_shop: shop.id })
+    void first('favorites', () => call<string[]>('desk_favorites_get', { p_shop: shop.id }))
       .then(keys => { if (current) setFavoriteKeys(keys); })
       .catch(() => { if (current) setFavoriteError(true); });
     return () => { current = false; };
-  }, [shop.id]);
+  }, [shop.id, first]);
   const sections = orderMore([...baseBar.filter(m => m.k !== 'more' && !bar.includes(m.k) &&
     !more.some(section => section.k === m.k) && (m.k === 'dash' || show(m.k as Go))), ...more], prefs.more);
   const favoriteOptions = [...barItems.filter(m => m.k !== 'more' && (m.k === 'dash' || show(m.k as Go))), ...sections];
@@ -203,11 +205,11 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const [imported, setImported] = useState(0);   // a sheet import finished: reload the lists (R9.16)
   const reloadIdentity = useCallback(() => {
-    if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(failed);
-  }, [shop.id, shop.owner, failed]);
+    if (shop.owner) void first('identity', () => call<ShopIdentity>('shop_approval_info', { p_shop: shop.id })).then(setIdentity).catch(failed);
+  }, [shop.id, shop.owner, failed, first]);
   // the home's status: why the shop is hidden, days left in the plan, and the cards this person hid
   const [home, setHome] = useState<HomeStatus | null>(null);
-  const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(failed); }, [shop.id, failed]);
+  const reloadHome = useCallback(() => { void first('home', () => call<HomeStatus>('shop_home_status', { p_shop: shop.id })).then(setHome).catch(failed); }, [shop.id, failed, first]);
   useEffect(() => { reloadHome(); }, [reloadHome, shop.is_verified, shop.state, identity]);
   const [accStart, setAccStart] = useState<FinanceSection>('today');
   useEffect(() => { if (tab !== 'accounts') setAccStart('today'); }, [tab]);
@@ -216,8 +218,8 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadIdentity(); }, [reloadIdentity, shop.is_verified]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const reloadSetup = useCallback(() => {
-    if (shop.owner) void call<SetupStatus>('shop_setup_get', { p_shop: shop.id }).then(setSetup).catch(failed);
-  }, [shop.id, shop.owner, failed]);
+    if (shop.owner) void first('setup', () => call<SetupStatus>('shop_setup_get', { p_shop: shop.id })).then(setSetup).catch(failed);
+  }, [shop.id, shop.owner, failed, first]);
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });

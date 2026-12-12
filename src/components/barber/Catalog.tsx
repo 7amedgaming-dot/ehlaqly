@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loading, softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { call, sb } from '@/lib/sb';
+import { call, callOr, sb } from '@/lib/sb';
 import { shrink } from '@/lib/shrink-photo';
 import { price as money, n, type Extras, type Item, type Service } from './pos-lib';
 import { usePrefs, useT } from '@/lib/prefs-context';
@@ -125,11 +125,15 @@ function ServicesPick({ shopId, list, onSaved }: { shopId: string; list: Service
   const save = async () => {
     setBusy(true); setMsg(null);
     try {
-      for (const s of changed) {
-        const p = pick[s.key];
-        await call('shop_service_configure', { p_shop: shopId, p_key: s.key, p_name: s.name, p_price: Number(p.price), p_active: p.on,
-          p_description: s.description, p_photo: s.photo_url, p_duration: s.duration_min });
-      }
+      // one request, all or nothing (refactor part 9); one call per service where the batch isn't there yet
+      const items = changed.map((s) => ({ key: s.key, name: s.name, price: Number(pick[s.key].price), active: pick[s.key].on,
+        description: s.description, photo: s.photo_url, duration: s.duration_min }));
+      await callOr('shop_services_configure_batch', { p_shop: shopId, p_items: items }, async () => {
+        for (const it of items) {
+          await call('shop_service_configure', { p_shop: shopId, p_key: it.key, p_name: it.name, p_price: it.price, p_active: it.active,
+            p_description: it.description, p_photo: it.photo, p_duration: it.duration });
+        }
+      });
       setMsg({ ok: true, t: t('الخدمات اتحفظت.') });
       onSaved();
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
