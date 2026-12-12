@@ -115,7 +115,7 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 ## PR 9 🟡 `perf:` bundle, first paint and requests (part 1 done: dictionary, lazy tabs, two pollers)
 
 - [x] English dictionary (`src/lib/i18n.ts:7`, ~90 KB gzip on every page): `import('./i18n-en')` only when the language is English. Done 2026-12-12: `loadEnglish()` in `i18n.ts`, called by `PrefsProvider`; English screens show Arabic until it arrives. Measured (raw JS in the built HTML): home 1,233,826 → 964,703 bytes.
-- [ ] `AppProvider` boot spinner (`session.tsx:120`): render the public pages (`/`, `/login`, `/about`, …) with a null session like `/s/` and `/area/`, so the HTML has content. Candidate: explicit allowlist, public root/login/about SSR, protected boot unchanged, no-JS tests; pending CI and merge.
+- [x] `AppProvider` boot spinner (`session.tsx:120`): render the public pages (`/`, `/login`, `/about`, …) with a null session like `/s/` and `/area/`, so the HTML has content. Done: #348 `c3c6c73`, full CI 48978750176, including no-JS tests.
 - [x] `barber/page.tsx:14-58`: `next/dynamic` for `Accounts`, `Reports`, `Invoices`, `Debts`, `SheetImport`, `Catalog`, `ShopEditor`; keep small helpers in their own modules. Done 2026-12-12 except `ShopEditor` (BookingChat and Catalog import its `shrink`, so it stays in the desk chunk). Barber page initial JS 1,529,510 → 1,100,631 bytes.
 - [x] Barber start (`barber/page.tsx:120`): read `is_anonymous` from the session instead of `getUser()`; `Promise.all` the follow-up calls. Done: #347, `ff39fcf`, CI 48978029730.
 - [ ] One `desk_boot(p_shop)` RPC for the ~14 desk requests (`barber/page.tsx:846-933`); drop `tab` / `identity` from those effect deps.
@@ -123,12 +123,12 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - [ ] N+1 saves: one batch RPC with a jsonb array for `Catalog.tsx:128` and `ShopEditor.tsx:82` (atomic too).
 - [ ] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both; shared realtime channel still open.) Share one realtime channel between `useDesk` and `useBookingChatBadges`.
 
-## PR 10 ⬜ `refactor:` split the big screens and cover the routes
+## PR 10 🟡 `refactor:` split the big screens and cover the routes
 
 - [ ] `src/app/barber/page.tsx` (1,445 lines): split `Desk` into a `DeskProvider` (state, actions) and one component per tab.
 - [ ] Move data access out of the largest components into hooks under `src/lib`: `Accounts.tsx` (41 calls), `barber/page.tsx` (33), `ShopTools.tsx` (22), `Catalog.tsx` (18), `AdminDashboard.tsx` (16).
 - [ ] `Accounts.tsx` (908), `LiveShop.tsx` (736), `AdminDashboard.tsx` (678): split by section.
-- [ ] Route tests for the risky routes with none today: `account`, `signin`, `password/reset`, `shop-photo`, `admin/purge-shop`, `admin/delete-account` (`push/flush` is covered in PR 4).
+- [ ] Route tests for the risky routes with none today: `account`, `signin`, `password/reset`, `shop-photo`, `admin/purge-shop`, `admin/delete-account` (`push/flush` is covered in PR 4). Existing account/signin/reset/shop-photo tests verified in source; candidate adds 17 mocked admin route cases. Pending fresh CI and merge.
 - No behaviour change: the e2e suite must pass unchanged.
 
 ---
