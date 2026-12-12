@@ -1,18 +1,33 @@
 /**
  * Arabic and English. Arabic is the source: screens call t('النص بالعربي'), and English comes from
- * this dictionary. A string missing here simply stays Arabic, so nothing ever shows a raw key.
+ * the dictionary in i18n-en.ts. A string missing there simply stays Arabic, so nothing ever shows a raw key.
  * Placeholders: {name} in both texts, filled from `vars`.
+ *
+ * The dictionary is big (~90 KB gzip), so it is loaded only when someone picks English (refactor PR 9):
+ * call `loadEnglish()`; until it resolves, English screens show the Arabic text.
  */
 import type { Lang } from './prefs';
-import { EN } from './i18n-en';
 
 export type Vars = Record<string, string | number | null | undefined>;
+
+let EN: Record<string, string> | null = null;
+let loading: Promise<void> | null = null;
+
+/** Loads the English dictionary once. Resolves when `translate('en', …)` gives English. */
+export function loadEnglish(): Promise<void> {
+  if (EN) return Promise.resolve();
+  loading ??= import('./i18n-en').then((m) => { EN = m.EN; }).catch((e) => { loading = null; throw e; });
+  return loading;
+}
+
+/** Is the English dictionary loaded? */
+export const englishReady = () => EN !== null;
 
 const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? '') : m)) : s);
 
 export function translate(lang: Lang, ar: string | null | undefined, vars?: Vars): string {
   if (ar == null) return '';
-  if (lang === 'en') { const en = EN[ar]; if (en !== undefined) return fill(en, vars); }
+  if (lang === 'en' && EN) { const en = EN[ar]; if (en !== undefined) return fill(en, vars); }
   return fill(ar, vars);
 }
 
@@ -24,4 +39,3 @@ export const uiLocale = (): string => (typeof document !== 'undefined' && docume
 
 /** Numbers in the person's language (Arabic-Indic digits in Arabic). */
 export const fmtNum = (n: number, lang: Lang) => n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
-
