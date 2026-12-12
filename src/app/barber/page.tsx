@@ -3,7 +3,8 @@ import { Loading, scrollMemory } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
+import { call, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
+import { loadBarberStart } from '@/lib/barber-startup';
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
 import { AccountDisclosure, AccountEnd, AccountRow, AccountSection, AccountSettings } from '@/components/AccountMenu';
@@ -118,6 +119,7 @@ export default function BarberPage() {
   const t = useT();
   const [shops, setShops] = useState<MyShop[] | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [startFailed, setStartFailed] = useState(false);
   const [gmail, setGmail] = useState(true);
   const [phoneOk, setPhoneOk] = useState(true);   // a barber account needs a phone number too
   // the shop or branch the desk opens: the last one picked on this device (R7.1, R20.1)
@@ -125,20 +127,30 @@ export default function BarberPage() {
   const pickShop = (id: string) => { setPickId(id); try { localStorage.setItem(SHOP_KEY, id); } catch { /* private mode */ } };
   const load = useCallback(async () => {
     if (!sbAvailable) { setSignedIn(false); return; }
-    // a customer's no-password session on this device is not a barber account
-    const yes = (await hasSession()) && !(await isAnonymous().catch(() => false));
-    setSignedIn(yes);
-    if (!yes) return;
-    const list = await call<MyShop[]>('my_shops').catch(() => []);
-    if (!list.length) {
-      setGmail(await call<boolean>('my_has_gmail').catch(() => true));
-      const w = await call<SignInWays>('my_sign_in_ways').catch(() => null);
-      setPhoneOk(!w || w.login === 'phone' || !!w.phone);
+    setStartFailed(false);
+    try {
+      const result = await loadBarberStart({
+        readSession: async () => {
+          const { data, error } = await sb().auth.getSession();
+          if (error) throw error;
+          return data.session;
+        },
+        readShops: () => call<MyShop[]>('my_shops'),
+        readGmail: () => call<boolean>('my_has_gmail'),
+        readWays: () => call<SignInWays>('my_sign_in_ways'),
+      });
+      setSignedIn(result.signedIn);
+      if (!result.signedIn) { setShops(null); return; }
+      setGmail(result.gmail);
+      setPhoneOk(result.phoneOk);
+      setShops(result.shops);
+    } catch {
+      setStartFailed(true);
     }
-    setShops(list);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  if (startFailed && !shops?.length) return <Frame signedIn={signedIn === true}><div className="card grid gap-2" role="alert"><p>{t('مقدرناش نكمل دلوقتي. جرّب تاني.')}</p><button className="btn" type="button" onClick={() => void load()}>{t('حاول تاني')}</button></div></Frame>;
   if (signedIn === null || (signedIn && shops === null)) return <Frame signedIn={false}><div className="empty">{t('بنفتح...')}</div></Frame>;
   if (!signedIn) {
     return (
