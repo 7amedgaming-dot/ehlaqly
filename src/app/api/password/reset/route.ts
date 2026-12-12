@@ -3,6 +3,7 @@ import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
 import { phoneOwner, mergeGuests, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
+import { dbDown } from '@/lib/server/db-down';
 
 /**
  * «نسيت كلمة السر»: the code sent to the phone (SMS / WhatsApp) + a new password → signed in.
@@ -20,13 +21,15 @@ export async function POST(req: NextRequest) {
 
   const bad = reverseOn() ? await consume(String(body.verify ?? ''), phone, 'reset') : await checkCode(phone, 'reset', String(body.code ?? ''));
   if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
-  const uid = await phoneOwner(phone).catch(() => null);
+  let uid: string | null;
+  try { uid = await phoneOwner(phone); } catch { return dbDown('reset'); }
   if (!uid) return Response.json({ error: 'الكود مش مظبوط.', code: true }, { status: 400 });
 
   const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password);   // old sessions end
   if (s === 'failed') { console.error('reset: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
   await mergeGuests(profilePhone(phone), uid);
-  await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
+  const mark = await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
+  if (mark.error) console.error('reset: marking the phone verified failed', mark.error.message);
   if (!s) return Response.json({ changed: true });
   return Response.json(s, { headers: tokenHeaders });
 }

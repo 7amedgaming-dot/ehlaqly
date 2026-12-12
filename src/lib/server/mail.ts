@@ -1,6 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { admin, allow, CHECKS_PER_15_MIN, devEcho } from './otp';
+import { DB_DOWN } from './db-down';
 
 /**
  * E-mail codes (confirm a recovery e-mail, reset a forgotten password). Server only.
@@ -49,12 +50,14 @@ export async function issueMailCode(phone: string | null, email: string, purpose
   const db = admin();
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
   const mine = db.from('otp_codes').select('created_at').in('purpose', ['email_verify', 'email_reset', 'email_signup']);
-  const { data: recent } = await (phone ? mine.eq('phone', phone) : mine.is('phone', null).eq('email', email))
+  const { data: recent, error: re } = await (phone ? mine.eq('phone', phone) : mine.is('phone', null).eq('email', email))
     .gte('created_at', since).order('created_at', { ascending: false });
+  if (re) { console.error('mail code: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   const list = recent ?? [];
   if (list[0] && Date.now() - new Date(list[0].created_at).getTime() < 60_000) return { error: 'استنى دقيقة قبل ما تطلب كود تاني.', status: 429 };
   if (list.length >= 4) return { error: 'طلبت كود كتير. جرّب بعد ربع ساعة.', status: 429 };
-  const { count: ipCount } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
+  const { count: ipCount, error: ie } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
+  if (ie) { console.error('mail code: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');

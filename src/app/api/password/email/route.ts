@@ -4,6 +4,7 @@ import { allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, issueMailCode, mailOn } from '@/lib/server/mail';
 import { phoneOwner, recoveryEmailFor, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 import { privateCodeStarted } from '@/lib/server/recovery';
+import { dbDown } from '@/lib/server/db-down';
 
 /**
  * «نسيت كلمة السر» by e-mail, for a phone account.
@@ -35,8 +36,11 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const uid = await phoneOwner(phone).catch(() => null);
-  const email = uid ? await recoveryEmailFor(uid).catch(() => null) : null;
+  let uid: string | null, email: string | null;
+  try {
+    uid = await phoneOwner(phone);
+    email = uid ? await recoveryEmailFor(uid) : null;
+  } catch { return dbDown('reset by mail'); }
   const keep = body.password === undefined;   // step 2: only check the code
   const c = await checkMailCode(phone, 'email_reset', String(body.code), undefined, { keep });
   if (c.error || !uid || !email || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });

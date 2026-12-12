@@ -15,5 +15,6 @@ export async function POST(req: Request) {
   const { error } = await admin().rpc('paymob_confirm_order', {
     p_order: callback.order, p_amount: callback.amount, p_transaction: callback.transaction,
   });
+  if (error) console.error('paymob webhook: confirm failed', error.message);
   return new Response(null, { status: error ? 503 : 204 });   // 503: Paymob retries
 }

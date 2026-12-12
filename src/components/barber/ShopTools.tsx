@@ -267,7 +267,7 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
   // delete waits the undo window so «تراجع» can bring it back without a round trip
   const remove = (id: string) => {
     setAsking(null);
-    if (gone) { clearTimeout(gone.timer); void call('shop_expense_delete', { p_expense: gone.id }).then(() => { void load(); onChange(); }); }
+    if (gone) { clearTimeout(gone.timer); void call('shop_expense_delete', { p_expense: gone.id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }
     const timer = setTimeout(() => { setGone(null); void call('shop_expense_delete', { p_expense: id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }, UNDO_MS);
     setGone({ id, timer });
   };
