@@ -18,6 +18,8 @@ test('door QR preview and print use the original shop link and a single A4 page,
       shop_my_access: { role: 'owner', perms: ['queue', 'pos'] },
       shop_desk_info: { name: shopName, area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
       shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+      // The shop tab also mounts ReferralCard; its real response shape is an object, not the fixture fallback array.
+      shop_referrals: { code: 'FIXTURE', rewards_on: false, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] },
       shop_state: { chairs: [], queue: [] }, shop_requests: [], shop_accepted: [],
     };
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
@@ -30,10 +32,11 @@ test('door QR preview and print use the original shop link and a single A4 page,
   await expect(mark).toBeVisible();
   await expect(mark).toHaveAttribute('src', '/icon.svg');
   await expect.poll(() => mark.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-  const print = page.getByRole('button', { name: /اطبع \/ احفظ PDF/ });
+  const poster = preview.locator('..');
+  const print = poster.getByRole('button', { name: /اطبع \/ احفظ PDF/ });
   await expect(print).toBeEnabled();
   await expect(page.locator('#print-door-qr')).toBeHidden();
-  const share = await page.getByRole('link', { name: 'شارك اللينك' }).getAttribute('href');
+  const share = await poster.getByRole('link', { name: 'شارك اللينك' }).getAttribute('href');
   const link = new URL(share!).searchParams.get('text')!.split(' ').at(-1)!;
   expect(link).toMatch(/\/s\/fixture\?r=1$/);
   const expected = await QRCode.toString(link, { type: 'svg', margin: 4, width: 600, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#FFFFFF' } });

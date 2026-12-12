@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- #369 second CI (49011556412) again passed compile, lint, unit and build; 53/54 browser tests passed. Poster appeared and then unmounted. Found concrete fixture mismatch: the shop tab also mounts ReferralCard, which reads numeric properties and rewards from shop_referrals, while this test returned the default empty array. Added the established real-shaped referral fixture from setup-guide.spec.ts and scoped print/share locators to the door poster to disambiguate the referral print button. Full browser checks retained. Fresh CI required; no actual DB operations.
+
 - 2026-12-12 — #369 CI 49010854750 passed TypeScript, lint, unit tests and build, but browser E2E failed on the door-poster inline logo selector (53/54 passed). Use the existing official `public/icon.svg` mark for preview and print, with eager loading and decode before opening print; verify actual image load in both layouts. QR payload, single A4 page, overflow and cleanup assertions remain unchanged. Fresh CI required. No migration or pricing change.
 
 - 2026-12-12 — Owner requested independent branded A4 door QR poster. Branch fix/door-qr-a4-poster: separates QR from thermal receipt print, official logo, actual shop link/referral parameter, vector QR with four-module quiet zone, clear steps, Arabic/English, isolated single-sheet print, Playwright PDF regression. No subscription screen/pricing changes (issue #368 deferred). CI and release verification pending.
