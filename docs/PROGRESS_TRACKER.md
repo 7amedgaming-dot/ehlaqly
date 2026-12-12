@@ -285,7 +285,7 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | --- | --- | --- | --- |
 | 2026-12-13 | Smart Home A | Implemented, tested, merged and deployed | #364; exact-head CI passed; merge commit is an ancestor of current staging and production SHAs. | 
 | 2026-12-13 | Smart Home B | Implemented, tested, merged and deployed | #384 → `08feb838`; CI #49034415509 and main CI #49034867631 green (821 unit tests, 56 E2E); Railway staging `fe37caff` and production `171921a3` SUCCESS. No SQL. |
-| 2026-12-13 | Smart Home C | Implemented; exact-head CI green; rollout pending | #388, CI #49040296513; 87 Vitest files / 825 tests, 57 E2E, tsc/lint/audit/build; migration `20261212224957_barber_home_modules.sql` not yet applied. |
+| 2026-12-13 | Smart Home C | Implemented; code-head CI green; docs-updated exact-head CI and rollout pending | #388, CI #49040296513; 87 Vitest files / 825 tests, 57 E2E, tsc/lint/audit/build; migration `20261212224957_barber_home_modules.sql` not yet applied. |
 | 2026-12-12 | MD-01, MD-02 | Local audit and account implementation; integrated CI pending | Isolated branch, shared account components and browser coverage. See HANDOFF for validation and release status. |
 
 
