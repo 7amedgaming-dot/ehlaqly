@@ -1,5 +1,5 @@
 /**
- * Every `call('fn', { … })` / `callRpc('fn', { … })` in src/ names a database function that exists in the
+ * Every `call` / `callRpc` / `callOr('fn', { … })` in src/ names a database function that exists in the
  * generated schema (src/lib/database.types.ts) and passes only argument names that function takes, with
  * every required argument present. A renamed or misspelled `p_…` argument fails here instead of at run time.
  * Call sites that spread an object (`{ ...args }`) are checked only for the keys written out.
@@ -67,10 +67,10 @@ function callSites(): Site[] {
   const sites: Site[] = [];
   for (const file of sourceFiles(join(ROOT, 'src'))) {
     const text = readFileSync(file, 'utf8');
-    if (!/\bcall(Rpc)?\b/.test(text)) continue;
+    if (!/\bcall(Rpc|Or)?\b/.test(text)) continue;
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     const visit = (n: ts.Node) => {
-      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === 'call' || n.expression.text === 'callRpc')) {
+      if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && ['call', 'callRpc', 'callOr'].includes(n.expression.text)) {
         const [name, args] = n.arguments;
         if (name && ts.isStringLiteralLike(name)) {
           const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;

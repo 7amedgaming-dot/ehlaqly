@@ -1,65 +1,52 @@
 import { Loading, scrollMemory } from '@/components/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, sb } from '@/lib/sb';
-import Icon from '@/components/Icon';
-import { AccountDisclosure, AccountEnd, AccountRow, AccountSection, AccountSettings } from '@/components/AccountMenu';
+import { AccountDisclosure, AccountEnd, AccountSettings } from '@/components/AccountMenu';
 import { useSession } from '@/lib/session';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import { shopUnsaved } from '@/components/barber/shop-unsaved';
 import GuidedTour, { FirstHint, TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
-import HoursEditor from '@/components/barber/HoursEditor';
-import LinkWays from '@/components/LinkWays';
 import Dashboard, { type DeskTile, type Go } from '@/components/barber/Dashboard';
 import DeskSearch from '@/components/barber/DeskSearch';
 import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
 import type { AccountSection as FinanceSection } from '@/components/barber/Accounts';
-import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
+import { useIosApp, useNative } from '@/lib/useNative';
 import { deskAllows, deskNav, deskStart, pinNav, type DeskSection } from '@/lib/desk-access';
-import { canPreviewPromotion } from '@/lib/promotion-catalog';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import dynamic from 'next/dynamic';
 import { ShopLogo, useShopLogo } from '@/components/barber/shop-logo';
 import MoreList from '@/components/barber/MoreList';
 import { orderMore } from '@/lib/more-order';
 import type { SetupKey, SetupStatus } from '@/components/barber/shop-setup';
-import ShopContact, { type ShopIdentity } from '@/components/barber/ShopContact';
+import { type ShopIdentity } from '@/components/barber/ShopContact';
 import LocationNotice from '@/components/barber/LocationNotice';
 import { type HomeStatus } from '@/components/barber/home-lib';
-import { MyPay } from '@/components/barber/PaySlips';
 import { BookingChatSheet, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm } from '@/components/Dialogs';
 import { loyaltyGift } from '@/components/LoyaltyCard';
 import { resolveView } from '@/lib/desk-view';
 import { DeskViewCtx } from '@/components/barber/DeskView';
 import { RequestsTab } from './RequestsTab';
+import { useDeskBoot } from './boot';
 import { type MyShop, type Accepted } from './types';
 import { useMoneyMask, type AccSettings, MORE, type Tab, DeskNav, MONEY_TABS, MoneyEye } from './nav';
 import { useDesk } from './useDesk';
-import { SupportSessionBanner, ShopHead, StartExpenses, LoyaltySetting, AcceptSetting, AutoCloseSetting } from './controls';
+import { SupportSessionBanner, ShopHead, StartExpenses } from './controls';
 import { QueueTab } from './QueueTab';
+import { ShopTab } from './ShopTab';
+import { DeskAccountMenu } from './DeskAccountMenu';
 
 // R29.1 desk sections that are not on the first screen load when they are opened.
 const WalkIn = dynamic(() => import('@/components/barber/WalkIn'), { loading: () => <Loading inline /> });
 
 const ShareShop = dynamic(() => import('@/components/barber/ShareShop'), { loading: () => <Loading inline /> });
 
-const ReferralCard = dynamic(() => import('@/components/barber/ReferralCard'), { loading: () => <Loading inline /> });
-
 const BarberGuide = dynamic(() => import('@/components/barber/BarberGuide'), { loading: () => <Loading inline /> });
 
-const Subscribe = dynamic(() => import('@/components/barber/Subscribe'), { loading: () => <Loading inline /> });
-
-const BarberProfileEditor = dynamic(() => import('@/components/barber/BarberProfileEditor'), { loading: () => <Loading inline /> });
-
-const ChangePassword = dynamic(() => import('@/components/ChangePassword'), { loading: () => <Loading inline /> });
-
-const LinkedAccounts = dynamic(() => import('@/components/LinkedAccounts'), { loading: () => <Loading inline /> });
-
 // Refactor PR 9: the big desk tabs load when opened, not with the first screen.
-const ShopEditor = dynamic(() => import('@/components/barber/ShopEditor'), { loading: () => <Loading inline /> });
 
 const Accounts = dynamic(() => import('@/components/barber/Accounts'), { loading: () => <Loading inline /> });
 
@@ -75,27 +62,13 @@ const ItemsManager = dynamic(() => import('@/components/barber/Catalog').then((m
 
 const ServicesManager = dynamic(() => import('@/components/barber/Catalog').then((m) => m.ServicesManager), { loading: () => <Loading inline /> });
 
-const ExportMyData = dynamic(() => import('@/components/MyDevices').then((m) => m.ExportMyData), { loading: () => <Loading inline /> });
-
 const MyDevices = dynamic(() => import('@/components/MyDevices').then((m) => m.MyDevices), { loading: () => <Loading inline /> });
 
-const PromotionCatalog = dynamic(() => import('@/components/barber/PromotionCatalog'), { loading: () => <Loading inline /> });
 
-const MarketingCatalog = dynamic(() => import('@/components/barber/MarketingCatalog'), { loading: () => <Loading inline /> });
 
 const FollowUs = dynamic(() => import('@/components/FollowUs'), { loading: () => <Loading inline /> });
 
 const CheckIn = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.CheckIn), { loading: () => <Loading inline /> });
-
-const OffersPanel = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.OffersPanel), { loading: () => <Loading inline /> });
-
-const QrPanel = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.QrPanel), { loading: () => <Loading inline /> });
-
-const ReferralPanel = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.ReferralPanel), { loading: () => <Loading inline /> });
-
-const ReviewsPanel = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.ReviewsPanel), { loading: () => <Loading inline /> });
-
-const TeamPanel = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.TeamPanel), { loading: () => <Loading inline /> });
 
 const RequestLog = dynamic(() => import('@/components/barber/RequestLog'), { loading: () => <Loading inline /> });
 
@@ -103,13 +76,9 @@ const Pos = dynamic(() => import('@/components/barber/Pos'), { loading: () => <L
 
 const Customers = dynamic(() => import('@/components/barber/Customers'), { loading: () => <Loading inline /> });
 
-const AuditLog = dynamic(() => import('@/components/barber/AuditLog'), { loading: () => <Loading inline /> });
-
 const SimpleStats = dynamic(() => import('@/components/barber/SimpleStats'), { loading: () => <Loading inline /> });
 
 const ShopSetup = dynamic(() => import('@/components/barber/ShopSetup'), { loading: () => <Loading inline /> });
-
-const LogoEditor = dynamic(() => import('@/components/barber/LogoEditor'), { loading: () => <Loading inline /> });
 
 /**
  * The shop's desk, by tier. «محل بسيط»: الطلبات · الأرقام · ملفي. The system tiers:
@@ -131,15 +100,16 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const failed = useCallback(() => setLoadErr(t('ماقدرناش نحمّل كل بيانات المحل. اتأكد من النت وحدّث الصفحة.')), [t]);
   // the invoice settings (tax / service %, header line) from «إعدادات الحسابات»
+  const first = useDeskBoot(shop.id);   // the desk's first reads come in one desk_boot request
   const [acc, setAcc] = useState<AccSettings | null>(null);
-  useEffect(() => { void call<AccSettings>('acc_settings_get', { p_shop: shop.id }).then(setAcc).catch(() => setAcc(null)); }, [shop.id]);
+  useEffect(() => { void first('acc', () => call<AccSettings>('acc_settings_get', { p_shop: shop.id })).then(setAcc).catch(() => setAcc(null)); }, [shop.id, first]);
   // what this tier may open; «محل كبير» may also hide sections it does not use
   // the caller's role in this shop (owner, manager, cashier, accountant, barber): hides what it can't open (R26.1)
   const [access, setAccess] = useState<ShopAccess | null>(null);
-  useEffect(() => { void call<ShopAccess>('shop_my_access', { p_shop: shop.id }).then(setAccess).catch(() => setAccess(null)); }, [shop.id]);
+  useEffect(() => { void first('access', () => call<ShopAccess>('shop_my_access', { p_shop: shop.id })).then(setAccess).catch(() => setAccess(null)); }, [shop.id, first]);
   // what the plan opens (plans.features, R5.8): the same list the database checks on every call
   const [features, setFeatures] = useState<string[] | null>(null);
-  useEffect(() => { void call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id }).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan]);
+  useEffect(() => { void first('entitlements', () => call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id })).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan, first]);
   const canAutoAccept = features?.includes('auto_accept') ?? false;
   const has = (f: string) => (features ? features.includes(f) : !simple);
   const show = (k: Go) => {
@@ -167,11 +137,11 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const favoriteSave = useRef(false);
   useEffect(() => {
     let current = true;
-    void call<string[]>('desk_favorites_get', { p_shop: shop.id })
+    void first('favorites', () => call<string[]>('desk_favorites_get', { p_shop: shop.id }))
       .then(keys => { if (current) setFavoriteKeys(keys); })
       .catch(() => { if (current) setFavoriteError(true); });
     return () => { current = false; };
-  }, [shop.id]);
+  }, [shop.id, first]);
   const sections = orderMore([...baseBar.filter(m => m.k !== 'more' && !bar.includes(m.k) &&
     !more.some(section => section.k === m.k) && (m.k === 'dash' || show(m.k as Go))), ...more], prefs.more);
   const favoriteOptions = [...barItems.filter(m => m.k !== 'more' && (m.k === 'dash' || show(m.k as Go))), ...sections];
@@ -203,11 +173,11 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const [imported, setImported] = useState(0);   // a sheet import finished: reload the lists (R9.16)
   const reloadIdentity = useCallback(() => {
-    if (shop.owner) void call<ShopIdentity>('shop_approval_info', { p_shop: shop.id }).then(setIdentity).catch(failed);
-  }, [shop.id, shop.owner, failed]);
+    if (shop.owner) void first('identity', () => call<ShopIdentity>('shop_approval_info', { p_shop: shop.id })).then(setIdentity).catch(failed);
+  }, [shop.id, shop.owner, failed, first]);
   // the home's status: why the shop is hidden, days left in the plan, and the cards this person hid
   const [home, setHome] = useState<HomeStatus | null>(null);
-  const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(failed); }, [shop.id, failed]);
+  const reloadHome = useCallback(() => { void first('home', () => call<HomeStatus>('shop_home_status', { p_shop: shop.id })).then(setHome).catch(failed); }, [shop.id, failed, first]);
   useEffect(() => { reloadHome(); }, [reloadHome, shop.is_verified, shop.state, identity]);
   const [accStart, setAccStart] = useState<FinanceSection>('today');
   useEffect(() => { if (tab !== 'accounts') setAccStart('today'); }, [tab]);
@@ -216,8 +186,8 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadIdentity(); }, [reloadIdentity, shop.is_verified]);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const reloadSetup = useCallback(() => {
-    if (shop.owner) void call<SetupStatus>('shop_setup_get', { p_shop: shop.id }).then(setSetup).catch(failed);
-  }, [shop.id, shop.owner, failed]);
+    if (shop.owner) void first('setup', () => call<SetupStatus>('shop_setup_get', { p_shop: shop.id })).then(setSetup).catch(failed);
+  }, [shop.id, shop.owner, failed, first]);
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
@@ -381,22 +351,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'more' && (
         <MoreList view={view} onView={(v) => setPrefs({ desk: v })} items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} accountName={me.name} onOpen={(k) => setTab(k as Tab)}
           favorites={{ items: favorites, options: favoriteOptions, keys: favoriteKeys, busy: savingFavorites, error: favoriteError, toggle: toggleFavorite }}
-          account={<>
-            <AccountSection title={t('حسابي')}>
-              {show('shop') && <AccountRow icon="user" label={t('بياناتي الشخصية')} onClick={shopSection('me')} />}
-              {show('shop') && <AccountRow icon="store" label={t('بيانات المحل')} onClick={shopSection('info')} />}
-              {devices}
-            </AccountSection>
-            {shop.owner && show('shop') && <AccountSection title={t('الحساب والاشتراك')}>
-              <AccountRow icon="wallet" label={t('الاشتراك')} onClick={shopSection('plan')} />
-              {share}
-            </AccountSection>}
-            {shop.owner && !ios && <AccountSection title={t('التسويق والنمو')}>
-              <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog key={shop.id} shopId={shop.id} /></AccountDisclosure>
-              {canPreviewPromotion(shop.owner, shop.plan, !!ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog /></AccountDisclosure>}
-            </AccountSection>}
-            {accountTools}
-          </>}
+          account={<DeskAccountMenu shop={shop} ios={ios} show={show} shopSection={shopSection} devices={devices} share={share} tools={accountTools} />}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
       {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}
@@ -418,50 +373,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
 
-      {tab === 'shop' && (
-        <div className="grid gap-3">
-          {shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
-          <div className="tool-tabs shop-tabs" role="tablist">
-            {shopTabs.map(([k, l, i]) => (
-              <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{t(l)}</button>
-            ))}
-          </div>
-          {section === 'plan' && shop.owner && (
-            <>
-              <section id="plan" className="grid gap-3">{ios === null ? null : ios ? <p className="note"><Icon name="wallet" size={18} /><b>{shop.plan_name}</b></p> : native
-                ? <p className="note"><Icon name="wallet" size={18} /><span><b>{shop.plan_name}</b><br />{MANAGE_ON_WEB}</span></p>
-                : <Subscribe shopId={shop.id} onChange={reload} />}</section>
-              {ios === false && !simple && <ReferralPanel shopId={shop.id} />}
-            </>
-          )}
-          {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
-          {section === 'services' && shop.owner && simple && <ServicesManager key={`s${imported}`} shopId={shop.id} owner onChange={() => void reloadInfo()} />}
-          {section === 'services' && shop.owner && simple && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
-          {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={t(shop.name)} /></div>}
-          {section === 'team' && shop.owner && <SheetImport shopId={shop.id} kinds={['worker']} onDone={() => setImported((x) => x + 1)} />}
-          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><ExportMyData />{!shop.owner && <MyPay shopId={shop.id} />}</div>}
-          {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
-          {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
-          {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
-          {section === 'info' && (
-            <>
-              {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
-              {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} publicListing={shop.plan !== 'system'} onSaved={() => { reloadIdentity(); reload(); }} />}
-              {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
-              {shop.owner && <AutoCloseSetting shop={shop} act={act} />}
-              {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
-              {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
-              {shop.owner && <LogoEditor shopId={shop.id} logo={logo} onChange={() => void reloadLogo()} />}
-              <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
-                onAddService={() => setTab('services')} />
-            </>
-          )}
-          <AccountSection>
-            <AccountRow href={`/s/${shop.slug}?preview=1`} icon="external" label={t('شوف صفحة محلك زي الزبون')} />
-            <AccountRow icon="gear" label={t('إعدادات الحساب والمساعدة')} onClick={() => void setTab('more')} />
-          </AccountSection>
-        </div>
-      )}
+      {tab === 'shop' && <ShopTab shop={shop} ios={ios} native={native} shopTabs={shopTabs} section={section} setSection={setSection} reload={reload} simple={simple} imported={imported} setImported={setImported} reloadInfo={reloadInfo} access={access} identity={identity} reloadIdentity={reloadIdentity} canAutoAccept={canAutoAccept} act={act} logo={logo} reloadLogo={reloadLogo} info={info} setTab={setTab} />}
     </div>
     </ReceiptSettings.Provider>
     </ReceiptHeader.Provider>
