@@ -1,6 +1,16 @@
-// The offline fallback never reads the session, bookings, or cached staff records.
-window.addEventListener('online', () => location.reload(), { once: true });
+// Wait until network requests work again. The online event can precede a usable connection.
+window.addEventListener('online', async () => {
+  for (const delay of [0, 350, 1000]) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    if (!navigator.onLine) return;
+    try {
+      const response = await fetch('/api/health', { cache: 'no-store' });
+      if (response.ok) { location.reload(); return; }
+    } catch { /* let the connection settle before trying again */ }
+  }
+});
 
+// The offline fallback never reads the session, bookings, or cached staff records.
 if (document.body.hasAttribute('data-offline-discovery')) {
   try {
     // Keep the key and expiry in sync with NearbyBarbers.tsx.

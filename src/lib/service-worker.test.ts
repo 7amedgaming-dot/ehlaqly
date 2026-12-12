@@ -14,7 +14,7 @@ function worker() {
   };
   const caches = {
     open: vi.fn(async () => staticCache),
-    keys: vi.fn(async () => ['ehlaqly-pages-v3', 'ehlaqly-static-v4', 'ehlaqly-static-v5', 'ehlaqly-static-v6', 'other-app']),
+    keys: vi.fn(async () => ['ehlaqly-pages-v3', 'ehlaqly-static-v6', 'ehlaqly-static-v7', 'other-app']),
     delete: vi.fn(async () => true),
   };
   const claim = vi.fn(async () => {});
@@ -40,7 +40,7 @@ it('purges the legacy navigation cache before controlling existing tabs', async 
   const waitUntil = vi.fn<(task: Promise<void>) => void>();
   events.get('activate')!({ waitUntil });
   await waitUntil.mock.calls[0][0];
-  expect(caches.delete.mock.calls).toEqual([['ehlaqly-pages-v3'], ['ehlaqly-static-v4'], ['ehlaqly-static-v5']]);
+  expect(caches.delete.mock.calls).toEqual([['ehlaqly-pages-v3'], ['ehlaqly-static-v6']]);
   expect(claim).toHaveBeenCalledOnce();
 });
 

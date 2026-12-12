@@ -6,7 +6,7 @@
  * - Ready for notifications ("leave now", "your turn"): shows a push message and opens the right page on tap.
  * Bump VERSION when this file changes.
  */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const STATIC = `ehlaqly-static-${VERSION}`;
 const PRECACHE = ['/offline.html', '/offline-nearby.js', '/icons/icon-192.png', '/icon.svg', '/manifest.webmanifest'];
 
