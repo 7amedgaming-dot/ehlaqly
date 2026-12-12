@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature, pinNav } from './desk-access';
+import { FEATURE_ROWS, deskAllows, deskNav, deskStart, hasFeature, hasMarketplace, pinNav } from './desk-access';
 
 describe('desk access per kind of shop', () => {
   it('«محل بسيط» opens requests, numbers and the shop page only', () => {
@@ -59,6 +59,14 @@ describe('desk sections follow the plan feature list (R5.8)', () => {
     expect(deskAllows('system', 1, 'custom', [])).toBe(false);
     const row = FEATURE_ROWS.find((r) => r.needs.includes('pos'))!;
     expect(hasFeature('system', 2, row.needs, basic)).toBe(false);
+  });
+  it('System Only hides customer-marketplace features from live server features or plan fallback', () => {
+    expect(hasMarketplace('system', system)).toBe(false);
+    expect(hasMarketplace('system', null)).toBe(false);
+    expect(hasMarketplace('system', ['requests', 'pos'])).toBe(false);
+    expect(hasMarketplace('start', basic)).toBe(true);
+    expect(hasMarketplace('pro', ['requests', 'pos'])).toBe(true);
+    expect(hasMarketplace('pro', ['pos'])).toBe(false);
   });
 });
 

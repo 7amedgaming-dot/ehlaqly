@@ -45,3 +45,60 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   await nextCard.getByRole('button', { name: 'الحجوزات المؤكدة' }).click();
   await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
 });
+
+test('basic plan opens on requests and renders permitted Smart Home summary', async ({ context, page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'basic-shop', name: 'صالون أساسي', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'start', tier: 3, mode: 'simple', plan_name: 'start', used: 2, limit: 30 }],
+      shop_entitlements: { features: ['requests', 'stats'] },
+      shop_my_access: { role: 'owner', perms: ['requests'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون أساسي', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 1, served: 2, waiting: 0, requests: 1, free_slots: 4, next_free: null,
+        upcoming: [], low_stock: [] },
+      shop_report: { customers: 2, income: 300, app_bookings: 1, no_shows: 0 },
+      shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByRole('button', { name: 'الرئيسية' }).click();
+  const home = page.locator('[data-smart-home]');
+  await expect(home.getByRole('region', { name: 'ملخص النهارده' })).toBeVisible();
+  await expect(home.getByRole('heading', { name: 'النهارده', exact: true })).toBeVisible();
+  await expect(home.getByRole('button', { name: 'فاتورة جديدة' })).toHaveCount(0);
+});
+
+test('system only hides customer-marketplace features', async ({ context, page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'system-shop', name: 'صالون سيستم', is_verified: true, is_open: false, owner: true, state: 'active',
+        plan: 'system', tier: 2, mode: 'system', plan_name: 'system', used: 0, limit: 0 }],
+      shop_entitlements: { features: ['pos', 'queue', 'accounts', 'reports', 'money', 'staff', 'stock', 'customers'] },
+      shop_my_access: { role: 'owner', perms: ['pos', 'queue', 'accounts'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون سيستم', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-12', sales: { invoices: 1, total: 100, average: 100 }, bookings: 0, served: 1, waiting: 0, requests: 0, free_slots: 0, next_free: null,
+        upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByRole('button', { name: 'بيانات المحل' }).click();
+  await expect(page.getByRole('tab', { name: 'عروض' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'التقييمات' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'QR والشاشة' })).toHaveCount(0);
+  await expect(page.getByText('شوف صفحة محلك زي الزبون')).toHaveCount(0);
+  await expect(page.getByText('اكسب شهور ببلاش')).toHaveCount(0);
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await expect(page.getByText('مشاركة المحل')).toHaveCount(0);
+});

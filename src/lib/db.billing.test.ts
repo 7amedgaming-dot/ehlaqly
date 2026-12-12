@@ -18,6 +18,8 @@ const C1 = '00000000-0000-0000-0000-0000000000c1';
 const C2 = '00000000-0000-0000-0000-0000000000c2';
 const C3 = '00000000-0000-0000-0000-0000000000c3';
 const ADMIN = '00000000-0000-0000-0000-0000000000ad';
+// Use Cairo's business date: CI can run after Cairo midnight while PostgreSQL current_date is still UTC yesterday.
+const CAIRO_TODAY = "(now() at time zone 'Africa/Cairo')::date";
 
 let db: PGlite;
 let shop = '';
@@ -8371,8 +8373,8 @@ describe('platform finance and audit filters (20261212000340_admin_finance_and_a
 
   it('profit takes refunds and expenses off; ARR is 12 × MRR; the period before is there', async () => {
     await as(ADMIN);
-    const b = (await one<{ b: B }>(`select admin_books(current_date - 700, current_date) as b`))!.b;
-    const refunds = (await one<{ n: number }>(`select coalesce(sum(egp), 0)::int as n from plan_refunds where created_at >= (current_date - 700)::timestamp at time zone 'Africa/Cairo'`))!.n;
+    const b = (await one<{ b: B }>(`select admin_books(${CAIRO_TODAY} - 700, ${CAIRO_TODAY}) as b`))!.b;
+    const refunds = (await one<{ n: number }>(`select coalesce(sum(egp), 0)::int as n from plan_refunds where created_at >= (${CAIRO_TODAY} - 700)::timestamp at time zone 'Africa/Cairo' and created_at < (${CAIRO_TODAY} + 1)::timestamp at time zone 'Africa/Cairo'`))!.n;
     expect(Number(b.refunds_egp)).toBe(refunds);
     expect(Number(b.net_revenue_egp)).toBe(Number(b.revenue_egp) - refunds);
     expect(Number(b.profit_egp)).toBe(Number(b.revenue_egp) - refunds - Number(b.expenses));
@@ -8460,7 +8462,7 @@ describe('admin bookings centre (20261212000342_admin_bookings_center.sql)', () 
       await as(ADMIN);
       late = (await ins('booked', `now() - interval '2 hours'`))!.id;
       const list = (await one<{ r: { items: { id: string; late: boolean }[] } }>(
-        `select admin_bookings(null, null, null, null, null, 'app', current_date - 1, current_date, true) as r`))!.r;
+        `select admin_bookings(null, null, null, null, null, 'app', ${CAIRO_TODAY} - 1, ${CAIRO_TODAY}, true) as r`))!.r;
       expect(list.items.find((x) => x.id === late)?.late).toBe(true);
       expect(JSON.stringify(list)).not.toContain('01011111111');
 
@@ -8477,7 +8479,7 @@ describe('admin bookings centre (20261212000342_admin_bookings_center.sql)', () 
       expect(after.admin_actions.map((a) => a.reason)).toContain('المحل قفل النهارده');
       expect(await one(`select count(*)::int as n from notifications where user_id = $1 and body like 'إدارة احلقلي لغت%'`, [C1])).toEqual({ n: 1 });
 
-      const r = (await one<{ r: { total: number; by_status: Record<string, number> } }>(`select admin_booking_report(current_date - 1, current_date) as r`))!.r;
+      const r = (await one<{ r: { total: number; by_status: Record<string, number> } }>(`select admin_booking_report(${CAIRO_TODAY} - 1, ${CAIRO_TODAY}) as r`))!.r;
       expect(r.total).toBeGreaterThanOrEqual(1);
       expect(r.by_status.cancelled).toBeGreaterThanOrEqual(1);
 
@@ -8655,7 +8657,7 @@ describe('support desk (20261212000347_support_desk.sql)', () => {
     await db.query(`select support_ticket_set_status($1, 'open')`, [id]);
     expect(await one(`select stage from support_tickets where id = $1`, [id])).toEqual({ stage: 'reviewing' });
     await as(ADMIN);
-    const r = (await one<{ r: { opened: number; first_response_min: number | null } }>(`select admin_support_report(current_date - 1, current_date) as r`))!.r;
+    const r = (await one<{ r: { opened: number; first_response_min: number | null } }>(`select admin_support_report(${CAIRO_TODAY} - 1, ${CAIRO_TODAY}) as r`))!.r;
     expect(r.opened).toBeGreaterThanOrEqual(1);
     expect((await one<{ c: unknown[] }>(`select admin_support_canned() as c`))!.c.length).toBeGreaterThan(2);
   });

@@ -152,6 +152,17 @@ R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped
 Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the 2.0 scope (now 92 decisions). Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
 
 
+## Barber Smart Home — approved 2026-12-12
+
+Follow [the approved package plan](BARBER_SMART_HOME_PLAN.md); one package per PR, with exact-head CI and deployed verification before checking a package complete.
+
+- [x] A — Premium system dashboard (#364): responsive Bento, real operational counters, upcoming appointments, chair states and alerts; merged and included in current staging and production deployments.
+- [ ] B — Basic/Startup Home summary and System Only marketplace isolation (#384): implementation and regression tests updated; exact integrated-head CI, merge and deployment verification pending.
+- [ ] C — Home card personalization and module preferences.
+- [ ] D — Booking timeline and authorized booking actions.
+- [ ] E — Business growth and insights from real authorized data.
+- [ ] F — Cross-plan/role, responsive, RTL/LTR, theme, accessibility and release verification.
+
 ## Admin Dashboard 3.0 — registered 2026-12-12
 
 Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.

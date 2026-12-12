@@ -8,7 +8,7 @@ import { cairoDay } from './pos-lib';
 import { MONEY_MASK, moneyMasked } from './money-mask';
 
 type R = { customers: number; income: number; app_bookings: number; no_shows: number };
-const n = (x: number) => x.toLocaleString(uiLocale());
+const n = (x: number | null | undefined) => (x ?? 0).toLocaleString(uiLocale());
 
 /** «محل بسيط»: just the numbers that matter, big — today and this month. */
 export default function SimpleStats({ shopId, refresh = 0 }: { shopId: string; refresh?: number }) {
