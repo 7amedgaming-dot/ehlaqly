@@ -40,12 +40,12 @@ const EMPTY_HOME_FAVORITES: HomeFavorites = { items: [], options: [], keys: null
 export default function Dashboard({
   shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense,
   hide, onHide, order = null, onOrder = () => {}, shortcuts, chairs = null,
-  moduleHide, moduleOrder, favorites = EMPTY_HOME_FAVORITES, view = 'easy', onView = () => {},
+  moduleHide, moduleOrder, onModuleHide = () => {}, onModuleOrder = () => {}, favorites = EMPTY_HOME_FAVORITES, view = 'easy', onView = () => {},
 }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
   owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
   order?: string[] | null; onOrder?: (o: string[]) => void; shortcuts: DeskTile[]; chairs?: HomeChair[] | null;
-  moduleHide?: string[]; moduleOrder?: string[]; favorites?: HomeFavorites; view?: View; onView?: (v: View) => void;
+  moduleHide?: string[]; moduleOrder?: string[]; onModuleHide?: (h: string[]) => void; onModuleOrder?: (o: string[]) => void; favorites?: HomeFavorites; view?: View; onView?: (v: View) => void;
 }) {
   const tr = useT();
   const t = useT();
@@ -109,6 +109,8 @@ export default function Dashboard({
       });
       setModuleHideState(cleanHomeModuleHide(saved.hide));
       setModuleOrderState(orderHomeModules(saved.order));
+      onModuleHide(cleanHomeModuleHide(saved.hide));
+      onModuleOrder(orderHomeModules(saved.order));
     } catch { setModuleError(true); }
     finally { moduleSave.current = false; setModuleSaving(false); }
   };
