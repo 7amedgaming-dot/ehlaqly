@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { askConfirm } from '@/components/Dialogs';
 import { createPortal } from 'react-dom';
-import { call } from '@/lib/sb';
+import { call, type RpcName } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
@@ -28,7 +28,7 @@ export default function AdminAccountDetail({ id, onClose, canSuspend = false }: 
   const [done, setDone] = useState<string | null>(null);
   const load = useCallback(() => call<Detail>('admin_account_detail', { p_user: id }).then(setD).catch((e) => setErr((e as Error).message)), [id]);
   useEffect(() => { void load(); }, [load]);
-  const act = async (fn: string, args: Record<string, unknown>, ask: string, ok: string) => {
+  const act = async (fn: RpcName, args: Record<string, unknown>, ask: string, ok: string) => {
     if (!(await askConfirm(ask, { danger: true }))) return;
     setBusy(true); setErr(null); setDone(null);
     try { await call(fn, { p_user: id, ...args }); setWhy(''); setDone(ok); await load(); }
