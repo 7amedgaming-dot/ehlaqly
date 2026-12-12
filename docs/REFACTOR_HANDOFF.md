@@ -2,27 +2,16 @@
 
 آخر تحديث 13 ديسمبر 2026 بتوقيت القاهرة. الملف بيتحدّث مع كل تغيير في حالة التنفيذ أو ظهور عائق. الأرقام هنا تخص الأجزاء العشرة في [خطة الريفاكتور](./refactor.md).
 
-## انسخ البرومبت ده لأي AI هيكمّل
+## تعليمات الاستئناف (لا تعِد تنفيذ الأجزاء المكتملة)
 
 ```text
-كمّل تنفيذ الأجزاء العشرة في docs/refactor.md لمستودع 7amedgaming-dot/ehlaqly.
-ابدأ من نقطة الاستئناف في docs/REFACTOR_HANDOFF.md واقرأ AGENTS.md وHANDOFF.md.
-راجع GitHub وRailway ودفتر الترحيلات قبل أي خطوة. اعتمد آخر حالة موثقة من الأدوات.
-كمّل جزء واحد في كل مرة، واشتغل في فرع مستقل من main. لو اشتغل حد بالتوازي
-ادمج أحدث origin/main في فرع العمل. ممنوع الدفع مباشرة إلى main أو إعادة كتابة التاريخ.
-شغّل الاختبارات اللي بتغطي التغيير، وانتظر CI ناجح على نفس الـcommit، ثم ادمج Squash
-وفق الصلاحيات الممنوحة. نفّذ الترحيلات من main المحدث، والتجريبي قبل الإنتاج.
-للجزء 6 تحديدًا، تحقق من نشر التطبيق في كل بيئة قبل تطبيق SQL الخاص به فيها.
-افحص النسخة المنشورة في كل بيئة وسجّل رقم PR والـcommit وروابط CI والنشر وحالة الترحيل.
-حدّث docs/refactor.md وHANDOFF.md والملف ده مع كل خطوة مؤكدة أو عائق.
-اقف عند أي فشل ترحيل أو نشر، شخصه من الأدلة، واعمل إصلاح قابل للمراجعة قبل المتابعة.
-حافظ على خط Montserrat Arabic Bold بالعربي والإنجليزي، والباقات الأربع وأسعارها
-وصلاحياتها والبيانات الحالية. اختيار الخدمة اختياري. الدور يظل في Pro وBusiness وفق القرار المعتمد المسجل في NEXT_SESSION_PROMPT.md، ولا ظهور
-System Only للعملاء، ولا حلاق في البيت أو استهلاك مستلزمات أو QR للتذكرة. Paymob مؤجل.
-الموافقتان المسجلتان للجزء 6 هما أكواد الهواتف المصرية +20 فقط، وكلمات السر الجديدة
-8 أحرف على الأقل. كلمات السر القديمة تظل صالحة لتسجيل الدخول.
-تأكد من النسخة الاحتياطية قبل تغييرات البيانات الحساسة. استخدم بيانات وموفّرات وهميين
-في الاختبارات الحساسة، وفحوص قراءة فقط على البيئة الحية. ما تطبعش أسرار أو بيانات عملاء.
+الريفاكتور اتقفل بعد إتمام الأجزاء 1–10 في مستودع 7amedgaming-dot/ehlaqly. ممنوع إعادة تنفيذ أي جزء مكتمل.
+المتبقي فقط بندان:
+1. مراجعة حدود Supabase Auth rate limits من لوحة المشروع gpqklmywdycqwcrxexgv؛ الأداة الحالية لا تملك صلاحية قراءة إعدادات Auth.
+2. CSP nonce مؤجل بقرار موثق؛ لا تنفذه من غير موافقة المالك وتقييم تأثيره على الصفحات الثابتة والأداء.
+لو المالك طلب صراحة استكمال أحد البندين، اقرأ AGENTS.md وHANDOFF.md، افحص main وإعدادات المشروع الحالية، وافتح PR منفصلًا للبند المطلوب فقط.
+لا تغيّر إعدادات Auth أو CSP في الإنتاج بالتخمين. لا تعرض أسرارًا أو بيانات مستخدمين.
+حدّث docs/refactor.md وHANDOFF.md والملف ده بأدلة القراءة والاختبار والنشر.
 ```
 
 ## الحالة المؤكدة
@@ -38,9 +27,9 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 | 5. معالجة الأخطاء والمبيعات الأوفلاين | مدموج ومنشور على البيئتين. اختبار رجوع الاتصال نجح، وفحص صحة الإنتاج نجح. | [#337](https://github.com/7amedgaming-dot/ehlaqly/pull/337) · [CI](https://github.com/7amedgaming-dot/ehlaqly/actions/runs/48963446685) · `541d8d9` |
 | 6. أكواد التحقق وتسجيل الدخول | مدموج ومنشور؛ SQL متحقق في البيئتين، و3 اختبارات سلوك على التجريبي نجحت دون بيانات متبقية. فحص IP وحدود Auth وقرار CSP متبقية. | [#339](https://github.com/7amedgaming-dot/ehlaqly/pull/339) · [#342](https://github.com/7amedgaming-dot/ehlaqly/pull/342) · [checkpoint](REFACTOR_RESUME_CHECKPOINT.md) |
 | 7. قواعد lint والأنواع | مكتمل. #341 مدموج (`a6f7e35`)، وتنظيف الـ exports الميتة مدموج في [#370](https://github.com/7amedgaming-dot/ehlaqly/pull/370) (`8900dcd`): 85 export، 79 اتشال منها `export` و6 اتمسحوا. مفيش ترحيل. | [#341](https://github.com/7amedgaming-dot/ehlaqly/pull/341) · [#370](https://github.com/7amedgaming-dot/ehlaqly/pull/370) |
-| 8. الـproviders وأنواع Supabase | جزئي. الـproviders مدموجين (#344). الـ snapshot المتولّد و`callRpc` مدموجين (#346). [#375](https://github.com/7amedgaming-dot/ehlaqly/pull/375): `call()` بقى ياخد اسم دالة من الـ schema بس (`RpcName`)، و`rpc-args.test.ts` بيتأكد من أسماء الـ arguments في كل استدعاء. فاضل: أنواع النتيجة لكل استدعاء، وخطوة CI بتولّد الأنواع من داتابيز وتقارن. | [#344](https://github.com/7amedgaming-dot/ehlaqly/pull/344) · [#346](https://github.com/7amedgaming-dot/ehlaqly/pull/346) · [#375](https://github.com/7amedgaming-dot/ehlaqly/pull/375) |
-| 9. حجم الحزم والتحميل والطلبات | جزئي. مدموج: قاموس الإنجليزي عند الطلب وتابات المكتب lazy (#345)، بداية المكتب (#347)، العرض الأول للصفحات العامة (#348)، `ShopEditor` lazy (#358)، صفحة المحل من السيرفر (#328)، وقناة realtime واحدة لكل حاجة متراقبة [#371](https://github.com/7amedgaming-dot/ehlaqly/pull/371) (`f787561`). فاضل: `desk_boot` والحفظ الدفعي، والاتنين محتاجين ترحيلات SQL. | [#371](https://github.com/7amedgaming-dot/ehlaqly/pull/371) |
-| 10. تقسيم الشاشات واختبار المسارات | جزئي. اختبارات المسارات (#349). مكتب الحلاق اتقسم [#372](https://github.com/7amedgaming-dot/ehlaqly/pull/372) (`673a32e`): الصفحة 118 سطر، والباقي في `src/components/barber/desk/`. `Accounts` و`AdminDashboard` اتقسموا [#373](https://github.com/7amedgaming-dot/ehlaqly/pull/373) (`90ddf24`). أجزاء صفحة المحل الثابتة [#374](https://github.com/7amedgaming-dot/ehlaqly/pull/374). فاضل: `DeskProvider`، وتابات «المحل» و«المزيد» كـ components، وتقسيم الحجز في `LiveShop`، ونقل طلبات البيانات لـ hooks. | [#372](https://github.com/7amedgaming-dot/ehlaqly/pull/372) · [#373](https://github.com/7amedgaming-dot/ehlaqly/pull/373) · [#374](https://github.com/7amedgaming-dot/ehlaqly/pull/374) |
+| 8. الـproviders وأنواع Supabase | مكتمل ومختبر. الـproviders وsnapshot الأنواع و`callRpc` ونتائج `call()` من الـschema مدموجة؛ CI يقارن `database.types.ts` بالترحيلات. | [#344](https://github.com/7amedgaming-dot/ehlaqly/pull/344) · [#346](https://github.com/7amedgaming-dot/ehlaqly/pull/346) · [#375](https://github.com/7amedgaming-dot/ehlaqly/pull/375) · [#383](https://github.com/7amedgaming-dot/ehlaqly/pull/383) |
+| 9. حجم الحزم والتحميل والطلبات | مكتمل ومختبر. يشمل lazy loading، server first paint، قناة Realtime واحدة، و`desk_boot` مع الحفظ الدفعي عبر migration #377 المطبقة على الإنتاج. | [#347](https://github.com/7amedgaming-dot/ehlaqly/pull/347) · [#358](https://github.com/7amedgaming-dot/ehlaqly/pull/358) · [#371](https://github.com/7amedgaming-dot/ehlaqly/pull/371) · [#377](https://github.com/7amedgaming-dot/ehlaqly/pull/377) |
+| 10. تقسيم الشاشات واختبار المسارات | مكتمل ومختبر. اختبارات المسارات، تقسيم مكتب الحلاق والأدمن وصفحة المحل، نقل team/expenses hooks، وفصل حجوزات LiveShop إلى flow مستقل. | [#349](https://github.com/7amedgaming-dot/ehlaqly/pull/349) · [#372](https://github.com/7amedgaming-dot/ehlaqly/pull/372) · [#373](https://github.com/7amedgaming-dot/ehlaqly/pull/373) · [#374](https://github.com/7amedgaming-dot/ehlaqly/pull/374) · [#379](https://github.com/7amedgaming-dot/ehlaqly/pull/379) · [#385](https://github.com/7amedgaming-dot/ehlaqly/pull/385) |
 
 آخر نسخة احتياطية مؤكدة في المراجعة دي هي [تشغيل GitHub المشفّر](https://github.com/7amedgaming-dot/ehlaqly/actions/runs/48814366815). افحص أحدث نسخة ناجحة قبل أي تغيير جديد على الإنتاج.
 
