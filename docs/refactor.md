@@ -75,6 +75,8 @@ The most urgent one: two holes are open on production now.
 
 The owner approved the +20 country limit and the 8-character minimum for new passwords. Existing passwords still work at sign-in.
 
+Rollout evidence and the current restart point are in [the continuation prompt](./REFACTOR_HANDOFF.md). Staging had the alias function and its migration record but lacked the deferred auth trigger. Migration `20261212104103_restore_alias_signup_trigger.sql` restores the trigger when absent.
+
 - [x] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
 - [x] Accept only `+20` numbers for codes by default.
 - [x] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.

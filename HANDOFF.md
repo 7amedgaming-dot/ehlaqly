@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12: [Refactor continuation prompt and rollout evidence](docs/REFACTOR_HANDOFF.md). The staging project had the alias function and migration history but lacked the auth trigger. The corrective migration recreates it when absent. Verify staging before completing the production database rollout.
+
 - 2026-12-12: refactor plan PR 6 (#339, migration 20261212013344). Owner approved codes for +20 only and a minimum of 8 characters for new passwords. Existing passwords remain valid. Railway has `OTP_SECRET` in staging and production. Deploy and verify the app in each environment before applying the migration there. Pending: live proxy header verification, Supabase dashboard rate limits, and the nonce CSP rollout decision.
 
 - 2026-12-12: refactor plan PR 5 (#337, no migration): offline sales move to «محتاج مراجعة» on a P0001 business refusal with a hint. Session expiry, timeout, and server failures keep the sale queued. Account, sign-in, reset, phone link and reset-by-mail answer 503 on a DB error. OTP and mail rate-limit selects refuse on error. Ticket and bookings pages keep the last queue. Failed reads show «ماقدرناش نحمّل». Paymob errors are logged.
