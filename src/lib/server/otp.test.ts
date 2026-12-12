@@ -5,8 +5,12 @@ describe('client IP for rate limits', () => {
   it('prefers the edge proxy\'s X-Real-IP over a client-written X-Forwarded-For', () => {
     expect(clientIp(new Headers({ 'x-real-ip': '41.33.1.2', 'x-forwarded-for': '1.1.1.1, 41.33.1.2' }))).toBe('41.33.1.2');
   });
-  it('without X-Real-IP keeps the first X-Forwarded-For entry (old behaviour), else «local»', () => {
-    expect(clientIp(new Headers({ 'x-forwarded-for': '1.1.1.1, 10.0.0.1' }))).toBe('1.1.1.1');
+  it('uses the last forwarding hop as a fallback when the edge address is missing', () => {
+    expect(clientIp(new Headers({ 'x-forwarded-for': '192.0.2.1, 203.0.113.1' }))).toBe('203.0.113.1');
+  });
+  it('supports IPv6 addresses and groups invalid addresses', () => {
+    expect(clientIp(new Headers({ 'x-real-ip': '2001:db8::1' }))).toBe('2001:db8::1');
+    expect(clientIp(new Headers({ 'x-real-ip': 'unknown', 'x-forwarded-for': '192.0.2.1, unknown' }))).toBe('local');
     expect(clientIp(new Headers())).toBe('local');
   });
 });
