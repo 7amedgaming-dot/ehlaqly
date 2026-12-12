@@ -99,6 +99,7 @@ export const EN: Record<string, string> = {
   "اختار لحد ٨ أقسام تظهرلك مباشرة في الرئيسية.": "Choose up to 8 sections to appear as shortcuts on your home.",
   "مبسطة": "Simple",
   "طريقة العرض بتغيّر ترتيب الكلمات والأقسام الظاهرة أولًا فقط، ومش بتغيّر صلاحيات الباقة أو دورك.": "Display mode only changes wording and which sections appear first. It does not change your plan or role permissions.",
+  "إغلاق": "Close",
   "إجراءات سريعة": "Quick actions",
   "إضافة زبون": "Add customer",
   "الخدمات اتحفظت.": "Services saved.",
