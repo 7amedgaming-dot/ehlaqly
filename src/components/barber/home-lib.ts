@@ -19,6 +19,21 @@ export const HOME_CARDS = [
 ] as const;
 type HomeCard = (typeof HOME_CARDS)[number]['k'];
 
+export const HOME_MODULES = [
+  { k: 'summary', label: 'ملخص النهارده', hideable: true },
+  { k: 'next', label: 'الزبون القادم', hideable: true },
+  { k: 'quick', label: 'إجراءات سريعة', hideable: true },
+  { k: 'numbers', label: 'الأرقام', hideable: true },
+  { k: 'attention', label: 'محتاج اهتمامك', hideable: true },
+  { k: 'chairs', label: 'الكراسي', hideable: true },
+  { k: 'unbilled', label: 'خلصوا ومحتاجين فاتورة', hideable: true },
+  { k: 'timeline', label: 'مواعيد النهارده', hideable: true },
+  { k: 'favorites', label: 'اختصاراتك', hideable: true },
+  { k: 'sections', label: 'كل الأقسام', hideable: false },
+] as const;
+export type HomeModuleKey = (typeof HOME_MODULES)[number]['k'];
+export const HOME_MODULE_HIDEABLE = HOME_MODULES.filter((m) => m.hideable).map((m) => m.k);
+
 type HomeNums = Record<HomeCard, number | null> & { invoices: number };
 export type HomeNumbers = { from: string; to: string; prev_from: string; prev_to: string; owner: boolean; cur: HomeNums; prev: HomeNums };
 export type HomeStatus = {
@@ -28,6 +43,9 @@ export type HomeStatus = {
   hide: string[];
   /** this person's own card order (R7.5); empty = the default order */
   order?: string[];
+  /** this person's own Smart Home modules (package C); presentation only, never access control. */
+  module_hide?: string[];
+  module_order?: string[];
 };
 
 export type HomeRange = 'day' | 'week' | 'month' | 'year' | 'custom';
@@ -45,6 +63,31 @@ export function moveCard(keys: readonly string[], k: string, dir: -1 | 1): strin
   [a[i], a[j]] = [a[j], a[i]];
   return a;
 }
+/** Saved module order first, then any new modules in the product's default order. */
+export function orderHomeModules(order: readonly string[] | null | undefined): HomeModuleKey[] {
+  const valid = new Set<string>(HOME_MODULES.map((m) => m.k));
+  const saved = [...new Set((order ?? []).filter((k): k is HomeModuleKey => valid.has(k)))];
+  return [...saved, ...HOME_MODULES.map((m) => m.k).filter((k) => !saved.includes(k))];
+}
+
+/** Reorders only the modules currently available to this person; inaccessible module slots stay untouched. */
+export function moveHomeModule(
+  order: readonly string[] | null | undefined, key: HomeModuleKey, dir: -1 | 1, available: readonly HomeModuleKey[] = HOME_MODULES.map((m) => m.k),
+): HomeModuleKey[] {
+  const full = orderHomeModules(order);
+  const allowed = new Set(available);
+  const visible = full.filter((k) => allowed.has(k));
+  const moved = moveCard(visible, key, dir);
+  let i = 0;
+  return full.map((k) => allowed.has(k) ? moved[i++] : k);
+}
+
+/** Unknown or non-hideable modules never enter a saved hidden list. */
+export function cleanHomeModuleHide(hidden: readonly string[] | null | undefined): HomeModuleKey[] {
+  const allowed = new Set<string>(HOME_MODULE_HIDEABLE);
+  return [...new Set((hidden ?? []).filter((k): k is HomeModuleKey => allowed.has(k)))];
+}
+
 export const HOME_RANGES: [HomeRange, string][] = [['day', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['year', 'السنة دي'], ['custom', 'مدة تختارها']];
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
