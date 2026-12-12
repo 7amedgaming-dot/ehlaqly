@@ -1,5 +1,15 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "الحساب ده مش متاح للدخول حاليًا. لو محتاج مساعدة كلّم الدعم.": "This account cannot sign in right now. Contact support if you need help.",
+  "الحساب ده متربط بحساب تاني في احلقلي. ادخل بيه.": "This sign-in is linked to another Ehlaqly account. Sign in with that account.",
+  "محتاجين إيميلك عشان نعملك حساب. اسمح بالإيميل، أو ادخل برقم الموبايل.": "We need your email to create an account. Allow email access, or sign in with your phone.",
+  "محاولة الدخول انتهت أو حصلت فيها مشكلة. ارجع لصفحة الدخول وجرّب تاني.": "The sign-in attempt expired or failed. Return to sign in and try again.",
+  "الدخول ده مش متاح دلوقتي.": "This sign-in method is not available right now.",
+  "محاولات كتير. استنى شوية وجرّب تاني.": "Too many attempts. Wait a little and try again.",
+  "الدخول اتلغى. جرّب تاني أو ادخل برقم الموبايل.": "Sign-in was cancelled. Try again or sign in with your phone.",
+  "ماقدرناش نكمل تسجيل الدخول. جرّب تاني.": "We couldn't complete sign-in. Try again.",
+  "ماقدرناش نحمّل حسابك دلوقتي. جرّب تاني.": "We couldn't load your account right now. Try again.",
+  "بنتأكد من حسابك...": "Checking your account...",
   "تصميمات": "designs",
   "محتوى": "content pieces",
   "ستوري": "stories",

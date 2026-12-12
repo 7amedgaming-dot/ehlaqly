@@ -1,5 +1,6 @@
 'use client';
 import { safeInternalPath } from '@/lib/auth';
+import { oauthFailureMessage } from '@/lib/oauth-failure';
 import { useT } from '@/lib/prefs-context';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -52,21 +53,17 @@ export default function AuthCallbackPage() {
       try {
         // the provider said no (the person cancelled, or didn't share their e-mail with Facebook / Apple)
         const q = new URLSearchParams(window.location.search + '&' + window.location.hash.replace(/^#/, ''));
-        const why = q.get('error_description') || q.get('error');
-        if (why) {
-          throw new Error(/email/i.test(why)
-            ? 'محتاجين إيميلك عشان نعملك حساب. اسمح بالإيميل، أو ادخل برقم الموبايل.'
-            : /identity.*already|already.*linked|exists/i.test(why)
-              ? 'الحساب ده متربط بحساب تاني في احلقلي. ادخل بيه.'
-              : 'الدخول اتلغى. جرّب تاني أو ادخل برقم الموبايل.');
-        }
+        const errorCode = q.get('error_code') || q.get('error');
+        const description = q.get('error_description');
+        if (errorCode || description) throw new Error(oauthFailureMessage(errorCode, description));
         const code = q.get('code');
         if (code) {
           const { error } = await sb().auth.exchangeCodeForSession(code);
-          if (error) throw error;
+          if (error) throw new Error(oauthFailureMessage(error.code, error.message));
           history.replaceState(history.state, '', location.pathname);   // the used code leaves the address bar
         }
-        const { data } = await sb().auth.getUser();
+        const { data, error: userError } = await sb().auth.getUser();
+        if (userError) throw new Error(oauthFailureMessage(userError.code, userError.message));
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
         try { intent.current = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
 
@@ -78,7 +75,7 @@ export default function AuthCallbackPage() {
         }
         const me = await whoami();
         if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
-        const prof = await myProfile();
+        const prof = await myProfile(true);
         if (prof) { track('Login', newKey(), { role: prof.role === 'barber' ? 'barber' : 'customer', method: 'social' }); await go(prof); return; }
 
         // first time we see this Google / Facebook account: ask before making a new احلقلي account
@@ -88,8 +85,8 @@ export default function AuthCallbackPage() {
         // Google still signs in an account that already exists, and can be linked from «حسابي» after
         // signing up by phone. The empty account Google just made is removed.
         if (intent.current.role !== 'barber') {
-          try { await discardNewSocial(); } catch { /* signed out below either way */ }
-          await sb().auth.signOut().catch(() => null);
+          await discardNewSocial();
+          await sb().auth.signOut({ scope: 'local' }).catch(() => null);
           if (active) { setPhoneOnly(true); setMessage(''); }
           return;
         }
@@ -108,14 +105,16 @@ export default function AuthCallbackPage() {
     if (error) { setBusy(false); setMessage(t('ماقدرناش نجهز حسابك. جرّب تاني.')); return; }
     await sb().rpc('accept_terms', { p_version: TERMS_VERSION });   // ticked on this screen (R9.8)
     track('CompleteRegistration', newKey(), { role: 'barber', method: 'social' });
-    await go(await myProfile(), true);
+    try { await go(await myProfile(true), true); }
+    catch { setBusy(false); setMessage(t('حصلت مشكلة. جرّب تاني.')); }
   };
 
   const haveAccount = async () => {
     setBusy(true);
     const provider = user.current.provider === 'facebook' ? 'facebook' : 'google';
-    try { await discardNewSocial(); } catch { /* signed out below either way */ }
-    await sb().auth.signOut().catch(() => null);
+    try { await discardNewSocial(); }
+    catch { setBusy(false); setMessage(t('حصلت مشكلة. جرّب تاني.')); return; }
+    await sb().auth.signOut({ scope: 'local' }).catch(() => null);
     const as = intent.current.role === 'barber' ? 'barber' : 'customer';
     router.replace(`/login?mode=signin&as=${as}&link=${provider}${safeInternalPath(intent.current.next) ? `&next=${encodeURIComponent(intent.current.next!)}` : ''}`);
   };
@@ -142,6 +141,7 @@ export default function AuthCallbackPage() {
               <h1 className="onb-title">{t('أول مرة تدخل بـ')} {label}</h1>
               <p className="muted small">{t('عندك حساب في احلقلي برقم موبايل؟ ادخل بيه واربط')} {label} {t('من غير ما يتعمل حساب تاني.')}</p>
             </div>
+            {message && <p className="muted small" role="alert">{t(message)}</p>}
             <button type="button" className="btn xl" disabled={busy} onClick={() => void haveAccount()}>{t('عندي حساب برقم موبايل')}</button>
             <TermsCheck id="cb-terms" checked={agree} onChange={setAgree} />
             <button type="button" className="btn ghost" disabled={busy || !agree} onClick={() => void newAccount()}>{t('لأ، اعملي حساب جديد')}</button>
@@ -149,7 +149,7 @@ export default function AuthCallbackPage() {
         ) : (
           <>
             <h1 className="onb-title">{t('تسجيل الدخول')}</h1>
-            <p className="muted text-center">{message}</p>
+            <p className="muted text-center">{t(message)}</p>
             <Link href="/login" className="btn ghost">{t('الرجوع لصفحة الدخول')}</Link>
           </>
         )}
