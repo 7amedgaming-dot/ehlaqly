@@ -16,7 +16,12 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
 
 export class AppError extends Error {
   /** `pg` is the Postgres error code when the database raised it (P0001 = a business rule refused). */
-  constructor(message: string, readonly code: string | null = null, readonly pg: string | null = null) {
+  constructor(
+    message: string,
+    readonly code: string | null = null,
+    readonly pg: string | null = null,
+    readonly pgHint: string | null = null,
+  ) {
     super(message);
     this.name = 'AppError';
   }
@@ -40,8 +45,9 @@ export function toAppError(e: { message?: string | null; hint?: string | null; c
   const hint = e?.hint?.trim() ?? '';
   const msg = e?.message || '';
   const pg = e?.code && /^[0-9A-Z]{5}$/.test(e.code) ? e.code : null;
-  if (msg && !/[؀-ۿ]/.test(msg)) { const p = plain(msg); return new AppError(p.message, p.code, pg); }
-  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint : null, pg);
+  const code = CODE.test(hint) ? hint : null;
+  if (msg && !/[؀-ۿ]/.test(msg)) { const p = plain(msg); return new AppError(p.message, p.code, pg, code); }
+  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), code, pg, code);
 }
 
 /**
@@ -60,9 +66,10 @@ function plain(msg: string): AppError {
   return hit ? new AppError(hit[1], hit[2]) : new AppError('حصلت مشكلة. جرّب تاني، ولو فضلت كلّم الدعم.');
 }
 
-/** A rule in the database refused it (P0001): trying again won't help. Anything else may pass later. */
+/** A database business rule refused the sale. Session failures can clear on the next sign-in. */
 export function isRefusal(e: unknown): boolean {
-  return e instanceof AppError && e.pg === 'P0001';
+  return e instanceof AppError && e.pg === 'P0001' && e.pgHint !== null
+    && e.pgHint !== 'session_expired' && e.pgHint !== 'session_ended' && e.code !== 'session_expired';
 }
 
 /** The stable code of an error thrown by call(), or null. */

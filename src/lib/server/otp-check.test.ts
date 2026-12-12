@@ -58,9 +58,20 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
-const { checkCode, issueCode, CHECKS_PER_15_MIN, TRIES_PER_DAY, TRIES_PER_PHONE_DAY, otpCountryOk, otpGlobalDaily } = await import('./otp');
+const { checkCode, clientIp, issueCode, CHECKS_PER_15_MIN, TRIES_PER_DAY, TRIES_PER_PHONE_DAY, otpCountryOk, otpGlobalDaily } = await import('./otp');
 const IP = '203.0.113.1';
 const { checkMailCode } = await import('./mail');
+
+describe('client IP for rate limits', () => {
+  it('uses the edge address before the forwarding chain', () => {
+    expect(clientIp(new Headers({ 'x-real-ip': '2001:db8::1', 'x-forwarded-for': '192.0.2.1, 203.0.113.1' }))).toBe('2001:db8::1');
+  });
+
+  it('uses only the last forwarding hop and groups invalid addresses', () => {
+    expect(clientIp(new Headers({ 'x-forwarded-for': '192.0.2.1, 203.0.113.1' }))).toBe('203.0.113.1');
+    expect(clientIp(new Headers({ 'x-real-ip': 'unknown', 'x-forwarded-for': '192.0.2.1, unknown' }))).toBe('local');
+  });
+});
 
 const PHONE = '+201000000001';
 const SECRET = 'test-otp-secret';

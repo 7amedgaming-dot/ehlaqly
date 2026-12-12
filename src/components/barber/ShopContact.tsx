@@ -15,7 +15,12 @@ export type ShopIdentity = {
   status?: 'held' | 'refused' | 'resubmitted' | null; reason?: string | null; note?: string | null;
 };
 
-export default function ShopContact({ shop, identity, onSaved }: { shop: string; identity: ShopIdentity; onSaved: () => void }) {
+export default function ShopContact({ shop, identity, publicListing, onSaved }: {
+  shop: string;
+  identity: ShopIdentity;
+  publicListing: boolean;
+  onSaved: () => void;
+}) {
   const t = useT();
   const [showMap, setShowMap] = useState(false);
   const [legacy, setLegacy] = useState(false);   // #310: saved before the city list; the owner is asked to update
@@ -80,10 +85,12 @@ export default function ShopContact({ shop, identity, onSaved }: { shop: string;
       {visible !== null && <label className="opt-row"><input type="checkbox" checked={visible} disabled={sharingBusy} onChange={(e) => void share(e.target.checked)} />
         <span>{t('اظهر رقمي للزباين بعد الحجز')}</span></label>}
       <button type="button" className="btn sm" disabled={!changed || busy} onClick={() => void save()}>{t('احفظ رقم التواصل')}</button>
-      {legacy && <p className="note warn" role="note"><Icon name="pin" size={18} /><span>{t('عشان الزباين اللي جنبك يلاقوك صح، حدّث عنوان محلك وحط الـ pin على باب المحل.')}</span></p>}
+      {legacy && <p className="note warn" role="note"><Icon name="pin" size={18} /><span>{t(publicListing
+        ? 'عشان الزباين اللي جنبك يلاقوك صح، حدّث عنوان محلك وحط الـ pin على باب المحل.'
+        : 'حدّث عنوان محلك وحط الـ pin على باب المحل.')}</span></p>}
       <button id="shop-place" type="button" className={`btn sm${legacy ? '' : ' ghost'}`} aria-expanded={showMap} onClick={() => setShowMap(!showMap)}><Icon name="pin" size={16} />{t('تحديث عنوان وموقع المحل')}</button>
       {showMap && <>
-        <ShopPlace value={place} onChange={(p) => {
+        <ShopPlace value={place} permission={publicListing ? 'public' : 'shop'} onChange={(p) => {
           // a pin that came from the database is kept; a new one comes with its source
           setPlace(p); setPlaceChanged(true); setFar(null);
         }} />

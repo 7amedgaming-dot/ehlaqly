@@ -1,4 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { createClient } from '@supabase/supabase-js';
 import { phoneCheck } from './phone-check';
 import { sendSms, smsReady, smsText } from './sms';
@@ -176,13 +177,14 @@ export async function userIdForLogin(login: string): Promise<string | null> {
 }
 
 /**
- * The visitor's IP for rate limits. The first X-Forwarded-For entry is whatever the client sent, so anyone can
- * fake a new one per request and slip past per-IP limits. X-Real-IP is set by the host's edge proxy (Railway)
- * and replaces anything the client sent, so it wins when present. Without it, the old behaviour stays, so a
- * host without X-Real-IP never ends up putting every visitor in one shared bucket.
+ * Railway's edge sets X-Real-IP to the client's address. Use the last proxy-appended
+ * address if that header is missing. Ignore malformed values and use one fallback bucket.
  */
 export function clientIp(h: Headers) {
-  return h.get('x-real-ip')?.trim() || h.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+  const realIp = h.get('x-real-ip')?.trim() ?? '';
+  if (isIP(realIp)) return realIp;
+  const forwardedIp = h.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? '';
+  return isIP(forwardedIp) ? forwardedIp : 'local';
 }
 
 /**

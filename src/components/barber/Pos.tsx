@@ -324,6 +324,15 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
             {held.map((h) => <button key={h.id} type="button" className="chip" onClick={() => resume(h)}><Icon name="clock" size={14} />{h.name || tr('معلّقة')} · {n(h.cart.reduce((a, l) => a + l.qty, 0))}</button>)}
           </div>
         )}
+        {note && <p className="small" role="status">{note}</p>}
+        {waiting > 0 && <p className="small muted" role="status">{tr('مستني النت: {n} بيع على الجهاز ده.', { n: waiting })}</p>}
+        {review.length > 0 && (
+          <div className="note warn small" role="alert">
+            <b>{tr('محتاج مراجعة: بيع اتسجل والنت فاصل والسيستم رفضه')}</b>
+            <ul>{review.map((x) => <li key={x.sale.key}>{x.sale.amount} {tr('ج')}: {x.message}</li>)}</ul>
+            <button type="button" className="link-btn small" onClick={() => void reviewed()}>{tr('شفتها')}</button>
+          </div>
+        )}
         {quick ? (
           <div className="card grid gap-3 quick-sale" aria-label={tr('بيع سريع بالمبلغ')}>
             <b>{tr('بيع سريع بالمبلغ')}</b>
@@ -344,15 +353,6 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
               </div>
             )}
             {err && <p className="err" role="alert">{err}</p>}
-            {note && <p className="small" role="status">{note}</p>}
-            {waiting > 0 && <p className="small muted" role="status">{tr('مستني النت: {n} بيع على الجهاز ده.', { n: waiting })}</p>}
-            {review.length > 0 && (
-              <div className="note warn small" role="alert">
-                <b>{tr('محتاج مراجعة: بيع اتسجل والنت فاصل والسيستم رفضه')}</b>
-                {review.map((x) => <span key={x.sale.key}>{x.sale.amount} {tr('ج')}: {x.message}</span>)}
-                <button type="button" className="link-btn small" onClick={() => void reviewed()}>{tr('شفتها')}</button>
-              </div>
-            )}
             <button type="button" className="btn lg" disabled={busy || !quick.amount} onClick={() => void quickSell()}><Icon name="check" size={20} />{tr('تسجيل عملية البيع')}</button>
             <button type="button" className="link-btn small" style={{ justifySelf: 'center' }} onClick={() => setQuick(null)}>{tr('إضافة تفاصيل الفاتورة عند الحاجة')}</button>
           </div>

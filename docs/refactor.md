@@ -55,7 +55,7 @@ The most urgent one: two holes are open on production now.
 - [x] Require a `CRON_SECRET` header on `/api/push/flush`, compared with `timingSafeEqual`; pg_cron sends it from Vault. Add the variable to `.env.example` and Railway.
 - [x] `src/lib/server/subscription-payment-mail.ts:214-233` and `src/lib/server/account-delete.ts:57-65`: `console.error` in every branch that now swallows an error; check the result of `finish_subscription_payment_email`.
 - [x] Push-cron scheduling failure (`20261202000000_push_url_ehlaqly_com.sql:9`): raise, don't only `notice`.
-- Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. **Before deploying:** Vault secret `cron_secret` and Railway `CRON_SECRET`, same value; without them push stops (401).
+- Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. Before deploying, configure the same value as Vault `cron_secret` and Railway `CRON_SECRET` in each environment. Vault `push_flush_url` selects its own app. The scheduler skips requests with missing configuration or an unapproved URL.
 - **Tests:** route test with a fake web-push / FCM that fails → row not marked sent, error logged; missing / wrong secret → 401.
 
 ## PR 5 ✅ `fix:` failures shown as the wrong thing
@@ -71,16 +71,17 @@ The most urgent one: two holes are open on production now.
 - Done (no migration). `AppError.pg` carries the Postgres code and `isRefusal()` (P0001) decides a refused sale; refused sales go to a «محتاج مراجعة» list on the device (`salesToReview`). P0001 with or without a hint counts as a refusal, since both are business rules. `src/lib/server/db-down.ts` is the one 503 answer.
 - **Tests:** unit test for `flushSales` keeping a sale on `session_expired`; route tests for 503 on a DB failure in `account`, `signin`, `password/reset`.
 
-## PR 6 🟡 (open, waits for the owner) `security:` OTP and sign-in abuse
+## PR 6 🟡 `security:` OTP and sign-in abuse
 
-Needs the owner's yes on the country limit and the password length before merge.
+The owner approved the +20 country limit and the 8-character minimum for new passwords. Existing passwords still work at sign-in.
 
 - [x] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
-- [x] Accept only `+20` numbers for codes at first (owner to confirm).
+- [x] Accept only `+20` numbers for codes by default.
 - [x] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
 - [x] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
-- [ ] `clientIp` (`otp.ts:154`): test on Railway whether `X-Real-IP` is overwritten; if not, use the right-most hop Railway appends.
-- [x] Minimum password 8 characters (`account/route.ts:30`) and tighter Supabase Auth rate limits (owner, dashboard).
+- [x] `clientIp` validates Railway's documented `X-Real-IP` header and uses the last hop as a fallback. Unit tests cover both paths. Live proxy verification is pending.
+- [x] Minimum of 8 characters for newly set passwords (`account/route.ts`).
+- [ ] Review Supabase Auth rate limits in the dashboard.
 - [x] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
 - [x] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
 - [x] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.

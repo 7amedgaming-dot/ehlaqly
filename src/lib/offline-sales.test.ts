@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flushSales, isOffline, queuedSales, queueSale, salesToReview } from './offline-sales';
-import { AppError, isRefusal } from './errors';
+import { AppError, isRefusal, toAppError } from './errors';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m }; };
 const sale = (key: string, amount = 50) => ({ key, at: '2026-12-09T10:00:00Z', amount, args: { p_key: key, p_amount: amount } });
@@ -22,7 +22,7 @@ describe('offline quick sales (decision 24)', () => {
     const seen: unknown[] = [];
     const r = await flushSales(s, 'u1', 'shop', async (a) => {
       seen.push(a.p_key);
-      if (a.p_key === 'k-00000002') throw new AppError('مش مسموح.', null, 'P0001');
+      if (a.p_key === 'k-00000002') throw toAppError({ message: 'مش مسموح.', hint: 'not_allowed', code: 'P0001' });
       if (a.p_key === 'k-00000003') throw new TypeError('Failed to fetch');
     }, isRefusal);
     expect(seen).toEqual(['k-00000001', 'k-00000002', 'k-00000003']);
@@ -42,9 +42,14 @@ describe('offline quick sales (decision 24)', () => {
     expect(isOffline(new Error('مش مسموح.'), false)).toBe(true);
   });
 
-  it('keeps a sale on an expired sign-in, a timeout or a server error (pos_sell is idempotent by key)', async () => {
-    for (const err of [new AppError('خلصت مدة الدخول. اخرج وادخل تاني.', 'session_expired'), new AppError('السيرفر اتأخر في الرد.', null, '57014'),
-      new AppError('حصلت مشكلة.', null, null)]) {
+  it('keeps a sale on a session failure, timeout or unclassified database error', async () => {
+    for (const err of [
+      new AppError('خلصت مدة الدخول. اخرج وادخل تاني.', 'session_expired'),
+      toAppError({ message: 'الجهاز ده اتعمله خروج. سجّل دخول تاني.', hint: 'session_ended', code: 'P0001' }),
+      new AppError('السيرفر اتأخر في الرد.', null, '57014'),
+      toAppError({ message: 'permission denied', code: 'P0001' }),
+      new AppError('حصلت مشكلة.'),
+    ]) {
       const s = mem();
       queueSale(s, 'u1', 'shop', sale('k-00000009'));
       const r = await flushSales(s, 'u1', 'shop', async () => { throw err; }, isRefusal);
