@@ -167,3 +167,9 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [ ] A3.6 payment state and external payments ledger (owner's rules first)
 - [ ] A3.7 renewal, extension, special prices, correction, refund (owner's rules first)
 - [ ] A3.11 cards, reports, tests, docs, release
+
+## December 12 development plan
+
+- [ ] MD-01. Finish staging database backup/restore verification.
+- [ ] MD-02. Review the shared account implementation, native validation, and release gate.
+- [ ] MD-03–15. Follow the [implementation order](IMPLEMENTATION_PLAN.md#marketing-and-account-development).

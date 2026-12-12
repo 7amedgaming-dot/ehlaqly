@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import Icon from '@/components/Icon';
@@ -16,6 +16,7 @@ import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import InstallApp from '@/components/InstallApp';
 import { useT } from '@/lib/prefs-context';
+import { AccountDisclosure, AccountEnd, AccountRow, AccountSection, AccountSettings } from '@/components/AccountMenu';
 
 type Profile = { full_name: string; phone: string | null; role: string; phone_verified?: boolean };
 
@@ -66,44 +67,30 @@ export default function AccountPage() {
     );
   }
 
-  const Row = ({ icon, label }: { icon: string; label: string }) => (
-    <><span className="row"><Icon name={icon} size={20} />{label}</span><Icon name="chevron" size={18} /></>
-  );
-
   return (
     <div className="c-pad account-page">
       <h1 className="sr-only">{t('حسابي')}</h1>
       <Hello me={me} onSaved={(name) => setMe((p) => (p ? { ...p, full_name: name } : p))} />
       {verified != null && <div className="account-verification"><VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} /></div>}
 
-      <section className="card account-menu" aria-label={t('حسابي')}>
-        <details><summary className="account-row"><Row icon="user" label={t('بياناتي الشخصية')} /></summary>
-          <div className="grid gap-2 acc-panel">
-            <div className="between small"><span className="muted">{t('الاسم')}</span><b>{me?.full_name || '—'}</b></div>
-            <div className="between small"><span className="muted">{t('الموبايل')}</span><b className="num" dir="ltr">{me?.phone || '—'}</b></div>
-            <b className="small">{t('طرق تسجيل الدخول')}</b><LinkedAccounts /><LinkWays />
-            <ExportMyData />
-          </div>
-        </details>
-        <details><summary className="account-row"><Row icon="heart" label={t('الحلاقين المفضلين')} /></summary><MyFavorites /></details>
-        <details><summary className="account-row"><Row icon="star" label={t('الولاء')} /></summary><MyLoyalty /></details>
-        <Link href="/account/devices" className="account-row"><Row icon="monitor" label={t('الأجهزة المسجلة')} /></Link>
-        <details><summary className="account-row"><Row icon="bell" label={t('الإشعارات')} /></summary>
-          <NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} /></details>
-        <Link href="/settings" className="account-row"><Row icon="gear" label={t('اللغة والمظهر')} /></Link>
-        <details><summary className="account-row"><Row icon="rocket" label={t('ساعدنا نطور احلقلي')} /></summary><Feedback /></details>
-      </section>
+      <AccountSection title={t('حسابي')}>
+        <AccountDisclosure icon="user" label={t('بياناتي الشخصية')}>
+          <div className="between small"><span className="muted">{t('الاسم')}</span><b>{me?.full_name || '—'}</b></div>
+          <div className="between small"><span className="muted">{t('الموبايل')}</span><b className="num" dir="ltr">{me?.phone || '—'}</b></div>
+          <b className="small">{t('طرق تسجيل الدخول')}</b>
+          <LinkedAccounts />
+          <LinkWays />
+          <ExportMyData />
+        </AccountDisclosure>
+        <AccountDisclosure icon="heart" label={t('الحلاقين المفضلين')} lazy><MyFavorites /></AccountDisclosure>
+        <AccountDisclosure icon="star" label={t('الولاء')} lazy><MyLoyalty /></AccountDisclosure>
+        <AccountRow href="/account/devices" icon="monitor" label={t('الأجهزة المسجلة')} />
+      </AccountSection>
 
+      <AccountSettings notifications={<NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />} />
+      <FollowUs account guide={<CustomerGuide />} />
       <InstallApp compact />
-      <FollowUs guide={<CustomerGuide />} />
-
-      <button type="button" className="btn danger acc-out" onClick={signOut}><Icon name="logout" size={20} />{t('تسجيل الخروج')}</button>
-
-      <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
-        <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span>
-        <Link href="/privacy" className="underline">{t('سياسة الخصوصية')}</Link><span>·</span>
-        <Link href="/delete-account" className="underline">{t('مسح الحساب')}</Link>
-      </nav>
+      <AccountEnd onSignOut={() => void signOut()} />
     </div>
   );
 }
@@ -146,31 +133,5 @@ function Hello({ me, onSaved }: { me: Profile | null; onSaved: (name: string) =>
         </>
       )}
     </section>
-  );
-}
-
-/** «ساعدنا نطور احلقلي»: a suggestion goes to the team as a support ticket (the same inbox as help requests). */
-function Feedback() {
-  const t = useT();
-  const [body, setBody] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  const key = useRef<string | null>(null);
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true); setMsg(null);
-    try {
-      key.current ??= crypto.randomUUID();
-      await call('support_ticket_create', { p_key: key.current, p_subject: t('اقتراح لتطوير احلقلي'), p_body: body.trim() });
-      key.current = null; setBody(''); setMsg({ ok: true, t: t('شكرًا! اقتراحك وصل للفريق.') });
-    } catch (x) { setMsg({ ok: false, t: (x as Error).message }); } finally { setBusy(false); }
-  };
-  return (
-    <form className="grid gap-2 acc-panel" onSubmit={send}>
-      <label className="small muted" htmlFor="acc-idea">{t('قولنا إيه اللي يخلّي احلقلي أحسن ليك.')}</label>
-      <textarea id="acc-idea" className="input" rows={3} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} />
-      <button className="btn sm" disabled={busy || body.trim().length < 3}>{t('ابعت الاقتراح')}</button>
-      {msg && <p className={`small ${msg.ok ? 'muted' : 'err'}`} role="status">{msg.t}</p>}
-    </form>
   );
 }

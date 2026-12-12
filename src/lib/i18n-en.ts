@@ -607,6 +607,16 @@ export const EN: Record<string, string> = {
   'تيست': 'Test',
 
   // account
+  'إعدادات الحساب والمساعدة': 'Account settings and help',
+  'مشاركة المحل': 'Share shop',
+  'الحساب والاشتراك': 'Account and subscription',
+  'المساعدة والمعلومات': 'Help and information',
+  'دليل استخدام احلقلي': 'Ehlaqly user guide',
+  'الإصدار {version}': 'Version {version}',
+  'إصدار الويب {version}': 'Web version {version}',
+  'الخصوصية والأمان': 'Privacy and security',
+  'المظهر': 'Appearance',
+  'إعدادات الإشعارات': 'Notification settings',
   'ادخل بحسابك عشان تحجز وتتابع حجوزاتك.': 'Sign in to book and follow your bookings.',
   'الرقم متأكد': 'Number verified',
   'الرقم مش متأكد': 'Number not verified',

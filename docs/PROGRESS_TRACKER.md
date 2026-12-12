@@ -278,3 +278,9 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | 2026-12-07 | Integrations | 76, NEW-09 | Code done, off until keys | Paymob plan payments with signed webhook (migration 324) and Apple Pay through it; «كمّل بحساب Apple» shown when Apple is on in Supabase; 563 Vitest, build. |
 | 2026-12-07 | 01 Design and identity | 46 (R3.4) | Implemented, local tests passed | Montserrat Arabic Bold (700) for Arabic and English; 547 Vitest and 11 isolated Chromium checks; production smoke checks cover the baseline build. |
 | 2026-12-07 | Audit | 1–75 | Baseline mapped | [Implementation status](IMPLEMENTATION_STATUS.md), main and live Railway commit `8752303`. |
+
+## December 12 development plan
+
+| Date | Requirement | Status | Evidence |
+| --- | --- | --- | --- |
+| 2026-12-12 | MD-01, MD-02 | Local audit and account implementation; integrated CI pending | Isolated branch, shared account components and browser coverage. See HANDOFF for validation and release status. |

@@ -13,6 +13,7 @@ type PushPlugin = {
   addListener: (ev: string, cb: (x: { value?: string; notification?: { data?: { url?: string } } }) => void) => Promise<Listener>;
 };
 type AppPlugin = {
+  getInfo?: () => Promise<{ version: string }>;
   getLaunchUrl?: () => Promise<{ url?: string } | undefined>;
   addListener: (ev: 'appUrlOpen', cb: (x: { url: string }) => void) => Promise<Listener>;
 };
@@ -22,6 +23,12 @@ const cap = (): Cap | null => (typeof window === 'undefined' ? null : ((window a
 
 /** True inside the Android app. */
 export const nativeApp = () => !!cap()?.isNativePlatform?.();
+
+export async function nativeAppInfo() {
+  if (!nativeApp()) return null;
+  try { return await cap()?.Plugins?.App?.getInfo?.() ?? null; }
+  catch { return null; }
+}
 // Only when the app was built with Firebase (CI adds «EhlaqlyFCM» to the user agent); without it register() would crash.
 const plugin = () => (nativeApp() && navigator.userAgent.includes('EhlaqlyFCM') ? cap()?.Plugins?.PushNotifications ?? null : null);
 export const nativePush = () => !!plugin();

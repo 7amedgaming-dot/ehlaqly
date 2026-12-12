@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable, type SignInWays } from '@/lib/sb';
 import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
+import { AccountDisclosure, AccountEnd, AccountRow, AccountSection, AccountSettings } from '@/components/AccountMenu';
+import { useSession } from '@/lib/session';
 import { formatPlanEgp, PLAN_COPY, styleName, svcList } from '@/lib/catalog';
 import { launchOffer, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
@@ -24,7 +26,7 @@ import DeskSearch from '@/components/barber/DeskSearch';
 import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
-import type { AccountSection } from '@/components/barber/Accounts';
+import type { AccountSection as FinanceSection } from '@/components/barber/Accounts';
 import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
@@ -838,6 +840,7 @@ const MONEY_TABS = ['dash', 'stats', 'accounts', 'report', 'customers'];
 
 function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const t = useT();
+  const { me } = useSession();
   const mask = useMoneyMask();
   const simple = shop.mode === 'simple';
   const chain = shop.tier === 1;
@@ -927,7 +930,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const [home, setHome] = useState<HomeStatus | null>(null);
   const reloadHome = useCallback(() => { void call<HomeStatus>('shop_home_status', { p_shop: shop.id }).then(setHome).catch(failed); }, [shop.id, failed]);
   useEffect(() => { reloadHome(); }, [reloadHome, shop.is_verified, shop.state, identity]);
-  const [accStart, setAccStart] = useState<AccountSection>('today');
+  const [accStart, setAccStart] = useState<FinanceSection>('today');
   useEffect(() => { if (tab !== 'accounts') setAccStart('today'); }, [tab]);
   const [logView, setLogView] = useState<'list' | 'cal'>('list');
   useEffect(() => { if (tab !== 'log') setLogView('list'); }, [tab]);
@@ -988,7 +991,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
   const shortcuts: DeskTile[] = [];
-  const accounts = (sub: AccountSection) => () => void setTab('accounts', () => setAccStart(sub));
+  const accounts = (sub: FinanceSection) => () => void setTab('accounts', () => setAccStart(sub));
   const shopSection = (next: string) => () => void setTab('shop', () => {
     setSectionState(next);
     try { sessionStorage.setItem('ehlaqly:shop-section', next); } catch { /* private mode */ }
@@ -1023,6 +1026,18 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
     : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
   ).concat(!simple && can(access, 'audit') ? [['audit', 'سجل العمليات', 'shield']] : []);
+  const accountTools = (
+    <>
+      <AccountSettings />
+      <FollowUs account audience="barber" plan={shop.plan} guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
+      <AccountEnd onSignOut={() => void sb().auth.signOut().then(() => location.assign('/login'))} />
+    </>
+  );
+  const devices = <AccountDisclosure icon="monitor" label={t('الأجهزة المسجلة')} lazy><MyDevices /></AccountDisclosure>;
+  const share = shop.owner && info && (
+    <AccountDisclosure icon="share" label={t('مشاركة المحل')} lazy><ShareShop info={info} slug={shop.slug} /></AccountDisclosure>
+  );
+
   return (
     <DeskViewCtx.Provider value={view}><ShopLogo.Provider value={logo}>
     <ReceiptNote.Provider value={chain ? custom.receipt_note : ''}>
@@ -1060,8 +1075,20 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'custom' && chain && <Customize shopId={shop.id} owner={shop.owner} custom={custom} onSaved={() => void reloadCustom()} />}
       {tab === 'pos' && !simple && <Pos shopId={shop.id} info={info} prefill={prefill} onClearPrefill={() => setPrefill(null)} acc={acc} />}
       {tab === 'more' && (
-        <MoreList view={view} onView={(v) => setPrefs({ desk: v })} items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} onOpen={(k) => setTab(k as Tab)}
+        <MoreList view={view} onView={(v) => setPrefs({ desk: v })} items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} accountName={me.name} onOpen={(k) => setTab(k as Tab)}
           favorites={{ items: favorites, options: favoriteOptions, keys: favoriteKeys, busy: savingFavorites, error: favoriteError, toggle: toggleFavorite }}
+          account={<>
+            <AccountSection title={t('حسابي')}>
+              {show('shop') && <AccountRow icon="user" label={t('بياناتي الشخصية')} onClick={shopSection('me')} />}
+              {show('shop') && <AccountRow icon="store" label={t('بيانات المحل')} onClick={shopSection('info')} />}
+              {devices}
+            </AccountSection>
+            {shop.owner && show('shop') && <AccountSection title={t('الحساب والاشتراك')}>
+              <AccountRow icon="wallet" label={t('الاشتراك')} onClick={shopSection('plan')} />
+              {share}
+            </AccountSection>}
+            {accountTools}
+          </>}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
       {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}
@@ -1160,7 +1187,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'services' && shop.owner && simple && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
           {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={t(shop.name)} /></div>}
           {section === 'team' && shop.owner && <SheetImport shopId={shop.id} kinds={['worker']} onDone={() => setImported((x) => x + 1)} />}
-          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><MyDevices /><ExportMyData />{!shop.owner && <MyPay shopId={shop.id} />}<Link href="/delete-account" className="btn ghost danger">{t('مسح الحساب')}</Link></div>}
+          {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><ExportMyData />{!shop.owner && <MyPay shopId={shop.id} />}</div>}
           {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
           {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
           {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
@@ -1168,7 +1195,6 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             <>
               {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
               {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} publicListing={shop.plan !== 'system'} onSaved={() => { reloadIdentity(); reload(); }} />}
-              {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {shop.owner && <AutoCloseSetting shop={shop} act={act} />}
               {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
@@ -1178,10 +1204,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
                 onAddService={() => setTab('services')} />
             </>
           )}
-          <Link href={`/s/${shop.slug}?preview=1`} className="btn ghost"><Icon name="external" size={18} />{t('شوف صفحة محلك زي الزبون')}</Link>
-          <Link href="/settings" className="btn ghost"><Icon name="gear" size={18} />{t('الإعدادات والإشعارات')}</Link>
-          <FollowUs audience="barber" plan={shop.plan} guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
-          <button className="btn ghost danger" onClick={() => sb().auth.signOut().then(() => location.assign('/login'))}><Icon name="logout" size={18} />{t('خروج')}</button>
+          <AccountSection>
+            <AccountRow href={`/s/${shop.slug}?preview=1`} icon="external" label={t('شوف صفحة محلك زي الزبون')} />
+            <AccountRow icon="gear" label={t('إعدادات الحساب والمساعدة')} onClick={() => void setTab('more')} />
+          </AccountSection>
         </div>
       )}
     </div>

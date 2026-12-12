@@ -1568,10 +1568,20 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 
 /* Customer discovery, account and booking. Use the shared light/dark tokens. */
 .c-app .bottom-nav { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
-.account-menu { padding-block: 0; min-width: 0; }
+.account-section { display: grid; gap: 6px; min-inline-size: 0; }
+.account-menu { min-inline-size: 0; }
 .account-menu > * + * { border-block-start: 1px solid var(--line); }
-.account-row { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
-.account-menu > section { border: 0; border-block-start: 1px solid var(--line); border-radius: 0; padding-inline: 0; }
+.account-row { inline-size: 100%; text-align: start; border-radius: 0; cursor: pointer; overflow-wrap: anywhere; }
+.account-row:hover, .account-row:active { background: var(--surface-2); }
+.account-row:focus-visible { outline-offset: -3px; }
+.account-row.danger { color: var(--busy); }
+.account-row .account-label { min-inline-size: 0; }
+.account-row svg { flex-shrink: 0; }
+.account-disclosure > summary { list-style: none; }
+.account-disclosure > summary::-webkit-details-marker { display: none; }
+html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: rotate(-90deg); }
+.account-panel, .account-menu .help-panel { padding: 4px 14px 12px; min-inline-size: 0; }
+.account-version { text-align: center; }
 .customer-ticket { display: grid; gap: 12px; border-inline-start: 4px solid var(--brand); }
 .customer-ticket-turn { display: grid; justify-items: center; padding: 16px; border-block-end: 1px dashed var(--line); }
 .customer-ticket-turn strong { font-size: clamp(3rem, 10vw, 5rem); line-height: 1.15; }
@@ -1595,9 +1605,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .account-page { max-inline-size: 52rem; margin-inline: auto; }
 .account-verification { min-inline-size: 0; max-inline-size: 100%; }
 .account-verification > .pill { white-space: normal; overflow-wrap: anywhere; text-align: start; max-inline-size: 100%; min-height: 36px; }
-.account-menu .account-row { overflow-wrap: anywhere; }
-.account-row > .row { min-inline-size: 0; }
-.account-row svg { flex-shrink: 0; }
 .follow-us { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
 .follow-us > .between { flex-wrap: wrap; }
 .follow-us .help-btn { max-inline-size: 100%; white-space: normal; }
@@ -1733,8 +1740,6 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .acc-hello-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .acc-hi { font-size: 20px; overflow-wrap: anywhere; }
 .acc-name-form { flex: 1; min-width: 0; }
-.acc-panel { padding: 4px 4px 12px; }
-.acc-out { width: 100%; justify-content: center; min-height: 48px; }
 
 /* Admin 2.0 §10: CRM board, one column per stage, scrolls sideways on small screens. */
 .crm-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
