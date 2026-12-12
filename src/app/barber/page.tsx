@@ -1104,7 +1104,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             </AccountSection>}
             {shop.owner && !ios && <AccountSection title={t('التسويق والنمو')}>
               <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog key={shop.id} shopId={shop.id} /></AccountDisclosure>
-              {canPreviewPromotion(shop.owner, shop.plan, ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog /></AccountDisclosure>}
+              {canPreviewPromotion(shop.owner, shop.plan, !!ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog /></AccountDisclosure>}
             </AccountSection>}
             {accountTools}
           </>}
