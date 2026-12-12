@@ -12,11 +12,15 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'bookings_paused' | 'bad_amount' | 'late_limit' | 'session_ended' | 'shop_not_found' | 'confirm_needed' | 'has_branches' | 'phone_unverified' | 'location_far' | 'location_default'
   | 'offline' | 'session_expired'
   | 'chat_closed' | 'chat_rate' | 'chat_repeat' | 'bad_message' | 'bad_image' | 'no_location' | 'bad_arrival' | 'arrival_closed' | 'bad_late'
-  | 'bad_settings' | 'retry_not_allowed';
+  | 'bad_settings' | 'retry_not_allowed'
+  | 'amount_too_high' | 'booking_number_full' | 'branch_busy' | 'branch_plan' | 'break_order' | 'coupon_invalid' | 'credit_limit' | 'gmail_required'
+  | 'last_signup_plan' | 'location_bad' | 'location_unverified' | 'minutes_range' | 'no_order' | 'payment_sent' | 'period_closed' | 'plan_feature'
+  | 'price_range' | 'price_too_high' | 'ref_invalid' | 'ref_used' | 'refund_too_much' | 'request_changed' | 'service_needed' | 'service_unpriced'
+  | 'shop_break' | 'stock_short';
 
 export class AppError extends Error {
   /** `pg` is the Postgres error code when the database raised it (P0001 = a business rule refused). */
-  constructor(message: string, readonly code: string | null = null, readonly pg: string | null = null) {
+  constructor(message: string, readonly code: ErrorCode | null = null, readonly pg: string | null = null) {
     super(message);
     this.name = 'AppError';
   }
@@ -41,14 +45,14 @@ export function toAppError(e: { message?: string | null; hint?: string | null; c
   const msg = e?.message || '';
   const pg = e?.code && /^[0-9A-Z]{5}$/.test(e.code) ? e.code : null;
   if (msg && !/[؀-ۿ]/.test(msg)) { const p = plain(msg); return new AppError(p.message, p.code, pg); }
-  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint : null, pg);
+  return new AppError(arabicDigits(msg || 'حصلت مشكلة. جرّب تاني.'), CODE.test(hint) ? hint as ErrorCode : null, pg);
 }
 
 /**
  * Ehlaqly 2.0 decision 55: a technical (English) message from the network, the auth server or Postgres
  * never reaches the screen; the person reads what happened in plain words and what to do next.
  */
-const PLAIN: [RegExp, string, string | null][] = [
+const PLAIN: [RegExp, string, ErrorCode | null][] = [
   [/failed to fetch|networkerror|load failed|network request failed|fetch failed/i, 'النت فاصل أو ضعيف. اتأكد من الاتصال وجرّب تاني.', 'offline'],
   [/jwt|token.*expired|not authenticated|invalid claim/i, 'خلصت مدة الدخول. اخرج وادخل تاني.', 'session_expired'],
   [/permission denied|row-level security/i, 'مش مسموح لك بالعملية دي. لو محتاجها، اطلبها من صاحب المحل.', 'not_allowed'],
@@ -66,6 +70,6 @@ export function isRefusal(e: unknown): boolean {
 }
 
 /** The stable code of an error thrown by call(), or null. */
-export function errorCode(e: unknown): string | null {
+export function errorCode(e: unknown): ErrorCode | null {
   return e instanceof AppError ? e.code : null;
 }

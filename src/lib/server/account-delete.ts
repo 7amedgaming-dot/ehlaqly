@@ -1,3 +1,4 @@
+import 'server-only';
 import { admin } from './otp';
 
 const BUCKET = 'shop-photos';

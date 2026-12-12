@@ -89,14 +89,16 @@ Needs the owner's yes on the country limit and the password length before merge.
 - [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
-## PR 7 ⬜ `chore:` lint and type safety
+## PR 7 ✅ (dead exports left) `chore:` lint and type safety
 
-- [ ] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
-- [ ] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
-- [ ] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
-- [ ] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
-- [ ] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
+- [x] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
+- [x] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
+- [x] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
+- [x] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
+- [x] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
 - [ ] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them.
+
+- Done: `eslint.config.mjs` (eslint-config-next 16, flat), `npm run lint`, CI step, unused disable directives are errors (none left). The React Compiler rules of react-hooks v7 (set-state-in-effect, refs, purity, immutability, static-components, preserve-manual-memoization: ~150 hits) are warnings until PR 10 splits the screens. Real errors fixed: a hook after early returns in `Accounts.tsx`, `<a href="/">` in `error.tsx`. Two `exhaustive-deps` hits left on purpose (the MFA enrolment and the camera scanner would restart on a language change). `server-only` in all 16 server modules (vitest aliases it to a stub). `ErrorCode` covers every live hint (26 added), test greps the migrations. `TicketStatus` / `LIVE` in `types.ts`. Dead exports not done (needs knip).
 
 ## PR 8 ⬜ `refactor:` providers and typed database calls
 

@@ -10,10 +10,11 @@ import { svcList } from '@/lib/catalog';
 import { rebookLink } from '@/lib/rebook';
 import { ticketEstimate, ticketMap } from '@/components/ticket-details';
 import LateNotice from '@/components/LateNotice';
+import type { TicketStatus } from '@/lib/types';
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
 type Booking = {
-  request_id: string; booking_no?: number | null; shop: string; slug: string; area: string; people: number; status: string;
+  request_id: string; booking_no?: number | null; shop: string; slug: string; area: string; people: number; status: TicketStatus;
   tab: 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
   numbers: number[]; services: string[][]; styles: (string | null)[]; barber: string | null; price: number;
   scheduled_at: string | null; requested_at: string; finished_at: string | null; reject_reason: string | null;

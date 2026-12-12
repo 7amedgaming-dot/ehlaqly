@@ -1,3 +1,4 @@
+import 'server-only';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { admin, allow, CHECKS_PER_15_MIN, devEcho } from './otp';

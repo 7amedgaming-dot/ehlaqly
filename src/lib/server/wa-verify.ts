@@ -1,3 +1,4 @@
+import 'server-only';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { admin, allow } from './otp';
 import { phoneCheck } from './phone-check';

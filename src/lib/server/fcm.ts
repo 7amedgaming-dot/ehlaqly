@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * Firebase Cloud Messaging (HTTP v1) for the Android app. Server only.
  * Setting: FIREBASE_SERVICE_ACCOUNT = the service-account JSON from Firebase (Project settings ←

@@ -1,3 +1,4 @@
+import 'server-only';
 import { SITE } from '@/lib/site';
 import { deliver, mailReady } from './mail';
 import { admin } from './otp';

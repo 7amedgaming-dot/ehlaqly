@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * WhatsApp «copy code» OTP through BeOn (Vodafone Egypt partner). Server only.
  * API: POST https://v3.api.beon.chat/api/v4/messages/otp, header `beon-token`.

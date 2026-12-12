@@ -46,11 +46,11 @@ function AccountsInner({ shopId, start }: { shopId: string; start: Sub }) {
   const [sub, setSub] = useState<Sub>(start);   // «مصروف جديد» on the home opens on «المصاريف»
   const load = useCallback(() => call<Overview>('acc_overview', { p_shop: shopId }).then((x) => { setO(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
   useEffect(() => { void load(); }, [load]);
+  const { term } = useDeskView();   // before the early returns: hooks run in the same order every render
   if (err && !o) return <p className="note warn"><Icon name="alert" size={18} /><span>{err}</span></p>;
   if (!o) return <div className="empty">{t('بنفتح الحسابات...')}</div>;
   const d = o.settings.decimals;
   const subs = SUBS.filter((s) => o.owner || !s.owner);
-  const { term } = useDeskView();
   return (
     <div className="grid gap-3">
       <h2 className="desk-h"><Icon name="wallet" size={22} />{t('الحسابات')}</h2>

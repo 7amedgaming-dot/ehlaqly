@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npx tsc --noEmit -p .
+      - run: npm run lint
       - run: npx vitest run
       - run: npx next build
         env:

@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * The answer when a database lookup a route depends on fails. Never answer «wrong code» / «wrong password» /
  * «free number» on a database error: the person would act on something that isn't true. Logged for the team.

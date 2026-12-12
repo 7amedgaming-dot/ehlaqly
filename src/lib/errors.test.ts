@@ -49,3 +49,20 @@ describe('technical messages become plain Arabic with a next step (decision 55)'
     expect(toAppError({ message: 'مفيش وردية مفتوحة.' }).message).toBe('مفيش وردية مفتوحة.');
   });
 });
+
+describe('every database hint is a known ErrorCode (refactor PR 7)', () => {
+  it('lists each `hint = \'…\'` the migrations raise in ErrorCode', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const dir = path.resolve(__dirname, '../../supabase/migrations');
+    const hints = new Set<string>();
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql'))) {
+      for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/hint\s*=\s*'([a-z][a-z0-9_]*)'/g)) hints.add(m[1]);
+    }
+    const src = fs.readFileSync(path.resolve(__dirname, 'errors.ts'), 'utf8');
+    const known = new Set([...src.match(/export type ErrorCode =([\s\S]*?);/)![1].matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]));
+    // codes the app raises itself, never the database
+    const IGNORE = new Set<string>([]);
+    expect([...hints].filter((h) => !known.has(h) && !IGNORE.has(h)).sort()).toEqual([]);
+  });
+});

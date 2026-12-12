@@ -1,3 +1,4 @@
+import 'server-only';
 import { phoneLogin, profilePhone } from '@/lib/phone';
 import { admin } from './otp';
 
