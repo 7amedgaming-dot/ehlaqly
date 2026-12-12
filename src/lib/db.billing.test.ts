@@ -9356,3 +9356,61 @@ describe('indexes and RLS speed (refactor PR 3)', () => {
     expect(s.shops.map((x) => x.id)).toContain(shop);
   });
 });
+
+describe('push delivery retries (refactor PR 4)', () => {
+  it('sends the scheduler request only to the configured deployment with its Vault secret', async () => {
+    await db.query('begin');
+    try {
+      await db.exec(`
+        create schema vault;
+        create schema net;
+        create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+        create table push_schedule_fixture (target text, payload jsonb);
+        create function net.http_post(url text, body jsonb, timeout_milliseconds int, headers jsonb) returns bigint
+        language sql as $$ insert into push_schedule_fixture values (url, headers) returning 1::bigint $$;
+        insert into vault.decrypted_secrets values ('cron_secret', 'fixture-value');
+      `);
+      await db.query('select public.push_flush_call()');
+      await db.query("insert into vault.decrypted_secrets values ('push_flush_url', 'https://example.test/api/push/flush')");
+      await db.query('select public.push_flush_call()');
+      expect(await one('select count(*)::int as requests from push_schedule_fixture')).toEqual({ requests: 0 });
+      const stagingUrl = 'https://ehlaqly-staging-staging.up.railway.app/api/push/flush';
+      await db.query("update vault.decrypted_secrets set decrypted_secret = $1 where name = 'push_flush_url'", [stagingUrl]);
+      await db.query('select public.push_flush_call()');
+      await db.query("delete from vault.decrypted_secrets where name = 'cron_secret'");
+      await db.query('select public.push_flush_call()');
+      expect((await db.query("select target, payload->>'x-cron-secret' as secret from push_schedule_fixture")).rows)
+        .toEqual([{ target: stagingUrl, secret: 'fixture-value' }]);
+    } finally { await db.query('rollback'); }
+  });
+
+  it('a claimed push stays unsent until delivered, retries, and gives up after 5 tries; old rows are skipped', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update notifications set sent_at = now() where sent_at is null`);
+      const id = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b') returning id`, [C1]))!.id;
+      const old = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body, created_at)
+        values ($1, 'bell', 't', 'b', now() - interval '31 minutes') returning id`, [C1]))!.id;
+      const claim = async () => (await db.query<{ id: number }>(`select id from push_claim(200)`)).rows.map((r) => Number(r.id));
+      expect(await claim()).toEqual([Number(id)]);
+      expect(await claim()).toEqual([]);                       // claimed: a second run in the same minute skips it
+      expect(await one(`select failed_at is not null as f from notifications where id = $1`, [old])).toEqual({ f: true });
+      await db.query(`select push_finish('{}', array[$1]::bigint[])`, [id]);
+      expect(await one(`select sent_at is null as waiting, failed_at is null as alive from notifications where id = $1`, [id]))
+        .toEqual({ waiting: true, alive: true });
+      for (let i = 2; i <= 5; i++) {
+        await db.query(`update notifications set claimed_at = now() - interval '1 minute' where id = $1`, [id]);
+        expect(await claim()).toEqual([Number(id)]);
+        await db.query(`select push_finish('{}', array[$1]::bigint[])`, [id]);
+      }
+      expect(await one(`select attempts, sent_at is null as unsent, failed_at is not null as gave_up from notifications where id = $1`, [id]))
+        .toEqual({ attempts: 5, unsent: true, gave_up: true });
+      const ok = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b') returning id`, [C1]))!.id;
+      expect(await claim()).toEqual([Number(ok)]);
+      await db.query(`select push_finish(array[$1]::bigint[], '{}')`, [ok]);
+      expect(await one(`select sent_at is not null as sent from notifications where id = $1`, [ok])).toEqual({ sent: true });
+      expect(await one(`select has_function_privilege('authenticated', 'push_claim(int)', 'execute') as a,
+        has_function_privilege('anon', 'push_finish(bigint[],bigint[])', 'execute') as b`)).toEqual({ a: false, b: false });
+    } finally { await db.query('rollback'); }
+  });
+});

@@ -8,7 +8,6 @@ import { ErrorNote, Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call, paymobCheckout } from '@/lib/sb';
 import { timeLeft } from '@/lib/time-left';
-import { flushPush } from '@/lib/push';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from './ShopEditor';
 import ShopRecordArchive from './ShopRecordArchive';
@@ -343,7 +342,6 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       await call('submit_subscription_transfer_to', {
         p_invoice: inv.id, p_payer: phone, p_ref: ref, p_mime: image.type, p_image: base64, p_to: to || null,
       });
-      flushPush();
       onSent();
     }
     catch (e) { setErr((e as Error).message); }
