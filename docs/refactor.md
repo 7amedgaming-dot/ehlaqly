@@ -27,13 +27,14 @@ The most urgent one: two holes are open on production now.
 - Done in `20261212005745_close_function_grants.sql`: 419 names the app calls keep exactly the roles they had, now as explicit grants; new functions start closed (global PUBLIC default + per-schema anon / authenticated, for `postgres` and `supabase_admin` when the migration may change them, else a warning). The four leaky functions close to both browser roles (the app never calls them). `faq_miss`: 10 an hour per user or first `X-Forwarded-For` hop.
 - **Tests:** a DB test that lists every function `anon` can execute and compares it with an allow-list in the test file, so a new open function fails CI. A test that `anon` / `authenticated` can't run the 9-argument `register_owner`.
 
-## PR 2 ⬜ `fix:` duplicate reminders and small race fixes (database)
+## PR 2 ✅ `fix:` duplicate reminders and small race fixes (database)
 
-- [ ] `cron.unschedule('ehlaqly-reminders')` and revoke / drop `reminders_tick()` (`20261121000000_shop_tools.sql:295`). It is still active live and sends a second reminder next to `booking_reminders_tick`, and it ignores the admin «التذكيرات» switch (`booking_comms_on`).
-- [ ] `requests_tick` (`20261212000400_booking_reminders_chat_arrival.sql:744`): send «المحل ما ردش» only `if found` after the `expired` update, so a booking accepted in the same moment doesn't get both messages.
-- [ ] Auto-accept inside `book()` (`20261212000321_bookings_pause.sql:34`): catch only `P0001`, not `when others`, so a real bug is not shown as «الباقة خلصت».
-- [ ] `shop_team_add` (`20261126000000_shop_growth.sql:196`) and the `chairs_plan_limits` trigger (`20261212000127:115`): lock the shop row (`for update`) before counting, so two parallel adds can't pass the chair limit.
-- [ ] `chairs` select policy `using (true)`: limit to `shop_visible(shop_id) or is_shop_staff(shop_id)`.
+- [x] `cron.unschedule('ehlaqly-reminders')` and revoke / drop `reminders_tick()` (`20261121000000_shop_tools.sql:295`). It is still active live and sends a second reminder next to `booking_reminders_tick`, and it ignores the admin «التذكيرات» switch (`booking_comms_on`).
+- [x] `requests_tick` (`20261212000400_booking_reminders_chat_arrival.sql:744`): send «المحل ما ردش» only `if found` after the `expired` update, so a booking accepted in the same moment doesn't get both messages.
+- [x] Auto-accept inside `book()` (`20261212000321_bookings_pause.sql:34`): catch only `P0001`, not `when others`, so a real bug is not shown as «الباقة خلصت».
+- [x] `shop_team_add` (`20261126000000_shop_growth.sql:196`) and the `chairs_plan_limits` trigger (`20261212000127:115`): lock the shop row (`for update`) before counting, so two parallel adds can't pass the chair limit.
+- [x] `chairs` select policy `using (true)`: limit to `shop_visible(shop_id) or is_shop_staff(shop_id)`.
+- Done in `20261212010408_reminders_and_races.sql`. Chairs are also readable by the admin (`is_admin()`), as before for admin screens.
 - **Tests:** no reminder from the old job; expired request notifies only when it really expired; auto-accept surfaces a non-plan error; chair limit holds.
 
 ## PR 3 ⬜ `perf:` indexes and RLS speed (database)
