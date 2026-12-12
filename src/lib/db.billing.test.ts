@@ -1557,20 +1557,14 @@ describe('shop tools: receipts, report, edit, reviews, push', () => {
     await db.query(`update tickets set status = 'cancelled' where group_id = $1`, [g]);
   });
 
-  it('push subscriptions belong to the signed-in person; reminders fire once before the appointment', async () => {
+  it('push subscriptions belong to the signed-in person', async () => {
     await as(null);
     expect(await fails(`select push_subscribe('https://fcm.googleapis.com/fcm/send/1', 'k', 'a')`)).toMatch(/تسجل دخول/);
     await as(C1);
     await db.query(`select push_subscribe('https://fcm.googleapis.com/fcm/send/1', 'k', 'a')`);
     expect(await fails(`select push_subscribe('http://insecure/1', 'k', 'a')`)).not.toBeNull();
     expect((await one<{ n: number }>(`select count(*)::int as n from push_subs where user_id = $1`, [C1]))!.n).toBe(1);
-    await db.query(
-      `insert into tickets (shop_id, customer_id, no, name, source, services, duration_min, price, status, queue_pos, scheduled_at)
-       values ($1, $2, 9003, 'عمر', 'app', array['hair'], 30, 80, 'booked', 9003, now() + interval '50 minutes')`, [shop, C1]);
-    expect((await one<{ n: number }>(`select reminders_tick() as n`))!.n).toBe(1);
-    expect((await one<{ n: number }>(`select reminders_tick() as n`))!.n).toBe(0);
-    expect((await one<{ t: string }>(`select title as t from notifications where user_id = $1 order by id desc limit 1`, [C1]))!.t).toBe('ميعادك قرّب');
-    await db.query(`update tickets set status = 'cancelled' where no = 9003 and shop_id = $1`, [shop]);
+    // appointment reminders: booking_reminders_tick (refactor PR 2 dropped the old reminders_tick)
   });
 });
 
@@ -9217,6 +9211,69 @@ describe('function grants (refactor PR 1)', () => {
       await as(C3);
       await db.query(`select faq_miss('customer', 'support', 'سؤال من حد تاني')`);
       expect(await one(`select count(*)::int - $1 as n from faq_misses`, [before])).toEqual({ n: 11 });
+    } finally { await db.query('rollback'); }
+  });
+});
+
+describe('duplicate reminders and race fixes (refactor PR 2)', () => {
+  it('the old «ميعادك قرّب» job is gone', async () => {
+    expect(await one(`select to_regprocedure('reminders_tick()') is null as gone`)).toEqual({ gone: true });
+  });
+
+  it('requests_tick says «المحل ما ردش» only when it really expired the request', async () => {
+    await db.query('begin');
+    try {
+      await clearQueue();
+      await as(OWNER); await db.query(`select shop_set_auto_accept($1, false)`, [shop]);
+      await as(C2);
+      const r = (await one<{ r: { request_id: string } }>(`select book($1, '[["hair"]]'::jsonb) as r`, [shop]))!.r;
+      await db.query(`update tickets set requested_at = now() - interval '11 minutes' where group_id = $1`, [r.request_id]);
+      const told = async () => (await one<{ n: number }>(
+        `select count(*)::int as n from notifications where user_id = $1 and title = 'المحل ما ردش على طلبك'`, [C2]))!.n;
+      const before = await told();
+      // the shop accepts in the same moment: the expiry update finds nothing to change
+      await db.exec(`create function pg_temp.skip_expire() returns trigger language plpgsql as $$ begin return null; end $$;
+        create trigger zz_skip_expire before update on tickets for each row when (new.status = 'expired') execute function pg_temp.skip_expire();`);
+      await db.query(`select requests_tick()`);
+      expect(await told()).toBe(before);
+      await db.exec(`drop trigger zz_skip_expire on tickets`);
+      await db.query(`select requests_tick()`);
+      expect(await told()).toBe(before + 1);
+    } finally { await db.query('rollback'); }
+  });
+
+  it('auto-accept turns into a request only on a business refusal, not on a real error', async () => {
+    await db.query('begin');
+    try {
+      await clearQueue(); await setUsed(0);
+      await as(OWNER); await db.query(`select shop_set_auto_accept($1, true)`, [shop]);
+      await db.exec(`create or replace function accept_request(p_request uuid) returns int[] language plpgsql as $$ begin perform 1 / 0; return null; end $$`);
+      await as(C2);
+      expect(await fails(`select book($1, '[["hair"]]'::jsonb)`, [shop])).toMatch(/division by zero/);
+    } finally { await db.query('rollback'); }
+  });
+
+  it('chair limits lock the shop row before counting', async () => {
+    for (const f of ['chairs_plan_limits()', 'shop_team_add(uuid,text)']) {
+      expect((await one<{ d: string }>(`select pg_get_functiondef(to_regprocedure($1)) as d`, [f]))!.d).toMatch(/from shops where id = \S+ for update/);
+    }
+  });
+
+  it("a hidden shop's chairs are not readable by strangers", async () => {
+    await db.query('begin');
+    try {
+      await as(ADMIN); await db.query(`select admin_shop_set_control($1, 'hide')`, [shop]);
+      const seen = async (uid: string | null) => {
+        await as(uid);
+        await db.exec('set role anon');
+        try { return (await db.query(`select id from chairs where shop_id = $1`, [shop])).rows.length; }
+        finally { await db.exec('reset role'); }
+      };
+      expect(await seen(null)).toBe(0);
+      expect(await seen(C1)).toBe(0);
+      expect(await seen(OWNER)).toBeGreaterThan(0);
+      await as(ADMIN); await db.query(`select admin_shop_set_control($1, 'show')`, [shop]);
+      expect(await seen(null)).toBeGreaterThan(0);
     } finally { await db.query('rollback'); }
   });
 });
