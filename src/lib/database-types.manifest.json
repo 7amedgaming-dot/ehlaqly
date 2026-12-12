@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public generated types matched both projects after #350; subsequent migrations preserve existing public RPC signatures and add private objects. Refresh comparison after applying latest migrations.",
+  "schemaVerified": "Public generated types matched both projects after #350; subsequent migrations preserve existing public RPC signatures and add private objects. Refresh comparison after applying latest migrations. Account isolation migration preserves public signatures and changes policy/function bodies only; refresh comparison after applying.",
   "sourceCommit": "ce02e0ec695b4f59143766538f30ea59225c6e40",
   "generatedBlob": "69bd71ac08a17d3c1ec4525a0cbe9a1cff13f486",
   "migrations": {
@@ -217,6 +217,7 @@
     "20261212133741_subscription_v2_legacy_candidates.sql": "b7037017d2e7e75550f374370413b41fbb1b6c3a",
     "20261212134503_subscription_v2_entitlement_pins.sql": "667bcda0a398ff5bfde21f63a44b251afb938e2a",
     "20261212135837_subscription_v2_invoice_versions.sql": "731d868af8e9a03dad172d5a7b941ce2155719b6",
-    "20261212142303_subscription_v2_versioned_offers.sql": "e560de847ca7308f3cd424b16f0bf2fb61e68939"
+    "20261212142303_subscription_v2_versioned_offers.sql": "e560de847ca7308f3cd424b16f0bf2fb61e68939",
+    "20261212160109_deleted_account_isolation.sql": "f33c36b80fbd9ab2bec470844df80903d6a96f4a"
   }
 }
