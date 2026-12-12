@@ -189,7 +189,11 @@ export default function NearbyBarbers({ title, top, hero }: {
       .then((data) => {
         if (ctrl.signal.aborted || live.current !== mine) return;
         setPages({ key: mine, data });
-        try { localStorage.setItem(NEARBY_CACHE_KEY, JSON.stringify({ key: mine, data, at: Date.now() })); } catch { /* cache is optional */ }
+        try {
+          const selected = currentLocation.current;
+          const areaLabel = selected?.source === 'area' ? selected.label : undefined;
+          localStorage.setItem(NEARBY_CACHE_KEY, JSON.stringify({ key: mine, data, at: Date.now(), areaLabel }));
+        } catch { /* cache is optional */ }
       })
       .catch(() => { if (!ctrl.signal.aborted && live.current === mine) setFailed(true); });
     return () => ctrl.abort();

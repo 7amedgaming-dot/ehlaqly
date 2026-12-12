@@ -6,9 +6,9 @@
  * - Ready for notifications ("leave now", "your turn"): shows a push message and opens the right page on tap.
  * Bump VERSION when this file changes.
  */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const STATIC = `ehlaqly-static-${VERSION}`;
-const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icon.svg', '/manifest.webmanifest'];
+const PRECACHE = ['/offline.html', '/offline-nearby.js', '/icons/icon-192.png', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Built files have a hash in their name: keep them, they never change.
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+  if (url.pathname === '/offline-nearby.js' || url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
     event.respondWith((async () => {
       const cache = await caches.open(STATIC);
       const cached = await cache.match(req);

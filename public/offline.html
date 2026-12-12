@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>احلقلي · مفيش إنترنت</title>
   <meta name="theme-color" content="#F5F1EA">
+  <script src="/offline-nearby.js" defer></script>
   <style>
     :root { --bg: #F5F1EA; --ink: #1D1B18; --muted: #6E675D; --brand: #0B5BD3; }
     @media (prefers-color-scheme: dark) { :root { --bg: #14120F; --ink: #F2EDE4; --muted: #A39B8F; } }
@@ -14,6 +15,10 @@
     h1 { margin: 0; font-size: 24px; }
     p { margin: 0; color: var(--muted); font-size: 17px; max-width: 30ch; line-height: 1.6; }
     button { margin-top: 6px; border: 0; border-radius: 14px; background: var(--brand); color: #fff; font: inherit; font-size: 18px; font-weight: 700; padding: 14px 28px; min-height: 54px; cursor: pointer; }
+    section { width: min(100%, 420px); text-align: start; }
+    h2 { font-size: 18px; margin: 0 0 8px; }
+    ul { padding-inline-start: 1.2em; margin: 8px 0 0; }
+    li { padding-block: 5px; overflow-wrap: anywhere; }
   </style>
 </head>
 <body>
@@ -21,6 +26,11 @@
     <img src="/icons/icon-192.png" alt="احلقلي">
     <h1>مفيش إنترنت دلوقتي</h1>
     <p>ارجع أونلاين عشان تفتح حجوزاتك أو تبعت طلب جديد. المسودات المحفوظة على الجهاز هتلاقيها لما ترجع.</p>
+    <section id="offline-nearby" aria-labelledby="offline-nearby-title" hidden>
+      <h2 id="offline-nearby-title">آخر حلاقين ظهروا لك</h2>
+      <p>القائمة محفوظة من آخر بحث. المواعيد والتوفر ممكن يكونوا اتغيّروا.</p>
+      <ul></ul>
+    </section>
     <button onclick="location.reload()">جرّب تاني</button>
   </main>
 </body>
