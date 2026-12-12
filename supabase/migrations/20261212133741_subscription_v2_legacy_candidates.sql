@@ -35,7 +35,7 @@ revoke all on subscription_v2.release_gate, subscription_v2.legacy_subscription_
 -- Capture ONLY the existing invoice's own terms, never re-quote from today's
 -- plan price. No payer, receipt, reference, payment destination or customer data.
 create function subscription_v2.invoice_terms(i public.invoices) returns jsonb
-language sql stable security invoker set search_path = pg_catalog as $$
+language sql stable security invoker set search_path = pg_catalog set timezone = 'UTC' as $
   select jsonb_build_object(
     'shop_id', i.shop_id, 'plan', i.plan, 'cycle', i.cycle, 'kind', i.kind,
     'egp', i.egp, 'usd', i.usd, 'usd_full', i.usd_full, 'egp_per_usd', i.egp_per_usd,
