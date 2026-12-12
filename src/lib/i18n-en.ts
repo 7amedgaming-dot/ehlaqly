@@ -4026,4 +4026,7 @@ export const EN: Record<string, string> = {
   "ماقدرناش نحمّل ملخص المدفوعات. حدّث الصفحة.": "The payments summary didn't load. Refresh the page.",
   "ماقدرناش نحمّل إعدادات الدفع اليدوي. حدّث الصفحة.": "Manual payment settings didn't load. Refresh the page.",
   "ماقدرناش نحمّل العدد": "Count didn't load",
+  "8 حروف أو أرقام على الأقل": "At least 8 characters",
+  "8 حروف أو أرقام على الأقل.": "At least 8 characters.",
+  "كلمة السر الجديدة 8 حروف أو أرقام على الأقل.": "The new password needs at least 8 characters.",
 };

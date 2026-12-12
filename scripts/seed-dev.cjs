@@ -98,7 +98,7 @@ async function seed() {
   const tok = {};
   for (const [k, u] of Object.entries(USERS)) {
     const created = await http('POST', `${URL_}/auth/v1/admin/users`, svc,
-      { email: u.email, password, email_confirm: true, user_metadata: { name: u.name, phone: u.phone, test: true } });
+      { email: u.email, password, email_confirm: true, user_metadata: { name: u.name, phone: u.phone, test: true }, app_metadata: { made_by: 'ehlaqly-server' } });
     u.id = created.id;
     const s = await check(`sign in: ${u.name}`, () => http('POST', `${URL_}/auth/v1/token?grant_type=password`,
       { apikey: ANON, 'Content-Type': 'application/json' }, { email: u.email, password }));

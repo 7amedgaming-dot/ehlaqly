@@ -1,6 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { admin, allow, CHECKS_PER_15_MIN, devEcho } from './otp';
+import { admin, allow, CHECKS_PER_15_MIN, devEcho, onHost, TRIES_PER_DAY, TRIES_PER_PHONE_DAY } from './otp';
 import { DB_DOWN } from './db-down';
 
 /**
@@ -19,7 +19,15 @@ const TTL_MIN = 5;
 const MAX_TRIES = 5;
 
 const smtpReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
-export const mailReady = () => Boolean(process.env.RESEND_API_KEY) || smtpReady();
+/** The key the codes are hashed with. On a real host only OTP_SECRET: no fallback to another key (refactor PR 6). */
+const codeSecret = () => process.env.OTP_SECRET || (onHost() ? null : 'dev-only-secret');
+let noSecretLogged = false;
+const secretOk = () => {
+  if (codeSecret()) return true;
+  if (!noSecretLogged) { noSecretLogged = true; console.error('mail codes are off: OTP_SECRET is not set on this host'); }
+  return false;
+};
+export const mailReady = () => (Boolean(process.env.RESEND_API_KEY) || smtpReady()) && secretOk();
 export const mailOn = () => mailReady() || devEcho();
 
 export const maskEmail = (e: string) => e.replace(/^(.)[^@]*/, '$1***');
@@ -27,7 +35,7 @@ export const normEmail = (e: string) => e.trim().toLowerCase();
 export const emailOk = (e: string) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e) && e.length <= 254;
 
 const hash = (phone: string, purpose: string, email: string, code: string) =>
-  createHmac('sha256', process.env.OTP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || 'dev-only-secret')
+  createHmac('sha256', codeSecret() ?? 'unset')
     .update(`${phone}|${purpose}|${email}|${code}`).digest('hex');
 
 async function send(to: string, code: string, purpose: MailPurpose) {
@@ -77,11 +85,16 @@ export async function issueMailCode(phone: string | null, email: string, purpose
  * Checks the latest code; on success it's used up. Returns the e-mail it was sent to.
  * phone = null: an e-mail account's code, found by `email`.
  */
-export async function checkMailCode(phone: string | null, purpose: MailPurpose, code: string, email?: string, opts: { keep?: boolean } = {}): Promise<{ error: string | null; email?: string }> {
+export async function checkMailCode(phone: string | null, purpose: MailPurpose, code: string, ip: string, email?: string, opts: { keep?: boolean } = {}): Promise<{ error: string | null; email?: string }> {
   if (!/^\d{6}$/.test(code)) return { error: 'الكود 6 أرقام.' };
   if (!phone && !email) return { error: 'اطلب كود جديد.' };
   if (!(await allow(`mail-check:${phone ?? email}`, 900, CHECKS_PER_15_MIN))) {
     return { error: 'محاولات كتير. استنى ربع ساعة وجرّب تاني.' };
+  }
+  // the same 24-hour cap as phone codes: per address and IP, and per address over every IP
+  const who = phone ?? String(email).toLowerCase();
+  if (!(await allow(`mail-tries:${who}:${ip}`, 86400, TRIES_PER_DAY)) || !(await allow(`mail-tries-all:${who}`, 86400, TRIES_PER_PHONE_DAY))) {
+    return { error: 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.' };
   }
   const db = admin();
   const q = db.from('otp_codes').select('id, code_hash, attempts, expires_at, email, consumed_at').eq('purpose', purpose);

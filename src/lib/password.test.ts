@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { newPasswordError, passwordStrength } from './password';
 
 describe('newPasswordError', () => {
-  it('needs at least 6 characters', () => expect(newPasswordError('12345', '12345')).toMatch(/6/));
+  it('needs at least 8 characters', () => expect(newPasswordError('1234567', '1234567')).toMatch(/8/));
   it('caps at 72 characters', () => { const p = 'a'.repeat(73); expect(newPasswordError(p, p)).toMatch(/72/); });
-  it('must differ from the current one', () => expect(newPasswordError('secret1', 'secret1', 'secret1')).toMatch(/غير الحالية/));
+  it('must differ from the current one', () => expect(newPasswordError('secret12', 'secret12', 'secret12')).toMatch(/غير الحالية/));
   it('must match its repeat', () => expect(newPasswordError('secret12', 'secret13', 'old')).toMatch(/مش زي بعض/));
   it('accepts a good password', () => expect(newPasswordError('secret12', 'secret12', 'old')).toBeNull());
 });

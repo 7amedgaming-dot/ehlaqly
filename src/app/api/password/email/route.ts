@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin } from '@/lib/phone';
 import { allow, clientIp } from '@/lib/server/otp';
 import { checkMailCode, issueMailCode, mailOn } from '@/lib/server/mail';
@@ -42,12 +43,12 @@ export async function POST(req: NextRequest) {
     email = uid ? await recoveryEmailFor(uid) : null;
   } catch { return dbDown('reset by mail'); }
   const keep = body.password === undefined;   // step 2: only check the code
-  const c = await checkMailCode(phone, 'email_reset', String(body.code), undefined, { keep });
+  const c = await checkMailCode(phone, 'email_reset', String(body.code), ip, undefined, { keep });
   if (c.error || !uid || !email || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
   if (keep) return Response.json({ ok: true });
 
   const password = String(body.password ?? '');
-  if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
   const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password);
   if (s === 'failed') { console.error('reset by mail: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
   if (!s) return Response.json({ changed: true });

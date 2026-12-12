@@ -1,4 +1,5 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
+import { PW_MAX, PW_MIN } from '@/lib/password';
 import { deliver, emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
 import { emailOwner, loginOwner } from '@/lib/server/accounts';
 import { NEED_TERMS, TERMS_VERSION, acceptedTerms } from '@/lib/terms';
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   const phone = String(body.phone ?? '').trim();
   if (!body.resend) {
     if (name.length < 2) return Response.json({ error: 'اكتب اسمك.' }, { status: 400 });
-    if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
+    if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
     if (phone && !/^01[0125]\d{8}$/.test(phone) && !/^\+[1-9]\d{7,14}$/.test(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
   }
 
@@ -52,11 +53,12 @@ export async function POST(req: Request) {
 
     if (!body.resend) {
       const meta = { name, role, phone, terms_version: TERMS_VERSION };
-      // Only the person who proves the address can set the final password.
-      const r = existing
-        ? await db.auth.admin.updateUserById(existing.id, { user_metadata: meta })
-        : await db.auth.admin.createUser({ email, password, email_confirm: false, user_metadata: meta });
-      if (r.error) throw new Error('Sign-up preparation failed');
+      // Only the person who proves the address can set the final password. A repeated start for a sign-up that is
+      // already waiting sends a new code but keeps the saved name / phone: a stranger can't replace them (refactor PR 6).
+      if (!existing) {
+        const r = await db.auth.admin.createUser({ email, password, email_confirm: false, user_metadata: meta });
+        if (r.error) throw new Error('Sign-up preparation failed');
+      }
     } else if (!existing) return null;
     return issueMailCode(null, email, 'email_signup', ip);
   });
