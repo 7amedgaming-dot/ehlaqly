@@ -5,7 +5,7 @@ import { isEhlaqlyIos } from '@/lib/ios-app';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from '@/lib/session';
+import { useSessionSignIn } from '@/lib/session';
 import Icon from '@/components/Icon';
 import { useSupport } from '@/lib/support-live';
 import EmailReset from '@/components/EmailReset';
@@ -60,7 +60,7 @@ export default function LoginPage() {
   const t = useT();
   const SUPPORT = useSupport();
   const router = useRouter();
-  const { signIn } = useSession();
+  const signIn = useSessionSignIn();
   const [role, setRole] = useState<Role | null>(null);
   const [mode, setMode] = useState<Mode>('new');
   const [next, setNext] = useState<string | null>(null);

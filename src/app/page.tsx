@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 import Landing from '@/components/Landing';
 import CustomerShell from '@/components/CustomerShell';
 import CustomerHome from '@/components/CustomerHome';
@@ -11,7 +11,10 @@ import { usePrefs } from '@/lib/prefs-context';
 
 /** "/" — visitors see the landing page, customers their home, barbers go to their shop. */
 export default function Root() {
-  const { me, startupRole, introDone } = useSession();
+  const session = useOptionalSession();
+  const me = session?.me;
+  const startupRole = session?.startupRole ?? 'pending';
+  const introDone = session?.introDone ?? false;
   const router = useRouter();
   const { prefs } = usePrefs();
   const [view, setViewState] = useState<string | null>(null);
@@ -30,7 +33,9 @@ export default function Root() {
     router.replace(prefs.start === 'explore' ? '/explore' : '/bookings');
   }, [introDone, startupRole, other, prefs.start, router]);
 
-  if (!installed && !(me.loggedIn && me.role === 'customer') && startupRole !== 'customer' && view !== 'customer' && !other) return <Landing />;
+  // Before storage restoration, render only the public landing, never the account home.
+  if (!session) return <Landing />;
+  if (!installed && !(me?.loggedIn && me.role === 'customer') && startupRole !== 'customer' && view !== 'customer' && !other) return <Landing />;
   if (other) return null;
   return <CustomerShell><CustomerHome /></CustomerShell>;
 }

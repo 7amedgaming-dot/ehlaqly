@@ -31,7 +31,8 @@ export default function Intro() {
   const pathname = usePathname();
   // Keep the intro on the landing page so direct app links open immediately.
   const skip = pathname !== '/';
-  const [phase, setPhase] = useState<Phase>(() => (skip || alreadySeen() ? 'gone' : 'in'));
+  // Server and first client render agree; consult storage only after mounting.
+  const [phase, setPhase] = useState<Phase>(() => (skip ? 'gone' : 'in'));
 
   useEffect(() => { if (ios || skip) setPhase('gone'); }, [ios, skip]);
   useEffect(() => { if (phase === 'gone') setIntroDone?.(true); }, [phase, setIntroDone]);
@@ -46,6 +47,7 @@ export default function Intro() {
 
   useEffect(() => {
     if (phase !== 'in' || ios || skip) return;
+    if (alreadySeen()) { setPhase('gone'); return; }
     const reduce = prefs.motion === 'reduce' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!shouldPlayIntro(playedBefore(), reduce)) { finish(); setPhase('gone'); return; }
     const timer = setTimeout(finish, SCENE_MS);

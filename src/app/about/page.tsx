@@ -6,7 +6,7 @@ import SupportLinks from '@/components/SupportLinks';
 import CustomerShell from '@/components/CustomerShell';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
-import { useSession } from '@/lib/session';
+import { useOptionalSession } from '@/lib/session';
 
 const TOPICS = [
   ["احجز دور دلوقتي", "اختار محل من اكتشف واضغط احجز دلوقتي. اكتب اسمك ورقم موبايلك. هتعرف حالة الطلب من حجوزاتي لحد ما دورك ييجي."],
@@ -20,7 +20,7 @@ const TOPICS = [
 
 export default function AboutPage() {
   const t = useT();
-  const { me } = useSession();
+  const me = useOptionalSession()?.me;
   const content = <article className="c-pad grid gap-3">
     <h1 className="title">{t('عن احلقلي')}</h1>
     <p>{t('احلقلي بيساعدك تلاقي حلاق قريب وتحجز دورك أو ميعاد، وتتابع الحجز من موبايلك.')}</p>
@@ -32,7 +32,7 @@ export default function AboutPage() {
     <section className="card grid gap-2"><h2 className="h3">{t('محتاج مساعدة؟')}</h2><SupportLinks /></section>
   </article>;
 
-  if (me.role !== 'barber') return <CustomerShell>{content}</CustomerShell>;
+  if (me?.role !== 'barber') return <CustomerShell>{content}</CustomerShell>;
   return (
     <div className="dash">
       <header className="dash-top"><div className="dash-inner dash-head">
