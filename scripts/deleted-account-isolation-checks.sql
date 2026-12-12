@@ -16,6 +16,8 @@ begin
  select account_security.current_profile_allowed() into allowed;
  if allowed then raise exception 'deleted account allowed'; end if;
  begin perform public.ensure_profile('Changed fixture',null); raise exception 'deleted account write accepted'; exception when sqlstate 'P0001' then if sqlerrm not like 'الحساب ده اتمسح%' then raise; end if; end;
+ perform public.delete_my_account();
+ perform public.delete_my_account();
  reset role;
  if (select full_name from public.profiles where id=deleted_)<>'Deleted fixture' then raise exception 'tombstone changed'; end if;
  perform set_config('request.jwt.claim.sub',active_::text,true);
