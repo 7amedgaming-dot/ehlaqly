@@ -121,7 +121,7 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - [ ] One `desk_boot(p_shop)` RPC for the ~14 desk requests (`barber/page.tsx:846-933`); drop `tab` / `identity` from those effect deps.
 - [x] Shop page (`LiveShop.tsx:139`): fetch the public parts on the server in `s/[slug]/page.tsx` (or one `shop_page` RPC). Already on main via #328 (`6640e0f`): the page reads `shop_public` as anon on the server and passes it as `initial`.
 - [ ] N+1 saves: one batch RPC with a jsonb array for `Catalog.tsx:128` and `ShopEditor.tsx:82` (atomic too).
-- [ ] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both; shared realtime channel still open.) Share one realtime channel between `useDesk` and `useBookingChatBadges`.
+- [x] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both.) Share one realtime channel between `useDesk` and `useBookingChatBadges`. Done 2026-12-12 in `src/lib/live.ts`: one ref-counted Realtime channel per watched thing (`listen`), shared by every `useLive`; the desk queue and its chat badges share the `mine` channel. Tested in `live.test.ts`.
 
 ## PR 10 🟡 `refactor:` split the big screens and cover the routes
 
