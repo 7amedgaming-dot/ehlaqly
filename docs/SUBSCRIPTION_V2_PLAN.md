@@ -23,7 +23,8 @@ Registered 2026-12-12. Source: owner's Ehlaqly_Subscription_V2_ChatGPT.md and ch
 ## Execution gates
 - [x] 01 baseline discovery and aggregate preflight: scripts/subscription-v2-preflight.sql; test report and handoff. No feature code completed.
 - [x] 02a private versioned catalog and legacy catalog snapshot; six inactive proposed versions, ACL/RLS and immutable revision checks verified in rollback-only staging. Migration `20261212133125_subscription_v2_catalog.sql`; CI pending.
-- [ ] 02b effective per-subscription version pin, shop override and pending invoice protection, release pointer, integration tests. Draft schema not applied persistently; do not publish before gate.
+- [x] 02b-1 private legacy candidates: capture effective per-shop/branch terms including overrides; preserve first observed pending invoice quote; detect quote drift; gate V2 off; rollback-only staging assertions passed.
+- [ ] 02b-2 effective per-subscription version pin and checkout/renewal integration, final capture and quote reconciliation at cutover. Candidate records not authoritative yet. Full CI and persistent staging rollout pending.
 - [ ] 03 effective entitlement, plan keys/aliases, backend feature checks; no legacy regressions.
 - [ ] 04 atomic quota ledger, cycle handling, pending/group/concurrent tests.
 - [ ] 05 add-on catalog/payment/settlement/expiry/idempotency.
