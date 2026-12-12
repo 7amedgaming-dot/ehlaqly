@@ -105,8 +105,15 @@ export async function passwordGrant(email: string, password: string): Promise<To
 export async function requestUser(req: Request): Promise<{ id: string; email: string | null; anonymous: boolean } | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) return null;
-  const { data } = await admin().auth.getUser(token);
-  return data.user ? { id: data.user.id, email: data.user.email ?? null, anonymous: !!data.user.is_anonymous } : null;
+  const db = admin();
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) return null;
+  // Auth can still recognize a token for a tombstoned profile. Service-key routes must
+  // not treat that identity as active. A genuinely new account may have no profile yet.
+  const { data: profile, error: profileError } = await db.from('profiles')
+    .select('deleted_at, suspended_at').eq('id', data.user.id).maybeSingle();
+  if (profileError || profile?.deleted_at || profile?.suspended_at) return null;
+  return { id: data.user.id, email: data.user.email ?? null, anonymous: !!data.user.is_anonymous };
 }
 
 export const tokenHeaders = { 'Cache-Control': 'no-store' };
