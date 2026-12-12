@@ -19,3 +19,7 @@
 ## تطوير التسويق والحساب والدعم
 
 تُتابع مراحل الطلب الجديد في [خطة التنفيذ](docs/IMPLEMENTATION_PLAN.md#marketing-and-account-development) مع الحفاظ على قرارات إحلقلي 2.0. لا تدخل تغييرات التسويق في صلاحيات باقات التطبيق الأساسية.
+
+## Subscription V2 — 2026-12-12
+
+New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; no feature implementation or activation. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
