@@ -1,9 +1,10 @@
 'use client';
 import { useState } from 'react';
+import SaveMarketingEnquiry from './SaveMarketingEnquiry';
 import { usePrefs } from '@/lib/prefs-context';
 import { SOCIAL_PACKAGES, MARKETING_PACKAGES, DAILY_AD_BUDGETS, AD_DURATIONS, quoteAdvertising } from '@/lib/marketing-catalog';
 
-export default function MarketingCatalog() {
+export default function MarketingCatalog({ shopId }: { shopId: string }) {
   const { prefs } = usePrefs();
   const en = prefs.lang === 'en';
   const copy = (ar: string, eng: string) => en ? eng : ar;
@@ -23,6 +24,7 @@ export default function MarketingCatalog() {
       {p.ugc > 0 && <span>{p.ugc} UGC Reel</span>}
       {p.verifiedBenefit && <span>{copy('توثيق بعد مراجعة البيانات وأولوية الترشيحات المناسبة', 'Verification after review and priority in relevant recommendations')}</span>}
       {'advertisingValue' in p && <span>{copy('إعلانات شاملة جميع التكاليف', 'Advertising, all costs included')}: {money(p.advertisingValue)}</span>}
+      <SaveMarketingEnquiry shopId={shopId} request={{ kind: 'advertisingValue' in p ? 'bundle' : 'social', tier: p.tier }} />
       <a className="btn sm ghost" href={contact(('advertisingValue' in p ? 'Marketing ' : 'Social ') + p.tier)} target="_blank" rel="noopener noreferrer">{copy('استفسر على واتساب', 'Enquire on WhatsApp')}</a>
     </section>
   );
@@ -43,6 +45,7 @@ export default function MarketingCatalog() {
       <label>{copy('الميزانية اليومية', 'Daily budget')}<select className="input" value={daily} onChange={e => setDaily(Number(e.target.value))}>{DAILY_AD_BUDGETS.map(v => <option key={v} value={v}>{money(v)}</option>)}</select></label>
       <label>{copy('المدة بالأيام', 'Duration in days')}<select className="input" value={days} onChange={e => setDays(Number(e.target.value))}>{AD_DURATIONS.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
       {[[copy('صافي الإعلان', 'Net ad budget'), quote.budget], [copy('العمولة الأصلية', 'Original fee'), quote.commission], [copy('خصم العمولة', 'Fee discount'), quote.discount], [copy('العمولة بعد الخصم', 'Discounted fee'), quote.finalCommission], [copy('الضريبة التقديرية', 'Estimated tax'), quote.tax], [copy('الإجمالي التقديري', 'Estimated total'), quote.total]].map(([label, amount]) => <div key={label} className="between small"><span>{label}</span><b>{money(Number(amount) / 100)}</b></div>)}
+      <SaveMarketingEnquiry key={daily + ':' + days} shopId={shopId} request={{ kind: 'meta', dailyEgp: daily, days }} />
       <a className="btn sm ghost" href={contact('Meta ads: ' + daily + ' EGP/day × ' + days + ' days; estimated total ' + quote.total / 100 + ' EGP')} target="_blank" rel="noopener noreferrer">{copy('استفسر عن الحملة على واتساب', 'Enquire about campaign on WhatsApp')}</a>
     </section>
   </div>;
