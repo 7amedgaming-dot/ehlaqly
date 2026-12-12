@@ -11,7 +11,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 - 2026-12-13 — Smart Home Package B (#384) merged as `08feb838af39c08da37770229023a2baf90b5d17`. PR CI #49034415509 and main CI #49034867631 passed (87 Vitest files / 821 tests, 56 E2E, tsc, lint, audit, build). Railway staging deployment `fe37caff-a626-4b27-a516-3c6a48653578` and production deployment `171921a3-6f9d-4a73-874e-d7e772fc15e5` both SUCCESS on that SHA; both environments online, zero Railway service issues. No migration or commercial change.
 - Staging follow-up: `account_deletions_due` logs `Invalid API key` every minute on staging; confirmed on the previous staging deployment before #384 and absent from Production. Correct staging Supabase service-role configuration before relying on staging deletion-flow tests.
 
-- 2026-12-13 — Smart Home package A (#364) is merged and included in current staging and production deployment histories. Package B (#384) is open; branch `feat/smart-home-package-b` synchronized with latest main (`cbf5919`) and hardened with explicit System Only marketplace exclusion plus unit/E2E checks. Integrated-head CI, merge and deployment verification pending. No database changes.
+- 2026-12-13 (historical pre-merge checkpoint) — Package A (#364) was deployed; Package B (#384) was still open on `feat/smart-home-package-b`. This was superseded by the verified merge/deployment checkpoint at the top of this section.
 
 - #385 booking-step JSX extraction: synchronized with #386 closure documentation; existing refactor closure preserved. Full integrated CI pending; no migration or deployment.
 
