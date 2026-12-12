@@ -9358,6 +9358,32 @@ describe('indexes and RLS speed (refactor PR 3)', () => {
 });
 
 describe('push delivery retries (refactor PR 4)', () => {
+  it('sends the scheduler request only to the configured deployment with its Vault secret', async () => {
+    await db.query('begin');
+    try {
+      await db.exec(`
+        create schema vault;
+        create schema net;
+        create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+        create table push_schedule_fixture (target text, payload jsonb);
+        create function net.http_post(url text, body jsonb, timeout_milliseconds int, headers jsonb) returns bigint
+        language sql as $$ insert into push_schedule_fixture values (url, headers) returning 1::bigint $$;
+        insert into vault.decrypted_secrets values ('cron_secret', 'fixture-value');
+      `);
+      await db.query('select public.push_flush_call()');
+      await db.query("insert into vault.decrypted_secrets values ('push_flush_url', 'https://example.test/api/push/flush')");
+      await db.query('select public.push_flush_call()');
+      expect(await one('select count(*)::int as requests from push_schedule_fixture')).toEqual({ requests: 0 });
+      const stagingUrl = 'https://ehlaqly-staging-staging.up.railway.app/api/push/flush';
+      await db.query("update vault.decrypted_secrets set decrypted_secret = $1 where name = 'push_flush_url'", [stagingUrl]);
+      await db.query('select public.push_flush_call()');
+      await db.query("delete from vault.decrypted_secrets where name = 'cron_secret'");
+      await db.query('select public.push_flush_call()');
+      expect((await db.query("select target, payload->>'x-cron-secret' as secret from push_schedule_fixture")).rows)
+        .toEqual([{ target: stagingUrl, secret: 'fixture-value' }]);
+    } finally { await db.query('rollback'); }
+  });
+
   it('a claimed push stays unsent until delivered, retries, and gives up after 5 tries; old rows are skipped', async () => {
     await db.query('begin');
     try {
