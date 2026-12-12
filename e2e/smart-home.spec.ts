@@ -92,7 +92,8 @@ test('system only hides customer-marketplace features', async ({ context, page }
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
   await openFixture(page, '/barber');
-  await page.getByRole('button', { name: 'إعدادات المحل' }).first().click();
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByRole('button', { name: 'بيانات المحل' }).click();
   await expect(page.getByRole('tab', { name: 'عروض' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'التقييمات' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'QR والشاشة' })).toHaveCount(0);
