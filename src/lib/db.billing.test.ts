@@ -261,6 +261,47 @@ describe('Subscription V2 invoice version observations (R19/R20)', () => {
   });
 });
 
+
+describe('Subscription V2 versioned offers (R19/R20)', () => {
+  it('calculates private monthly and annual quotes for all six draft plans without exposing them', async () => {
+    for (const [key, price] of [['startup',300],['start',500],['plus',1000],['pro',2000],['chain',5000],['system',150]] as const) {
+      const q = await one<{ month: number; year: number }>(`select
+        (subscription_v2.quote_version($1,2,'month',now())->>'egp')::int as month,
+        (subscription_v2.quote_version($1,2,'year',now())->>'egp')::int as year`,[key]);
+      expect(q).toEqual({month:price,year:price*10});
+    }
+    expect(await one(`select count(*)::int as n from subscription_v2.offer_versions`)).toEqual({n:0});
+    expect(await one(`select (plan_quote('pro','month')->>'egp')::int as n`)).toEqual({n:1000});
+    expect(await fails(`select plan_quote('startup','month')`)).not.toBeNull();
+  });
+  it('binds a selected version to a new invoice, not the old pinned version', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days' where shop_id=$1`,[shop]);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '1 second' where shop_id=$1`,[shop]);
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='pro' and pv.plan_key='pro' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      expect(await one(`select (plan_quote('pro','month')->>'egp')::int as n`)).toEqual({n:2000});
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`,[shop])).toEqual({n:2000});
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
+        values($1,'pro','month',40,50,now(),2000,'pending','instapay') returning id`,[shop]))!.id;
+      expect(await one(`select catalog_revision,(observed_plan->>'monthly_tickets')::int as tickets,(quote_core->>'egp')::int as egp
+        from subscription_v2.invoice_versions where invoice_id=$1`,[inv])).toEqual({catalog_revision:2,tickets:1000,egp:2000});
+      await db.query(`update plans set usd=41 where key='pro'`);
+      await db.query('savepoint mismatch');
+      expect(await fails(`select plan_quote('pro','month')`)).toContain('راجع إعدادات');
+      await db.query('rollback to savepoint mismatch');
+    } finally { await db.query('rollback'); }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
