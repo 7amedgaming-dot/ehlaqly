@@ -165,4 +165,15 @@ test('home shortcuts and modules are personalizable without changing plan access
   expect(moduleHide).toContain('attention');
   expect(moduleOrder).toContain('sections');
   expect(favoriteKeys).toContain('stats');
+
+  // Leaving and returning to Home must keep the saved layout in the current shop state.
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByRole('button', { name: 'الرئيسية' }).click();
+  const homeAgain = page.locator('[data-smart-home]');
+  await expect(homeAgain.getByRole('region', { name: 'محتاج اهتمامك' })).toHaveCount(0);
+  await expect(homeAgain.getByRole('region', { name: 'اختصاراتك' }).getByRole('button', { name: 'الأرقام' })).toBeVisible();
+  expect(await homeAgain.locator('#smart-home-next').evaluate((el) => {
+    const summary = document.getElementById('smart-home-summary');
+    return !!summary && !!(el.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
 });
