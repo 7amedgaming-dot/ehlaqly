@@ -63,6 +63,7 @@ describe('desk sections follow the plan feature list (R5.8)', () => {
   it('System Only hides customer-marketplace features from live server features or plan fallback', () => {
     expect(hasMarketplace('system', system)).toBe(false);
     expect(hasMarketplace('system', null)).toBe(false);
+    expect(hasMarketplace('system', ['requests', 'pos'])).toBe(false);
     expect(hasMarketplace('start', basic)).toBe(true);
     expect(hasMarketplace('pro', ['requests', 'pos'])).toBe(true);
     expect(hasMarketplace('pro', ['pos'])).toBe(false);
