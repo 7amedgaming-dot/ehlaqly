@@ -302,6 +302,38 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
   });
 });
 
+
+describe('deleted account isolation (#356)', () => {
+  it('denies tombstoned profile reads and writes, allows deletion retry and genuinely new profiles', async () => {
+    const dead='00000000-0000-0000-0000-000000007356';
+    const fresh='00000000-0000-0000-0000-000000007357';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users(id) values($1),($2)',[dead,fresh]);
+      await db.query(`insert into profiles(id,full_name,deleted_at) values($1,'Deleted fixture',now())`,[dead]);
+      await as(dead);
+      await db.query('set local role authenticated');
+      expect(await one(`select count(*)::int as n from profiles where id=$1`,[dead])).toEqual({n:0});
+      await db.query('savepoint deleted_write');
+      expect(await fails(`select ensure_profile('Changed fixture',null)`)).toContain('الحساب ده اتمسح');
+      await db.query('rollback to savepoint deleted_write');
+      await db.query('select delete_my_account()');
+      await db.query('select delete_my_account()');
+      await db.query('reset role');
+      expect(await one(`select full_name from profiles where id=$1`,[dead])).toEqual({full_name:'Deleted fixture'});
+      await as(fresh);
+      await db.query('set local role authenticated');
+      await db.query(`select ensure_profile('Fresh fixture',null)`);
+      expect(await one(`select count(*)::int as n from profiles where id=$1`,[fresh])).toEqual({n:1});
+      await db.query('reset role');
+      await as(C1);
+      await db.query('set local role authenticated');
+      expect(await one(`select count(*)::int as n from profiles where id=$1`,[C1])).toEqual({n:1});
+      await db.query('reset role');
+    } finally { await db.query('rollback'); await as(ADMIN); }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
