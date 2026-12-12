@@ -302,6 +302,45 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
   });
 });
 
+
+describe('Subscription V2 paid periods (R19/R20)', () => {
+  it('binds a prepaid renewal to its own effective dates without consuming the old period', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',cycle='month',period_end=now()+interval '20 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '1 second' where shop_id=$1`,[shop]);
+      const old=(await one<{n:number}>(`select ticket_limit($1) as n`,[shop]))!.n;
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='pro' and pv.plan_key='pro' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
+        values($1,'pro','month',40,50,now(),2000,'pending','instapay') returning id`,[shop]))!.id;
+      await db.query(`select settle_invoice($1,true,null)`,[inv]);
+      expect(await one(`select revision,valid_from=now()+interval '20 days' as starts_later
+        from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({revision:2,starts_later:true});
+      expect(await one(`select ticket_limit($1) as n`,[shop])).toEqual({n:old});
+      expect(await one(`select ticket_limit($1,now()+interval '20 days') as n`,[shop])).toEqual({n:1000});
+      expect(await one(`select (subscription_v2.paid_plan_at($1,'start',now()+interval '20 days')).key as k`,[shop])).toEqual({k:null});
+      await db.query(`select settle_invoice($1,true,null)`,[inv]);
+      expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({n:1});
+    } finally { await db.query('rollback'); }
+  });
+  it('does not expose paid periods to API roles', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.paid_plan_at(uuid,text,timestamptz)','EXECUTE') as lookup,
+        has_function_privilege($1,'subscription_v2.record_paid_period()','EXECUTE') as capture`,[role])).toEqual({tbl:false,lookup:false,capture:false});
+    }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');

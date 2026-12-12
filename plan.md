@@ -23,3 +23,5 @@
 ## Subscription V2 — 2026-12-12
 
 New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; phases 02a, 02b-1 and 02b-2a merged and deployed (#350); gate OFF. #355 invoice observations merged and deployed; next private versioned quotes and target revision capture coded and staging rollback tests passed; CI, settlement/renewal lifecycle and commercial activation pending. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
+
+- 2026-12-12: V2 #357 merged and fifth migration applied on both DBs; paid-period lifecycle follow-up coded, actual settlement staging rollback test passed; gate OFF. See docs/SUBSCRIPTION_V2_HANDOFF.md.

@@ -51,3 +51,8 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 - CI 48984386682 passed; squash 0493f77. Fourth migration applied on staging then production; two pending invoice observations each, gate false, four public plans, private access denied. Railway staging d481a9a6 and production 809220e6 SUCCESS; production healthy.
 ## 02b-2b-2a versioned offers
 - 20261212142303_subscription_v2_versioned_offers.sql: no released selection seeded; private version quote and selected offer validation; gated public quote and checkout revision capture. No public changes while OFF. Rollback-only staging assertion script passed for all six monthly/annual draft values, old pinned quota, new invoice revision/terms, mismatched catalog refusal and ACL. First simulation failed due to composite SELECT assignment in test, corrected and reran successfully. Fifth migration not applied. Two PGlite tests added, full CI not yet verified.
+
+## #357 release
+CI 48985385999 succeeded; merged 09765e54; fifth migration applied both DBs, gate false, selected offers 0 and four public plans. Staging deployment successful, production deployment initiated.
+## Paid periods
+20261212143606_subscription_v2_paid_periods.sql: actual settle_invoice tested with future renewal inside staging rollback, old quota before boundary, 1000 at boundary, wrong plan rejected, repeat settlement idempotent, private ACL. Passed; rolled back, gate false. Two PGlite regressions; full CI pending. Grace/rewards/branch and other lifecycle paths not complete.
