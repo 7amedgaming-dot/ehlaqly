@@ -1,66 +1,16 @@
--- Issue #356: fail closed for retained deleted/suspended profiles.
--- Does not delete/restore Auth identities, revoke access of active accounts,
--- or expose an API to query other users' account lifecycle.
-create schema account_security;
-revoke all on schema account_security from public;
-grant usage on schema account_security to anon,authenticated,service_role;
-create function account_security.current_profile_allowed()
-returns boolean language sql stable security definer set search_path=pg_catalog as $$
- select auth.uid() is null or not exists(
-   select 1 from public.profiles p where p.id=auth.uid()
-     and (p.deleted_at is not null or p.suspended_at is not null)
- )
-$$;
-revoke all on function account_security.current_profile_allowed() from public;
-grant execute on function account_security.current_profile_allowed() to anon,authenticated,service_role;
+-- Complement the preceding #356 live-session and RLS migration without duplicating policies.
+create or replace function public.session_alive() returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare sid text := nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'session_id';
+begin
+  if auth.uid() is not null and exists (
+    select 1 from public.profiles where id = auth.uid() and (deleted_at is not null or suspended_at is not null)
+  ) then return false; end if;
+  if sid is null or to_regclass('auth.sessions') is null then return true; end if;
+  if sid !~ '^[0-9a-fA-F-]{36}$' then return false; end if;
+  return exists (select 1 from auth.sessions s where s.id = sid::uuid);
+end $$;
 
--- Restrictive predicates are ANDed with existing ownership/member policies.
--- Retain all existing policy names, permissions, and public catalog access.
-create policy lifecycle_guard on public.booking_chat_events as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.chairs as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.invoices as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.listing_requests as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.notifications as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.profiles as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.push_tokens as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.recovery_emails as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.reviews as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.shop_pay_settings as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.shop_usage as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.shops as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.subscriptions as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.tickets as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
-create policy lifecycle_guard on public.user_settings as restrictive for all to anon, authenticated
-  using ((select account_security.current_profile_allowed()))
-  with check ((select account_security.current_profile_allowed()));
 
 CREATE OR REPLACE FUNCTION public.require_live_session()
  RETURNS void
@@ -69,14 +19,14 @@ CREATE OR REPLACE FUNCTION public.require_live_session()
  SET search_path TO 'public'
 AS $function$
 begin
-  if not session_alive() then
-    raise exception 'الجهاز ده اتعمله خروج. سجّل دخول تاني.' using errcode = 'P0001', hint = 'session_ended';
-  end if;
   if auth.uid() is not null and exists (select 1 from profiles where id = auth.uid() and deleted_at is not null) then
     raise exception 'الحساب ده اتمسح. سجّل بحساب جديد.' using errcode = 'P0001', hint = 'session_ended';
   end if;
   if auth.uid() is not null and exists (select 1 from profiles where id = auth.uid() and suspended_at is not null) then
     raise exception 'الحساب ده متوقف. كلم خدمة عملاء احلقلي.' using errcode = 'P0001', hint = 'session_ended';
+  end if;
+  if not session_alive() then
+    raise exception 'الجهاز ده اتعمله خروج. سجّل دخول تاني.' using errcode = 'P0001', hint = 'session_ended';
   end if;
 end $function$
 ;
@@ -109,44 +59,3 @@ begin
 end $function$
 ;
 
--- Preserve idempotent deletion retries; no tombstoned user can mutate data.
-CREATE OR REPLACE FUNCTION public.delete_my_account()
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-declare u uuid := auth.uid(); p profiles; t record; h record;
-begin
-if u is null then raise exception 'لازم تسجل دخول الأول.' using errcode = 'P0001'; end if;
-select * into p from profiles where id = u for update;
--- A retry after a completed deletion is a harmless no-op, even for a retired session.
-if p.deleted_at is not null then return; end if;
-perform require_live_session();
-if p.id is null then return; end if;
-if p.role <> 'customer' or exists (select 1 from shops where owner_id = u) or exists (select 1 from chairs where profile_id = u) then
-raise exception 'حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي. ابعت طلب المسح من نفس الصفحة.' using errcode = 'P0001';
-end if;
-for t in select distinct on (coalesce(group_id, id)) id from tickets
-where customer_id = u and status in ('requested', 'booked', 'queued', 'called') loop
-begin perform cancel(t.id);
-exception when others then update tickets set status = 'cancelled' where id = t.id;
-end;
-end loop;
-for h in select id from home_requests where customer_id = u and status in ('open', 'booked') loop
-begin perform home_cancel(h.id);
-exception when others then update home_requests set status = 'cancelled' where id = h.id;
-end;
-end loop;
-update tickets set name = 'زبون', phone = null where customer_id = u;
-update home_requests set address = '', notes = '' where customer_id = u;
-update home_messages set body = '—' where sender = u;
-delete from favorites where customer_id = u;
-delete from push_subs where user_id = u;
-delete from push_tokens where user_id = u;
-delete from recovery_emails where user_id = u;
-delete from notifications where user_id = u;
-delete from booking_requests where customer_id = u;
-update profiles set full_name = 'زبون', phone = null, phone_verified = false, deleted_at = now() where id = u;
-end $function$
-;

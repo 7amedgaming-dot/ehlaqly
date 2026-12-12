@@ -13,7 +13,7 @@ begin
  set local role authenticated;
  select count(*) into n from public.profiles where id=deleted_;
  if n<>0 then raise exception 'deleted profile readable'; end if;
- select account_security.current_profile_allowed() into allowed;
+ select public.session_alive() into allowed;
  if allowed then raise exception 'deleted account allowed'; end if;
  begin perform public.ensure_profile('Changed fixture',null); raise exception 'deleted account write accepted'; exception when sqlstate 'P0001' then if sqlerrm not like 'الحساب ده اتمسح%' then raise; end if; end;
  perform public.delete_my_account();
@@ -37,6 +37,6 @@ begin
  perform set_config('request.jwt.claim.sub','',true);
  perform set_config('request.jwt.claims','{}',true);
  set local role anon;
- if not account_security.current_profile_allowed() then raise exception 'guest blocked'; end if;
+ if jsonb_array_length(public.plans_public())=0 then raise exception 'guest catalog blocked'; end if;
  reset role;
 end $test$;
