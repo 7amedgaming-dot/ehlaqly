@@ -127,7 +127,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
           {show('queue') && chairs !== null && chairs.length > 0 && (
             <section className="card grid gap-2" aria-labelledby="smart-home-chairs">
               <div className="between"><h2 className="desk-h" id="smart-home-chairs"><Icon name="chair" size={22} />{t('الكراسي')}</h2><button type="button" className="btn sm ghost" onClick={() => onGo('queue')}>{t('الدور والكراسي')}</button></div>
-              <div className={styles.chairs}>{chairs.map(c => { const state = chairPresentation(c.status); return <div key={c.id} className={styles.chair} data-tone={state.tone}><Icon name="chair" size={26} /><b>{c.barber || n(c.position)}</b><span>{t(state.label)}</span>{c.status === 'busy' && c.ends_at && Number.isFinite(Date.parse(c.ends_at)) && <small className="num">{hm(c.ends_at)}</small>}</div>; })}</div>
+              <div className={styles.chairs}>{chairs.map(c => { const state = chairPresentation(c.status, c.off_reason); return <div key={c.id} className={styles.chair} data-tone={state.tone}><Icon name="chair" size={26} /><b>{c.label || c.barber || n(c.position + 1)}</b><span>{t(state.label)}</span>{c.status === 'busy' && c.ends_at && Number.isFinite(Date.parse(c.ends_at)) && <small className="num">{hm(c.ends_at)}</small>}</div>; })}</div>
             </section>
           )}
 
