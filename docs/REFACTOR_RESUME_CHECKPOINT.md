@@ -1,5 +1,29 @@
 # Refactor checkpoint — 2026-12-12
 
+## Current verified state
+
+2026-12-12 — Part 6 database rollout: Supabase connected. Applied the two already-merged auth migrations to production in order (20261212013344_alias_signup_server_only.sql, 20261212104103_restore_alias_signup_trigger.sql); staging repair had already been applied. Before production: Railway SUCCESS c529bb6 in both environments, compatible server registration route checked, encrypted backup artifact ehlaqly-20261211-1531 present and unexpired (run 48814366815; latest artifact checked, prior restore drill documented). Staging rollback-only SQL regression passed: alias with forged user_metadata denied (42501), alias with server app_metadata accepted, ordinary email accepted; zero residual synthetic users. Production read-only catalog check: 209/209 repository migration filenames present, no missing/extra, exactly one enabled deferred block_alias_signup trigger bound to auth_block_alias_signup(), server mark present, anon/authenticated EXECUTE denied. Staging: all 209 repo files present plus one historical unmatched ledger entry 20261212000357_booking_reminders_chat_arrival.sql; no missing files, trigger and grants verified. Do not delete that historical entry without reconciliation. Security advisors returned warnings (staging 5, production 31) and info (one each); none in returned results named this function; separate review remains. No production signup or customer data tests performed. Part 6 SQL gate verified, but live proxy/IP behavior, Auth dashboard limits and nonce CSP decision remain; do not mark entire part 6 verified. Part 7 #341 remains open and unmergeable on previous head; reconcile with main and rerun CI.
+
+## Exact continuation
+
+1. Read AGENTS.md, main HANDOFF.md and this checkpoint on chore/lint-types. Check latest branch heads and open PRs. Do not repeat part 6 migrations. Main inspected: 891370f183385bbef2d200e0eec02cc298a372fe; app deployed: c529bb649b3bb58db703e42724ffcd82777f4cb4. PR #339 and #342 merged. CI on main 48966992572 passed; latest part 7 CI must be checked again.
+2. Verify live proxy IP header handling and Supabase Auth rate limits, review security advisors separately, and get owner decision on nonce CSP before enabling it. Reconcile the staging-only historical migration entry against original SQL/history without deleting entries or altering applied files.
+3. Resolve #341 with a non-rewriting merge of origin/main into chore/lint-types; preserve newer auth, offline sales and push fixes, inspect actual conflicts. Review Knip results, run lint, tsc, Vitest, build, migration-order and Playwright; verify CI for new SHA before squash merge. No direct pushes to main. No untested merge.
+4. Complete parts 8, 9 and 10 in order with separate PRs. Update every affected plan and HANDOFF at each verified milestone or blocker, commit and push branch checkpoints, no secrets or real customer data. Keep part 6 remaining checks distinct from SQL rollout. Admin 3.0 remains behind refactor gate.
+
+## Evidence links
+
+- [Part 6 PR #339](https://github.com/mediazone2025-web/ehlaqly/pull/339)
+- [Repair PR #342](https://github.com/mediazone2025-web/ehlaqly/pull/342)
+- [Part 7 PR #341](https://github.com/mediazone2025-web/ehlaqly/pull/341)
+- [Main CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48966992572)
+- [Backup run](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48814366815)
+- Railway staging deployment 2a411a8c-cfae-467c-92ef-b32c07671ff7; production c4a0ea1d-25f0-4ec2-8ae1-3b0aeee86157.
+
+## Previous checkpoint (historical, superseded)
+
+# Refactor checkpoint — 2026-12-12
+
 Status: **read-only review completed; database verification blocked; no application code or database changes made in this checkpoint.**
 
 ## Evidence refreshed from GitHub and Railway
@@ -56,3 +80,4 @@ Read the latest main, AGENTS.md, HANDOFF.md, and main's docs/REFACTOR_HANDOFF.md
 ## Handoff prompt
 
 Continue from this checkpoint, not from the beginning. Re-read current GitHub and Railway state and confirm Supabase access. Start at part 6 catalog/ledger verification, then reconcile #341. Update the current work branch's handoff and progress records after every confirmed milestone or blocker, push checkpoints, and never count an unverified migration or untested change as complete. No secrets, no direct pushes to main, no unrelated feature or price changes.
+

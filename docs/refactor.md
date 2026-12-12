@@ -1,6 +1,6 @@
 # Refactor plan (from the 2026-12-11 audit)
 
-> 2026-12-12 continuation checkpoint: [REFACTOR_RESUME_CHECKPOINT.md](REFACTOR_RESUME_CHECKPOINT.md). Part 6 merged and compatible app deployed, but live SQL verification is still blocked. Part 7 remains open and requires reconciliation against current main and fresh CI. No checklist item is closed by this documentation update.
+> 2026-12-12 — Part 6 database rollout: Supabase connected. Applied the two already-merged auth migrations to production in order (20261212013344_alias_signup_server_only.sql, 20261212104103_restore_alias_signup_trigger.sql); staging repair had already been applied. Before production: Railway SUCCESS c529bb6 in both environments, compatible server registration route checked, encrypted backup artifact ehlaqly-20261211-1531 present and unexpired (run 48814366815; latest artifact checked, prior restore drill documented). Staging rollback-only SQL regression passed: alias with forged user_metadata denied (42501), alias with server app_metadata accepted, ordinary email accepted; zero residual synthetic users. Production read-only catalog check: 209/209 repository migration filenames present, no missing/extra, exactly one enabled deferred block_alias_signup trigger bound to auth_block_alias_signup(), server mark present, anon/authenticated EXECUTE denied. Staging: all 209 repo files present plus one historical unmatched ledger entry 20261212000357_booking_reminders_chat_arrival.sql; no missing files, trigger and grants verified. Do not delete that historical entry without reconciliation. Security advisors returned warnings (staging 5, production 31) and info (one each); none in returned results named this function; separate review remains. No production signup or customer data tests performed. Part 6 SQL gate verified, but live proxy/IP behavior, Auth dashboard limits and nonce CSP decision remain; do not mark entire part 6 verified. Part 7 #341 remains open and unmergeable on previous head; reconcile with main and rerun CI.
 
 The fixes from the read-only audit of `main` at `c490966`, split into 10 PRs. Error monitoring (Sentry / `instrumentation.ts`) is **left out on purpose**: the owner will do it later.
 
@@ -57,7 +57,7 @@ The most urgent one: two holes are open on production now.
 - [x] Require a `CRON_SECRET` header on `/api/push/flush`, compared with `timingSafeEqual`; pg_cron sends it from Vault. Add the variable to `.env.example` and Railway.
 - [x] `src/lib/server/subscription-payment-mail.ts:214-233` and `src/lib/server/account-delete.ts:57-65`: `console.error` in every branch that now swallows an error; check the result of `finish_subscription_payment_email`.
 - [x] Push-cron scheduling failure (`20261202000000_push_url_ehlaqly_com.sql:9`): raise, don't only `notice`.
-- Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. **Before deploying:** Vault secret `cron_secret` and Railway `CRON_SECRET`, same value; without them push stops (401).
+- Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. Before deploying, configure the same value as Vault `cron_secret` and Railway `CRON_SECRET` in each environment. Vault `push_flush_url` selects its own app. The scheduler skips requests with missing configuration or an unapproved URL.
 - **Tests:** route test with a fake web-push / FCM that fails → row not marked sent, error logged; missing / wrong secret → 401.
 
 ## PR 5 ✅ `fix:` failures shown as the wrong thing
@@ -73,34 +73,36 @@ The most urgent one: two holes are open on production now.
 - Done (no migration). `AppError.pg` carries the Postgres code and `isRefusal()` (P0001) decides a refused sale; refused sales go to a «محتاج مراجعة» list on the device (`salesToReview`). P0001 with or without a hint counts as a refusal, since both are business rules. `src/lib/server/db-down.ts` is the one 503 answer.
 - **Tests:** unit test for `flushSales` keeping a sale on `session_expired`; route tests for 503 on a DB failure in `account`, `signin`, `password/reset`.
 
-## PR 6 ⬜ `security:` OTP and sign-in abuse
+## PR 6 🟡 `security:` OTP and sign-in abuse
 
-Needs the owner's yes on the country limit and the password length before merge.
+The owner approved the +20 country limit and the 8-character minimum for new passwords. Existing passwords still work at sign-in.
 
-- [ ] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
-- [ ] Accept only `+20` numbers for codes at first (owner to confirm).
-- [ ] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
-- [ ] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
-- [ ] `clientIp` (`otp.ts:154`): test on Railway whether `X-Real-IP` is overwritten; if not, use the right-most hop Railway appends.
-- [ ] Minimum password 8 characters (`account/route.ts:30`) and tighter Supabase Auth rate limits (owner, dashboard).
-- [ ] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
-- [ ] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
-- [ ] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.
-- [ ] `OTP_DEV_ECHO` (`otp.ts:24`): also require a localhost host; refuse to start in production without `OTP_SECRET` (`mail.ts:162` fallback).
-- [ ] `auth_block_alias_signup` (`20261210000100_block_alias_signups.sql:18`): refuse alias e-mails unless the server key inserts them, whatever `mailer_autoconfirm` is (live it is `false`, so this is hardening).
-- [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`.
+Rollout evidence and the current restart point are in [the continuation prompt](./REFACTOR_HANDOFF.md). Staging had the alias function and its migration record but lacked the deferred auth trigger. Migration `20261212104103_restore_alias_signup_trigger.sql` restores the trigger when absent.
+
+- [x] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
+- [x] Accept only `+20` numbers for codes by default.
+- [x] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
+- [x] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
+- [x] `clientIp` validates Railway's documented `X-Real-IP` header and uses the last hop as a fallback. Unit tests cover both paths. Live proxy verification is pending.
+- [x] Minimum of 8 characters for newly set passwords (`account/route.ts`).
+- [ ] Review Supabase Auth rate limits in the dashboard.
+- [x] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
+- [x] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
+- [x] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.
+- [x] `OTP_DEV_ECHO` (`otp.ts:24`): also require a localhost host; refuse to start in production without `OTP_SECRET` (`mail.ts:162` fallback).
+- [x] `auth_block_alias_signup` (`20261210000100_block_alias_signups.sql:18`): refuse alias e-mails unless the server key inserts them, whatever `mailer_autoconfirm` is (live it is `false`, so this is hardening).
+- [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`. (HSTS done. The nonce CSP is not: Next.js puts a nonce only on pages rendered per request, so every static page would turn dynamic, slower and costlier. Owner's call.)
+- Built with the defaults: codes to `+20` only (`OTP_COUNTRIES`), 500 paid codes a day (`OTP_GLOBAL_DAILY`), new passwords 8+ (sign-in still accepts older shorter ones). Tries: 3 a day per phone + IP, 20 per phone over every IP. Mail codes need `OTP_SECRET` on a real host. Alias sign-ups need `app_metadata.made_by = ehlaqly-server` (deploy the app before applying `20261212013344`). Inactive chair = `off_reason = out_of_service`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
-## PR 7 ✅ (dead exports left) `chore:` lint and type safety
+## PR 7 ⬜ `chore:` lint and type safety
 
-- [x] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
-- [x] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
-- [x] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
-- [x] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
-- [x] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
+- [ ] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
+- [ ] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
+- [ ] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
+- [ ] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
+- [ ] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
 - [ ] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them.
-
-- Done: `eslint.config.mjs` (eslint-config-next 16, flat), `npm run lint`, CI step, unused disable directives are errors (none left). The React Compiler rules of react-hooks v7 (set-state-in-effect, refs, purity, immutability, static-components, preserve-manual-memoization: ~150 hits) are warnings until PR 10 splits the screens. Real errors fixed: a hook after early returns in `Accounts.tsx`, `<a href="/">` in `error.tsx`. Two `exhaustive-deps` hits left on purpose (the MFA enrolment and the camera scanner would restart on a language change). `server-only` in all 16 server modules (vitest aliases it to a stub). `ErrorCode` covers every live hint (26 added), test greps the migrations. `TicketStatus` / `LIVE` in `types.ts`. Dead exports not done (needs knip).
 
 ## PR 8 ⬜ `refactor:` providers and typed database calls
 
