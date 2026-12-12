@@ -3,6 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/prefs-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePoll } from '@/lib/poll';
 import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';
 import { call, guestSignIn, hasSession, myProfile, sb } from '@/lib/sb';
@@ -123,13 +124,12 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
   // R11.8: are «now» bookings taken right now (closed by hand / with the hours, or the wait is over the shop's limit)
   const [qs, setQs] = useState<{ now_open: boolean; reason: 'closed' | 'busy' | null; wait_min: number; limit: number | null } | null>(null);
   const shopId = shop?.id;
-  useEffect(() => {
-    if (!shopId) return;
-    const id = setInterval(() => {
-      void call<typeof qs>('shop_queue_state', { p_shop: shopId }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
-    }, 60000);
-    return () => clearInterval(id);
-  }, [shopId]);
+  // every minute while the page is visible, and on coming back to it; the first load fetches it with the shop
+  const qsFirst = useRef(true);
+  usePoll(() => {
+    if (qsFirst.current) { qsFirst.current = false; return; }
+    return call<typeof qs>('shop_queue_state', { p_shop: shopId }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); });
+  }, 60000, !!shopId);
   const today = dayKey(new Date());
   const days = useMemo(() => Array.from({ length: ahead + 1 }, (_, i) => new Date(Date.parse(today) + i * 86400000)), [ahead, today]);
   const selectedDay = days[day];
