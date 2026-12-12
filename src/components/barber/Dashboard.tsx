@@ -118,7 +118,7 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
         </div>
       )}
       <div className={styles.full}>
-        {simple || (!show('pos') && !show('accounts'))
+        {simple
           ? <SimpleStats shopId={shopId} />
           : <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />}
       </div>
