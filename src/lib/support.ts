@@ -6,7 +6,6 @@ export const SUPPORT = {
   whatsapp: (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || '201141036287').replace(/\D/g, '') || null,
   email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'ehlaqly.eg@gmail.com',
 };
-export const hasSupport = !!(SUPPORT.whatsapp || SUPPORT.email);
 
 /** احلقلي's social pages (public). NEXT_PUBLIC_FACEBOOK_URL / NEXT_PUBLIC_INSTAGRAM_URL override them; empty = hidden. */
 export const SOCIAL = {

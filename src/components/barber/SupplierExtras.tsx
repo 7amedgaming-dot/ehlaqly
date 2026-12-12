@@ -8,7 +8,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { onlyDigits } from '@/lib/format';
 import { n } from './pos-lib';
 
-export type PoLine = { item_id: string; name: string; qty: number; cost: number; received: number };
+type PoLine = { item_id: string; name: string; qty: number; cost: number; received: number };
 export type Order = { id: string; status: 'ordered' | 'partial' | 'received' | 'cancelled'; lines: PoLine[]; note: string; created_at: string };
 export type PurchaseRow = { id: string; day: string; total: number; voided_at: string | null; returned?: number; attachment_url?: string | null;
   lines: { item_id?: string; name: string; qty: number; cost: number; unit_cost?: number }[] };

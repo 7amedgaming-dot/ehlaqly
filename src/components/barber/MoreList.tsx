@@ -7,7 +7,7 @@ import { usePrefs } from '@/lib/prefs-context';
 import { findMore, moveMore, orderMore } from '@/lib/more-order';
 import { splitSections, type View } from '@/lib/desk-view';
 
-export type MoreItem = { k: string; label: string; icon: string };
+type MoreItem = { k: string; label: string; icon: string };
 
 /**
  * «المزيد» (master plan R8.1): the shop's photo and name on top, a search box, and a vertical list of

@@ -16,7 +16,7 @@ import { requestUser } from './accounts';
  *   MAIL_FROM   optional, e.g. "احلقلي <no-reply@ehlaqly.com>"
  * Local testing only: OTP_DEV_ECHO=1 returns the code instead of sending it.
  */
-export type MailPurpose = 'email_verify' | 'email_reset' | 'email_signup';
+type MailPurpose = 'email_verify' | 'email_reset' | 'email_signup';
 const TTL_MIN = 5;
 const MAX_TRIES = 5;
 

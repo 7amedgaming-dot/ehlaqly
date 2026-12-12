@@ -38,9 +38,9 @@ export function paymobConfig(env: Record<string, string | undefined> = process.e
   return { app: app.origin, secret, publicKey, hmac, methods, mode: live ? 'live' as const : 'test' as const };
 }
 
-export type PaymobConfig = NonNullable<ReturnType<typeof paymobConfig>>;
+type PaymobConfig = NonNullable<ReturnType<typeof paymobConfig>>;
 export type PlanInvoice = { id: string; egp: number; plan_name: string; free: boolean };
-export type Payer = { first_name: string; last_name: string; email: string; phone_number: string };
+type Payer = { first_name: string; last_name: string; email: string; phone_number: string };
 
 /** Create a Paymob intention for the invoice; returns the Paymob order id and the hosted checkout URL. */
 export async function createIntention(config: PaymobConfig, invoice: PlanInvoice, payer: Payer, fetcher: typeof fetch = fetch) {

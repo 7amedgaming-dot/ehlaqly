@@ -17,9 +17,9 @@ export const HOME_CARDS = [
   { k: 'expenses', label: 'المصاريف', icon: 'receipt' },
   { k: 'profit', label: 'الربح', icon: 'chart' },
 ] as const;
-export type HomeCard = (typeof HOME_CARDS)[number]['k'];
+type HomeCard = (typeof HOME_CARDS)[number]['k'];
 
-export type HomeNums = Record<HomeCard, number | null> & { invoices: number };
+type HomeNums = Record<HomeCard, number | null> & { invoices: number };
 export type HomeNumbers = { from: string; to: string; prev_from: string; prev_to: string; owner: boolean; cur: HomeNums; prev: HomeNums };
 export type HomeStatus = {
   visible: boolean;

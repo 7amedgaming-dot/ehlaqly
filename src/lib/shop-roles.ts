@@ -2,10 +2,10 @@
  * Shop roles (owner's master plan R26.1). The rules live in SQL (shop_role_perms, require_shop_perm); the desk
  * reads the caller's permissions from shop_my_access only to hide what the role can't open. Never trusted.
  */
-export type BuiltinShopRole = 'owner' | 'admin' | 'manager' | 'cashier' | 'accountant' | 'barber';
+type BuiltinShopRole = 'owner' | 'admin' | 'manager' | 'cashier' | 'accountant' | 'barber';
 /** A custom role (R26.1) comes back from the server as `custom:<id>`; its name is shop_my_access.role_name. */
 export type ShopRole = BuiltinShopRole | `custom:${string}`;
-export type ShopPerm = 'queue' | 'pos' | 'crm' | 'crm_merge' | 'shift' | 'shift_reopen' | 'reports' | 'money' | 'audit' | 'team' | 'settings' | 'search';
+type ShopPerm = 'queue' | 'pos' | 'crm' | 'crm_merge' | 'shift' | 'shift_reopen' | 'reports' | 'money' | 'audit' | 'team' | 'settings' | 'search';
 export type ShopAccess = { role: ShopRole | null; role_name?: string | null; perms: ShopPerm[]; chair_id: string | null };
 
 /** The roles the owner gives a team member (the owner is the shop's owner account). */

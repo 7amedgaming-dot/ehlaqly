@@ -4,17 +4,17 @@
  * nothing flashes) and, when signed in, in the database (user_settings) so they follow the person.
  * The keys here must match settings_save() in supabase/migrations/20261211090000_user_settings.sql.
  */
-export type Theme = 'system' | 'light' | 'dark';
-export type Style = 'current' | 'classic' | 'simple' | 'pro';
+type Theme = 'system' | 'light' | 'dark';
+type Style = 'current' | 'classic' | 'simple' | 'pro';
 export type Lang = 'ar' | 'en';
-export type TextSize = 'sm' | 'md' | 'lg' | 'xl';
+type TextSize = 'sm' | 'md' | 'lg' | 'xl';
 export type Topic = 'booking' | 'move' | 'turn' | 'changes' | 'reminder' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment' | 'chat_preview';
 export type Start = 'home' | 'explore' | 'bookings';
 /** How the barber desk shows itself (Ehlaqly 2.0 decisions 11, 12): 'auto' follows the shop's default. */
 export type DeskView = 'auto' | 'easy' | 'full';
 /** The sound new requests and notifications make (master plan R8.8): pick one, or turn sound off. */
 export type Tone = 'bell' | 'chime' | 'beep';
-export const TONES: Tone[] = ['bell', 'chime', 'beep'];
+const TONES: Tone[] = ['bell', 'chime', 'beep'];
 
 export type Prefs = {
   theme: Theme;
@@ -42,7 +42,7 @@ export const DEFAULT_PREFS: Prefs = {
   sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [], bar: [], desk: 'auto',
 };
 
-export const PREFS_KEY = 'ehlaqly:prefs';
+const PREFS_KEY = 'ehlaqly:prefs';
 export const RADII = [1, 3, 5, 10];   // Location 2.0: the steps of the nearby search (shops_search snaps to these); 20 removed by the owner 2026-12-11
 export const TOPICS: Topic[] = ['booking', 'move', 'turn', 'changes', 'reminder', 'offers', 'announcements', 'chat', 'request', 'payment', 'admin_shop', 'admin_payment', 'chat_preview'];
 

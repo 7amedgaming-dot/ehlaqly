@@ -11,8 +11,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 export type PushRow = { id: number; user_id: string; shop_id: string | null; title: string; body: string; kind: string; url: string | null };
 export type WebSub = { endpoint: string; user_id: string; p256dh: string; auth: string };
 export type Device = { token: string; user_id: string };
-export type WebMessage = { title: string; body: string; url: string; tag: string; quiet?: boolean; buzz?: boolean };
-export type FcmMessage = { title: string; body: string; url: string; tag: string; high: boolean };
+type WebMessage = { title: string; body: string; url: string; tag: string; quiet?: boolean; buzz?: boolean };
+type FcmMessage = { title: string; body: string; url: string; tag: string; high: boolean };
 
 export type FlushDeps = {
   web: boolean;
@@ -30,7 +30,7 @@ export type FlushDeps = {
   log(message: string): void;
 };
 
-export type FlushResult = { sent: number; failed: number; retry: number; errors: number };
+type FlushResult = { sent: number; failed: number; retry: number; errors: number };
 
 const hostOf = (endpoint: string) => { try { return new URL(endpoint).host; } catch { return 'bad-endpoint'; } };
 

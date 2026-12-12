@@ -1,5 +1,5 @@
 /** Presentation helpers; all booking and chair states remain owned by the server. */
-export type HomeAppointment = { id: string; at: string; scheduled: boolean; status: string };
+type HomeAppointment = { id: string; at: string; scheduled: boolean; status: string };
 export type HomeChair = { id: string; position: number; barber: string; status: string; ends_at?: string | null; label?: string | null; off_reason?: string | null };
 export function nextHomeAppointment<T extends HomeAppointment>(items: readonly T[], now: number): T | undefined {
   return items.filter(x => x.scheduled && x.status === 'booked' && Number.isFinite(Date.parse(x.at)) && Date.parse(x.at) >= now)

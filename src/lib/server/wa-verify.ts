@@ -16,7 +16,7 @@ import { phoneCheck } from './phone-check';
  *   OTP_SECRET              any long random text (hashes the codes)
  * Optional, to answer «اتأكد رقمك» on WhatsApp: WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID.
  */
-export type CheckPurpose = 'signup' | 'reset';
+type CheckPurpose = 'signup' | 'reset';
 const TTL_MIN = 15;
 
 export const reverseOn = () => phoneCheck() === 'wa-reverse' &&

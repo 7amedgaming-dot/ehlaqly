@@ -10,7 +10,7 @@ import { call } from '@/lib/sb';
 import { SITE } from '@/lib/site';
 
 export type Reward = { kind: 'customers' | 'invite' | 'invited'; months: number; status: 'pending' | 'applied' | 'refused'; note: string; at: string };
-export type Referrals = { code: string; rewards_on: boolean; joined: number; qualified: number; counted: number; toward: number; months: number;
+type Referrals = { code: string; rewards_on: boolean; joined: number; qualified: number; counted: number; toward: number; months: number;
   used: number; available: number; next_pct: number; rewards: Reward[] };
 const n = (x: number) => x.toLocaleString(uiLocale());
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
