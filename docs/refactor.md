@@ -127,7 +127,7 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 
 - [ ] `src/app/barber/page.tsx` (1,445 lines): split `Desk` into a `DeskProvider` (state, actions) and one component per tab. Part done 2026-12-12: the page is 118 lines; its parts moved to `src/components/barber/desk/` (`types`, `useDesk`, `register`, `requests`, `RequestsTab`, `controls`, `QueueTab`, `nav`, `Desk`). The «الطلبات» tab and the confirmed-booking card are their own components. Left: a `DeskProvider` and the «المحل» / «المزيد» tabs as components.
 - [ ] Move data access out of the largest components into hooks under `src/lib`: `Accounts.tsx` (41 calls), `barber/page.tsx` (33), `ShopTools.tsx` (22), `Catalog.tsx` (18), `AdminDashboard.tsx` (16).
-- [ ] `Accounts.tsx` (908), `LiveShop.tsx` (736), `AdminDashboard.tsx` (678): split by section.
+- [ ] `Accounts.tsx` (908), `LiveShop.tsx` (736), `AdminDashboard.tsx` (678): split by section. Part done 2026-12-12: `Accounts.tsx` is 67 lines, its sections in `src/components/barber/accounts/` (`today`, `money`, `staff`, `suppliers`, `reports`, `shared`); `AdminDashboard.tsx` re-exports its five screens from `src/components/admin-dashboard/`. Importers unchanged. Left: `LiveShop.tsx` (one 660-line component, needs JSX extraction).
 - [x] Route tests for the risky routes with none today: `account`, `signin`, `password/reset`, `shop-photo`, `admin/purge-shop`, `admin/delete-account` (`push/flush` is covered in PR 4). Existing account/signin/reset/shop-photo tests verified in source; candidate adds 17 mocked admin route cases. Merged in #349 (`d7cc8d0`); the latest verified deployed main includes it.
 - No behaviour change: the e2e suite must pass unchanged.
 
