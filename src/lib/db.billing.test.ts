@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { schemaFunctions } from './test/schema-functions';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 // The cron/lock file needs Supabase's pg_cron and the migrations log, which PGlite does not have.
@@ -9925,5 +9926,28 @@ describe('desk_boot and batch saves (refactor part 9)', () => {
     expect(await prices()).toEqual({ hair: 90, beard: 45 });
     for (const r of before) await db.query(`update shop_services set price = $3, active = $4, duration_min = $5, description = $6, photo_url = $7, display_name = $8 where shop_id = $1 and key = $2`,
       [shop, r.key, r.price, r.active, r.duration_min, r.description, r.photo_url, r.display_name]);
+  });
+});
+
+describe('generated types match the migrations (refactor part 8)', () => {
+  // The CI check that database.types.ts is not stale: every function the migrations leave in public (trigger
+  // functions aside) is in the generated file with the same argument names per overload, and nothing else is.
+  // A migration that adds, drops or renames a function or an argument without refreshing the file fails here.
+  it('has every public function with the same argument names', async () => {
+    const typed = schemaFunctions();
+    const rows = (await db.query<{ name: string; args: string[] }>(`
+      select p.proname as name,
+        case when p.proargnames is null then '{}'::text[] else array(select a.n from unnest(p.proargnames, coalesce(p.proargmodes, array_fill('i'::"char", array[cardinality(p.proargnames)]))) as a(n, m)
+                       where a.m in ('i', 'b', 'v') and a.n <> '' order by 1) end as args
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prorettype <> 'trigger'::regtype`)).rows;
+    const sig = (keys: Iterable<string>) => [...keys].sort().join(',');
+    const live = new Map<string, string[]>();
+    for (const r of rows) live.set(r.name, [...(live.get(r.name) ?? []), sig(r.args)].sort());
+    const gen = new Map([...typed].map(([name, sigs]) => [name, sigs.map((x) => sig(x.keys)).sort()]));
+    const stale = [...new Set([...live.keys(), ...gen.keys()])].sort()
+      .filter((name) => JSON.stringify(live.get(name)) !== JSON.stringify(gen.get(name)))
+      .map((name) => `${name}: migrations ${JSON.stringify(live.get(name) ?? null)}, database.types.ts ${JSON.stringify(gen.get(name) ?? null)}`);
+    expect(stale).toEqual([]);
   });
 });

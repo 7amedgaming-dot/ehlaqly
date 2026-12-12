@@ -27,3 +27,6 @@ New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBS
 - 2026-12-12: V2 #357 merged and fifth migration applied on both DBs; paid-period lifecycle and gated quota/add-on drafts coded (#360, gate OFF). See `docs/SUBSCRIPTION_V2_HANDOFF.md`.
 
 - 2026-12-12 — CI optimization (#365) merged as `e3c4e74`, issue #361 closed. See [setup](docs/SELF_HOSTED_RUNNER_GUIDE.md), [plan](docs/CI_CD_OPTIMIZATION_PLAN.md), [cost report](docs/GITHUB_ACTIONS_COST_REPORT.md) and [handoff](docs/CI_CD_OPTIMIZATION_HANDOFF.md).
+
+
+- 2026-12-12 — Owner requested independent branded A4 door QR poster. Branch fix/door-qr-a4-poster: separates QR from thermal receipt print, official logo, actual shop link/referral parameter, vector QR with four-module quiet zone, clear steps, Arabic/English, isolated single-sheet print, Playwright PDF regression. No subscription screen/pricing changes (issue #368 deferred). CI and release verification pending.

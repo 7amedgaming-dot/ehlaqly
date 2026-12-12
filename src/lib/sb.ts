@@ -24,12 +24,13 @@ export function sb(): SupabaseClient {
 /**
  * Calls a database function. On failure throws an AppError: the Arabic message to show, and its stable
  * code (errorCode(e) from ./errors) to branch on. `fn` must be a function in the generated schema; the
- * argument names of every call site are checked against it by src/lib/rpc-args.test.ts.
+ * argument names of every call site are checked against it by src/lib/rpc-args.test.ts. Without a type
+ * argument the result has the schema's return type for `fn` (`call<T>` still names a JSON result's shape).
  */
-export async function call<T>(fn: RpcName, args: Record<string, unknown> = {}): Promise<T> {
+export async function call<T = never, N extends RpcName = RpcName>(fn: N, args: Record<string, unknown> = {}): Promise<[T] extends [never] ? RpcFunctions[N]['Returns'] : T> {
   const { data, error } = await sb().rpc(fn, args);
   if (error) throw await failed(error);
-  return data as T;
+  return data as [T] extends [never] ? RpcFunctions[N]['Returns'] : T;
 }
 
 async function failed(error: { message?: string | null; hint?: string | null; code?: string | null }) {
