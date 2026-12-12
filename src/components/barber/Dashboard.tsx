@@ -247,7 +247,7 @@ export default function Dashboard({
             </section>
             {moduleSaving && <p className="small muted" role="status">{t('جاري الحفظ...')}</p>}
             {moduleError && <p className="err small" role="alert">{t('ماقدرناش نحفظ ترتيب الرئيسية. جرّب تاني.')}</p>}
-            <section className="grid gap-2">
+            <section className="grid gap-2" aria-label={t('اختصاراتك')}>
               <h3 className="desk-h">{t('اختصاراتك')}</h3>
               <p className="small muted">{t('اختار لحد ٨ أقسام تظهرلك مباشرة في الرئيسية.')}</p>
               <div className="row flex-wrap">
