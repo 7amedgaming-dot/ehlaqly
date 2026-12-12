@@ -17,17 +17,26 @@ export type Place = {
 export const EMPTY_PLACE: Place = { governorate: null, city: null, address: '', point: null, source: null, accuracy: null };
 /** Ready to save: a city, an address and a pin the barber put. */
 export const placeReady = (p: Place) => !!p.city && p.address.trim().length >= 3 && !!p.point && !!p.source;
+const SHOP_LOCATION_PROMPT = 'ehlaqly:shop-location-prompt-seen';
 
 /**
  * #304 (owner's decision 2026-12-09): governorate and city from a list, the detailed address as text,
  * and the pin on the shop's door, by GPS «أنا في المحل دلوقتي» or by hand, with a clear warning first.
  */
-export default function ShopPlace({ value, onChange }: { value: Place; onChange: (p: Place) => void }) {
+export default function ShopPlace({ value, onChange, permission }: {
+  value: Place;
+  onChange: (p: Place) => void;
+  permission?: 'shop' | 'public';
+}) {
   const t = useT();
   const [govs, setGovs] = useState<Governorate[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [gpsMsg, setGpsMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [locating, setLocating] = useState(false);
+  const permissionDialog = useRef<HTMLDialogElement>(null);
+  const locationExplained = useRef(false);
+  const governorateField = useRef<HTMLSelectElement>(null);
+  const mapField = useRef<HTMLDivElement>(null);
   const place = useRef(value);
   place.current = value;
   const active = useRef(false);
@@ -68,11 +77,31 @@ export default function ShopPlace({ value, onChange }: { value: Place; onChange:
     setGpsMsg({ ok: true, text: t('اتحدد مكانك (± {n} متر). اتأكد إن الـ pin على باب المحل.', { n: fix.accuracy }) });
   };
 
+  const requestShopLocation = () => {
+    try { locationExplained.current ||= localStorage.getItem(SHOP_LOCATION_PROMPT) === '1'; } catch { /* storage unavailable */ }
+    const dialog = permissionDialog.current;
+    if (permission && !locationExplained.current && typeof dialog?.showModal === 'function') {
+      dialog.showModal();
+      return;
+    }
+    void atShop();
+  };
+  const dismissPermission = () => {
+    locationExplained.current = true;
+    try { localStorage.setItem(SHOP_LOCATION_PROMPT, '1'); } catch { /* storage unavailable */ }
+    permissionDialog.current?.close();
+  };
+  const chooseManual = () => {
+    dismissPermission();
+    const field = value.governorate ? mapField.current : governorateField.current;
+    field?.focus();
+  };
+
   return (
     <div className="grid gap-2.5">
       <div className="actions two">
         <label className="field">{t('المحافظة')}
-          <select className="input" value={value.governorate ?? ''} onChange={(e) => onChange({ ...value, governorate: e.target.value || null, city: null })}>
+          <select ref={governorateField} className="input" value={value.governorate ?? ''} onChange={(e) => onChange({ ...value, governorate: e.target.value || null, city: null })}>
             <option value="">{t('اختار المحافظة')}</option>
             {govs.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
           </select></label>
@@ -88,15 +117,27 @@ export default function ShopPlace({ value, onChange }: { value: Place; onChange:
           value={value.address} onChange={(e) => onChange({ ...value, address: e.target.value })} /></label>
 
       <p className="note warn" role="note"><Icon name="pin" size={18} /><span>
-        <b>{t('حط الـ pin على باب المحل بالظبط.')}</b> {t('ده اللي الزباين اللي جنبك بيلاقوك بيه، ولو غلط مش هيظهرلهم.')}
+        <b>{t('حط الـ pin على باب المحل بالظبط.')}</b> {permission === 'public' && t('ده اللي الزباين اللي جنبك بيلاقوك بيه، ولو غلط مش هيظهرلهم.')}
         {' '}{t('لو إنت في المحل دلوقتي دوس «أنا في المحل دلوقتي». لو مش في المحل، اسحب الـ pin بإيدك على محلك بالظبط، أو كمّل لما تروح المحل.')}
       </span></p>
 
-      <button type="button" className="btn ghost" disabled={locating} onClick={atShop}>
+      <button type="button" className="btn ghost" disabled={locating} onClick={requestShopLocation}>
         <Icon name="pin" size={18} />{locating ? t('لحظة...') : t('أنا في المحل دلوقتي')}</button>
+      {permission && <dialog ref={permissionDialog} className="sheet grid gap-2.5 loc-permission"
+        aria-label={t(permission === 'public' ? 'خلي زباينك يلاقوا محلك بسهولة 📍' : 'حدّد مكان المحل 📍')}
+        onCancel={(event) => { event.preventDefault(); dismissPermission(); }}>
+        <Icon name="pin" size={30} />
+        <h2 className="h3">{t(permission === 'public' ? 'خلي زباينك يلاقوا محلك بسهولة 📍' : 'حدّد مكان المحل 📍')}</h2>
+        <p className="muted">{t(permission === 'public'
+          ? 'فعّل اللوكيشن عشان تقدر تحدد مكان محلك بدقة، وتساعد الزباين القريبين منك يوصلولك ويحجزوا عندك بسهولة.'
+          : 'استخدم موقع جهازك وإنت عند باب المحل عشان تحدد مكانه بدقة، أو اختاره بإيدك على الخريطة.')}</p>
+        <button type="button" className="btn lg" onClick={() => { dismissPermission(); void atShop(); }}>{t('تحديد موقع المحل')}</button>
+        <button type="button" className="btn ghost" onClick={chooseManual}>{t('تحديد الموقع يدويًا')}</button>
+        <button type="button" className="btn ghost" onClick={dismissPermission}>{t('مش دلوقتي')}</button>
+      </dialog>}
       {gpsMsg && <p className={gpsMsg.ok ? 'small' : 'err'} role="status">{gpsMsg.text}</p>}
       {value.governorate
-        ? <ShopLocation point={value.point} center={center} onPick={(point) => { setGpsMsg(null); onChange({ ...value, point, source: 'map', accuracy: null }); }} />
+        ? <div ref={mapField} tabIndex={-1}><ShopLocation point={value.point} center={center} onPick={(point) => { setGpsMsg(null); onChange({ ...value, point, source: 'map', accuracy: null }); }} /></div>
         : <p className="small muted">{t('اختار المحافظة والمدينة الأول، والخريطة هتفتح عليها.')}</p>}
       {value.point && !value.source
         ? <p className="small muted" role="status">{t('ده المكان المحفوظ دلوقتي. أكّده: اسحب الـ pin على باب المحل أو دوس «أنا في المحل دلوقتي».')}</p>

@@ -119,8 +119,10 @@ export default function NearbyBarbers({ title, top, hero }: {
     try { setPermissionSheet(localStorage.getItem(LOCATION_PROMPT_KEY) !== '1'); } catch { /* inline controls still work */ }
   }, [introDone, loc, browsing]);
   useEffect(() => {
+    if (!permissionSheet) return;
     const dialog = permissionDialog.current;
-    if (permissionSheet && dialog && !dialog.open) dialog.showModal();
+    if (typeof dialog?.showModal !== 'function') { setPermissionSheet(false); return; }
+    if (!dialog.open) dialog.showModal();
   }, [permissionSheet]);
   const closePermission = () => {
     try { localStorage.setItem(LOCATION_PROMPT_KEY, '1'); } catch { /* storage unavailable */ }
