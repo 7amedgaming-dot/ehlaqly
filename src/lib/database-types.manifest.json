@@ -218,7 +218,7 @@
     "20261212134503_subscription_v2_entitlement_pins.sql": "667bcda0a398ff5bfde21f63a44b251afb938e2a",
     "20261212135837_subscription_v2_invoice_versions.sql": "731d868af8e9a03dad172d5a7b941ce2155719b6",
     "20261212142303_subscription_v2_versioned_offers.sql": "e560de847ca7308f3cd424b16f0bf2fb61e68939",
-    "20261212160109_deleted_account_isolation.sql": "f33c36b80fbd9ab2bec470844df80903d6a96f4a",
+    "20261212160109_deleted_account_isolation.sql": "07ba9b210fa2b6eb1bd428d1ea3ccd741f515412",
     "20261212160203_deleted_account_isolation.sql": "85d0c45308665ab07833d158c34e4da8e1c798cc"
   }
 }
