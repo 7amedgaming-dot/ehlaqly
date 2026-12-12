@@ -1,7 +1,7 @@
 # احلقلي: برومبت الجلسة الجاية (لأي AI)
 
 > انسخ الملف ده كأول رسالة لأي وكيل (Claude Code أو Codex أو Cursor أو غيرهم) عنده صلاحية على
-> https://github.com/mediazone2025-web/ehlaqly
+> https://github.com/7amedgaming-dot/ehlaqly
 > آخر تحديث: 2026-12-13 (Africa/Cairo). الحالة بتتغير أسرع من الدوكس، فاعتمد على GitHub وRailway ودفتر الترحيلات، مش على التواريخ اللي هنا.
 
 ## 1. انت مين
@@ -16,9 +16,9 @@
 1. `AGENTS.md` (قواعد كل الوكلاء، وهي الأعلى لو فيه تعارض) و`CLAUDE.md`.
 2. `HANDOFF.md`: نقطة الاستئناف.
 3. المرحلة الشغالة دلوقتي:
-   - `docs/refactor.md`
-   - `docs/REFACTOR_HANDOFF.md` (خطة الريفاكتور، 10 أجزاء)
-4. المرحلة الجاية: `docs/ADMIN_3_MASTER_PLAN.md` (Admin Dashboard 3.0، A3.1–A3.11، متسجلة بس).
+   - `docs/BARBER_SMART_HOME_PLAN.md` — الشغل التالي Package C بعد اكتمال A وB.
+   - `docs/refactor.md` و`docs/REFACTOR_HANDOFF.md` — الريفاكتور اتقفل على مستوى الكود؛ المتبقي فحص Auth rate limits وقرار CSP المؤجل.
+4. بعد Smart Home C–F: استكمل Subscription V2 من `docs/SUBSCRIPTION_V2_HANDOFF.md` (مع إبقاء gate OFF)، ثم Admin Dashboard 3.0 من `docs/ADMIN_3_MASTER_PLAN.md` (A3.1–A3.11).
 5. السجلات:
    - `plan.md`
    - `docs/MASTER_REQUIREMENTS.md`
@@ -27,6 +27,13 @@
    - `docs/PROGRESS_TRACKER.md`
    - `docs/IMPLEMENTATION_PLAN.md` (فيه التعارضات D-01–D-04)
 6. `README.md` و`README.ar.md` و`.env.example` (أسماء المتغيرات بس) و`docs/railway.md`.
+
+## آخر نقطة مؤكدة — 2026-12-13
+- Main: `08feb838af39c08da37770229023a2baf90b5d17` (#384 merged).
+- PR CI #49034415509 وmain CI #49034867631 نجحا؛ 821 Vitest و56 Playwright E2E.
+- Railway Staging `fe37caff-a626-4b27-a516-3c6a48653578` وProduction `171921a3-6f9d-4a73-874e-d7e772fc15e5` SUCCESS على نفس SHA.
+- Subscription V2 ما زال OFF، والأسعار لم تتغير.
+- Staging فقط: `account_deletions_due` يسجل `Invalid API key` منذ ما قبل #384؛ Production لا يظهر نفس الخطأ. افحص إعداد `SUPABASE_SERVICE_ROLE_KEY` دون طباعة قيمته.
 
 بعدها افحص:
 - `git status`
@@ -113,8 +120,8 @@
 
 ## 7. الخطوة الجاية بالظبط
 
-1. افحص PR #384 وCI والنشر أولًا؛ لا تكرر Package A (#364) أو أي عمل مدموج.
-2. أكمل Smart Home من `docs/BARBER_SMART_HOME_PLAN.md`، جزء واحد في كل PR، مع التحقق من كل خطة وباقة ودور.
+1. لا تكرر Package A (#364) أو Package B (#384)؛ راجع أدلة الدمج والنشر في HANDOFF.md.
+2. ابدأ Smart Home Package C من `docs/BARBER_SMART_HOME_PLAN.md`، جزء واحد في كل PR، مع الحفاظ على صلاحيات كل خطة ودور.
    - SQL الجزء 6 اتقفل. لا تعيد الترحيلات؛ تحقق من الأدلة والفحوص الباقية في `docs/REFACTOR_RESUME_CHECKPOINT.md` على فرع `chore/lint-types`.
    - بعده #341.
    - بعده الأجزاء 8، 9، 10.

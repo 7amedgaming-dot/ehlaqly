@@ -157,11 +157,13 @@ Follow [the current execution order](../plan.md) and [per-decision acceptance ch
 Follow [the approved package plan](BARBER_SMART_HOME_PLAN.md); one package per PR, with exact-head CI and deployed verification before checking a package complete.
 
 - [x] A — Premium system dashboard (#364): responsive Bento, real operational counters, upcoming appointments, chair states and alerts; merged and included in current staging and production deployments.
-- [ ] B — Basic/Startup Home summary and System Only marketplace isolation (#384): implementation and regression tests updated; exact integrated-head CI, merge and deployment verification pending.
+- [x] B — Basic/Startup Home summary and System Only marketplace isolation (#384): merged as `08feb838`; PR and main CI passed (821 unit tests, 56 E2E); Staging and Production deployments both SUCCESS on the same SHA.
 - [ ] C — Home card personalization and module preferences.
 - [ ] D — Booking timeline and authorized booking actions.
 - [ ] E — Business growth and insights from real authorized data.
 - [ ] F — Cross-plan/role, responsive, RTL/LTR, theme, accessibility and release verification.
+
+Staging-only follow-up (pre-existing, not caused by Package B): `account_deletions_due` cron logs `Invalid API key`; the same error appears on the prior staging deployment, while Production has no matching log. Correct the staging Supabase service-role configuration before relying on staging account-deletion tests.
 
 ## Admin Dashboard 3.0 — registered 2026-12-12
 
