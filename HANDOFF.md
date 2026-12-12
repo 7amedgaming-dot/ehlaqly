@@ -10,7 +10,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 - 2026-12-12 13:10: Admin Dashboard 3.0 registered (docs only).
   - Repository / branch / HEAD: `mediazone2025-web/ehlaqly`, branch `docs/admin-3-register` from `origin/main` `c529bb6` (#342).
-  - Active PR / CI: see the PR for `docs/admin-3-register`; `gh` could not be read in this session, so open PRs, CI and Railway were not checked from here.
+  - Active PR / CI: [#343](https://github.com/mediazone2025-web/ehlaqly/pull/343). Other open PRs at 13:05: #341 (refactor PR 7), #340 draft (MD-02 unified account). Railway not checked from this session.
   - Goal / IDs: A3.1 – A3.11 in [docs/ADMIN_3_MASTER_PLAN.md](docs/ADMIN_3_MASTER_PLAN.md); conflicts D-01 – D-04 in `docs/IMPLEMENTATION_PLAN.md`.
   - Done (evidence): the register, linked from `plan.md`, `MASTER_REQUIREMENTS.md`, `REMAINING_EXECUTION_PLAN.md`, `PROGRESS_TRACKER.md`, `IMPLEMENTATION_STATUS.md`; `docs/NEXT_SESSION_PROMPT.md` rewritten for any AI.
   - Migrations: none. Tests: docs only; `node scripts/migration-order.cjs check origin/main` (result in the PR). tsc / vitest / build not run (no code changed).

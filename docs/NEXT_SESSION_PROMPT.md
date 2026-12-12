@@ -49,7 +49,7 @@
   - التفاصيل ونقطة الاستئناف في `docs/REFACTOR_HANDOFF.md`.
 - **فروع كان عليها شغل يوم 2026-12-12:** `feat/offline-nearby-reopen` و`feat/ehlaqly-unified-account`. افحصهم قبل ما تلمس نفس الملفات.
 - **Admin 3.0:** متسجل بس. بيبدأ بعد بوابة البدء اللي في ملفه.
-- **PR التوثيق ده:** فرع `docs/admin-3-register`.
+- **PR التوثيق ده:** [#343](https://github.com/mediazone2025-web/ehlaqly/pull/343) على فرع `docs/admin-3-register`. فيه كمان #341 (ريفاكتور 7) و#340 draft (MD-02) مفتوحين.
 
 ## 4. طريقة الشغل (من `AGENTS.md`، ملخص)
 
