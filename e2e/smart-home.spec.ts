@@ -97,4 +97,7 @@ test('system only hides customer-marketplace features', async ({ context, page }
   await expect(page.getByRole('tab', { name: 'التقييمات' })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'QR والشاشة' })).toHaveCount(0);
   await expect(page.getByText('شوف صفحة محلك زي الزبون')).toHaveCount(0);
+  await expect(page.getByText('اكسب شهور ببلاش')).toHaveCount(0);
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await expect(page.getByText('مشاركة المحل')).toHaveCount(0);
 });
