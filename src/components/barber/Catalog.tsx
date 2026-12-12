@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loading, softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
-import { shrink } from './ShopEditor';
+import { shrink } from '@/lib/shrink-photo';
 import { price as money, n, type Extras, type Item, type Service } from './pos-lib';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import { onlyDigits } from '@/lib/format';

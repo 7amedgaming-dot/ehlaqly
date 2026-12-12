@@ -8,7 +8,7 @@ import { usePrefs } from '@/lib/prefs-context';
 import { call, sb } from '@/lib/sb';
 import { usePoll } from '@/lib/poll';
 import { useLive } from '@/lib/live';
-import { shrink } from '@/components/barber/ShopEditor';
+import { shrink } from '@/lib/shrink-photo';
 import { mergeBookingMessages, systemLine, type BookingMessage } from './booking-chat';
 
 type Head = {

@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import GuideSteps from '@/components/GuideSteps';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { useT } from '@/lib/prefs-context';
@@ -27,6 +28,7 @@ export default function CustomerGuide() {
   };
   return (
     <>
+      <GuideSteps audience="customer" />
       <details className="card">
         <summary><b className="row"><Icon name="star" size={20} />{t('مميزات احلقلي')}</b></summary>
         <div className="grid gap-2" style={{ marginTop: 10 }}>

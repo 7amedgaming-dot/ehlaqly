@@ -14,7 +14,7 @@ import { launchOffer, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type Pu
 import type { PlanKey } from '@/lib/types';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo, type DeskInfo } from '@/components/barber/ReceiptDesk';
-import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
+import { shopUnsaved } from '@/components/barber/shop-unsaved';
 import GuidedTour, { FirstHint, TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
 import { useLive } from '@/lib/live';
 import { usePoll } from '@/lib/poll';
@@ -32,6 +32,7 @@ import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
 import { deskAllows, deskNav, deskStart, pinNav, type BarItem, type DeskSection } from '@/lib/desk-access';
+import { canPreviewPromotion } from '@/lib/promotion-catalog';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import dynamic from 'next/dynamic';
 import { playTone } from '@/lib/sound';
@@ -67,6 +68,7 @@ const BarberProfileEditor = dynamic(() => import('@/components/barber/BarberProf
 const ChangePassword = dynamic(() => import('@/components/ChangePassword'), { loading: () => <Loading inline /> });
 const LinkedAccounts = dynamic(() => import('@/components/LinkedAccounts'), { loading: () => <Loading inline /> });
 // Refactor PR 9: the big desk tabs load when opened, not with the first screen.
+const ShopEditor = dynamic(() => import('@/components/barber/ShopEditor'), { loading: () => <Loading inline /> });
 const Accounts = dynamic(() => import('@/components/barber/Accounts'), { loading: () => <Loading inline /> });
 const Reports = dynamic(() => import('@/components/barber/SalesReport'), { loading: () => <Loading inline /> });
 const Invoices = dynamic(() => import('@/components/barber/Invoice').then((m) => m.Invoices), { loading: () => <Loading inline /> });
@@ -76,6 +78,7 @@ const ItemsManager = dynamic(() => import('@/components/barber/Catalog').then((m
 const ServicesManager = dynamic(() => import('@/components/barber/Catalog').then((m) => m.ServicesManager), { loading: () => <Loading inline /> });
 const ExportMyData = dynamic(() => import('@/components/MyDevices').then((m) => m.ExportMyData), { loading: () => <Loading inline /> });
 const MyDevices = dynamic(() => import('@/components/MyDevices').then((m) => m.MyDevices), { loading: () => <Loading inline /> });
+const PromotionCatalog = dynamic(() => import('@/components/barber/PromotionCatalog'), { loading: () => <Loading inline /> });
 const MarketingCatalog = dynamic(() => import('@/components/barber/MarketingCatalog'), { loading: () => <Loading inline /> });
 const FollowUs = dynamic(() => import('@/components/FollowUs'), { loading: () => <Loading inline /> });
 const CheckIn = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.CheckIn), { loading: () => <Loading inline /> });
@@ -955,10 +958,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
-  const setTab = async (t: Tab, configure?: () => void) => {
+  const setTab = async (t: Tab, configure?: () => void, restoreScroll = true) => {
     if (t !== tab && !(await leaveOk())) return;
     configure?.();
-    scrollMemory.save(tab); setTabRaw(t); scrollMemory.restore(t);   // each page keeps its own scroll position (R6.4)
+    scrollMemory.save(tab); setTabRaw(t); if (restoreScroll) scrollMemory.restore(t);   // each page keeps its own scroll position (R6.4)
     try { localStorage.setItem(lastKey, t); } catch { /* private mode */ }   // Pro / Business reopen here (deskStart)
   };
   // «جولة سريعة» (R9.17): once per device for the owner, again from «المحل»; only parts this plan shows
@@ -973,12 +976,36 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     return simple ? 'info' : shop.owner ? 'info' : 'me';
   });
   const setSection = async (k: string) => { if (k !== section && !(await leaveOk())) return; setSectionState(k); try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ } };
+  const [setupTarget, setSetupTarget] = useState<SetupKey | null>(null);
   const openSetup = (key: SetupKey) => {
-    if (key === 'services') { setTab('services'); return; }
-    setSection(key === 'team' ? 'team' : key === 'profile' ? 'me' : 'info');
-    setTab('shop');
-    window.requestAnimationFrame(() => document.getElementById(`setup-${key}`)?.scrollIntoView({ block: 'start' }));
+    if (key === 'services') { void setTab('services'); return; }
+    void setTab('shop', () => {
+      const k = key === 'team' ? 'team' : key === 'profile' ? 'me' : 'info';
+      setSectionState(k);
+      try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ }
+      setSetupTarget(key);
+    }, false);
   };
+  // The shop editor is lazy: wait for its actual target, not just the next animation frame.
+  useEffect(() => {
+    if (!setupTarget) return;
+    const expectedSection = setupTarget === 'team' ? 'team' : setupTarget === 'profile' ? 'me' : 'info';
+    if (tab !== 'shop' || section !== expectedSection) { setSetupTarget(null); return; }
+    let frame = 0;
+    const scroll = () => {
+      const target = document.getElementById(`setup-${setupTarget}`);
+      if (!target) return;
+      observer.disconnect();
+      frame = window.requestAnimationFrame(() => {
+        target.scrollIntoView({ block: 'start' });
+        setSetupTarget(null);
+      });
+    };
+    const observer = new MutationObserver(scroll);
+    observer.observe(document.body, { childList: true, subtree: true });
+    scroll();
+    return () => { observer.disconnect(); window.cancelAnimationFrame(frame); };
+  }, [setupTarget, tab, section]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // The dashboard keeps finished bookings available for checkout across dates.
@@ -1102,7 +1129,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {share}
             </AccountSection>}
             {shop.owner && !ios && <AccountSection title={t('التسويق والنمو')}>
-              <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog /></AccountDisclosure>
+              <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog key={shop.id} shopId={shop.id} /></AccountDisclosure>
+              {canPreviewPromotion(shop.owner, shop.plan, !!ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog /></AccountDisclosure>}
             </AccountSection>}
             {accountTools}
           </>}
