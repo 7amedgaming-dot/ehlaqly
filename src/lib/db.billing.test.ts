@@ -9056,7 +9056,9 @@ const ANON_FUNCTIONS = [
   'my_favorite_ids()',
   'my_favorites()',
   'my_loyalty()',
+  'my_owned_shop_ids()',
   'my_recovery_email()',
+  'my_staff_shop_ids()',
   'my_unrated()',
   'nearby_listings(double precision,double precision,double precision,integer)',
   'nearby_shops(double precision,double precision,double precision)',
@@ -9167,7 +9169,8 @@ const ANON_FUNCTIONS = [
   'svc_offered(uuid,text)',
   'svc_price(shops,text)',
   'terms_required()',
-  'whoami()',];
+  'whoami()',
+];
 
 describe('function grants (refactor PR 1)', () => {
   it('visitors can run only the functions on the allow-list', async () => {
@@ -9275,5 +9278,81 @@ describe('duplicate reminders and race fixes (refactor PR 2)', () => {
       await as(ADMIN); await db.query(`select admin_shop_set_control($1, 'show')`, [shop]);
       expect(await seen(null)).toBeGreaterThan(0);
     } finally { await db.query('rollback'); }
+  });
+});
+
+describe('indexes and RLS speed (refactor PR 3)', () => {
+  it('the new indexes exist', async () => {
+    const want = ['tickets_customer', 'chairs_ticket_id', 'chairs_shop_custom_role', 'subscriptions_next_plan_invoice',
+      'subscriptions_temp_invoice', 'invoices_coupon', 'shops_city_id', 'shops_governorate', 'listings_city_id'];
+    const got = (await db.query<{ n: string }>(`select indexname as n from pg_indexes where schemaname = 'public' and indexname = any($1)`, [want])).rows.map((r) => r.n);
+    expect(got.sort()).toEqual([...want].sort());
+  });
+
+  it('the policies still show each person the same rows', async () => {
+    const STRANGER = '00000000-0000-0000-0000-0000000003f1';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users values ($1)', [STRANGER]);
+      await db.exec(`
+        do $$ begin if not exists (select 1 from pg_roles where rolname = 'app_user') then create role app_user; end if; end $$;
+        grant usage on schema public, auth to app_user;
+        grant select on all tables in schema public to app_user;
+        grant execute on function auth.uid() to app_user;
+      `);
+      await clearQueue(); await setUsed(0);
+      await as(WORKER); await one(`select ensure_profile('كريم الحلاق', '01066666666')`);
+      await db.query(`update chairs set profile_id = null where profile_id = $1`, [WORKER]);
+      await db.query(`update chairs set profile_id = $1 where id = $2`, [WORKER, chair0]);
+      await as(OWNER); await db.query(`select shop_set_auto_accept($1, true)`, [shop]);
+      await as(C1); await one(`select book($1, '[["hair"]]'::jsonb)`, [shop]);
+      const seen = async (uid: string, table: string) => {
+        await as(uid);
+        await db.exec('set role app_user');
+        try { return (await db.query(`select 1 from ${table} where shop_id = $1`, [shop])).rows.length; }
+        finally { await db.exec('reset role'); }
+      };
+      for (const t of ['tickets', 'subscriptions', 'shop_usage']) {
+        expect(await seen(OWNER, t)).toBeGreaterThan(0);
+        expect(await seen(WORKER, t)).toBeGreaterThan(0);
+        expect(await seen(ADMIN, t)).toBeGreaterThan(0);
+        expect(await seen(STRANGER, t)).toBe(0);
+      }
+      expect(await seen(C1, 'tickets')).toBeGreaterThan(0);
+      expect(await seen(C1, 'subscriptions')).toBe(0);
+      // every person sees exactly the rows the old per-row policies allowed
+      const old: Record<string, string> = {
+        tickets: 'customer_id = auth.uid() or is_shop_staff(shop_id) or is_admin()',
+        invoices: 'is_shop_owner(shop_id)',
+        subscriptions: 'is_shop_owner(shop_id) or is_shop_staff(shop_id)',
+        shop_usage: 'is_shop_owner(shop_id) or is_shop_staff(shop_id)',
+      };
+      for (const uid of [OWNER, WORKER, ADMIN, C1, C2, C3, STRANGER]) {
+        for (const [t, rule] of Object.entries(old)) {
+          await as(uid);
+          const want = (await one<{ n: number }>(`select count(*)::int as n from ${t} where ${rule}`))!.n;
+          await db.exec('set role app_user');
+          try { expect([uid, t, (await one<{ n: number }>(`select count(*)::int as n from ${t}`))!.n]).toEqual([uid, t, want]); }
+          finally { await db.exec('reset role'); }
+        }
+      }
+    } finally { await db.query('rollback'); }
+  });
+
+  it('nearby_shops and shops_search still find shops by distance and «everywhere» shops from anywhere', async () => {
+    await as(null);
+    const near = (await db.query<{ id: string }>(`select id from nearby_shops(29.96, 31.25, 5)`)).rows.map((r) => r.id);
+    expect(near).toContain(shop);
+    const far = (await db.query<{ id: string }>(`select id from nearby_shops(24.09, 32.9, 5)`)).rows.map((r) => r.id);
+    expect(far).not.toContain(shop);
+    await db.query('begin');
+    try {
+      await db.query(`update shops set everywhere = true where id = $1`, [shop]);
+      expect((await db.query<{ id: string }>(`select id from nearby_shops(24.09, 32.9, 5)`)).rows.map((r) => r.id)).toContain(shop);
+      const s = (await one<{ r: { shops: { id: string }[] } }>(`select shops_search(24.09, 32.9, 5) as r`))!.r;
+      expect(s.shops.map((x) => x.id)).toContain(shop);
+    } finally { await db.query('rollback'); }
+    const s = (await one<{ r: { shops: { id: string }[] } }>(`select shops_search(29.96, 31.25, 5) as r`))!.r;
+    expect(s.shops.map((x) => x.id)).toContain(shop);
   });
 });
