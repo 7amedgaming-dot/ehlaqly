@@ -10,3 +10,7 @@
 - Added voluntary WhatsApp enquiries for fixed packages and ad estimates (no personal data, no order/payment claim).
 - Added bilingual interactive steps to existing customer/barber guides.
 - Pending: persistent orders and server authorization, verification and ad delivery, admin management, approved media hosting and PDF downloads, asset permissions and visual QA. Do not activate paid entitlements until server-side verification and payment review are implemented.
+
+## Promotion preview
+- Added separate bilingual catalog for VERIFIED 200/month, VERIFIED PRO 1000/14 local ad days, VERIFIED PRO+ 5000/30 Egypt-wide ad days, with unit tests.
+- Preview only; hidden from staff, iOS and System Only. No badge activation, orders, targeting, or ad delivery. Verification periods for higher tiers remain unapproved.
