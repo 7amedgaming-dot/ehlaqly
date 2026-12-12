@@ -38,6 +38,7 @@ type Query = { lat: number | null; lng: number | null; radius: number; q: string
 const shopOpen = (x: NearbyShop) => x.isOpen;
 const shopRating = (x: NearbyShop) => x.rating;
 const num = (v: string) => (v === '' ? null : Number(v));
+const LOCATION_PROMPT_KEY = 'ehlaqly:location-prompt-seen';
 const BROWSE_KEY = 'ehlaqly:browse-without-location';
 const NEARBY_CACHE_KEY = 'ehlaqly:nearby:last-page';
 const NEARBY_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
@@ -59,7 +60,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   /** a second big card next to «أقرب حلاق ليك», e.g. «احجز تاني» */
   hero?: ReactNode;
 } = {}) {
-  const { location: loc, setLocation, clearLocation } = useSession();
+  const { location: loc, introDone, setLocation, clearLocation } = useSession();
   const savedGps = loc?.source === 'gps';
   const currentLocation = useRef(loc);
   currentLocation.current = loc;
@@ -111,12 +112,28 @@ export default function NearbyBarbers({ title, top, hero }: {
       window.removeEventListener('offline', disconnected);
     };
   }, []);
+  const [permissionSheet, setPermissionSheet] = useState(false);
+  const permissionDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!introDone || loc || browsing) return;
+    try { setPermissionSheet(localStorage.getItem(LOCATION_PROMPT_KEY) !== '1'); } catch { /* inline controls still work */ }
+  }, [introDone, loc, browsing]);
+  useEffect(() => {
+    const dialog = permissionDialog.current;
+    if (permissionSheet && dialog && !dialog.open) dialog.showModal();
+  }, [permissionSheet]);
+  const closePermission = () => {
+    try { localStorage.setItem(LOCATION_PROMPT_KEY, '1'); } catch { /* storage unavailable */ }
+    permissionDialog.current?.close();
+    setPermissionSheet(false);
+  };
   const [areaQuery, setAreaQuery] = useState('');
   const [gov, setGov] = useState('');   // the governorate first, then its cities
   // only areas احلقلي has live shops in (owner, 2026-12-09); null = loading, false = failed
   const [liveAreas, setLiveAreas] = useState<LiveArea[] | null | false>(null);
   const [locMsg, setLocMsg] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const locationRequest = useRef(0);
   const { prefs, t } = usePrefs();
   const [radius, setRadius] = useState(prefs.radius);
   useEffect(() => { setRadius(prefs.radius); }, [prefs.radius]);
@@ -201,11 +218,14 @@ export default function NearbyBarbers({ title, top, hero }: {
 
   const reset = () => { setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); setMapMoved(null); };
   const askLocation = async () => {
+    const request = ++locationRequest.current;
     setLocating(true);
     setLocMsg(t('بنحدد مكانك...'));
     const r = await locate();
+    if (request !== locationRequest.current) return;
     setLocating(false);
     if (!r.ok) { setLocMsg(t(GPS_MESSAGE[r.reason])); setPicking(true); return; }
+    closePermission();
     setLocation(r.lat, r.lng, 'مكانك دلوقتي', 'gps', r.accuracy);
     setBrowsing(false);
     reset();
@@ -216,13 +236,21 @@ export default function NearbyBarbers({ title, top, hero }: {
     call<LiveArea[]>('areas_live').then((l) => { if (ok) setLiveAreas(l); }).catch(() => { if (ok) setLiveAreas(false); });
     return () => { ok = false; };
   }, [picking, browsing, liveAreas]);
-  const pickArea = (a: LiveArea) => { setLocation(a.lat, a.lng, a.name, 'area'); setBrowsing(false); reset(); };
+  const cancelLocationRequest = () => {
+    locationRequest.current += 1;
+    setLocating(false);
+  };
+  const pickArea = (a: LiveArea) => {
+    cancelLocationRequest(); closePermission();
+    setLocation(a.lat, a.lng, a.name, 'area'); setBrowsing(false); reset();
+  };
   const browse = () => {
     try { localStorage.setItem(BROWSE_KEY, '1'); } catch { /* storage unavailable */ }
-    clearLocation(); setBrowsing(true); reset();
+    cancelLocationRequest(); closePermission(); clearLocation(); setBrowsing(true); reset();
   };
   const searchHere = () => {
     if (!mapMoved) return;
+    cancelLocationRequest();
     setLocation(mapMoved.lat, mapMoved.lng, 'المنطقة على الخريطة', 'map');
     setMapMoved(null);
   };
@@ -268,7 +296,20 @@ export default function NearbyBarbers({ title, top, hero }: {
       <>
       {title && <h1 className="title home-q">{title}</h1>}
       {top}
-      <section className="card grid gap-2.5 loc-ask" aria-labelledby="loc-title">
+      {permissionSheet ? (
+        <dialog ref={permissionDialog} className="sheet grid gap-2.5 loc-permission" aria-labelledby="loc-permission-title"
+          onCancel={(event) => { event.preventDefault(); browse(); }}>
+          <Icon name="pin" size={30} />
+          <h2 id="loc-permission-title" className="h3">{t('حلاقك أقرب ليك 📍')}</h2>
+          <p className="muted">{t('اسمح لإحلقلي يعرف موقعك عشان نعرضلك أقرب محلات الحلاقة والمواعيد المتاحة حواليك.')}</p>
+          <button type="button" className="btn lg" onClick={() => void askLocation()} disabled={locating}>{t('تفعيل الموقع')}</button>
+          <button type="button" className="btn ghost" onClick={() => setPicking((value) => !value)} aria-expanded={picking}>{t('اختيار المنطقة يدويًا')}</button>
+          <button type="button" className="btn ghost" onClick={browse}>{t('مش دلوقتي')}</button>
+          {locMsg && <p className="note" role="status">{locMsg}</p>}
+          {picking && areaPicker}
+        </dialog>
+      ) : (
+        <section className="card grid gap-2.5 loc-ask" aria-labelledby="loc-title">
         <Icon name="pin" size={30} />
         <h2 id="loc-title" className="h3">{t('خلينا نجيبلك أقرب حلاق 💙')}</h2>
         <p className="muted">{t('محتاجين نعرف مكانك تقريبًا عشان نرتب الحلاقين بالأقرب ونحسبلك المسافة. مش بنتابع مكانك ولا بنحفظه على السيرفر.')}</p>
@@ -278,6 +319,7 @@ export default function NearbyBarbers({ title, top, hero }: {
         {locMsg && <p className="note" role="status"><span>{locMsg}</span></p>}
         {picking && areaPicker}
       </section>
+      )}
       {hero && <div className="home-hero">{hero}</div>}
       </>
     );

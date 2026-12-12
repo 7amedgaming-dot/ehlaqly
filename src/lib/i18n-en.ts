@@ -1,5 +1,11 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'حلاقك أقرب ليك 📍': 'Find a barber nearby 📍',
+  'اسمح لإحلقلي يعرف موقعك عشان نعرضلك أقرب محلات الحلاقة والمواعيد المتاحة حواليك.': 'Share your location to see nearby barbershops and available appointments.',
+  'تفعيل الموقع': 'Enable location',
+  'اختيار المنطقة يدويًا': 'Choose an area manually',
+  'مش دلوقتي': 'Not now',
+  'دقة الموقع مش كفاية لتثبيت المحل. جرّب تاني أو حدّد باب المحل على الخريطة.': 'The location is too approximate for the shop pin. Try again or mark the entrance on the map.',
   'أنت مش متصل بالإنترنت حاليًا، بنعرضلك آخر بيانات محفوظة.': 'You are offline. Showing the last saved results.',
   'أنت مش متصل بالإنترنت حاليًا.': 'You are offline.',
 

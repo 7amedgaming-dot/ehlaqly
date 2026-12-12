@@ -122,3 +122,5 @@ Order agreed with the owner on 2026-12-07 (one part per PR):
 5. Before launch: staging, nightly backup and restore drill, monitoring, R28.2 cleanup with the owner's yes, Go / No-Go.
 
 2026-12-11 Smart startup V2. The branch updates intro completion, session-driven routing, plan defaults and permission-aware GPS refresh. Location System 2.0 already provides the location editor, branch separation and admin review. Pending CI, live verification, native QA and the remaining startup/location requirements.
+
+Smart startup V2 part 1 deployed on 2026-12-11 (#330, 272cb1d, Railway 20cad52b). Public routes and returning guest mobile simulation passed. Part 2 adds the first customer permission sheet and shares stricter GPS validation with the shop editor. No schema migration.

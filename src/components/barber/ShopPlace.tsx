@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/components/PrefsProvider';
 import { sb } from '@/lib/sb';
+import { locate } from '@/lib/location';
 import ShopLocation, { type ShopPoint } from './ShopLocation';
 
 export type Governorate = { code: string; name: string; name_en: string; lat: number; lng: number };
@@ -27,6 +28,10 @@ export default function ShopPlace({ value, onChange }: { value: Place; onChange:
   const [cities, setCities] = useState<City[]>([]);
   const [gpsMsg, setGpsMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [locating, setLocating] = useState(false);
+  const place = useRef(value);
+  place.current = value;
+  const active = useRef(false);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
 
   useEffect(() => {
     void sb().from('eg_governorates').select('code, name, name_en, lat, lng').order('sort')
@@ -43,21 +48,24 @@ export default function ShopPlace({ value, onChange }: { value: Place; onChange:
   const center = useMemo<ShopPoint | null>(() => (city ? { lat: city.lat, lng: city.lng } : gov ? { lat: gov.lat, lng: gov.lng } : null),
     [city, gov]);
 
-  const atShop = () => {
+  const atShop = async () => {
+    const start = place.current;
     setGpsMsg(null);
-    if (!navigator.geolocation) return setGpsMsg({ ok: false, text: t('الموبايل مش بيدّي المكان. حط الـ pin بإيدك على محلك.') });
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      setLocating(false);
-      const accuracy = Math.round(coords.accuracy);
-      onChange({ ...value, point: { lat: coords.latitude, lng: coords.longitude }, source: 'gps', accuracy });
-      setGpsMsg(accuracy <= 50
-        ? { ok: true, text: t('اتحدد مكانك (± {n} متر). اتأكد إن الـ pin على باب المحل.', { n: accuracy }) }
-        : { ok: false, text: t('الدقة ضعيفة (± {n} متر). اسحب الـ pin على باب المحل بالظبط.', { n: accuracy }) });
-    }, () => {
-      setLocating(false);
-      setGpsMsg({ ok: false, text: t('مقدرناش نحدد مكانك. افتح الـ location أو حط الـ pin بإيدك على محلك.') });
-    }, { timeout: 15000, enableHighAccuracy: true, maximumAge: 0 });
+    const fix = await locate(navigator.geolocation, 15_000, { accuracyLimit: 50, maximumAge: 0 });
+    if (!active.current) return;
+    setLocating(false);
+    const current = place.current;
+    if (current.point !== start.point || current.city !== start.city || current.governorate !== start.governorate) return;
+    if (!fix.ok) {
+      const text = fix.reason === 'low_accuracy'
+        ? t('دقة الموقع مش كفاية لتثبيت المحل. جرّب تاني أو حدّد باب المحل على الخريطة.')
+        : t('مقدرناش نحدد مكانك. افتح الـ location أو حط الـ pin بإيدك على محلك.');
+      setGpsMsg({ ok: false, text });
+      return;
+    }
+    onChange({ ...current, point: { lat: fix.lat, lng: fix.lng }, source: 'gps', accuracy: fix.accuracy });
+    setGpsMsg({ ok: true, text: t('اتحدد مكانك (± {n} متر). اتأكد إن الـ pin على باب المحل.', { n: fix.accuracy }) });
   };
 
   return (
