@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12: refactor plan PR 3 (branch `perf/indexes-rls`, migration 20261212010928): `tickets_customer` and 8 FK indexes, RLS on tickets / invoices / subscriptions / shop_usage / shop_pay_settings runs `auth.uid()` / `is_admin()` once and the shop checks as `shop_id in (my_staff_shop_ids())`, `nearby_shops` / `shops_search` bbox in its own branch for `shops_geo`. EXPLAIN on staging still to do by hand. Apply after merge.
+
 - 2026-12-12: refactor plan PR 2 (branch `fix/reminders-races`, migration 20261212010408): old `ehlaqly-reminders` cron job unscheduled and `reminders_tick` dropped (no more double «ميعادك قرّب»), `requests_tick` notifies only when it expired something, `book` auto-accept falls back to a request only on P0001, chair / staff limits lock the shop row, chairs readable only for a visible shop, its staff or the admin. Apply 20261212010408 after merge.
 
 - 2026-12-12: refactor plan PR 1 (`docs/refactor.md`, branch `security/function-grants`, migration 20261212005745): old 9-argument `register_owner` closed, `sub_state` / `ticket_limit` / `plan_quote_for` / `slot_taken` closed to the browser, new functions start closed (grant every new RPC by name), `faq_miss` capped per user / IP, `db-map.cjs` prints every overload. Anon allow-list test `ANON_FUNCTIONS` in `db.billing.test.ts`. Merged as #333; migration NOT applied yet (the DB login in the old local .env.local is out of date), apply it from main; if it warns about `supabase_admin`, run that `alter default privileges for role supabase_admin …` line in the SQL editor. Next: PR 2.
