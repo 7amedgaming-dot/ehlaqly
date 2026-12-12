@@ -303,6 +303,97 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
 });
 
 
+describe('Subscription V2 paid periods (R19/R20)', () => {
+  it('binds a prepaid renewal to its own effective dates without consuming the old period', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',cycle='month',period_end=now()+interval '20 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '1 second' where shop_id=$1`,[shop]);
+      const old=(await one<{n:number}>(`select ticket_limit($1) as n`,[shop]))!.n;
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='pro' and pv.plan_key='pro' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
+        values($1,'pro','month',40,50,now(),2000,'pending','instapay') returning id`,[shop]))!.id;
+      await db.query(`select settle_invoice($1,true,null)`,[inv]);
+      expect(await one(`select revision,valid_from=now()+interval '20 days' as starts_later
+        from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({revision:2,starts_later:true});
+      expect(await one(`select ticket_limit($1) as n`,[shop])).toEqual({n:old});
+      expect(await one(`select ticket_limit($1,now()+interval '20 days') as n`,[shop])).toEqual({n:1000});
+      expect(await one(`select (subscription_v2.paid_plan_at($1,'start',now()+interval '20 days')).key as k`,[shop])).toEqual({k:null});
+      await db.query(`select settle_invoice($1,true,null)`,[inv]);
+      expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({n:1});
+    } finally { await db.query('rollback'); }
+  });
+  it('does not expose paid periods to API roles', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.paid_plan_at(uuid,text,timestamptz)','EXECUTE') as lookup,
+        has_function_privilege($1,'subscription_v2.record_paid_period()','EXECUTE') as capture`,[role])).toEqual({tbl:false,lookup:false,capture:false});
+    }
+  });
+});
+
+
+describe('Subscription V2 booking capacity (R19/R20)', () => {
+  it('uses the same usage counter, applies monthly extras and deduplicates thresholds', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '40 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      await setUsed(20);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      expect(await one(`select subscription_v2.quota_available($1,10,now()) as fits,
+        subscription_v2.quota_available($1,11,now()) as too_many`,[shop])).toEqual({fits:true,too_many:false});
+      for (const n of [1,6,3]) expect(await one(`select take_tickets($1,$2) as msg`,[shop,n])).toEqual({msg:null});
+      expect(await used()).toBe(30);
+      expect(await one(`select array_agg(threshold order by threshold) as thresholds from subscription_v2.quota_alerts where shop_id=$1`,[shop]))
+        .toEqual({thresholds:[70,90,100]});
+      expect(await one<{msg:string}>(`select take_tickets($1,1) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
+      expect(await used()).toBe(30);
+      await db.query(`insert into subscription_v2.quota_credit_grants(purchase_id,shop_id,quota_month,quantity,granted_at)
+        values(gen_random_uuid(),$1,month_key(now()),10,now())`,[shop]);
+      expect(await one(`select subscription_v2.quota_capacity($1,now())::int as n,
+        subscription_v2.quota_capacity($1,now()+interval '1 month')::int as next`,[shop])).toEqual({n:40,next:30});
+      expect(await one<{msg:string}>(`select take_tickets($1,11) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
+      expect(await one(`select take_tickets($1,10) as msg`,[shop])).toEqual({msg:null});
+      expect(await used()).toBe(40);
+      expect(await one(`select count(*)::int as n from subscription_v2.quota_alerts where shop_id=$1`,[shop])).toEqual({n:3});
+    } finally { await db.query('rollback'); }
+  });
+  it('refuses a new online group at capacity but keeps legacy behavior while gate is OFF', async () => {
+    await db.query('begin');
+    try {
+      await clearQueue(); await setUsed(30);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`update shops set is_open=true,auto_accept=false where id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      await as(C1);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('savepoint full_quota');
+      expect(await fails(`select book($1,'[[]]'::jsonb)`,[shop])).toContain('الحجز الأونلاين غير متاح مؤقتًا');
+      await db.query('rollback to savepoint full_quota');
+      expect(await used()).toBe(30);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=false`);
+      expect(await one(`select book($1,'[[]]'::jsonb)->>'status' as status`,[shop])).toEqual({status:'requested'});
+      expect(await used()).toBe(30);
+    } finally { await db.query('rollback'); await as(ADMIN); }
+  });
+});
+
 describe('deleted account isolation (#356)', () => {
   it('denies tombstoned profile reads and writes, allows deletion retry and genuinely new profiles', async () => {
     const dead='00000000-0000-0000-0000-000000007356';

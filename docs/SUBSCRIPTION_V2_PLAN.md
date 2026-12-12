@@ -26,8 +26,9 @@ Registered 2026-12-12. Source: owner's Ehlaqly_Subscription_V2_ChatGPT.md and ch
 - [x] 02b-1 private legacy candidates: capture effective per-shop/branch terms including overrides; preserve first observed pending invoice quote; detect quote drift; gate V2 off; rollback-only staging assertions passed.
 - [x] 02b-2a private period-bounded entitlement pins and gate-aware existing plan_for_shop lookup, including ticket_limit integration in the isolated gate simulation. Staging rollback assertions passed; full CI passed in #350; migration applied staging and production.
 - [x] 02b-2b-1 private observed invoice-version snapshots on order creation, pending backfill and gated settlement drift guard. Full CI #355 passed; merged and applied to both DBs; Railway verified. Backup workflow includes private schema (new backup/restore drill pending).
-- [x] 02b-2b-2a explicit versioned offer selection, private draft monthly/annual quotes and target revision capture at checkout; isolated staging simulation passed. No selected offers or activation; full CI/merge pending.
-- [ ] 02b-2b-2b settlement-to-pin lifecycle, upgrades, scheduled changes, renewals/reward extensions and remaining direct catalog reads. Atomic cutover reconciliation, backup/restore and release tests. Gate remains OFF.
+- [x] 02b-2b-2a explicit versioned offer selection, private draft monthly/annual quotes and target revision capture at checkout; isolated staging simulation passed. No selected offers or activation; #357 merged, CI green, migration applied both environments.
+- [x] 02b-2b-2b-1 paid settlement period capture and timestamp-aware entitlement/ticket limit resolution; tested actual settle_invoice with prepaid renewal and repeated settlement in staging rollback. Full CI/merge pending.
+- [ ] 02b-2b-2b-2 reward/grace extensions, scheduled downgrades, immediate upgrades, branch inheritance, proration based on paid version, remaining direct catalog reads and atomic cutover reconciliation. Backup/restore and release tests. Gate remains OFF.
 - [ ] 03 effective entitlement, plan keys/aliases, backend feature checks; no legacy regressions.
 - [ ] 04 atomic quota ledger, cycle handling, pending/group/concurrent tests.
 - [ ] 05 add-on catalog/payment/settlement/expiry/idempotency.
@@ -40,3 +41,7 @@ Registered 2026-12-12. Source: owner's Ehlaqly_Subscription_V2_ChatGPT.md and ch
 - [ ] 12 transition approval, backup and restore test, staging acceptance, rollback, production authorization and verified release.
 
 One focused branch/PR at a time per AGENTS.md. Phase 01 does not supersede or mark refactor work done. Recheck main, open PRs and refactor gate before phase 02. No price/limit/catalog mutation in either environment until an implementation PR is tested; no production activation before commercial approval.
+
+### Quota capacity implementation (parallel while CI blocked)
+- [x] Draft add-on option catalog, private month-bound credit grant foundation, atomic existing usage counter, group capacity refusal and 70/90/100 alert dedupe; rollback-only staging checks passed.
+- [ ] Full CI, multi-connection concurrency, approved purchase/payment settlement and audited grant/reversal, UI, branch billing, cutover. QR counting and calendar-vs-anniversary basis remain policy decisions. No release.
