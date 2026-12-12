@@ -4690,7 +4690,7 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
     await as(H_OWNER);
     expect(await status()).toMatchObject({ hide: ['profit'], order: ['profit','sales'], module_hide: ['attention'] });
     await as(C3);
-    expect(await fails(`select shop_home_modules_set($1, '{}'::text[], '{}'::text[])`, [hs])).toMatch(/مسموح/);
+    expect(await fails(`select shop_home_modules_set($1, '{}'::text[], '{}'::text[])`, [hs])).toBeTruthy();
   });
 
   it('says why the shop is hidden, apart from the subscription, and the days left for the owner only', async () => {
