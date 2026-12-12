@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
-import LogoMark from '@/components/Logo';
+import Image from 'next/image';
 import { useT } from '@/lib/prefs-context';
 import { SITE } from '@/lib/site';
 
@@ -18,7 +18,7 @@ function Poster({ name, url, svg }: { name: string; url: string; svg: string }) 
     <div className="door-qr-paper">
       <div className="door-qr-frame">
         <header className="door-qr-brand">
-          <LogoMark size={60} />
+          <Image src="/icon.svg" alt={t('احلقلي')} width={60} height={60} unoptimized loading="eager" />
           <span>{t('احلقلي')}</span>
         </header>
         <div className="door-qr-heading">
@@ -67,7 +67,11 @@ export default function DoorQrPoster({ slug, name }: { slug: string; name: strin
   const print = async () => {
     if (!svg) return;
     await document.fonts.ready;
-    if (!document.getElementById('print-door-qr')) return;
+    const sheet = document.getElementById('print-door-qr');
+    if (!sheet) return;
+    // Load the official mark before opening the native print dialog, even while the portal is hidden.
+    const mark = sheet.querySelector<HTMLImageElement>('.door-qr-brand img');
+    if (mark) await mark.decode().catch(() => {});
     document.body.dataset.printDoorQr = 'true';
     try { window.print(); } catch { delete document.body.dataset.printDoorQr; }
   };

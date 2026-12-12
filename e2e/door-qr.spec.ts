@@ -26,7 +26,10 @@ test('door QR preview and print use the original shop link and a single A4 page,
   const preview = page.locator('.door-qr-preview');
   await expect(preview).toBeVisible();
   await expect(preview.locator('.door-qr-name')).toHaveText(shopName);
-  await expect(preview.locator('.door-qr-brand svg')).toBeVisible();
+  const mark = preview.locator('.door-qr-brand img');
+  await expect(mark).toBeVisible();
+  await expect(mark).toHaveAttribute('src', '/icon.svg');
+  await expect.poll(() => mark.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   const print = page.getByRole('button', { name: /اطبع \/ احفظ PDF/ });
   await expect(print).toBeEnabled();
   await expect(page.locator('#print-door-qr')).toBeHidden();
@@ -47,6 +50,8 @@ test('door QR preview and print use the original shop link and a single A4 page,
   await page.emulateMedia({ media: 'print' });
   const sheet = page.locator('#print-door-qr');
   await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.door-qr-brand img')).toBeVisible();
+  expect(await sheet.locator('.door-qr-brand img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(preview).toBeHidden();
   const fit = await sheet.evaluate(el => ({
     width: el.getBoundingClientRect().width,

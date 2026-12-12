@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 — #369 CI 49010854750 passed TypeScript, lint, unit tests and build, but browser E2E failed on the door-poster inline logo selector (53/54 passed). Use the existing official `public/icon.svg` mark for preview and print, with eager loading and decode before opening print; verify actual image load in both layouts. QR payload, single A4 page, overflow and cleanup assertions remain unchanged. Fresh CI required. No migration or pricing change.
+
 - 2026-12-12 — Owner requested independent branded A4 door QR poster. Branch fix/door-qr-a4-poster: separates QR from thermal receipt print, official logo, actual shop link/referral parameter, vector QR with four-module quiet zone, clear steps, Arabic/English, isolated single-sheet print, Playwright PDF regression. No subscription screen/pricing changes (issue #368 deferred). CI and release verification pending.
 
 - 2026-12-12 — Owner approved concept 3 Premium Smart Dashboard (mobile + desktop). New [Barber Smart Home plan](docs/BARBER_SMART_HOME_PLAN.md), branch `feat/barber-smart-home` (#364) package A: responsive Bento, live summary, next appointment, remaining bookings, chair status from existing `shop_state`, attention alerts, existing setup, finance and quick actions preserved. Packages B–F remain open.
