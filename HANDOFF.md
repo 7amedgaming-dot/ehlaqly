@@ -133,6 +133,6 @@ Order agreed with the owner on 2026-12-07 (one part per PR):
 
 Smart startup V2 part 1 deployed (#330, 272cb1d). Part 2 deployed on 2026-12-12 (#338, c47418c, Railway a741d0c0) after GitHub CI. Public routes returned HTTP 200, and Android/iOS Chrome shell simulations passed first-use location disclosure and persistent skip. Location System 2.0 supplies fixed shop and branch editing and admin review.
 
-The branch `feat/offline-nearby-reopen` adds a public-only offline discovery fallback. The real service worker test verifies cached public shop names, a generic barber page, and reconnect. Open the phase PR when #340 has cleared the phase queue, then sync and verify before deploying. There is no database migration. Native physical-device QA and authenticated barber cold-start remain open.
+The branch `feat/offline-nearby-reopen` adds a public-only offline discovery fallback. Both service worker scenarios passed in the 37-test Playwright suite on base 541d8d9, including a real cached search, expiry, and a verified reconnect. Sync the next main update and open the phase PR when draft #340 clears the phase queue. There is no database migration from this branch. Native physical-device QA and authenticated barber cold-start remain open.
 
 The copy-ready prompt and batch-by-batch checklist for this track are in [SMART_STARTUP_V2_CONTINUATION.md](docs/SMART_STARTUP_V2_CONTINUATION.md).
