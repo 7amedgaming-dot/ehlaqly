@@ -1,12 +1,16 @@
 # HANDOFF
 
-Last updated 2026-12-12 14:00 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message (rewritten 2026-12-12 for every agent; no AI signature, per `AGENTS.md`). Active plans: [refactor](docs/REFACTOR_HANDOFF.md), then [Admin Dashboard 3.0](docs/ADMIN_3_MASTER_PLAN.md). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-12 23:40 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message (rewritten 2026-12-12 for every agent; no AI signature, per `AGENTS.md`). Active plan: [Admin Dashboard 3.0](docs/ADMIN_3_MASTER_PLAN.md) (the [refactor](docs/REFACTOR_HANDOFF.md) is closed). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
 Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
+
+- #385 booking-step JSX extraction: synchronized with #386 closure documentation; existing refactor closure preserved. Full integrated CI pending; no migration or deployment.
+
+- 2026-12-12 night — **Refactor closed.** All ten parts are done on main except two items that are not code: Supabase Auth rate limits (part 6) need someone with access to project gpqklmywdycqwcrxexgv to review them in the dashboard (this account gets «You do not have access»), and the nonce CSP (part 6) is deferred on purpose: Next.js puts a nonce only on per-request pages, so every static page would turn dynamic (slower, costlier); the current CSP keeps frame-ancestors, base-uri, object-src and form-action closed. Revisit if the site ever shows user-written HTML. Last PRs: #377 desk_boot + batch service saves (migration 20261212201337, applied to production), #378 desk shop tab and account menu, #379 team / expenses hooks, #380 e2e as its own CI job (CI ~5 → ~3 min, required check still named check), #381 services and booking data out of Catalog / LiveShop, #383 call() results from the schema + CI test that database.types.ts matches the migrations. Production on Railway runs main 9b27fb5 (#369, includes all of the above), /api/health 200; the Railway GitHub link works again.
 
 - 2026-12-12 — Photo memory follow-up (refactor part 9): `fix/photo-bitmap-cleanup` from `c7544e1` closes each decoded ImageBitmap in a finally block and handles unavailable canvas contexts. Three regressions failed before the fix. Full local Vitest on current main plus fix: 818/818 passed after restoring canonical Git bytes in this Windows checkout (no SQL or manifest edits). Typecheck/lint/build and exact-head CI are tracked in PROJECT_COMPLETION_HANDOFF.md. No migration or production change.
 
