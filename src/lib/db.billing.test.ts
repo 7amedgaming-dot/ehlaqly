@@ -2377,10 +2377,11 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
   beforeAll(async () => {
     // the columns of Supabase's auth.users these functions read
     await db.exec(`alter table auth.users add column if not exists email text,
-      add column if not exists email_confirmed_at timestamptz, add column if not exists last_sign_in_at timestamptz`);
+      add column if not exists email_confirmed_at timestamptz, add column if not exists last_sign_in_at timestamptz,
+      add column if not exists raw_app_meta_data jsonb not null default '{}'`);
     await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, 'mail.user@gmail.com', now())`, [MAIL]);
     // started outside the app before sign-ups on the alias were blocked (an old row: insert, then unconfirm)
-    await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, '201077777777@phone.ehlaqly.app', now())`, [SQUAT]);
+    await db.query(`insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1, '201077777777@phone.ehlaqly.app', now(), '{"made_by":"ehlaqly-server"}')`, [SQUAT]);
     await db.query(`update auth.users set email_confirmed_at = null where id = $1`, [SQUAT]);
     await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, 'linked@gmail.com', now())`, [LINKED]);
     await db.query(`update auth.users set email = '201011111111@phone.ehlaqly.app', email_confirmed_at = now() where id = $1`, [C1]);
@@ -2420,13 +2421,34 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
     expect(await fails(`insert into auth.users (id, email) values ('${A}', '201055555555@PHONE.ehlaqly.app')`)).toMatch(/made by the app only/);
     expect(await fails(`insert into auth.users (id, email) values ('${A}', '0000@demo.ehlaqly.app')`)).toMatch(/made by the app only/);
     expect(await count(A)).toBe(0);
-    // the admin API: insert, then confirm, in one transaction
-    await db.exec(`begin; insert into auth.users (id, email) values ('${B}', '201055555556@phone.ehlaqly.app');
+    // a public sign-up while «confirm e-mail» is off: confirmed at once, still refused (refactor PR 6)
+    expect(await fails(`insert into auth.users (id, email, email_confirmed_at) values ('${A}', '201055555557@phone.ehlaqly.app', now())`)).toMatch(/made by the app only/);
+    expect(await count(A)).toBe(0);
+    // the admin API with the server's mark (app_metadata, server key only): insert, then confirm, in one transaction
+    await db.exec(`begin; insert into auth.users (id, email, raw_app_meta_data) values ('${B}', '201055555556@phone.ehlaqly.app', '{"made_by":"ehlaqly-server"}');
       update auth.users set email_confirmed_at = now() where id = '${B}'; commit;`);
     expect(await count(B)).toBe(1);
     // any other address is not touched (e-mail accounts confirm later with their code)
     await db.query(`insert into auth.users (id, email) values ($1, 'someone@gmail.com')`, [C]);
     expect(await count(C)).toBe(1);
+  });
+
+  it('restores the alias trigger on a restored auth schema without duplicating it', async () => {
+    const repair = fs.readFileSync(path.join(DIR, '20261212104103_restore_alias_signup_trigger.sql'), 'utf8');
+    await db.exec('begin');
+    try {
+      await db.exec('drop trigger block_alias_signup on auth.users');
+      await db.exec(repair);
+      await db.exec(repair);
+      const trigger = await one<{ enabled: string; delayed: boolean }>(`
+        select tgenabled as enabled, tgdeferrable and tginitdeferred as delayed
+        from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'block_alias_signup'
+          and tgfoid = 'public.auth_block_alias_signup()'::regprocedure
+      `);
+      expect(trigger).toEqual({ enabled: 'O', delayed: true });
+    } finally {
+      await db.exec('rollback');
+    }
   });
 
   it('public sign-up can never make an admin: a new profile is a customer, whatever it sends', async () => {
@@ -9358,6 +9380,32 @@ describe('indexes and RLS speed (refactor PR 3)', () => {
 });
 
 describe('push delivery retries (refactor PR 4)', () => {
+  it('sends the scheduler request only to the configured deployment with its Vault secret', async () => {
+    await db.query('begin');
+    try {
+      await db.exec(`
+        create schema vault;
+        create schema net;
+        create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+        create table push_schedule_fixture (target text, payload jsonb);
+        create function net.http_post(url text, body jsonb, timeout_milliseconds int, headers jsonb) returns bigint
+        language sql as $$ insert into push_schedule_fixture values (url, headers) returning 1::bigint $$;
+        insert into vault.decrypted_secrets values ('cron_secret', 'fixture-value');
+      `);
+      await db.query('select public.push_flush_call()');
+      await db.query("insert into vault.decrypted_secrets values ('push_flush_url', 'https://example.test/api/push/flush')");
+      await db.query('select public.push_flush_call()');
+      expect(await one('select count(*)::int as requests from push_schedule_fixture')).toEqual({ requests: 0 });
+      const stagingUrl = 'https://ehlaqly-staging-staging.up.railway.app/api/push/flush';
+      await db.query("update vault.decrypted_secrets set decrypted_secret = $1 where name = 'push_flush_url'", [stagingUrl]);
+      await db.query('select public.push_flush_call()');
+      await db.query("delete from vault.decrypted_secrets where name = 'cron_secret'");
+      await db.query('select public.push_flush_call()');
+      expect((await db.query("select target, payload->>'x-cron-secret' as secret from push_schedule_fixture")).rows)
+        .toEqual([{ target: stagingUrl, secret: 'fixture-value' }]);
+    } finally { await db.query('rollback'); }
+  });
+
   it('a claimed push stays unsent until delivered, retries, and gives up after 5 tries; old rows are skipped', async () => {
     await db.query('begin');
     try {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arabicDigits, AppError, errorCode, toAppError } from './errors';
+import { arabicDigits, AppError, errorCode, isRefusal, toAppError } from './errors';
 
 describe('stable error codes', () => {
   it('keeps the Arabic message and reads the code from the hint', () => {
@@ -64,5 +64,18 @@ describe('every database hint is a known ErrorCode (refactor PR 7)', () => {
     // codes the app raises itself, never the database
     const IGNORE = new Set<string>([]);
     expect([...hints].filter((h) => !known.has(h) && !IGNORE.has(h)).sort()).toEqual([]);
+  });
+});
+
+// Keep the already-shipped offline sale classification when typing error codes.
+describe('refactor merge preserves raw database hints', () => {
+  it('retains the raw hint on a plain English error', () => {
+    const e = toAppError({ message: 'business refusal', code: 'P0001', hint: 'credit_limit' });
+    expect(e.pgHint).toBe('credit_limit');
+    expect(isRefusal(e)).toBe(true);
+  });
+  it('keeps session failures and unclassified errors retryable', () => {
+    expect(isRefusal(toAppError({ message: 'JWT expired', code: 'P0001', hint: 'session_expired' }))).toBe(false);
+    expect(isRefusal(toAppError({ message: 'permission denied', code: 'P0001' }))).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
+import { PW_MAX, PW_MIN } from '@/lib/password';
 import { checkMailCode, emailOk, issueMailCode, mailOn, maskEmail, normEmail } from '@/lib/server/mail';
 import { loginOwner, setPasswordAndSignIn, signInEmailOf, tokenHeaders } from '@/lib/server/accounts';
 import { privateCodeStarted } from '@/lib/server/recovery';
@@ -31,8 +32,8 @@ export async function POST(req: Request) {
 
   const uid = await loginOwner(email).catch(() => null);
   const password = String(body.password ?? '');
-  if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
-  const c = await checkMailCode(null, 'email_reset', String(body.code), email);
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
+  const c = await checkMailCode(null, 'email_reset', String(body.code), clientIp(req.headers), email);
   if (c.error || !uid || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
   const login = (await signInEmailOf(uid)) ?? email;
   // the code proves the address too, so an e-mail sign-up that was never confirmed is confirmed now

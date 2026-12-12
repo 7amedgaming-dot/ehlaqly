@@ -40,6 +40,8 @@
 
 ## 3. الحالة وقت كتابة الملف (اتأكد منها بنفسك)
 
+- 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
 - `main` عند `891370f` (#343) وقت التحقق؛ التطبيق المنشور `c529bb6`.
 - **الريفاكتور:**
   - الأجزاء 1–5 مدموجة ومنشورة ومتحقق منها.

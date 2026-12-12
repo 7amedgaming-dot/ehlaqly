@@ -48,8 +48,10 @@ export async function flushSales(store: Store, uid: string, shop: string, send: 
   for (const sale of queuedSales(store, uid, shop)) {
     try { await send(sale.args); sent++; } catch (e) {
       if (isOffline(e) || !refused(e)) break;
-      newlyRefused.push({ sale, message: (e as Error).message });
-      store.setItem(reviewSlot(uid, shop), JSON.stringify([...salesToReview(store, uid, shop), newlyRefused.at(-1)]));
+      const entry = { sale, message: (e as Error).message };
+      const review = salesToReview(store, uid, shop).filter((item) => item.sale.key !== sale.key);
+      store.setItem(reviewSlot(uid, shop), JSON.stringify([...review, entry]));
+      newlyRefused.push(entry);
     }
     save(store, uid, shop, queuedSales(store, uid, shop).filter((s) => s.key !== sale.key));
   }

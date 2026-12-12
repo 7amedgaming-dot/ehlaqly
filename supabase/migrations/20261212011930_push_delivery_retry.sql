@@ -55,11 +55,20 @@ end $$;
 /** Internal: asks the site to push now, with the cron secret from Vault. */
 create or replace function push_flush_call() returns void
 language plpgsql security definer set search_path = public as $$
+declare
+  target_url text;
+  cron_secret text;
 begin
+  select decrypted_secret into target_url from vault.decrypted_secrets where name = 'push_flush_url';
+  select decrypted_secret into cron_secret from vault.decrypted_secrets where name = 'cron_secret';
+  if nullif(cron_secret, '') is null or target_url is null or target_url not in (
+    'https://ehlaqly.com/api/push/flush',
+    'https://ehlaqly-staging-staging.up.railway.app/api/push/flush'
+  ) then return; end if;
+
   perform net.http_post(
-    url := 'https://ehlaqly.com/api/push/flush', body := '{}'::jsonb, timeout_milliseconds := 25000,
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret',
-      coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'), '')));
+    url := target_url, body := '{}'::jsonb, timeout_milliseconds := 25000,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', cron_secret));
 end $$;
 revoke all on function push_flush_call() from public;
 

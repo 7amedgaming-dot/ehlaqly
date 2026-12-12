@@ -1,5 +1,6 @@
 import 'server-only';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
 import { createClient } from '@supabase/supabase-js';
 import { phoneCheck } from './phone-check';
 import { sendSms, smsReady, smsText } from './sms';
@@ -22,8 +23,15 @@ const MAX_TRIES = 5;
 
 export const whatsappReady = () =>
   Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_TEMPLATE && process.env.OTP_SECRET);
-// never on a real host (Vercel or Railway), only on a developer's machine
-export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !process.env.VERCEL && !process.env.RAILWAY_ENVIRONMENT && !process.env.RAILWAY_ENVIRONMENT_NAME;
+/** Running on a real host (Vercel or Railway), not a developer's machine. */
+export const onHost = () => Boolean(process.env.VERCEL || process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_ENVIRONMENT_NAME);
+/** The site's own address is this machine (NEXT_PUBLIC_SITE_URL unset, or localhost / 127.0.0.1 / [::1]). */
+const localSite = () => {
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  return !site || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/?$/i.test(site);
+};
+// never on a real host, and only when the site itself is on this machine (refactor PR 6)
+export const devEcho = () => process.env.OTP_DEV_ECHO === '1' && !onHost() && localSite();
 /**
  * Who sends our codes, per PHONE_CHECK (phone-check.ts): SMS, WhatsApp (Meta direct), WhatsApp by
  * BeOn, or nobody. Every channel needs OTP_SECRET (the codes are stored only as its HMAC).
@@ -78,6 +86,8 @@ async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
 
 /** Creates and sends a code. Returns an Arabic error, or null (and the code itself in local dev echo). */
 export async function issueCode(phone: string, purpose: Purpose, ip: string): Promise<{ error: string | null; status: number; devCode?: string }> {
+  // paid messages: only the countries we serve (OTP_COUNTRIES, default Egypt), and a total per day for the whole site
+  if (!otpCountryOk(phone)) return { error: 'الأكواد متاحة لأرقام مصر بس دلوقتي.', status: 400 };
   const db = admin();
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
   const day = new Date(Date.now() - 24 * 3600_000).toISOString();
@@ -90,6 +100,11 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
   const { count: ipCount, error: ie } = await db.from('otp_codes').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', since);
   if (ie) { console.error('otp: rate-limit lookup failed'); return { error: DB_DOWN, status: 503 }; }
   if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
+
+  if (!(await allow('otp-global', 86400, otpGlobalDaily()))) {
+    console.error('otp: the daily total of paid codes is reached');
+    return { error: 'الأكواد وقفت مؤقتاً. جرّب بعد شوية أو كلّم الدعم.', status: 503 };
+  }
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const { error } = await db.from('otp_codes').insert({
@@ -109,8 +124,18 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
 
 /** Code checks per phone in 15 minutes, on every route (sign-up, reset, link), whatever the IP. */
 export const CHECKS_PER_15_MIN = 10;
-/** Tries per phone in 24 hours, summed over all its codes, so asking for new codes doesn't buy more guesses (owner: 3). */
+/**
+ * Tries per phone and IP in 24 hours, over all its codes, so asking for new codes doesn't buy more guesses (owner: 3).
+ * Per phone AND IP: a stranger guessing from elsewhere can't lock the owner out of sign-up and reset for a day.
+ * TRIES_PER_PHONE_DAY caps one number over every IP, so spreading guesses over many IPs still stops.
+ */
 export const TRIES_PER_DAY = 3;
+export const TRIES_PER_PHONE_DAY = 20;
+/** Paid codes the whole site sends in 24 hours (OTP_GLOBAL_DAILY, default 500). */
+export const otpGlobalDaily = () => Math.max(1, Number(process.env.OTP_GLOBAL_DAILY) || 500);
+/** Country codes we send paid codes to (OTP_COUNTRIES, comma separated, default «20» = Egypt). */
+export const otpCountryOk = (e164: string) =>
+  (process.env.OTP_COUNTRIES || '20').split(',').map((c) => c.trim()).filter(Boolean).some((c) => e164.startsWith('+' + c));
 
 /**
  * Checks a code; on success it's used up and can't be used again.
@@ -118,14 +143,16 @@ export const TRIES_PER_DAY = 3;
  * Checks sent at the same moment can't all read the same count and slip past MAX_TRIES: only one of them wins
  * the try, the others are refused without comparing the code.
  */
-export async function checkCode(phone: string, purpose: Purpose, code: string): Promise<string | null> {
+export async function checkCode(phone: string, purpose: Purpose, code: string, ip: string): Promise<string | null> {
   if (!/^\d{6}$/.test(code)) return 'الكود 6 أرقام.';
   if (!(await allow(`otp-check:${phone}`, 900, CHECKS_PER_15_MIN))) return 'محاولات كتير. استنى ربع ساعة وجرّب تاني.';
+  if (!(await allow(`otp-tries:${phone}:${ip}`, 86400, TRIES_PER_DAY))) return 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.';
   const db = admin();
+  // every IP together: the tries summed over all of today's codes for this number
   const day = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { data: today, error: te } = await db.from('otp_codes').select('attempts').eq('phone', phone).gte('created_at', day);
   if (te) { console.error('otp: tries lookup failed'); return DB_DOWN; }
-  if ((today ?? []).reduce((n, r) => n + (r.attempts ?? 0), 0) >= TRIES_PER_DAY) return 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.';
+  if ((today ?? []).reduce((n, r) => n + (r.attempts ?? 0), 0) >= TRIES_PER_PHONE_DAY) return 'جربت كتير النهارده. جرّب بكرة أو كلّم الدعم.';
   const { data: row, error: rowErr } = await db.from('otp_codes').select('id, code_hash, attempts, expires_at, consumed_at')
     .eq('phone', phone).eq('purpose', purpose).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle();
   if (rowErr) { console.error('otp: code lookup failed'); return DB_DOWN; }
@@ -151,13 +178,14 @@ export async function userIdForLogin(login: string): Promise<string | null> {
 }
 
 /**
- * The visitor's IP for rate limits. The first X-Forwarded-For entry is whatever the client sent, so anyone can
- * fake a new one per request and slip past per-IP limits. X-Real-IP is set by the host's edge proxy (Railway)
- * and replaces anything the client sent, so it wins when present. Without it, the old behaviour stays, so a
- * host without X-Real-IP never ends up putting every visitor in one shared bucket.
+ * Railway's edge sets X-Real-IP to the client's address. Use the last proxy-appended
+ * address if that header is missing. Ignore malformed values and use one fallback bucket.
  */
 export function clientIp(h: Headers) {
-  return h.get('x-real-ip')?.trim() || h.get('x-forwarded-for')?.split(',')[0].trim() || 'local';
+  const realIp = h.get('x-real-ip')?.trim() ?? '';
+  if (isIP(realIp)) return realIp;
+  const forwardedIp = h.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? '';
+  return isIP(forwardedIp) ? forwardedIp : 'local';
 }
 
 /**

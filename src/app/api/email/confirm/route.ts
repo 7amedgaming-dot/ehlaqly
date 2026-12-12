@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
   }
   const body = (await req.json().catch(() => ({}))) as { code?: string };
-  const r = await checkMailCode(me.phone, 'email_verify', String(body.code ?? ''));
+  const r = await checkMailCode(me.phone, 'email_verify', String(body.code ?? ''), clientIp(req.headers));
   if (r.error || !r.email) return Response.json({ error: r.error ?? 'اطلب كود جديد.', code: true }, { status: 400 });
   const owner = await loginOwner(r.email).catch(() => undefined);
   if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });

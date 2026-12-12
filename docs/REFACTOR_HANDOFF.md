@@ -46,6 +46,8 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 
 ## نقطة الاستئناف
 
+> PR 7 integration candidate prepared; verify the current SHA and run fresh CI, lint and Knip. 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
 1. لا تعِد تطبيق ترحيلات الجزء 6؛ تم التحقق من SQL على التجريبي والإنتاج. راجع الدليل في [checkpoint](REFACTOR_RESUME_CHECKPOINT.md).
 2. راجع IP الحي وحدود Auth وقرار CSP، وسوّ سجل الترحيل التاريخي الزائد في staging دون حذف أو تعديل غير مدروس. راجع تنبيهات الأمان بصورة منفصلة.
 3. حدّث قاعدة [#341](https://github.com/mediazone2025-web/ehlaqly/pull/341) إلى `main` بعد دمج إصلاح الجزء 6. ادمج آخر `origin/main` في فرع العمل بدون rebase، احتفظ بتحقق رفض البيع الأوفلاين وباختبارات الـOTP، ثم شغّل lint وTypeScript وVitest وPlaywright وراجع Knip. لو شغال في نفس الجهاز، التعديلات المحلية موجودة على `review/refactor-lint`.
