@@ -1104,6 +1104,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       </div>
       {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
+        chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
       {!tour && tab !== 'requests' && <FirstHint tab={tab} />}

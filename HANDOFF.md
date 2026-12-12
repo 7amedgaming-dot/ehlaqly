@@ -8,7 +8,9 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
-- 2026-12-12 — Refactor part 9 `perf/lazy-shop-editor` (#358): shared image resizing and unsaved guard extracted; ShopEditor loaded on demand; setup tiles wait for their target section even on lazy loading; E2E mock shapes fixed in `c6f1815`. No SQL changes.
+- 2026-12-12 — Owner approved concept 3 Premium Smart Dashboard (mobile + desktop). New [Barber Smart Home plan](docs/BARBER_SMART_HOME_PLAN.md), branch `feat/barber-smart-home` (#364) package A: responsive Bento, live summary, next appointment, remaining bookings, chair status from existing `shop_state`, attention alerts, existing setup, finance and quick actions preserved. Packages B–F remain open.
+
+- 2026-12-12 — #359 (Marketing WhatsApp enquiries and interactive user guides) merged as `6650d51` after green CI `49005843580`. #358 (lazy-load ShopEditor) merged as `e4fec8b` after green CI `49005268929`.
 
 - 2026-12-12 — #363 (P0 #356) merged as `49e4475` after full green CI `49004775194` (3 isolation migrations, 15 restrictive RLS policies, `requestUser` on all privileged routes, 786/786 Vitest + Playwright E2E). Apply the 3 migrations to staging then production; #356 stays open until rollout and synthetic social re-registration check.
 
