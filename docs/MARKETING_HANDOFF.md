@@ -18,3 +18,8 @@
 ## Request validation foundation
 - Added typed marketing quote builder with catalog-derived prices, rejection of invalid inputs, and tests for forged amounts/status. No order persistence or checkout is wired yet.
 - CI run 48987249053 failed without step details; job log retrieval for the previous failed run returned 404. Do not merge until a successful run for the actual final head is available.
+
+## Persisted enquiry intake (interim)
+- Added owner-authorized API, canonical quote calculation and explicit save actions. Enquiries use existing private support tickets with the existing request-key and rate limit; users can follow them under Support requests. No schema changes or live database changes were made.
+- This is not the independent paid marketing order system; dedicated order lifecycle, payment, verification and campaign delivery still pending. Promotion offers remain previews.
+- Added authorization, price-tampering and unavailable-promotion tests. CI must pass on final commit before merge.
