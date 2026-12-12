@@ -18,7 +18,7 @@
 3. المرحلة الشغالة دلوقتي:
    - `docs/BARBER_SMART_HOME_PLAN.md` — الشغل التالي Package C بعد اكتمال A وB.
    - `docs/refactor.md` و`docs/REFACTOR_HANDOFF.md` — الريفاكتور اتقفل على مستوى الكود؛ المتبقي فحص Auth rate limits وقرار CSP المؤجل.
-4. بعد Smart Home C–F: `docs/ADMIN_3_MASTER_PLAN.md` (Admin Dashboard 3.0، A3.1–A3.11).
+4. بعد Smart Home C–F: استكمل Subscription V2 من `docs/SUBSCRIPTION_V2_HANDOFF.md` (مع إبقاء gate OFF)، ثم Admin Dashboard 3.0 من `docs/ADMIN_3_MASTER_PLAN.md` (A3.1–A3.11).
 5. السجلات:
    - `plan.md`
    - `docs/MASTER_REQUIREMENTS.md`
