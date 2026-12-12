@@ -7,7 +7,7 @@ import Icon from '@/components/Icon';
 import { askConfirm, askText } from '@/components/Dialogs';
 import AdminReviewShop from '@/components/AdminReviewShop';
 import AdminShopSupport from '@/components/AdminShopSupport';
-import { call, sb } from '@/lib/sb';
+import { call, sb, type RpcName } from '@/lib/sb';
 import { latinDigits } from '@/lib/format';
 import { bookingWhatsApp } from '@/lib/phone';
 import { useAdmin, n, day } from './shared';
@@ -46,7 +46,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const load = useCallback(() => call<Shop[]>('admin_shops', { p_q: q }).then(setList).catch((e) => setMsg((e as Error).message)), [q]);
   useEffect(() => { if (!ok) return; const t = setTimeout(load, 300); return () => clearTimeout(t); }, [ok, load]);
   if (!ok) return ok === null ? <Loading /> : null;
-  const run = async (fn: string, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
+  const run = async (fn: RpcName, args: Record<string, unknown>) => { try { await call(fn, args); await load(); } catch (e) { setMsg((e as Error).message); } };
   const setControl = async (shop: Shop, action: 'suspend' | 'restore' | 'hide' | 'show') => {
     const needsReason = action === 'suspend' || action === 'restore';
     const reason = needsReason ? await askText(tr(action === 'suspend' ? 'سبب تعليق المحل' : 'سبب إعادة تفعيل المحل'), { required: true }) : null;
@@ -197,7 +197,7 @@ function ShopPlanForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
     void loadLog();
   }, [loadLog]);
   const num = (v: string) => (v.trim() === '' ? null : Number(latinDigits(v)));
-  const save = (fn: string, args: Record<string, unknown>) => {
+  const save = (fn: RpcName, args: Record<string, unknown>) => {
     setError('');
     setBusy(true);
     void call(fn, args).then(() => { onDone(); void loadLog(); }).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
