@@ -37,3 +37,12 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 - Independent read-back: V2 schema absent and current four live plans unchanged in staging and production.
 - Added 2 PGlite regression tests and updated manifest (0180b23). CI run 48981612690 in progress at observation; verify final-head CI. Public type regeneration still pending.
 - Remaining: pin lifecycle for renewals, scheduled plan changes/reward extensions, future effective-time callers, all direct catalog reads, invoice version linkage and cutover locking/quote reconciliation. No runtime activation, no persistent DB changes, no merge or deploy.
+
+## #350 verified merge and deployment (2026-12-12)
+- Exact-head CI 48981857189 green; squash a5639ed. Staging/prod Railway SUCCESS on that SHA (a0ba65c2 / 72a5c807). All three migrations verified in each custom ledger. Six inactive drafts, five private RLS tables, API roles denied, old public catalog count 4, gate false. Staging 7 pins / 2 pending snapshots; production 42 pins / 2 pending snapshots at readback. No customer repricing. Staging advisors report INFO no RLS policies for intentionally private tables; other pre-existing public function warnings remain separate.
+- Backup artifact Dec 11 and prior restore drill verified in records. Existing workflow excluded new private schema; new branch adds schema to backup and checks table count. No new backup/restore run verified.
+## Phase 02b-2b-1 — invoice observations
+- 20261212135837_subscription_v2_invoice_versions.sql: immutable private quote observations captured at order INSERT, backfill pending first observed terms, nullable baseline revision for changed catalog, gate-aware drift guard. Gate OFF.
+- Staging exact migration + scripts/subscription-v2-invoice-checks.sql rollback-only passed (pending count, quote capture, immutable update, drift blocked in simulated gate, no exposed roles, RLS; rolled back and gate false). PGlite tests added; full CI not yet run. No persistent rollout of fourth migration.
+
+- PR #355: merged main updates #354, #353 and #352 into work branch. CI 48983939828 had 764/765 tests pass; sole failure missing invoice_version_review ErrorCode. Correction 6708907 verified on branch. Fresh CI required. No fourth migration applied yet. Generated public types after #350 match both deployed projects (normalizing PostgREST version).
