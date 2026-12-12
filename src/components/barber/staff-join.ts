@@ -1,5 +1,5 @@
 export type JoinResult = 'pending' | 'rejected' | 'limited' | 'bad_code' | 'shop_busy' | 'member';
-export type JoinStatus = 'pending' | 'accepted' | 'rejected' | 'expired';
+type JoinStatus = 'pending' | 'accepted' | 'rejected' | 'expired';
 export type JoinRequest = { id: string; shop: string; status: JoinStatus };
 
 export const JOIN_RESULT: Record<JoinResult, string> = {

@@ -97,14 +97,14 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - Built with the defaults: codes to `+20` only (`OTP_COUNTRIES`), 500 paid codes a day (`OTP_GLOBAL_DAILY`), new passwords 8+ (sign-in still accepts older shorter ones). Tries: 3 a day per phone + IP, 20 per phone over every IP. Mail codes need `OTP_SECRET` on a real host. Alias sign-ups need `app_metadata.made_by = ehlaqly-server` (deploy the app before applying `20261212013344`). Inactive chair = `off_reason = out_of_service`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
-## PR 7 🟡 `chore:` lint and type safety (#341, merged a6f7e35; knip cleanup left)
+## PR 7 ✅ `chore:` lint and type safety (#341, merged a6f7e35; dead exports in `chore/knip-dead-exports`)
 
 - [x] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
 - [x] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
 - [x] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
 - [x] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
 - [x] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
-- [ ] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them.
+- [x] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them. Done 2026-12-12 on main `88a5dd6`: a TypeScript-AST scan of `src/`, `e2e/`, `tests/`, `scripts/` found 85 exports no other file names. 79 lost `export` (still used in their own file); 6 with no use were deleted (`Field`, `TIER_LABEL`, `OSM_CREDIT`, `OSM_COPYRIGHT_URL`, `hasSupport`, `MarketingTier`). Kept on purpose: the generated `database.types.ts`, `callRpc` (the typed entry point for new callers) and `LIVE`.
 
 ## PR 8 🟡 `refactor:` providers and typed database calls (providers done; generated types left)
 

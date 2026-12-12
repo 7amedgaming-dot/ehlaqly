@@ -17,7 +17,7 @@ function useSuggestions(): Suggestions {
   return list;
 }
 
-export type MyReview = { stars: number; tags: string[]; comment: string; at: string; edited_at: string | null; can_edit: boolean };
+type MyReview = { stars: number; tags: string[]; comment: string; at: string; edited_at: string | null; can_edit: boolean };
 
 /** Stars + optional suggestions (several) and comment for one finished visit. With `initial`, it edits the customer's review. */
 export function RateForm({ ticketId, shop, onDone, initial, onCancel }: { ticketId: string; shop?: string; onDone?: () => void; initial?: MyReview; onCancel?: () => void }) {

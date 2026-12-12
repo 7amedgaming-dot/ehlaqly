@@ -17,7 +17,7 @@ export function canOpen(role: UserRole | null, loggedIn: boolean, area: Area): b
 }
 
 /** Which screen "/" shows an admin: the admin panel, unless they switched to the customer view. */
-export const VIEW_KEY = 'ehlaqly:view';
+const VIEW_KEY = 'ehlaqly:view';
 export function readView(): Area | null {
   try { const v = sessionStorage.getItem(VIEW_KEY); return v === 'admin' || v === 'barber' || v === 'customer' ? v : null; } catch { return null; }
 }

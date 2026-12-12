@@ -240,7 +240,7 @@ const CATS = [
   { k: 'rent', l: 'إيجار', i: 'home' }, { k: 'salaries', l: 'مرتبات', i: 'users' }, { k: 'bills', l: 'كهربا وميه', i: 'alert' },
   { k: 'supplies', l: 'أدوات وخامات', i: 'scissors' }, { k: 'maintenance', l: 'صيانة', i: 'gear' }, { k: 'other', l: 'حاجة تانية', i: 'receipt' },
 ];
-export const catLabel = (k: string) => CATS.find((c) => c.k === k)?.l ?? k;
+const catLabel = (k: string) => CATS.find((c) => c.k === k)?.l ?? k;
 export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; from: string; to: string; onChange: () => void }) {
   const t = useT();
   const [list, setList] = useState<{ id: string; day: string; category: string; amount: number; note: string }[]>([]);

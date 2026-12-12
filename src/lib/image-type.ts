@@ -2,7 +2,7 @@
  * The image type from the file's first bytes («magic bytes»), never from the name or the browser's MIME type
  * (both are whatever the sender wrote). null = not a JPEG, PNG or WebP.
  */
-export type ImageType = 'image/jpeg' | 'image/png' | 'image/webp';
+type ImageType = 'image/jpeg' | 'image/png' | 'image/webp';
 
 export function sniffImage(b: Uint8Array): ImageType | null {
   if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';

@@ -11,7 +11,7 @@ import { usePoll } from './poll';
  *  watch: 'tickets' rows by filter (e.g. shop_id=eq.<id>, group_id=eq.<id>), and/or 'mine' = new
  *         notifications for the signed-in person (covers home-visit offers, chat messages, requests).
  */
-export type Watch = { table: 'tickets' | 'booking_chat_events'; filter: string } | { table: 'mine' };
+type Watch = { table: 'tickets' | 'booking_chat_events'; filter: string } | { table: 'mine' };
 
 export function useLive(load: () => unknown, watch: Watch[], fallbackMs = 60000, enabled = true) {
   const fn = useRef(load);

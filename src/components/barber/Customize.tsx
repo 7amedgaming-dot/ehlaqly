@@ -26,7 +26,7 @@ export const useReceiptNote = () => useContext(ReceiptNote);
 export const ReceiptHeader = createContext('');
 export const useReceiptHeader = () => useContext(ReceiptHeader);
 /** The shop's receipt settings (R15.2, R15.3): address, closing message, paper (58 / 80 mm / A4). */
-export type ReceiptLook = { address: string; footer: string; paper: '58' | '80' | 'a4' };
+type ReceiptLook = { address: string; footer: string; paper: '58' | '80' | 'a4' };
 export const ReceiptSettings = createContext<ReceiptLook>({ address: '', footer: '', paper: '80' });
 export const useReceiptSettings = () => useContext(ReceiptSettings);
 

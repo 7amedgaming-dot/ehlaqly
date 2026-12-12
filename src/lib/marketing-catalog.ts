@@ -1,5 +1,3 @@
-export type MarketingTier = 'START' | 'GROWTH' | 'PRO';
-
 export const SOCIAL_PACKAGES = [
   { tier: 'START', monthlyPrice: 1500, designs: 10, content: 10, stories: 10, edits: 0, strategy: false, ugc: 0, verifiedBenefit: false },
   { tier: 'GROWTH', monthlyPrice: 3000, designs: 20, content: 20, stories: 20, edits: 2, strategy: true, ugc: 0, verifiedBenefit: false },

@@ -20,7 +20,7 @@ const KINDS: { k: Kind; l: string; unit: string; max: number }[] = [
   { k: 'amount', l: 'خصم بالجنيه', unit: 'جنيه', max: 7 },
   { k: 'period', l: 'مدة ببلاش', unit: 'شهر', max: 2 },
 ];
-export const couponValue = (c: { kind: Kind; pct: number | null; amount: number | null; months: number | null }) =>
+const couponValue = (c: { kind: Kind; pct: number | null; amount: number | null; months: number | null }) =>
   c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
 const EMPTY = { code: '', kind: 'pct' as Kind, value: '', until: '', note: '', plans: [] as string[], cycle: '' as '' | 'month' | 'year',
   from: '', newOnly: false, shops: [] as { id: string; name: string }[] };

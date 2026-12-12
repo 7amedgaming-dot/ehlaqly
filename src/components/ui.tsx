@@ -46,7 +46,7 @@ export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void
   );
 }
 
-export type LoadState<T> = { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
+type LoadState<T> = { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
 
 /**
  * Loads data for a screen and keeps the three states apart: loading, failed (with a retry) and
@@ -102,17 +102,6 @@ export function Card({ title, children, className }: { title?: ReactNode; childr
       {title && <h3 className="h4">{title}</h3>}
       {children}
     </section>
-  );
-}
-
-/** A labelled form row: the label is tied to the control for screen readers. */
-export function Field({ label, hint, id, children }: { label: ReactNode; hint?: ReactNode; id: string; children: ReactNode }) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {hint && <span className="small muted" id={`${id}-hint`}>{hint}</span>}
-    </div>
   );
 }
 

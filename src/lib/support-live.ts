@@ -13,7 +13,7 @@ export type Support = { whatsapp: string | null; email: string | null };
 let cached: Support | null = null;
 let pending: Promise<Support> | null = null;
 
-export function loadSupport(): Promise<Support> {
+function loadSupport(): Promise<Support> {
   if (cached) return Promise.resolve(cached);
   if (!sbAvailable) return Promise.resolve(SUPPORT);
   pending ??= call<{ whatsapp?: string; email?: string }>('support_contacts')

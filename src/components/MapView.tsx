@@ -8,7 +8,7 @@ import { isDarkDocument, mapStyle } from '@/lib/maps';
 
 /** A point on the map. kind 'ehlaqly' = a shop on احلقلي, 'external' = an OSM place, else free (admin). */
 export type MapPoint = { id: string; lat: number; lng: number; kind: string; color?: string; size?: number; opacity?: number };
-export type MapCenter = { lat: number; lng: number; zoom: number };
+type MapCenter = { lat: number; lng: number; zoom: number };
 
 const COLORS: Record<string, string> = { ehlaqly: '#2563eb', external: '#8a8a8a' };
 let rtlAsked = false;
