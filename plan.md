@@ -23,3 +23,6 @@
 ## Subscription V2 — 2026-12-12
 
 New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; phases 02a, 02b-1 and 02b-2a merged and deployed (#350); gate OFF. #355 invoice observations merged and deployed; next private versioned quotes and target revision capture coded and staging rollback tests passed; CI, settlement/renewal lifecycle and commercial activation pending. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
+
+
+- 2026-12-12 — owner approved zero-extra-budget CI recovery. Branch fix/ci-budget-optimization prepares opt-in isolated ephemeral Linux VM CI with full checks, same check name, PR cancellation and hourly uptime; backup/signing unchanged. See [setup](docs/SELF_HOSTED_RUNNER_GUIDE.md), [plan](docs/CI_CD_OPTIMIZATION_PLAN.md), [cost report](docs/GITHUB_ACTIONS_COST_REPORT.md) and [handoff](docs/CI_CD_OPTIMIZATION_HANDOFF.md). Runner not registered, CI not verified, no merge/deploy. Issue #361 remains open. Next: owner creates runner/variable/label, verify exact-head green CI, merge and prioritize #356.

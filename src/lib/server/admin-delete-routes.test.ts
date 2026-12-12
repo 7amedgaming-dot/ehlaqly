@@ -5,10 +5,13 @@ import { POST as purge } from '@/app/api/admin/purge-shop/route';
 import { POST as remove } from '@/app/api/admin/delete-account/route';
 
 const m = vi.hoisted(() => ({
-  getUser: vi.fn(), allow: vi.fn(), removePhotos: vi.fn(), finish: vi.fn(), fetch: vi.fn(),
+  requestUser: vi.fn(), allow: vi.fn(), removePhotos: vi.fn(), finish: vi.fn(), fetch: vi.fn(),
+}));
+vi.mock('@/lib/server/accounts', () => ({
+  requestUser: m.requestUser,
 }));
 vi.mock('@/lib/server/otp', () => ({
-  admin: () => ({ auth: { getUser: m.getUser } }), allow: m.allow,
+  admin: () => ({}), allow: m.allow,
 }));
 vi.mock('@/lib/server/account-delete', () => ({
   removeShopPhotos: m.removePhotos, finishAccountDeletion: m.finish,
@@ -34,7 +37,7 @@ beforeEach(() => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'fixture-service');
   vi.stubGlobal('fetch', m.fetch);
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  m.getUser.mockResolvedValue({ data: { user: { id: ACTOR } } });
+  m.requestUser.mockResolvedValue({ id: ACTOR, email: null, anonymous: false });
   m.allow.mockResolvedValue(true);
   m.removePhotos.mockResolvedValue(true);
   m.finish.mockResolvedValue({ login: true, photosLeft: false });
@@ -56,12 +59,12 @@ for (const r of routes) {
     const body = { [r.field]: TARGET };
     it('requires authentication before making a destructive request', async () => {
       expect((await r.handler(post(body, null))).status).toBe(401);
-      expect(m.getUser).not.toHaveBeenCalled();
+      expect(m.requestUser).not.toHaveBeenCalled();
       expect(m.fetch).not.toHaveBeenCalled();
       noCleanup();
     });
-    it('rejects an invalid session', async () => {
-      m.getUser.mockResolvedValue({ data: { user: null } });
+    it('rejects an invalid, deleted, or suspended session', async () => {
+      m.requestUser.mockResolvedValue(null);
       expect((await r.handler(post(body))).status).toBe(401);
       expect(m.fetch).not.toHaveBeenCalled();
       noCleanup();
