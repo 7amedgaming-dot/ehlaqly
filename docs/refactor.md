@@ -37,12 +37,13 @@ The most urgent one: two holes are open on production now.
 - Done in `20261212010408_reminders_and_races.sql`. Chairs are also readable by the admin (`is_admin()`), as before for admin screens.
 - **Tests:** no reminder from the old job; expired request notifies only when it really expired; auto-accept surfaces a non-plan error; chair limit holds.
 
-## PR 3 ⬜ `perf:` indexes and RLS speed (database)
+## PR 3 ✅ `perf:` indexes and RLS speed (database)
 
-- [ ] `create index tickets_customer on tickets (customer_id, requested_at desc)`. Today only the partial `tickets_customer_active` (`init.sql:130`) exists, so `my_bookings()` and `book()`'s active check scan the table while holding locks.
-- [ ] RLS: wrap `auth.uid()` / `is_admin()` / `is_shop_staff()` as `(select …)` in `tickets_read` (`init.sql:755`) and the `invoices`, `subscriptions`, `shop_usage`, `shop_pay_settings` policies, so they run once per query, not per row.
-- [ ] `nearby_shops` and `shops_search` (`20261212000358_location_system_v2.sql:446`, `:519`): split `everywhere or bbox` into a `UNION ALL` so the `shops_geo` index is used.
-- [ ] Missing FK indexes on hot columns: `chairs.ticket_id`, `chairs (shop_id, custom_role_id)`, `subscriptions.next_plan_invoice`, `subscriptions.temp_invoice`, `invoices.coupon`, `shops.city_id`, `shops.governorate`, `listings.city_id`.
+- [x] `create index tickets_customer on tickets (customer_id, requested_at desc)`. Today only the partial `tickets_customer_active` (`init.sql:130`) exists, so `my_bookings()` and `book()`'s active check scan the table while holding locks.
+- [x] RLS: wrap `auth.uid()` / `is_admin()` / `is_shop_staff()` as `(select …)` in `tickets_read` (`init.sql:755`) and the `invoices`, `subscriptions`, `shop_usage`, `shop_pay_settings` policies, so they run once per query, not per row.
+- [x] `nearby_shops` and `shops_search` (`20261212000358_location_system_v2.sql:446`, `:519`): split `everywhere or bbox` into a `UNION ALL` so the `shops_geo` index is used.
+- [x] Missing FK indexes on hot columns: `chairs.ticket_id`, `chairs (shop_id, custom_role_id)`, `subscriptions.next_plan_invoice`, `subscriptions.temp_invoice`, `invoices.coupon`, `shops.city_id`, `shops.governorate`, `listings.city_id`.
+- Done in `20261212010928_indexes_and_rls_speed.sql`. The per-row `is_shop_staff(shop_id)` / `is_shop_owner(shop_id)` became `shop_id in (select my_staff_shop_ids())` / `my_owned_shop_ids()` (worked out once per query); a test checks every user sees exactly the rows the old rules allowed.
 - **Tests:** results of `my_bookings`, `nearby_shops`, `shops_search` unchanged; `EXPLAIN` checks only by hand on staging.
 
 ## PR 4 ⬜ `fix:` push delivery and background jobs
