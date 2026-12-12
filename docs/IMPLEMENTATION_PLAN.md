@@ -159,7 +159,7 @@ The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-0
 
 ## Barber Smart Home — 2026-12-13
 
-The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](BARBER_SMART_HOME_PLAN.md). Package A (#364) is merged and present in the current staging and production deployment histories. Package B (#384) adds the Basic Home summary and hard System Only marketplace isolation; merged as `08feb838`, with PR/main CI green and both Railway environments deployed successfully. Three PGlite admin date-range fixtures now use Cairo business date to avoid UTC/Cairo midnight-boundary failures; this is test-only. No SQL migration, plan price change, or Subscription V2 release-gate change.
+The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](BARBER_SMART_HOME_PLAN.md). Package A (#364) and B (#384) are merged and deployed to Staging and Production. Package C is implemented on #388: per-person/per-shop home module order and visibility, permission-filtered favorites, permanent «كل الأقسام», and presentation-only simple/full mode. Exact-head CI #49040296513 passed (825 Vitest, 57 E2E, TypeScript, lint, audit and build); migration `20261212224957_barber_home_modules.sql` and staging/production rollout remain pending. No pricing, entitlement or Subscription V2 activation change.
 
 ## Admin Dashboard 3.0 and documentation conflicts — 2026-12-12
 
