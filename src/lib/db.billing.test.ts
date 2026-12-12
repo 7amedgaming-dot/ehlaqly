@@ -9356,3 +9356,35 @@ describe('indexes and RLS speed (refactor PR 3)', () => {
     expect(s.shops.map((x) => x.id)).toContain(shop);
   });
 });
+
+describe('push delivery retries (refactor PR 4)', () => {
+  it('a claimed push stays unsent until delivered, retries, and gives up after 5 tries; old rows are skipped', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update notifications set sent_at = now() where sent_at is null`);
+      const id = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b') returning id`, [C1]))!.id;
+      const old = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body, created_at)
+        values ($1, 'bell', 't', 'b', now() - interval '31 minutes') returning id`, [C1]))!.id;
+      const claim = async () => (await db.query<{ id: number }>(`select id from push_claim(200)`)).rows.map((r) => Number(r.id));
+      expect(await claim()).toEqual([Number(id)]);
+      expect(await claim()).toEqual([]);                       // claimed: a second run in the same minute skips it
+      expect(await one(`select failed_at is not null as f from notifications where id = $1`, [old])).toEqual({ f: true });
+      await db.query(`select push_finish('{}', array[$1]::bigint[])`, [id]);
+      expect(await one(`select sent_at is null as waiting, failed_at is null as alive from notifications where id = $1`, [id]))
+        .toEqual({ waiting: true, alive: true });
+      for (let i = 2; i <= 5; i++) {
+        await db.query(`update notifications set claimed_at = now() - interval '1 minute' where id = $1`, [id]);
+        expect(await claim()).toEqual([Number(id)]);
+        await db.query(`select push_finish('{}', array[$1]::bigint[])`, [id]);
+      }
+      expect(await one(`select attempts, sent_at is null as unsent, failed_at is not null as gave_up from notifications where id = $1`, [id]))
+        .toEqual({ attempts: 5, unsent: true, gave_up: true });
+      const ok = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b') returning id`, [C1]))!.id;
+      expect(await claim()).toEqual([Number(ok)]);
+      await db.query(`select push_finish(array[$1]::bigint[], '{}')`, [ok]);
+      expect(await one(`select sent_at is not null as sent from notifications where id = $1`, [ok])).toEqual({ sent: true });
+      expect(await one(`select has_function_privilege('authenticated', 'push_claim(int)', 'execute') as a,
+        has_function_privilege('anon', 'push_finish(bigint[],bigint[])', 'execute') as b`)).toEqual({ a: false, b: false });
+    } finally { await db.query('rollback'); }
+  });
+});

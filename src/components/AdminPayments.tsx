@@ -4,7 +4,6 @@ import { useT } from '@/components/PrefsProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
-import { flushPush } from '@/lib/push';
 import { call, sbAvailable, whoami } from '@/lib/sb';
 
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
@@ -92,13 +91,13 @@ export default function AdminPayments({ home = false }: { home?: boolean }) {
             {r.has_receipt ? <AdminTransferReceipt invoice={r.id} />
               : <span className="muted small">{tr('دفعة قديمة من غير صورة تحويل.')}</span>}
             <div className="actions two">
-              <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); flushPush(); }, tr('اتأكدت دفعة «{shop}» والباقة اشتغلت.', { shop: r.shop }))}>{tr('الفلوس وصلت · فعّل')}</button>
-              <button className="btn sm danger" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); flushPush(); }, tr('اترفضت واتبلغ صاحب المحل.'))}>{tr('ما وصلتش · ارفض')}</button>
+              <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); }, tr('اتأكدت دفعة «{shop}» والباقة اشتغلت.', { shop: r.shop }))}>{tr('الفلوس وصلت · فعّل')}</button>
+              <button className="btn sm danger" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); }, tr('اترفضت واتبلغ صاحب المحل.'))}>{tr('ما وصلتش · ارفض')}</button>
             </div>
             <input className="input" placeholder={tr('سبب الرفض أو المطلوب من الحلاق')} aria-label={tr('سبب الرفض أو المطلوب من الحلاق')} maxLength={200} value={reason[r.id] ?? ''} onChange={(e) => setReason((x) => ({ ...x, [r.id]: e.target.value }))} />
             <div className="row flex-wrap">
-              <button className="btn sm ghost" disabled={busy || !(reason[r.id] ?? '').trim()} onClick={() => run(async () => { await call('admin_payment_resubmit', { p_invoice: r.id, p_reason: reason[r.id] }); flushPush(); }, tr('اتبعت للحلاق يبعت التحويل تاني.'))}>{tr('اطلب صورة أوضح')}</button>
-              {r.temp_until && <button className="btn sm ghost danger" disabled={busy || !(reason[r.id] ?? '').trim()} onClick={() => run(async () => { await call('admin_end_temp', { p_shop: r.shop_id, p_reason: reason[r.id] }); flushPush(); }, tr('الفتح المؤقت اتقفل.'))}>{tr('اقفل الفتح المؤقت')}</button>}
+              <button className="btn sm ghost" disabled={busy || !(reason[r.id] ?? '').trim()} onClick={() => run(async () => { await call('admin_payment_resubmit', { p_invoice: r.id, p_reason: reason[r.id] }); }, tr('اتبعت للحلاق يبعت التحويل تاني.'))}>{tr('اطلب صورة أوضح')}</button>
+              {r.temp_until && <button className="btn sm ghost danger" disabled={busy || !(reason[r.id] ?? '').trim()} onClick={() => run(async () => { await call('admin_end_temp', { p_shop: r.shop_id, p_reason: reason[r.id] }); }, tr('الفتح المؤقت اتقفل.'))}>{tr('اقفل الفتح المؤقت')}</button>}
             </div>
             <label className="field"><span className="small muted">{tr('ملاحظة داخلية (للإدارة بس)')}</span>
               <textarea className="input" rows={2} maxLength={500} value={note[r.id] ?? r.note ?? ''} onChange={(e) => setNote((x) => ({ ...x, [r.id]: e.target.value }))} /></label>

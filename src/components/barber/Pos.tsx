@@ -7,7 +7,6 @@ import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
 import { flushSales, isOffline, queuedSales, queueSale } from '@/lib/offline-sales';
 import { SERVICE_ICON } from '@/lib/catalog';
-import { flushPush } from '@/lib/push';
 import { PICK_SOURCES } from '@/lib/receipt-source';
 import type { DeskInfo } from './ReceiptDesk';
 import { useItems } from './Catalog';
@@ -136,7 +135,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         p_ticket: prefill?.ticketId ?? null, p_barber: barber, p_note: '', p_payments: pay === 'split' ? payments : null,
         p_account: pay === 'other' ? account : null,
       });
-      setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.(); flushPush();
+      setDone(r); reset(); onClearPrefill(); void reloadItems(); onSold?.();
     } catch (e) { setErr((e as Error).message); void reloadItems(); }
     finally { setBusy(false); }
   };
@@ -176,7 +175,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
     };
     try {
       const r = await call<Invoice>('pos_sell', args);
-      setDone(r); setQuick(newQuick()); onSold?.(); flushPush();
+      setDone(r); setQuick(newQuick()); onSold?.();
     } catch (e) {
       const u = isOffline(e) ? await uid() : null;
       if (!u) return setErr((e as Error).message);

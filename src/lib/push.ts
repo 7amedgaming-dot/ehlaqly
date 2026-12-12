@@ -49,8 +49,3 @@ export async function enablePush(): Promise<NotificationPermission | 'none'> {
   if (p === 'granted') await savePushDevice();
   return p;
 }
-
-/** Tells the server to send waiting notifications now (fire and forget). */
-export function flushPush() {
-  try { void fetch('/api/push/flush', { method: 'POST', keepalive: true }).catch(() => {}); } catch { /* ignore */ }
-}

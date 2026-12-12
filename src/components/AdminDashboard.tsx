@@ -11,7 +11,6 @@ import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import AdminReviewShop from '@/components/AdminReviewShop';
 import AdminShopSupport from '@/components/AdminShopSupport';
 import { call, sb, sbAvailable, whoami } from '@/lib/sb';
-import { flushPush } from '@/lib/push';
 import { latinDigits } from '@/lib/format';
 import { bookingWhatsApp } from '@/lib/phone';
 
@@ -649,7 +648,7 @@ function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
     setBusy(true); setErr(null);
     try {
       await call('admin_refund_payment', { p_invoice: pay.id, p_egp: Number(latinDigits(egp)) || 0, p_method: method, p_ref: ref, p_reason: reason });
-      flushPush(); onDone();
+      onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (

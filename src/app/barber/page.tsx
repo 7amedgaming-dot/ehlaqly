@@ -9,7 +9,6 @@ import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY, styleName, svcList } from '@/lib/catalog';
 import { launchOffer, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
-import { flushPush } from '@/lib/push';
 import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo, type DeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
@@ -472,7 +471,6 @@ function useDesk(shop: MyShop, withState: boolean) {
     try {
       const r = await call<{ numbers?: number[] } | null>(fn, args);
       setMsg(ok ? ok + (r?.numbers ? ` · الأرقام: ${r.numbers.map((n) => `#${n}`).join(' و')}` : '') : null);
-      flushPush();
       await load(); return true;
     } catch (e) { setMsg((e as Error).message); return false; }
   };
