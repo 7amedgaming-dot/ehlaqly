@@ -143,6 +143,48 @@ describe('Subscription V2 private draft catalog (R19/R20)', () => {
   });
 });
 
+
+describe('Subscription V2 legacy entitlement candidates (R19/R20)', () => {
+  it('captures effective shop overrides and original pending quotes without activating V2', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`insert into shop_plan_overrides(shop_id, monthly_tickets, reason, set_by)
+        values ($1, 777, 'test', $2) on conflict(shop_id) do update set monthly_tickets=777`, [shop, ADMIN]);
+      const inv = (await one<{ id: string }>(`insert into invoices
+        (shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status)
+        values($1,'pro','month',10,50,now(),500,'pending') returning id`,[shop]))!.id;
+      const result = await one<{ report: { new_pending_quotes: number; changed_pending_quotes: number; v2_enabled: boolean } }>(
+        `select subscription_v2.capture_legacy_candidates() as report`);
+      expect(result?.report).toMatchObject({ new_pending_quotes: 1, changed_pending_quotes: 0, v2_enabled: false });
+      const snap = await one<{ tickets: number; plan_key: string }>(`
+        select (effective_terms->'plan'->>'monthly_tickets')::int as tickets, plan_key
+        from subscription_v2.legacy_subscription_candidates where shop_id=$1`,[shop]);
+      expect(snap).toEqual({ tickets: 777, plan_key: 'pro' });
+      expect(await one(`select (quoted_terms->>'egp')::int as egp, quoted_terms ? 'payer' as payer
+        from subscription_v2.legacy_pending_invoice_terms where invoice_id=$1`,[inv])).toEqual({egp:500,payer:false});
+      await db.query(`set local timezone='Africa/Cairo'`);
+      expect((await one<{ report: { new_pending_quotes: number; changed_pending_quotes: number } }>(
+        `select subscription_v2.capture_legacy_candidates() as report`))?.report)
+        .toMatchObject({new_pending_quotes:0,changed_pending_quotes:0});
+      // A synthetic quote drift is detected, rather than replacing captured terms.
+      await db.query(`update invoices set egp=501 where id=$1`, [inv]);
+      expect((await one<{ report: { changed_pending_quotes: number } }>(
+        `select subscription_v2.capture_legacy_candidates() as report`))?.report.changed_pending_quotes).toBe(1);
+      expect(await one(`select (quoted_terms->>'egp')::int as egp from subscription_v2.legacy_pending_invoice_terms where invoice_id=$1`,[inv])).toEqual({egp:500});
+      expect(await one(`select v2_enabled from subscription_v2.release_gate`)).toEqual({v2_enabled:false});
+    } finally { await db.query('rollback'); }
+  });
+  it('keeps candidates private and activation disabled', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      const p = await one(`select has_function_privilege($1,'subscription_v2.capture_legacy_candidates()','EXECUTE') as can_capture,
+        has_table_privilege($1,'subscription_v2.release_gate','UPDATE') as can_enable,
+        has_table_privilege($1,'subscription_v2.legacy_pending_invoice_terms','SELECT') as can_read`,[role]);
+      expect(p).toEqual({can_capture:false,can_enable:false,can_read:false});
+    }
+    expect(await fails(`update subscription_v2.release_gate set v2_enabled=true`)).not.toBeNull();
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
