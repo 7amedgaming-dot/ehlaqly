@@ -10,7 +10,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 - Canonical `main` is `843a7f2`. Smart Home A (#364) and B (#384) are merged and deployed to both Railway environments. Latest verified deployments: Staging `fe37caff-a626-4b27-a516-3c6a48653578`, Production `171921a3-6f9d-4a73-874e-d7e772fc15e5`, both on the B merge SHA `08feb838`.
 - Smart Home C is implemented on `feat/smart-home-package-c`, PR [#388](https://github.com/7amedgaming-dot/ehlaqly/pull/388). It adds per-person/per-shop home-module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization so settings survive navigation. Migration: `20261212224957_barber_home_modules.sql`.
-- Latest exact-head CI #49041557001 passed: 87 Vitest files / 825 tests, 57 Playwright E2E tests, TypeScript, lint, audit, build and required check. All tracking documents record C as implemented but pending rollout. The PR is ready for squash merge; migration and deployment remain after-merge gates.
+- CI #49041557001 passed on the prior head: 87 Vitest files / 825 tests and 57 Playwright E2E tests, plus TypeScript, lint, audit and build. The docs-updated run #49042035997 failed one strict-mode locator in the navigation E2E test (two «الأرقام» buttons were matched); the selector is corrected in the follow-up commit. Wait for latest exact-head CI before merge.
 - Package C migration is not applied and neither environment has Package C code deployed. Read-only ledger counts before the migration: staging 221, production 220; repository main has 220 migration files. Staging retains one historical unmatched ledger entry; do not delete it without reconciliation.
 - Latest encrypted backup workflow #49024579829 succeeded and has an artifact. The documented isolated restore drill was completed on 2026-12-08 (see [rollback plan](docs/ROLLBACK_PLAN.md)). Preserve the backup key outside GitHub and never expose it.
 - Subscription V2 PR #360 is merged. V2 remains OFF; phase 02b-2b-2 and phases 03–12 remain open. No price or subscription activation change is authorized by this work.
@@ -47,7 +47,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## What failed and why
 
-- Earlier CI attempts exposed TypeScript duplicate keys/type inference, a test expectation that reused the worker's previous preferences, and a non-unique Playwright locator. Each was corrected; the exact code-head CI #49040296513 passed all jobs.
+- Earlier CI attempts exposed TypeScript duplicate keys/type inference, a worker preference expectation, and non-unique Playwright locators. The first fixes passed #49041557001; #49042035997 found a second strict-mode collision between the home shortcut and the dialog chip, now fixed with a scoped first-match selector. Latest exact-head rerun is pending.
 - Documentation commits followed that passing code-head run, so the new exact-head CI must finish green before merge.
 - Staging cron `account_deletions_due` has a pre-existing invalid service-role key; this is separate from Package C.
 - No unresolved Package C code failure is currently known. If CI, migration, security advisor or deployment fails, stop and diagnose; do not skip checks or alter applied migrations.

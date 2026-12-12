@@ -30,7 +30,7 @@
 
 ## آخر نقطة مؤكدة — 2026-12-13
 - Main: `843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6`. Smart Home A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction.
-- PR #388 على `feat/smart-home-package-c`: تنفيذ C وتحديث مستندات الخطة والـhandoff. أحدث exact-head CI #49041557001 نجح: 87 ملف Vitest / 825 اختبار، 57 Playwright E2E، TypeScript وLint وAudit وBuild والـrequired check. جاهز للـsquash merge؛ الترحيل والنشر لسه بعد الدمج.
+- PR #388 على `feat/smart-home-package-c`: تنفيذ C وتحديث مستندات الخطة والـhandoff. CI #49041557001 نجح على الرأس السابق (825 Vitest و57 E2E)، لكن run #49042035997 كشف محدد Playwright غير فريد بين زر «الأرقام» في الرئيسية والـdialog؛ اتصلح في commit متابعة، واستنى CI على أحدث SHA قبل الدمج.
 - ترحيل `20261212224957_barber_home_modules.sql` لم يُطبّق بعد. Ledger قبل الترحيل: Staging 221، Production 220؛ repo main فيه 220 ملف migration. لا تمسح السجل التاريخي الزائد في Staging.
 - آخر Railway deployments: Staging `fe37caff-a626-4b27-a516-3c6a48653578` وProduction `171921a3-6f9d-4a73-874e-d7e772fc15e5` على B؛ C لم يُنشر بعد.
 - أحدث backup مشفر ناجح: workflow #49024579829. Restore drill موثق بتاريخ 2026-12-08 في `docs/ROLLBACK_PLAN.md`.
@@ -49,7 +49,7 @@
 ## 3. الحالة وقت كتابة الملف (اتأكد منها بنفسك)
 
 - **Smart Home C:** PR #388 يحتوي تفضيلات ترتيب وإخفاء وحدات الرئيسية لكل شخص ولكل محل، «كل الأقسام» ثابتة، المفضلة اختصارات مصفاة حسب الصلاحيات، والوضع المبسط/الكامل عرض فقط. حفظ التفضيلات يحدّث حالة المحل الحالية حتى تفضل بعد التنقل.
-- **التحقق:** CI #49040296513 نجح على كود C: 825 Vitest و57 E2E وTypeScript وLint وAudit وBuild. commits التوثيق بعدها تستلزم CI جديد على أحدث SHA قبل الدمج.
+- **التحقق:** CI #49041557001 نجح على الرأس السابق (825 Vitest و57 E2E وTypeScript وLint وAudit وBuild). run #49042035997 كشف محدد Playwright غير فريد وتم إصلاحه؛ تحقق من CI على أحدث SHA قبل الدمج.
 - **قاعدة البيانات:** migration `20261212224957_barber_home_modules.sql` لسه ما اتطبقتش. طبّقها من `main` بعد الدمج، Staging أولًا، وتحقق من ledger وACL وRLS وSupabase advisors.
 - **النشر:** C لم يصل إلى Railway بعد. انشر Staging بعد migration والاختبار، وبعد قبول Staging والنسخة الاحتياطية انشر Production وتحقق من الموقع الحي.
 - **Smart Home A/B:** #364 و#384 مدموجان ومنشوران. لا تكرر تنفيذهما.

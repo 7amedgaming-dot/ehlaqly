@@ -142,7 +142,7 @@ test('home shortcuts and modules are personalizable without changing plan access
   await page.getByRole('button', { name: 'المزيد' }).click();
   await page.getByRole('button', { name: 'الرئيسية' }).click();
   const home = page.locator('[data-smart-home]');
-  const favourites = home.getByRole('region', { name: 'اختصاراتك' });
+  const favourites = home.getByRole('region', { name: 'اختصاراتك' }).first();
   await expect(favourites.getByRole('button', { name: 'الطلبات' })).toBeVisible();
 
   await home.getByRole('button', { name: 'تخصيص الرئيسية' }).click();
@@ -171,7 +171,7 @@ test('home shortcuts and modules are personalizable without changing plan access
   await page.getByRole('button', { name: 'الرئيسية' }).click();
   const homeAgain = page.locator('[data-smart-home]');
   await expect(homeAgain.getByRole('region', { name: 'محتاج اهتمامك' })).toHaveCount(0);
-  await expect(homeAgain.getByRole('region', { name: 'اختصاراتك' }).getByRole('button', { name: 'الأرقام' })).toBeVisible();
+  await expect(homeAgain.getByRole('region', { name: 'اختصاراتك' }).first().getByRole('button', { name: 'الأرقام', exact: true })).toBeVisible();
   expect(await homeAgain.locator('#smart-home-next').evaluate((el) => {
     const summary = document.getElementById('smart-home-summary');
     return !!summary && !!(el.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING);
