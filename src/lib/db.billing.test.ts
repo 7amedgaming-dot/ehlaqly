@@ -9517,7 +9517,6 @@ const ANON_FUNCTIONS = [
   'shop_extras(uuid)',
   'shop_finish(uuid)',
   'shop_home_cards_order_set(uuid,text[])',
-  'shop_home_modules_set(uuid,text[],text[])',
   'shop_hours_get(uuid)',
   'shop_hours_set(uuid,jsonb)',
   'shop_invite_code(uuid)',
