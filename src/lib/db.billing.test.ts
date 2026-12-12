@@ -2433,6 +2433,24 @@ describe('more ways in: e-mail accounts, linking a phone, one account per number
     expect(await count(C)).toBe(1);
   });
 
+  it('restores the alias trigger on a restored auth schema without duplicating it', async () => {
+    const repair = fs.readFileSync(path.join(DIR, '20261212104103_restore_alias_signup_trigger.sql'), 'utf8');
+    await db.exec('begin');
+    try {
+      await db.exec('drop trigger block_alias_signup on auth.users');
+      await db.exec(repair);
+      await db.exec(repair);
+      const trigger = await one<{ enabled: string; delayed: boolean }>(`
+        select tgenabled as enabled, tgdeferrable and tginitdeferred as delayed
+        from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'block_alias_signup'
+          and tgfoid = 'public.auth_block_alias_signup()'::regprocedure
+      `);
+      expect(trigger).toEqual({ enabled: 'O', delayed: true });
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+
   it('public sign-up can never make an admin: a new profile is a customer, whatever it sends', async () => {
     await as(MAIL);
     const p = (await one<{ role: string }>(`select (ensure_profile('ضيف', '')).role as role`))!;
