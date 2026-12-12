@@ -15,8 +15,7 @@ async function barberFixture(context: BrowserContext, plan: keyof typeof plans, 
       shop_entitlements: { features },
       shop_my_access: { role: owner ? 'owner' : 'barber', perms: owner ? ['pos', 'queue'] : ['requests'] },
       shop_state: { chairs: [], queue: [] },
-      shop_dashboard: { sales: { invoices: 0, total: 0, by_kind: {} }, bookings: 0, served: 0, waiting: 0,
-        requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_dashboard: null,
       shop_team: { members: [] }, shop_setup_get: null, shop_approval_info: null, shop_home_status: null, shop_home_numbers: null,
     };
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
@@ -39,7 +38,6 @@ test('customer account groups existing links and opens the right settings sectio
   await expect(page.getByRole('link', { name: 'عن احلقلي' })).toHaveAttribute('href', '/about');
   await expect(page.getByText(/إصدار الويب [0-9]/)).toBeVisible();
   await expect(page.getByText(/التسويق|وثّق وروّج/)).toHaveCount(0);
-  await screenshot(page, 'customer-after-ar-light.png');
 
   await page.getByText('الخصوصية والأمان', { exact: true }).click();
   await expect(page.getByRole('link', { name: 'سياسة الخصوصية' })).toBeVisible();
@@ -68,7 +66,6 @@ for (const plan of ['start', 'pro', 'chain', 'system'] as const) {
     await expect(page.getByRole('link', { name: 'الإشعارات' })).toHaveAttribute('href', '/settings#s-notify');
     await expect(page.getByRole('button', { name: 'تسجيل الخروج' })).toBeVisible();
     await expect(buttons).toHaveCount(plan === 'start' || plan === 'system' ? 3 : 5);
-    if (plan === 'pro') await screenshot(page, 'barber-after-ar-light.png');
 
     await account.getByText('الأجهزة المسجلة', { exact: true }).click();
     await expect(page.getByText('الأجهزة اللي داخلة على حسابك')).toBeVisible();
@@ -87,23 +84,33 @@ test('non-owner account keeps personal tools without the owner subscription or s
   await expect(page.getByText('مشاركة المحل', { exact: true })).toHaveCount(0);
 });
 
-for (const role of ['customer', 'barber'] as const) {
-  test(`${role} account fits all requested widths in English dark mode`, async ({ context, page }) => {
-    await context.addInitScript(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ lang: 'en', theme: 'dark' })));
-    await page.setViewportSize({ width: 390, height: 844 });
-    if (role === 'customer') await useFixture(context, 'customer');
-    else await barberFixture(context, 'pro');
-    await openFixture(page, role === 'customer' ? '/account' : '/barber');
-    if (role === 'barber') await page.locator('.desk-nav .more-btn').click();
-    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await expect(page.getByText('Privacy and security', { exact: true })).toBeVisible();
-    await screenshot(page, `${role}-after-en-dark.png`);
-    for (const width of [320, 360, 390, 430, 768, 1024, 1366, 1920]) {
-      await page.setViewportSize({ width, height: 844 });
-      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-      expect(fits, `${role} at ${width}px`).toBe(true);
-    }
-  });
-}
+const displayModes = [
+  { lang: 'ar', theme: 'light', direction: 'rtl', privacy: 'الخصوصية والأمان', about: 'عن احلقلي' },
+  { lang: 'en', theme: 'dark', direction: 'ltr', privacy: 'Privacy and security', about: 'About Ehlaqly' },
+] as const;
 
+for (const role of ['customer', 'barber'] as const) {
+  for (const { lang, theme, direction, privacy, about } of displayModes) {
+    test(`${role} account fits all requested widths in ${lang} ${theme} mode`, async ({ context, page }) => {
+      await context.addInitScript((prefs) => localStorage.setItem('ehlaqly:prefs', JSON.stringify(prefs)), { lang, theme });
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.setViewportSize({ width: 390, height: 844 });
+      if (role === 'customer') await useFixture(context, 'customer');
+      else await barberFixture(context, 'pro');
+      await openFixture(page, role === 'customer' ? '/account' : '/barber');
+      if (role === 'barber') await page.locator('.desk-nav .more-btn').click();
+      await expect(page.locator('html')).toHaveAttribute('dir', direction);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(page.getByText(privacy, { exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: about, exact: true })).toBeVisible();
+      await screenshot(page, `${role}-after-${lang}-${theme}.png`);
+      for (const width of [320, 360, 390, 430, 768, 1024, 1366, 1920]) {
+        await page.setViewportSize({ width, height: 844 });
+        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+        expect(fits, `${role} at ${width}px`).toBe(true);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+}

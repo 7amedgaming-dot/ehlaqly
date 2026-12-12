@@ -283,7 +283,7 @@ test('the account greets by name, edits it, sends a suggestion and signs out in 
   });
   await openFixture(page, '/account');
   await expect(page.locator('.acc-hi')).toHaveText('أهلاً يا حساب');
-  for (const label of ['بياناتي الشخصية', 'الحلاقين المفضلين', 'الأجهزة المسجلة', 'الإشعارات', 'اللغة والمظهر', 'ساعدنا نطور احلقلي']) {
+  for (const label of ['بياناتي الشخصية', 'الحلاقين المفضلين', 'الأجهزة المسجلة', 'الإشعارات', 'اللغة', 'المظهر', 'ساعدنا نطور احلقلي']) {
     await expect(page.locator('.account-menu .account-row', { hasText: label })).toHaveCount(1);
   }
   await page.getByRole('button', { name: 'تعديل الاسم' }).click();
@@ -292,7 +292,7 @@ test('the account greets by name, edits it, sends a suggestion and signs out in 
   await expect(page.locator('.acc-hi')).toHaveText('أهلاً يا مصطفى');
   expect(renamed).toEqual({ p_name: 'مصطفى علي', p_phone: '' });
   await page.locator('.account-row', { hasText: 'ساعدنا نطور احلقلي' }).click();
-  await page.locator('#acc-idea').fill('عايز أشوف صور أكتر للمحلات');
+  await page.getByLabel('قولنا إيه اللي يخلّي احلقلي أحسن ليك.').fill('عايز أشوف صور أكتر للمحلات');
   await page.getByRole('button', { name: 'ابعت الاقتراح' }).click();
   await expect(page.getByText('شكرًا! اقتراحك وصل للفريق.')).toBeVisible();
   expect(idea?.p_subject).toBe('اقتراح لتطوير احلقلي');
