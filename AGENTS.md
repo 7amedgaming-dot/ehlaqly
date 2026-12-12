@@ -53,7 +53,8 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
 - **Never edit an applied migration.**
   - Create the new file with `node scripts/new-migration.cjs <name>`. It names it `YYYYMMDDHHMMSS_name.sql` with a timestamp that sorts **after every existing file**.
   - Don't just use the current time: older files carry future dates, and a file that sorts before them runs in the wrong order. CI fails on that, and on duplicate timestamps.
-  - Changing an existing SQL function? Run `node scripts/db-map.cjs NAME` to find the migration with its live version, and copy that one. Many functions are redefined several times; an older copy brings back fixed bugs.
+  - Changing an existing SQL function? Run `node scripts/db-map.cjs NAME` to find the migration with its live version, and copy that one. Many functions are redefined several times; an older copy brings back fixed bugs. It prints one line per overload: change every overload of the name, or revoke the old ones.
+  - **New functions start closed to the browser** (since `20261212005745_close_function_grants.sql`). A new function the app calls with `call()` / `.rpc()` needs `grant execute on function name(args) to authenticated` (and `anon` only if visitors with no sign-in call it) in the same migration, and a new anon one goes on `ANON_FUNCTIONS` in `src/lib/db.billing.test.ts`.
 - **Never write a price in the code.**
   - Plan prices live only in the `plans` table.
   - The UI reads them from `plans_public`.

@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 const files = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort();
@@ -67,5 +68,19 @@ describe('migration order', () => {
 
   it('rolls the seconds over correctly', () => {
     expect(order.nextStamp(['20261231235959_x.sql'], new Date(0))).toBe('20270101000000');
+  });
+});
+
+describe('scripts/db-map.cjs', () => {
+  it('lists every live overload of a name, not only the last one', () => {
+    const { mapFunctions } = createRequire(import.meta.url)('../../scripts/db-map.cjs') as {
+      mapFunctions: () => Map<string, { name: string; dropped: boolean }>;
+    };
+    const live = [...mapFunctions()]
+      .filter(([, v]) => v.name === 'register_owner' && !v.dropped).map(([sig]) => sig).sort();
+    expect(live).toEqual([
+      'register_owner(text, text, text, text, double precision, double precision)',
+      'register_owner(text, text, text, text, double precision, double precision, text, text[], jsonb)',
+    ]);
   });
 });

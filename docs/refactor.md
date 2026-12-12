@@ -14,16 +14,17 @@ Status: ✅ done · ⬜ not started. "Live" means checked on the production data
 
 ---
 
-## PR 1 ⬜ `security:` close function grants (database)
+## PR 1 ✅ `security:` close function grants (database)
 
 The most urgent one: two holes are open on production now.
 
-- [ ] Revoke the old 9-argument `register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)` from `public, anon, authenticated`. It is live and executable by `anon` and `authenticated`, and it skips every check added in `20261212000332_register_owner_once.sql` (phone format, lat/lng range, name length, the 10-minute de-dupe lock). Body: `20261115000000_init.sql:676`. The 6-argument version calls it as definer, so it keeps working.
-- [ ] `alter default privileges in schema public revoke execute on functions from public, anon, authenticated` for both `postgres` and `supabase_admin` (live `pg_default_acl` still grants `X` to `anon` and `authenticated`). `20261212000318_browser_grants_and_banner_links.sql:52` closed only tables.
-- [ ] Before that revoke, list every function the browser really calls (`call('…')` / `.rpc('…')` in `src/`) and make sure each has an explicit `grant execute`. Anything else stays closed.
-- [ ] Revoke from `anon` (or guard with `shop_visible`): `sub_state(uuid)`, `ticket_limit(uuid)`, `plan_quote_for(...)`, `slot_taken(...)`. They leak any shop's subscription state, quota and load.
-- [ ] `faq_miss` (`20261212000349_help_bot_admin.sql:43`): add `rate_take()` per user / IP, or allow only `authenticated`.
-- [ ] Teach `scripts/db-map.cjs` to print every overload of a name, not only one.
+- [x] Revoke the old 9-argument `register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)` from `public, anon, authenticated`. It is live and executable by `anon` and `authenticated`, and it skips every check added in `20261212000332_register_owner_once.sql` (phone format, lat/lng range, name length, the 10-minute de-dupe lock). Body: `20261115000000_init.sql:676`. The 6-argument version calls it as definer, so it keeps working.
+- [x] `alter default privileges in schema public revoke execute on functions from public, anon, authenticated` for both `postgres` and `supabase_admin` (live `pg_default_acl` still grants `X` to `anon` and `authenticated`). `20261212000318_browser_grants_and_banner_links.sql:52` closed only tables.
+- [x] Before that revoke, list every function the browser really calls (`call('…')` / `.rpc('…')` in `src/`) and make sure each has an explicit `grant execute`. Anything else stays closed.
+- [x] Revoke from `anon` (or guard with `shop_visible`): `sub_state(uuid)`, `ticket_limit(uuid)`, `plan_quote_for(...)`, `slot_taken(...)`. They leak any shop's subscription state, quota and load.
+- [x] `faq_miss` (`20261212000349_help_bot_admin.sql:43`): add `rate_take()` per user / IP, or allow only `authenticated`.
+- [x] Teach `scripts/db-map.cjs` to print every overload of a name, not only one.
+- Done in `20261212005745_close_function_grants.sql`: 419 names the app calls keep exactly the roles they had, now as explicit grants; new functions start closed (global PUBLIC default + per-schema anon / authenticated, for `postgres` and `supabase_admin` when the migration may change them, else a warning). The four leaky functions close to both browser roles (the app never calls them). `faq_miss`: 10 an hour per user or first `X-Forwarded-For` hop.
 - **Tests:** a DB test that lists every function `anon` can execute and compares it with an allow-list in the test file, so a new open function fails CI. A test that `anon` / `authenticated` can't run the 9-argument `register_owner`.
 
 ## PR 2 ⬜ `fix:` duplicate reminders and small race fixes (database)
