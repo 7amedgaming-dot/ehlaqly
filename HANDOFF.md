@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 20:14 Cairo — Canonical repo is now `7amedgaming-dot/ehlaqly`; all seven prior PRs merged with exact-head green CI, #361 closed, #356 remains open. Main 4b5b334; both Railway services still point to old repository name and deployed 09765e5. Five new merged migrations are pending in staging and production; all five hashes match manifest. Executed all five together on staging with each of the three isolation/paid-period/quota assertion scripts in separate rollback-only transactions: all three passed. No persistent changes; V2 remains OFF. Next use authorized clean main checkout and `node scripts/db-migrate.cjs --staging` with `--check --staging` before/after; reconnect staging source to new repo if necessary, smoke test including social re-registration, verify fresh backup/restore, then production. This container cannot clone GitHub (DNS), so no persistent migration or deployment was attempted. Full details in [PROJECT_COMPLETION_HANDOFF.md](PROJECT_COMPLETION_HANDOFF.md). Historical notes below are superseded by this checkpoint.
+
 - 2026-12-12 — Owner approved concept 3 Premium Smart Dashboard (mobile + desktop). New [Barber Smart Home plan](docs/BARBER_SMART_HOME_PLAN.md), branch `feat/barber-smart-home` (#364) package A: responsive Bento, live summary, next appointment, remaining bookings, chair status from existing `shop_state`, attention alerts, existing setup, finance and quick actions preserved. Packages B–F remain open.
 
 - 2026-12-12 — #359 (Marketing WhatsApp enquiries and interactive user guides) merged as `6650d51` after green CI `49005843580`. #358 (lazy-load ShopEditor) merged as `e4fec8b` after green CI `49005268929`.
