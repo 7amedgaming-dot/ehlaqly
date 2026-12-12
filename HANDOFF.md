@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12: refactor plan PR 2 (branch `fix/reminders-races`, migration 20261212010408): old `ehlaqly-reminders` cron job unscheduled and `reminders_tick` dropped (no more double «ميعادك قرّب»), `requests_tick` notifies only when it expired something, `book` auto-accept falls back to a request only on P0001, chair / staff limits lock the shop row, chairs readable only for a visible shop, its staff or the admin. Apply 20261212010408 after merge.
+
 - 2026-12-12: refactor plan PR 1 (`docs/refactor.md`, branch `security/function-grants`, migration 20261212005745): old 9-argument `register_owner` closed, `sub_state` / `ticket_limit` / `plan_quote_for` / `slot_taken` closed to the browser, new functions start closed (grant every new RPC by name), `faq_miss` capped per user / IP, `db-map.cjs` prints every overload. Anon allow-list test `ANON_FUNCTIONS` in `db.billing.test.ts`. Apply 20261212005745 after merge; if it warns about `supabase_admin`, run that `alter default privileges for role supabase_admin …` line in the SQL editor. Next: PR 2.
 
 - 2026-12-10: booking reminders (30 / 15 min), live chat per confirmed booking, «أنا في الطريق» / «وصلت» and late notice for both sides, admin settings and log (branch `feat/booking-comms`, migration 20261212000400, register BC.1 – BC.10). Apply 20261212000400 after merge; it adds the pg_cron job `ehlaqly-booking-reminders` and the private bucket `booking-chat`. Also fixes the repeating ticket card on `/r/[id]`. Native iOS / Android push still needs the APNs key and `FIREBASE_SERVICE_ACCOUNT`.
