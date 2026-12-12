@@ -5,3 +5,21 @@
 - Quote rules are proposed: 30% commission discount, 14% catalog tax, minimum 150/day and 3 days. Confirm minimum campaign exception and tax before live orders. Safety caps 100000 EGP/day and 365 days are provisional.
 - Not yet exposed in UI. Next: owner-only marketing entry, bilingual catalog, server-side pricing and order persistence with RLS, WhatsApp, admin configuration, verification and in-app ads, help center and full regression. No individual services or bundle calculator.
 - No new migration or production pricing changes in this PR. Run CI before merging.
+
+## Follow-up
+- Added voluntary WhatsApp enquiries for fixed packages and ad estimates (no personal data, no order/payment claim).
+- Added bilingual interactive steps to existing customer/barber guides.
+- Pending: persistent orders and server authorization, verification and ad delivery, admin management, approved media hosting and PDF downloads, asset permissions and visual QA. Do not activate paid entitlements until server-side verification and payment review are implemented.
+
+## Promotion preview
+- Added separate bilingual catalog for VERIFIED 200/month, VERIFIED PRO 1000/14 local ad days, VERIFIED PRO+ 5000/30 Egypt-wide ad days, with unit tests.
+- Preview only; hidden from staff, iOS and System Only. No badge activation, orders, targeting, or ad delivery. Verification periods for higher tiers remain unapproved.
+
+## Request validation foundation
+- Added typed marketing quote builder with catalog-derived prices, rejection of invalid inputs, and tests for forged amounts/status. No order persistence or checkout is wired yet.
+- CI run 48987249053 failed without step details; job log retrieval for the previous failed run returned 404. Do not merge until a successful run for the actual final head is available.
+
+## Persisted enquiry intake (interim)
+- Added owner-authorized API, canonical quote calculation and explicit save actions. Enquiries use existing private support tickets with the existing request-key and rate limit; users can follow them under Support requests. No schema changes or live database changes were made.
+- This is not the independent paid marketing order system; dedicated order lifecycle, payment, verification and campaign delivery still pending. Promotion offers remain previews.
+- Added authorization, price-tampering and unavailable-promotion tests. CI must pass on final commit before merge.

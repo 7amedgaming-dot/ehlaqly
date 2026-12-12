@@ -1,4 +1,5 @@
 'use client';
+import GuideSteps from '@/components/GuideSteps';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 
@@ -17,6 +18,8 @@ const ITEMS: { icon: string; t: string; d: string; needs?: string }[] = [
 export default function BarberGuide({ onTour, has = () => true }: { onTour?: () => void; has?: (f: string) => boolean }) {
   const t = useT();
   return (
+    <>
+    <GuideSteps audience="barber" />
     <details className="card">
       <summary><b className="row"><Icon name="star" size={20} />{t('إزاي تستفيد من احلقلي')}</b></summary>
       <div className="grid gap-2" style={{ marginTop: 10 }}>
@@ -28,5 +31,6 @@ export default function BarberGuide({ onTour, has = () => true }: { onTour?: () 
         ))}
       </div>
     </details>
+    </>
   );
 }

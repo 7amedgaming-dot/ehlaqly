@@ -8,6 +8,14 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 — Owner approved concept 3 Premium Smart Dashboard (mobile + desktop). New [Barber Smart Home plan](docs/BARBER_SMART_HOME_PLAN.md), branch `feat/barber-smart-home` (#364) package A: responsive Bento, live summary, next appointment, remaining bookings, chair status from existing `shop_state`, attention alerts, existing setup, finance and quick actions preserved. Packages B–F remain open.
+
+- 2026-12-12 — #359 (Marketing WhatsApp enquiries and interactive user guides) merged as `6650d51` after green CI `49005843580`. #358 (lazy-load ShopEditor) merged as `e4fec8b` after green CI `49005268929`.
+
+- 2026-12-12 — #363 (P0 #356) merged as `49e4475` after full green CI `49004775194` (3 isolation migrations, 15 restrictive RLS policies, `requestUser` on all privileged routes, 786/786 Vitest + Playwright E2E). Apply the 3 migrations to staging then production; #356 stays open until rollout and synthetic social re-registration check.
+
+- 2026-12-12 — #365 merged as `e3c4e74` after green CI `48997758575`; issue #361 closed. Hourly uptime, PR concurrency, and opt-in isolated Linux runner config are now on `main`.
+
 - 2026-12-12 — P0 auth incident (branch `fix/auth-callback-safety`): production read-only audit found 24 currently banned Auth rows, all 24 marked deleted in `profiles`, zero active-profile or suspended-profile bans, and 10 deleted rows still linked to Google identities. Do not bulk-unban tombstones or restore erased accounts. The owner subsequently explicitly requested all 24 listed bans removed; auth.users.banned_until was cleared for those 24 and verified zero remaining bans. Deleted profiles and historical records were not restored. Real sign-in, re-registration and deleted-profile isolation still need verification. Root cause for an individual OAuth failure still requires request correlation; separately investigate safe re-registration with retired identities without reactivating deleted profiles. Candidate patch distinguishes OAuth errors, checks profile read failures before discard, and adds regression tests; previous full CI 48982467903 passed; integrated CI and deploy not yet verified. No DB migration.
 
 - 2026-12-12 — Owner requested prominent shop setup actions (decisions 17/43). Branch `feat/prominent-shop-setup`: replaced the small chips with large 144px minimum tiles, theme-aware blue/green completion states, existing icons, and a native progress bar. Existing server state, navigation, and dismiss behavior unchanged. Updated English labels and browser regression for tile size, progress, mobile bounds and dismissal. Initial E2E caught 125.39px rendered height under the existing .95 pro-mode zoom. Raised CSS minimum to 144px, retaining the actual rendered 132px acceptance check. Fresh CI and live deployment not yet verified; no database changes.
@@ -175,4 +183,5 @@ Order agreed with the owner on 2026-12-07 (one part per PR):
 
 Smart startup V2 part 1 deployed on 2026-12-11 (#330, 272cb1d, Railway 20cad52b). Public routes and returning guest mobile simulation passed. Part 2 adds customer and shop permission sheets, a manual escape path and stricter GPS validation in the shop editor. Registration and System Only use location-record copy. Local build, type check, 668 Vitest and 35 Playwright tests passed against the December 12 refactor PR 1 baseline. No schema migration from this branch. Check CI and the exact Railway deployment after merging. Native and offline staff QA are still open.
 
-- 2026-12-12 — V2 quota capacity groundwork added on same draft #360. Staging SQL checks passed; pending CI infrastructure fix #361. No persistent migration or new live prices. See V2 handoff.
+- 2026-12-12 — V2 quota capacity groundwork added on #360 (migrations renumbered after #363; gate stays OFF). See V2 handoff.
+- 2026-12-12 — #356 / #363 merged as `49e4475` after green CI `49004775194`. Apply the 3 isolation migrations to staging then production.

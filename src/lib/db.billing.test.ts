@@ -394,6 +394,38 @@ describe('Subscription V2 booking capacity (R19/R20)', () => {
   });
 });
 
+describe('deleted account isolation (#356)', () => {
+  it('denies tombstoned profile reads and writes, allows deletion retry and genuinely new profiles', async () => {
+    const dead='00000000-0000-0000-0000-000000007356';
+    const fresh='00000000-0000-0000-0000-000000007357';
+    await db.query('begin');
+    try {
+      await db.exec('grant usage on schema public, auth to authenticated');
+      await db.query('insert into auth.users(id) values($1),($2)',[dead,fresh]);
+      await db.query(`insert into profiles(id,full_name,deleted_at) values($1,'Deleted fixture',now())`,[dead]);
+      await as(dead);
+      await db.query('set local role authenticated');
+      expect(await one(`select count(*)::int as n from profiles where id=$1`,[dead])).toEqual({n:0});
+      await db.query('savepoint deleted_write');
+      expect(await fails(`select ensure_profile('Changed fixture',null)`)).toContain('الحساب ده اتمسح');
+      await db.query('rollback to savepoint deleted_write');
+      await db.query('select delete_my_account()');
+      await db.query('select delete_my_account()');
+      await db.query('reset role');
+      expect(await one(`select full_name from profiles where id=$1`,[dead])).toEqual({full_name:'Deleted fixture'});
+      await as(fresh);
+      await db.query('set local role authenticated');
+      await db.query(`select ensure_profile('Fresh fixture',null)`);
+      expect(await one(`select count(*)::int as n from profiles where id=$1`,[fresh])).toEqual({n:1});
+      await db.query('reset role');
+      await as(C1);
+      await db.query('set local role authenticated');
+      expect(await one(`select count(*)::int as n from profiles where id=$1`,[C1])).toEqual({n:1});
+      await db.query('reset role');
+    } finally { await db.query('rollback'); await as(ADMIN); }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
@@ -3267,8 +3299,8 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     await as(ADMIN);
     expect(await fails(`select admin_set_verified($1, true)`, [shop2])).toMatch(/اتمسح/);
     await as(O2);
-    expect(await fails(`select shop_edit($1, 'اسم جديد')`, [shop2])).toMatch(/صاحب المحل/);
-    expect(await fails(`select plan_order($1, 'start', 'month', 'vodafone_cash')`, [shop2])).toMatch(/صاحب المحل/);
+    expect(await fails(`select shop_edit($1, 'اسم جديد')`, [shop2])).toMatch(/الحساب ده اتمسح/);
+    expect(await fails(`select plan_order($1, 'start', 'month', 'vodafone_cash')`, [shop2])).toMatch(/الحساب ده اتمسح/);
     await as(W2);
     expect(await one(`select request_shop_join('علي', '01066666602', $1)->>'status' as status`, [code2])).toEqual({ status: 'bad_code' });
     await as(ADMIN);
@@ -3290,7 +3322,7 @@ describe('admin deletes a barber or shop owner account (20261208000201_admin_del
     expect(await count(`select count(*)::int as n from notifications where user_id = $1 and title = 'حساب حلاق اتمسح'`, [OWNER])).toBe(1);
     expect(await one(`select is_verified, deleted_at is null as kept from shops where id = $1`, [shop])).toEqual({ is_verified: true, kept: true });
     await as(W3);
-    expect(await fails(`select staff_me($1)`, [shop])).toMatch(/مش مسموح/);
+    expect(await fails(`select staff_me($1)`, [shop])).toMatch(/الحساب ده اتمسح/);
   });
 });
 
@@ -7757,8 +7789,13 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
       -- a signed-in person reads only their own row of these two (RLS profile_own, push_own)
       and not (grantee = 'authenticated' and table_name || '.' || column_name in ('profiles.phone', 'push_tokens.token'))`);
     expect(secret).toEqual([]);
-    expect(await rows(`select tablename, qual from pg_policies where schemaname = 'public' and tablename in ('profiles', 'push_tokens') and cmd in ('SELECT', 'ALL') order by 1`))
-      .toEqual([{ tablename: 'profiles', qual: '((id = auth.uid()) OR is_admin())' }, { tablename: 'push_tokens', qual: '(user_id = auth.uid())' }]);
+    expect(await rows(`select tablename, qual from pg_policies where schemaname = 'public' and tablename in ('profiles', 'push_tokens') and cmd in ('SELECT', 'ALL') order by 1, 2`))
+      .toEqual([
+        { tablename: 'profiles', qual: '( SELECT session_alive() AS session_alive)' },
+        { tablename: 'profiles', qual: '((id = auth.uid()) OR is_admin())' },
+        { tablename: 'push_tokens', qual: '( SELECT session_alive() AS session_alive)' },
+        { tablename: 'push_tokens', qual: '(user_id = auth.uid())' },
+      ]);
     for (const t of ['otp_codes', 'rate_hits', 'platform_audit_log', 'app_settings', 'invoices', 'receipts', 'profiles', 'shop_custom_roles', 'shop_bundles', 'platform_banners', 'platform_areas']) {
       const r = await one<{ a: boolean; u: boolean }>(`select has_table_privilege('anon', $1, 'select,insert,update,delete') a,
         has_table_privilege('authenticated', $1, 'insert,update,delete') u`, [t]);
@@ -9754,5 +9791,78 @@ describe('push delivery retries (refactor PR 4)', () => {
       expect(await one(`select has_function_privilege('authenticated', 'push_claim(int)', 'execute') as a,
         has_function_privilege('anon', 'push_finish(bigint[],bigint[])', 'execute') as b`)).toEqual({ a: false, b: false });
     } finally { await db.query('rollback'); }
+  });
+});
+
+
+describe('deleted account startup and token isolation (#356)', () => {
+  it('denies tombstoned RPCs and direct RLS reads/writes, preserves retries and new accounts', async () => {
+    const retired = 'eac20261-2120-4000-8000-000000000451';
+    const active = 'eac20261-2120-4000-8000-000000000452';
+    const fresh = 'eac20261-2120-4000-8000-000000000453';
+    await db.query('begin');
+    try {
+      await db.exec('grant usage on schema public, auth to authenticated');
+      await db.query(`insert into auth.users(id) values ($1),($2),($3)`, [retired, active, fresh]);
+      await db.query(`insert into profiles(id, full_name, deleted_at) values
+        ($1,'Synthetic tombstone',now()),($2,'Synthetic active',null)
+        on conflict(id) do update set full_name=excluded.full_name, deleted_at=excluded.deleted_at`, [retired, active]);
+      await db.query(`insert into push_tokens(token,user_id) values
+        ('synthetic-retired-356',$1),('synthetic-active-356',$2)`, [retired, active]);
+      await db.query(`select set_config('request.jwt.claims', '', true)`);
+      await as(retired);
+      await db.exec('set local role authenticated');
+      expect(await one('select session_alive() as alive')).toEqual({ alive: false });
+      expect(await one('select count(*)::int as n from profiles where id = $1', [retired])).toEqual({ n: 0 });
+      expect(await one('select count(*)::int as n from push_tokens where user_id = $1', [retired])).toEqual({ n: 0 });
+      await db.query('savepoint rpc_rejected');
+      expect(await fails(`select ensure_profile('Synthetic changed',null)`)).toMatch(/الحساب ده اتمسح/);
+      await db.query('rollback to savepoint rpc_rejected');
+      await db.query('savepoint startup_rejected');
+      expect(await fails('select whoami()')).toMatch(/الحساب ده اتمسح/);
+      await db.query('rollback to savepoint startup_rejected');
+      await db.query('savepoint push_rejected');
+      expect(await fails(`insert into push_tokens(token,user_id) values ('synthetic-denied-356',$1)`, [retired])).not.toBeNull();
+      await db.query('rollback to savepoint push_rejected');
+      await db.query('select delete_my_account()');
+      await db.query('select delete_my_account()');
+      await as(active);
+      expect(await one('select session_alive() as alive')).toEqual({ alive: true });
+      expect(await one('select count(*)::int as n from profiles where id = $1', [active])).toEqual({ n: 1 });
+      expect(await one('select count(*)::int as n from push_tokens where user_id = $1', [active])).toEqual({ n: 1 });
+      expect(await one(`select (ensure_profile('Synthetic updated',null)).full_name as name`)).toEqual({ name: 'Synthetic updated' });
+      await as(fresh);
+      expect(await one(`select whoami()->>'id' as id`)).toEqual({ id: fresh });
+      expect(await one(`select (ensure_profile('Synthetic new',null)).full_name as name`)).toEqual({ name: 'Synthetic new' });
+      await db.exec('reset role');
+      expect(await one('select full_name from profiles where id = $1', [retired])).toEqual({ full_name: 'Synthetic tombstone' });
+    } finally {
+      await db.query('rollback');
+      await as(null);
+    }
+  });
+
+  it('closes platform_role, is_shop_staff, is_shop_owner, booking_chat_badges and shop_state for suspended/deleted callers', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`select set_config('request.jwt.claims', '', true)`);
+      // Suspended admin loses platform_role and is_admin()
+      await db.query(`update profiles set suspended_at = now() where id = $1`, [ADMIN]);
+      await as(ADMIN);
+      expect(await one(`select platform_role($1) as r, is_admin() as a`, [ADMIN])).toEqual({ r: null, a: false });
+
+      // Suspended shop owner loses is_shop_staff, is_shop_owner, booking_chat_badges, and staff fields in shop_state
+      await db.query(`update profiles set suspended_at = now() where id = $1`, [OWNER]);
+      await as(OWNER);
+      expect(await one(`select is_shop_staff($1) as s, is_shop_owner($1) as o`, [shop])).toEqual({ s: false, o: false });
+      await db.query('savepoint badges_rejected');
+      expect(await fails(`select booking_chat_badges(array[$1]::uuid[])`, [shop])).toMatch(/الحساب ده متوقف/);
+      await db.query('rollback to savepoint badges_rejected');
+      const st = (await one<{ s: { queue: { source: string | null }[] } }>(`select shop_state($1) as s`, [shop]))!.s;
+      expect(st.queue.every((q) => q.source === null)).toBe(true);
+    } finally {
+      await db.query('rollback');
+      await as(null);
+    }
   });
 });
