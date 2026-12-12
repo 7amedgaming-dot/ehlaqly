@@ -16,7 +16,6 @@ import TermsCheck from '@/components/TermsCheck';
 import LiveReviews from '@/components/LiveReviews';
 import { Stamps, useLoyaltyText, type LoyaltyRule } from '@/components/LoyaltyCard';
 import { hourWords, hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
-import { flushPush } from '@/lib/push';
 import { BarberAvatar, BarberCard, FavButton, type Barber } from '@/components/Favorites';
 import { rememberRef } from '@/lib/referral';
 import { parseAgain } from '@/lib/rebook';
@@ -341,7 +340,6 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
       try { sessionStorage.removeItem(KEEP(slug)); localStorage.setItem('ehlaqly:request', r.request_id); } catch { /* ignore */ }
       attempt.current = null;
       clearBookingAttempt(storageKey);
-      flushPush();
       router.push(`/r/${r.request_id}`);
     } catch (e) {
       const code = errorCode(e);

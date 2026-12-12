@@ -6,32 +6,31 @@ import { SITE } from '@/lib/site';
 import { pushEndpointOk } from '@/lib/push-endpoint';
 import { flushSubscriptionPaymentEmails } from '@/lib/server/subscription-payment-mail';
 import { flushDueAccountDeletions } from '@/lib/server/account-delete';
+import { cronSecretOk, flushNotifications, type Device, type PushRow, type WebSub } from '@/lib/server/push-flush';
 
 /**
  * Sends the notifications outbox (rows the database wrote with notify_user) as real push messages
- * to every phone/browser that allowed notifications. Safe to call any time and by anyone: it only
- * delivers what is already waiting, to its own owner, once. Called every minute by the database
- * (pg_cron + pg_net) and right after a booking or a reply, so messages arrive fast.
+ * to every phone/browser that allowed notifications, then the payment e-mails and due account deletions.
+ * Only the database calls it: pg_cron every minute and a trigger right after new notifications, both with
+ * the `x-cron-secret` header (Vault secret `cron_secret` = Railway variable CRON_SECRET). Anything else gets 401.
  * Settings: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (browsers),
- * FIREBASE_SERVICE_ACCOUNT (the Android app, through Firebase).
+ * FIREBASE_SERVICE_ACCOUNT (the Android app, through Firebase), CRON_SECRET.
  */
 export const dynamic = 'force-dynamic';
 
-type Row = { id: number; user_id: string; shop_id: string | null; title: string; body: string; kind: string; url: string | null };
-type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string };
-type Device = { token: string; user_id: string };
-
 let last = 0;
 
-export async function POST() {
-  // anyone may call it, so the whole run (push, payment e-mails, due deletions) goes at most every 2 seconds
-  // per server; whatever waits is picked up by the next run (pg_cron calls it every minute)
+export async function POST(req: Request) {
+  if (!cronSecretOk(req.headers.get('x-cron-secret'), process.env.CRON_SECRET)) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+  // the whole run goes at most every 2 seconds per server; whatever waits is picked up by the next run
   if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
   last = Date.now();
   const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails(), flushDueAccountDeletions()]);
   return response;
 }
-export async function GET() { return POST(); }
+export async function GET(req: Request) { return POST(req); }
 
 async function flush() {
   // values pasted between hosts can carry quotes, spaces or a trailing newline
@@ -43,55 +42,50 @@ async function flush() {
   if (!web && !fcm) return NextResponse.json({ sent: 0, push: false });
   if (web) webpush.setVapidDetails(subject, pub!, priv!);
   const db = admin();
-  const since = new Date(Date.now() - 30 * 60_000).toISOString();
-  const { data: rows } = await db.from('notifications').select('id, user_id, shop_id, title, body, kind, url')
-    .is('sent_at', null).gte('created_at', since).order('id').limit(200);
-  if (!rows?.length) return NextResponse.json({ sent: 0 });
-  // claim them first so two runs never send the same message
-  const ids = (rows as Row[]).map((r) => r.id);
-  const { data: claimed } = await db.from('notifications').update({ sent_at: new Date().toISOString() })
-    .in('id', ids).is('sent_at', null).select('id');
-  const mine = new Set((claimed ?? []).map((c: { id: number }) => c.id));
-  const todo = (rows as Row[]).filter((r) => mine.has(r.id));
-  if (!todo.length) return NextResponse.json({ sent: 0 });
 
-  const users = [...new Set(todo.map((r) => r.user_id))];
-  const shopIds = [...new Set(todo.map((r) => r.shop_id).filter(Boolean))] as string[];
-  const [{ data: subs }, { data: owned }, { data: devices }] = await Promise.all([
-    web ? db.from('push_subs').select('endpoint, user_id, p256dh, auth').in('user_id', users) : Promise.resolve({ data: [] as Sub[] }),
-    shopIds.length ? db.from('shops').select('id, owner_id').in('id', shopIds) : Promise.resolve({ data: [] as { id: string; owner_id: string }[] }),
-    fcm ? db.from('push_tokens').select('token, user_id').in('user_id', users) : Promise.resolve({ data: [] as Device[] }),
-  ]);
-  // per-person sound / vibration (Settings); no row = both on
-  const { data: setRows } = await db.from('user_settings').select('user_id, prefs').in('user_id', users);
-  const feel = new Map(((setRows ?? []) as { user_id: string; prefs: { sound?: boolean; vibrate?: boolean } }[])
-    .map((r) => [r.user_id, { quiet: r.prefs?.sound === false, buzz: r.prefs?.vibrate !== false }]));
-  const ownerOf = new Map((owned ?? []).map((s: { id: string; owner_id: string }) => [s.id, s.owner_id]));
-  const dead: string[] = [], deadTokens: string[] = [];
-  let sent = 0;
-  const urlOf = (n: Row) => {
-    if (n.url?.startsWith('/') && !n.url.startsWith('//')) return n.url;   // the database set where it opens (a ticket, a chat)
-    if (n.kind === 'announcement') return '/';
-    const forShop = n.shop_id && ownerOf.get(n.shop_id) === n.user_id;
-    return forShop ? '/barber' : '/bookings';
-  };
-  await Promise.all(todo.flatMap((n) => (devices as Device[] ?? []).filter((d) => d.user_id === n.user_id).map(async (d) => {
-    const r = await fcmSend(d.token, { title: n.title, body: n.body, url: urlOf(n), tag: `n${n.id}`, high: n.kind === 'bell' });
-    if (r === 'ok') sent++;
-    else if (r === 'gone') deadTokens.push(d.token);
-  })));
-  await Promise.all(todo.flatMap((n) => (subs as Sub[] ?? []).filter((s) => s.user_id === n.user_id && pushEndpointOk(s.endpoint)).map(async (s) => {
-    const url = urlOf(n);
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: n.title, body: n.body, url, tag: `n${n.id}`, ...(feel.get(n.user_id) ?? {}) }), { TTL: 3600, urgency: n.kind === 'bell' ? 'high' : 'normal' });
-      sent++;
-    } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) dead.push(s.endpoint);
-    }
-  })));
-  if (dead.length) await db.from('push_subs').delete().in('endpoint', dead);
-  if (deadTokens.length) await db.from('push_tokens').delete().in('token', deadTokens);
-  return NextResponse.json({ sent });
+  const result = await flushNotifications({
+    web, fcm,
+    async claim() {
+      const { data, error } = await db.rpc('push_claim', { p_limit: 200 });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as PushRow[];
+    },
+    async finish(sent, failed) {
+      if (!sent.length && !failed.length) return;
+      const { error } = await db.rpc('push_finish', { p_sent: sent, p_failed: failed });
+      if (error) throw new Error(error.message);
+    },
+    async lookup(users, shops) {
+      const none = { data: [], error: null };
+      const [s, o, t, u] = await Promise.all([
+        web ? db.from('push_subs').select('endpoint, user_id, p256dh, auth').in('user_id', users) : Promise.resolve(none),
+        shops.length ? db.from('shops').select('id, owner_id').in('id', shops) : Promise.resolve(none),
+        fcm ? db.from('push_tokens').select('token, user_id').in('user_id', users) : Promise.resolve(none),
+        // per-person sound / vibration (Settings); no row = both on
+        db.from('user_settings').select('user_id, prefs').in('user_id', users),
+      ]);
+      const errors = ([['push_subs', s.error], ['shops', o.error], ['push_tokens', t.error], ['user_settings', u.error]] as const)
+        .filter(([, e]) => e).map(([name, e]) => `select ${name} failed: ${e!.message}`);
+      return {
+        subs: (s.data ?? []) as WebSub[],
+        devices: (t.data ?? []) as Device[],
+        owners: new Map(((o.data ?? []) as { id: string; owner_id: string }[]).map((x) => [x.id, x.owner_id])),
+        feel: new Map(((u.data ?? []) as { user_id: string; prefs: { sound?: boolean; vibrate?: boolean } | null }[])
+          .map((r) => [r.user_id, { quiet: r.prefs?.sound === false, buzz: r.prefs?.vibrate !== false }])),
+        errors,
+      };
+    },
+    async sendWeb(sub, m, urgent) {
+      await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify(m), { TTL: 3600, urgency: urgent ? 'high' : 'normal' });
+    },
+    sendFcm: fcmSend,
+    endpointOk: pushEndpointOk,
+    async prune(deadSubs, deadTokens) {
+      if (deadSubs.length) await db.from('push_subs').delete().in('endpoint', deadSubs);
+      if (deadTokens.length) await db.from('push_tokens').delete().in('token', deadTokens);
+    },
+    log: (m) => console.error(m),
+  });
+  return NextResponse.json(result);
 }

@@ -46,15 +46,16 @@ The most urgent one: two holes are open on production now.
 - Done in `20261212010928_indexes_and_rls_speed.sql`. The per-row `is_shop_staff(shop_id)` / `is_shop_owner(shop_id)` became `shop_id in (select my_staff_shop_ids())` / `my_owned_shop_ids()` (worked out once per query); a test checks every user sees exactly the rows the old rules allowed.
 - **Tests:** results of `my_bookings`, `nearby_shops`, `shops_search` unchanged; `EXPLAIN` checks only by hand on staging.
 
-## PR 4 ⬜ `fix:` push delivery and background jobs
+## PR 4 ✅ `fix:` push delivery and background jobs
 
-- [ ] `src/app/api/push/flush/route.ts:52`: don't mark a notification sent before sending. Keep `sent_at` null (or add `failed_at` + attempt count) when every device failed, so the next run retries; give up after N attempts.
-- [ ] Log every failed web push (status code and endpoint host, line 89) and every FCM `fail` (`src/lib/server/fcm.ts:59`, including the `fcm auth` error at line 37 and a bad `FIREBASE_SERVICE_ACCOUNT`).
-- [ ] Log the `error` of the selects at line 47; return a failure count in the response.
-- [ ] Rows older than 30 minutes (line 48): mark them as skipped instead of leaving them forever.
-- [ ] Require a `CRON_SECRET` header on `/api/push/flush`, compared with `timingSafeEqual`; pg_cron sends it from Vault. Add the variable to `.env.example` and Railway.
-- [ ] `src/lib/server/subscription-payment-mail.ts:214-233` and `src/lib/server/account-delete.ts:57-65`: `console.error` in every branch that now swallows an error; check the result of `finish_subscription_payment_email`.
-- [ ] Push-cron scheduling failure (`20261202000000_push_url_ehlaqly_com.sql:9`): raise, don't only `notice`.
+- [x] `src/app/api/push/flush/route.ts:52`: don't mark a notification sent before sending. Keep `sent_at` null (or add `failed_at` + attempt count) when every device failed, so the next run retries; give up after N attempts.
+- [x] Log every failed web push (status code and endpoint host, line 89) and every FCM `fail` (`src/lib/server/fcm.ts:59`, including the `fcm auth` error at line 37 and a bad `FIREBASE_SERVICE_ACCOUNT`).
+- [x] Log the `error` of the selects at line 47; return a failure count in the response.
+- [x] Rows older than 30 minutes (line 48): mark them as skipped instead of leaving them forever.
+- [x] Require a `CRON_SECRET` header on `/api/push/flush`, compared with `timingSafeEqual`; pg_cron sends it from Vault. Add the variable to `.env.example` and Railway.
+- [x] `src/lib/server/subscription-payment-mail.ts:214-233` and `src/lib/server/account-delete.ts:57-65`: `console.error` in every branch that now swallows an error; check the result of `finish_subscription_payment_email`.
+- [x] Push-cron scheduling failure (`20261202000000_push_url_ehlaqly_com.sql:9`): raise, don't only `notice`.
+- Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. Before deploying, configure the same value as Vault `cron_secret` and Railway `CRON_SECRET` in each environment. Vault `push_flush_url` selects its own app. The scheduler skips requests with missing configuration or an unapproved URL.
 - **Tests:** route test with a fake web-push / FCM that fails → row not marked sent, error logged; missing / wrong secret → 401.
 
 ## PR 5 ⬜ `fix:` failures shown as the wrong thing

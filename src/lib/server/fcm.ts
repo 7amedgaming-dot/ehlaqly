@@ -8,13 +8,16 @@ import crypto from 'node:crypto';
 type Account = { project_id: string; client_email: string; private_key: string };
 let token: { value: string; until: number } | null = null;
 
+let badAccountLogged = false;
 function account(): Account | null {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) return null;
   try {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) return null;
     const a = JSON.parse(raw) as Account;
-    return a.project_id && a.client_email && a.private_key ? a : null;
-  } catch { return null; }
+    if (a.project_id && a.client_email && a.private_key) return a;
+  } catch { /* logged below */ }
+  if (!badAccountLogged) { badAccountLogged = true; console.error('fcm: FIREBASE_SERVICE_ACCOUNT is not a valid service-account JSON'); }
+  return null;
 }
 
 export const fcmOn = () => !!account();
@@ -34,7 +37,7 @@ async function accessToken(a: Account) {
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
   });
   const j = (await r.json()) as { access_token?: string; expires_in?: number };
-  if (!j.access_token) throw new Error('fcm auth');
+  if (!j.access_token) throw new Error(`fcm auth: status ${r.status}`);
   token = { value: j.access_token, until: Date.now() + Math.min(j.expires_in ?? 3600, 3000) * 1000 };
   return token.value;
 }
@@ -55,6 +58,8 @@ export async function fcmSend(device: string, m: { title: string; body: string; 
       } }),
     });
     if (r.ok) return 'ok';
-    return r.status === 404 ? 'gone' : 'fail';   // 404 UNREGISTERED: the app was removed or the token changed
-  } catch { return 'fail'; }
+    if (r.status === 404) return 'gone';   // 404 UNREGISTERED: the app was removed or the token changed
+    console.error(`fcm: send failed with status ${r.status}`);
+    return 'fail';
+  } catch (e) { console.error(`fcm: send failed: ${(e as Error).message}`); return 'fail'; }
 }
