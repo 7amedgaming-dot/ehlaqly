@@ -13,7 +13,7 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
         plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
       shop_entitlements: { features: ['queue', 'requests'] },
       shop_my_access: { role: 'owner', perms: ['queue'] },
-      shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [], photos: [] },
+      shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], barbers: [], photos: [] },
       shop_unbilled_history: { rows: [], hasMore: false },
       shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
         bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
@@ -40,6 +40,11 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
     const r = tile.getBoundingClientRect();
     return r.left >= 0 && r.right <= window.innerWidth;
   }))).toBe(true);
+  // The editor now loads in its own chunk; the setup tile must still open its photo section.
+  await setup.getByRole('button', { name: /صور المحل/ }).click();
+  await expect(page.locator('#setup-photos')).toBeVisible();
+  await page.reload(); // fixture restores the dashboard tab on startup
+  await expect(guide).toBeVisible();
   await page.getByRole('button', { name: 'اقفل قائمة الإعداد' }).click();
   await expect(guide).toHaveCount(0);
   expect(dismissed).toBe(true);
