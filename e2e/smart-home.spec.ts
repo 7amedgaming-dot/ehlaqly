@@ -153,7 +153,7 @@ test('home shortcuts and modules are personalizable without changing plan access
   await dialog.getByRole('region', { name: 'اختصاراتك' }).getByRole('button', { name: 'الأرقام' }).click();
   await expect(favourites.getByRole('button', { name: 'الأرقام' })).toBeVisible();
 
-  await dialog.getByRole('region', { name: 'أقسام الرئيسية' }).getByRole('button', { name: /محتاج اهتمامك/ }).click();
+  await dialog.getByRole('region', { name: 'أقسام الرئيسية' }).getByRole('button', { name: 'محتاج اهتمامك · ظاهر', exact: true }).click();
   await expect(home.getByRole('region', { name: 'محتاج اهتمامك' })).toHaveCount(0);
 
   // The display choice changes presentation only: this simple plan still cannot open POS or the queue.
