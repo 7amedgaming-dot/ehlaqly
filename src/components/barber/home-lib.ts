@@ -57,7 +57,7 @@ export function orderCards<T extends { k: string }>(cards: readonly T[], order: 
 }
 
 /** Moves one card up (-1) or down (+1) and returns the new full order. */
-export function moveCard(keys: readonly string[], k: string, dir: -1 | 1): string[] {
+export function moveCard<T extends string>(keys: readonly T[], k: T, dir: -1 | 1): T[] {
   const a = [...keys]; const i = a.indexOf(k); const j = i + dir;
   if (i < 0 || j < 0 || j >= a.length) return a;
   [a[i], a[j]] = [a[j], a[i]];
