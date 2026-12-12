@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Prior production and staging public schema matched except PostgrestVersion; V2 catalog migration affects only private subscription_v2 schema. Public type regeneration after staging application remains required.",
+  "schemaVerified": "Prior production and staging public schema matched except PostgrestVersion; both V2 migrations affect only private subscription_v2 schema. Public type regeneration after staging application remains required.",
   "sourceCommit": "ce02e0ec695b4f59143766538f30ea59225c6e40",
   "generatedBlob": "69bd71ac08a17d3c1ec4525a0cbe9a1cff13f486",
   "migrations": {
@@ -213,6 +213,7 @@
     "20261212011930_push_delivery_retry.sql": "365178c5f7521e5d1a70e0129d5449e88b2e9233",
     "20261212013344_alias_signup_server_only.sql": "594ad98c8dca273287c43714ae8d2b0444664938",
     "20261212104103_restore_alias_signup_trigger.sql": "2c9351c85fd6687957c9ff864f4de40b2f27f4b0",
-    "20261212133125_subscription_v2_catalog.sql": "6a8d6e39d1624ebee391faba47709ef64538492e"
+    "20261212133125_subscription_v2_catalog.sql": "6a8d6e39d1624ebee391faba47709ef64538492e",
+    "20261212133741_subscription_v2_legacy_candidates.sql": "b7037017d2e7e75550f374370413b41fbb1b6c3a"
   }
 }
