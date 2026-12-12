@@ -1,12 +1,25 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { flushDueAccountDeletions } from './account-delete';
+import { flushDueAccountDeletions, retireAuthLogin } from './account-delete';
 
-const { rpc, updateUserById, list, remove } = vi.hoisted(() => ({ rpc: vi.fn(), updateUserById: vi.fn(), list: vi.fn(), remove: vi.fn() }));
-vi.mock('./otp', () => ({ admin: () => ({ rpc, auth: { admin: { updateUserById } }, storage: { from: () => ({ list, remove }) } }) }));
+const { rpc, updateUserById, deleteUser, getUserById, list, remove } = vi.hoisted(() => ({
+  rpc: vi.fn(),
+  updateUserById: vi.fn(),
+  deleteUser: vi.fn(),
+  getUserById: vi.fn(),
+  list: vi.fn(),
+  remove: vi.fn(),
+}));
+vi.mock('./otp', () => ({
+  admin: () => ({
+    rpc,
+    auth: { admin: { updateUserById, deleteUser, getUserById } },
+    storage: { from: () => ({ list, remove }) },
+  }),
+}));
 
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
-it('deletes the accounts whose recovery period ended: login banned, shop photos removed; a withdrawn one is skipped (R8.12)', async () => {
+it('soft-deletes accounts whose recovery period ended, detaching identities and removing shop photos (R8.12, #356)', async () => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test');
   rpc.mockImplementation(async (name: string, args: { p_user?: string }) => {
     if (name === 'account_deletions_due') return { data: ['u1', 'u2'], error: null };
@@ -14,12 +27,28 @@ it('deletes the accounts whose recovery period ended: login banned, shop photos 
     return { data: null, error: null };
   });
   updateUserById.mockResolvedValue({ error: null });
+  deleteUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
   list.mockResolvedValue({ data: [{ name: 'a.jpg' }], error: null });
   remove.mockResolvedValue({ error: null });
   await flushDueAccountDeletions();
-  expect(updateUserById).toHaveBeenCalledTimes(1);
-  expect(updateUserById).toHaveBeenCalledWith('u1', expect.objectContaining({ email: 'deleted-u1@deleted.ehlaqly.app', ban_duration: '876000h' }));
+  expect(deleteUser).toHaveBeenCalledTimes(1);
+  expect(deleteUser).toHaveBeenCalledWith('u1', true);
+  expect(updateUserById).toHaveBeenCalledWith('u1', { user_metadata: { name: null, phone: null, role: null, deleted: true } });
   expect(remove).toHaveBeenCalledWith(['s1/a.jpg']);
+});
+
+it('treats an already soft-deleted user as an idempotent retry (#356)', async () => {
+  const db = { auth: { admin: { updateUserById, deleteUser, getUserById } } } as unknown as Parameters<typeof retireAuthLogin>[0];
+  updateUserById.mockResolvedValue({ error: { status: 404 } });
+  deleteUser.mockResolvedValue({ data: { user: null }, error: { status: 404, code: 'user_not_found' } });
+  expect(await retireAuthLogin(db, 'u1')).toBe(true);
+
+  deleteUser.mockResolvedValue({ data: { user: null }, error: { status: 500, code: 'unexpected' } });
+  getUserById.mockResolvedValue({ data: { user: { id: 'u1', deleted_at: '2026-12-12T00:00:00Z' } }, error: null });
+  expect(await retireAuthLogin(db, 'u1')).toBe(true);
+
+  getUserById.mockResolvedValue({ data: { user: { id: 'u1', deleted_at: null } }, error: null });
+  expect(await retireAuthLogin(db, 'u1')).toBe(false);
 });
 
 it('does nothing without the server key', async () => {
