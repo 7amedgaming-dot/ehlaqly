@@ -10,8 +10,65 @@ import { usePoll } from './poll';
  *
  *  watch: 'tickets' rows by filter (e.g. shop_id=eq.<id>, group_id=eq.<id>), and/or 'mine' = new
  *         notifications for the signed-in person (covers home-visit offers, chat messages, requests).
+ *
+ * One Realtime channel per watched thing, shared by every screen part that watches it: the desk's
+ * queue and its chat badges both watch 'mine' over a single subscription.
  */
 type Watch = { table: 'tickets' | 'booking_chat_events'; filter: string } | { table: 'mine' };
+
+type Listener = () => void;
+type Shared = { listeners: Set<Listener>; stop: () => void };
+
+/** The client a shared channel is made on. Tests replace it. */
+type Client = {
+  channel(name: string): Channel;
+  removeChannel(c: Channel): unknown;
+  auth: { getSession(): Promise<{ data: { session: { user: { id: string } } | null } }> };
+};
+type Channel = {
+  on(type: 'postgres_changes', filter: Record<string, string>, cb: () => void): Channel;
+  subscribe(cb?: (status: string) => void): unknown;
+};
+
+const shared = new Map<string, Shared>();
+let seq = 0;
+
+function open(spec: string, client: Client): Shared {
+  const listeners = new Set<Listener>();
+  const fire = () => { for (const l of [...listeners]) l(); };
+  let alive = true;
+  let channel: Channel | null = null;
+  const w = JSON.parse(spec) as Watch;
+  void (async () => {
+    let filter: Record<string, string>;
+    if (w.table === 'mine') {
+      const uid = (await client.auth.getSession()).data.session?.user.id ?? null;
+      if (!uid) return;
+      filter = { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` };
+    } else {
+      filter = { event: '*', schema: 'public', table: w.table, filter: w.filter };
+    }
+    if (!alive) return;
+    channel = client.channel(`live:${spec}:${++seq}`).on('postgres_changes', filter, fire);
+    // after a reconnect, catch up on anything missed while offline
+    channel.subscribe((status) => { if (status === 'SUBSCRIBED') fire(); });
+  })();
+  return { listeners, stop: () => { alive = false; if (channel) void client.removeChannel(channel); } };
+}
+
+/** Listen to one watched thing; the channel opens with the first listener and closes with the last. */
+export function listen(w: Watch, listener: Listener, client: Client = sb() as unknown as Client): () => void {
+  const spec = JSON.stringify(w.table === 'mine' ? { table: 'mine' } : { table: w.table, filter: w.filter });
+  let entry = shared.get(spec);
+  if (!entry) { entry = open(spec, client); shared.set(spec, entry); }
+  entry.listeners.add(listener);
+  return () => {
+    const e = shared.get(spec);
+    if (!e) return;
+    e.listeners.delete(listener);
+    if (e.listeners.size === 0) { shared.delete(spec); e.stop(); }
+  };
+}
 
 export function useLive(load: () => unknown, watch: Watch[], fallbackMs = 60000, enabled = true) {
   const fn = useRef(load);
@@ -23,23 +80,8 @@ export function useLive(load: () => unknown, watch: Watch[], fallbackMs = 60000,
     let timer: ReturnType<typeof setTimeout> | null = null;
     // several rows often change together (a group booking): one reload for the burst
     const kick = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => { void fn.current(); }, 350); };
-    let alive = true;
-    const client = sb();
-    const name = `live:${key}:${Math.random().toString(36).slice(2, 8)}`;
-    const channel = client.channel(name);
-    void (async () => {
-      const list = JSON.parse(key) as Watch[];
-      let uid: string | null = null;
-      if (list.some((w) => w.table === 'mine')) uid = (await client.auth.getSession()).data.session?.user.id ?? null;
-      if (!alive) return;
-      for (const w of list) {
-        if (w.table !== 'mine') channel.on('postgres_changes', { event: '*', schema: 'public', table: w.table, filter: w.filter }, kick);
-        else if (uid) channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, kick);
-      }
-      // after a reconnect, catch up on anything missed while offline
-      channel.subscribe((status) => { if (status === 'SUBSCRIBED') kick(); });
-    })();
-    return () => { alive = false; if (timer) clearTimeout(timer); void client.removeChannel(channel); };
+    const stops = (JSON.parse(key) as Watch[]).map((w) => listen(w, kick));
+    return () => { if (timer) clearTimeout(timer); for (const s of stops) s(); };
   }, [key, enabled]);
 
   usePoll(load, fallbackMs, enabled, fallbackMs * 2);

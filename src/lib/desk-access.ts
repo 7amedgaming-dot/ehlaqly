@@ -1,5 +1,5 @@
 /**
- * What each kind of shop can open on the barber desk. One source for the desk's tabs (barber/page.tsx
+ * What each kind of shop can open on the barber desk. One source for the desk's tabs (components/barber/desk/Desk.tsx
  * `show`) and the plan comparison table (Subscribe), so the table can't promise something the desk hides.
  *  - «محل بسيط» (mode simple): requests on the phone, the numbers, the shop page.
  *  - «محل بسيستم» / «محل كبير» (mode system): everything; «تخصيص» only for «محل كبير» (tier 1).

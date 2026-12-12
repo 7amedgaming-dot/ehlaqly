@@ -121,11 +121,11 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - [ ] One `desk_boot(p_shop)` RPC for the ~14 desk requests (`barber/page.tsx:846-933`); drop `tab` / `identity` from those effect deps.
 - [x] Shop page (`LiveShop.tsx:139`): fetch the public parts on the server in `s/[slug]/page.tsx` (or one `shop_page` RPC). Already on main via #328 (`6640e0f`): the page reads `shop_public` as anon on the server and passes it as `initial`.
 - [ ] N+1 saves: one batch RPC with a jsonb array for `Catalog.tsx:128` and `ShopEditor.tsx:82` (atomic too).
-- [ ] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both; shared realtime channel still open.) Share one realtime channel between `useDesk` and `useBookingChatBadges`.
+- [x] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both.) Share one realtime channel between `useDesk` and `useBookingChatBadges`. Done 2026-12-12 in `src/lib/live.ts`: one ref-counted Realtime channel per watched thing (`listen`), shared by every `useLive`; the desk queue and its chat badges share the `mine` channel. Tested in `live.test.ts`.
 
 ## PR 10 🟡 `refactor:` split the big screens and cover the routes
 
-- [ ] `src/app/barber/page.tsx` (1,445 lines): split `Desk` into a `DeskProvider` (state, actions) and one component per tab.
+- [ ] `src/app/barber/page.tsx` (1,445 lines): split `Desk` into a `DeskProvider` (state, actions) and one component per tab. Part done 2026-12-12: the page is 118 lines; its parts moved to `src/components/barber/desk/` (`types`, `useDesk`, `register`, `requests`, `RequestsTab`, `controls`, `QueueTab`, `nav`, `Desk`). The «الطلبات» tab and the confirmed-booking card are their own components. Left: a `DeskProvider` and the «المحل» / «المزيد» tabs as components.
 - [ ] Move data access out of the largest components into hooks under `src/lib`: `Accounts.tsx` (41 calls), `barber/page.tsx` (33), `ShopTools.tsx` (22), `Catalog.tsx` (18), `AdminDashboard.tsx` (16).
 - [ ] `Accounts.tsx` (908), `LiveShop.tsx` (736), `AdminDashboard.tsx` (678): split by section.
 - [x] Route tests for the risky routes with none today: `account`, `signin`, `password/reset`, `shop-photo`, `admin/purge-shop`, `admin/delete-account` (`push/flush` is covered in PR 4). Existing account/signin/reset/shop-photo tests verified in source; candidate adds 17 mocked admin route cases. Merged in #349 (`d7cc8d0`); the latest verified deployed main includes it.
