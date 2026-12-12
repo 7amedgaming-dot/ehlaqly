@@ -6,17 +6,19 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { toAppError } from './errors';
 import { TERMS_VERSION } from './terms';
 import type { UserRole } from './types';
+import type { Database } from './database.types';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 /** The real database is reachable (URL and public key set). */
 export const sbAvailable = Boolean(url && key);
 
-let client: SupabaseClient | null = null;
+let client: SupabaseClient<Database> | null = null;
 export function sb(): SupabaseClient {
   if (!url || !key) throw new Error('قاعدة البيانات مش متوصلة.');
-  client ??= createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ehlaqly-auth' } });
-  return client;
+  client ??= createClient<Database>(url, key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ehlaqly-auth' } });
+  // Legacy direct query callers retain their current interface until their types are migrated.
+  return client as unknown as SupabaseClient;
 }
 
 /**
@@ -32,6 +34,15 @@ export async function call<T>(fn: string, args: Record<string, unknown> = {}): P
     throw e;
   }
   return data as T;
+}
+
+/** A typed entry point for gradually migrating the legacy RPC callers. JSON-returning RPCs still
+ * need runtime/result-shape validation; a generated schema cannot infer keys inside arbitrary JSON. */
+type RpcFunctions = Database['public']['Functions'];
+type RpcName = keyof RpcFunctions;
+type RpcArgs<N extends RpcName> = RpcFunctions[N]['Args'];
+export function callRpc<N extends RpcName>(fn: N, ...params: Record<string, never> extends RpcArgs<N> ? [args?: RpcArgs<N>] : [args: RpcArgs<N>]): Promise<RpcFunctions[N]['Returns']> {
+  return call<RpcFunctions[N]['Returns']>(fn, (params[0] ?? {}) as Record<string, unknown>);
 }
 
 /** The signed-in account's role, read from the database (never from the browser). */
@@ -207,9 +218,9 @@ export async function guestSignIn(name: string, phone: string) {
     const { error } = await sb().auth.signInAnonymously();
     if (error) throw new Error(/anonymous/i.test(error.message) ? 'الحجز من غير حساب لسه مش متفعّل. ادخل بحساب Google.' : 'مقدرناش نكمل دلوقتي. جرّب تاني.');
   }
-  await call('ensure_profile', { p_name: name.trim(), p_phone: phone });
+  await callRpc('ensure_profile', { p_name: name.trim(), p_phone: phone });
   // a new account on this device: the person ticked «موافق على الشروط» first (R9.8; every caller shows it)
-  if (fresh) await call('accept_terms', { p_version: TERMS_VERSION });
+  if (fresh) await callRpc('accept_terms', { p_version: TERMS_VERSION });
 }
 
 /** «حسابي»: how this account signs in, its linked e-mail (masked) and its phone. */

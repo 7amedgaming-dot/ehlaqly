@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 — #340 merged after two successful current-head CI runs (48976755271, 48976738170), squash ce02e0e. Refactor part 8 follow-up: generated public schema types via the authorized Supabase connector; production/staging matched byte-for-byte except PostgrestVersion. Snapshot tied to all 209 migration blob IDs, with Vitest guard for changed files/snapshot. Browser client instantiated with Database; legacy sb() and call<T> compatibility retained, new typed callRpc used for ensure_profile and accept_terms. Fresh CI required. Full RPC migration and actual regeneration comparison in CI remain; fingerprint guard is not a live schema comparison. No database writes or new migration.
+
 - 2026-12-12 — MD-02 prior CI 48975390410 and 48975371319 green on eaee43a. Main moved to 36f4edb (#345 refactor 9 part 1). Integrated latest main, preserving lazy desk imports, visibility-aware polling, English on demand and shared account UI. New head needs full CI before merge; no migration or production change. Refactor #344/#345 are partial; generated types, Knip and remaining performance work still open.
 
 - 2026-12-12 — MD-02 integrated CI run 48975168694 passed migration order, npm ci, audit and TypeScript; lint failed on one false positive: the Playwright setup helper useFixture was interpreted as a React hook inside barberFixture. Aliased it to setupFixture in unified-account.spec.ts without changing the test behavior or relaxing lint. Re-run all CI on the new head. No application code change in this fix.
