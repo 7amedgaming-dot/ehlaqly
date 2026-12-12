@@ -14,13 +14,17 @@ export async function POST(req: Request) {
   const me = await requestUser(req);
   if (!me) return Response.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
   const db = admin();
-  const { data } = await db.auth.admin.getUserById(me.id);
+  const { data, error: userError } = await db.auth.admin.getUserById(me.id);
+  if (userError) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
   const u = data.user;
   if (!u) return Response.json({ error: 'not found' }, { status: 404 });
   const providers = (u.identities ?? []).map((i) => i.provider);
   const social = providers.length > 0 && providers.every((p) => p === 'google' || p === 'facebook' || p === 'apple');
-  const recent = Date.now() - new Date(u.created_at).getTime() < 30 * 60_000;
-  const { data: prof } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
+  const age = Date.now() - new Date(u.created_at).getTime();
+  const recent = age >= 0 && age < 30 * 60_000;
+  const { data: prof, error: profileError } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
+  // Fail closed: never delete a sign-in if the profile lookup did not succeed.
+  if (profileError) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
   if (!social || !recent || prof) return Response.json({ error: 'مينفعش نشيل الحساب ده.' }, { status: 409 });
   const { error } = await db.auth.admin.deleteUser(me.id);
   if (error) { console.error('discard social: delete failed'); return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 }); }
