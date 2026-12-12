@@ -18,7 +18,7 @@
 
 ## Barber Smart Home — 2026-12-13
 
-الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction. C منفذ على PR #388؛ CI #49040296513 أخضر (825 اختبار وحدة و57 E2E وTypeScript/Lint/Build)، لكن ترحيل قاعدة البيانات والنشر ما زالا معلقين. بعد التحقق من C نبدأ D ثم E وF، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
+الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction. C منفذ على PR #388؛ كود C اجتاز CI #49040296513 (825 اختبار وحدة و57 E2E وTypeScript/Lint/Build)، وبعد تحديث ملفات التتبع يلزم CI على أحدث SHA؛ ترحيل قاعدة البيانات والنشر ما زالا معلقين. بعد التحقق من C نبدأ D ثم E وF، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
 
 ## تطوير التسويق والحساب والدعم
 
