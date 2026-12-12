@@ -1,12 +1,15 @@
 # HANDOFF
 
-Last updated 2026-12-13 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Immediate active work: [Barber Smart Home](docs/BARBER_SMART_HOME_PLAN.md), Package B PR #384; then C–F. [Refactor](docs/REFACTOR_HANDOFF.md) is closed; Admin Dashboard 3.0 remains registered after its A3.1 gate. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-13 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Immediate active work: [Barber Smart Home](docs/BARBER_SMART_HOME_PLAN.md), Package C (Home card personalization and module preferences); B (#384) is merged and deployed; then D–F. [Refactor](docs/REFACTOR_HANDOFF.md) is closed; Admin Dashboard 3.0 remains registered after its A3.1 gate. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
 Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
+
+- 2026-12-13 — Smart Home Package B (#384) merged as `08feb838af39c08da37770229023a2baf90b5d17`. PR CI #49034415509 and main CI #49034867631 passed (87 Vitest files / 821 tests, 56 E2E, tsc, lint, audit, build). Railway staging deployment `fe37caff-a626-4b27-a516-3c6a48653578` and production deployment `171921a3-6f9d-4a73-874e-d7e772fc15e5` both SUCCESS on that SHA; both environments online, zero Railway service issues. No migration or commercial change.
+- Staging follow-up: `account_deletions_due` logs `Invalid API key` every minute on staging; confirmed on the previous staging deployment before #384 and absent from Production. Correct staging Supabase service-role configuration before relying on staging deletion-flow tests.
 
 - 2026-12-13 — Smart Home package A (#364) is merged and included in current staging and production deployment histories. Package B (#384) is open; branch `feat/smart-home-package-b` synchronized with latest main (`cbf5919`) and hardened with explicit System Only marketplace exclusion plus unit/E2E checks. Integrated-head CI, merge and deployment verification pending. No database changes.
 
