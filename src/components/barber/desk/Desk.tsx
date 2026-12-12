@@ -352,7 +352,9 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))}
-        moduleHide={home?.module_hide} moduleOrder={home?.module_order} />}
+        moduleHide={home?.module_hide} moduleOrder={home?.module_order}
+        onModuleHide={(h) => setHome((x) => (x ? { ...x, module_hide: h } : x))}
+        onModuleOrder={(o) => setHome((x) => (x ? { ...x, module_order: o } : x))} />}
       {!tour && tab !== 'requests' && <FirstHint tab={tab} />}
       {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
