@@ -76,6 +76,7 @@ const ItemsManager = dynamic(() => import('@/components/barber/Catalog').then((m
 const ServicesManager = dynamic(() => import('@/components/barber/Catalog').then((m) => m.ServicesManager), { loading: () => <Loading inline /> });
 const ExportMyData = dynamic(() => import('@/components/MyDevices').then((m) => m.ExportMyData), { loading: () => <Loading inline /> });
 const MyDevices = dynamic(() => import('@/components/MyDevices').then((m) => m.MyDevices), { loading: () => <Loading inline /> });
+const MarketingCatalog = dynamic(() => import('@/components/barber/MarketingCatalog'), { loading: () => <Loading inline /> });
 const FollowUs = dynamic(() => import('@/components/FollowUs'), { loading: () => <Loading inline /> });
 const CheckIn = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.CheckIn), { loading: () => <Loading inline /> });
 const OffersPanel = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.OffersPanel), { loading: () => <Loading inline /> });
@@ -1098,6 +1099,9 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
             {shop.owner && show('shop') && <AccountSection title={t('الحساب والاشتراك')}>
               <AccountRow icon="wallet" label={t('الاشتراك')} onClick={shopSection('plan')} />
               {share}
+            </AccountSection>}
+            {shop.owner && !ios && <AccountSection title={t('التسويق والنمو')}>
+              <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog /></AccountDisclosure>
             </AccountSection>}
             {accountTools}
           </>}
