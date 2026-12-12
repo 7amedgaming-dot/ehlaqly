@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
@@ -129,7 +129,7 @@ export default function Dashboard({
     { key: 'served', icon: 'check', value: d?.served, label: 'زبون خلص' },
   ];
 
-  const modules: Record<HomeModuleKey, React.ReactNode> = {
+  const modules: Record<HomeModuleKey, ReactNode> = {
     summary: <section className={`card grid gap-2 ${styles.full}`} aria-labelledby="smart-home-summary">
       <h2 className="h3" id="smart-home-summary">{t('ملخص النهارده')}</h2>
       <div className={styles.metrics}>
