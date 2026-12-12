@@ -8987,3 +8987,236 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
     expect(await one(`select count(*)::int as n from nearby_listings(29.9600, 32.5500, 1) where name = 'حلاق قريب'`)).toEqual({ n: 1 });
   });
 });
+
+// Every function the anon role (a visitor with no sign-in) can run. A new function that opens to visitors fails here:
+// if it really is public, add it to this list in the same PR (refactor plan PR 1).
+const ANON_FUNCTIONS = [
+  'acc_account_save(uuid,uuid,text,text,boolean,numeric)',
+  'acc_category_save(uuid,text,text,boolean)',
+  'acc_consolidated(date,date)',
+  'acc_expense_add(uuid,text,numeric,uuid,text,date)',
+  'acc_ledger_list(uuid,date,date,uuid)',
+  'acc_overview(uuid)',
+  'acc_purchase_add(uuid,jsonb,numeric,uuid,text,date)',
+  'acc_purchase_void(uuid)',
+  'acc_recurring_save(uuid,uuid,text,integer,integer,uuid,text,boolean)',
+  'acc_report(uuid,date,date)',
+  'acc_settings_get(uuid)',
+  'acc_settings_set(uuid,numeric,numeric,integer,text,text[])',
+  'acc_shift_close(uuid,numeric,text)',
+  'acc_shift_open(uuid,numeric)',
+  'acc_shift_report(uuid)',
+  'acc_shifts_list(uuid,integer)',
+  'acc_staff_list(uuid,text)',
+  'acc_staff_move(uuid,text,numeric,text,uuid,text)',
+  'acc_staff_move_void(uuid)',
+  'acc_staff_set(uuid,numeric,jsonb)',
+  'acc_staff_statement(uuid,text)',
+  'acc_supplier_pay(uuid,numeric,uuid,text)',
+  'acc_supplier_save(uuid,uuid,text,text,text,boolean)',
+  'acc_suppliers_list(uuid)',
+  'acc_transfer(uuid,uuid,uuid,numeric,text)',
+  'acc_void(uuid,text)',
+  'add_period(timestamp with time zone,text)',
+  'app_flags()',
+  'appt_minutes(integer)',
+  'appt_start(timestamp with time zone)',
+  'areas_live()',
+  'areas_public()',
+  'banners_now()',
+  'barber_profile_get(uuid)',
+  'barber_profile_update(uuid,jsonb)',
+  'barber_public(uuid)',
+  'book(uuid,jsonb,uuid,text,integer,text,timestamp with time zone)',
+  'booking_share_view(text)',
+  'cairo_dow(timestamp with time zone)',
+  'can_edit_barber(uuid)',
+  'can_edit_custom(text)',
+  'cancel(uuid)',
+  'check_in(uuid)',
+  'coupon_norm(text)',
+  'custom_service_add(uuid,text,integer,integer,boolean)',
+  'custom_service_delete(text)',
+  'custom_service_update(text,integer,integer)',
+  'customer_auto_tag(bigint)',
+  'delete_my_account()',
+  'ensure_profile(text,text)',
+  'faq_hit(uuid)',
+  'faq_list(text,text)',
+  'faq_miss(text,text,text)',
+  'favorite_set(uuid,uuid,boolean)',
+  'help_bot_enabled()',
+  'help_videos()',
+  'home_chat_allowed(uuid)',
+  'hour_words(time without time zone)',
+  'is_admin()',
+  'is_anonymous()',
+  'is_shop_owner(uuid)',
+  'is_shop_staff(uuid)',
+  'join_qr(uuid,text,text,text)',
+  'km_between(double precision,double precision,double precision,double precision)',
+  'late(uuid)',
+  'listing_request(uuid,text,text,text,text)',
+  'month_key(timestamp with time zone)',
+  'my_bookings()',
+  'my_favorite_ids()',
+  'my_favorites()',
+  'my_loyalty()',
+  'my_recovery_email()',
+  'my_unrated()',
+  'nearby_listings(double precision,double precision,double precision,integer)',
+  'nearby_shops(double precision,double precision,double precision)',
+  'nearby_shops_ranked(double precision,double precision,double precision)',
+  'pay(uuid,text,integer,integer,text[],text)',
+  'pay_targets()',
+  'plan_cancel_trial(uuid)',
+  'plan_checkout(uuid,text,text,boolean,boolean,text)',
+  'plan_feature_keys()',
+  'plan_quote(text,text)',
+  'plan_set_auto_renew(uuid,boolean,boolean)',
+  'plan_status(uuid)',
+  'plans_public(uuid)',
+  'platform_custom_permissions()',
+  'pos_void(uuid,text)',
+  'push_subscribe(text,text,text)',
+  'push_unsubscribe(text)',
+  'recovery_email_remove()',
+  'require_owner(uuid)',
+  'require_staff(uuid)',
+  'require_user()',
+  'set_request_style(uuid,jsonb)',
+  'shop_accepted(uuid)',
+  'shop_add_walk_in(uuid,text[],uuid,text)',
+  'shop_arrived(uuid)',
+  'shop_barber_report(uuid,date,date)',
+  'shop_barbers(uuid)',
+  'shop_billing(uuid)',
+  'shop_book_window(uuid)',
+  'shop_bookable(uuid)',
+  'shop_breaks_get(uuid)',
+  'shop_choose_tier(uuid,text)',
+  'shop_close_ticket(uuid,text)',
+  'shop_confirm_payment(uuid,text,integer)',
+  'shop_custom_get(uuid)',
+  'shop_custom_permissions()',
+  'shop_custom_services(uuid)',
+  'shop_custom_set(uuid,text[],text)',
+  'shop_customer_save(uuid,uuid,text,text,text)',
+  'shop_customer_slots(uuid,date,integer[],uuid[])',
+  'shop_dashboard(uuid)',
+  'shop_desk_book(uuid,text,text,text[],timestamp with time zone,uuid)',
+  'shop_desk_info(uuid)',
+  'shop_edit(uuid,text,text,text,text,jsonb)',
+  'shop_entitlements(uuid)',
+  'shop_expense_add(uuid,text,integer,text,date)',
+  'shop_expense_delete(uuid)',
+  'shop_expenses_list(uuid,date,date)',
+  'shop_extras(uuid)',
+  'shop_finish(uuid)',
+  'shop_home_cards_order_set(uuid,text[])',
+  'shop_hours_get(uuid)',
+  'shop_hours_set(uuid,jsonb)',
+  'shop_invite_code(uuid)',
+  'shop_invite_reset(uuid)',
+  'shop_invoice(uuid)',
+  'shop_invoices(uuid,date,date,text)',
+  'shop_item_list(uuid,text)',
+  'shop_item_moves(uuid)',
+  'shop_item_save(uuid,uuid,text,text,integer,integer,text,text,text,boolean,integer,boolean,integer)',
+  'shop_item_stock(uuid,integer,text,text)',
+  'shop_listed(uuid)',
+  'shop_loyalty(uuid)',
+  'shop_mode(uuid)',
+  'shop_no_show(uuid)',
+  'shop_offer_audience(uuid)',
+  'shop_offer_send(uuid,text,text)',
+  'shop_offers(uuid)',
+  'shop_open_at(uuid,timestamp with time zone)',
+  'shop_public(text)',
+  'shop_queue_state(uuid)',
+  'shop_receipt_create(uuid,jsonb,text,text,text,integer,text,text,text,uuid)',
+  'shop_receipt_delete(uuid)',
+  'shop_receipts(uuid,date)',
+  'shop_referral_code(uuid)',
+  'shop_remove(uuid)',
+  'shop_report(uuid,date,date)',
+  'shop_requests(uuid)',
+  'shop_respond(uuid,boolean,text)',
+  'shop_review_list(uuid)',
+  'shop_reviews(uuid,integer,text)',
+  'shop_sales_report(uuid,date,date)',
+  'shop_service_add(uuid,text,integer,integer)',
+  'shop_service_list(uuid)',
+  'shop_service_save(uuid,text,integer,boolean,text,text,integer)',
+  'shop_set_auto_accept(uuid,boolean)',
+  'shop_set_loyalty(uuid,boolean)',
+  'shop_set_pay(uuid,text,text,boolean)',
+  'shop_set_photos(uuid,text[])',
+  'shop_set_place(uuid,text)',
+  'shop_slots(uuid,date,integer)',
+  'shop_special_days_get(uuid)',
+  'shop_start_next(uuid)',
+  'shop_state(uuid)',
+  'shop_team(uuid)',
+  'shop_team_add(uuid,text)',
+  'shop_team_unlink(uuid)',
+  'shop_tier(uuid)',
+  'shop_toggle_break(uuid)',
+  'shop_update(uuid,boolean,boolean,integer,text[],text)',
+  'shop_visible(uuid)',
+  'shop_worker_prices(uuid)',
+  'shops_search(double precision,double precision,double precision,text,text,integer,text,integer,integer)',
+  'slot_of(timestamp with time zone)',
+  'staff_check(uuid,boolean)',
+  'staff_me(uuid)',
+  'support_contacts()',
+  'svc_offered(uuid,text)',
+  'svc_price(shops,text)',
+  'terms_required()',
+  'whoami()',];
+
+describe('function grants (refactor PR 1)', () => {
+  it('visitors can run only the functions on the allow-list', async () => {
+    const rows = (await db.query<{ sig: string }>(`select p.oid::regprocedure::text as sig from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1`)).rows.map((r) => r.sig);
+    expect(rows).toEqual([...ANON_FUNCTIONS].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  });
+
+  it('the old 9-argument register_owner is closed; the checked 6-argument one stays open', async () => {
+    const can = (role: string, sig: string) => one<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [role, sig]);
+    const old = 'register_owner(text,text,text,text,double precision,double precision,text,text[],jsonb)';
+    expect(await can('anon', old)).toEqual({ ok: false });
+    expect(await can('authenticated', old)).toEqual({ ok: false });
+    expect(await can('authenticated', 'register_owner(text,text,text,text,double precision,double precision)')).toEqual({ ok: true });
+  });
+
+  it("a shop's plan state, quota and load are closed to the browser", async () => {
+    for (const sig of ['sub_state(uuid,timestamptz)', 'ticket_limit(uuid,timestamptz)', 'plan_quote_for(uuid,text,text)', 'slot_taken(uuid,timestamptz)']) {
+      expect(await one(`select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b`, [sig]))
+        .toEqual({ a: false, b: false });
+    }
+  });
+
+  it('a new function starts closed to the browser', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`create function zz_new_fn() returns int language sql as 'select 1'`);
+      expect(await one(`select has_function_privilege('anon', 'zz_new_fn()', 'execute') as a,
+        has_function_privilege('authenticated', 'zz_new_fn()', 'execute') as b`)).toEqual({ a: false, b: false });
+    } finally { await db.query('rollback'); }
+  });
+
+  it('faq_miss takes at most 10 questions an hour from one person', async () => {
+    await db.query('begin');
+    try {
+      await as(C2);
+      const before = (await one<{ n: number }>(`select count(*)::int as n from faq_misses`))!.n;
+      for (let i = 0; i < 12; i++) await db.query(`select faq_miss('customer', 'support', $1)`, [`سؤال رقم ${i}`]);
+      expect(await one(`select count(*)::int - $1 as n from faq_misses`, [before])).toEqual({ n: 10 });
+      await as(C3);
+      await db.query(`select faq_miss('customer', 'support', 'سؤال من حد تاني')`);
+      expect(await one(`select count(*)::int - $1 as n from faq_misses`, [before])).toEqual({ n: 11 });
+    } finally { await db.query('rollback'); }
+  });
+});
