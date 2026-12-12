@@ -17,7 +17,7 @@
 حدّث docs/refactor.md وHANDOFF.md والملف ده مع كل خطوة مؤكدة أو عائق.
 اقف عند أي فشل ترحيل أو نشر، شخصه من الأدلة، واعمل إصلاح قابل للمراجعة قبل المتابعة.
 حافظ على خط Montserrat Arabic Bold بالعربي والإنجليزي، والباقات الأربع وأسعارها
-وصلاحياتها والبيانات الحالية. اختيار الخدمة اختياري. لا دور في Business، ولا ظهور
+وصلاحياتها والبيانات الحالية. اختيار الخدمة اختياري. الدور يظل في Pro وBusiness وفق القرار المعتمد المسجل في NEXT_SESSION_PROMPT.md، ولا ظهور
 System Only للعملاء، ولا حلاق في البيت أو استهلاك مستلزمات أو QR للتذكرة. Paymob مؤجل.
 الموافقتان المسجلتان للجزء 6 هما أكواد الهواتف المصرية +20 فقط، وكلمات السر الجديدة
 8 أحرف على الأقل. كلمات السر القديمة تظل صالحة لتسجيل الدخول.
@@ -27,7 +27,7 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 
 ## الحالة المؤكدة
 
-**6 من 10 مدموجين. أول 5 منشورين ومتحقق منهم على الإنتاج.** الجزء السادس منشور على التجريبي، والتحقق من اكتمال حمايته متوقف عند إصلاح الـtrigger.
+**6 من 10 مدموجين. أول 5 مكتملين حسب السجل، وSQL الجزء 6 منشور ومتحقق منه في البيئتين؛ فحوص إضافية للجزء 6 متبقية.**
 
 | الجزء | الحالة | الدليل |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 | 3. الفهارس وسياسات القراءة | مدموج ومنشور. اتم فحص الفهارس وسياسات RLS على البيئتين. خطط البحث استخدمت الفهارس في اختبار التجريبي. | [#335](https://github.com/mediazone2025-web/ehlaqly/pull/335) · `20261212010928_indexes_and_rls_speed.sql` |
 | 4. إعادة محاولة إرسال الإشعارات | مدموج ومنشور. اتطبق SQL، ورجع المسار 401 للطلب من غير اعتماد على البيئتين. | [#336](https://github.com/mediazone2025-web/ehlaqly/pull/336) · [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48962515710) |
 | 5. معالجة الأخطاء والمبيعات الأوفلاين | مدموج ومنشور على البيئتين. اختبار رجوع الاتصال نجح، وفحص صحة الإنتاج نجح. | [#337](https://github.com/mediazone2025-web/ehlaqly/pull/337) · [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48963446685) · `541d8d9` |
-| 6. أكواد التحقق وتسجيل الدخول | مدموج. CI ناجح و699 اختبار محلي و35 سيناريو متصفح. التجريبي شغّال وترحيل الجزء السادس اتسجل، لكن trigger الحماية غايب فيه. SQL الإنتاج لسه متوقف لحد التحقق من إصلاح التجريبي. | [#339](https://github.com/mediazone2025-web/ehlaqly/pull/339) · [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48963900678) · `887a20c` |
+| 6. أكواد التحقق وتسجيل الدخول | مدموج ومنشور؛ SQL متحقق في البيئتين، و3 اختبارات سلوك على التجريبي نجحت دون بيانات متبقية. فحص IP وحدود Auth وقرار CSP متبقية. | [#339](https://github.com/mediazone2025-web/ehlaqly/pull/339) · [#342](https://github.com/mediazone2025-web/ehlaqly/pull/342) · [checkpoint](REFACTOR_RESUME_CHECKPOINT.md) |
 | 7. قواعد lint والأنواع | PR مفتوح. التغييرات المحلية بتضم حل تعارضات الجزء 6 وتنظيف نتائج Knip. راجع أحدث فرع مبعوت قبل الاعتماد. | [#341](https://github.com/mediazone2025-web/ehlaqly/pull/341) |
 | 8. الـproviders وأنواع Supabase | متبقٍ. | [خطوات الجزء 8](./refactor.md#pr-8--refactor-providers-and-typed-database-calls) |
 | 9. حجم الحزم والتحميل والطلبات | متبقٍ. | [خطة الريفاكتور](./refactor.md) |
@@ -46,8 +46,10 @@ System Only للعملاء، ولا حلاق في البيت أو استهلاك
 
 ## نقطة الاستئناف
 
-1. كمّل إصلاح الجزء 6 من فرع `fix/refactor-alias-trigger`. فحص قراءة الكتالوج وجد إن التجريبي عنده سجل الترحيلين `20261210000100` و`20261212013344`، ودالة الحماية موجودة، لكن trigger `block_alias_signup` غايب. الإنتاج فيه الـtrigger القديم شغّال. ترحيل الإصلاح `20261212104103_restore_alias_signup_trigger.sql` بيضيف الـtrigger لو غايب ويترك الموجود سليمًا. اقرأ آخر حالة PR على GitHub قبل الاستئناف.
-2. بعد CI والدمج، طبّق إصلاح التجريبي من `main` وتأكد من صحة التطبيق ووجود trigger فعّال مربوط بـ`public.auth_block_alias_signup()`. تأكد من نشر النسخة المتوافقة على الإنتاج قبل ترحيل SQL هناك. افحص الترحيلين والـtrigger والصحة. فحص Railway الحي للـIP ومراجعة حدود Supabase Auth وقرار تعميم nonce CSP متابعين في [خطة الريفاكتور](./refactor.md).
+> PR 7 integration candidate prepared; verify the current SHA and run fresh CI, lint and Knip. 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
+1. لا تعِد تطبيق ترحيلات الجزء 6؛ تم التحقق من SQL على التجريبي والإنتاج. راجع الدليل في [checkpoint](REFACTOR_RESUME_CHECKPOINT.md).
+2. راجع IP الحي وحدود Auth وقرار CSP، وسوّ سجل الترحيل التاريخي الزائد في staging دون حذف أو تعديل غير مدروس. راجع تنبيهات الأمان بصورة منفصلة.
 3. حدّث قاعدة [#341](https://github.com/mediazone2025-web/ehlaqly/pull/341) إلى `main` بعد دمج إصلاح الجزء 6. ادمج آخر `origin/main` في فرع العمل بدون rebase، احتفظ بتحقق رفض البيع الأوفلاين وباختبارات الـOTP، ثم شغّل lint وTypeScript وVitest وPlaywright وراجع Knip. لو شغال في نفس الجهاز، التعديلات المحلية موجودة على `review/refactor-lint`.
 4. نفّذ الجزء 8 في فرع جديد. افصل سياق التفضيلات عن مكوّن الـprovider، ثبّت قيم السياق، انقل بوابة التنقل لمكوّن صغير، وولّد أنواع قاعدة البيانات من نفس مخطط الترحيلات. اربط أسماء ومعاملات RPC بالأنواع المولّدة وأضف كشف تغيّرها في CI.
 5. نفّذ الجزء 9 بعده. قس الأثر قبل وبعد، وغطِّ تحميل قاموس الإنجليزي عند الطلب، العرض الأول للصفحات العامة، تجميع تحميل مكتب الحلاق، والحفظ الدفعي وسياسات polling المذكورة في الخطة. شغل اختبارات الحجز والفواتير والباقات بالبيانات المعزولة.

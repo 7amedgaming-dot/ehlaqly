@@ -40,10 +40,12 @@
 
 ## 3. الحالة وقت كتابة الملف (اتأكد منها بنفسك)
 
-- `main` عند `c529bb6` (#342).
+- 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
+- `main` عند `891370f` (#343) وقت التحقق؛ التطبيق المنشور `c529bb6`.
 - **الريفاكتور:**
   - الأجزاء 1–5 مدموجة ومنشورة ومتحقق منها.
-  - الجزء 6 (#339) مدموج، وإصلاح trigger `block_alias_signup` (#342) مدموج. SQL الإنتاج بتاعه لسه محتاج يتحقق منه بعد ما التجريبي يتصلح.
+  - الجزء 6 (#339) مدموج، وإصلاح trigger `block_alias_signup` (#342) مدموج. SQL الإنتاج والتجريبي اتطبق واتحقق منه؛ اختبار التجريبي نجح في 3 حالات. راجع `docs/REFACTOR_RESUME_CHECKPOINT.md` على فرع `chore/lint-types`. لسه IP الحي وحدود Auth وقرار CSP متبقّيين.
   - الجزء 7 = PR #341 مفتوح.
   - الأجزاء 8–10 متبقية.
   - التفاصيل ونقطة الاستئناف في `docs/REFACTOR_HANDOFF.md`.
@@ -103,9 +105,9 @@
 
 ## 7. الخطوة الجاية بالظبط
 
-1. لو PR `docs/admin-3-register` لسه مفتوح: راجع CI وادمجه حسب التفويض.
+1. PR #343 اتدمج؛ تحقق من الوضع الأحدث قبل التنفيذ.
 2. كمّل الريفاكتور من نقطة الاستئناف في `docs/REFACTOR_HANDOFF.md`، إلا لو وكيل تاني شغال عليه (شوف آخر commits والـPRs):
-   - التحقق من trigger الجزء 6 على التجريبي ثم الإنتاج.
+   - SQL الجزء 6 اتقفل. لا تعيد الترحيلات؛ تحقق من الأدلة والفحوص الباقية في `docs/REFACTOR_RESUME_CHECKPOINT.md` على فرع `chore/lint-types`.
    - بعده #341.
    - بعده الأجزاء 8، 9، 10.
 3. بعد الريفاكتور: Admin 3.0 يبدأ بـA3.1 (جدول تحقق من الإصلاحات الحرجة بالأدلة)، وبعده A3.3 (Shop ID من 1000).

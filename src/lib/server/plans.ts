@@ -1,3 +1,4 @@
+import 'server-only';
 import type { PublicPlan } from '@/lib/plans';
 
 /**

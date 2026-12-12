@@ -7467,9 +7467,9 @@ describe('phase 15: least privilege and OTP replay (R27.4)', () => {
       expect((await take()).rows.length).toBe(1);
       expect((await take()).rows.length).toBe(0);
       // a right code used twice (replay): only the first use consumes it
-      const use = () => db.query(`update otp_codes set consumed_at = now() where id = $1 and consumed_at is null returning id`, [id]);
-      expect((await use()).rows.length).toBe(1);
-      expect((await use()).rows.length).toBe(0);
+      const consume = () => db.query(`update otp_codes set consumed_at = now() where id = $1 and consumed_at is null returning id`, [id]);
+      expect((await consume()).rows.length).toBe(1);
+      expect((await consume()).rows.length).toBe(0);
       expect((await one<{ a: number }>(`select attempts a from otp_codes where id = $1`, [id]))!.a).toBe(1);
     } finally { await db.query('rollback'); }
   });
@@ -8275,7 +8275,7 @@ describe('support desk (20261212000347_support_desk.sql)', () => {
 
     await db.query(`select support_ticket_reply($1, gen_random_uuid(), 'بنراجع التحويل')`, [id]);
     await db.query(`select admin_ticket_note_add($1, 'كلمت الحسابات')`, [id]);
-    let d = (await one<{ d: { stage: string; first_response_at: string | null; notes: unknown[] } }>(`select admin_ticket_detail($1) as d`, [id]))!.d;
+    const d = (await one<{ d: { stage: string; first_response_at: string | null; notes: unknown[] } }>(`select admin_ticket_detail($1) as d`, [id]))!.d;
     expect(d).toMatchObject({ stage: 'reviewing' });
     expect(d.first_response_at).not.toBeNull();
     expect(d.notes).toHaveLength(1);

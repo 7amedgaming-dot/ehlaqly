@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arabicDigits, AppError, errorCode, toAppError } from './errors';
+import { arabicDigits, AppError, errorCode, isRefusal, toAppError } from './errors';
 
 describe('stable error codes', () => {
   it('keeps the Arabic message and reads the code from the hint', () => {
@@ -47,5 +47,35 @@ describe('technical messages become plain Arabic with a next step (decision 55)'
   it('never shows an unknown English message; Arabic messages from the database stay', () => {
     expect(toAppError({ message: 'column "x" does not exist' }).message).toBe('حصلت مشكلة. جرّب تاني، ولو فضلت كلّم الدعم.');
     expect(toAppError({ message: 'مفيش وردية مفتوحة.' }).message).toBe('مفيش وردية مفتوحة.');
+  });
+});
+
+describe('every database hint is a known ErrorCode (refactor PR 7)', () => {
+  it('lists each `hint = \'…\'` the migrations raise in ErrorCode', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const dir = path.resolve(__dirname, '../../supabase/migrations');
+    const hints = new Set<string>();
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql'))) {
+      for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/hint\s*=\s*'([a-z][a-z0-9_]*)'/g)) hints.add(m[1]);
+    }
+    const src = fs.readFileSync(path.resolve(__dirname, 'errors.ts'), 'utf8');
+    const known = new Set([...src.match(/export type ErrorCode =([\s\S]*?);/)![1].matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]));
+    // codes the app raises itself, never the database
+    const IGNORE = new Set<string>([]);
+    expect([...hints].filter((h) => !known.has(h) && !IGNORE.has(h)).sort()).toEqual([]);
+  });
+});
+
+// Keep the already-shipped offline sale classification when typing error codes.
+describe('refactor merge preserves raw database hints', () => {
+  it('retains the raw hint on a plain English error', () => {
+    const e = toAppError({ message: 'business refusal', code: 'P0001', hint: 'credit_limit' });
+    expect(e.pgHint).toBe('credit_limit');
+    expect(isRefusal(e)).toBe(true);
+  });
+  it('keeps session failures and unclassified errors retryable', () => {
+    expect(isRefusal(toAppError({ message: 'JWT expired', code: 'P0001', hint: 'session_expired' }))).toBe(false);
+    expect(isRefusal(toAppError({ message: 'permission denied', code: 'P0001' }))).toBe(false);
   });
 });
