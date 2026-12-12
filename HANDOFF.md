@@ -9,7 +9,7 @@ Deliver the December 12 development plan in order on top of the approved Ehlaqly
 - MD-02 uses shared account rows and groups. The barber enters from the existing More button; the Shop screen links back to those tools. The customer keeps the signed-out state, name editing, phone verification, favorites and loyalty.
 - Existing settings, devices, help bot, support tickets, approved videos and shop sharing still use their existing routes or components. This branch contains UI changes and no SQL migration.
 - The original checkout has uncommitted startup and GPS work that overlaps the customer account page. This branch was created from clean main in a separate worktree; preserve that checkout and review the overlap when it is submitted.
-- The account change is open for review in #340. Local checks at the previous main baseline passed TypeScript, production build, 672 Vitest tests and 44 Playwright tests. GitHub reported successful automated backup runs; a restore drill remains open. MD-03 onward remains open.
+- The account change is open for review in #340. Local checks passed TypeScript, production build, 675 Vitest tests and 45 Playwright tests. The existing About content opens for both customer and barber roles. GitHub reported successful automated backup runs; a restore drill remains open. MD-03 onward remains open.
 
 ## Where things stand
 

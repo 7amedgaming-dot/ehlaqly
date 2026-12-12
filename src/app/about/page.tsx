@@ -3,6 +3,10 @@
 import Link from 'next/link';
 import { useT } from '@/components/PrefsProvider';
 import SupportLinks from '@/components/SupportLinks';
+import CustomerShell from '@/components/CustomerShell';
+import HomeLogo from '@/components/HomeLogo';
+import Icon from '@/components/Icon';
+import { useSession } from '@/lib/session';
 
 const TOPICS = [
   ["احجز دور دلوقتي", "اختار محل من اكتشف واضغط احجز دلوقتي. اكتب اسمك ورقم موبايلك. هتعرف حالة الطلب من حجوزاتي لحد ما دورك ييجي."],
@@ -16,7 +20,8 @@ const TOPICS = [
 
 export default function AboutPage() {
   const t = useT();
-  return <article className="c-pad grid gap-3">
+  const { me } = useSession();
+  const content = <article className="c-pad grid gap-3">
     <h1 className="title">{t('عن احلقلي')}</h1>
     <p>{t('احلقلي بيساعدك تلاقي حلاق قريب وتحجز دورك أو ميعاد، وتتابع الحجز من موبايلك.')}</p>
     {TOPICS.map(([title, description]) => <section className="card grid gap-1" key={title}>
@@ -26,4 +31,15 @@ export default function AboutPage() {
     </section>)}
     <section className="card grid gap-2"><h2 className="h3">{t('محتاج مساعدة؟')}</h2><SupportLinks /></section>
   </article>;
+
+  if (me.role !== 'barber') return <CustomerShell>{content}</CustomerShell>;
+  return (
+    <div className="dash">
+      <header className="dash-top"><div className="dash-inner dash-head">
+        <HomeLogo sub={t('حساب المحل')} />
+        <Link className="btn sm ghost" href="/barber"><Icon name="arrowBack" size={18} />{t('رجوع')}</Link>
+      </div></header>
+      <main id="main" tabIndex={-1} className="dash-inner dash-body">{content}</main>
+    </div>
+  );
 }

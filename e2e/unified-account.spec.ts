@@ -74,6 +74,18 @@ for (const plan of ['start', 'pro', 'chain', 'system'] as const) {
   });
 }
 
+test('barber can open About and return to the shop desk', async ({ context, page }) => {
+  await barberFixture(context, 'pro');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFixture(page, '/barber');
+  await page.getByRole('button', { name: 'المزيد', exact: true }).click();
+  await page.getByRole('link', { name: 'عن احلقلي', exact: true }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { name: 'عن احلقلي', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'رجوع', exact: true }).click();
+  await expect(page).toHaveURL(/\/barber$/);
+});
+
 test('non-owner account keeps personal tools without the owner subscription or share controls', async ({ context, page }) => {
   await barberFixture(context, 'pro', false);
   await page.setViewportSize({ width: 390, height: 844 });
