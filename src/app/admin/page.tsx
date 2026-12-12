@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';

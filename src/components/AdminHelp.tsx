@@ -3,7 +3,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { uiLocale } from '@/lib/i18n';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import { resetSupport } from '@/lib/support-live';
 import FaqBot, { FAQ_SECTIONS, type Faq, type FaqSection } from './FaqBot';

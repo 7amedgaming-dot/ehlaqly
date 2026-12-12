@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { askConfirm } from '@/components/Dialogs';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';

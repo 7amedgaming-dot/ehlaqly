@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { usePrefs, useT } from '@/components/PrefsProvider';
+import { usePrefs, useT } from '@/lib/prefs-context';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 
 export type LoyaltyRule = { every?: number; reward?: 'free_service' | 'percent' | 'amount'; value?: number };

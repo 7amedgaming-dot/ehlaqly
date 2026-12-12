@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 /**
  * The little bit of app state that lives on this device:
  * - `me`: a mirror of the REAL Supabase session (signed in? which role? name, phone), kept in line by
@@ -10,7 +10,7 @@ import { useT } from '@/components/PrefsProvider';
  *
  * Saved in localStorage and shared between open tabs (storage event).
  */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import type { LocationSource } from './location';
 import type { UserRole } from './types';
@@ -71,8 +71,6 @@ interface Ctx {
 const AppCtx = createContext<Ctx | null>(null);
 
 export function AppProvider({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
-  const t = useT();
-  const pathname = usePathname();
   const [introDone, setIntroDone] = useState(false);
   const [startupRole, setStartupRole] = useState<StartupRole>('pending');
   const [state, setState] = useState<Saved | null>(null);
@@ -121,10 +119,32 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
     commit({ ...cur, location: null, locationSet: false });
   }, [commit]);
 
-  // Public pages for Google (area and shop pages) render on the server without the saved state: the context is null
-  // until it loads (useOptionalSession). The provider stays in the tree so the page is not remounted when it loads.
+  // one value per real change, so a re-render of this provider does not re-render every consumer
+  const value = useMemo<Ctx | null>(() => state && {
+    me: state.me, startupRole, setStartupRole, introDone, setIntroDone, location: state.location, locationSet: state.locationSet,
+    signIn, signOut, setLocation, clearLocation,
+  }, [state, startupRole, introDone, signIn, signOut, setLocation, clearLocation]);
+
+  return (
+    <AppCtx.Provider value={value}>
+      <BootGate ready={!!state}>
+        {children}
+        {state && extra}
+      </BootGate>
+    </AppCtx.Provider>
+  );
+}
+
+/**
+ * Shows the boot screen until the saved state loads. Public pages for Google (area and shop pages) render on the
+ * server without it: the context is null until it loads (useOptionalSession). Reads the path here, not in
+ * AppProvider, so navigating re-renders only this gate and not every session consumer.
+ */
+function BootGate({ ready, children }: { ready: boolean; children: ReactNode }) {
+  const t = useT();
+  const pathname = usePathname();
   const open = !!pathname && (pathname.startsWith('/area/') || pathname.startsWith('/s/') || pathname === '/app');
-  if (!state && !open) {
+  if (!ready && !open) {
     return (
       <div className="boot" aria-busy="true">
         <span className="pole" aria-hidden="true" />
@@ -132,12 +152,7 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
       </div>
     );
   }
-  return (
-    <AppCtx.Provider value={state && { me: state.me, startupRole, setStartupRole, introDone, setIntroDone, location: state.location, locationSet: state.locationSet, signIn, signOut, setLocation, clearLocation }}>
-      {children}
-      {state && extra}
-    </AppCtx.Provider>
-  );
+  return <>{children}</>;
 }
 
 /** The session, or null on pages rendered before it loads (public area pages on the server). */

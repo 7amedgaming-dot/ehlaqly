@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { directionsUrl } from '@/lib/maps';
 import { useCallback, useEffect, useState } from 'react';
 import { call, sbAvailable, whoami } from '@/lib/sb';

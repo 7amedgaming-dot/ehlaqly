@@ -7,7 +7,7 @@ import dynamic from 'next/dynamic';
 import type { MapPoint } from './MapView';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import Icon from './Icon';
 

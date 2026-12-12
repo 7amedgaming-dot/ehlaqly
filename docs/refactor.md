@@ -97,20 +97,20 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - Built with the defaults: codes to `+20` only (`OTP_COUNTRIES`), 500 paid codes a day (`OTP_GLOBAL_DAILY`), new passwords 8+ (sign-in still accepts older shorter ones). Tries: 3 a day per phone + IP, 20 per phone over every IP. Mail codes need `OTP_SECRET` on a real host. Alias sign-ups need `app_metadata.made_by = ehlaqly-server` (deploy the app before applying `20261212013344`). Inactive chair = `off_reason = out_of_service`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
-## PR 7 ⬜ `chore:` lint and type safety
+## PR 7 🟡 `chore:` lint and type safety (#341, merged a6f7e35; knip cleanup left)
 
-- [ ] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
-- [ ] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
-- [ ] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
-- [ ] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
-- [ ] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
+- [x] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
+- [x] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
+- [x] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
+- [x] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
+- [x] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
 - [ ] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them.
 
-## PR 8 ⬜ `refactor:` providers and typed database calls
+## PR 8 🟡 `refactor:` providers and typed database calls (providers done; generated types left)
 
-- [ ] Break the only circular import, `src/lib/session.tsx` ↔ `src/components/PrefsProvider.tsx`: move the prefs context and `useT` to `src/lib` (e.g. `src/lib/prefs-context.tsx`), keep a re-export in the component for one PR, then switch the 131 importers.
-- [ ] `useMemo` the context values (`session.tsx:131`, `PrefsProvider.tsx:60`); move the `usePathname` check into a small child gate so navigation doesn't re-render every consumer. Optionally `t` in its own context.
-- [ ] Generate Supabase types (`supabase gen types typescript` → `src/lib/database.types.ts`), `createClient<Database>`, and type `call()` (`sb.ts:25`) by function name and arguments. CI step that fails when the generated file is stale.
+- [x] Break the only circular import, `src/lib/session.tsx` ↔ `src/components/PrefsProvider.tsx`: move the prefs context and `useT` to `src/lib` (e.g. `src/lib/prefs-context.tsx`), keep a re-export in the component for one PR, then switch the 131 importers. Done 2026-12-12: `src/lib/prefs-context.tsx`, all 141 importers switched (no re-export kept), guarded by `src/lib/prefs-context.test.ts`.
+- [x] `useMemo` the context values (`session.tsx:131`, `PrefsProvider.tsx:60`); move the `usePathname` check into a small child gate so navigation doesn't re-render every consumer. Optionally `t` in its own context. Done 2026-12-12: both values memoised, `BootGate` reads the path (`t` context not split).
+- [ ] Generate Supabase types (`supabase gen types typescript` → `src/lib/database.types.ts`), `createClient<Database>`, and type `call()` (`sb.ts:25`) by function name and arguments. CI step that fails when the generated file is stale. **Waiting:** needs the Supabase CLI with a database link or Docker; neither was on the 2026-12-12 machine, and the local `.env.local` password is out of date.
 
 ## PR 9 ⬜ `perf:` bundle, first paint and requests
 

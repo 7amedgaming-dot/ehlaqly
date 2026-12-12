@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { money, n } from './pos-lib';

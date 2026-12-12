@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { call, sbAvailable } from '@/lib/sb';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 import SupportLinks from './SupportLinks';
 

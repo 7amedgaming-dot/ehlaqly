@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { onlyDigits, onlyPhone } from '@/lib/format';
 import { Loading, softFail } from '@/components/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';

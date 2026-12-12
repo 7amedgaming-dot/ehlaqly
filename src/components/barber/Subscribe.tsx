@@ -1,7 +1,7 @@
 'use client';
 import type React from 'react';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { askConfirm } from '@/components/Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorNote, Loading } from '@/components/ui';

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** «مميزات احلقلي» for the customer, in «حسابي». */
 const ITEMS: { icon: string; t: string; d: string }[] = [

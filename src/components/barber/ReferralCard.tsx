@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadFailed } from '@/components/ui';

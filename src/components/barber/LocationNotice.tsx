@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { sb } from '@/lib/sb';
 
 const HIDDEN = ['invalid', 'mismatch', 'missing', 'review'];

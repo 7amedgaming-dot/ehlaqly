@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { MyDevices } from '@/components/MyDevices';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 export default function DevicesPage() {
   const t = useT();

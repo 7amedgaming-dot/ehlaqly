@@ -1,6 +1,6 @@
 'use client';
 import type React from 'react';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sbAvailable, whoami } from '@/lib/sb';

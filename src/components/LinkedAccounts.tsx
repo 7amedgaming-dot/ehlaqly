@@ -5,7 +5,7 @@ import Icon from '@/components/Icon';
 import { FacebookMark, GoogleMark, AppleMark } from '@/components/SocialMarks';
 import { canUnlink, hasSession, linkSocial, myMethods, linkedSocial, socialProviders, unlinkSocial, type Social } from '@/lib/sb';
 
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 // Arabic names; t() gives Google / Facebook / Apple in English mode
 const NAME: Record<string, string> = { google: 'جوجل', facebook: 'فيسبوك', apple: 'آبل' };

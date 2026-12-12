@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** One stop of the tour; `tab` opens that part of the desk behind the card (skipped if this plan hides it). */
 export type TourStep = { tab: string | null; icon: string; title: string; body: string };

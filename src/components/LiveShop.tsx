@@ -1,7 +1,7 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOOK_STEPS, canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';

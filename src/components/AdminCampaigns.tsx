@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { latinDigits } from '@/lib/format';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';

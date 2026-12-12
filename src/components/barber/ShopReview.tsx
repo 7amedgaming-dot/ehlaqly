@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import type { ShopIdentity } from '@/components/barber/ShopContact';
 

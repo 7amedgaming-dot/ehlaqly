@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useOptionalSession } from '@/lib/session';
 import { setView, type Area } from '@/lib/auth';
-import { useT, usePrefs } from '@/components/PrefsProvider';
+import { useT, usePrefs } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 
 const VIEWS: { v: Area; href: string; label: string; icon: string }[] = [

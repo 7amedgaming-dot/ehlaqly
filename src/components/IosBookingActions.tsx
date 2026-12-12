@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
 import { iosBookingLink } from '@/lib/ios-app';
 import { useIosApp } from '@/lib/useNative';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 type Actions = {
   scanBooking: () => Promise<{ value?: string }>;

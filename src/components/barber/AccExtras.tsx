@@ -1,6 +1,6 @@
 'use client';
 import { useDeskView } from './DeskView';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';

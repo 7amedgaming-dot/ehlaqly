@@ -4,7 +4,7 @@ import Icon from '@/components/Icon';
 import PasswordInput from '@/components/PasswordInput';
 import { newPasswordError } from '@/lib/password';
 import { emailAccountResetFinish, emailAccountResetStart, emailResetCheck, emailResetFinish, emailResetStart } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { onlyDigits } from '@/lib/format';
 
 /**

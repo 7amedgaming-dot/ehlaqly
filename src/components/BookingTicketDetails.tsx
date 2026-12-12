@@ -1,6 +1,6 @@
 'use client';
 
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 import { ticketCustomerName, ticketMap } from './ticket-details';
 

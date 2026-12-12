@@ -5,7 +5,7 @@ import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { svcLabel } from '@/lib/catalog';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 type Row = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; status: string };
 

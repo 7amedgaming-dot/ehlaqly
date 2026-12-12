@@ -3,7 +3,7 @@
 // The database decides what each staff account may see (admin_search); a result opens its section.
 import { useEffect, useRef, useState } from 'react';
 import { call } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Icon from './Icon';
 
 type Hit = { id: string; name?: string; area?: string; owner?: string | null; deleted?: boolean; role?: string; phone_last4?: string | null;

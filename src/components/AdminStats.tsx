@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';

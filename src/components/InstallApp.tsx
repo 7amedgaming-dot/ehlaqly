@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { sb, sbAvailable } from '@/lib/sb';
 import { enablePush, savePushDevice } from '@/lib/push';
-import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
-import { useT } from '@/components/PrefsProvider';
+import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
+import { useT } from '@/lib/prefs-context';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: InstallEvent | null = null;

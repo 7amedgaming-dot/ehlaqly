@@ -1,6 +1,6 @@
 'use client';
 import { useParams } from 'next/navigation';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 import { Loaded, useLoad } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';

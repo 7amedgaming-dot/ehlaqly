@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import LogoMark from '@/components/Logo';
 
 /**

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { softFail } from '@/components/ui';
 import SafetyActions from '@/components/SafetyActions';
 import { call } from '@/lib/sb';
-import { usePrefs } from './PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import type { ReviewSort } from './visit-review';
 
 type Review = { id: string; stars: number; comment: string; tags: string[]; tags_en?: string[]; at: string; edited_at?: string | null; name: string };

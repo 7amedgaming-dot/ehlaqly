@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import CustomerShell from '@/components/CustomerShell';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
