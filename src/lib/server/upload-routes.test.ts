@@ -3,11 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as imageUrl } from '@/app/api/booking-chat/image-url/route';
 import { POST as shopPhoto } from '@/app/api/shop-photo/route';
 
-const m = vi.hoisted(() => ({ rpc: vi.fn(), shopRow: vi.fn(), filters: [] as string[], upload: vi.fn() }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), shopRow: vi.fn(), filters: [] as string[], upload: vi.fn(), requestUser: vi.fn() }));
 vi.mock('@/app/api/booking-chat/user', () => ({ userClient: async () => ({ id: 'u1', db: { rpc: m.rpc } }) }));
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'owner-1' } } }) } }),
-}));
+vi.mock('@/lib/server/accounts', () => ({ requestUser: m.requestUser }));
 vi.mock('@/lib/server/otp', () => {
   const query = () => {
     const q = {
@@ -32,6 +30,7 @@ const SHOP = '11111111-2222-3333-4444-555555555555';
 
 beforeEach(() => {
   vi.resetAllMocks(); m.filters = [];
+  m.requestUser.mockResolvedValue({ id: 'owner-1', email: null, anonymous: false });
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://db.test'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon';
 });
 
@@ -52,6 +51,16 @@ describe('chat photo links', () => {
 });
 
 describe('shop photos', () => {
+  it('a rejected lifecycle identity never reaches shop lookup or storage', async () => {
+    m.requestUser.mockResolvedValueOnce(null);
+    const form = new FormData();
+    form.set('shop', SHOP); form.set('file', new Blob([PNG]));
+    const r = await shopPhoto(new Request('http://localhost/', { method: 'POST', headers: { authorization: 'Bearer t' }, body: form }));
+    expect(r.status).toBe(401);
+    expect(m.shopRow).not.toHaveBeenCalled();
+    expect(m.upload).not.toHaveBeenCalled();
+  });
+
   it('a deleted shop takes no photos', async () => {
     // the database finds no live shop: the route must have asked for deleted_at is null
     m.shopRow.mockImplementation(async (f: string[]) => ({ data: f.includes('is:deleted_at=null') ? null : { id: SHOP, owner_id: 'owner-1' }, error: null }));

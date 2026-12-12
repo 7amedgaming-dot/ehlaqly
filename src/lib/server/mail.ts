@@ -3,6 +3,7 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { admin, allow, CHECKS_PER_15_MIN, devEcho, onHost, TRIES_PER_DAY, TRIES_PER_PHONE_DAY } from './otp';
 import { DB_DOWN } from './db-down';
+import { requestUser } from './accounts';
 
 /**
  * E-mail codes (confirm a recovery e-mail, reset a forgotten password). Server only.
@@ -115,10 +116,7 @@ export async function checkMailCode(phone: string | null, purpose: MailPurpose, 
 
 /** The signed-in user from a Bearer token, with their account phone (from the sign-in address). */
 export async function userFromRequest(req: Request): Promise<{ id: string; phone: string } | null> {
-  const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
-  if (!token) return null;
-  const { data } = await admin().auth.getUser(token);
-  const u = data.user;
+  const u = await requestUser(req);
   const m = u?.email?.match(/^(\d{8,15})@phone\.ehlaqly\.app$/);
   return u && m ? { id: u.id, phone: `+${m[1]}` } : null;
 }
