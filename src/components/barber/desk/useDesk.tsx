@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { call } from '@/lib/sb';
+import { call, type RpcName } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { usePrefs } from '@/lib/prefs-context';
 import { playTone } from '@/lib/sound';
@@ -43,7 +43,7 @@ export function useDesk(shop: MyShop, withState: boolean) {
   // instant on any change to this shop's bookings or a new notification for me; slow poll as a safety net
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shop.id}` }, { table: 'mine' }], 30000);
   useNewRequestAlert(reqs.map((r) => r.request_id));
-  const act = async (fn: string, args: Record<string, unknown>, ok?: string) => {
+  const act = async (fn: RpcName, args: Record<string, unknown>, ok?: string) => {
     try {
       const r = await call<{ numbers?: number[] } | null>(fn, args);
       setMsg(ok ? ok + (r?.numbers ? ` · الأرقام: ${r.numbers.map((n) => `#${n}`).join(' و')}` : '') : null);
