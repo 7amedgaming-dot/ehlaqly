@@ -18,7 +18,7 @@
 
 ## Barber Smart Home — 2026-12-13
 
-الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction. B اتقفل على `08feb838` بعد CI أخضر (821 اختبار وحدة و56 E2E). التالي C — تخصيص كروت الرئيسية والمفضلة، ثم D وE وF، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
+الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction. C منفذ على PR #388؛ CI #49040296513 أخضر (825 اختبار وحدة و57 E2E وTypeScript/Lint/Build)، لكن ترحيل قاعدة البيانات والنشر ما زالا معلقين. بعد التحقق من C نبدأ D ثم E وF، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
 
 ## تطوير التسويق والحساب والدعم
 
@@ -26,7 +26,7 @@
 
 ## Subscription V2 — 2026-12-12
 
-New owner pricing/booking targets registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight complete; phases 02a, 02b-1 and 02b-2a merged and deployed (#350); gate OFF. #355 invoice observations merged and deployed; next private versioned quotes and target revision capture coded and staging rollback tests passed; CI, settlement/renewal lifecycle and commercial activation pending. Continue from [Subscription V2 handoff](docs/SUBSCRIPTION_V2_HANDOFF.md) after coordinating the existing refactor gate. Legacy prices, existing subscriptions and pending invoices remain unchanged.
+New owner pricing/booking targets are registered in [Subscription V2 plan](docs/SUBSCRIPTION_V2_PLAN.md). Phase 01 discovery and read-only preflight are complete; #350, #355, #357 and #360 are merged (including paid-period binding and gated quota/add-on groundwork). Gate remains OFF; phase 02b-2b-2 and phases 03–12 remain open. Do not activate or reprice without the required commercial decisions and release gate. Issue #368 stays deferred until the new catalog/checkout is ready and the owner approves the commercial terms. Legacy prices, existing subscriptions and pending invoices remain unchanged.
 
 - 2026-12-12: V2 #357 merged and fifth migration applied on both DBs; paid-period lifecycle and gated quota/add-on drafts coded (#360, gate OFF). See `docs/SUBSCRIPTION_V2_HANDOFF.md`.
 
