@@ -1,12 +1,23 @@
 # HANDOFF
 
-Last updated 2026-12-10. Next session: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message. Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-12 13:10 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message (rewritten 2026-12-12 for every agent; no AI signature, per `AGENTS.md`). Active plans: [refactor](docs/REFACTOR_HANDOFF.md), then [Admin Dashboard 3.0](docs/ADMIN_3_MASTER_PLAN.md). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
 Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
+
+- 2026-12-12 13:10: Admin Dashboard 3.0 registered (docs only).
+  - Repository / branch / HEAD: `mediazone2025-web/ehlaqly`, branch `docs/admin-3-register` from `origin/main` `c529bb6` (#342).
+  - Active PR / CI: see the PR for `docs/admin-3-register`; `gh` could not be read in this session, so open PRs, CI and Railway were not checked from here.
+  - Goal / IDs: A3.1 – A3.11 in [docs/ADMIN_3_MASTER_PLAN.md](docs/ADMIN_3_MASTER_PLAN.md); conflicts D-01 – D-04 in `docs/IMPLEMENTATION_PLAN.md`.
+  - Done (evidence): the register, linked from `plan.md`, `MASTER_REQUIREMENTS.md`, `REMAINING_EXECUTION_PLAN.md`, `PROGRESS_TRACKER.md`, `IMPLEMENTATION_STATUS.md`; `docs/NEXT_SESSION_PROMPT.md` rewritten for any AI.
+  - Migrations: none. Tests: docs only; `node scripts/migration-order.cjs check origin/main` (result in the PR). tsc / vitest / build not run (no code changed).
+  - Merged / migrated / deployed / verified: no / n.a. / no / no.
+  - Blockers: the older full Admin 3.0 prompt is not in the repo; A3.6 / A3.7 need the owner's money rules; refactor parts 6 (production SQL check) – 10 still open; branches `feat/offline-nearby-reopen` and `feat/ehlaqly-unified-account` had activity today.
+  - Next exact action: merge this docs PR after CI; continue the refactor from `docs/REFACTOR_HANDOFF.md` «نقطة الاستئناف» step 1; after the refactor, A3.1 (evidence table of critical fixes) then A3.3 (Shop ID migration via `node scripts/new-migration.cjs shop_public_code`).
+  - Do not repeat: Admin 2.0 items already done (`docs/ADMIN_2_IMPLEMENTATION_PLAN.md`); no Admin 3.0 code before the gate.
 
 - 2026-12-12: [Refactor continuation prompt and rollout evidence](docs/REFACTOR_HANDOFF.md). The staging project had the alias function and migration history but lacked the auth trigger. The corrective migration recreates it when absent. Verify staging before completing the production database rollout.
 
@@ -107,6 +118,7 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 | R9.5 | Owner-managed Google and Supabase settings. |
 | R26.3 | Owner enrollment and activation of admin MFA. |
 | R27.8, R30.1, R31.2 | Staging, approved backup and tested restore, rollback readiness and release approval. R30.1 was deferred by the owner in the previous plan. |
+| A3.1 – A3.11 | The refactor plan (parts 6 – 10) and A3.1; A3.4 waits for A3.3; A3.6 / A3.7 wait for the owner's money rules. |
 
 ## Files involved
 
