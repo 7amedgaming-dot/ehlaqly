@@ -19,3 +19,6 @@ Owner approval: 2026-12-12. Use concept 3 (combined mobile and desktop Premium S
 - Mark completed only after exact-head CI, merge and deployed verification.
 
 Other active work at planning time: PRs #358, #359, #360, #362, #363. Coordinate with these branches; do not overwrite their changes or bypass CI. This new UI request does not close outstanding refactor/security/subscription work.
+
+## Work checkpoint — 2026-12-12
+Package A coded on `feat/barber-smart-home`: theme-token Bento grid, operational counters, permission-filtered next appointment and remaining booking list, chair cards from existing state including break/out-of-service, alerts, existing setup guide and financial/quick actions retained. Added bilingual strings, two helper tests and isolated Playwright workflow. Not yet CI-verified, merged or deployed. No DB change. Package A still needs exact-head checks and runtime verification; packages B–F remain open. Existing dashboard opening behavior and commercial terms unchanged.
