@@ -30,7 +30,7 @@
 
 ## آخر نقطة مؤكدة — 2026-12-13
 - Main: `843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6`. Smart Home A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction.
-- PR #388 على `feat/smart-home-package-c`: تنفيذ C وتحديث مستندات الخطة والـhandoff. كود PR اجتاز CI #49040296513: 87 ملف Vitest / 825 اختبار، 57 Playwright E2E، TypeScript وLint وAudit وBuild. حصلت بعده commits توثيقية؛ لازم تتأكد من CI على أحدث SHA قبل الدمج.
+- PR #388 على `feat/smart-home-package-c`: تنفيذ C وتحديث مستندات الخطة والـhandoff. أحدث exact-head CI #49041557001 نجح: 87 ملف Vitest / 825 اختبار، 57 Playwright E2E، TypeScript وLint وAudit وBuild والـrequired check. جاهز للـsquash merge؛ الترحيل والنشر لسه بعد الدمج.
 - ترحيل `20261212224957_barber_home_modules.sql` لم يُطبّق بعد. Ledger قبل الترحيل: Staging 221، Production 220؛ repo main فيه 220 ملف migration. لا تمسح السجل التاريخي الزائد في Staging.
 - آخر Railway deployments: Staging `fe37caff-a626-4b27-a516-3c6a48653578` وProduction `171921a3-6f9d-4a73-874e-d7e772fc15e5` على B؛ C لم يُنشر بعد.
 - أحدث backup مشفر ناجح: workflow #49024579829. Restore drill موثق بتاريخ 2026-12-08 في `docs/ROLLBACK_PLAN.md`.
