@@ -11,7 +11,8 @@ export type Tab = 'dash' | 'more' | 'stats' | 'log' | Go;
 export type AccSettings = { tax_pct: number; service_pct: number; receipt_header: string; receipt_address: string; receipt_footer: string;
   paper: '58' | '80' | 'a4'; free_hand: boolean; max_discount_pct: number; closed_until: string | null };
 
-export const MORE: { k: Go | 'stats' | 'log'; label: string; icon: string }[] = [
+export const MORE: { k: 'dash' | Go | 'stats' | 'log'; label: string; icon: string }[] = [
+  { k: 'dash', label: 'الرئيسية', icon: 'store' },
   { k: 'queue', label: 'الدور', icon: 'chair' },
   { k: 'stats', label: 'الأرقام', icon: 'chart' },
   { k: 'accounts', label: 'الحسابات', icon: 'wallet' },

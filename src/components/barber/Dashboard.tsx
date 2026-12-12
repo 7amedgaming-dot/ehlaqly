@@ -13,6 +13,7 @@ import { HOME_CARDS, HOME_RANGES, customOk, homeDelta, homeSpan, moveCard, order
 import DeskBooking from './DeskBooking';
 import styles from './SmartHome.module.css';
 import { chairPresentation, nextHomeAppointment, type HomeChair } from './smart-home-lib';
+import SimpleStats from './SimpleStats';
 
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
@@ -92,13 +93,15 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
       <section className={`card grid gap-2 ${next ? "" : styles.full}`} aria-labelledby="barber-today-title">
         <h2 className="h3" id="barber-today-title">{t('إجراءات سريعة')}</h2>
         {/* Ehlaqly 2.0: the three everyday actions first, as big tiles */}
-        <div className="quick-acts">
-          {show('queue') && <button className={`quick-act${booking === 'now' ? ' on' : ''}`} aria-expanded={booking === 'now'} onClick={() => setBooking(booking === 'now' ? false : 'now')}>
-            <Icon name="users" size={26} /><span>{t('إضافة زبون')}</span></button>}
-          {show('queue') && <button className={`quick-act${booking === 'later' ? ' on' : ''}`} aria-expanded={booking === 'later'} onClick={() => setBooking(booking === 'later' ? false : 'later')}>
-            <Icon name="calendar" size={26} /><span>{t('حجز جديد')}</span></button>}
-          {show('pos') && <button className="quick-act" onClick={() => onGo('pos')}><Icon name="receipt" size={26} /><span>{t('فاتورة جديدة')}</span></button>}
-        </div>
+        {(show('queue') || show('pos')) && (
+          <div className="quick-acts">
+            {show('queue') && <button className={`quick-act${booking === 'now' ? ' on' : ''}`} aria-expanded={booking === 'now'} onClick={() => setBooking(booking === 'now' ? false : 'now')}>
+              <Icon name="users" size={26} /><span>{t('إضافة زبون')}</span></button>}
+            {show('queue') && <button className={`quick-act${booking === 'later' ? ' on' : ''}`} aria-expanded={booking === 'later'} onClick={() => setBooking(booking === 'later' ? false : 'later')}>
+              <Icon name="calendar" size={26} /><span>{t('حجز جديد')}</span></button>}
+            {show('pos') && <button className="quick-act" onClick={() => onGo('pos')}><Icon name="receipt" size={26} /><span>{t('فاتورة جديدة')}</span></button>}
+          </div>
+        )}
         <div className="desk-today-actions">
           {show('requests') && <button className="btn ghost" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{typeof d?.requests === 'number' ? ` (${n(d.requests)})` : ''}</button>}
           {show('queue') && <button className="btn ghost" onClick={() => onGo('queue')}><Icon name="chair" size={20} />{t('الدور والكراسي')}{typeof d?.waiting === 'number' ? ` (${n(d.waiting)})` : ''}</button>}
@@ -114,7 +117,11 @@ export default function Dashboard({ shopId, simple, onGo, onBill, show = () => t
           </div>
         </div>
       )}
-      <div className={styles.full}><HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} /></div>
+      <div className={styles.full}>
+        {simple || (!show('pos') && !show('accounts'))
+          ? <SimpleStats shopId={shopId} />
+          : <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />}
+      </div>
       {d && (
         <>
           {((show('requests') && d.requests > 0) || (d.low_stock ?? []).some(i => show(i.kind === 'drink' ? 'drinks' : 'products'))) && (

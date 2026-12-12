@@ -14,7 +14,7 @@ import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
 import type { AccountSection as FinanceSection } from '@/components/barber/Accounts';
 import { useIosApp, useNative } from '@/lib/useNative';
-import { deskAllows, deskNav, deskStart, pinNav, type DeskSection } from '@/lib/desk-access';
+import { deskAllows, deskNav, deskStart, hasMarketplace, pinNav, type DeskSection } from '@/lib/desk-access';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import dynamic from 'next/dynamic';
 import { ShopLogo, useShopLogo } from '@/components/barber/shop-logo';
@@ -112,6 +112,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { void first('entitlements', () => call<{ features: string[] }>('shop_entitlements', { p_shop: shop.id })).then((e) => setFeatures(e.features)).catch(() => setFeatures(null)); }, [shop.id, shop.plan, first]);
   const canAutoAccept = features?.includes('auto_accept') ?? false;
   const has = (f: string) => (features ? features.includes(f) : !simple);
+  const marketplace = hasMarketplace(shop.plan, features);
   const show = (k: Go) => {
     // the same rules as the plan comparison table (src/lib/desk-access.ts)
     if (!deskAllows(shop.mode, shop.tier, k as DeskSection, features)) return false;
@@ -128,9 +129,9 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const view = resolveView(prefs.desk, viewDefault);
   const baseBar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue'));
   const barItems = pinNav(baseBar, prefs.bar, MORE,
-    (k) => baseBar.some((b) => b.k === k) || (k === 'stats' ? simple : show(k as Go)));
+    (k) => baseBar.some((b) => b.k === k) || (k === 'dash' || k === 'stats' ? simple : show(k as Go)));
   const bar = barItems.map((i) => i.k);
-  const more = MORE.filter((m) => !bar.includes(m.k) && (m.k === 'stats' ? simple : show(m.k as Go)));
+  const more = MORE.filter((m) => !bar.includes(m.k) && (m.k === 'dash' || m.k === 'stats' ? simple : show(m.k as Go)));
   const [favoriteKeys, setFavoriteKeys] = useState<string[] | null>(null);
   const [favoriteError, setFavoriteError] = useState(false);
   const [savingFavorites, setSavingFavorites] = useState(false);
@@ -285,10 +286,10 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   }
   if (show('products')) shortcuts.push({ key: 'inventory', label: 'المخزون', icon: 'store', open: () => void setTab('products') });
   if (show('shop')) {
-    if (shop.owner) shortcuts.push(
-      { key: 'team', label: 'الفريق', icon: 'users', open: shopSection('team') },
-      { key: 'loyalty', label: 'الولاء', icon: 'star', open: shopSection('offers') },
-    );
+    if (shop.owner) {
+      shortcuts.push({ key: 'team', label: 'الفريق', icon: 'users', open: shopSection('team') });
+      if (marketplace) shortcuts.push({ key: 'loyalty', label: 'الولاء', icon: 'star', open: shopSection('offers') });
+    }
     if (can(access, 'audit')) shortcuts.push({ key: 'audit', label: 'سجل العمليات', icon: 'shield', open: shopSection('audit') });
     shortcuts.push({ key: 'settings', label: 'إعدادات المحل', icon: 'gear', open: shopSection('info') });
   }
@@ -296,8 +297,8 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const shopTabs: string[][] = (simple
     ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
     : shop.owner
-    ? [['info', 'بيانات المحل', 'store'], ['offers', 'عروض', 'bell'], ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['plan', 'الاشتراك', 'wallet']]
-    : [['me', 'ملفي', 'user'], ['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket'], ['info', 'بيانات المحل', 'store']]
+    ? [['info', 'بيانات المحل', 'store'], ...(marketplace ? [['offers', 'عروض', 'bell']] : []), ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ...(marketplace ? [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket']] : []), ['plan', 'الاشتراك', 'wallet']]
+    : [['me', 'ملفي', 'user'], ...(marketplace ? [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket']] : []), ['info', 'بيانات المحل', 'store']]
   ).concat(!simple && can(access, 'audit') ? [['audit', 'سجل العمليات', 'shield']] : []);
   const accountTools = (
     <>
@@ -307,7 +308,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     </>
   );
   const devices = <AccountDisclosure icon="monitor" label={t('الأجهزة المسجلة')} lazy><MyDevices /></AccountDisclosure>;
-  const share = shop.owner && info && (
+  const share = shop.owner && info && marketplace && (
     <AccountDisclosure icon="share" label={t('مشاركة المحل')} lazy><ShareShop info={info} slug={shop.slug} /></AccountDisclosure>
   );
 
@@ -335,7 +336,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
         {!tour && tab === 'requests' && <FirstHint tab={tab} />}
       </div>
-      {tab === 'dash' && !simple && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
+      {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
@@ -373,7 +374,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
 
       {tab === 'report' && !simple && <Reports shopId={shop.id} owner={shop.owner} />}
 
-      {tab === 'shop' && <ShopTab shop={shop} ios={ios} native={native} shopTabs={shopTabs} section={section} setSection={setSection} reload={reload} simple={simple} imported={imported} setImported={setImported} reloadInfo={reloadInfo} access={access} identity={identity} reloadIdentity={reloadIdentity} canAutoAccept={canAutoAccept} act={act} logo={logo} reloadLogo={reloadLogo} info={info} setTab={setTab} />}
+      {tab === 'shop' && <ShopTab shop={shop} ios={ios} native={native} marketplace={marketplace} shopTabs={shopTabs} section={section} setSection={setSection} reload={reload} simple={simple} imported={imported} setImported={setImported} reloadInfo={reloadInfo} access={access} identity={identity} reloadIdentity={reloadIdentity} canAutoAccept={canAutoAccept} act={act} logo={logo} reloadLogo={reloadLogo} info={info} setTab={setTab} />}
     </div>
     </ReceiptSettings.Provider>
     </ReceiptHeader.Provider>
