@@ -139,6 +139,8 @@ test('home shortcuts and modules are personalizable without changing plan access
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
   await openFixture(page, '/barber');
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByRole('button', { name: 'الرئيسية' }).click();
   const home = page.locator('[data-smart-home]');
   const favourites = home.getByRole('region', { name: 'اختصاراتك' });
   await expect(favourites.getByRole('button', { name: 'الطلبات' })).toBeVisible();
@@ -146,6 +148,8 @@ test('home shortcuts and modules are personalizable without changing plan access
   await home.getByRole('button', { name: 'تخصيص الرئيسية' }).click();
   const dialog = page.getByRole('dialog', { name: 'تخصيص الرئيسية' });
   await expect(dialog).toBeVisible();
+  await dialog.getByRole('region', { name: 'أقسام الرئيسية' }).getByRole('button', { name: 'طلّع الزبون القادم لفوق' }).click();
+  await expect.poll(() => moduleOrder.indexOf('next')).toBeLessThan(moduleOrder.indexOf('summary'));
   await dialog.getByRole('region', { name: 'اختصاراتك' }).getByRole('button', { name: 'الأرقام' }).click();
   await expect(favourites.getByRole('button', { name: 'الأرقام' })).toBeVisible();
 
