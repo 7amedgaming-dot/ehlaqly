@@ -14,6 +14,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname } from 'next/navigation';
 import type { LocationSource } from './location';
 import type { UserRole } from './types';
+import { canPaintBeforeSession } from './session-boot';
 
 export type StartupRole = UserRole | 'guest' | 'pending' | 'offline';
 export type Me = { loggedIn: boolean; role: UserRole | null; name: string; phone: string };
@@ -69,6 +70,8 @@ interface Ctx {
   clearLocation: () => void;
 }
 const AppCtx = createContext<Ctx | null>(null);
+// Public login may paint before storage loads, but its sign-in action must always be real.
+const SignInCtx = createContext<Ctx['signIn'] | null>(null);
 
 export function AppProvider({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
   const [introDone, setIntroDone] = useState(false);
@@ -127,10 +130,12 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
 
   return (
     <AppCtx.Provider value={value}>
-      <BootGate ready={!!state}>
-        {children}
-        {state && extra}
-      </BootGate>
+      <SignInCtx.Provider value={signIn}>
+        <BootGate ready={!!state}>
+          {children}
+          {state && extra}
+        </BootGate>
+      </SignInCtx.Provider>
     </AppCtx.Provider>
   );
 }
@@ -143,7 +148,7 @@ export function AppProvider({ children, extra }: { children: ReactNode; extra?: 
 function BootGate({ ready, children }: { ready: boolean; children: ReactNode }) {
   const t = useT();
   const pathname = usePathname();
-  const open = !!pathname && (pathname.startsWith('/area/') || pathname.startsWith('/s/') || pathname === '/app');
+  const open = canPaintBeforeSession(pathname);
   if (!ready && !open) {
     return (
       <div className="boot" aria-busy="true">
@@ -162,4 +167,11 @@ export function useSession() {
   const c = useContext(AppCtx);
   if (!c) throw new Error('useSession must be used inside AppProvider');
   return c;
+}
+
+/** Public login action, available even before the saved display state loads. */
+export function useSessionSignIn() {
+  const signIn = useContext(SignInCtx);
+  if (!signIn) throw new Error('useSessionSignIn must be used inside AppProvider');
+  return signIn;
 }
