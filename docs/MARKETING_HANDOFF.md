@@ -5,3 +5,8 @@
 - Quote rules are proposed: 30% commission discount, 14% catalog tax, minimum 150/day and 3 days. Confirm minimum campaign exception and tax before live orders. Safety caps 100000 EGP/day and 365 days are provisional.
 - Not yet exposed in UI. Next: owner-only marketing entry, bilingual catalog, server-side pricing and order persistence with RLS, WhatsApp, admin configuration, verification and in-app ads, help center and full regression. No individual services or bundle calculator.
 - No new migration or production pricing changes in this PR. Run CI before merging.
+
+## Follow-up
+- Added voluntary WhatsApp enquiries for fixed packages and ad estimates (no personal data, no order/payment claim).
+- Added bilingual interactive steps to existing customer/barber guides.
+- Pending: persistent orders and server authorization, verification and ad delivery, admin management, approved media hosting and PDF downloads, asset permissions and visual QA. Do not activate paid entitlements until server-side verification and payment review are implemented.
