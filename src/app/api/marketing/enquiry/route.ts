@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (quote.kind === 'promotion') return reply({ error: 'not_available' }, 400);
   const shops = await me.db.rpc('my_shops');
   if (shops.error || !Array.isArray(shops.data)) return reply({ error: 'try_again' }, 503);
-  if (!shops.data.some((s: { id?: string; owner?: boolean } | null) => s?.id === x.shopId && s.owner === true)) return reply({ error: 'not_allowed' }, 403);
+  if (!shops.data.some((s: { id?: string; owner?: boolean } | null) => s !== null && s.id === x.shopId && s.owner === true)) return reply({ error: 'not_allowed' }, 403);
   const body = [
     'Marketing enquiry — not an order or payment confirmation.',
     'Shop ID: ' + x.shopId,
