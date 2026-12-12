@@ -56,7 +56,9 @@ export default function AccountPage() {
       <div className="c-pad account-page">
         <h1 className="title">{t('حسابي')}</h1>
         <div className="empty-ico"><Icon name="user" size={40} /><span>{t('ادخل بحسابك عشان تحجز وتتابع حجوزاتك.')}</span>
-          <Link className="btn sm" href="/login?as=customer&next=/account">{t('دخول')}</Link></div>
+          <Link className="btn sm" href="/login?as=customer&next=/account">{t('دخول')}</Link>
+          <Link className="btn sm ghost" href="/barber">{t('حساب الحلاق')}</Link>
+        </div>
         <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
           <Link href="/about" className="underline">{t('عن احلقلي')}</Link><span>·</span>
           <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span><Link href="/privacy" className="underline">{t('سياسة الخصوصية')}</Link>

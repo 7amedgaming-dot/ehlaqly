@@ -50,6 +50,10 @@ test('a new owner opens a shop in 3 steps and picks the plan by a question', asy
   await page.getByLabel('العنوان بالتفصيل').fill('شارع الجيش، جنب الصيدلية');
   await expect(open).toBeDisabled();
   await page.getByRole('button', { name: 'أنا في المحل دلوقتي' }).click();
+  const permission = page.getByRole('dialog', { name: 'حدّد مكان المحل 📍' });
+  await expect(permission).toBeVisible();
+  await expect(permission).not.toContainText('الزباين');
+  await permission.getByRole('button', { name: 'تحديد موقع المحل' }).click();
   await expect(page.getByText(/اتحدد مكانك/)).toBeVisible();
   await open.click();
 

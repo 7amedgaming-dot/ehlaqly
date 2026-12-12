@@ -8,7 +8,7 @@ Deliver the December 12 development plan in order on top of the approved Ehlaqly
 
 - MD-02 uses shared account rows and groups. The barber enters from the existing More button; the Shop screen links back to those tools. The customer keeps the signed-out state, name editing, phone verification, favorites and loyalty.
 - Existing settings, devices, help bot, support tickets, approved videos and shop sharing still use their existing routes or components. This branch contains UI changes and no SQL migration.
-- The original checkout has uncommitted startup and GPS work that overlaps the customer account page. This branch was created from clean main in a separate worktree; preserve that checkout and review the overlap when it is submitted.
+- The account branch incorporates #338 from main. The merge keeps its System Only public contact restriction and the account menu’s separate sharing control.
 - The account change is open for review in #340. Local checks passed TypeScript, production build, 675 Vitest tests and 45 Playwright tests. The existing About content opens for both customer and barber roles. GitHub reported successful automated backup runs; a restore drill remains open. MD-03 onward remains open.
 
 ## Where things stand
@@ -133,3 +133,5 @@ Order agreed with the owner on 2026-12-07 (one part per PR):
 5. Before launch: staging, nightly backup and restore drill, monitoring, R28.2 cleanup with the owner's yes, Go / No-Go.
 
 2026-12-11 Smart startup V2. The branch updates intro completion, session-driven routing, plan defaults and permission-aware GPS refresh. Location System 2.0 already provides the location editor, branch separation and admin review. Pending CI, live verification, native QA and the remaining startup/location requirements.
+
+Smart startup V2 part 1 deployed on 2026-12-11 (#330, 272cb1d, Railway 20cad52b). Public routes and returning guest mobile simulation passed. Part 2 adds customer and shop permission sheets, a manual escape path and stricter GPS validation in the shop editor. Registration and System Only use location-record copy. Local build, type check, 668 Vitest and 35 Playwright tests passed against the December 12 refactor PR 1 baseline. No schema migration from this branch. Check CI and the exact Railway deployment after merging. Native and offline staff QA are still open.
