@@ -112,16 +112,16 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - [x] `useMemo` the context values (`session.tsx:131`, `PrefsProvider.tsx:60`); move the `usePathname` check into a small child gate so navigation doesn't re-render every consumer. Optionally `t` in its own context. Done 2026-12-12: both values memoised, `BootGate` reads the path (`t` context not split).
 - [ ] Generate Supabase types (`supabase gen types typescript` → `src/lib/database.types.ts`), `createClient<Database>`, and type `call()` (`sb.ts:25`) by function name and arguments. CI step that fails when the generated file is stale. **Waiting:** needs the Supabase CLI with a database link or Docker; neither was on the 2026-12-12 machine, and the local `.env.local` password is out of date.
 
-## PR 9 ⬜ `perf:` bundle, first paint and requests
+## PR 9 🟡 `perf:` bundle, first paint and requests (part 1 done: dictionary, lazy tabs, two pollers)
 
-- [ ] English dictionary (`src/lib/i18n.ts:7`, ~90 KB gzip on every page): `import('./i18n-en')` only when the language is English.
+- [x] English dictionary (`src/lib/i18n.ts:7`, ~90 KB gzip on every page): `import('./i18n-en')` only when the language is English. Done 2026-12-12: `loadEnglish()` in `i18n.ts`, called by `PrefsProvider`; English screens show Arabic until it arrives. Measured (raw JS in the built HTML): home 1,233,826 → 964,703 bytes.
 - [ ] `AppProvider` boot spinner (`session.tsx:120`): render the public pages (`/`, `/login`, `/about`, …) with a null session like `/s/` and `/area/`, so the HTML has content.
-- [ ] `barber/page.tsx:14-58`: `next/dynamic` for `Accounts`, `Reports`, `Invoices`, `Debts`, `SheetImport`, `Catalog`, `ShopEditor`; keep small helpers in their own modules.
+- [x] `barber/page.tsx:14-58`: `next/dynamic` for `Accounts`, `Reports`, `Invoices`, `Debts`, `SheetImport`, `Catalog`, `ShopEditor`; keep small helpers in their own modules. Done 2026-12-12 except `ShopEditor` (BookingChat and Catalog import its `shrink`, so it stays in the desk chunk). Barber page initial JS 1,529,510 → 1,100,631 bytes.
 - [ ] Barber start (`barber/page.tsx:120`): read `is_anonymous` from the session instead of `getUser()`; `Promise.all` the follow-up calls.
 - [ ] One `desk_boot(p_shop)` RPC for the ~14 desk requests (`barber/page.tsx:846-933`); drop `tab` / `identity` from those effect deps.
 - [ ] Shop page (`LiveShop.tsx:139`): fetch the public parts on the server in `s/[slug]/page.tsx` (or one `shop_page` RPC).
 - [ ] N+1 saves: one batch RPC with a jsonb array for `Catalog.tsx:128` and `ShopEditor.tsx:82` (atomic too).
-- [ ] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. Share one realtime channel between `useDesk` and `useBookingChatBadges`.
+- [ ] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both; shared realtime channel still open.) Share one realtime channel between `useDesk` and `useBookingChatBadges`.
 
 ## PR 10 ⬜ `refactor:` split the big screens and cover the routes
 
