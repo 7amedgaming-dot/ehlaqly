@@ -74,6 +74,157 @@ beforeAll(async () => {
   await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [shop]);
 }, 30_000); // Apply the full migration history before timing individual tests.
 
+
+describe('Subscription V2 private draft catalog (R19/R20)', () => {
+  it('keeps the legacy public catalog intact and stores exact historic plan snapshots', async () => {
+    const row = await one<{ mismatch: number; legacy_count: number; plan_count: number }>(`
+      select
+        (select count(*)::int from plans p left join subscription_v2.plan_versions v
+          on v.plan_key=p.key and v.revision=1
+          where v.snapshot is distinct from to_jsonb(p) or v.state is distinct from 'legacy_snapshot') as mismatch,
+        (select count(*)::int from subscription_v2.plan_versions where revision=1) as legacy_count,
+        (select count(*)::int from plans) as plan_count
+    `);
+    expect(row?.mismatch).toBe(0);
+    expect(row?.legacy_count).toBe(row?.plan_count);
+    const publicPlans = await one<{ keys: string[] }>(`select array_agg(p->>'key' order by p->>'key') as keys from jsonb_array_elements(plans_public()) p`);
+    expect(publicPlans?.keys).toEqual(['chain', 'pro', 'start', 'system']);
+    expect(await fails(`select plan_quote('startup', 'month')`)).not.toBeNull();
+    expect(await fails(`select plan_quote('plus', 'month')`)).not.toBeNull();
+  });
+
+  it('seeds exactly six non-orderable proposals with correct prices, quotas and branch count', async () => {
+    const result = await db.query<{ plan_key: string; monthly_egp: number; tickets: number | null; staff: number; included_shops: number; extra_branch_egp: number | null; active: boolean; hidden: boolean; annual_months: number; quota_basis: string; state: string }>(`
+      select plan_key, (snapshot->>'usd')::int * 50 as monthly_egp,
+        (snapshot->>'monthly_tickets')::int as tickets, (snapshot->>'max_staff')::int as staff,
+        included_shops, (snapshot->>'branch_usd')::int * 50 as extra_branch_egp,
+        (snapshot->>'active')::boolean as active, (snapshot->>'signup_hidden')::boolean as hidden,
+        annual_months, quota_basis, state
+      from subscription_v2.plan_versions where revision=2 order by plan_key
+    `);
+    expect(result.rows.map(({plan_key, monthly_egp, tickets, staff, included_shops, extra_branch_egp}) =>
+      [plan_key, monthly_egp, tickets, staff, included_shops, extra_branch_egp])).toEqual([
+      ['chain', 5000, 1000, 50, 3, 1500],
+      ['plus', 1000, 300, 10, 1, null],
+      ['pro', 2000, 1000, 15, 1, null],
+      ['start', 500, 100, 5, 1, null],
+      ['startup', 300, 30, 2, 1, null],
+      ['system', 150, null, 5, 1, null],
+    ]);
+    for (const row of result.rows) expect(row).toMatchObject({
+      active: false, hidden: true, annual_months: 10, quota_basis: 'pending_approval', state: 'draft',
+    });
+    const system = await one<{ listed: boolean; requests: boolean }>(`
+      select (snapshot->>'public_listing')::boolean as listed,
+        (snapshot->'features') ? 'requests' as requests
+      from subscription_v2.plan_versions where plan_key='system' and revision=2
+    `);
+    expect(system).toEqual({ listed: false, requests: false });
+  });
+
+  it('denies direct API-role access and rejects in-place revision edits', async () => {
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      const acl = await one<{ schema_usage: boolean; can_read: boolean; can_write: boolean; can_execute: boolean }>(`
+        select has_schema_privilege($1, 'subscription_v2', 'USAGE') as schema_usage,
+          has_table_privilege($1, 'subscription_v2.plan_versions', 'SELECT') as can_read,
+          has_table_privilege($1, 'subscription_v2.plan_versions', 'INSERT,UPDATE,DELETE') as can_write,
+          has_function_privilege($1, 'subscription_v2.reject_version_edit()', 'EXECUTE') as can_execute
+      `, [role]);
+      expect(acl).toEqual({ schema_usage: false, can_read: false, can_write: false, can_execute: false });
+    }
+    const rls = await one<{ enabled: boolean }>(`select relrowsecurity as enabled from pg_class where oid='subscription_v2.plan_versions'::regclass`);
+    expect(rls?.enabled).toBe(true);
+    expect(await fails(`update subscription_v2.plan_versions set included_shops=2 where plan_key='chain' and revision=2`)).toContain('immutable');
+    expect(await fails(`delete from subscription_v2.plan_versions where plan_key='chain' and revision=2`)).toContain('immutable');
+    expect(await fails(`insert into subscription_v2.plan_versions
+      (plan_key, revision, source_key, state, snapshot, included_shops, annual_months, quota_basis)
+      select plan_key, 3, source_key, 'draft', snapshot || '{"active":true}'::jsonb, included_shops, annual_months, quota_basis
+      from subscription_v2.plan_versions where plan_key='chain' and revision=2`)).not.toBeNull();
+  });
+});
+
+
+describe('Subscription V2 legacy entitlement candidates (R19/R20)', () => {
+  it('captures effective shop overrides and original pending quotes without activating V2', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`insert into shop_plan_overrides(shop_id, monthly_tickets, reason, set_by)
+        values ($1, 777, 'test', $2) on conflict(shop_id) do update set monthly_tickets=777`, [shop, ADMIN]);
+      const inv = (await one<{ id: string }>(`insert into invoices
+        (shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status)
+        values($1,'pro','month',10,50,now(),500,'pending') returning id`,[shop]))!.id;
+      const result = await one<{ report: { new_pending_quotes: number; changed_pending_quotes: number; v2_enabled: boolean } }>(
+        `select subscription_v2.capture_legacy_candidates() as report`);
+      expect(result?.report).toMatchObject({ new_pending_quotes: 1, changed_pending_quotes: 0, v2_enabled: false });
+      const snap = await one<{ tickets: number; plan_key: string }>(`
+        select (effective_terms->'plan'->>'monthly_tickets')::int as tickets, plan_key
+        from subscription_v2.legacy_subscription_candidates where shop_id=$1`,[shop]);
+      expect(snap).toEqual({ tickets: 777, plan_key: 'pro' });
+      expect(await one(`select (quoted_terms->>'egp')::int as egp, quoted_terms ? 'payer' as payer
+        from subscription_v2.legacy_pending_invoice_terms where invoice_id=$1`,[inv])).toEqual({egp:500,payer:false});
+      await db.query(`set local timezone='Africa/Cairo'`);
+      expect((await one<{ report: { new_pending_quotes: number; changed_pending_quotes: number } }>(
+        `select subscription_v2.capture_legacy_candidates() as report`))?.report)
+        .toMatchObject({new_pending_quotes:0,changed_pending_quotes:0});
+      // A synthetic quote drift is detected, rather than replacing captured terms.
+      await db.query(`update invoices set egp=501 where id=$1`, [inv]);
+      expect((await one<{ report: { changed_pending_quotes: number } }>(
+        `select subscription_v2.capture_legacy_candidates() as report`))?.report.changed_pending_quotes).toBe(1);
+      expect(await one(`select (quoted_terms->>'egp')::int as egp from subscription_v2.legacy_pending_invoice_terms where invoice_id=$1`,[inv])).toEqual({egp:500});
+      expect(await one(`select v2_enabled from subscription_v2.release_gate`)).toEqual({v2_enabled:false});
+    } finally { await db.query('rollback'); }
+  });
+  it('keeps candidates private and activation disabled', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      const p = await one(`select has_function_privilege($1,'subscription_v2.capture_legacy_candidates()','EXECUTE') as can_capture,
+        has_table_privilege($1,'subscription_v2.release_gate','UPDATE') as can_enable,
+        has_table_privilege($1,'subscription_v2.legacy_pending_invoice_terms','SELECT') as can_read`,[role]);
+      expect(p).toEqual({can_capture:false,can_enable:false,can_read:false});
+    }
+    expect(await fails(`update subscription_v2.release_gate set v2_enabled=true`)).not.toBeNull();
+  });
+});
+
+
+describe('Subscription V2 period-bounded entitlement pins (R19/R20)', () => {
+  it('uses legacy catalog while OFF, and retains a pinned limit during a simulated cutover', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`, [shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days'
+        where shop_id=$1`, [shop]);
+      const before = (await one<{ n: number }>(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop]))!.n;
+      expect(before).toBeGreaterThan(1);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      const pin = await one<{ n: number }>(`select (effective_plan->>'monthly_tickets')::int as n
+        from subscription_v2.entitlement_pins where shop_id=$1`, [shop]);
+      expect(pin?.n).toBe(before);
+      // PGlite only: make the pin visible at the transaction's fixed now().
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '1 second' where shop_id=$1`, [shop]);
+      await db.query(`update plans set monthly_tickets=$1 where key='pro'`, [before-1]);
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before-1});
+      // Simulate a future approved release in this rolled-back test only.
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before});
+      expect(await one(`select ticket_limit($1) as n`, [shop])).toEqual({n:before});
+      expect(await one(`select (subscription_v2.pinned_plan($1,'start',now())).key as k`, [shop])).toEqual({k:null});
+      // Expired pins cannot authorize a later period.
+      await db.query(`update subscription_v2.entitlement_pins set valid_from=now()-interval '2 days',
+        valid_until=now()-interval '1 day' where shop_id=$1`, [shop]);
+      expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before-1});
+    } finally { await db.query('rollback'); }
+  });
+  it('keeps pin preparation and lookup unavailable to API roles', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.entitlement_pins','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.prepare_legacy_pins()','EXECUTE') as prep,
+        has_function_privilege($1,'subscription_v2.pinned_plan(uuid,text,timestamptz)','EXECUTE') as lookup`,[role]))
+        .toEqual({tbl:false,prep:false,lookup:false});
+    }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
