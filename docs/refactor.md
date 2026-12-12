@@ -1,5 +1,7 @@
 # Refactor plan (from the 2026-12-11 audit)
 
+> 2026-12-12 continuation checkpoint: [REFACTOR_RESUME_CHECKPOINT.md](REFACTOR_RESUME_CHECKPOINT.md). Part 6 merged and compatible app deployed, but live SQL verification is still blocked. Part 7 remains open and requires reconciliation against current main and fresh CI. No checklist item is closed by this documentation update.
+
 The fixes from the read-only audit of `main` at `c490966`, split into 10 PRs. Error monitoring (Sentry / `instrumentation.ts`) is **left out on purpose**: the owner will do it later.
 
 Rules for every PR here (AGENTS.md §2–3):

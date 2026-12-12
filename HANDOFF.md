@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 — checkpoint from this session (documentation only): [refactor resume checkpoint](docs/REFACTOR_RESUME_CHECKPOINT.md). Main `891370f` includes merged #342 and #343; Railway staging and production report successful deployment of `c529bb6`. Part 6 SQL ledger and trigger are still unverified from this session (no authorized Supabase connection). #341 is open and diverged; do not merge yet. The new checkpoint includes read-only SQL, evidence links, and the exact continuation order. Historical notes below predate this check; use the current main handoff and checkpoint rather than the old deployment claims.
+
 - 2026-12-12: refactor plan PR 7 (branch `chore/lint-types`, no migration, stacked on PR 5 not PR 6): ESLint + CI step, `server-only` in every server module, full `ErrorCode`, `TicketStatus`. Dead exports (knip) not done.
 
 - 2026-12-12: refactor plan PR 5 (branch `fix/failure-messages`, no migration): offline sales dropped only on a P0001 refusal (kept on expiry / timeout / 5xx, refused ones listed «محتاج مراجعة»); account, sign-in, reset, phone link and reset-by-mail answer 503 on a DB error; OTP / mail rate-limit selects refuse on error; ticket and bookings pages keep the last queue; listed `.catch(() => {})` now show «ماقدرناش نحمّل»; Paymob errors logged.
