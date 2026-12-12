@@ -43,7 +43,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 - Added module ordering/visibility controls, preserved inaccessible slots and the permanent sections route, reused existing permission-filtered favorites, and kept simple/full mode presentation-only.
 - Fixed state synchronization between Dashboard and Desk so saved module preferences persist after navigating away and back.
 - Added helper, PGlite authorization/tenant-isolation and Playwright navigation-persistence coverage. Fixed the type-safe reorder helper, duplicate English translation keys, anon-function allowlist, worker preference expectation and exact E2E selector.
-- Updated the Smart Home and master-plan tracking documents. No live database migration, pricing edit, subscription activation or customer-data mutation has been performed.
+- Updated the Smart Home and master-plan tracking documents and added the Package C app/schema rollback-compatibility entry in `docs/ROLLBACK_PLAN.md`. No live database migration, pricing edit, subscription activation or customer-data mutation has been performed.
 
 ## What failed and why
 
