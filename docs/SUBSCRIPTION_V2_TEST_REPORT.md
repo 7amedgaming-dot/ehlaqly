@@ -56,3 +56,6 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 CI 48985385999 succeeded; merged 09765e54; fifth migration applied both DBs, gate false, selected offers 0 and four public plans. Staging deployment successful, production deployment initiated.
 ## Paid periods
 20261212143606_subscription_v2_paid_periods.sql: actual settle_invoice tested with future renewal inside staging rollback, old quota before boundary, 1000 at boundary, wrong plan rejected, repeat settlement idempotent, private ACL. Passed; rolled back, gate false. Two PGlite regressions; full CI pending. Grace/rewards/branch and other lifecycle paths not complete.
+
+## Latest verification / blocker
+CI 48986572924 failed twice before any job steps were recorded; both job log downloads returned 404 BlobNotFound. Rerun failed jobs was successful as a request, but the new attempt failed with the same symptom. No full CI pass. #357 production build initially failed to download Railway railpack-v0.46.1; redeploy 9e88b65e-a829-4bed-b767-02d004401f5b succeeded on 09765e54, production online with 1 replica and no active warnings/criticals. Do not merge #360 without full green CI.
