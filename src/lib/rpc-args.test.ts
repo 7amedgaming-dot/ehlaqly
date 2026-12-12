@@ -7,49 +7,11 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { call } from './sb';
+import { TYPES, schemaFunctions } from './test/schema-functions';
 
 const ROOT = process.cwd();
-const TYPES = join(ROOT, 'src/lib/database.types.ts');
-
-type Sig = { keys: Set<string>; required: Set<string> };
-
-/** Function name → its Args overloads, read from the generated file. */
-function schemaFunctions(): Map<string, Sig[]> {
-  const sf = ts.createSourceFile(TYPES, readFileSync(TYPES, 'utf8'), ts.ScriptTarget.Latest, true);
-  const out = new Map<string, Sig[]>();
-  const visit = (n: ts.Node) => {
-    if (ts.isPropertySignature(n) && n.name.getText(sf) === 'Functions' && n.type && ts.isTypeLiteralNode(n.type)) {
-      const schema = n.parent.parent;   // public: { … Functions … }
-      if (!ts.isPropertySignature(schema) || schema.name.getText(sf) !== 'public') return;
-      for (const fn of n.type.members) {
-        if (!ts.isPropertySignature(fn) || !fn.type) continue;
-        // one signature, or overloads written as a union of { Args; Returns }
-        const shapes = ts.isUnionTypeNode(fn.type) ? fn.type.types.filter(ts.isTypeLiteralNode) : ts.isTypeLiteralNode(fn.type) ? [fn.type] : [];
-        const variants = shapes.flatMap((shape) => {
-          const args = shape.members.find((m) => ts.isPropertySignature(m) && m.name.getText(sf) === 'Args') as ts.PropertySignature | undefined;
-          return args?.type && ts.isUnionTypeNode(args.type) ? [...args.type.types] : args?.type ? [args.type] : [];
-        });
-        const sigs: Sig[] = [];
-        for (const v of variants) {
-          const sig: Sig = { keys: new Set(), required: new Set() };
-          if (ts.isTypeLiteralNode(v)) for (const m of v.members) {
-            if (!ts.isPropertySignature(m)) continue;
-            const k = m.name.getText(sf).replace(/^"|"$/g, '');
-            sig.keys.add(k);
-            if (!m.questionToken) sig.required.add(k);
-          }
-          sigs.push(sig);   // `never` (no arguments) gives an empty signature
-        }
-        out.set(fn.name.getText(sf).replace(/^"|"$/g, ''), sigs.length ? sigs : [{ keys: new Set(), required: new Set() }]);
-      }
-      return;
-    }
-    ts.forEachChild(n, visit);
-  };
-  visit(sf);
-  return out;
-}
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -115,5 +77,16 @@ describe('database function calls match the generated schema', () => {
       if (!fits) bad.push(`${s.where} ${s.fn}(${s.keys.join(', ')}${s.spread ? ', …' : ''}) — expects ${sigs.map((g) => `(${[...g.keys].map((k) => (g.required.has(k) ? k : `${k}?`)).join(', ')})`).join(' | ')}`);
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('call() result types', () => {
+  it('takes the schema return type when no type is given, and keeps a named one', () => {
+    // compile-time only: tsc fails here if call() stops following the generated schema
+    type Of<P> = P extends Promise<infer R> ? R : never;
+    const bare = null as unknown as Of<ReturnType<typeof call<never, 'my_has_gmail'>>>;
+    expectTypeOf(bare).toEqualTypeOf<boolean>();
+    const named = null as unknown as Of<ReturnType<typeof call<{ ok: true }>>>;
+    expectTypeOf(named).toEqualTypeOf<{ ok: true }>();
   });
 });
