@@ -61,6 +61,7 @@ const fake = vi.hoisted(() => ({
   mailCheck: vi.fn(),
   mailDeliver: vi.fn(),
   profile: undefined as boolean | undefined,
+  profileError: null as { message: string } | null,
   authUser: null as null | { id: string; created_at: string; identities: { provider: string }[]; email_confirmed_at?: string | null; user_metadata?: Record<string, unknown> },
   userUpdate: vi.fn(),
   userCreate: vi.fn(),
@@ -111,7 +112,7 @@ vi.mock('@/lib/server/otp', () => ({
       createUser: async (v: unknown) => { fake.userCreate(v); return { data: { user: { id: 'u-made' } }, error: null }; },
     } },
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: (fake.profile ?? !!fake.me) && fake.me ? { id: fake.me.id, phone: fake.mePhone } : null }) }) }),
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: (fake.profile ?? !!fake.me) && fake.me ? { id: fake.me.id, phone: fake.mePhone } : null, error: fake.profileError }) }) }),
       update: (v: unknown) => ({ eq: async () => { fake.profileUpdate(v); return { error: null }; } }),
     }),
   }),
@@ -125,7 +126,7 @@ beforeEach(() => {
   fake.owner = null; fake.holder = null; fake.emails = {}; fake.unfinished = new Set(); fake.cleared = []; fake.me = null; fake.otpOn = true;
   fake.grant.mockReset(); fake.profileUpdate.mockReset(); fake.issue.mockReset(); fake.check.mockReset();
   fake.recovery = null; fake.setPw.mockReset(); fake.mailIssue.mockReset(); fake.mailCheck.mockReset(); fake.mailDeliver.mockReset();
-  fake.profile = undefined; fake.authUser = null; fake.mePhone = null; fake.deleted = []; fake.linkedEmail = {};
+  fake.profile = undefined; fake.profileError = null; fake.authUser = null; fake.mePhone = null; fake.deleted = []; fake.linkedEmail = {};
   fake.userUpdate.mockReset(); fake.userCreate.mockReset();
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -404,6 +405,15 @@ describe('POST /api/account/discard-social (first Google / Facebook sign-in, but
     fake.authUser = { id: 'u-new', created_at: now, identities: [{ provider: 'google' }] };
     expect((await POST(req({}))).status).toBe(200);
     expect(fake.deleted).toEqual(['u-new']);
+  });
+
+  it('does not remove a sign-in when the profile lookup fails', async () => {
+    const { POST } = await import('@/app/api/account/discard-social/route');
+    fake.me = { id: 'u-new', email: 'x@gmail.com' }; fake.profile = false;
+    fake.authUser = { id: 'u-new', created_at: now, identities: [{ provider: 'google' }] };
+    fake.profileError = { message: 'database unavailable' };
+    expect((await POST(req({}))).status).toBe(502);
+    expect(fake.deleted).toEqual([]);
   });
 
   it('never removes an account with a profile, a phone / e-mail password, or one that is not new', async () => {
