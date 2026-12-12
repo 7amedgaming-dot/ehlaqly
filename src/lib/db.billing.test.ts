@@ -4611,7 +4611,7 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
   type Nums = { sales: number; services: number; products: number; drinks: number; cash: number; customers: number; invoices: number; expenses: number | null; profit: number | null };
   const nums = async () => (await one<{ r: { cur: Nums; prev: Nums; prev_from: string; prev_to: string; owner: boolean } }>(
     `select shop_home_numbers($1, ${today}, ${today}) as r`, [hs]))!.r;
-  const status = async () => (await one<{ r: { visible: boolean; hidden_reasons: string[]; sub: { state: string; days_left: number | null } | null; hide: string[] } }>(
+  const status = async () => (await one<{ r: { visible: boolean; hidden_reasons: string[]; sub: { state: string; days_left: number | null } | null; hide: string[]; order: string[]; module_hide: string[]; module_order: string[] } }>(
     `select shop_home_status($1) as r`, [hs]))!.r;
 
   beforeAll(async () => {
@@ -4685,8 +4685,12 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
     expect(await fails(`select shop_home_modules_set($1, array['moon']::text[], '{}'::text[])`, [hs])).toMatch(/القسم/);
 
     await as(H_WORKER);
+    const workerCardsBefore = await status();
     await db.query(`select shop_home_modules_set($1, array['numbers']::text[], array['quick','summary']::text[])`, [hs]);
-    expect(await status()).toMatchObject({ hide: [], order: [], module_hide: ['numbers'], module_order: ['quick','summary'] });
+    expect(await status()).toMatchObject({
+      hide: workerCardsBefore.hide, order: workerCardsBefore.order,
+      module_hide: ['numbers'], module_order: ['quick','summary'],
+    });
     await as(H_OWNER);
     expect(await status()).toMatchObject({ hide: ['profit'], order: ['profit','sales'], module_hide: ['attention'] });
     await as(C3);
