@@ -956,10 +956,10 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
-  const setTab = async (t: Tab, configure?: () => void) => {
+  const setTab = async (t: Tab, configure?: () => void, restoreScroll = true) => {
     if (t !== tab && !(await leaveOk())) return;
     configure?.();
-    scrollMemory.save(tab); setTabRaw(t); scrollMemory.restore(t);   // each page keeps its own scroll position (R6.4)
+    scrollMemory.save(tab); setTabRaw(t); if (restoreScroll) scrollMemory.restore(t);   // each page keeps its own scroll position (R6.4)
     try { localStorage.setItem(lastKey, t); } catch { /* private mode */ }   // Pro / Business reopen here (deskStart)
   };
   // «جولة سريعة» (R9.17): once per device for the owner, again from «المحل»; only parts this plan shows
@@ -982,12 +982,13 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       setSectionState(k);
       try { sessionStorage.setItem('ehlaqly:shop-section', k); } catch { /* ignore */ }
       setSetupTarget(key);
-    });
+    }, false);
   };
   // The shop editor is lazy: wait for its actual target, not just the next animation frame.
   useEffect(() => {
     if (!setupTarget) return;
-    if (tab !== 'shop') { setSetupTarget(null); return; }
+    const expectedSection = setupTarget === 'team' ? 'team' : setupTarget === 'profile' ? 'me' : 'info';
+    if (tab !== 'shop' || section !== expectedSection) { setSetupTarget(null); return; }
     let frame = 0;
     const scroll = () => {
       const target = document.getElementById(`setup-${setupTarget}`);
@@ -1002,7 +1003,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     observer.observe(document.body, { childList: true, subtree: true });
     scroll();
     return () => { observer.disconnect(); window.cancelAnimationFrame(frame); };
-  }, [setupTarget, tab]);
+  }, [setupTarget, tab, section]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg, setMsg]);
 
   // The dashboard keeps finished bookings available for checkout across dates.
