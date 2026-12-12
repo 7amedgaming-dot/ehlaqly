@@ -16,9 +16,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  # Two jobs side by side (static checks, browser tests); `check` passes only when both did.
+  # `check` keeps the name branch protection and Railway's «Wait for CI» look for.
+  static:
     # Opt-in only: repository variable + maintainer-reviewed same-repo PR label.
-    # Forks always use the hosted runner. Keep the existing CI/check identity.
+    # Forks always use the hosted runner.
     # Register ONLY a disposable isolated Linux VM; never a personal host.
     runs-on: ${{ fromJSON(vars.EHLAQLY_CI_RUNNER == 'isolated-linux' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'ci:isolated-runner'))) && '["self-hosted","Linux","X64","ehlaqly-ci-isolated"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
@@ -43,6 +45,18 @@ jobs:
       - run: npx next build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+
+  e2e:
+    # Same runner choice as static. Playwright builds and starts the app itself (playwright.config webServer).
+    runs-on: ${{ fromJSON(vars.EHLAQLY_CI_RUNNER == 'isolated-linux' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'ci:isolated-runner'))) && '["self-hosted","Linux","X64","ehlaqly-ci-isolated"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+      - run: npm ci
       - name: Install browser for isolated workflow tests (hosted)
         if: runner.environment == 'github-hosted'
         run: npx playwright install --with-deps --only-shell chromium
@@ -50,3 +64,20 @@ jobs:
         if: runner.environment == 'self-hosted'
         run: npx playwright install --only-shell chromium
       - run: npm run test:e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+  check:
+    # always(): a skipped job counts as passed for a required check, so this one fails unless both passed.
+    needs: [static, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Static checks and browser tests passed
+        env:
+          STATIC: ${{ needs.static.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "static: $STATIC, e2e: $E2E"
+          test "$STATIC" = success && test "$E2E" = success
