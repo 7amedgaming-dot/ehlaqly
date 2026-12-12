@@ -14,3 +14,7 @@
 ## Promotion preview
 - Added separate bilingual catalog for VERIFIED 200/month, VERIFIED PRO 1000/14 local ad days, VERIFIED PRO+ 5000/30 Egypt-wide ad days, with unit tests.
 - Preview only; hidden from staff, iOS and System Only. No badge activation, orders, targeting, or ad delivery. Verification periods for higher tiers remain unapproved.
+
+## Request validation foundation
+- Added typed marketing quote builder with catalog-derived prices, rejection of invalid inputs, and tests for forged amounts/status. No order persistence or checkout is wired yet.
+- CI run 48987249053 failed without step details; job log retrieval for the previous failed run returned 404. Do not merge until a successful run for the actual final head is available.
