@@ -41,3 +41,7 @@ Registered 2026-12-12. Source: owner's Ehlaqly_Subscription_V2_ChatGPT.md and ch
 - [ ] 12 transition approval, backup and restore test, staging acceptance, rollback, production authorization and verified release.
 
 One focused branch/PR at a time per AGENTS.md. Phase 01 does not supersede or mark refactor work done. Recheck main, open PRs and refactor gate before phase 02. No price/limit/catalog mutation in either environment until an implementation PR is tested; no production activation before commercial approval.
+
+### Quota capacity implementation (parallel while CI blocked)
+- [x] Draft add-on option catalog, private month-bound credit grant foundation, atomic existing usage counter, group capacity refusal and 70/90/100 alert dedupe; rollback-only staging checks passed.
+- [ ] Full CI, multi-connection concurrency, approved purchase/payment settlement and audited grant/reversal, UI, branch billing, cutover. QR counting and calendar-vs-anniversary basis remain policy decisions. No release.

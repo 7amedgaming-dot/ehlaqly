@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public RPC signatures preserved, private schema additions. Regeneration comparison after latest rollout pending.",
+  "schemaVerified": "Public function signatures preserved; private quota tables added. Staging and production type regeneration after approved rollout pending.",
   "sourceCommit": "ce02e0ec695b4f59143766538f30ea59225c6e40",
   "generatedBlob": "69bd71ac08a17d3c1ec4525a0cbe9a1cff13f486",
   "migrations": {
@@ -218,6 +218,7 @@
     "20261212134503_subscription_v2_entitlement_pins.sql": "667bcda0a398ff5bfde21f63a44b251afb938e2a",
     "20261212135837_subscription_v2_invoice_versions.sql": "731d868af8e9a03dad172d5a7b941ce2155719b6",
     "20261212142303_subscription_v2_versioned_offers.sql": "e560de847ca7308f3cd424b16f0bf2fb61e68939",
-    "20261212143606_subscription_v2_paid_periods.sql": "226e3b299b02ca91e59f22aea6fe081e9934a37b"
+    "20261212143606_subscription_v2_paid_periods.sql": "226e3b299b02ca91e59f22aea6fe081e9934a37b",
+    "20261212151211_subscription_v2_quota_capacity.sql": "1830fcd5f3416a3322b09fac0c7a3ab0d518ee5a"
   }
 }

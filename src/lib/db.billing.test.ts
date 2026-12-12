@@ -341,6 +341,59 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
   });
 });
 
+
+describe('Subscription V2 booking capacity (R19/R20)', () => {
+  it('uses the same usage counter, applies monthly extras and deduplicates thresholds', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '40 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      await setUsed(20);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      expect(await one(`select subscription_v2.quota_available($1,10,now()) as fits,
+        subscription_v2.quota_available($1,11,now()) as too_many`,[shop])).toEqual({fits:true,too_many:false});
+      for (const n of [1,6,3]) expect(await one(`select take_tickets($1,$2) as msg`,[shop,n])).toEqual({msg:null});
+      expect(await used()).toBe(30);
+      expect(await one(`select array_agg(threshold order by threshold) as thresholds from subscription_v2.quota_alerts where shop_id=$1`,[shop]))
+        .toEqual({thresholds:[70,90,100]});
+      expect(await one<{msg:string}>(`select take_tickets($1,1) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
+      expect(await used()).toBe(30);
+      await db.query(`insert into subscription_v2.quota_credit_grants(purchase_id,shop_id,quota_month,quantity,granted_at)
+        values(gen_random_uuid(),$1,month_key(now()),10,now())`,[shop]);
+      expect(await one(`select subscription_v2.quota_capacity($1,now())::int as n,
+        subscription_v2.quota_capacity($1,now()+interval '1 month')::int as next`,[shop])).toEqual({n:40,next:30});
+      expect(await one<{msg:string}>(`select take_tickets($1,11) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
+      expect(await one(`select take_tickets($1,10) as msg`,[shop])).toEqual({msg:null});
+      expect(await used()).toBe(40);
+      expect(await one(`select count(*)::int as n from subscription_v2.quota_alerts where shop_id=$1`,[shop])).toEqual({n:3});
+    } finally { await db.query('rollback'); }
+  });
+  it('refuses a new online group at capacity but keeps legacy behavior while gate is OFF', async () => {
+    await db.query('begin');
+    try {
+      await clearQueue(); await setUsed(30);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`update shops set is_open=true,auto_accept=false where id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      await as(C1);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('savepoint full_quota');
+      expect(await fails(`select book($1,'[[]]'::jsonb)`,[shop])).toContain('الحجز الأونلاين غير متاح مؤقتًا');
+      await db.query('rollback to savepoint full_quota');
+      expect(await used()).toBe(30);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=false`);
+      expect(await one(`select book($1,'[[]]'::jsonb)->>'status' as status`,[shop])).toEqual({status:'requested'});
+      expect(await used()).toBe(30);
+    } finally { await db.query('rollback'); await as(ADMIN); }
+  });
+});
+
 describe('audited shop controls (R25.3)', () => {
   it('keeps approval and paid plan independent from visibility and suspension, and requires a reason', async () => {
     await db.query('begin');
