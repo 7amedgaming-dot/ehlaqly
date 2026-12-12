@@ -56,7 +56,7 @@ node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real
 - Shop photos: bucket `shop-photos`, uploaded only through `/api/shop-photo` (owner check on the server).
 
 ## Database map (read before touching SQL)
-Many functions are redefined in later migrations; **the last file that defines a function wins**. Before changing one, run `node scripts/db-map.cjs NAME` (prints the file with the live version, or says it was dropped) and copy THAT version into your new migration. Copying an older one brings back bugs that were already fixed.
+Many functions are redefined in later migrations; **the last file that defines a function wins**. Before changing one, run `node scripts/db-map.cjs NAME` (prints the file with the live version of every overload, or says it was dropped) and copy THAT version into your new migration. Copying an older one brings back bugs that were already fixed. New functions start closed to anon / authenticated: grant execute by name to the roles that call it (a new anon one also goes on `ANON_FUNCTIONS` in `src/lib/db.billing.test.ts`).
 - Permission helpers: `require_user()` (signed in), `require_staff(shop)` (owner, a linked chair, or admin), `require_owner(shop)` (owner or admin), `is_admin()`. Owner/staff rights ignore a shop with `shops.deleted_at`.
 - Ticket statuses: `requested` → (`rejected`|`expired`|`booked`|`queued`) → `called` → `serving` → `done` → `paid`; also `cancelled`, `no_show`. "Live" = requested/booked/queued/called/serving. One row per person; a booking = `group_id`.
 - Two kinds of invoice: `invoices` = احلقلي's plan invoices to the shop (pending/paid/failed/void); `receipts` = the shop's own cashier invoices (never deleted, only voided; a trigger blocks delete while the shop exists).
