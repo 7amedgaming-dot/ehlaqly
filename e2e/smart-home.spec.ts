@@ -66,7 +66,7 @@ test('basic plan opens on requests and renders permitted Smart Home summary', as
   });
   await openFixture(page, '/barber');
   await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
-  await page.getByRole('button', { name: /المزيد|دوّر في المحل/ }).click();
+  await page.getByRole('button', { name: 'المزيد' }).click();
   await page.getByRole('button', { name: 'الرئيسية' }).click();
   const home = page.locator('[data-smart-home]');
   await expect(home.getByRole('region', { name: 'ملخص النهارده' })).toBeVisible();
@@ -75,7 +75,7 @@ test('basic plan opens on requests and renders permitted Smart Home summary', as
 });
 
 test('system only hides customer-marketplace features', async ({ context, page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 375, height: 812 });
   await useFixture(context, 'barber', (name, route) => {
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'system-shop', name: 'صالون سيستم', is_verified: true, is_open: false, owner: true, state: 'active',
