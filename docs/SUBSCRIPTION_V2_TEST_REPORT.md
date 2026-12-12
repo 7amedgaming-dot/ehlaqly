@@ -44,3 +44,5 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 ## Phase 02b-2b-1 — invoice observations
 - 20261212135837_subscription_v2_invoice_versions.sql: immutable private quote observations captured at order INSERT, backfill pending first observed terms, nullable baseline revision for changed catalog, gate-aware drift guard. Gate OFF.
 - Staging exact migration + scripts/subscription-v2-invoice-checks.sql rollback-only passed (pending count, quote capture, immutable update, drift blocked in simulated gate, no exposed roles, RLS; rolled back and gate false). PGlite tests added; full CI not yet run. No persistent rollout of fourth migration.
+
+- PR #355: merged main updates #354, #353 and #352 into work branch. CI 48983939828 had 764/765 tests pass; sole failure missing invoice_version_review ErrorCode. Correction 6708907 verified on branch. Fresh CI required. No fourth migration applied yet. Generated public types after #350 match both deployed projects (normalizing PostgREST version).
