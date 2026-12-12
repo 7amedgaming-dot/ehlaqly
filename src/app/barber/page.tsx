@@ -32,6 +32,7 @@ import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
 import { deskAllows, deskNav, deskStart, pinNav, type BarItem, type DeskSection } from '@/lib/desk-access';
+import { canPreviewPromotion } from '@/lib/promotion-catalog';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import dynamic from 'next/dynamic';
 import { playTone } from '@/lib/sound';
@@ -77,6 +78,7 @@ const ItemsManager = dynamic(() => import('@/components/barber/Catalog').then((m
 const ServicesManager = dynamic(() => import('@/components/barber/Catalog').then((m) => m.ServicesManager), { loading: () => <Loading inline /> });
 const ExportMyData = dynamic(() => import('@/components/MyDevices').then((m) => m.ExportMyData), { loading: () => <Loading inline /> });
 const MyDevices = dynamic(() => import('@/components/MyDevices').then((m) => m.MyDevices), { loading: () => <Loading inline /> });
+const PromotionCatalog = dynamic(() => import('@/components/barber/PromotionCatalog'), { loading: () => <Loading inline /> });
 const MarketingCatalog = dynamic(() => import('@/components/barber/MarketingCatalog'), { loading: () => <Loading inline /> });
 const FollowUs = dynamic(() => import('@/components/FollowUs'), { loading: () => <Loading inline /> });
 const CheckIn = dynamic(() => import('@/components/barber/ShopTools').then((m) => m.CheckIn), { loading: () => <Loading inline /> });
@@ -1126,7 +1128,8 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
               {share}
             </AccountSection>}
             {shop.owner && !ios && <AccountSection title={t('التسويق والنمو')}>
-              <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog /></AccountDisclosure>
+              <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog key={shop.id} shopId={shop.id} /></AccountDisclosure>
+              {canPreviewPromotion(shop.owner, shop.plan, !!ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog /></AccountDisclosure>}
             </AccountSection>}
             {accountTools}
           </>}
