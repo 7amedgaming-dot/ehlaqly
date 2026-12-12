@@ -26,13 +26,15 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
   await context.route('**/api/places**', (route) => route.fulfill({ json: { places: [] } }));
   await openFixture(page, '/explore');
 
-  await page.getByRole('button', { name: 'اختار منطقتك', exact: true }).click();
+  const permission = page.getByRole('dialog', { name: 'حلاقك أقرب ليك 📍' });
+  await permission.getByRole('button', { name: 'اختيار المنطقة يدويًا' }).click();
   const picker = page.getByRole('group', { name: 'اختار منطقتك' });
   await expect(picker.getByRole('button')).toHaveCount(3);
   await page.getByLabel('المحافظة').selectOption('suez');
   await expect(picker.getByRole('button')).toHaveCount(2);
   await picker.getByRole('button', { name: 'السويس', exact: true }).click();
 
+  await expect(permission).toHaveCount(0);
   await expect(page.getByText(/فوسّعنا البحث لحد/)).toBeVisible();
   await expect(page.getByText('صالون السويس').first()).toBeVisible();
   expect(radii).toEqual([5, 10]);

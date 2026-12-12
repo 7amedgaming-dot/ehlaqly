@@ -40,3 +40,14 @@ it('only refreshes after meaningful movement relative to GPS accuracy', () => {
   expect(locationMoved(from, { lat: 30.006, lng: 31, accuracy: 100 })).toBe(true);
   expect(locationMoved(from, { lat: 30.006, lng: 31, accuracy: 900 })).toBe(false);
 });
+
+it('supports a stricter, fresh reading for an explicitly selected shop pin', async () => {
+  const device = {
+    getCurrentPosition: (success: PositionCallback, _error?: PositionErrorCallback | null, options?: PositionOptions) => {
+      expect(options?.maximumAge).toBe(0);
+      success({ coords: { latitude: 30, longitude: 31, accuracy: 90 } } as GeolocationPosition);
+    },
+  };
+  await expect(locate(device, 100, { accuracyLimit: 50, maximumAge: 0 }))
+    .resolves.toEqual({ ok: false, reason: 'low_accuracy', accuracy: 90 });
+});
