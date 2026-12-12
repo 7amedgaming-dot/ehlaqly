@@ -25,6 +25,21 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
   const guide = page.getByRole('heading', { name: 'كمّل إعداد محلك' });
   await expect(guide).toBeVisible();
   await expect(page.getByText(/جاهز 2 من 5|جاهز ٢ من ٥/)).toBeVisible();
+  const setup = page.getByRole('region', { name: 'كمّل إعداد محلك' });
+  await expect(setup.getByRole('progressbar')).toHaveAttribute('value', '2');
+  await expect(setup.getByRole('progressbar')).toHaveAttribute('max', '5');
+  await expect(setup.getByRole('button').filter({ hasText: 'كمّل الخطوة' })).toHaveCount(3);
+  await expect(setup.getByRole('button').filter({ hasText: 'الإعداد مكتمل' })).toHaveCount(2);
+  for (const tile of await setup.locator('[data-setup-state]').all()) {
+    const box = await tile.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(132);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(setup.getByRole('button', { name: /صور المحل/ })).toBeVisible();
+  expect(await setup.locator('[data-setup-state]').evaluateAll(tiles => tiles.every(tile => {
+    const r = tile.getBoundingClientRect();
+    return r.left >= 0 && r.right <= window.innerWidth;
+  }))).toBe(true);
   await page.getByRole('button', { name: 'اقفل قائمة الإعداد' }).click();
   await expect(guide).toHaveCount(0);
   expect(dismissed).toBe(true);
