@@ -266,7 +266,7 @@ export default function Dashboard({
                 <button type="button" className={`btn ${view === 'easy' ? '' : 'ghost'}`} aria-pressed={view === 'easy'} onClick={() => onView('easy')}>{t('مبسطة')}</button>
                 <button type="button" className={`btn ${view === 'full' ? '' : 'ghost'}`} aria-pressed={view === 'full'} onClick={() => onView('full')}>{t('كاملة')}</button>
               </div>
-              <p className="small muted">{t('طريقة العرض بتغيّر ترتيب الكلمات والأقسام الظاهرة أولًا فقط، ومش بتغيّر صلاحيات الباقة أو دورك.')}</p>
+              <p className="small muted">{t('طريقة العرض بتغيّر شكل السيستم والتسميات بس، ومش بتغيّر صلاحيات الباقة أو دورك.')}</p>
             </section>
           </div>
         </div>
