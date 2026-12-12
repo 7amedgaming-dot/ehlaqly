@@ -1,7 +1,7 @@
 // The offline fallback never reads the session, bookings, or cached staff records.
 window.addEventListener('online', () => location.reload(), { once: true });
 
-if (['/', '/explore'].includes(location.pathname)) {
+if (document.body.hasAttribute('data-offline-discovery')) {
   try {
     // Keep the key and expiry in sync with NearbyBarbers.tsx.
     const saved = JSON.parse(localStorage.getItem('ehlaqly:nearby:last-page') ?? 'null');

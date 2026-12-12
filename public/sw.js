@@ -6,7 +6,7 @@
  * - Ready for notifications ("leave now", "your turn"): shows a push message and opens the right page on tap.
  * Bump VERSION when this file changes.
  */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const STATIC = `ehlaqly-static-${VERSION}`;
 const PRECACHE = ['/offline.html', '/offline-nearby.js', '/icons/icon-192.png', '/icon.svg', '/manifest.webmanifest'];
 
@@ -49,7 +49,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req, { cache: 'no-store' }).catch(async () => {
         const cache = await caches.open(STATIC);
-        return await cache.match('/offline.html') ?? Response.error();
+        const fallback = await cache.match('/offline.html');
+        if (!fallback) return Response.error();
+        if (!['/', '/explore'].includes(url.pathname)) return fallback;
+        const headers = new Headers(fallback.headers);
+        headers.delete('content-encoding');
+        headers.delete('content-length');
+        const html = (await fallback.text()).replace('<body>', '<body data-offline-discovery>');
+        return new Response(html, { headers });
       }),
     );
   }

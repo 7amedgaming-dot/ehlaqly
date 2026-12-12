@@ -14,12 +14,12 @@ function worker() {
   };
   const caches = {
     open: vi.fn(async () => staticCache),
-    keys: vi.fn(async () => ['ehlaqly-pages-v3', 'ehlaqly-static-v4', 'ehlaqly-static-v5', 'other-app']),
+    keys: vi.fn(async () => ['ehlaqly-pages-v3', 'ehlaqly-static-v4', 'ehlaqly-static-v5', 'ehlaqly-static-v6', 'other-app']),
     delete: vi.fn(async () => true),
   };
   const claim = vi.fn(async () => {});
   runInNewContext(source, {
-    caches, fetch: network, URL, Response,
+    caches, fetch: network, URL, Response, Headers,
     self: {
       location: { origin: 'https://ehlaqly.test' },
       clients: { claim },
@@ -40,7 +40,7 @@ it('purges the legacy navigation cache before controlling existing tabs', async 
   const waitUntil = vi.fn<(task: Promise<void>) => void>();
   events.get('activate')!({ waitUntil });
   await waitUntil.mock.calls[0][0];
-  expect(caches.delete.mock.calls).toEqual([['ehlaqly-pages-v3'], ['ehlaqly-static-v4']]);
+  expect(caches.delete.mock.calls).toEqual([['ehlaqly-pages-v3'], ['ehlaqly-static-v4'], ['ehlaqly-static-v5']]);
   expect(claim).toHaveBeenCalledOnce();
 });
 
@@ -63,4 +63,15 @@ it('keeps API reads and mutations out of the offline worker', () => {
   const { fetchEvent } = worker();
   expect(fetchEvent('/api/nearby', 'cors').reply).not.toHaveBeenCalled();
   expect(fetchEvent('/bookings', 'navigate', 'POST').reply).not.toHaveBeenCalled();
+});
+
+it('enables saved names by the requested navigation, independent of the fallback document URL', async () => {
+  const { network, staticCache, fetchEvent } = worker();
+  network.mockRejectedValue(new Error('Offline'));
+  staticCache.match.mockImplementation(async () => new Response('<body>Offline</body>'));
+  const discover = fetchEvent('/explore', 'navigate');
+  const desk = fetchEvent('/barber', 'navigate');
+  expect(await (await discover.reply.mock.calls[0][0]).text()).toContain('data-offline-discovery');
+  expect(await (await desk.reply.mock.calls[0][0]).text()).not.toContain('data-offline-discovery');
+  expect(staticCache.put).not.toHaveBeenCalled();
 });

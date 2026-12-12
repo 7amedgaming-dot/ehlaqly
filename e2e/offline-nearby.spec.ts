@@ -18,6 +18,7 @@ test('offline reopen shows cached public shop names only on customer discovery',
   await expect(page.getByRole('listitem')).toHaveText('صالون محفوظ');
   await expect(page.getByText('50', { exact: true })).toHaveCount(0);
   await page.goto('/barber');
+  await expect(page).toHaveURL(/\/barber$/);
   await expect(page.getByRole('heading', { name: 'مفيش إنترنت دلوقتي' })).toBeVisible();
   await expect(page.getByText('صالون محفوظ')).toHaveCount(0);
   await context.setOffline(false);
