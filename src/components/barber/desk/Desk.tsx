@@ -7,7 +7,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import { useDeskInfo } from '@/components/barber/ReceiptDesk';
 import { shopUnsaved } from '@/components/barber/shop-unsaved';
 import GuidedTour, { FirstHint, TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
-import Dashboard, { type DeskTile, type Go } from '@/components/barber/Dashboard';
+import Dashboard, { type DeskTile, type Go, type HomeFavorites } from '@/components/barber/Dashboard';
 import DeskSearch from '@/components/barber/DeskSearch';
 import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
@@ -264,6 +264,17 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   };
   const bill = (p: Prefill) => { setPrefill(p); setTab('pos'); };
 
+  const homeTile = (item: { k: string; label: string; icon: string }): DeskTile => ({
+    key: item.k, label: item.label, icon: item.icon, open: () => { void setTab(item.k as Tab); },
+  });
+  const homeFavorites: HomeFavorites = {
+    items: favorites.map(homeTile),
+    options: favoriteOptions.map(homeTile),
+    keys: favoriteKeys,
+    busy: savingFavorites,
+    error: favoriteError,
+    toggle: toggleFavorite,
+  };
   const shortcuts: DeskTile[] = [];
   const accounts = (sub: FinanceSection) => () => void setTab('accounts', () => setAccStart(sub));
   const shopSection = (next: string) => () => void setTab('shop', () => {
@@ -337,10 +348,11 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         {!tour && tab === 'requests' && <FirstHint tab={tab} />}
       </div>
       {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
-        owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts}
+        owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts} favorites={homeFavorites} view={view} onView={(v) => setPrefs({ desk: v })}
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
-        order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))} />}
+        order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))}
+        moduleHide={home?.module_hide} moduleOrder={home?.module_order} />}
       {!tour && tab !== 'requests' && <FirstHint tab={tab} />}
       {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
       {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
