@@ -46,3 +46,8 @@ No write to Supabase, no customer data exported, no migration, no activation. Re
 - Staging exact migration + scripts/subscription-v2-invoice-checks.sql rollback-only passed (pending count, quote capture, immutable update, drift blocked in simulated gate, no exposed roles, RLS; rolled back and gate false). PGlite tests added; full CI not yet run. No persistent rollout of fourth migration.
 
 - PR #355: merged main updates #354, #353 and #352 into work branch. CI 48983939828 had 764/765 tests pass; sole failure missing invoice_version_review ErrorCode. Correction 6708907 verified on branch. Fresh CI required. No fourth migration applied yet. Generated public types after #350 match both deployed projects (normalizing PostgREST version).
+
+## #355 merge and deployment
+- CI 48984386682 passed; squash 0493f77. Fourth migration applied on staging then production; two pending invoice observations each, gate false, four public plans, private access denied. Railway staging d481a9a6 and production 809220e6 SUCCESS; production healthy.
+## 02b-2b-2a versioned offers
+- 20261212142303_subscription_v2_versioned_offers.sql: no released selection seeded; private version quote and selected offer validation; gated public quote and checkout revision capture. No public changes while OFF. Rollback-only staging assertion script passed for all six monthly/annual draft values, old pinned quota, new invoice revision/terms, mismatched catalog refusal and ACL. First simulation failed due to composite SELECT assignment in test, corrected and reran successfully. Fifth migration not applied. Two PGlite tests added, full CI not yet verified.
