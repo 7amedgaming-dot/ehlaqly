@@ -4,7 +4,7 @@
  * resend after a half-lost reply never doubles it. The queue belongs to one account and one shop.
  * shortcut: the invoice gets the time it reached the server, not the time of the sale; send `at` to pos_sell if a shop needs the exact hour.
  */
-export type QueuedSale = { key: string; at: string; amount: number; args: Record<string, unknown> };
+type QueuedSale = { key: string; at: string; amount: number; args: Record<string, unknown> };
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const slot = (uid: string, shop: string) => `ehlaqly:offline-sales:v1:${uid}:${shop}`;

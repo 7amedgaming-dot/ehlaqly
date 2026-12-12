@@ -3,7 +3,7 @@
  * «?r=1» remembers that shop on this device; once the person has an account, ReferralClaim tells the
  * database (referral_claim), which decides whether it counts. Kept 30 days; the first shop wins.
  */
-export const REF_KEY = 'ehlaqly:ref';
+const REF_KEY = 'ehlaqly:ref';
 const DAYS_30 = 30 * 86400000;
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

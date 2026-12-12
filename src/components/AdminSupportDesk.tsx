@@ -18,7 +18,7 @@ type Detail = { id: string; no: number; subject: string; stage: string; priority
 type Canned = { key: string; title: string; text: string };
 type Report = { opened: number; resolved: number; first_response_min: number | null; resolution_hours: number | null; waiting_first_reply: number; by_category: Record<string, number> };
 
-export const STAGES: [string, string][] = [['new', 'جديدة'], ['reviewing', 'قيد المراجعة'], ['in_progress', 'قيد التنفيذ'],
+const STAGES: [string, string][] = [['new', 'جديدة'], ['reviewing', 'قيد المراجعة'], ['in_progress', 'قيد التنفيذ'],
   ['waiting_customer', 'مستنية رد العميل'], ['resolved', 'اتحلت'], ['closed', 'مقفولة']];
 const PRIORITY: Record<string, string> = { urgent: 'عاجلة', high: 'عالية', normal: 'عادية', low: 'قليلة' };
 const CATEGORY: Record<string, string> = { account: 'الحساب', booking: 'حجز', payment: 'دفع واشتراك', shop: 'المحل', technical: 'مشكلة تقنية', other: 'تاني' };

@@ -16,7 +16,7 @@ import type { LocationSource } from './location';
 import type { UserRole } from './types';
 import { canPaintBeforeSession } from './session-boot';
 
-export type StartupRole = UserRole | 'guest' | 'pending' | 'offline';
+type StartupRole = UserRole | 'guest' | 'pending' | 'offline';
 export type Me = { loggedIn: boolean; role: UserRole | null; name: string; phone: string };
 export type Place = { lat: number; lng: number; label: string; source: LocationSource; accuracy?: number | null; at?: number };
 type Saved = { v: 1; me: Me; location: Place | null; locationSet: boolean };

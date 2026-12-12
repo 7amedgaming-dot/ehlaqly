@@ -13,7 +13,7 @@ const VIEWS: { v: Area; href: string; label: string; icon: string }[] = [
 ];
 
 /** The owner's admin account: switch between the admin, barber and customer screens. */
-export function RoleSwitch() {
+function RoleSwitch() {
   const me = useOptionalSession()?.me;
   const t = useT();
   const path = usePathname();

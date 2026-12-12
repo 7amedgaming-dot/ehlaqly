@@ -97,14 +97,14 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 - Built with the defaults: codes to `+20` only (`OTP_COUNTRIES`), 500 paid codes a day (`OTP_GLOBAL_DAILY`), new passwords 8+ (sign-in still accepts older shorter ones). Tries: 3 a day per phone + IP, 20 per phone over every IP. Mail codes need `OTP_SECRET` on a real host. Alias sign-ups need `app_metadata.made_by = ehlaqly-server` (deploy the app before applying `20261212013344`). Inactive chair = `off_reason = out_of_service`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
-## PR 7 🟡 `chore:` lint and type safety (#341, merged a6f7e35; knip cleanup left)
+## PR 7 ✅ `chore:` lint and type safety (#341, merged a6f7e35; dead exports in `chore/knip-dead-exports`)
 
 - [x] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
 - [x] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
 - [x] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
 - [x] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
 - [x] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
-- [ ] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them.
+- [x] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them. Done 2026-12-12 on main `88a5dd6`: a TypeScript-AST scan of `src/`, `e2e/`, `tests/`, `scripts/` found 85 exports no other file names. 79 lost `export` (still used in their own file); 6 with no use were deleted (`Field`, `TIER_LABEL`, `OSM_CREDIT`, `OSM_COPYRIGHT_URL`, `hasSupport`, `MarketingTier`). Kept on purpose: the generated `database.types.ts`, `callRpc` (the typed entry point for new callers) and `LIVE`.
 
 ## PR 8 🟡 `refactor:` providers and typed database calls (providers done; generated types left)
 
@@ -116,10 +116,10 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 
 - [x] English dictionary (`src/lib/i18n.ts:7`, ~90 KB gzip on every page): `import('./i18n-en')` only when the language is English. Done 2026-12-12: `loadEnglish()` in `i18n.ts`, called by `PrefsProvider`; English screens show Arabic until it arrives. Measured (raw JS in the built HTML): home 1,233,826 → 964,703 bytes.
 - [x] `AppProvider` boot spinner (`session.tsx:120`): render the public pages (`/`, `/login`, `/about`, …) with a null session like `/s/` and `/area/`, so the HTML has content. Done: #348 `c3c6c73`, full CI 48978750176, including no-JS tests.
-- [x] `barber/page.tsx:14-58`: `next/dynamic` for `Accounts`, `Reports`, `Invoices`, `Debts`, `SheetImport`, `Catalog`, `ShopEditor`; keep small helpers in their own modules. Done 2026-12-12 except `ShopEditor` in the earlier release; follow-up `perf/lazy-shop-editor` extracts shared `shrink` and the unsaved flag, lazy loads the editor, and waits for the selected setup section to mount. CI and new bundle measurements pending. Barber page initial JS 1,529,510 → 1,100,631 bytes.
+- [x] `barber/page.tsx:14-58`: `next/dynamic` for `Accounts`, `Reports`, `Invoices`, `Debts`, `SheetImport`, `Catalog`, `ShopEditor`; keep small helpers in their own modules. Done 2026-12-12 except `ShopEditor` in the earlier release; follow-up #358 (`e4fec8b`, CI 49005268929) extracts shared `shrink` and the unsaved flag, lazy loads the editor, and waits for the selected setup section to mount. Barber page initial JS 1,529,510 → 1,100,631 bytes.
 - [x] Barber start (`barber/page.tsx:120`): read `is_anonymous` from the session instead of `getUser()`; `Promise.all` the follow-up calls. Done: #347, `ff39fcf`, CI 48978029730.
 - [ ] One `desk_boot(p_shop)` RPC for the ~14 desk requests (`barber/page.tsx:846-933`); drop `tab` / `identity` from those effect deps.
-- [ ] Shop page (`LiveShop.tsx:139`): fetch the public parts on the server in `s/[slug]/page.tsx` (or one `shop_page` RPC).
+- [x] Shop page (`LiveShop.tsx:139`): fetch the public parts on the server in `s/[slug]/page.tsx` (or one `shop_page` RPC). Already on main via #328 (`6640e0f`): the page reads `shop_public` as anon on the server and passes it as `initial`.
 - [ ] N+1 saves: one batch RPC with a jsonb array for `Catalog.tsx:128` and `ShopEditor.tsx:82` (atomic too).
 - [ ] Polling with no visibility check (`SupportSessionBanner` in `barber/page.tsx:1434`, `LiveShop.tsx:129`): use `usePoll`. (Done 2026-12-12 for both; shared realtime channel still open.) Share one realtime channel between `useDesk` and `useBookingChatBadges`.
 

@@ -6,11 +6,11 @@
  * - No location = no distances. An area picked by hand = distances are approximate.
  */
 export type LocationSource = 'gps' | 'area' | 'map';
-export type GpsFail = 'unsupported' | 'denied' | 'timeout' | 'unavailable' | 'low_accuracy';
-export type GpsResult = { ok: true; lat: number; lng: number; accuracy: number } | { ok: false; reason: GpsFail; accuracy?: number };
+type GpsFail = 'unsupported' | 'denied' | 'timeout' | 'unavailable' | 'low_accuracy';
+type GpsResult = { ok: true; lat: number; lng: number; accuracy: number } | { ok: false; reason: GpsFail; accuracy?: number };
 
 export const LOW_ACCURACY_M = 1000;
-export const GPS_TIMEOUT_MS = 12000;
+const GPS_TIMEOUT_MS = 12000;
 
 type Geo = Pick<Geolocation, 'getCurrentPosition'>;
 
@@ -54,7 +54,7 @@ export const GPS_MESSAGE: Record<GpsFail, string> = {
 export const approximate = (source: LocationSource | null | undefined) => source !== 'gps';
 
 export const GPS_REFRESH_INTERVAL_MS = 60_000;
-export const GPS_MOVEMENT_METRES = 500;
+const GPS_MOVEMENT_METRES = 500;
 
 /** Refresh the search origin only when movement exceeds the noise of both readings. */
 export function locationMoved(

@@ -85,7 +85,7 @@ export async function clearUnfinished(uid: string): Promise<boolean> {
   return !error;
 }
 
-export type Tokens = { access_token: string; refresh_token: string };
+type Tokens = { access_token: string; refresh_token: string };
 
 /** Password grant. 'unconfirmed' = right password but the e-mail still needs its code. */
 export async function passwordGrant(email: string, password: string): Promise<Tokens | 'wrong' | 'unconfirmed' | 'down'> {
@@ -143,7 +143,7 @@ export async function recoveryEmailFor(uid: string): Promise<string | null> {
 }
 
 /** Ends every other session of this user (after a password change). Keeps the one for this token. */
-export async function endOtherSessions(accessToken: string): Promise<boolean> {
+async function endOtherSessions(accessToken: string): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return false;
   const r = await fetch(`${url}/auth/v1/logout?scope=others`, {

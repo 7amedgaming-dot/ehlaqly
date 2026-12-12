@@ -6,13 +6,10 @@
  * - No Google Maps JavaScript API and no Places API here. To add Google Places later, add a provider beside this one
  *   (server side, key never in the browser) and keep these functions as the fallback.
  */
-export const MAP_STYLE = {
+const MAP_STYLE = {
   light: 'https://tiles.openfreemap.org/styles/liberty',
   dark: 'https://tiles.openfreemap.org/styles/dark',
 } as const;
-
-export const OSM_CREDIT = '© OpenStreetMap contributors';
-export const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 const ok = (lat: number, lng: number) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
