@@ -32,13 +32,16 @@ export async function POST(req: Request) {
   if (!type) return NextResponse.json({ error: 'ارفع صورة JPG أو PNG.' }, { status: 415 });
 
   const db = admin();
-  const { data: s } = await db.from('shops').select('id, owner_id').eq('id', shop).maybeSingle();
+  // a deleted shop takes no photos (refactor PR 6)
+  const { data: s, error: se } = await db.from('shops').select('id, owner_id').eq('id', shop).is('deleted_at', null).maybeSingle();
+  if (se) return NextResponse.json({ error: 'مقدرناش نوصل للسيرفر دلوقتي. جرّب تاني بعد شوية.' }, { status: 503 });
   // A barber may upload their own profile photo (field «chair»); everything else is the owner's.
   const chair = String(form?.get('chair') ?? '');
   let allowed = !!s && s.owner_id === uid;
   if (!allowed && s && /^[0-9a-f-]{36}$/.test(chair)) {
-    const { data: c } = await db.from('chairs').select('id').eq('id', chair).eq('shop_id', shop).eq('profile_id', uid).maybeSingle();
-    allowed = !!c;
+    // only a working chair: one taken out of service takes no photos
+    const { data: c } = await db.from('chairs').select('id, off_reason').eq('id', chair).eq('shop_id', shop).eq('profile_id', uid).maybeSingle();
+    allowed = !!c && c.off_reason !== 'out_of_service';
   }
   if (!allowed) return NextResponse.json({ error: 'صاحب المحل بس اللي يرفع صور.' }, { status: 403 });
   const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';

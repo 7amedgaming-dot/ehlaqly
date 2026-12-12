@@ -71,22 +71,23 @@ The most urgent one: two holes are open on production now.
 - Done (no migration). `AppError.pg` carries the Postgres code and `isRefusal()` (P0001) decides a refused sale; refused sales go to a «محتاج مراجعة» list on the device (`salesToReview`). P0001 with or without a hint counts as a refusal, since both are business rules. `src/lib/server/db-down.ts` is the one 503 answer.
 - **Tests:** unit test for `flushSales` keeping a sale on `session_expired`; route tests for 503 on a DB failure in `account`, `signin`, `password/reset`.
 
-## PR 6 ⬜ `security:` OTP and sign-in abuse
+## PR 6 🟡 (open, waits for the owner) `security:` OTP and sign-in abuse
 
 Needs the owner's yes on the country limit and the password length before merge.
 
-- [ ] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
-- [ ] Accept only `+20` numbers for codes at first (owner to confirm).
-- [ ] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
-- [ ] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
+- [x] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
+- [x] Accept only `+20` numbers for codes at first (owner to confirm).
+- [x] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
+- [x] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
 - [ ] `clientIp` (`otp.ts:154`): test on Railway whether `X-Real-IP` is overwritten; if not, use the right-most hop Railway appends.
-- [ ] Minimum password 8 characters (`account/route.ts:30`) and tighter Supabase Auth rate limits (owner, dashboard).
-- [ ] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
-- [ ] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
-- [ ] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.
-- [ ] `OTP_DEV_ECHO` (`otp.ts:24`): also require a localhost host; refuse to start in production without `OTP_SECRET` (`mail.ts:162` fallback).
-- [ ] `auth_block_alias_signup` (`20261210000100_block_alias_signups.sql:18`): refuse alias e-mails unless the server key inserts them, whatever `mailer_autoconfirm` is (live it is `false`, so this is hardening).
-- [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`.
+- [x] Minimum password 8 characters (`account/route.ts:30`) and tighter Supabase Auth rate limits (owner, dashboard).
+- [x] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
+- [x] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
+- [x] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.
+- [x] `OTP_DEV_ECHO` (`otp.ts:24`): also require a localhost host; refuse to start in production without `OTP_SECRET` (`mail.ts:162` fallback).
+- [x] `auth_block_alias_signup` (`20261210000100_block_alias_signups.sql:18`): refuse alias e-mails unless the server key inserts them, whatever `mailer_autoconfirm` is (live it is `false`, so this is hardening).
+- [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`. (HSTS done. The nonce CSP is not: Next.js puts a nonce only on pages rendered per request, so every static page would turn dynamic, slower and costlier. Owner's call.)
+- Built with the defaults: codes to `+20` only (`OTP_COUNTRIES`), 500 paid codes a day (`OTP_GLOBAL_DAILY`), new passwords 8+ (sign-in still accepts older shorter ones). Tries: 3 a day per phone + IP, 20 per phone over every IP. Mail codes need `OTP_SECRET` on a real host. Alias sign-ups need `app_metadata.made_by = ehlaqly-server` (deploy the app before applying `20261212013344`). Inactive chair = `off_reason = out_of_service`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
 ## PR 7 ⬜ `chore:` lint and type safety

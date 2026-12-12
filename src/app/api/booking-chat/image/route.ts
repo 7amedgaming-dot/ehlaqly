@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { admin, allow } from '@/lib/server/otp';
 import { sniffImage } from '@/lib/image-type';
 import { userClient } from '../user';
+import { dbMessage } from '@/lib/server/db-down';
 
 /**
  * A photo in a booking's chat. The phone shrinks it first; here the caller must be one side of an open chat
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
   if (!type) return NextResponse.json({ error: 'ابعت صورة JPG أو PNG أو WebP.' }, { status: 415 });
 
   const head = await me.db.rpc('booking_chat_head', { p_group: group });
-  if (head.error || !head.data?.open) return NextResponse.json({ error: head.error?.message ?? 'رسايل الحجز اتقفلت.' }, { status: 403 });
+  if (head.error || !head.data?.open) return NextResponse.json({ error: dbMessage(head.error, 'رسايل الحجز اتقفلت.', 'chat image head') }, { status: 403 });
 
   const path = `${group}/${crypto.randomUUID()}.${type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'}`;
   const store = admin().storage.from('booking-chat');
@@ -35,7 +36,8 @@ export async function POST(req: Request) {
   const sent = await me.db.rpc('booking_chat_send', { p_group: group, p_client: client, p_kind: 'image', p_image: path });
   if (sent.error) {
     await store.remove([path]);
-    return NextResponse.json({ error: sent.error.message, code: sent.error.hint }, { status: 400 });
+    return NextResponse.json({ error: dbMessage(sent.error, 'مقدرناش نبعت الصورة. جرّب تاني.', 'chat image send'),
+      code: sent.error.code === 'P0001' ? sent.error.hint : null }, { status: 400 });
   }
   return NextResponse.json({ id: sent.data });
 }

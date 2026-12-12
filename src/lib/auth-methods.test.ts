@@ -134,9 +134,9 @@ describe('POST /api/signin', () => {
   it('phone account: signs in with the phone alias; wrong password says nothing about the number', async () => {
     const { POST } = await import('@/app/api/signin/route');
     fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
-    const ok = await POST(req({ phone: '+201001234567', password: 'secret1' }));
+    const ok = await POST(req({ phone: '+201001234567', password: 'secret12' }));
     expect(ok.status).toBe(200);
-    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret1');
+    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret12');
     fake.grant.mockResolvedValueOnce('wrong');
     const bad = await POST(req({ phone: '+201001234567', password: 'nope00' }));
     expect(bad.status).toBe(400);
@@ -147,18 +147,18 @@ describe('POST /api/signin', () => {
     const { POST } = await import('@/app/api/signin/route');
     fake.owner = 'u-google'; fake.emails = { 'u-google': 'someone@gmail.com' };
     fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
-    await POST(req({ phone: '+201001234567', password: 'secret1' }));
-    expect(fake.grant).toHaveBeenLastCalledWith('someone@gmail.com', 'secret1');
+    await POST(req({ phone: '+201001234567', password: 'secret12' }));
+    expect(fake.grant).toHaveBeenLastCalledWith('someone@gmail.com', 'secret12');
   });
 
   it('e-mail: an unconfirmed address is told to confirm; phone aliases cannot be typed as e-mails', async () => {
     const { POST } = await import('@/app/api/signin/route');
     fake.grant.mockResolvedValueOnce('unconfirmed');
-    const r = await POST(req({ email: 'New@Gmail.com', password: 'secret1' }));
+    const r = await POST(req({ email: 'New@Gmail.com', password: 'secret12' }));
     expect(r.status).toBe(403);
     expect((await r.json()).unconfirmed).toBe(true);
-    expect(fake.grant).toHaveBeenLastCalledWith('new@gmail.com', 'secret1');
-    const alias = await POST(req({ email: '201001234567@phone.ehlaqly.app', password: 'secret1' }));
+    expect(fake.grant).toHaveBeenLastCalledWith('new@gmail.com', 'secret12');
+    const alias = await POST(req({ email: '201001234567@phone.ehlaqly.app', password: 'secret12' }));
     expect(alias.status).toBe(400);
   });
 
@@ -167,8 +167,8 @@ describe('POST /api/signin', () => {
     fake.emails = { p1: '201001234567@phone.ehlaqly.app' };
     fake.linkedEmail = { 'sayed@gmail.com': 'p1' };
     fake.grant.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
-    expect((await POST(req({ email: 'Sayed@gmail.com', password: 'secret1' }))).status).toBe(200);
-    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret1');
+    expect((await POST(req({ email: 'Sayed@gmail.com', password: 'secret12' }))).status).toBe(200);
+    expect(fake.grant).toHaveBeenLastCalledWith('201001234567@phone.ehlaqly.app', 'secret12');
   });
 });
 
@@ -184,7 +184,7 @@ describe('POST /api/account (phone sign-up)', () => {
     const { POST } = await import('@/app/api/account/route');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     fake.owner = 'u-existing';
-    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', accept: true }) as never);
+    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret12', role: 'customer', accept: true }) as never);
     expect(r.status).toBe(409);
     expect((await r.json()).exists).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ describe('POST /api/account (phone sign-up)', () => {
       if (s.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status: 200 });
       return new Response('{}', { status: 200 });
     });
-    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', accept: true }) as never);
+    const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret12', role: 'customer', accept: true }) as never);
     expect(r.status).toBe(200);
     expect(fake.cleared).toEqual(['u-squat']);
     fetchSpy.mockRestore();
@@ -215,7 +215,7 @@ describe('POST /api/account (phone sign-up)', () => {
       if (s.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 'a', refresh_token: 'r' }), { status: 200 });
       return new Response('{}', { status: 200 });
     });
-    await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'admin', accept: true }) as never);
+    await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret12', role: 'admin', accept: true }) as never);
     expect(sent.user_metadata?.role).toBe('customer');
     fetchSpy.mockRestore();
   });
@@ -241,7 +241,7 @@ describe('POST /api/phone/link', () => {
     fake.check.mockResolvedValueOnce(null);
     const r = await POST(req({ phone: '+201001234567', code: '123456' }));
     expect(r.status).toBe(409);
-    expect(fake.check).toHaveBeenCalledWith('+201001234567', 'link', '123456');
+    expect(fake.check).toHaveBeenCalledWith('+201001234567', 'link', '123456', expect.any(String));
     expect(fake.profileUpdate).not.toHaveBeenCalled();
   });
 
@@ -371,7 +371,7 @@ describe('POST /api/password/email (forgot password → code on the proven e-mai
     fake.owner = 'u1'; fake.recovery = 'owner@gmail.com'; fake.emails = { u1: '201001234567@phone.ehlaqly.app' };
     fake.mailCheck.mockResolvedValueOnce({ error: null, email: 'owner@gmail.com' });
     expect((await POST(req({ phone: P, code: '123456' }) as never)).status).toBe(200);
-    expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', undefined, { keep: true });
+    expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', expect.any(String), undefined, { keep: true });
     expect(fake.setPw).not.toHaveBeenCalled();
 
     fake.mailCheck.mockResolvedValueOnce({ error: 'الكود مش مظبوط.' });
@@ -382,7 +382,7 @@ describe('POST /api/password/email (forgot password → code on the proven e-mai
     fake.setPw.mockResolvedValueOnce({ access_token: 'a', refresh_token: 'r' });
     const ok = await POST(req({ phone: P, code: '123456', password: 'newpass1' }) as never);
     expect(ok.status).toBe(200);
-    expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', undefined, { keep: false });
+    expect(fake.mailCheck).toHaveBeenLastCalledWith(P, 'email_reset', '123456', expect.any(String), undefined, { keep: false });
     expect(fake.setPw).toHaveBeenCalledWith('u1', '201001234567@phone.ehlaqly.app', 'newpass1');
   });
 
@@ -422,7 +422,7 @@ describe('POST /api/account/discard-social (first Google / Facebook sign-in, but
 });
 
 describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/confirm)', () => {
-  it('a second step 1 for a started, unconfirmed sign-up never changes its password', async () => {
+  it('a second step 1 for a started, unconfirmed sign-up changes neither its password nor its saved name / phone', async () => {
     const { POST } = await import('@/app/api/email-account/route');
     fake.emails = { 'u-mail': 'owner@gmail.com' };
     fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: null };
@@ -432,8 +432,9 @@ describe('e-mail sign-up (step 1 /api/email-account, step 2 /api/email-account/c
     expect(fake.userUpdate).not.toHaveBeenCalled();
     await fake.after.shift()!();
     expect(fake.userCreate).not.toHaveBeenCalled();
-    expect(fake.userUpdate).toHaveBeenCalledTimes(1);
-    expect(fake.userUpdate.mock.calls[0][1]).not.toHaveProperty('password');
+    // refactor PR 6: a stranger's repeat only sends a new code; the saved details stay
+    expect(fake.userUpdate).not.toHaveBeenCalled();
+    expect(fake.mailIssue).toHaveBeenCalledTimes(1);
   });
 
   it('step 2 sets the password typed with the right code, and refuses a short one before checking the code', async () => {
@@ -483,11 +484,11 @@ describe('sign-up never tells a stranger whether an account exists (R9.2), and n
     const { POST } = await import('@/app/api/account/route');
     fake.owner = 'u-existing';
     fake.check.mockResolvedValueOnce('الكود مش مظبوط.');
-    const wrong = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', code: '000000', accept: true }) as never);
+    const wrong = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret12', role: 'customer', code: '000000', accept: true }) as never);
     expect(wrong.status).toBe(400);
     expect((await wrong.json()).exists).toBeUndefined();
     fake.check.mockResolvedValueOnce(null);
-    const right = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer', code: '123456', accept: true }) as never);
+    const right = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret12', role: 'customer', code: '123456', accept: true }) as never);
     expect(right.status).toBe(409);
   });
 
@@ -497,7 +498,7 @@ describe('sign-up never tells a stranger whether an account exists (R9.2), and n
     const { POST } = await import('@/app/api/account/route');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     try {
-      const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret1', role: 'customer' }) as never);
+      const r = await POST(req({ name: 'سيد', phone: '+201001234567', password: 'secret12', role: 'customer' }) as never);
       expect(r.status).toBe(400);
       expect((await r.json()).terms).toBe(true);
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -517,11 +518,11 @@ describe('sign-up never tells a stranger whether an account exists (R9.2), and n
     expect(fake.userCreate).not.toHaveBeenCalled();
     expect(fake.userUpdate).not.toHaveBeenCalled();
     fake.emails = {}; fake.authUser = null;
-    const b = await POST(req({ name: 'جديد', email: 'new@gmail.com', password: 'new-pw1', role: 'customer', accept: true }));
+    const b = await POST(req({ name: 'جديد', email: 'new@gmail.com', password: 'new-pw12', role: 'customer', accept: true }));
     expect(await b.json()).toEqual({ sent: true, email: 'n***@gmail.com' });
     await fake.after.shift()!();
     expect(fake.userCreate.mock.calls[0][0].user_metadata.terms_version).toMatch(/^\d{4}-\d{2}$/);
-    const c = await POST(req({ name: 'جديد', email: 'new2@gmail.com', password: 'new-pw1', role: 'customer' }));
+    const c = await POST(req({ name: 'جديد', email: 'new2@gmail.com', password: 'new-pw12', role: 'customer' }));
     expect(c.status).toBe(400);
   });
 
@@ -545,7 +546,7 @@ describe('sign-up never tells a stranger whether an account exists (R9.2), and n
     fake.emails = { 'u-mail': 'owner@gmail.com' };
     fake.authUser = { id: 'u-mail', created_at: new Date().toISOString(), identities: [{ provider: 'email' }], email_confirmed_at: new Date().toISOString() };
     fake.mailCheck.mockResolvedValue({ email: 'owner@gmail.com' });
-    const response = await POST(req({ email: 'owner@gmail.com', code: '123456', password: 'secret1' }));
+    const response = await POST(req({ email: 'owner@gmail.com', code: '123456', password: 'secret12' }));
     expect(response.status).toBe(400);
     expect(fake.userUpdate).not.toHaveBeenCalled();
   });

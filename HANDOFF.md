@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12: refactor plan PR 6 (branch `security/otp-abuse`, migration 20261212013344) is OPEN and waits for the owner's yes on: codes to +20 only, new passwords 8+. Before merge also check Railway has `OTP_SECRET` (mail codes now refuse without it). Deploy the app BEFORE applying 20261212013344, or phone sign-up is refused. Not done: `X-Real-IP` check on Railway, nonce CSP.
+
 - 2026-12-12: refactor plan PR 5 (branch `fix/failure-messages`, no migration): offline sales dropped only on a P0001 refusal (kept on expiry / timeout / 5xx, refused ones listed «محتاج مراجعة»); account, sign-in, reset, phone link and reset-by-mail answer 503 on a DB error; OTP / mail rate-limit selects refuse on error; ticket and bookings pages keep the last queue; listed `.catch(() => {})` now show «ماقدرناش نحمّل»; Paymob errors logged.
 
 - 2026-12-12: refactor plan PR 4 (branch `fix/push-delivery`, migration 20261212011930): push rows stay unsent until a device takes them (5 tries), failures logged, `/api/push/flush` needs `x-cron-secret`. **Owner, before deploying it:** create Vault secret `cron_secret` (Supabase → Project settings → Vault) and Railway variable `CRON_SECRET` with the same random value, or push stops. The browser no longer calls flush; a trigger on `notifications` does (pg_net).

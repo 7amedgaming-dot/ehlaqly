@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       if (r.error) return Response.json({ error: r.error }, { status: r.status });
       return Response.json({ sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
     }
-    const wrong = await checkCode(phone, 'link', String(body.code));
+    const wrong = await checkCode(phone, 'link', String(body.code), clientIp(req.headers));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
     await mergeGuests(profilePhone(phone), me.id);
     const { error } = await admin().from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       if (r.error) return Response.json({ error: r.error }, { status: r.status });
       return Response.json({ sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
     }
-    const wrong = await checkCode(phone, 'link', String(body.code));
+    const wrong = await checkCode(phone, 'link', String(body.code), clientIp(req.headers));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
     // Only after the code (R9.2: no probing numbers). The number has a real account: sign in to it instead.
     const owner = await phoneOwner(phone).catch(() => undefined);
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const bad = await checkCode(phone, 'link', String(body.code));
+  const bad = await checkCode(phone, 'link', String(body.code), clientIp(req.headers));
   if (bad) return Response.json({ error: INVALID_CODE, code: true }, { status: 400 });
   const owner = await phoneOwner(phone).catch(() => undefined);
   if (owner === undefined) return dbDown('phone link');
