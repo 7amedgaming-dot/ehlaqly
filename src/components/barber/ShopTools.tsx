@@ -9,6 +9,8 @@ import QRCode from 'qrcode';
 import Icon from '@/components/Icon';
 import { CUSTOM_PERMS, PERM_LABEL, ROLE_LABEL, TEAM_ROLES } from '@/lib/shop-roles';
 import { call } from '@/lib/sb';
+import { useShopTeam, type CustomRole } from '@/lib/shop-team';
+import { useShopExpenses } from '@/lib/shop-expenses';
 
 import { SITE } from '@/lib/site';
 import { onlyDigits } from '@/lib/format';
@@ -57,17 +59,11 @@ export function OffersPanel({ shopId }: { shopId: string }) {
 }
 
 /* ============================================================ the team */
-type CustomRole = { id: string; name: string; perms: string[]; members: number };
-type Member = { chair_id: string; barber: string; role: (typeof TEAM_ROLES)[number] | 'custom'; custom_role_id: string | null; commission_pct: number; status: string; linked: boolean; phone: string | null; in_since: string | null; today_min: number };
 export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: string }) {
   const t = useT();
-  const [team, setTeam] = useState<{ invite_code: string; members: Member[]; custom_roles?: CustomRole[] } | null>(null);
+  const { team, err, clearErr, load, run, resetInvite, setRole, setCustomRole, setCommission, unlink, add } = useShopTeam(shopId);
   const [name, setName] = useState('');
-  const [err, setErr] = useState<string | null>(null);
-  const load = useCallback(() => call<typeof team>('shop_team', { p_shop: shopId }).then(setTeam).catch((e) => setErr((e as Error).message)), [shopId]);
-  useEffect(() => { void load(); }, [load]);
-  const run = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); await load(); } catch (e) { setErr((e as Error).message); } };
-  if (!team) return err ? <ErrorNote error={err} retry={() => { setErr(null); void load(); }} /> : <Loading label={t('بنحمّل الفريق...')} />;
+  if (!team) return err ? <ErrorNote error={err} retry={() => { clearErr(); void load(); }} /> : <Loading label={t('بنحمّل الفريق...')} />;
   const invite = `اشتغل معايا على احلقلي في ${shopName}.\n1. افتح ${SITE}/login?as=barber واعمل حساب حلاق.\n2. اختار «انضم لمحل بكود» واكتب الكود: ${team.invite_code}`;
   return (
     <section className="card grid gap-3">
@@ -75,7 +71,7 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
       <div className="copy-row"><span className="small">{t('كود الانضمام')}</span><b dir="ltr" className="num">{team.invite_code}</b></div>
       <div className="actions two">
         <a className="btn ghost" href={`https://wa.me/?text=${encodeURIComponent(invite)}`} target="_blank" rel="noreferrer"><Icon name="chat" size={18} />{t('ابعته واتساب')}</a>
-        <button className="btn ghost" onClick={() => run(() => call('shop_invite_reset', { p_shop: shopId }))}>{t('كود جديد')}</button>
+        <button className="btn ghost" onClick={() => void resetInvite()}>{t('كود جديد')}</button>
       </div>
       <span className="muted small">{t('الحلاق بيدخل الكود ويبعت طلب انضمام. حسابه بياخد صلاحية فريق المحل لما توافق على الطلب.')}</span>
       <span className="muted small">{t('مدير: الدور والكاشير والزباين والتقارير والسجل. كاشير: الدور والكاشير والزباين والوردية. محاسب: الحسابات والتقارير والسجل. حلاق: الدور والكاشير وأرقامه هو بس.')}</span>
@@ -92,29 +88,29 @@ export function TeamPanel({ shopId, shopName }: { shopId: string; shopName: stri
           <div className="row flex-wrap">
             <div className="chips">
               {TEAM_ROLES.map((r) => (
-                <button key={r} className={`chip${m.role === r ? ' on' : ''}`} onClick={() => run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: r, p_commission: m.commission_pct }))}>{t(ROLE_LABEL[r])}</button>
+                <button key={r} className={`chip${m.role === r ? ' on' : ''}`} onClick={() => void setRole(m, r)}>{t(ROLE_LABEL[r])}</button>
               ))}
               {(team.custom_roles ?? []).map((r) => (
                 <button key={r.id} className={`chip${m.role === 'custom' && m.custom_role_id === r.id ? ' on' : ''}`}
-                  onClick={() => run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: 'custom', p_commission: m.commission_pct, p_custom_role: r.id }))}>{r.name}</button>
+                  onClick={() => void setCustomRole(m, r.id)}>{r.name}</button>
               ))}
             </div>
             <label className="row small">{t('نسبته')}
               <input className="input num" style={{ width: 70 }} dir="ltr" inputMode="numeric" defaultValue={m.commission_pct}
-                onBlur={(e) => { const v = Math.max(0, Math.min(100, Number(e.target.value) || 0)); if (v !== m.commission_pct) void run(() => call('shop_team_set', { p_chair: m.chair_id, p_role: m.role, p_commission: v, p_custom_role: m.custom_role_id })); }} />%</label>
-            {m.linked && <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm(t('تشيل حساب {name} من المحل؟ مش هيقدر يدخل الديسك تاني لحد ما ينضم من جديد.', { name: m.barber }), { danger: true, ok: t('شيل حسابه') })) void run(() => call('shop_team_unlink', { p_chair: m.chair_id })); }}>{t('شيل حسابه')}</button>}
+                onBlur={(e) => { const v = Math.max(0, Math.min(100, Number(e.target.value) || 0)); if (v !== m.commission_pct) void setCommission(m, v); }} />%</label>
+            {m.linked && <button className="btn sm ghost danger" onClick={async () => { if (await askConfirm(t('تشيل حساب {name} من المحل؟ مش هيقدر يدخل الديسك تاني لحد ما ينضم من جديد.', { name: m.barber }), { danger: true, ok: t('شيل حسابه') })) void unlink(m); }}>{t('شيل حسابه')}</button>}
           </div>
         </div>
       ))}
       <div className="row"><input className="input" placeholder={t('اسم حلاق جديد')} aria-label={t('اسم حلاق جديد')} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
-        <button className="btn sm" style={{ flex: 'none' }} disabled={name.trim().length < 2} onClick={() => run(async () => { await call('shop_team_add', { p_shop: shopId, p_name: name }); setName(''); })}><Icon name="plus" size={16} />{t('ضيف')}</button></div>
+        <button className="btn sm" style={{ flex: 'none' }} disabled={name.trim().length < 2} onClick={() => void add(name).then((ok) => { if (ok) setName(''); })}><Icon name="plus" size={16} />{t('ضيف')}</button></div>
       {err && <p className="err">{err}</p>}
     </section>
   );
 }
 
 /** R26.1: the owner names a role and picks what it opens (owner-only rights are never on the list). */
-function CustomRoles({ shopId, roles, run }: { shopId: string; roles: CustomRole[]; run: (fn: () => Promise<unknown>) => Promise<void> }) {
+function CustomRoles({ shopId, roles, run }: { shopId: string; roles: CustomRole[]; run: (fn: () => Promise<unknown>) => Promise<unknown> }) {
   const t = useT();
   const [edit, setEdit] = useState<{ id: string | null; name: string; perms: string[] } | null>(null);
   const toggle = (p: string) => setEdit((e) => e && { ...e, perms: e.perms.includes(p) ? e.perms.filter((x) => x !== p) : [...e.perms, p] });
@@ -243,7 +239,6 @@ const CATS = [
 const catLabel = (k: string) => CATS.find((c) => c.k === k)?.l ?? k;
 export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; from: string; to: string; onChange: () => void }) {
   const t = useT();
-  const [list, setList] = useState<{ id: string; day: string; category: string; amount: number; note: string }[]>([]);
   const [cat, setCat] = useState('rent');
   const [amount, setAmount] = useDraft(`expense-amount:${shopId}`, '');   // R6.4
   const [note, setNote] = useDraft(`expense-note:${shopId}`, '');
@@ -251,14 +246,12 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
   const [asking, setAsking] = useState<string | null>(null);   // the expense waiting for «متأكد؟»
   const [editing, setEditing] = useState<string | null>(null);  // the expense being edited (the form above fills with it)
   const [gone, setGone] = useState<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);   // deleted, «تراجع» for 5 s
-  const load = useCallback(() => call<typeof list>('shop_expenses_list', { p_shop: shopId, p_from: from, p_to: to }).then(setList).catch(loadFailed(() => { void load(); })), [shopId, from, to]);
-  useEffect(() => { void load(); }, [load]);
+  const { list, save, remove: drop } = useShopExpenses(shopId, from, to, onChange);
   const add = async () => {
     setErr(null);
     try {
-      if (editing) await call('shop_expense_update', { p_expense: editing, p_category: cat, p_amount: Number(amount), p_note: note });
-      else await call('shop_expense_add', { p_shop: shopId, p_category: cat, p_amount: Number(amount), p_note: note });
-      setAmount(''); setNote(''); setEditing(null); await load(); onChange();
+      await save({ category: cat, amount: Number(amount), note }, editing);
+      setAmount(''); setNote(''); setEditing(null);
     } catch (e) { setErr((e as Error).message); }
   };
   const startEdit = (e: { id: string; category: string; amount: number; note: string }) => {
@@ -267,8 +260,8 @@ export function ExpensesPanel({ shopId, from, to, onChange }: { shopId: string; 
   // delete waits the undo window so «تراجع» can bring it back without a round trip
   const remove = (id: string) => {
     setAsking(null);
-    if (gone) { clearTimeout(gone.timer); void call('shop_expense_delete', { p_expense: gone.id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }
-    const timer = setTimeout(() => { setGone(null); void call('shop_expense_delete', { p_expense: id }).then(() => { void load(); onChange(); }).catch((x) => setErr((x as Error).message)); }, UNDO_MS);
+    if (gone) { clearTimeout(gone.timer); void drop(gone.id).catch((x) => setErr((x as Error).message)); }
+    const timer = setTimeout(() => { setGone(null); void drop(id).catch((x) => setErr((x as Error).message)); }, UNDO_MS);
     setGone({ id, timer });
   };
   return (
