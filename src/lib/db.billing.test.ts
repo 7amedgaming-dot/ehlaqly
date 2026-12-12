@@ -94,7 +94,7 @@ describe('Subscription V2 private draft catalog (R19/R20)', () => {
   });
 
   it('seeds exactly six non-orderable proposals with correct prices, quotas and branch count', async () => {
-    const result = await db.query(`
+    const result = await db.query<{ plan_key: string; monthly_egp: number; tickets: number | null; staff: number; included_shops: number; extra_branch_egp: number | null; active: boolean; hidden: boolean; annual_months: number; quota_basis: string; state: string }>(`
       select plan_key, (snapshot->>'usd')::int * 50 as monthly_egp,
         (snapshot->>'monthly_tickets')::int as tickets, (snapshot->>'max_staff')::int as staff,
         included_shops, (snapshot->>'branch_usd')::int * 50 as extra_branch_egp,
