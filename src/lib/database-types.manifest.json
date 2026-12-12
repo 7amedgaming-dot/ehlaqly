@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public RPC signatures preserved; restrictive RLS lifecycle policies and profile-upsert race protection. Refresh generated type comparison after approved migration deployment. desk_boot, shop_services_configure_batch and shop_service_minutes_batch added by hand in generator format with 20261212201337 (refactor part 9).",
-  "sourceCommit": "ce02e0ec695b4f59143766538f30ea59225c6e40",
-  "generatedBlob": "60f65b4fa590e5bd7c6770fad0b38fcc53108a0a",
+  "schemaVerified": "Public schema snapshot updated for 20261212224957_barber_home_modules.sql: shop_home_prefs gains private per-person module_hide/module_order arrays; shop_home_modules_set is authenticated-only; helper key lists remain internal. Existing plan, role and SQL access checks are unchanged.",
+  "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
+  "generatedBlob": "95b35f7efe40709915f54d66f50343b311eb92f8",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -223,7 +223,8 @@
     "20261212165252_deleted_account_isolation_helpers.sql": "52d40324ec1d1e5186f72a5f64f8bac051303190",
     "20261212175901_subscription_v2_paid_periods.sql": "226e3b299b02ca91e59f22aea6fe081e9934a37b",
     "20261212175902_subscription_v2_quota_capacity.sql": "1830fcd5f3416a3322b09fac0c7a3ab0d518ee5a",
-    "20261212201337_desk_boot_and_batch_saves.sql": "62806b2e74d70aa175a156efad884391308a57aa"
+    "20261212201337_desk_boot_and_batch_saves.sql": "62806b2e74d70aa175a156efad884391308a57aa",
+    "20261212224957_barber_home_modules.sql": "6caacb7b61d12484c7427d49e370905cd408c244"
   },
-  "migration_count": 220
+  "migration_count": 221
 }

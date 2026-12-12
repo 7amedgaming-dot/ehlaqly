@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { customOk, subBannerText, homeDelta, homeSpan, subBanner, orderCards, moveCard } from './home-lib';
+import { customOk, subBannerText, homeDelta, homeSpan, subBanner, orderCards, moveCard, HOME_MODULES, cleanHomeModuleHide, moveHomeModule, orderHomeModules } from './home-lib';
 
 describe('barber home helpers', () => {
   it('builds each period ending today', () => {
@@ -50,5 +50,26 @@ describe('each person orders their home cards (R7.5)', () => {
   it('moves a card one step and stops at the ends', () => {
     expect(moveCard(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c']);
     expect(moveCard(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+
+describe('Smart Home module preferences (package C)', () => {
+  it('keeps a stable default order and moves only valid modules', () => {
+    expect(orderHomeModules([])).toEqual(HOME_MODULES.map((m) => m.k));
+    expect(orderHomeModules(['favorites', 'unknown', 'summary', 'favorites']).slice(0, 2)).toEqual(['favorites', 'summary']);
+    expect(moveHomeModule([], 'numbers', -1).slice(2, 4)).toEqual(['numbers', 'quick']);
+    expect(moveHomeModule([], 'summary', -1)).toEqual(HOME_MODULES.map((m) => m.k));
+  });
+
+  it('does not let the permanent all-sections route enter the hidden list', () => {
+    expect(cleanHomeModuleHide(['attention', 'sections', 'unknown', 'attention'])).toEqual(['attention']);
+    expect(HOME_MODULES.find((m) => m.k === 'sections')?.hideable).toBe(false);
+  });
+
+  it('reorders only available modules without changing inaccessible slots', () => {
+    const all = HOME_MODULES.map((m) => m.k);
+    expect(moveHomeModule(all, 'favorites', -1, ['summary', 'favorites', 'sections']))
+      .toEqual(['favorites', 'next', 'quick', 'numbers', 'attention', 'chairs', 'unbilled', 'timeline', 'summary', 'sections']);
   });
 });

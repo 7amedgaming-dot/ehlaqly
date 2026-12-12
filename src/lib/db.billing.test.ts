@@ -4611,7 +4611,7 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
   type Nums = { sales: number; services: number; products: number; drinks: number; cash: number; customers: number; invoices: number; expenses: number | null; profit: number | null };
   const nums = async () => (await one<{ r: { cur: Nums; prev: Nums; prev_from: string; prev_to: string; owner: boolean } }>(
     `select shop_home_numbers($1, ${today}, ${today}) as r`, [hs]))!.r;
-  const status = async () => (await one<{ r: { visible: boolean; hidden_reasons: string[]; sub: { state: string; days_left: number | null } | null; hide: string[] } }>(
+  const status = async () => (await one<{ r: { visible: boolean; hidden_reasons: string[]; sub: { state: string; days_left: number | null } | null; hide: string[]; order: string[]; module_hide: string[]; module_order: string[] } }>(
     `select shop_home_status($1) as r`, [hs]))!.r;
 
   beforeAll(async () => {
@@ -4672,6 +4672,31 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
     expect(await fails(`select shop_home_cards_set($1, array['cash'])`, [hs])).toMatch(/مسموح/);
   });
 
+  it('keeps each person\'s home module preferences separate from card preferences and access', async () => {
+    await as(H_OWNER);
+    await db.query(`select shop_home_cards_set($1, array['profit']::text[])`, [hs]);
+    await db.query(`select shop_home_cards_order_set($1, array['profit','sales']::text[])`, [hs]);
+    expect(await one(`select shop_home_modules_set($1, array['attention']::text[], array['favorites','summary','sections']::text[]) as p`, [hs]))
+      .toEqual({ p: { hide: ['attention'], order: ['favorites','summary','sections'] } });
+    expect(await status()).toMatchObject({
+      hide: ['profit'], order: ['profit','sales'], module_hide: ['attention'], module_order: ['favorites','summary','sections'],
+    });
+    expect(await fails(`select shop_home_modules_set($1, array['sections']::text[], '{}'::text[])`, [hs])).toMatch(/القسم/);
+    expect(await fails(`select shop_home_modules_set($1, array['moon']::text[], '{}'::text[])`, [hs])).toMatch(/القسم/);
+
+    await as(H_WORKER);
+    const workerCardsBefore = await status();
+    await db.query(`select shop_home_modules_set($1, array['numbers']::text[], array['quick','summary']::text[])`, [hs]);
+    expect(await status()).toMatchObject({
+      hide: workerCardsBefore.hide, order: workerCardsBefore.order,
+      module_hide: ['numbers'], module_order: ['quick','summary'],
+    });
+    await as(H_OWNER);
+    expect(await status()).toMatchObject({ hide: ['profit'], order: ['profit','sales'], module_hide: ['attention'] });
+    await as(C3);
+    expect(await fails(`select shop_home_modules_set($1, '{}'::text[], '{}'::text[])`, [hs])).toBeTruthy();
+  });
+
   it('says why the shop is hidden, apart from the subscription, and the days left for the owner only', async () => {
     await as(H_OWNER);
     let s = await status();
@@ -4697,6 +4722,10 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
   it('only signed-in users can call the home functions; the helpers stay internal', async () => {
     const can = async (role: string, fn: string) => (await one<{ ok: boolean }>(`select has_function_privilege($1, $2, 'execute') as ok`, [role, fn]))!.ok;
     expect(await can('authenticated', 'shop_home_numbers(uuid, date, date)')).toBe(true);
+    expect(await can('authenticated', 'shop_home_modules_set(uuid, text[], text[])')).toBe(true);
+    expect(await can('anon', 'shop_home_modules_set(uuid, text[], text[])')).toBe(false);
+    expect(await can('authenticated', 'home_module_keys()')).toBe(false);
+    expect(await can('authenticated', 'home_module_hide_keys()')).toBe(false);
     expect(await can('anon', 'shop_home_status(uuid)')).toBe(false);
     expect(await can('authenticated', 'home_period_numbers(uuid, date, date, boolean)')).toBe(false);
     expect(await can('authenticated', 'home_prev_period(date, date)')).toBe(false);

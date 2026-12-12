@@ -16,9 +16,9 @@
 1. `AGENTS.md` (قواعد كل الوكلاء، وهي الأعلى لو فيه تعارض) و`CLAUDE.md`.
 2. `HANDOFF.md`: نقطة الاستئناف.
 3. المرحلة الشغالة دلوقتي:
-   - `docs/BARBER_SMART_HOME_PLAN.md` — الشغل التالي Package C بعد اكتمال A وB.
-   - `docs/refactor.md` و`docs/REFACTOR_HANDOFF.md` — الريفاكتور اتقفل على مستوى الكود؛ المتبقي فحص Auth rate limits وقرار CSP المؤجل.
-4. بعد Smart Home C–F: استكمل Subscription V2 من `docs/SUBSCRIPTION_V2_HANDOFF.md` (مع إبقاء gate OFF)، ثم Admin Dashboard 3.0 من `docs/ADMIN_3_MASTER_PLAN.md` (A3.1–A3.11).
+   - `docs/BARBER_SMART_HOME_PLAN.md` — Package C في PR #388؛ راجع CI على أحدث SHA، ثم ادمج وطبّق الترحيل وانشر Staging ثم Production قبل بدء D.
+   - `docs/refactor.md` و`docs/REFACTOR_HANDOFF.md` — الريفاكتور اتقفل على مستوى الكود؛ المتبقي مراجعة Auth rate limits من حساب له صلاحية وقرار CSP المؤجل.
+4. بعد Smart Home C–F: استكمل Subscription V2 من `docs/SUBSCRIPTION_V2_HANDOFF.md` مع إبقاء gate OFF؛ #360 مدموج، والمرحلة 02b-2b-2 و03–12 لسه مفتوحة. Issue #368 مؤجل لحد ما الكتالوج والـcheckout يجهزوا والموافقة التجارية تتأكد. بعد بوابة الريفاكتور ابدأ Admin Dashboard 3.0 من `docs/ADMIN_3_MASTER_PLAN.md`.
 5. السجلات:
    - `plan.md`
    - `docs/MASTER_REQUIREMENTS.md`
@@ -29,17 +29,18 @@
 6. `README.md` و`README.ar.md` و`.env.example` (أسماء المتغيرات بس) و`docs/railway.md`.
 
 ## آخر نقطة مؤكدة — 2026-12-13
-- Main: `08feb838af39c08da37770229023a2baf90b5d17` (#384 merged).
-- PR CI #49034415509 وmain CI #49034867631 نجحا؛ 821 Vitest و56 Playwright E2E.
-- Railway Staging `fe37caff-a626-4b27-a516-3c6a48653578` وProduction `171921a3-6f9d-4a73-874e-d7e772fc15e5` SUCCESS على نفس SHA.
-- Subscription V2 ما زال OFF، والأسعار لم تتغير.
-- Staging فقط: `account_deletions_due` يسجل `Invalid API key` منذ ما قبل #384؛ Production لا يظهر نفس الخطأ. افحص إعداد `SUPABASE_SERVICE_ROLE_KEY` دون طباعة قيمته.
+- Main: `843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6`. Smart Home A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction.
+- PR #388 على `feat/smart-home-package-c`: تنفيذ C وتحديث مستندات الخطة والـhandoff. CI #49041557001 نجح على الرأس السابق (825 Vitest و57 E2E)، لكن run #49042035997 كشف محدد Playwright غير فريد بين زر «الأرقام» في الرئيسية والـdialog؛ اتصلح في commit متابعة، واستنى CI على أحدث SHA قبل الدمج.
+- ترحيل `20261212224957_barber_home_modules.sql` لم يُطبّق بعد. Ledger قبل الترحيل: Staging 221، Production 220؛ repo main فيه 220 ملف migration. لا تمسح السجل التاريخي الزائد في Staging.
+- آخر Railway deployments: Staging `fe37caff-a626-4b27-a516-3c6a48653578` وProduction `171921a3-6f9d-4a73-874e-d7e772fc15e5` على B؛ C لم يُنشر بعد.
+- أحدث backup مشفر ناجح: workflow #49024579829. Restore drill موثق بتاريخ 2026-12-08 في `docs/ROLLBACK_PLAN.md`.
+- Subscription V2 OFF؛ #360 مدموج، والمرحلة 02b-2b-2 و03–12 متبقية. Issue #368 مؤجل حتى جاهزية catalog/checkout والموافقة التجارية.
+- Staging فقط: `account_deletions_due` يسجل `Invalid API key` من قبل #384؛ Production لا يظهر الخطأ. لا تطبع أو تكشف قيمة `SUPABASE_SERVICE_ROLE_KEY`.
 
 بعدها افحص:
-- `git status`
-- `git log origin/main`
-- `gh pr list`
-- آخر CI
+- `git status` و`git log origin/main`
+- `gh pr list` وآخر SHA لطلب #388
+- أحدث CI على نفس SHA بالضبط
 - آخر deployment على Railway والـSHA بتاعه
 - `node scripts/db-migrate.cjs --check` من `main` محدّث
 
@@ -47,27 +48,16 @@
 
 ## 3. الحالة وقت كتابة الملف (اتأكد منها بنفسك)
 
-- 2026-12-12 — #348 merged as c3c6c73 after full green CI 48978750176 (including no-JS public first paint and protected boot gate); first-paint item complete at code/CI level. #347 startup already merged. Refactor 10 small test-only follow-up covers the two remaining destructive admin API handlers with 17 fully mocked cases: authentication, rate limit, invalid target, caller-scoped RPC refusal, database/network error, no privileged cleanup before success, partial deletion and retry. Existing account/signin/reset/shop-photo route tests already present. No handler changes, no actual deletion, no database changes. Fresh CI required; remaining part 9 batching/server-side shop data/realtime, part 6 live security checks, part 7 Knip, part 8 RPC migration and parts of 10 still open. Deployment of latest main not yet verified.
-
-- 2026-12-12 — #347 merged as ff39fcf after full green CI 48978029730; startup improvement complete at code/CI level. #346 merged 3a5a1db; staging deployed that SHA successfully (b68154a2), production last verified ce02e0e, newer deploy pending at check. Refactor 9 next candidate: root/login/about SSR before local session restore, audited explicit public allowlist, protected routes keep boot gate, login uses actual provider signIn callback before restoration, intro reads storage only after mount. Added unit and no-JS browser coverage; fresh CI needed. Storage catalog checked in both environments: booking-chat private, shop-photos public by design, 2 MB JPEG/PNG/WebP, RLS on storage.objects with no direct policies; privileged server routes check caller via RPC/ownership. No live upload or signup test; no database changes. Remaining part 6, 7, 8, 9, 10 items unchanged except merged startup.
-
-- 2026-12-12 — #346 merged as 3a5a1db after all CI steps passed (48977471848). Generated Supabase public types and migration fingerprint guard are in main; remaining typed call-site migration and live regeneration comparison remain open. Refactor 9 startup follow-up from main: single getSession UI hint instead of getSession+getUser, parallel onboarding RPCs only if no shops, explicit retry rather than registration/permission bypass on read errors. Existing shop state retained on refresh failure. Five targeted unit tests added; fresh CI required. No SQL changes. #340 previously merged, native/release validation still separate. Knip, part 6 follow-ups, remaining refactor 9 and 10 remain open.
-
-- 2026-12-12 — #340 merged after two successful current-head CI runs (48976755271, 48976738170), squash ce02e0e. Refactor part 8 follow-up: generated public schema types via the authorized Supabase connector; production/staging matched byte-for-byte except PostgrestVersion. Snapshot tied to all 209 migration blob IDs, with Vitest guard for changed files/snapshot. Browser client instantiated with Database; legacy sb() and call<T> compatibility retained, new typed callRpc used for ensure_profile and accept_terms. Fresh CI required. Full RPC migration and actual regeneration comparison in CI remain; fingerprint guard is not a live schema comparison. No database writes or new migration.
-
-- 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
-
-- `main` عند `891370f` (#343) وقت التحقق؛ التطبيق المنشور `c529bb6`.
-- **الريفاكتور:**
-  - الأجزاء 1–5 مدموجة ومنشورة ومتحقق منها.
-  - الجزء 6 (#339) مدموج، وإصلاح trigger `block_alias_signup` (#342) مدموج. SQL الإنتاج والتجريبي اتطبق واتحقق منه؛ اختبار التجريبي نجح في 3 حالات. راجع `docs/REFACTOR_RESUME_CHECKPOINT.md` على فرع `chore/lint-types`. لسه IP الحي وحدود Auth وقرار CSP متبقّيين.
-  - الجزء 7 = PR #341 مفتوح.
-  - الأجزاء 8–10 متبقية.
-  - التفاصيل ونقطة الاستئناف في `docs/REFACTOR_HANDOFF.md`.
-- **فروع كان عليها شغل يوم 2026-12-12:** `feat/offline-nearby-reopen` و`feat/ehlaqly-unified-account`. افحصهم قبل ما تلمس نفس الملفات.
-- **Admin 3.0:** متسجل بس. بيبدأ بعد بوابة البدء اللي في ملفه.
-- **PR التوثيق ده:** [#343](https://github.com/mediazone2025-web/ehlaqly/pull/343) على فرع `docs/admin-3-register`. فيه كمان #341 (ريفاكتور 7) و#340 draft (MD-02) مفتوحين.
-
+- **Smart Home C:** PR #388 يحتوي تفضيلات ترتيب وإخفاء وحدات الرئيسية لكل شخص ولكل محل، «كل الأقسام» ثابتة، المفضلة اختصارات مصفاة حسب الصلاحيات، والوضع المبسط/الكامل عرض فقط. حفظ التفضيلات يحدّث حالة المحل الحالية حتى تفضل بعد التنقل.
+- **التحقق:** CI #49041557001 نجح على الرأس السابق (825 Vitest و57 E2E وTypeScript وLint وAudit وBuild). run #49042035997 كشف محدد Playwright غير فريد وتم إصلاحه؛ تحقق من CI على أحدث SHA قبل الدمج.
+- **قاعدة البيانات:** migration `20261212224957_barber_home_modules.sql` لسه ما اتطبقتش. طبّقها من `main` بعد الدمج، Staging أولًا، وتحقق من ledger وACL وRLS وSupabase advisors.
+- **النشر:** C لم يصل إلى Railway بعد. انشر Staging بعد migration والاختبار، وبعد قبول Staging والنسخة الاحتياطية انشر Production وتحقق من الموقع الحي.
+- **Smart Home A/B:** #364 و#384 مدموجان ومنشوران. لا تكرر تنفيذهما.
+- **Subscription V2:** #360 مدموج؛ gate OFF. لا تغيّر الأسعار أو الاشتراكات القائمة ولا تفعّل V2 قبل بوابة الإطلاق والموافقة التجارية.
+- **Issue #368:** مؤجل بنصه حتى يجهز V2 catalog/checkout وتتم الموافقة على الشروط التجارية؛ لا تنفذ UI الخاص به الآن.
+- **Refactor:** مغلق على مستوى الكود. مراجعة Auth rate limits تحتاج صلاحية لوحة Supabase؛ CSP nonce مؤجل بقرار سابق.
+- **Admin Dashboard 3.0:** لا يبدأ قبل A3.1 وبوابة الريفاكتور وقرارات المال من المالك.
+- **مشكلة Staging سابقة:** `account_deletions_due` مع `Invalid API key`؛ ليست من Package C، ولا تظهر في Production.
 ## 4. طريقة الشغل (من `AGENTS.md`، ملخص)
 
 1. فرع جديد من `origin/main` لكل جزء، وPR واحد. ممنوع push على `main`، وممنوع force push، وممنوع rebase لفرع اتبعت.
@@ -120,14 +110,12 @@
 
 ## 7. الخطوة الجاية بالظبط
 
-1. لا تكرر Package A (#364) أو Package B (#384)؛ راجع أدلة الدمج والنشر في HANDOFF.md.
-2. ابدأ Smart Home Package C من `docs/BARBER_SMART_HOME_PLAN.md`، جزء واحد في كل PR، مع الحفاظ على صلاحيات كل خطة ودور.
-   - SQL الجزء 6 اتقفل. لا تعيد الترحيلات؛ تحقق من الأدلة والفحوص الباقية في `docs/REFACTOR_RESUME_CHECKPOINT.md` على فرع `chore/lint-types`.
-   - بعده #341.
-   - بعده الأجزاء 8، 9، 10.
-3. بعد Smart Home، راجع إغلاق الريفاكتور وابدأ Admin 3.0 بـA3.1 (جدول تحقق من الإصلاحات الحرجة بالأدلة)، وبعده A3.3 (Shop ID من 1000).
-4. اسأل المالك الأسئلة المفتوحة اللي في `docs/ADMIN_3_MASTER_PLAN.md`.
-
+1. افحص أحدث CI لطلب #388 على أحدث SHA بالضبط. لو أخضر، ادمجه Squash واحذف فرع الشغل.
+2. من `main` المحدّث، طبّق `20261212224957_barber_home_modules.sql` على Staging فقط أولًا. تحقق من migration ledger، وأن `shop_home_modules_set` متاح لـauthenticated فقط ومرفوض لـanon/public، ثم شغّل Supabase advisors.
+3. انشر Staging من `main` واختبر: تسجيل الدخول، ترتيب وإخفاء الوحدات، المفضلة، التنقل بعيدًا والعودة، حدود Basic/Pro/Business/System Only، موبايل/كمبيوتر، RTL/LTR.
+4. بعد قبول Staging والتحقق من أحدث backup، طبّق نفس migration على Production، انشر Production، واختبر `https://ehlaqly.com` و`/api/health`. سجّل SHA وأرقام deployments والـledger.
+5. بعد نجاح المرحلتين، علّم Package C مكتملًا وابدأ Package D. أكمل E وF كل واحدة في PR مستقل.
+6. بعد Smart Home C–F، استكمل Subscription V2 مع إبقاء gate OFF. لا تبدأ Issue #368 قبل جاهزية الكتالوج والـcheckout والموافقة التجارية. Admin 3.0 يظل بعد بوابته.
 ## 8. الاستمرارية
 
 - حدّث `HANDOFF.md` بعد كل خطوة منطقية، وكل ساعة على الأكتر، وقبل ما توقف.
