@@ -1,13 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { ID, openFixture, useFixture } from './fixtures';
+import { ID, openFixture, useFixture as setupFixture } from './fixtures';
 
 const plans = { start: 3, pro: 2, chain: 1, system: 2 } as const;
 
 async function barberFixture(context: BrowserContext, plan: keyof typeof plans, owner = true) {
   const features = plan === 'start' ? ['requests', 'stats']
     : plan === 'system' ? ['pos', 'accounts', 'stock'] : ['requests', 'queue', 'pos', 'accounts', 'stock'];
-  await useFixture(context, 'barber', (name, route) => {
+  await setupFixture(context, 'barber', (name, route) => {
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner,
         state: 'active', plan, tier: plans[plan], mode: plan === 'start' ? 'simple' : 'system', plan_name: plan, used: 1, limit: 100 }],
@@ -30,7 +30,7 @@ async function screenshot(page: Page, filename: string) {
 }
 
 test('customer account groups existing links and opens the right settings section', async ({ context, page }) => {
-  await useFixture(context, 'customer');
+  await setupFixture(context, 'customer');
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, '/account');
   await expect(page.getByText('بياناتي الشخصية', { exact: true })).toBeVisible();
@@ -108,7 +108,7 @@ for (const role of ['customer', 'barber'] as const) {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.setViewportSize({ width: 390, height: 844 });
-      if (role === 'customer') await useFixture(context, 'customer');
+      if (role === 'customer') await setupFixture(context, 'customer');
       else await barberFixture(context, 'pro');
       await openFixture(page, role === 'customer' ? '/account' : '/barber');
       if (role === 'barber') await page.locator('.desk-nav .more-btn').click();

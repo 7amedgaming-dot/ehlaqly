@@ -8,6 +8,8 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- 2026-12-12 — MD-02 integrated CI run 48975168694 passed migration order, npm ci, audit and TypeScript; lint failed on one false positive: the Playwright setup helper useFixture was interpreted as a React hook inside barberFixture. Aliased it to setupFixture in unified-account.spec.ts without changing the test behavior or relaxing lint. Re-run all CI on the new head. No application code change in this fix.
+
 - 2026-12-12 — MD-02 PR #340 integration: owner requested merging outstanding PRs. Reconciled account navigation onto main 897c834 (#344, refactor 8 providers), preserving refactor 7 error handling and new prefs-context imports. No migration. Previous branch CI 48962889357 passed; fresh CI must pass on integrated SHA before squash merge. Native/device checks and release remain pending. Refactor #341 already merged a6f7e35; #344 provider work already merged 897c834. Knip cleanup and generated database types still pending. Do not repeat them or mark full phases complete.
 
 - 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
