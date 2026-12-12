@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useOptionalSession } from '@/lib/session';
 import { applyPrefs, cleanPrefs, DEFAULT_PREFS, readPrefs, writePrefs, type Prefs } from '@/lib/prefs';
-import { translate, type Vars } from '@/lib/i18n';
+import { englishReady, loadEnglish, translate, type Vars } from '@/lib/i18n';
 import { call, sbAvailable } from '@/lib/sb';
 import { PrefsCtx, type PrefsValue } from '@/lib/prefs-context';
 
@@ -49,7 +49,17 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     }, 600);
   }, [commit, loggedIn]);
 
-  const t = useCallback((ar: string | null | undefined, vars?: Vars) => translate(prefs.lang, ar, vars), [prefs.lang]);
+  // English: load the dictionary the first time it is needed, then make a new t so screens re-render in English
+  const [enReady, setEnReady] = useState(englishReady);
+  useEffect(() => {
+    if (prefs.lang !== 'en' || enReady) return;
+    let live = true;
+    loadEnglish().then(() => { if (live) setEnReady(true); }).catch(() => { /* offline: stays Arabic, retried on the next change */ });
+    return () => { live = false; };
+  }, [prefs.lang, enReady]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- enReady makes a new t once English arrives
+  const t = useCallback((ar: string | null | undefined, vars?: Vars) => translate(prefs.lang, ar, vars), [prefs.lang, enReady]);
 
   // one value per real change, so a re-render of this provider does not re-render every consumer
   const value = useMemo<PrefsValue>(() => ({ prefs, setPrefs, synced, t }), [prefs, setPrefs, synced, t]);

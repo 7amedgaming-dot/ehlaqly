@@ -1,4 +1,5 @@
 import { hoursSummary } from './HoursEditor';
+import { loadEnglish } from '@/lib/i18n';
 import { describe, expect, it } from 'vitest';
 import { hourWords, hoursError, weekText, type DayHours } from './HoursEditor';
 
@@ -22,7 +23,8 @@ describe('hours in Egyptian words (same as shop_hours_text in SQL)', () => {
   });
 });
 
-it('summarizes common, closed, special and varied hours', () => {
+it('summarizes common, closed, special and varied hours', async () => {
+  await loadEnglish();
   const regular = Array.from({ length: 7 }, (_, dow) => ({ dow, opens: '12:00', closes: '00:00', closed: false }));
   expect(hoursSummary(regular)).toBe('متاح كل يوم من ١٢ الضهر لـ ١٢ بالليل');
   expect(hoursSummary(regular.map((d) => ({ ...d, closed: d.dow === 5 })))).toBe('متاح كل الأيام من ١٢ الضهر لـ ١٢ بالليل ما عدا الجمعة');

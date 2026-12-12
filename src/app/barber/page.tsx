@@ -16,19 +16,17 @@ import { useDeskInfo, type DeskInfo } from '@/components/barber/ReceiptDesk';
 import ShopEditor, { shopUnsaved } from '@/components/barber/ShopEditor';
 import GuidedTour, { FirstHint, TOUR_STEPS, tourSeen } from '@/components/barber/GuidedTour';
 import { useLive } from '@/lib/live';
+import { usePoll } from '@/lib/poll';
 import HoursEditor from '@/components/barber/HoursEditor';
 import LinkWays from '@/components/LinkWays';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import Dashboard, { type DeskTile, type Go } from '@/components/barber/Dashboard';
-import { ItemsManager, ServicesManager } from '@/components/barber/Catalog';
 import DeskSearch from '@/components/barber/DeskSearch';
 import { can, roleAllows, type ShopAccess } from '@/lib/shop-roles';
-import Reports from '@/components/barber/SalesReport';
-import { Invoices } from '@/components/barber/Invoice';
 import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
-import Accounts, { type AccountSection as FinanceSection } from '@/components/barber/Accounts';
+import type { AccountSection as FinanceSection } from '@/components/barber/Accounts';
 import { MANAGE_ON_WEB, useIosApp, useNative } from '@/lib/useNative';
 import './barber.css';
 import { onlyPhone } from '@/lib/format';
@@ -48,9 +46,7 @@ import { fixInShopData, hiddenMessage } from '@/components/barber/shop-approval'
 import { subBanner, subBannerText, type HomeStatus } from '@/components/barber/home-lib';
 import ShopReview from '@/components/barber/ShopReview';
 import HomeSummary from '@/components/barber/HomeSummary';
-import Debts from '@/components/barber/Debts';
 import { MyPay } from '@/components/barber/PaySlips';
-import SheetImport from '@/components/barber/SheetImport';
 import { bookingWhatsApp } from '@/lib/phone';
 import BookingChat, { ARRIVAL, BookingChatSheet, RecentBookingChats, openBookingChat, useBookingChatBadges } from '@/components/BookingChat';
 import { askConfirm, askText } from '@/components/Dialogs';
@@ -69,6 +65,14 @@ const Subscribe = dynamic(() => import('@/components/barber/Subscribe'), { loadi
 const BarberProfileEditor = dynamic(() => import('@/components/barber/BarberProfileEditor'), { loading: () => <Loading inline /> });
 const ChangePassword = dynamic(() => import('@/components/ChangePassword'), { loading: () => <Loading inline /> });
 const LinkedAccounts = dynamic(() => import('@/components/LinkedAccounts'), { loading: () => <Loading inline /> });
+// Refactor PR 9: the big desk tabs load when opened, not with the first screen.
+const Accounts = dynamic(() => import('@/components/barber/Accounts'), { loading: () => <Loading inline /> });
+const Reports = dynamic(() => import('@/components/barber/SalesReport'), { loading: () => <Loading inline /> });
+const Invoices = dynamic(() => import('@/components/barber/Invoice').then((m) => m.Invoices), { loading: () => <Loading inline /> });
+const Debts = dynamic(() => import('@/components/barber/Debts'), { loading: () => <Loading inline /> });
+const SheetImport = dynamic(() => import('@/components/barber/SheetImport'), { loading: () => <Loading inline /> });
+const ItemsManager = dynamic(() => import('@/components/barber/Catalog').then((m) => m.ItemsManager), { loading: () => <Loading inline /> });
+const ServicesManager = dynamic(() => import('@/components/barber/Catalog').then((m) => m.ServicesManager), { loading: () => <Loading inline /> });
 const ExportMyData = dynamic(() => import('@/components/MyDevices').then((m) => m.ExportMyData), { loading: () => <Loading inline /> });
 const MyDevices = dynamic(() => import('@/components/MyDevices').then((m) => m.MyDevices), { loading: () => <Loading inline /> });
 const FollowUs = dynamic(() => import('@/components/FollowUs'), { loading: () => <Loading inline /> });
@@ -1044,7 +1048,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
-      <SupportSessionBanner shopId={shop.id} owner={shop.owner} />
+      <SupportSessionBanner key={shop.id} shopId={shop.id} owner={shop.owner} />
       {loadErr && <p className="err small" role="alert">{loadErr}</p>}
       {!shop.owner && tab === 'dash' && <CheckIn shopId={shop.id} />}
       {(tab === 'dash' || tab === 'requests' || tab === 'shop' || tab === 'stats') && <ShopHead shop={shop} act={act} identity={identity} home={home}
@@ -1457,14 +1461,9 @@ function StartExpenses({ shopId }: { shopId: string }) {
 function SupportSessionBanner({ shopId, owner }: { shopId: string; owner: boolean }) {
   const t = useT();
   const [s, setS] = useState<{ reason: string; expires_at: string } | null>(null);
-  useEffect(() => {
-    let live = true;
-    const load = () => void call<{ reason: string; expires_at: string } | null>('shop_support_active', { p_shop: shopId })
-      .then((x) => { if (live) setS(x && typeof x === 'object' && 'reason' in x ? x : null); }).catch(() => {});
-    load();
-    const h = setInterval(load, 60000);
-    return () => { live = false; clearInterval(h); };
-  }, [shopId]);
+  // every minute while the desk is visible (refactor PR 9: no polling from a hidden tab)
+  usePoll(() => call<{ reason: string; expires_at: string } | null>('shop_support_active', { p_shop: shopId })
+    .then((x) => setS(x && typeof x === 'object' && 'reason' in x ? x : null)), 60000);
   if (!s) return null;
   return (
     <div className="note sub-banner soon" role="status"><Icon name="alert" size={18} />
