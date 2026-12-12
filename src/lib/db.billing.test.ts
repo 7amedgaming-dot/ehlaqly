@@ -9295,7 +9295,7 @@ describe('indexes and RLS speed (refactor PR 3)', () => {
     try {
       await db.query('insert into auth.users values ($1)', [STRANGER]);
       await db.exec(`
-        do $$ begin if not exists (select 1 from pg_roles where rolname = 'app_user') then create role app_user; end if; end $$;
+        do $ begin if not exists (select 1 from pg_roles where rolname = 'app_user') then create role app_user; end if; end $;
         grant usage on schema public, auth to app_user;
         grant select on all tables in schema public to app_user;
         grant execute on function auth.uid() to app_user;
