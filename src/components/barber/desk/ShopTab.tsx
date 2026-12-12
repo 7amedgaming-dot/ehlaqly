@@ -33,18 +33,18 @@ const AuditLog = dynamic(() => import('@/components/barber/AuditLog'), { loading
 const LogoEditor = dynamic(() => import('@/components/barber/LogoEditor'), { loading: () => <Loading inline /> });
 
 type Props = {
-  shop: MyShop; ios: boolean | null; native: boolean; shopTabs: string[][]; section: string; setSection: (k: string) => void;
+  shop: MyShop; ios: boolean | null; native: boolean; marketplace: boolean; shopTabs: string[][]; section: string; setSection: (k: string) => void;
   reload: () => void; simple: boolean; imported: number; setImported: (f: (x: number) => number) => void; reloadInfo: () => unknown;
   access: ShopAccess | null; identity: ShopIdentity | null; reloadIdentity: () => void; canAutoAccept: boolean; act: Act;
   logo: string; reloadLogo: () => unknown; info: DeskInfo | null; setTab: (k: Tab) => unknown;
 };
 
 /** The desk's «المحل» tab: the plan, offers, services, team, profile, reviews, QR and the shop's own data. */
-export function ShopTab({ shop, ios, native, shopTabs, section, setSection, reload, simple, imported, setImported, reloadInfo, access, identity, reloadIdentity, canAutoAccept, act, logo, reloadLogo, info, setTab }: Pick<Props, 'shop' | 'ios' | 'native' | 'shopTabs' | 'section' | 'setSection' | 'reload' | 'simple' | 'imported' | 'setImported' | 'reloadInfo' | 'access' | 'identity' | 'reloadIdentity' | 'canAutoAccept' | 'act' | 'logo' | 'reloadLogo' | 'info' | 'setTab'>) {
+export function ShopTab({ shop, ios, native, marketplace, shopTabs, section, setSection, reload, simple, imported, setImported, reloadInfo, access, identity, reloadIdentity, canAutoAccept, act, logo, reloadLogo, info, setTab }: Pick<Props, 'shop' | 'ios' | 'native' | 'marketplace' | 'shopTabs' | 'section' | 'setSection' | 'reload' | 'simple' | 'imported' | 'setImported' | 'reloadInfo' | 'access' | 'identity' | 'reloadIdentity' | 'canAutoAccept' | 'act' | 'logo' | 'reloadLogo' | 'info' | 'setTab'>) {
   const t = useT();
   return (
     <div className="grid gap-3">
-      {shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
+      {marketplace && shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
       <div className="tool-tabs shop-tabs" role="tablist">
         {shopTabs.map(([k, l, i]) => (
           <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{t(l)}</button>
@@ -55,25 +55,25 @@ export function ShopTab({ shop, ios, native, shopTabs, section, setSection, relo
           <section id="plan" className="grid gap-3">{ios === null ? null : ios ? <p className="note"><Icon name="wallet" size={18} /><b>{shop.plan_name}</b></p> : native
             ? <p className="note"><Icon name="wallet" size={18} /><span><b>{shop.plan_name}</b><br />{MANAGE_ON_WEB}</span></p>
             : <Subscribe shopId={shop.id} onChange={reload} />}</section>
-          {ios === false && !simple && <ReferralPanel shopId={shop.id} />}
+          {marketplace && ios === false && !simple && <ReferralPanel shopId={shop.id} />}
         </>
       )}
-      {section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
+      {marketplace && section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
       {section === 'services' && shop.owner && simple && <ServicesManager key={`s${imported}`} shopId={shop.id} owner onChange={() => void reloadInfo()} />}
       {section === 'services' && shop.owner && simple && <SheetImport shopId={shop.id} kinds={['service']} onDone={() => { setImported((x) => x + 1); void reloadInfo(); }} />}
       {section === 'team' && shop.owner && <div id="setup-team"><TeamPanel key={`t${imported}`} shopId={shop.id} shopName={t(shop.name)} /></div>}
       {section === 'team' && shop.owner && <SheetImport shopId={shop.id} kinds={['worker']} onDone={() => setImported((x) => x + 1)} />}
       {section === 'me' && <div id="setup-profile" className="grid gap-3"><BarberProfileEditor shopId={shop.id} owner={shop.owner} /><ChangePassword /><LinkedAccounts /><LinkWays /><ExportMyData />{!shop.owner && <MyPay shopId={shop.id} />}</div>}
       {section === 'audit' && can(access, 'audit') && <AuditLog shopId={shop.id} />}
-      {section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
-      {section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
+      {marketplace && section === 'reviews' && <ReviewsPanel shopId={shop.id} owner={shop.owner} />}
+      {marketplace && section === 'qr' && <QrPanel slug={shop.slug} name={shop.name} />}
       {section === 'info' && (
         <>
           {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
-          {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} publicListing={shop.plan !== 'system'} onSaved={() => { reloadIdentity(); reload(); }} />}
+          {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} publicListing={marketplace} onSaved={() => { reloadIdentity(); reload(); }} />}
           {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
           {shop.owner && <AutoCloseSetting shop={shop} act={act} />}
-          {simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
+          {marketplace && simple && shop.owner && <LoyaltySetting shopId={shop.id} />}
           {!shop.owner && <HoursEditor shopId={shop.id} owner={false} />}
           {shop.owner && <LogoEditor shopId={shop.id} logo={logo} onChange={() => void reloadLogo()} />}
           <ShopEditor shopId={shop.id} info={info} owner={shop.owner} onSaved={() => { void reloadInfo(); reloadIdentity(); reload(); }}
@@ -81,7 +81,7 @@ export function ShopTab({ shop, ios, native, shopTabs, section, setSection, relo
         </>
       )}
       <AccountSection>
-        <AccountRow href={`/s/${shop.slug}?preview=1`} icon="external" label={t('شوف صفحة محلك زي الزبون')} />
+        {marketplace && <AccountRow href={`/s/${shop.slug}?preview=1`} icon="external" label={t('شوف صفحة محلك زي الزبون')} />}
         <AccountRow icon="gear" label={t('إعدادات الحساب والمساعدة')} onClick={() => void setTab('more')} />
       </AccountSection>
     </div>

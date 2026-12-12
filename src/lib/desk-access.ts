@@ -81,6 +81,12 @@ export function pinNav(base: BarItem[], pins: string[], catalog: BarItem[], allo
   return picked.length ? [...picked, more] : base;
 }
 
+/** Whether this shop participates in the customer marketplace (derived from live server features when loaded). */
+export function hasMarketplace(plan: string, features?: readonly string[] | null): boolean {
+  if (features) return features.includes('requests');
+  return plan !== 'system';
+}
+
 /** Restore an allowed page, with each plan's opening page as the fallback. */
 export function deskStart(plan: string, mode: string, last: string | null, allowed: (k: string) => boolean): string {
   if (plan === 'system') return 'dash';
