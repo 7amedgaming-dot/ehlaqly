@@ -137,3 +137,7 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 
 - Error monitoring (Sentry / `onRequestError`): later, owner's choice.
 - Checks that need a run: load test for the booking and queue races, Railway's `X-Real-IP` behaviour (PR 6 checks it), live storage bucket policies, Supabase Auth rate limits in the dashboard.
+
+## Photo memory follow-up — 2026-12-12
+
+Part 9: decoded ImageBitmap resources are explicitly closed after drawing, including canvas failures. Three regression cases cover resize success, missing canvas context and JPEG encoding failure. All three failed before the fix; full local suite passes 818/818. No measured end-to-end memory claim, migration or deployment; await exact-head CI and release rollout.
