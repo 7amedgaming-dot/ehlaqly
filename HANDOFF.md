@@ -8,6 +8,10 @@ Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing fea
 
 ## Where things stand
 
+- Cloud migration fallback added in #366: manual GitHub Actions staging-only workflow, exact current main green-CI gate, existing migration runner, URL guard and fixture checks. See [cloud staging migration guide](docs/CLOUD_STAGING_MIGRATIONS.md). Owner sets STAGING_DATABASE_URL GitHub secret and runs check then apply on main after merge. No production access or actual migration/deploy yet.
+
+- Latest release checkpoint — canonical repository `7amedgaming-dot/ehlaqly`, main 39b486f (#367), push CI 49009682369 green. Railway staging source switch to new repo staged successfully (one pending change); both live deployments still 09765e5. Five merged SQL migrations remain unapplied in both databases; staging 215 / production 214 ledger rows, V2 OFF. The repository's migration runner must run from a clean authorized main checkout (container GitHub DNS fails). Verify staging DB migration, activate staged source/deploy, perform real synthetic provider re-registration and smoke tests, fresh backup/restore, then production. #356 closed in GitHub but live verification remains outstanding; #368 deferred, #369 CI pending. See PROJECT_COMPLETION_HANDOFF.md. Preserve all earlier historical notes and #367 code.
+
 - 2026-12-12 — Owner approved concept 3 Premium Smart Dashboard (mobile + desktop). New [Barber Smart Home plan](docs/BARBER_SMART_HOME_PLAN.md), branch `feat/barber-smart-home` (#364) package A: responsive Bento, live summary, next appointment, remaining bookings, chair status from existing `shop_state`, attention alerts, existing setup, finance and quick actions preserved. Packages B–F remain open.
 
 - 2026-12-12 — #359 (Marketing WhatsApp enquiries and interactive user guides) merged as `6650d51` after green CI `49005843580`. #358 (lazy-load ShopEditor) merged as `e4fec8b` after green CI `49005268929`.
