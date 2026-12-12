@@ -1,5 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { register } from '@/instrumentation';
 import { allow, clientIp } from './otp';
+
+it('requires an OTP secret at hosted startup and allows the production build without it', () => {
+  try {
+    vi.stubEnv('RAILWAY_ENVIRONMENT', 'staging');
+    vi.stubEnv('OTP_SECRET', '');
+    vi.stubEnv('NEXT_PHASE', PHASE_PRODUCTION_BUILD);
+    expect(register).not.toThrow();
+    vi.stubEnv('NEXT_PHASE', undefined);
+    expect(register).toThrow('OTP_SECRET');
+    vi.stubEnv('OTP_SECRET', 'fixture-secret');
+    expect(register).not.toThrow();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 
 describe('client IP for rate limits', () => {
   it('prefers the edge proxy\'s X-Real-IP over a client-written X-Forwarded-For', () => {
