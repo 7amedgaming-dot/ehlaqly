@@ -157,6 +157,10 @@ R10.10 uses the existing staff cancellation guard with a reason and the existing
 The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-02 / R5.7, R6.1 and R11.1 need reconciliation for the Pro-only queue. Keep the plan keys, database prices, limits and historical data. Test application and appointment compatibility before any release of a migration changing entitlements. Paymob remains deferred.
 
 
+## Barber Smart Home — 2026-12-13
+
+The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](BARBER_SMART_HOME_PLAN.md). Package A (#364) is merged and present in the current staging and production deployment histories. Package B (#384) adds the Basic Home summary and hard System Only marketplace isolation; its branch is synchronized with latest main and integrated-head CI/deployment verification is pending. This work does not change plan prices, entitlements in SQL, or the Subscription V2 release gate.
+
 ## Admin Dashboard 3.0 and documentation conflicts — 2026-12-12
 
 [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) registers A3.1 – A3.11 from the owner's continuation protocol. Dependencies: the open refactor plan (one phase PR at a time, `AGENTS.md` §3), A3.1 before any feature, A3.3 before A3.4, and the owner's money rules before A3.6 / A3.7.
