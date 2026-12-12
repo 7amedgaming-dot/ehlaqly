@@ -108,3 +108,45 @@ begin
   return p;
 end $function$
 ;
+
+-- Preserve idempotent deletion retries; no tombstoned user can mutate data.
+CREATE OR REPLACE FUNCTION public.delete_my_account()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare u uuid := auth.uid(); p profiles; t record; h record;
+begin
+if u is null then raise exception 'لازم تسجل دخول الأول.' using errcode = 'P0001'; end if;
+select * into p from profiles where id = u for update;
+-- A retry after a completed deletion is a harmless no-op, even for a retired session.
+if p.deleted_at is not null then return; end if;
+perform require_live_session();
+if p.id is null then return; end if;
+if p.role <> 'customer' or exists (select 1 from shops where owner_id = u) or exists (select 1 from chairs where profile_id = u) then
+raise exception 'حساب الحلاق أو صاحب المحل بيتمسح عن طريق إدارة احلقلي. ابعت طلب المسح من نفس الصفحة.' using errcode = 'P0001';
+end if;
+for t in select distinct on (coalesce(group_id, id)) id from tickets
+where customer_id = u and status in ('requested', 'booked', 'queued', 'called') loop
+begin perform cancel(t.id);
+exception when others then update tickets set status = 'cancelled' where id = t.id;
+end;
+end loop;
+for h in select id from home_requests where customer_id = u and status in ('open', 'booked') loop
+begin perform home_cancel(h.id);
+exception when others then update home_requests set status = 'cancelled' where id = h.id;
+end;
+end loop;
+update tickets set name = 'زبون', phone = null where customer_id = u;
+update home_requests set address = '', notes = '' where customer_id = u;
+update home_messages set body = '—' where sender = u;
+delete from favorites where customer_id = u;
+delete from push_subs where user_id = u;
+delete from push_tokens where user_id = u;
+delete from recovery_emails where user_id = u;
+delete from notifications where user_id = u;
+delete from booking_requests where customer_id = u;
+update profiles set full_name = 'زبون', phone = null, phone_verified = false, deleted_at = now() where id = u;
+end $function$
+;
