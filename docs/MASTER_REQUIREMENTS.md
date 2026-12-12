@@ -406,6 +406,24 @@ Branch `feat/booking-comms`, migration `20261212000400_booking_reminders_chat_ar
 | BC.9 | Admin: switches, offsets, texts, quick replies, chat hours, stats, reminder log with safe retry; abuse reports only for allowed admins, every view logged | `AdminBookingComms.tsx`, `admin_booking_comms_*`, `admin_safety_reports` / `admin_safety_image` log to `platform_audit_log` | ✅ Done | DB test |
 | BC.10 | Native push on iOS / Android | Web push works as before. iOS needs an APNs key and the native app; Android needs `FIREBASE_SERVICE_ACCOUNT` (FCM). Not verified | ⬜ Waiting on the owner's keys | — |
 
+## Admin Dashboard 3.0 — owner brief 2026-12-12 (phase 15)
+
+Registered only (branch `docs/admin-3-register`, no code, no migration). Full rows, existing groundwork and acceptance checks: [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md). The older full Admin 3.0 prompt is not in the repository; copy it there word for word when the owner provides it.
+
+| ID | Requirement | Status |
+|---|---|---|
+| A3.1 | Verify the critical fixes (security, RLS, migrations, push retry, offline sales, concurrent bookings, location, session restore) | ⬜ Not verified |
+| A3.2 | Every admin page from 320 px to 1920 px+, RTL / LTR, light / dark | 🟡 Partial (Admin 2.0 §32) |
+| A3.3 | Public numeric Shop ID from 1000, unique, fixed, for old / new shops and branches; UUID kept; never reused | ⬜ To do |
+| A3.4 | Shop ID shown and searchable (Arabic and Latin digits) without bypassing visibility or permissions | ⬜ To do (needs A3.3) |
+| A3.5 | Admin adds a shop (data, place, plan, subscription, prices); owner linked after proving the phone | ⬜ To do |
+| A3.6 | Payment state (paid / unpaid / partial / free / awaiting confirmation) apart from subscription, shop state and visibility; external payments in the ledger with invoice, audit and no duplicates | 🟡 Partial; needs the owner's money rules |
+| A3.7 | Renewal, extension, plan change, special prices, discounts, correction, refund | 🟡 Partial; needs the owner's money rules |
+| A3.8 | Shops page, filters, search, Shop Profile 360°, simple confirm for risky actions | 🟡 Partial (Admin 2.0 §7–§9) |
+| A3.9 | Admin home periods (today … all time, custom), comparison in Cairo time, grouped charts | 🟡 Partial (7/14/30 only) |
+| A3.10 | Real statistics only; platform revenue apart from shop sales; expected apart from collected; home-visit metric hidden, history kept | 🟡 Partial |
+| A3.11 | Card customisation, PDF / Excel / CSV reports, full tests, docs, safe release | 🟡 Partial (R25.2) |
+
 ## Conflicts between the plan and the live app
 
 The plan says: "عند التعارض طبق القرار الأحدث والأكثر تحديدًا ووثقه" (on conflict, apply the newest, most specific decision). Every item below changes live data or a rule other code relies on, so each needs the owner's explicit answer before the phase starts.
@@ -479,6 +497,6 @@ The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_
 | ID | Requirement | Status and evidence |
 | --- | --- | --- |
 | MD-01 | Audit and recovery point | In progress. Main baseline and local worktrees reviewed. Staging backup and restoration pending. |
-| MD-02 | Shared account navigation | Implemented on the review branch. Customer and barber menus reuse `AccountMenu.tsx`; browser coverage in `e2e/unified-account.spec.ts`. Native verification and release pending. |
+| MD-02 | Shared account navigation | Integrated on the review branch; fresh CI and merge pending. Customer and barber menus reuse `AccountMenu.tsx`; browser coverage in `e2e/unified-account.spec.ts`. Native verification and release pending. |
 | MD-03–11 | Marketing, packages, pricing, orders, verification, in-app ads, About, help and admin | Open. See the [implementation plan](IMPLEMENTATION_PLAN.md#marketing-and-account-development). |
 | MD-12–15 | Security, performance, full regression, visual review and release | Open. Account checks are scoped evidence for MD-02. |

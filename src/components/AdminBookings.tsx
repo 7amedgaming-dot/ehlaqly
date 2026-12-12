@@ -4,14 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { askConfirm } from '@/components/Dialogs';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
+import type { TicketStatus } from '@/lib/types';
 
 type Booking = {
   id: string; group_id: string | null; booking_no?: number | null; no: number | null; shop: string; source: string;
-  status: string; created_at: string; scheduled_at: string | null; barber?: string | null; services?: string[]; wait_min?: number; late?: boolean;
+  status: TicketStatus; created_at: string; scheduled_at: string | null; barber?: string | null; services?: string[]; wait_min?: number; late?: boolean;
 };
 type Detail = Booking & { shop_id: string; customer: string | null; phone_last4: string | null; duration_min: number; price: number;
   reason: string | null; people: { id: string; no: number; status: string }[]; timeline: { step: string; at: string }[];

@@ -8,7 +8,7 @@ import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
 import { newPasswordError } from '@/lib/password';
 
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /**
  * Set (or reset) your password from a one-time link: /auth/reset?token_hash=…

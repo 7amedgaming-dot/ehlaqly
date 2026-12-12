@@ -6,7 +6,7 @@ import RecoveryEmail from '@/components/RecoveryEmail';
 import { call, hasSession, isAnonymous, linkPhoneFinish, linkPhoneStart, linkSocial, type SignInWays } from '@/lib/sb';
 import { GoogleMark } from '@/components/SocialMarks';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164, type Country } from '@/lib/phone';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { onlyDigits, onlyPhone } from '@/lib/format';
 
 /**

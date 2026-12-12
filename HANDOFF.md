@@ -1,19 +1,37 @@
 # HANDOFF
 
-Last updated 2026-12-12. The current branch implements MD-02 of the December 12 development plan. See [execution order](docs/IMPLEMENTATION_PLAN.md#marketing-and-account-development) and [requirement status](docs/MASTER_REQUIREMENTS.md#december-12-development-plan). The existing Ehlaqly 2.0 decision history remains in [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
+Last updated 2026-12-12 14:00 (Africa/Cairo). Next session, any AI: paste [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md) as the first message (rewritten 2026-12-12 for every agent; no AI signature, per `AGENTS.md`). Active plans: [refactor](docs/REFACTOR_HANDOFF.md), then [Admin Dashboard 3.0](docs/ADMIN_3_MASTER_PLAN.md). Ehlaqly 2.0 now has 92 decisions (76–92 added for the customer app, on `599dc5f`). Owner's answers the same day: Montserrat Arabic font, Paymob merchant and Apple Developer accounts exist, free backups (nightly encrypted `pg_dump`) and staging on a second free Supabase project approved, and Claude does the remaining work. See [the execution plan](plan.md) and [decision-level status](docs/IMPLEMENTATION_STATUS.md).
 
 ## The goal
 
-Deliver the December 12 development plan in order on top of the approved Ehlaqly 2.0 decisions. Keep the four base plans and prices, current roles and existing data.
-
-- MD-02 uses shared account rows and groups. The barber enters from the existing More button; the Shop screen links back to those tools. The customer keeps the signed-out state, name editing, phone verification, favorites and loyalty.
-- Existing settings, devices, help bot, support tickets, approved videos and shop sharing still use their existing routes or components. This branch contains UI changes and no SQL migration.
-- The account branch incorporates #338 from main. The merge keeps its System Only public contact restriction and the account menu’s separate sharing control.
-- The account change is open for review in #340. Local checks passed TypeScript, production build, 675 Vitest tests and 45 Playwright tests. The existing About content opens for both customer and barber roles. GitHub reported successful automated backup runs; a restore drill remains open. MD-03 onward remains open.
+Deliver all 92 decisions in the approved Ehlaqly 2.0 plan on top of existing features, with one part and one PR at a time. Keep the four plans, their prices and limits, and all historical data.
 
 ## Where things stand
 
-- 2026-12-12: refactor plan PR 4 (#336, migration 20261212011930) retries failed push, caps attempts and authenticates flush calls. Supabase Vault and Railway share a dedicated secret in each environment. The Vault URL selects the matching deployment. Keep #337 stacked until #336 lands.
+- 2026-12-12 — MD-02 PR #340 integration: owner requested merging outstanding PRs. Reconciled account navigation onto main 897c834 (#344, refactor 8 providers), preserving refactor 7 error handling and new prefs-context imports. No migration. Previous branch CI 48962889357 passed; fresh CI must pass on integrated SHA before squash merge. Native/device checks and release remain pending. Refactor #341 already merged a6f7e35; #344 provider work already merged 897c834. Knip cleanup and generated database types still pending. Do not repeat them or mark full phases complete.
+
+- 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
+- 2026-12-12 — Part 6 database rollout: Supabase connected. Applied the two already-merged auth migrations to production in order (20261212013344_alias_signup_server_only.sql, 20261212104103_restore_alias_signup_trigger.sql); staging repair had already been applied. Before production: Railway SUCCESS c529bb6 in both environments, compatible server registration route checked, encrypted backup artifact ehlaqly-20261211-1531 present and unexpired (run 48814366815; latest artifact checked, prior restore drill documented). Staging rollback-only SQL regression passed: alias with forged user_metadata denied (42501), alias with server app_metadata accepted, ordinary email accepted; zero residual synthetic users. Production read-only catalog check: 209/209 repository migration filenames present, no missing/extra, exactly one enabled deferred block_alias_signup trigger bound to auth_block_alias_signup(), server mark present, anon/authenticated EXECUTE denied. Staging: all 209 repo files present plus one historical unmatched ledger entry 20261212000357_booking_reminders_chat_arrival.sql; no missing files, trigger and grants verified. Do not delete that historical entry without reconciliation. Security advisors returned warnings (staging 5, production 31) and info (one each); none in returned results named this function; separate review remains. No production signup or customer data tests performed. Part 6 SQL gate verified, but live proxy/IP behavior, Auth dashboard limits and nonce CSP decision remain; do not mark entire part 6 verified. Part 7 #341 remains open and unmergeable on previous head; reconcile with main and rerun CI.
+
+- 2026-12-12 13:10: Admin Dashboard 3.0 registered (docs only).
+  - Repository / branch / HEAD: `mediazone2025-web/ehlaqly`, branch `docs/admin-3-register` from `origin/main` `c529bb6` (#342).
+  - Active PR / CI: [#343](https://github.com/mediazone2025-web/ehlaqly/pull/343). Other open PRs at 13:05: #341 (refactor PR 7), #340 draft (MD-02 unified account). Railway not checked from this session.
+  - Goal / IDs: A3.1 – A3.11 in [docs/ADMIN_3_MASTER_PLAN.md](docs/ADMIN_3_MASTER_PLAN.md); conflicts D-01 – D-04 in `docs/IMPLEMENTATION_PLAN.md`.
+  - Done (evidence): the register, linked from `plan.md`, `MASTER_REQUIREMENTS.md`, `REMAINING_EXECUTION_PLAN.md`, `PROGRESS_TRACKER.md`, `IMPLEMENTATION_STATUS.md`; `docs/NEXT_SESSION_PROMPT.md` rewritten for any AI.
+  - Migrations: none. Tests: docs only; `node scripts/migration-order.cjs check origin/main` (result in the PR). tsc / vitest / build not run (no code changed).
+  - Merged / migrated / deployed / verified: no / n.a. / no / no.
+  - Blockers: the older full Admin 3.0 prompt is not in the repo; A3.6 / A3.7 need the owner's money rules; refactor parts 6 (production SQL check) – 10 still open; branches `feat/offline-nearby-reopen` and `feat/ehlaqly-unified-account` had activity today.
+  - Next exact action: merge this docs PR after CI; continue the refactor from `docs/REFACTOR_HANDOFF.md` «نقطة الاستئناف» step 1; after the refactor, A3.1 (evidence table of critical fixes) then A3.3 (Shop ID migration via `node scripts/new-migration.cjs shop_public_code`).
+  - Do not repeat: Admin 2.0 items already done (`docs/ADMIN_2_IMPLEMENTATION_PLAN.md`); no Admin 3.0 code before the gate.
+
+- 2026-12-12: [Refactor continuation prompt and rollout evidence](docs/REFACTOR_HANDOFF.md). The staging project had the alias function and migration history but lacked the auth trigger. The corrective migration recreates it when absent. Verify staging before completing the production database rollout.
+
+- 2026-12-12: refactor plan PR 6 (#339, migration 20261212013344). Owner approved codes for +20 only and a minimum of 8 characters for new passwords. Existing passwords remain valid. Railway has `OTP_SECRET` in staging and production. Deploy and verify the app in each environment before applying the migration there. Pending: live proxy header verification, Supabase dashboard rate limits, and the nonce CSP rollout decision.
+
+- 2026-12-12: refactor plan PR 5 (#337, no migration): offline sales move to «محتاج مراجعة» on a P0001 business refusal with a hint. Session expiry, timeout, and server failures keep the sale queued. Account, sign-in, reset, phone link and reset-by-mail answer 503 on a DB error. OTP and mail rate-limit selects refuse on error. Ticket and bookings pages keep the last queue. Failed reads show «ماقدرناش نحمّل». Paymob errors are logged.
+
+- 2026-12-12: refactor plan PR 4 (#336, migration 20261212011930) retries failed push, caps attempts and authenticates flush calls. Merged. Migration applied and verified in staging and production. Each environment has its own secret and endpoint.
 
 - 2026-12-12: refactor plan PR 3 (branch `perf/indexes-rls`, migration 20261212010928): `tickets_customer` and 8 FK indexes, RLS on tickets / invoices / subscriptions / shop_usage / shop_pay_settings runs `auth.uid()` / `is_admin()` once and the shop checks as `shop_id in (my_staff_shop_ids())`, `nearby_shops` / `shops_search` bbox in its own branch for `shops_geo`. Merged as #335. Applied on staging and production. Staging plans confirmed both index paths; public search verified in both environments.
 
@@ -106,6 +124,7 @@ Deliver the December 12 development plan in order on top of the approved Ehlaqly
 | R9.5 | Owner-managed Google and Supabase settings. |
 | R26.3 | Owner enrollment and activation of admin MFA. |
 | R27.8, R30.1, R31.2 | Staging, approved backup and tested restore, rollback readiness and release approval. R30.1 was deferred by the owner in the previous plan. |
+| A3.1 – A3.11 | The refactor plan (parts 6 – 10) and A3.1; A3.4 waits for A3.3; A3.6 / A3.7 wait for the owner's money rules. |
 
 ## Files involved
 

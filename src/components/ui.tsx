@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /** A small spinner with words, for a part of a screen that is still loading. */
 export function Loading({ label, inline = false }: { label?: string; inline?: boolean }) {

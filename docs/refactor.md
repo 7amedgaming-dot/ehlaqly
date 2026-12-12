@@ -1,5 +1,9 @@
 # Refactor plan (from the 2026-12-11 audit)
 
+> 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
+> 2026-12-12 — Part 6 database rollout: Supabase connected. Applied the two already-merged auth migrations to production in order (20261212013344_alias_signup_server_only.sql, 20261212104103_restore_alias_signup_trigger.sql); staging repair had already been applied. Before production: Railway SUCCESS c529bb6 in both environments, compatible server registration route checked, encrypted backup artifact ehlaqly-20261211-1531 present and unexpired (run 48814366815; latest artifact checked, prior restore drill documented). Staging rollback-only SQL regression passed: alias with forged user_metadata denied (42501), alias with server app_metadata accepted, ordinary email accepted; zero residual synthetic users. Production read-only catalog check: 209/209 repository migration filenames present, no missing/extra, exactly one enabled deferred block_alias_signup trigger bound to auth_block_alias_signup(), server mark present, anon/authenticated EXECUTE denied. Staging: all 209 repo files present plus one historical unmatched ledger entry 20261212000357_booking_reminders_chat_arrival.sql; no missing files, trigger and grants verified. Do not delete that historical entry without reconciliation. Security advisors returned warnings (staging 5, production 31) and info (one each); none in returned results named this function; separate review remains. No production signup or customer data tests performed. Part 6 SQL gate verified, but live proxy/IP behavior, Auth dashboard limits and nonce CSP decision remain; do not mark entire part 6 verified. Part 7 #341 remains open and unmergeable on previous head; reconcile with main and rerun CI.
+
 The fixes from the read-only audit of `main` at `c490966`, split into 10 PRs. Error monitoring (Sentry / `instrumentation.ts`) is **left out on purpose**: the owner will do it later.
 
 Rules for every PR here (AGENTS.md §2–3):
@@ -58,50 +62,55 @@ The most urgent one: two holes are open on production now.
 - Done: migration `20261212011930_push_delivery_retry.sql` (`push_claim` / `push_finish`, `attempts` / `claimed_at` / `failed_at`, 5 tries, older than 30 minutes → failed), `src/lib/server/push-flush.ts` (logic, tested with fakes), route needs `x-cron-secret`. The browser «send now» call (`flushPush`) is gone: a statement trigger on `notifications` calls the site through pg_net with the Vault secret instead. Before deploying, configure the same value as Vault `cron_secret` and Railway `CRON_SECRET` in each environment. Vault `push_flush_url` selects its own app. The scheduler skips requests with missing configuration or an unapproved URL.
 - **Tests:** route test with a fake web-push / FCM that fails → row not marked sent, error logged; missing / wrong secret → 401.
 
-## PR 5 ⬜ `fix:` failures shown as the wrong thing
+## PR 5 ✅ `fix:` failures shown as the wrong thing
 
-- [ ] Offline sales (`src/lib/offline-sales.ts:37`, `src/components/barber/Pos.tsx:151`): drop a queued sale only on a real business refusal (`P0001` with a hint). Keep it on `session_expired`, timeouts and 5xx (`pos_sell` is idempotent by `p_key`). Keep refused sales in a «محتاج مراجعة» list instead of deleting them.
-- [ ] `src/app/api/account/route.ts:46`: `phoneOwner(...).catch(() => null)` → return 503 on a DB error. Check `error` on the `terms_version` and `phone_verified` updates (lines 76-77).
-- [ ] `src/app/api/password/reset/route.ts:22-29`, `src/app/api/signin/route.ts:29,37`, `src/app/api/phone/link/route.ts:60-97`, `src/app/api/password/email/route.ts:38`: a failed lookup returns 503 + log, never «الكود غلط» / «الباسورد غلط».
-- [ ] Rate-limit selects (`src/lib/server/otp.ts:82,122`, `src/lib/server/mail.ts:52,57`): on `error` refuse (503) instead of letting the request through.
-- [ ] Fire-and-forget without `.catch`: `ShopTools.tsx:270` (`shop_expense_delete`), `RequestLog.tsx:222` (`shop_unblock_customer`).
-- [ ] Customer ticket page (`src/app/(customer)/r/[id]/page.tsx:88`) and bookings page (`bookings/page.tsx:132`): keep the last known queue on a failed refresh, don't show «قدامك 0».
-- [ ] The `.catch(() => {})` that hide data the user decides on: admin badges (`admin/page.tsx:101`), `AdminPayments.tsx:46`, `barber/page.tsx` 918 / 922 / 931 / 1366 / 1413, `Subscribe.tsx:58,64,72`: show «ماقدرناش نحمّل» instead of empty.
-- [ ] Paymob routes (`paymob/webhook/route.ts:18`, `paymob/checkout/route.ts:49`): log the error.
+- [x] Offline sales (`src/lib/offline-sales.ts:37`, `src/components/barber/Pos.tsx:151`): drop a queued sale only on a real business refusal (`P0001` with a hint). Keep it on `session_expired`, timeouts and 5xx (`pos_sell` is idempotent by `p_key`). Keep refused sales in a «محتاج مراجعة» list instead of deleting them.
+- [x] `src/app/api/account/route.ts:46`: `phoneOwner(...).catch(() => null)` → return 503 on a DB error. Check `error` on the `terms_version` and `phone_verified` updates (lines 76-77).
+- [x] `src/app/api/password/reset/route.ts:22-29`, `src/app/api/signin/route.ts:29,37`, `src/app/api/phone/link/route.ts:60-97`, `src/app/api/password/email/route.ts:38`: a failed lookup returns 503 + log, never «الكود غلط» / «الباسورد غلط».
+- [x] Rate-limit selects (`src/lib/server/otp.ts:82,122`, `src/lib/server/mail.ts:52,57`): on `error` refuse (503) instead of letting the request through.
+- [x] Fire-and-forget without `.catch`: `ShopTools.tsx:270` (`shop_expense_delete`), `RequestLog.tsx:222` (`shop_unblock_customer`).
+- [x] Customer ticket page (`src/app/(customer)/r/[id]/page.tsx:88`) and bookings page (`bookings/page.tsx:132`): keep the last known queue on a failed refresh, don't show «قدامك 0».
+- [x] The `.catch(() => {})` that hide data the user decides on: admin badges (`admin/page.tsx:101`), `AdminPayments.tsx:46`, `barber/page.tsx` 918 / 922 / 931 / 1366 / 1413, `Subscribe.tsx:58,64,72`: show «ماقدرناش نحمّل» instead of empty.
+- [x] Paymob routes (`paymob/webhook/route.ts:18`, `paymob/checkout/route.ts:49`): log the error.
+- Done (no migration). `AppError.pg` carries the Postgres code and `isRefusal()` (P0001) decides a refused sale; refused sales go to a «محتاج مراجعة» list on the device (`salesToReview`). P0001 with or without a hint counts as a refusal, since both are business rules. `src/lib/server/db-down.ts` is the one 503 answer.
 - **Tests:** unit test for `flushSales` keeping a sale on `session_expired`; route tests for 503 on a DB failure in `account`, `signin`, `password/reset`.
 
-## PR 6 ⬜ `security:` OTP and sign-in abuse
+## PR 6 🟡 `security:` OTP and sign-in abuse
 
-Needs the owner's yes on the country limit and the password length before merge.
+The owner approved the +20 country limit and the 8-character minimum for new passwords. Existing passwords still work at sign-in.
 
-- [ ] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
-- [ ] Accept only `+20` numbers for codes at first (owner to confirm).
-- [ ] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
-- [ ] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
-- [ ] `clientIp` (`otp.ts:154`): test on Railway whether `X-Real-IP` is overwritten; if not, use the right-most hop Railway appends.
-- [ ] Minimum password 8 characters (`account/route.ts:30`) and tighter Supabase Auth rate limits (owner, dashboard).
-- [ ] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
-- [ ] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
-- [ ] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.
-- [ ] `OTP_DEV_ECHO` (`otp.ts:24`): also require a localhost host; refuse to start in production without `OTP_SECRET` (`mail.ts:162` fallback).
-- [ ] `auth_block_alias_signup` (`20261210000100_block_alias_signups.sql:18`): refuse alias e-mails unless the server key inserts them, whatever `mailer_autoconfirm` is (live it is `false`, so this is hardening).
-- [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`.
+Rollout evidence and the current restart point are in [the continuation prompt](./REFACTOR_HANDOFF.md). Staging had the alias function and its migration record but lacked the deferred auth trigger. Migration `20261212104103_restore_alias_signup_trigger.sql` restores the trigger when absent.
+
+- [x] A global daily cap on paid codes (`allow('otp-global', 86400, N)`) in `src/app/api/otp/send/route.ts` / `issueCode` (`otp.ts:78`).
+- [x] Accept only `+20` numbers for codes by default.
+- [x] `TRIES_PER_DAY` (`otp.ts:109`) counted per phone **and** IP, so a stranger can't lock a number out of sign-up and reset for a day.
+- [x] `checkMailCode` (`mail.ts:210`): the same 24-hour cap on tries per e-mail as phones.
+- [x] `clientIp` validates Railway's documented `X-Real-IP` header and uses the last hop as a fallback. Unit tests cover both paths. Live proxy verification is pending.
+- [x] Minimum of 8 characters for newly set passwords (`account/route.ts`).
+- [ ] Review Supabase Auth rate limits in the dashboard.
+- [x] `email-account/route.ts:56`: a repeated start doesn't overwrite the saved name / phone of someone else's unfinished sign-up.
+- [x] `booking-chat/image-url/route.ts:18,25` and `booking-chat/image/route.ts:29,38`: validate `group` as a UUID; return the message only for `P0001`.
+- [x] `shop-photo/route.ts:35`: refuse uploads for a deleted shop (`.is('deleted_at', null)`) and an inactive chair.
+- [x] `OTP_DEV_ECHO` (`otp.ts:24`): also require a localhost host; refuse to start in production without `OTP_SECRET` (`mail.ts:162` fallback).
+- [x] `auth_block_alias_signup` (`20261210000100_block_alias_signups.sql:18`): refuse alias e-mails unless the server key inserts them, whatever `mailer_autoconfirm` is (live it is `false`, so this is hardening).
+- [ ] `next.config.ts:30`: a nonce `script-src` CSP in Report-Only first; HSTS `includeSubDomains`. (HSTS done. The nonce CSP is not: Next.js puts a nonce only on pages rendered per request, so every static page would turn dynamic, slower and costlier. Owner's call.)
+- Built with the defaults: codes to `+20` only (`OTP_COUNTRIES`), 500 paid codes a day (`OTP_GLOBAL_DAILY`), new passwords 8+ (sign-in still accepts older shorter ones). Tries: 3 a day per phone + IP, 20 per phone over every IP. Mail codes need `OTP_SECRET` on a real host. Alias sign-ups need `app_metadata.made_by = ehlaqly-server` (deploy the app before applying `20261212013344`). Inactive chair = `off_reason = out_of_service`.
 - **Tests:** OTP global cap, tries per phone + IP, mail daily cap, chat-image UUID check, deleted-shop upload refused.
 
-## PR 7 ⬜ `chore:` lint and type safety
+## PR 7 🟡 `chore:` lint and type safety (#341, merged a6f7e35; knip cleanup left)
 
-- [ ] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
-- [ ] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
-- [ ] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
-- [ ] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
-- [ ] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
+- [x] ESLint with `eslint-config-next` (flat config), a `lint` script and a CI step. Go through the 29 `eslint-disable` comments and remove the ones no longer needed; fix real `exhaustive-deps` hits.
+- [x] `import 'server-only'` at the top of every file in `src/lib/server` (only `shop-link.ts` has it).
+- [x] `ErrorCode` (`src/lib/errors.ts:8`): add the missing codes the app branches on (`shop_break`, `credit_limit`, `plan_feature`, `gmail_required`, `service_unpriced`, `location_unverified`); type `AppError.code` and `errorCode()` as `ErrorCode | null`.
+- [x] A test that greps live `hint = '…'` codes in `supabase/migrations` and checks each is in `ErrorCode` (or an explicit ignore list).
+- [x] One `TicketStatus` union and `LIVE` list in `src/lib/types.ts`; use it in the row types (`r/[id]/page.tsx:31`, `barber/page.tsx:95`, `bookings/page.tsx:16`, `ActiveBanner.tsx:10`, `AdminBookings.tsx:14`). `whoami()` role as `UserRole | null` (`sb.ts:40`).
 - [ ] Remove the dead exports knip found (28 exports, 14 types), after checking tests don't use them.
 
-## PR 8 ⬜ `refactor:` providers and typed database calls
+## PR 8 🟡 `refactor:` providers and typed database calls (providers done; generated types left)
 
-- [ ] Break the only circular import, `src/lib/session.tsx` ↔ `src/components/PrefsProvider.tsx`: move the prefs context and `useT` to `src/lib` (e.g. `src/lib/prefs-context.tsx`), keep a re-export in the component for one PR, then switch the 131 importers.
-- [ ] `useMemo` the context values (`session.tsx:131`, `PrefsProvider.tsx:60`); move the `usePathname` check into a small child gate so navigation doesn't re-render every consumer. Optionally `t` in its own context.
-- [ ] Generate Supabase types (`supabase gen types typescript` → `src/lib/database.types.ts`), `createClient<Database>`, and type `call()` (`sb.ts:25`) by function name and arguments. CI step that fails when the generated file is stale.
+- [x] Break the only circular import, `src/lib/session.tsx` ↔ `src/components/PrefsProvider.tsx`: move the prefs context and `useT` to `src/lib` (e.g. `src/lib/prefs-context.tsx`), keep a re-export in the component for one PR, then switch the 131 importers. Done 2026-12-12: `src/lib/prefs-context.tsx`, all 141 importers switched (no re-export kept), guarded by `src/lib/prefs-context.test.ts`.
+- [x] `useMemo` the context values (`session.tsx:131`, `PrefsProvider.tsx:60`); move the `usePathname` check into a small child gate so navigation doesn't re-render every consumer. Optionally `t` in its own context. Done 2026-12-12: both values memoised, `BootGate` reads the path (`t` context not split).
+- [ ] Generate Supabase types (`supabase gen types typescript` → `src/lib/database.types.ts`), `createClient<Database>`, and type `call()` (`sb.ts:25`) by function name and arguments. CI step that fails when the generated file is stale. **Waiting:** needs the Supabase CLI with a database link or Docker; neither was on the 2026-12-12 machine, and the local `.env.local` password is out of date.
 
 ## PR 9 ⬜ `perf:` bundle, first paint and requests
 

@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { type Listing, listingsAvailable, nearbyListings, sendListingRequest, waNumber } from '@/lib/listings';

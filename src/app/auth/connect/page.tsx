@@ -1,6 +1,6 @@
 'use client';
 import { safeInternalPath } from '@/lib/auth';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import HomeLogo from '@/components/HomeLogo';

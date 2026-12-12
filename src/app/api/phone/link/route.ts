@@ -2,6 +2,7 @@ import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, issueCode, otpOn } from '@/lib/server/otp';
 import { mergeGuests, phoneOwner, requestUser, verifiedHolder } from '@/lib/server/accounts';
 import { privateCodeStarted } from '@/lib/server/recovery';
+import { dbDown } from '@/lib/server/db-down';
 
 /**
  * Signed in (Google / Apple / Facebook / e-mail): add a phone to the account, proven by a code.
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
       if (r.error) return Response.json({ error: r.error }, { status: r.status });
       return Response.json({ sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
     }
-    const wrong = await checkCode(phone, 'link', String(body.code));
+    const wrong = await checkCode(phone, 'link', String(body.code), clientIp(req.headers));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
     await mergeGuests(profilePhone(phone), me.id);
     const { error } = await admin().from('profiles').update({ phone: profilePhone(phone), phone_verified: true }).eq('id', me.id);
@@ -54,14 +55,15 @@ export async function POST(req: Request) {
       if (r.error) return Response.json({ error: r.error }, { status: r.status });
       return Response.json({ sent: true, ...(r.devCode ? { devCode: r.devCode } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
     }
-    const wrong = await checkCode(phone, 'link', String(body.code));
+    const wrong = await checkCode(phone, 'link', String(body.code), clientIp(req.headers));
     if (wrong) return Response.json({ error: wrong, code: true }, { status: 400 });
     // Only after the code (R9.2: no probing numbers). The number has a real account: sign in to it instead.
     const owner = await phoneOwner(phone).catch(() => undefined);
-    if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
+    if (owner === undefined) return dbDown('phone link');
     if (owner) return Response.json({ error: HAS_ACCOUNT, exists: true }, { status: 409 });
     // the same number proven on another device as a guest: the same person, one guest from now on
-    const holder = await verifiedHolder(profilePhone(phone), me.id).catch(() => null);
+    const holder = await verifiedHolder(profilePhone(phone), me.id).catch(() => undefined);
+    if (holder === undefined) return dbDown('phone link');
     if (holder && !holder.guest) return Response.json({ error: HAS_ACCOUNT, exists: true }, { status: 409 });
     if (holder) await mergeGuests(profilePhone(phone), me.id);
     const { error } = await admin().from('profiles').update({ phone_verified: true }).eq('id', me.id);
@@ -71,7 +73,7 @@ export async function POST(req: Request) {
   const db = admin();
   if (!otpOn()) {   // no code sender yet: keep the number, not confirmed
     const owner = await phoneOwner(phone).catch(() => undefined);
-    if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
+    if (owner === undefined) return dbDown('phone link');
     if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
     const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
     if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });
@@ -92,10 +94,10 @@ export async function POST(req: Request) {
     });
   }
 
-  const bad = await checkCode(phone, 'link', String(body.code));
+  const bad = await checkCode(phone, 'link', String(body.code), clientIp(req.headers));
   if (bad) return Response.json({ error: INVALID_CODE, code: true }, { status: 400 });
   const owner = await phoneOwner(phone).catch(() => undefined);
-  if (owner === undefined) return Response.json({ error: 'حصلت مشكلة. جرّب تاني.' }, { status: 502 });
+  if (owner === undefined) return dbDown('phone link');
   if (owner && owner !== me.id) return Response.json({ error: TAKEN, exists: true }, { status: 409 });
   const { data: mine } = await db.from('profiles').select('id').eq('id', me.id).maybeSingle();
   if (!mine) return Response.json({ error: 'كمّل بياناتك الأول.' }, { status: 409 });

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { isDarkDocument, mapStyle } from '@/lib/maps';
 
 /** A point on the map. kind 'ehlaqly' = a shop on احلقلي, 'external' = an OSM place, else free (admin). */

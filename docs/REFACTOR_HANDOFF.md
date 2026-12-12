@@ -1,0 +1,60 @@
+# إحلقلي 2.0 | برومبت استكمال خطة الريفاكتور
+
+آخر تحديث 12 ديسمبر 2026 بتوقيت القاهرة. الملف بيتحدّث مع كل تغيير في حالة التنفيذ أو ظهور عائق. الأرقام هنا تخص الأجزاء العشرة في [خطة الريفاكتور](./refactor.md).
+
+## انسخ البرومبت ده لأي AI هيكمّل
+
+```text
+كمّل تنفيذ الأجزاء العشرة في docs/refactor.md لمستودع mediazone2025-web/ehlaqly.
+ابدأ من نقطة الاستئناف في docs/REFACTOR_HANDOFF.md واقرأ AGENTS.md وHANDOFF.md.
+راجع GitHub وRailway ودفتر الترحيلات قبل أي خطوة. اعتمد آخر حالة موثقة من الأدوات.
+كمّل جزء واحد في كل مرة، واشتغل في فرع مستقل من main. لو اشتغل حد بالتوازي
+ادمج أحدث origin/main في فرع العمل. ممنوع الدفع مباشرة إلى main أو إعادة كتابة التاريخ.
+شغّل الاختبارات اللي بتغطي التغيير، وانتظر CI ناجح على نفس الـcommit، ثم ادمج Squash
+وفق الصلاحيات الممنوحة. نفّذ الترحيلات من main المحدث، والتجريبي قبل الإنتاج.
+للجزء 6 تحديدًا، تحقق من نشر التطبيق في كل بيئة قبل تطبيق SQL الخاص به فيها.
+افحص النسخة المنشورة في كل بيئة وسجّل رقم PR والـcommit وروابط CI والنشر وحالة الترحيل.
+حدّث docs/refactor.md وHANDOFF.md والملف ده مع كل خطوة مؤكدة أو عائق.
+اقف عند أي فشل ترحيل أو نشر، شخصه من الأدلة، واعمل إصلاح قابل للمراجعة قبل المتابعة.
+حافظ على خط Montserrat Arabic Bold بالعربي والإنجليزي، والباقات الأربع وأسعارها
+وصلاحياتها والبيانات الحالية. اختيار الخدمة اختياري. الدور يظل في Pro وBusiness وفق القرار المعتمد المسجل في NEXT_SESSION_PROMPT.md، ولا ظهور
+System Only للعملاء، ولا حلاق في البيت أو استهلاك مستلزمات أو QR للتذكرة. Paymob مؤجل.
+الموافقتان المسجلتان للجزء 6 هما أكواد الهواتف المصرية +20 فقط، وكلمات السر الجديدة
+8 أحرف على الأقل. كلمات السر القديمة تظل صالحة لتسجيل الدخول.
+تأكد من النسخة الاحتياطية قبل تغييرات البيانات الحساسة. استخدم بيانات وموفّرات وهميين
+في الاختبارات الحساسة، وفحوص قراءة فقط على البيئة الحية. ما تطبعش أسرار أو بيانات عملاء.
+```
+
+## الحالة المؤكدة
+
+**7 من 10 مدموجين، والجزء 8 في PR.** أول 5 مكتملين حسب السجل، وSQL الجزء 6 منشور ومتحقق منه في البيئتين؛ فحوص إضافية للجزء 6 متبقية. نشر Railway للجزء 7 ما اتفحصش من جلسة 2026-12-12 بعد الضهر.
+
+| الجزء | الحالة | الدليل |
+| --- | --- | --- |
+| 1. صلاحيات دوال قاعدة البيانات | مدموج ومنشور. اتطبق SQL على التجريبي والإنتاج. إعداد الدور المُدار `supabase_admin` عند المزود. | [#333](https://github.com/mediazone2025-web/ehlaqly/pull/333) · `20261212005745_close_function_grants.sql` |
+| 2. التذكيرات والعمليات المتزامنة | مدموج ومنشور. الترحيل والجدولة اتراجعوا على البيئتين. | [#334](https://github.com/mediazone2025-web/ehlaqly/pull/334) · `20261212010408_reminders_and_races.sql` |
+| 3. الفهارس وسياسات القراءة | مدموج ومنشور. اتم فحص الفهارس وسياسات RLS على البيئتين. خطط البحث استخدمت الفهارس في اختبار التجريبي. | [#335](https://github.com/mediazone2025-web/ehlaqly/pull/335) · `20261212010928_indexes_and_rls_speed.sql` |
+| 4. إعادة محاولة إرسال الإشعارات | مدموج ومنشور. اتطبق SQL، ورجع المسار 401 للطلب من غير اعتماد على البيئتين. | [#336](https://github.com/mediazone2025-web/ehlaqly/pull/336) · [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48962515710) |
+| 5. معالجة الأخطاء والمبيعات الأوفلاين | مدموج ومنشور على البيئتين. اختبار رجوع الاتصال نجح، وفحص صحة الإنتاج نجح. | [#337](https://github.com/mediazone2025-web/ehlaqly/pull/337) · [CI](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48963446685) · `541d8d9` |
+| 6. أكواد التحقق وتسجيل الدخول | مدموج ومنشور؛ SQL متحقق في البيئتين، و3 اختبارات سلوك على التجريبي نجحت دون بيانات متبقية. فحص IP وحدود Auth وقرار CSP متبقية. | [#339](https://github.com/mediazone2025-web/ehlaqly/pull/339) · [#342](https://github.com/mediazone2025-web/ehlaqly/pull/342) · [checkpoint](REFACTOR_RESUME_CHECKPOINT.md) |
+| 7. قواعد lint والأنواع | مدموج 2026-12-12 (squash). CI ناجح على `ff46a1e`، ومحليًا: tsc، lint (0 أخطاء، 157 تحذير)، vitest 703/703، build، ترتيب الترحيلات. فاضل تنظيف exports الميتة من Knip. مفيش ترحيل. | [#341](https://github.com/mediazone2025-web/ehlaqly/pull/341) · `a6f7e35` |
+| 8. الـproviders وأنواع Supabase | جزئي، في PR على `refactor/providers`: فك الاستيراد الدائري (`src/lib/prefs-context.tsx`، 141 ملف اتحوّل)، useMemo للسياقين، `BootGate` يقرا المسار. أنواع Supabase المولّدة مستنية Supabase CLI مع رابط داتابيز أو Docker. | فرع `refactor/providers` |
+| 9. حجم الحزم والتحميل والطلبات | متبقٍ. | [خطة الريفاكتور](./refactor.md) |
+| 10. تقسيم الشاشات واختبار المسارات | متبقٍ. | [خطة الريفاكتور](./refactor.md) |
+
+آخر نسخة احتياطية مؤكدة في المراجعة دي هي [تشغيل GitHub المشفّر](https://github.com/mediazone2025-web/ehlaqly/actions/runs/48814366815). افحص أحدث نسخة ناجحة قبل أي تغيير جديد على الإنتاج.
+
+## نقطة الاستئناف
+
+> PR 7 integration candidate prepared; verify the current SHA and run fresh CI, lint and Knip. 2026-12-12 — PR 7 integration candidate: reconciled original single-commit lint/type-safety delta from e082cd4 against current main 891370f using exact original blob identity for unchanged base files and contextual edits for changed files. Kept new OTP/mail/db-down code and existing pgHint/offline sale semantics; added two error classification regression tests. No migration or production change. Merge commit retains both parent histories. Knip cleanup, fresh CI and all required tests are still pending; do not mark part 7 done or merge until verified. Part 6 follow-up IP/Auth/CSP/advisor review remains open; do not repeat applied SQL.
+
+1. لا تعِد تطبيق ترحيلات الجزء 6؛ تم التحقق من SQL على التجريبي والإنتاج. راجع الدليل في [checkpoint](REFACTOR_RESUME_CHECKPOINT.md).
+2. راجع IP الحي وحدود Auth وقرار CSP، وسوّ سجل الترحيل التاريخي الزائد في staging دون حذف أو تعديل غير مدروس. راجع تنبيهات الأمان بصورة منفصلة.
+3. الجزء 7: نظّف exports الميتة اللي Knip بيطلعها (بعد ما تتأكد إن الاختبارات مش بتستخدمها)، في PR صغير.
+4. الجزء 8: ادمج PR الـproviders بعد CI. بعده ولّد أنواع قاعدة البيانات (`supabase gen types typescript` → `src/lib/database.types.ts`)، `createClient<Database>`، اربط `call()` بأسماء ومعاملات RPC، وضيف خطوة CI بتفشل لو الملف قديم. محتاج Supabase CLI ورابط داتابيز أو Docker.
+5. نفّذ الجزء 9 بعده. قس الأثر قبل وبعد، وغطِّ تحميل قاموس الإنجليزي عند الطلب، العرض الأول للصفحات العامة، تجميع تحميل مكتب الحلاق، والحفظ الدفعي وسياسات polling المذكورة في الخطة. شغل اختبارات الحجز والفواتير والباقات بالبيانات المعزولة.
+6. نفّذ الجزء 10 بعده. قسّم مكتب الحلاق والشاشات الكبيرة، انقل طلبات البيانات إلى hooks، وغطِّ مسارات API المطلوبة. شغّل نفس سيناريوهات المتصفح وقارنها بالأساس.
+
+## تسجيل التقدم
+
+بعد كل خطوة، سجّل التاريخ ورقم PR والـcommit وحالة الاختبارات، ثم حالة نشر كل بيئة وترحيلها بالدليل. حدّث سطر الجزء في الجدول ونقطة الاستئناف، وارفع التحديث في نفس PR الجاري. سجل أي بند ناقص باسم محدد، وخلي حالة «مدموج» و«منشور» و«مرحّل ومتحقق» واضحة.

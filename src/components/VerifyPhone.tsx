@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { linkPhoneFinish, linkPhoneStart } from '@/lib/sb';
 import { DEFAULT_COUNTRY, toE164 } from '@/lib/phone';
 import { onlyDigits } from '@/lib/format';

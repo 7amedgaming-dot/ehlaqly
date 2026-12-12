@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
@@ -98,7 +98,8 @@ function AdminPage() {
   useEffect(() => {
     if (!me?.aal_ok || !can(me, 'stats')) return;
     void call<{ shops_pending: number; payments_waiting: number }>('admin_stats', { p_days: 1 })
-      .then((x) => setWaiting({ shops: x.shops_pending, payments: x.payments_waiting })).catch(() => {});
+      .then((x) => setWaiting({ shops: x.shops_pending, payments: x.payments_waiting }))
+      .catch(() => setWaiting({ shops: -1, payments: -1 }));   // shown as «!»: the counts did not load
   }, [me, tab]);
   // the sidebar can shrink to icons; the choice stays on this device
   const [mini, setMini] = useState(false);
@@ -141,7 +142,8 @@ function AdminPage() {
               {g.tabs.filter(allowed).map((x) => (
                 <button key={x.k} role="tab" aria-selected={tab === x.k} title={tr(x.label)} className={`tool-tab${tab === x.k ? ' on' : ''}`} onClick={() => setTab(x.k)}>
                   <Icon name={x.icon} size={18} /><span className="admin-tab-l">{tr(x.label)}</span>
-                  {!!waiting[x.k] && <span className="admin-count num" aria-label={tr('{n} مستني', { n: String(waiting[x.k]) })}>{waiting[x.k]}</span>}
+                  {waiting[x.k] === -1 ? <span className="admin-count" title={tr('ماقدرناش نحمّل العدد')} aria-label={tr('ماقدرناش نحمّل العدد')}>!</span>
+                    : !!waiting[x.k] && <span className="admin-count num" aria-label={tr('{n} مستني', { n: String(waiting[x.k]) })}>{waiting[x.k]}</span>}
                 </button>
               ))}
             </div>)}

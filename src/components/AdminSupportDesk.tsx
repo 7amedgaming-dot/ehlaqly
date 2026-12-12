@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import Icon from './Icon';
 

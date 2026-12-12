@@ -8,7 +8,7 @@ import HeaderTools from '@/components/HeaderTools';
 import { CustomerOnly } from '@/components/RoleGate';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { showAccountTools } from './customer-header';
 
 /** How many of my real bookings are coming up or running (for the dot on «حجوزاتي»). */

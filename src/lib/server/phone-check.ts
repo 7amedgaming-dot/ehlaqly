@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * Which way (if any) a phone number is checked. One switch, separate from who sends the code.
  * Server only. Setting (host environment variables):

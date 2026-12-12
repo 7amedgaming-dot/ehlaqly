@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * Sending one SMS (the 6-digit codes). Server only. Pick the provider with SMS_PROVIDER:
  *   twilio   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM (a number or a registered sender name)

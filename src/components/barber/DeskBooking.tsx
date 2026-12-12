@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { Button, useDraft } from '@/components/ui';
 import { call } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';

@@ -1,7 +1,8 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useEffect } from 'react';
 import Icon from '@/components/Icon';
+import Link from 'next/link';
 
 /** Arabic error screen when a page crashes; «جرّب تاني» re-renders it. */
 export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -14,7 +15,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
       <p className="muted" style={{ margin: 0 }}>{t('متقلقش، بياناتك محفوظة. جرّب تاني، ولو المشكلة فضلت ارجع للرئيسية.')}</p>
       <div className="row" style={{ justifyContent: 'center' }}>
         <button className="btn" style={{ width: 'auto' }} onClick={reset}>{t('جرّب تاني')}</button>
-        <a className="btn ghost" style={{ width: 'auto' }} href="/">{t('الرئيسية')}</a>
+        <Link className="btn ghost" style={{ width: 'auto' }} href="/">{t('الرئيسية')}</Link>
       </div>
     </main>
   );

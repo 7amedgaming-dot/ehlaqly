@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { toAppError } from './errors';
 import { TERMS_VERSION } from './terms';
+import type { UserRole } from './types';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -37,7 +38,7 @@ export async function call<T>(fn: string, args: Record<string, unknown> = {}): P
 export async function whoami() {
   const { data } = await sb().auth.getSession();
   if (!data.session) return null;
-  return call<{ id: string; role: string | null; is_admin: boolean }>('whoami');
+  return call<{ id: string; role: UserRole | null; is_admin: boolean }>('whoami');
 }
 
 /** Is someone signed in on this device with a real database account? */

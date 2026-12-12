@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { GoogleMark } from '@/components/SocialMarks';
 import TermsCheck from '@/components/TermsCheck';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { PHONE_RE, onlyDigits } from '@/lib/format';
 import { guestSignIn, myProfile, signInSocial, socialProviders, type Role } from '@/lib/sb';
 

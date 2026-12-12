@@ -3,7 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import { useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, sb } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { askConfirm } from '@/components/Dialogs';
 import { onlyDigits } from '@/lib/format';
 import { n } from './pos-lib';

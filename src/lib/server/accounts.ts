@@ -1,3 +1,4 @@
+import 'server-only';
 import { phoneLogin, profilePhone } from '@/lib/phone';
 import { admin } from './otp';
 
@@ -44,9 +45,11 @@ export async function mergeGuests(local: string, keep: string): Promise<void> {
 /** Who holds this number as confirmed, other than `me`: null, a guest, or a real account. */
 export async function verifiedHolder(local: string, me: string): Promise<{ id: string; guest: boolean } | null> {
   const db = admin();
-  const { data } = await db.from('profiles').select('id').eq('phone', local).eq('phone_verified', true).neq('id', me).maybeSingle();
+  const { data, error } = await db.from('profiles').select('id').eq('phone', local).eq('phone_verified', true).neq('id', me).maybeSingle();
+  if (error) throw new Error('db');
   if (!data) return null;
-  const { data: u } = await db.auth.admin.getUserById(data.id);
+  const { data: u, error: ue } = await db.auth.admin.getUserById(data.id);
+  if (ue) throw new Error('db');
   return { id: data.id, guest: !!u.user?.is_anonymous };
 }
 
@@ -126,8 +129,9 @@ export function provenEmail(identities: Identity[] | undefined, recovery: string
 
 export async function recoveryEmailFor(uid: string): Promise<string | null> {
   const db = admin();
-  const { data: u } = await db.auth.admin.getUserById(uid);
-  const { data: rec } = await db.from('recovery_emails').select('email').eq('user_id', uid).maybeSingle();
+  const { data: u, error: ue } = await db.auth.admin.getUserById(uid);
+  const { data: rec, error: re } = await db.from('recovery_emails').select('email').eq('user_id', uid).maybeSingle();
+  if (ue || re) throw new Error('db');
   return provenEmail(u.user?.identities as Identity[] | undefined, (rec as { email: string } | null)?.email ?? null);
 }
 

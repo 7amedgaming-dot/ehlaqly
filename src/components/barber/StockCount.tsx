@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { askConfirm } from '@/components/Dialogs';
 import { onlyDigits } from '@/lib/format';
 import { price as money, n } from './pos-lib';

@@ -9,7 +9,7 @@ import { GoogleMark } from '@/components/SocialMarks';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import PasswordInput from '@/components/PasswordInput';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 /**
  * Admin sign-in, separate from customers and barbers. There is no sign-up: admin accounts are

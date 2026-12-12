@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { consume, reverseOn } from '@/lib/server/wa-verify';
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   const role = body.role === 'barber' ? 'barber' : 'customer';
   if (name.length < 2) return Response.json({ error: 'اكتب اسمك.' }, { status: 400 });
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
-  if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
   if (!acceptedTerms(body)) return Response.json({ error: NEED_TERMS, terms: true }, { status: 400 });   // R9.8: before the account exists
 
   // 1. The phone check (when connected): a WhatsApp message from the number, or a code sent to it.
@@ -36,21 +37,27 @@ export async function POST(req: NextRequest) {
     const bad = await consume(String(body.verify ?? ''), phone, 'signup');
     if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
   } else if (otpOn()) {
-    const bad = await checkCode(phone, 'signup', String(body.code ?? ''));
+    const bad = await checkCode(phone, 'signup', String(body.code ?? ''), clientIp(req.headers));
     if (bad) return Response.json({ error: bad, code: true }, { status: 400 });
   }
 
   // 2. One account per number: a phone account, or the number linked and verified on another account.
   //    A sign-up for this number that someone started outside the app and never finished is cleared.
   //    Only answered after the code check (when codes are on), so a stranger can't probe numbers (R9.2).
-  const owner = await phoneOwner(phone).catch(() => null);
+  let owner: string | null;
+  try { owner = await phoneOwner(phone); } catch {
+    // never guess «free» on a database error: that would make a second account for the number
+    console.error('account: phone owner lookup failed');
+    return Response.json({ error: 'مقدرناش نتأكد من الرقم دلوقتي. جرّب تاني بعد شوية.' }, { status: 503 });
+  }
   if (owner && !(await clearUnfinished(owner))) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
 
   // 3. The user (the phone is the sign-in name).
   const created = await fetch(`${url}/auth/v1/admin/users`, {
     method: 'POST',
     headers: { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: phoneLogin(phone), password, email_confirm: true, user_metadata: { name, phone, role } }),
+    // app_metadata can only be set with the server key: the database lets phone-domain accounts in only with this mark
+    body: JSON.stringify({ email: phoneLogin(phone), password, email_confirm: true, user_metadata: { name, phone, role }, app_metadata: { made_by: 'ehlaqly-server' } }),
   });
   if (!created.ok) {
     if (created.status === 422 || created.status === 409) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
@@ -73,8 +80,14 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify({ p_name: name, p_phone: profilePhone(phone) }),
   });
   if (!prof.ok) { console.error('account: profile failed', prof.status); return Response.json({ error: 'مقدرناش نحفظ بياناتك. جرّب تاني.' }, { status: 502 }); }
-  await admin().from('profiles').update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
-  if (verified) { await mergeGuests(profilePhone(phone), uid); await admin().from('profiles').update({ phone_verified: true }).eq('id', uid); }
+  // the account exists by now: a failed write is logged (and shows in the admin), not turned into a failed sign-up
+  const terms = await admin().from('profiles').update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }).eq('id', uid);
+  if (terms.error) console.error('account: saving the accepted terms failed', terms.error.message);
+  if (verified) {
+    await mergeGuests(profilePhone(phone), uid);
+    const mark = await admin().from('profiles').update({ phone_verified: true }).eq('id', uid);
+    if (mark.error) console.error('account: marking the phone verified failed', mark.error.message);
+  }
 
   return Response.json({ access_token: session.access_token, refresh_token: session.refresh_token, verified }, { headers: { 'Cache-Control': 'no-store' } });
 }

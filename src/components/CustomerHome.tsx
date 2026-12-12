@@ -9,7 +9,7 @@ import Icon from '@/components/Icon';
 import NearbyBarbers from '@/components/NearbyBarbers';
 import RateLastVisit from '@/components/RateVisit';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
-import { usePrefs, useT } from '@/components/PrefsProvider';
+import { usePrefs, useT } from '@/lib/prefs-context';
 import { fmtNum } from '@/lib/i18n';
 import { rebookLink, usualBarber, usualLink } from '@/lib/rebook';
 

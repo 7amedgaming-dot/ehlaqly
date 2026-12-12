@@ -15,9 +15,10 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import { useLive } from '@/lib/live';
 import { MyVisitReview, RateForm } from '@/components/RateVisit';
 import BookingChat, { useBookingChatBadges } from '@/components/BookingChat';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import IosBookingActions from '@/components/IosBookingActions';
 import BookingTicketDetails from '@/components/BookingTicketDetails';
+import type { TicketStatus } from '@/lib/types';
 
 /** A calendar file for the appointment (opens in the phone calendar). */
 function icsLink(at: string, shop: string) {
@@ -28,7 +29,7 @@ function icsLink(at: string, shop: string) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(body);
 }
 
-type T = { confirmed_at?: string | null; arrival?: 'on_way' | 'arrived' | null; id: string; no: number | null; booking_no?: number | null; status: string; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
+type T = { confirmed_at?: string | null; arrival?: 'on_way' | 'arrived' | null; id: string; no: number | null; booking_no?: number | null; status: TicketStatus; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
 type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
 type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
@@ -89,12 +90,13 @@ export default function RequestPage() {
         call<string>('shop_mode', scope).catch(() => null),
         call<{ queue: QueueRow[]; chairs: { id: string; barber: string }[] } | null>('shop_state', scope).catch(() => null),
       ]);
+      // a failed refresh keeps the last known queue: never «قدامك 0» because the network dropped
+      if (mode === null || (mode === 'system' && !state)) return;
       setSimple(mode === 'simple');
       setQueue(mode === 'system' ? state?.queue ?? [] : []);
       setBarbers(Object.fromEntries((state?.chairs ?? []).map((chair) => [chair.id, chair.barber])));
 
     } catch {
-      setQueue([]);
       setErr(t('مقدرناش نجيب حالة الطلب. اتأكد من النت.'));
     }
   }, [id, shop, t]);

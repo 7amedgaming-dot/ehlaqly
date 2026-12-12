@@ -232,6 +232,7 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 
 | Date | Phase | Decisions | State | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-12 | 15 Admin Dashboard 3.0 | A3.1 – A3.11 | Registered only | [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md); branch `docs/admin-3-register` from `c529bb6`; no code, no migration. Starts after the refactor plan and A3.1. |
 | 2026-12-07 | 15 Ehlaqly 2.0 | 11, 12, 31 | Implemented, tested, live | Simple / full desk view; migration 319; #227. |
 | 2026-12-07 | 15 Ehlaqly 2.0 | 37, 41 | Implemented, tested, live | Credit paid in parts (migration 320) and the «اخفي المبالغ» toggle; #228. |
 | 2026-12-07 | 15 Ehlaqly 2.0 | 18, 34, 71 | Implemented, tested, live | Quick sale by amount; pause app bookings (migration 321); «هتأخر» (migration 322); #229. |
@@ -282,4 +283,4 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 
 | Date | Requirement | Status | Evidence |
 | --- | --- | --- | --- |
-| 2026-12-12 | MD-01, MD-02 | Local audit and account implementation | Isolated branch, shared account components and browser coverage. See HANDOFF for validation and release status. |
+| 2026-12-12 | MD-01, MD-02 | Local audit and account implementation; integrated CI pending | Isolated branch, shared account components and browser coverage. See HANDOFF for validation and release status. |

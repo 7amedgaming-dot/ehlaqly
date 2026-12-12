@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Icon from '@/components/Icon';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import { SETUP_TASKS, setupProgress, type SetupKey, type SetupStatus } from './shop-setup';
 

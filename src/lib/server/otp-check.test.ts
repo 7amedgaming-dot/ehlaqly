@@ -58,8 +58,10 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
-const { checkCode, CHECKS_PER_15_MIN, TRIES_PER_DAY } = await import('./otp');
+const { checkCode, issueCode, CHECKS_PER_15_MIN, TRIES_PER_DAY, TRIES_PER_PHONE_DAY, otpCountryOk, otpGlobalDaily } = await import('./otp');
+const IP = '203.0.113.1';
 const { checkMailCode } = await import('./mail');
+
 
 const PHONE = '+201000000001';
 const SECRET = 'test-otp-secret';
@@ -93,21 +95,21 @@ beforeEach(() => { db.otp_codes = []; db.rates.clear(); });
 describe('checkCode (S-01: tries taken atomically)', () => {
   it('accepts the right code once', async () => {
     addCode('123456');
-    expect(await checkCode(PHONE, 'reset', '123456')).toBeNull();
-    expect(await checkCode(PHONE, 'reset', '123456')).toBe('اطلب كود جديد.');
+    expect(await checkCode(PHONE, 'reset', '123456', IP)).toBeNull();
+    expect(await checkCode(PHONE, 'reset', '123456', IP)).toBe('اطلب كود جديد.');
   });
 
   it('does not reopen a previously issued phone code once a newer code is used', async () => {
     addCode('111111');
     addCode('222222');
-    expect(await checkCode(PHONE, 'reset', '222222')).toBeNull();
-    expect(await checkCode(PHONE, 'reset', '111111')).toBe('اطلب كود جديد.');
+    expect(await checkCode(PHONE, 'reset', '222222', IP)).toBeNull();
+    expect(await checkCode(PHONE, 'reset', '111111', IP)).toBe('اطلب كود جديد.');
   });
 
   it('parallel wrong guesses at one code: at most MAX_TRIES (5) are compared', async () => {
     addCode('123456');
     const guesses = Array.from({ length: 10 }, (_, i) => String(100000 + i));
-    const answers = await Promise.all(guesses.map((g) => checkCode(PHONE, 'reset', g)));
+    const answers = await Promise.all(guesses.map((g) => checkCode(PHONE, 'reset', g, IP)));
     const compared = answers.filter((a) => a === 'الكود مش مظبوط.' || a === 'جربت كتير. اطلب كود جديد.').length;
     expect(compared).toBeLessThanOrEqual(5);
     // the stored count matches the guesses that were compared (no lost updates)
@@ -117,7 +119,7 @@ describe('checkCode (S-01: tries taken atomically)', () => {
   it('the right code hidden in a parallel burst: only one check takes the last try of the day', async () => {
     addCode('123456', PHONE, TRIES_PER_DAY - 1);
     const burst = ['000001', '000002', '000003', '123456'];
-    const answers = await Promise.all(burst.map((g) => checkCode(PHONE, 'reset', g)));
+    const answers = await Promise.all(burst.map((g) => checkCode(PHONE, 'reset', g, IP)));
     // only one check can take the last try; the 4 checks can't all be compared
     expect(answers.filter((a) => a === null).length + answers.filter((a) => a === 'الكود مش مظبوط.' || a === 'جربت كتير. اطلب كود جديد.').length).toBe(1);
     expect(db.otp_codes[0].attempts).toBe(TRIES_PER_DAY);
@@ -125,7 +127,9 @@ describe('checkCode (S-01: tries taken atomically)', () => {
 });
 
 describe('mail code checks', () => {
-  const verify = (code: string) => checkMailCode(null, 'email_signup', code, EMAIL);
+  // a new IP per check, so these tests see the code row's own limits, not the daily cap per address and IP
+  let ipn = 0;
+  const verify = (code: string) => checkMailCode(null, 'email_signup', code, `203.0.113.${++ipn}`, EMAIL);
 
   it('reserves a single attempt when checks overlap and counts failures accurately', async () => {
     addMailCode('123456');
@@ -145,35 +149,71 @@ describe('mail code checks', () => {
     expect(await verify('222222')).toEqual(missing);
     expect(await verify('111111')).toEqual(missing);
   });
+
+  it('the same daily cap as phone codes: ${TRIES_PER_DAY} tries per address and IP (refactor PR 6)', async () => {
+    addMailCode('123456');
+    for (let i = 0; i < TRIES_PER_DAY; i++) await checkMailCode(null, 'email_signup', '000000', IP, EMAIL);
+    expect((await checkMailCode(null, 'email_signup', '123456', IP, EMAIL)).error).toMatch(/النهارده/);
+  });
 });
 
 describe('checkCode limits (S-02, S-03)', () => {
   it(`refuses after ${CHECKS_PER_15_MIN} checks per phone in 15 minutes, whatever the route`, async () => {
     for (let i = 0; i < CHECKS_PER_15_MIN; i++) {
       addCode('123456');
-      expect(await checkCode(PHONE, 'reset', '999999')).not.toMatch(/محاولات كتير/);
+      expect(await checkCode(PHONE, 'reset', '999999', IP)).not.toMatch(/محاولات كتير/);
     }
     addCode('123456');
-    expect(await checkCode(PHONE, 'reset', '123456')).toMatch(/محاولات كتير/);
+    expect(await checkCode(PHONE, 'reset', '123456', IP)).toMatch(/محاولات كتير/);
   });
 
-  it(`a new code does not reset the daily budget of ${TRIES_PER_DAY} tries`, async () => {
-    addCode('111111', PHONE, TRIES_PER_DAY);   // today's tries used on an older code
+  it(`a new code does not reset the number's daily budget of ${TRIES_PER_PHONE_DAY} tries over every IP`, async () => {
+    addCode('111111', PHONE, TRIES_PER_PHONE_DAY);   // today's tries used on an older code
     addCode('123456');
-    expect(await checkCode(PHONE, 'reset', '123456')).toMatch(/النهارده/);
+    expect(await checkCode(PHONE, 'reset', '123456', IP)).toMatch(/النهارده/);
   });
 
   it(`after ${TRIES_PER_DAY} wrong tries in a day even the right code is refused, and a new code doesn't help`, async () => {
     addCode('123456');
-    for (let i = 0; i < TRIES_PER_DAY; i++) expect(await checkCode(PHONE, 'reset', '000000')).not.toBeNull();
-    expect(await checkCode(PHONE, 'reset', '123456')).toMatch(/النهارده/);
+    for (let i = 0; i < TRIES_PER_DAY; i++) expect(await checkCode(PHONE, 'reset', '000000', IP)).not.toBeNull();
+    expect(await checkCode(PHONE, 'reset', '123456', IP)).toMatch(/النهارده/);
     addCode('654321');
-    expect(await checkCode(PHONE, 'reset', '654321')).toMatch(/النهارده/);
+    expect(await checkCode(PHONE, 'reset', '654321', IP)).toMatch(/النهارده/);
   });
 
   it('another phone is not affected', async () => {
-    addCode('111111', PHONE, TRIES_PER_DAY);
+    addCode('111111', PHONE, TRIES_PER_PHONE_DAY);
     addCode('654321', '+201000000002');
-    expect(await checkCode('+201000000002', 'reset', '654321')).toBeNull();
+    expect(await checkCode('+201000000002', 'reset', '654321', IP)).toBeNull();
+  });
+
+  it('tries are counted per phone AND IP: a stranger elsewhere cannot lock the owner out for the day (refactor PR 6)', async () => {
+    addCode('123456');
+    for (let i = 0; i < TRIES_PER_DAY; i++) expect(await checkCode(PHONE, 'reset', '000000', '198.51.100.7')).not.toBeNull();
+    expect(await checkCode(PHONE, 'reset', '000000', '198.51.100.7')).toMatch(/النهارده/);
+    addCode('654321');
+    expect(await checkCode(PHONE, 'reset', '654321', IP)).toBeNull();
+  });
+});
+
+describe('who gets paid codes (refactor PR 6)', () => {
+  it('stops sending once the whole site reached its daily total', async () => {
+    db.rates.set('otp-global', otpGlobalDaily());
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await issueCode(PHONE, 'reset', IP)).toMatchObject({ status: 503 });
+    expect(db.otp_codes).toEqual([]);
+  });
+
+  it('refuses a number outside the served countries before anything else', async () => {
+    expect(await issueCode('+966500000000', 'reset', IP)).toMatchObject({ status: 400 });
+    expect(db.rates.size).toBe(0);
+  });
+
+  it('only Egyptian numbers by default; OTP_COUNTRIES widens it', () => {
+    expect(otpCountryOk('+201000000001')).toBe(true);
+    expect(otpCountryOk('+966500000000')).toBe(false);
+    process.env.OTP_COUNTRIES = '20,966';
+    expect(otpCountryOk('+966500000000')).toBe(true);
+    delete process.env.OTP_COUNTRIES;
   });
 });

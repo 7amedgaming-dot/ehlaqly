@@ -5,7 +5,7 @@ import { softFail } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { svcLabel } from '@/lib/catalog';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 
 type Row = { request_id: string; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; status: string };
 
@@ -210,6 +210,7 @@ type Blocked = { customer_id: string; name: string; no_shows: number; at: string
 function BlockedCustomers({ shopId }: { shopId: string }) {
   const t = useT();
   const [list, setList] = useState<Blocked[]>([]);
+  const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => { void call<Blocked[]>('shop_blocked_customers', { p_shop: shopId }).then(setList).catch(softFail(setList, [])); }, [shopId]);
   useEffect(() => { load(); }, [load]);
   if (!list.length) return null;
@@ -219,9 +220,10 @@ function BlockedCustomers({ shopId }: { shopId: string }) {
       {list.map((b) => (
         <div key={b.customer_id} className="between">
           <span>{t(b.name)}{b.no_shows > 0 ? <span className="muted small"> · {t('مجاش {n} مرة', { n: b.no_shows.toLocaleString(uiLocale()) })}</span> : null}</span>
-          <button className="btn sm ghost" onClick={() => void call('shop_unblock_customer', { p_shop: shopId, p_customer: b.customer_id }).then(load)}>{t('رجّعه')}</button>
+          <button className="btn sm ghost" onClick={() => { setErr(null); void call('shop_unblock_customer', { p_shop: shopId, p_customer: b.customer_id }).then(load).catch((e: Error) => setErr(e.message)); }}>{t('رجّعه')}</button>
         </div>
       ))}
+      {err && <p className="err small" role="alert">{err}</p>}
     </div>
   );
 }

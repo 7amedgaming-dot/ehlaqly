@@ -1,3 +1,4 @@
+import 'server-only';
 /**
  * Delivers the notifications outbox (rows notify_user wrote) to every device of their owner. Server only.
  * The database claims the rows (push_claim) and is told the outcome after sending (push_finish):

@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import AdminTransferReceipt from '@/components/AdminTransferReceipt';
@@ -42,12 +42,12 @@ export default function AdminPayments({ home = false }: { home?: boolean }) {
       if (!me?.is_admin) { setOk(false); return; }
       setOk(true);
       const [p, tg, sm, c] = await Promise.all([
-        call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'), call<Summary>('admin_payment_summary').catch(() => null),
-        call<Cfg>('admin_manual_pay').catch(() => null),
+        call<Pay[]>('admin_pending_payments'), call<Targets>('pay_targets'), call<Summary>('admin_payment_summary').catch(() => { setMsg(tr('ماقدرناش نحمّل ملخص المدفوعات. حدّث الصفحة.')); return null; }),
+        call<Cfg>('admin_manual_pay').catch(() => { setMsg(tr('ماقدرناش نحمّل إعدادات الدفع اليدوي. حدّث الصفحة.')); return null; }),
       ]);
       setRows(p); setSum(sm); setCfg(c); setAccts(tg.accounts?.length ? tg.accounts : [{ number: '', vodafone: true, instapay: true }]);
     } catch (e) { setMsg((e as Error).message); }
-  }, []);
+  }, [tr]);
   useEffect(() => { if (sbAvailable) void load(); }, [load]);
   if (!sbAvailable || ok !== true || (home && !rows.length && !msg)) return null;
 

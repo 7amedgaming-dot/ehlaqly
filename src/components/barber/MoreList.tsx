@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import { AccountRow, AccountSection } from '@/components/AccountMenu';
 import InstallApp from '@/components/InstallApp';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { findMore, moveMore, orderMore } from '@/lib/more-order';
 import { splitSections, type View } from '@/lib/desk-view';
 

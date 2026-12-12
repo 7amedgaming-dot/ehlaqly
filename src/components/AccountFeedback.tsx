@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 
 /** «ساعدنا نطور احلقلي»: a suggestion goes to the team as a support ticket (the same inbox as help requests). */

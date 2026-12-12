@@ -1,13 +1,14 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
 import { useLive } from '@/lib/live';
+import type { TicketStatus } from '@/lib/types';
 
-type B = { request_id: string; shop: string; status: string; tab: string; numbers: number[]; scheduled_at: string | null };
+type B = { request_id: string; shop: string; status: TicketStatus; tab: string; numbers: number[]; scheduled_at: string | null };
 const TEXT: Record<string, string> = {
   requested: 'طلبك مستني تأكيد المحل', booked: 'ميعادك اتأكد', queued: 'إنت في الدور',
   called: 'دورك جه! الكرسي مستنيك', serving: 'بتحلق دلوقتي',

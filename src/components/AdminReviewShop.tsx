@@ -1,5 +1,5 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { askText } from '@/components/Dialogs';
 import { call } from '@/lib/sb';
 

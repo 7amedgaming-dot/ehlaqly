@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { sb } from '@/lib/sb';
 import { locate } from '@/lib/location';
 import ShopLocation, { type ShopPoint } from './ShopLocation';

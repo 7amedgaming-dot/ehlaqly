@@ -149,7 +149,24 @@ R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped
 
 ## Release 2.0
 
-Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the new 75-decision scope. Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
+Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the 2.0 scope (now 92 decisions). Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
+
+
+## Admin Dashboard 3.0 — registered 2026-12-12
+
+Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.
+
+- [ ] A3.1 critical fixes verified on staging and production
+- [ ] A3.3 public Shop ID from 1000
+- [ ] A3.4 Shop ID shown and searchable
+- [ ] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
+- [ ] A3.9 admin home periods and comparison
+- [ ] A3.10 real statistics and revenue separation
+- [ ] A3.8 shops page and Shop Profile 360°
+- [ ] A3.5 admin adds a shop, owner linked by phone proof
+- [ ] A3.6 payment state and external payments ledger (owner's rules first)
+- [ ] A3.7 renewal, extension, special prices, correction, refund (owner's rules first)
+- [ ] A3.11 cards, reports, tests, docs, release
 
 ## December 12 development plan
 

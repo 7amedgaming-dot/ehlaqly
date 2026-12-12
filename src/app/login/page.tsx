@@ -13,11 +13,11 @@ import CustomerEntry from '@/components/CustomerEntry';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
-import { newPasswordError } from '@/lib/password';
+import { PW_MIN, newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark, AppleMark } from '@/components/SocialMarks';
 import TermsCheck from '@/components/TermsCheck';
 
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import {
   checkStatus, emailConfirm, emailResend, emailSignUp, myProfile, signInEmail, resetPassword, sbAvailable, sendCode, startCheck,
   signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
@@ -266,13 +266,13 @@ export default function LoginPage() {
           return;
         }
         if (!checked) throw new Error(t('ابعت رسالة التأكيد على واتساب الأول.'));
-        if (password.length < 6) throw new Error(t('كلمة السر الجديدة 6 حروف أو أرقام على الأقل.'));
+        if (password.length < PW_MIN) throw new Error(t('كلمة السر الجديدة 8 حروف أو أرقام على الأقل.'));
         await resetPassword(check.phone, '', password, check.id);
         await enter(role);
         return;
       }
       if (!codeSent) { await askCode('reset'); return; }
-      if (password.length < 6) throw new Error(t('كلمة السر الجديدة 6 حروف أو أرقام على الأقل.'));
+      if (password.length < PW_MIN) throw new Error(t('كلمة السر الجديدة 8 حروف أو أرقام على الأقل.'));
       await resetPassword(codeSent, code, password);
       await enter(role);
     } catch (e2) {
@@ -448,7 +448,7 @@ export default function LoginPage() {
                     <div className="field"><label htmlFor="lg-pass">{t('كلمة السر')}</label>
                       <PasswordInput id="lg-pass" value={password} onChange={setPassword} show={show} onToggle={() => setShow((x) => !x)}
                         autoComplete={mode === 'new' ? 'new-password' : 'current-password'} />
-                      {mode === 'new' && <span className="muted small">{t('6 حروف أو أرقام على الأقل.')}</span>}
+                      {mode === 'new' && <span className="muted small">{t('8 حروف أو أرقام على الأقل.')}</span>}
                     </div>
                   )}
                   {mode === 'new' && (

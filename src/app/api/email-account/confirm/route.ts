@@ -1,4 +1,5 @@
 import { admin, allow, clientIp } from '@/lib/server/otp';
+import { PW_MAX, PW_MIN } from '@/lib/password';
 import { checkMailCode, emailOk, normEmail } from '@/lib/server/mail';
 import { emailOwner, passwordGrant, tokenHeaders } from '@/lib/server/accounts';
 
@@ -17,11 +18,11 @@ export async function POST(req: Request) {
   if (!emailOk(email)) return Response.json({ error: 'الإيميل مش مظبوط.' }, { status: 400 });
 
   const password = String(body.password ?? '');
-  if (password.length < 6 || password.length > 72) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
   if (!(await allow(`email-signup-check-ip:${clientIp(req.headers)}`, 900, 30))) {
     return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
   }
-  const c = await checkMailCode(null, 'email_signup', String(body.code ?? ''), email);
+  const c = await checkMailCode(null, 'email_signup', String(body.code ?? ''), clientIp(req.headers), email);
   if (c.error || c.email !== email) return Response.json({ error: c.error ?? 'الكود مش مظبوط.', code: true }, { status: 400 });
   const uid = await emailOwner(email).catch(() => null);
   if (!uid) return Response.json({ error: 'اطلب كود جديد.', code: true }, { status: 400 });

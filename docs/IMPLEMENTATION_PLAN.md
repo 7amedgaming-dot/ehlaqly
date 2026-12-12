@@ -156,6 +156,20 @@ R10.10 uses the existing staff cancellation guard with a reason and the existing
 
 The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-02 / R5.7, R6.1 and R11.1 need reconciliation for the Pro-only queue. Keep the plan keys, database prices, limits and historical data. Test application and appointment compatibility before any release of a migration changing entitlements. Paymob remains deferred.
 
+
+## Admin Dashboard 3.0 and documentation conflicts — 2026-12-12
+
+[ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) registers A3.1 – A3.11 from the owner's continuation protocol. Dependencies: the open refactor plan (one phase PR at a time, `AGENTS.md` §3), A3.1 before any feature, A3.3 before A3.4, and the owner's money rules before A3.6 / A3.7.
+
+Conflicts found while registering it. Not settled by guessing; each needs the owner or the rule named:
+
+| # | Conflict | Rule applied until the owner answers |
+|---|---|---|
+| D-01 | The old `docs/NEXT_SESSION_PROMPT.md` asked for a `Co-Authored-By` line; `AGENTS.md` §3 forbids AI signatures. | `AGENTS.md` wins: no AI signature. The prompt was rewritten. |
+| D-02 | `docs/REFACTOR_HANDOFF.md` says «لا دور في Business»; the owner's decision of 2026-12-07 (HANDOFF, IMPLEMENTATION_STATUS) keeps the queue on Pro and Business. | The newer, explicit owner decision (2026-12-07) stands; no entitlement change. Ask the owner whether the refactor line means something else. |
+| D-03 | The old prompt lists Sign in with Apple as cancelled (2026-12-07); HANDOFF 2026-12-09 says the owner put it back on. | The newer decision (2026-12-09): button stays, waits for the owner's Services ID and key. |
+| D-04 | The old prompt says Railway deploys on its own after a merge; `AGENTS.md` §3 says someone presses Deploy. | Check the actual Railway deployment and SHA every time; assume neither. |
+
 ## Marketing and account development
 
 Use the owner's December 12 development plan as the acceptance reference. Open one implementation PR at a time from current main. Record isolated test and staging evidence before release.

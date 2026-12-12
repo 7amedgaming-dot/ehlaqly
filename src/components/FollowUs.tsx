@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { call, sbAvailable } from '@/lib/sb';
 import { SOCIAL } from '@/lib/support';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 import ContactIconLink from './ContactIconLink';
 import SupportLinks from './SupportLinks';

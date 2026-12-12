@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import { bookingWhatsApp } from '@/lib/phone';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import { STATE } from './AdminDashboard';
 import Icon from './Icon';
 

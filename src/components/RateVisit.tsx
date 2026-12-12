@@ -1,10 +1,9 @@
 'use client';
-import { useT } from '@/components/PrefsProvider';
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, hasSession, sb, sbAvailable } from '@/lib/sb';
-import { usePrefs } from './PrefsProvider';
+import { usePrefs, useT } from '@/lib/prefs-context';
 import { chooseStars, DEFAULT_SUGGESTIONS, REVIEW_STARS, suggestionsFromRows, toggleReviewTag, type ReviewChoice, type ReviewStars, type Suggestions } from './visit-review';
 
 /** The admin's current suggestions (three per star), from the database; the plan's defaults until they load. */

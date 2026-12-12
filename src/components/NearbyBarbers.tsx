@@ -10,7 +10,7 @@ import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
 import ListingsSection from '@/components/ListingsSection';
 import { RADII } from '@/lib/prefs';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { matchesSearch } from '@/lib/search-text';
 import { GPS_MESSAGE, GPS_REFRESH_INTERVAL_MS, approximate, locate, locationMoved } from '@/lib/location';
 import { directionsUrl } from '@/lib/maps';

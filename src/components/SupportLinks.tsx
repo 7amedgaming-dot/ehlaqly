@@ -1,6 +1,6 @@
 'use client';
 import { useSupport } from '@/lib/support-live';
-import { useT } from '@/components/PrefsProvider';
+import { useT } from '@/lib/prefs-context';
 import ContactIconLink from './ContactIconLink';
 
 /** How to reach احلقلي support (set by the admin). Shows nothing made up while the contacts are not set. */

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { usePrefs } from '@/components/PrefsProvider';
+import { usePrefs } from '@/lib/prefs-context';
 import { call, sb, sbAvailable } from '@/lib/sb';
 
 type Banner = { id: string; text_ar: string; text_en: string; link: string | null };
