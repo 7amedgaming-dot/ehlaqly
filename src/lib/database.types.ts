@@ -4440,6 +4440,8 @@ export type Database = {
         Row: {
           card_order: string[]
           hide: string[]
+          module_hide: string[]
+          module_order: string[]
           profile_id: string
           shop_id: string
           updated_at: string
@@ -4448,6 +4450,8 @@ export type Database = {
         Insert: {
           card_order?: string[]
           hide?: string[]
+          module_hide?: string[]
+          module_order?: string[]
           profile_id: string
           shop_id: string
           updated_at?: string
@@ -4455,6 +4459,8 @@ export type Database = {
         Update: {
           card_order?: string[]
           hide?: string[]
+          module_hide?: string[]
+          module_order?: string[]
           profile_id?: string
           shop_id?: string
           updated_at?: string
@@ -8084,6 +8090,8 @@ export type Database = {
       help_videos: { Args: Record<PropertyKey, never>; Returns: Json }
       home_cancel: { Args: { p_request: string }; Returns: undefined }
       home_card_keys: { Args: Record<PropertyKey, never>; Returns: string[] }
+      home_module_hide_keys: { Args: Record<PropertyKey, never>; Returns: string[] }
+      home_module_keys: { Args: Record<PropertyKey, never>; Returns: string[] }
       home_chat_allowed: { Args: { p_request: string }; Returns: boolean }
       home_choose: { Args: { p_offer: string }; Returns: undefined }
       home_done: { Args: { p_request: string }; Returns: undefined }
@@ -9295,6 +9303,10 @@ export type Database = {
       shop_home_cards_set: {
         Args: { p_hide: string[]; p_shop: string }
         Returns: string[]
+      }
+      shop_home_modules_set: {
+        Args: { p_hide: string[]; p_order: string[]; p_shop: string }
+        Returns: Json
       }
       shop_home_numbers: {
         Args: { p_from: string; p_shop: string; p_to: string }
