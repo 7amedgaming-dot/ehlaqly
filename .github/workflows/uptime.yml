@@ -1,10 +1,10 @@
-# Free uptime check (no paid monitoring yet): every 10 minutes the live site and its health route must answer
+# Budget-conscious uptime check (no paid monitoring yet): hourly the live site and its health route must answer
 # 200. A failed run is GitHub's alert: it e-mails the account that owns this schedule and shows red in Actions.
 name: Uptime
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '17 * * * *' # 24/day rather than 144/day; slower detection
   workflow_dispatch:
 
 permissions:

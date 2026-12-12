@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { requestUser } from '@/lib/server/accounts';
 import { admin, allow } from '@/lib/server/otp';
 import { finishAccountDeletion, type DeleteResult } from '@/lib/server/account-delete';
 
@@ -21,8 +22,7 @@ export async function POST(req: NextRequest) {
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) return Response.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
   const db = admin();
-  const { data } = await db.auth.getUser(token);
-  const me = data.user?.id;
+  const me = (await requestUser(req))?.id;
   if (!me) return Response.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
   if (!(await allow('admin-delete:' + me, 3600, 30))) return Response.json({ error: 'محاولات كتير. استنى شوية.' }, { status: 429 });
 

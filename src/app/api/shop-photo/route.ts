@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { requestUser } from '@/lib/server/accounts';
 import { admin, allow } from '@/lib/server/otp';
 import { sniffImage } from '@/lib/image-type';
 
@@ -15,8 +15,7 @@ export async function POST(req: Request) {
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!token || !url || !anon) return NextResponse.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
-  const user = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(token);
-  const uid = user.data.user?.id;
+  const uid = (await requestUser(req))?.id;
   if (!uid) return NextResponse.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
 
   if (!(await allow('photo:' + uid, 3600, 40))) return NextResponse.json({ error: 'رفعت صور كتير. استنى شوية.' }, { status: 429 });
