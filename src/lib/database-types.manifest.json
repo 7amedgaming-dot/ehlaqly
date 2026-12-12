@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Existing public signatures preserved; new private account_security helper and restrictive policies. Regenerate public types after approved deployment.",
+  "schemaVerified": "Public RPC signatures preserved; restrictive RLS lifecycle policies and profile-upsert race protection. Refresh generated type comparison after approved migration deployment.",
   "sourceCommit": "ce02e0ec695b4f59143766538f30ea59225c6e40",
   "generatedBlob": "69bd71ac08a17d3c1ec4525a0cbe9a1cff13f486",
   "migrations": {
@@ -219,6 +219,6 @@
     "20261212135837_subscription_v2_invoice_versions.sql": "731d868af8e9a03dad172d5a7b941ce2155719b6",
     "20261212142303_subscription_v2_versioned_offers.sql": "e560de847ca7308f3cd424b16f0bf2fb61e68939",
     "20261212160109_deleted_account_isolation.sql": "07ba9b210fa2b6eb1bd428d1ea3ccd741f515412",
-    "20261212160203_deleted_account_isolation.sql": "85d0c45308665ab07833d158c34e4da8e1c798cc"
+    "20261212160203_deleted_account_isolation.sql": "b412dabda32d4edceaacdac52dc51ec8244754bc"
   }
 }

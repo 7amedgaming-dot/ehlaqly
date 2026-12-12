@@ -67,14 +67,16 @@ export default function AuthCallbackPage() {
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
         try { intent.current = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
 
+        // Validate account lifecycle before reporting a successful link or new signup.
+        const me = await whoami();
+        if (!me || me.id !== data.user.id) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
         if (intent.current.link) {   // a Google / Facebook account was added to the signed-in account
           const p = intent.current.provider === 'facebook' ? 'Facebook' : intent.current.provider === 'apple' ? 'Apple' : 'Google';
           setMessage(t('اتربط {p} بحسابك.', { p }));
           router.replace(safeInternalPath(intent.current.next) ?? '/account');
           return;
         }
-        const me = await whoami();
-        if (me?.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
+        if (me.is_admin) { signIn({ role: 'admin', name: 'إدارة احلقلي', phone: '' }); router.replace('/admin'); return; }
         const prof = await myProfile(true);
         if (prof) { track('Login', newKey(), { role: prof.role === 'barber' ? 'barber' : 'customer', method: 'social' }); await go(prof); return; }
 

@@ -16,6 +16,7 @@ begin
  select public.session_alive() into allowed;
  if allowed then raise exception 'deleted account allowed'; end if;
  begin perform public.ensure_profile('Changed fixture',null); raise exception 'deleted account write accepted'; exception when sqlstate 'P0001' then if sqlerrm not like 'الحساب ده اتمسح%' then raise; end if; end;
+ begin perform public.whoami(); raise exception 'deleted startup accepted'; exception when sqlstate 'P0001' then if sqlerrm not like 'الحساب ده اتمسح%' then raise; end if; end;
  perform public.delete_my_account();
  perform public.delete_my_account();
  reset role;
@@ -25,11 +26,13 @@ begin
  set local role authenticated;
  select count(*) into n from public.profiles where id=active_;
  if n<>1 then raise exception 'active profile blocked'; end if;
+ if (public.whoami()->>'id')::uuid is distinct from active_ then raise exception 'active startup blocked'; end if;
  perform public.ensure_profile('Active updated',null);
  reset role;
  perform set_config('request.jwt.claim.sub',fresh_::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',fresh_,'role','authenticated')::text,true);
  set local role authenticated;
+ if (public.whoami()->>'id')::uuid is distinct from fresh_ then raise exception 'fresh startup blocked'; end if;
  perform public.ensure_profile('Fresh profile',null);
  select count(*) into n from public.profiles where id=fresh_;
  if n<>1 then raise exception 'fresh registration blocked'; end if;
