@@ -1,5 +1,18 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'حلاقك أقرب ليك 📍': 'Find a barber nearby 📍',
+  'اسمح لإحلقلي يعرف موقعك عشان نعرضلك أقرب محلات الحلاقة والمواعيد المتاحة حواليك.': 'Share your location to see nearby barbershops and available appointments.',
+  'تفعيل الموقع': 'Enable location',
+  'اختيار المنطقة يدويًا': 'Choose an area manually',
+  'مش دلوقتي': 'Not now',
+  'دقة الموقع مش كفاية لتثبيت المحل. جرّب تاني أو حدّد باب المحل على الخريطة.': 'The location is too approximate for the shop pin. Try again or mark the entrance on the map.',
+  'خلي زباينك يلاقوا محلك بسهولة 📍': 'Help customers find your shop 📍',
+  'حدّد مكان المحل 📍': 'Set the shop location 📍',
+  'فعّل اللوكيشن عشان تقدر تحدد مكان محلك بدقة، وتساعد الزباين القريبين منك يوصلولك ويحجزوا عندك بسهولة.': 'Enable location to place your shop accurately so nearby customers can find you and book.',
+  'استخدم موقع جهازك وإنت عند باب المحل عشان تحدد مكانه بدقة، أو اختاره بإيدك على الخريطة.': 'Use your device location at the shop entrance or place the pin manually on the map.',
+  'تحديد موقع المحل': 'Use device location',
+  'تحديد الموقع يدويًا': 'Place the pin manually',
+  'حدّث عنوان محلك وحط الـ pin على باب المحل.': 'Update your shop address and place the pin at the entrance.',
   'أنت مش متصل بالإنترنت حاليًا، بنعرضلك آخر بيانات محفوظة.': 'You are offline. Showing the last saved results.',
   'أنت مش متصل بالإنترنت حاليًا.': 'You are offline.',
 

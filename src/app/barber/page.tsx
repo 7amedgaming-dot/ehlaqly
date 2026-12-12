@@ -358,7 +358,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
     <form className="card grid gap-3 reg-shop" onSubmit={submit} style={{ maxWidth: 640 }}>
       {progress}
       <h1 className="h3">{t('محلك فين؟')}</h1>
-      <ShopPlace value={place} onChange={(p) => { setPlace(p); setFar(null); setErr(null); }} />
+      <ShopPlace value={place} permission="shop" onChange={(p) => { setPlace(p); setFar(null); setErr(null); }} />
       {far && <p className="note warn" role="alert"><Icon name="alert" size={18} /><span>{far} {t('لو متأكد دوس «افتح محلك» تاني.')}</span></p>}
       {err && <p className="err" role="alert">{t(err)}</p>}
       <div className="actions two">
@@ -1158,7 +1158,7 @@ function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
           {section === 'info' && (
             <>
               {shop.owner && <div className="grid gap-1"><b className="desk-h"><Icon name="user" size={20} />{t('صاحب المحل')}</b><BarberProfileEditor shopId={shop.id} owner /></div>}
-              {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} onSaved={() => { reloadIdentity(); reload(); }} />}
+              {shop.owner && identity && <ShopContact shop={shop.id} identity={identity} publicListing={shop.plan !== 'system'} onSaved={() => { reloadIdentity(); reload(); }} />}
               {shop.owner && <ShareShop info={info} slug={shop.slug} />}
               {canAutoAccept && <AcceptSetting shop={shop} act={act} reload={reload} />}
               {shop.owner && <AutoCloseSetting shop={shop} act={act} />}

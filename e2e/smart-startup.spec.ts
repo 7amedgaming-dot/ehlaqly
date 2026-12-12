@@ -30,3 +30,22 @@ test('keeps a manually selected region without calling GPS on opening', async ({
   await expect(page.getByText('الدقي', { exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('unexpected-gps'))).toBeNull();
 });
+
+test('asks before GPS and remembers skipping the first location sheet', async ({ context, page }) => {
+  await useFixture(context, 'customer');
+  await context.addInitScript(() => {
+    localStorage.setItem('ehlaqly:intro-played', '1');
+    Object.defineProperty(navigator, 'geolocation', {
+      value: { getCurrentPosition: () => { sessionStorage.setItem('unexpected-gps', 'yes'); } },
+    });
+  });
+  await page.goto('/');
+  const sheet = page.getByRole('dialog', { name: 'حلاقك أقرب ليك 📍' });
+  await expect(sheet).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('unexpected-gps'))).toBeNull();
+  await sheet.getByRole('button', { name: 'مش دلوقتي' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /هتحلق فين/ })).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+});
