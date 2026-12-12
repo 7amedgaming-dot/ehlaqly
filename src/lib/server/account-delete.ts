@@ -7,16 +7,32 @@ export type DeleteResult = { already: boolean; shops: string[]; photos: string[]
 type Db = ReturnType<typeof admin>;
 
 /**
- * After the database deleted an account (admin_delete_account or account_delete_due): the login is disabled for good
- * and its sign-in address renamed (the phone can make a new account), then the closed shops' stored photos and the
- * person's barber photos are removed. Safe to repeat. Returns whether the login step worked and whether photos are left.
+ * Retires a deleted account's Supabase Auth login via the official soft-delete API
+ * (shouldSoftDelete = true). Keeps the auth.users row for historical foreign keys, detaches
+ * social identities (Google/Facebook/Apple) so re-registration creates a fresh user, frees
+ * email/phone, and revokes sessions. Safe to repeat on an already soft-deleted user.
+ */
+export async function retireAuthLogin(db: Db, user: string): Promise<boolean> {
+  await db.auth.admin.updateUserById(user, {
+    user_metadata: { name: null, phone: null, role: null, deleted: true },
+  }).catch(() => {});
+  const { error } = await db.auth.admin.deleteUser(user, true);
+  if (!error) return true;
+  const err = error as { status?: number; code?: string };
+  if (err.status === 404 || err.code === 'user_not_found') return true;
+  const existing = await db.auth.admin.getUserById(user).catch(() => null);
+  const deletedAt = (existing?.data?.user as { deleted_at?: string | null } | undefined)?.deleted_at;
+  return !!deletedAt;
+}
+
+/**
+ * After the database deleted an account (admin_delete_account or account_delete_due): the login is
+ * soft-deleted via Supabase Auth (detaching social identities and preserving historical FKs), then
+ * the closed shops' stored photos and the person's barber photos are removed. Safe to repeat.
  */
 export async function finishAccountDeletion(db: Db, user: string, r: DeleteResult): Promise<{ login: boolean; photosLeft: boolean }> {
-  const { error } = await db.auth.admin.updateUserById(user, {
-    email: `deleted-${user}@deleted.ehlaqly.app`, email_confirm: true, ban_duration: '876000h',
-    user_metadata: { name: null, phone: null, role: null, deleted: true },
-  });
-  if (error) return { login: false, photosLeft: true };
+  const login = await retireAuthLogin(db, user);
+  if (!login) return { login: false, photosLeft: true };
   return { login: true, photosLeft: !(await removeShopPhotos(db, r.shops ?? [], r.photos ?? [])) };
 }
 

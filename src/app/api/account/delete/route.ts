@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { admin, allow } from '@/lib/server/otp';
+import { retireAuthLogin } from '@/lib/server/account-delete';
 
 /**
  * A customer deletes their own account (#18).
@@ -33,12 +34,9 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'مقدرناش نمسح الحساب. جرّب تاني.' }, { status: 502 });
   }
 
-  // 2. the login: blocked for good, the phone freed for a new account, every session ended
-  const { error } = await db.auth.admin.updateUserById(uid, {
-    email: `deleted-${uid}@deleted.ehlaqly.app`, email_confirm: true, ban_duration: '876000h',
-    user_metadata: { name: null, phone: null, role: null, deleted: true },
-  });
-  if (error) {
+  // 2. the login: soft-deleted via Supabase Auth (frees phone/email, detaches social identities, preserves FKs)
+  const retired = await retireAuthLogin(db, uid);
+  if (!retired) {
     console.error('delete account: login step failed');
     return Response.json({ error: 'اتمسحت بياناتك، بس الدخول لسه مقفلش. جرّب تاني أو كلّم الدعم.' }, { status: 502 });
   }
