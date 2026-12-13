@@ -1,5 +1,10 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  "إضافة للشاشة الرئيسية": "Add to Home Screen",
+  "تثبيت على الكمبيوتر": "Install on desktop",
+  "افتح قائمة المتصفح ⋮ في Chrome.": "Open the browser menu ⋮ in Chrome.",
+  "اختار إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق، لو الخيار متاح.": "Choose Add to Home Screen or Install app, if available.",
+  "حمّل إحلقلي APK": "Download Ehlaqly APK",
   'رحلة حجز توضيحية بين العميل والحلاق': 'Illustrative booking journey between customer and barber',
   'معاينة توضيحية': 'Illustrative preview',
   'واجهة توضيحية لنظام الحلاق': 'Illustrative barber system screen',

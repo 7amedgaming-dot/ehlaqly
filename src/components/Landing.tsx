@@ -12,6 +12,8 @@ import { call } from '@/lib/sb';
 import { useIosApp, useNative } from '@/lib/useNative';
 import { usePrefs } from '@/lib/prefs-context';
 import SignaturePlans from './landing/SignaturePlans';
+import DownloadQr from './landing/DownloadQr';
+import { SOCIAL } from '@/lib/support';
 import './landing/signature.css';
 
 // Native release gate: retain the existing owner-approved placeholder until distribution is verified.
@@ -112,7 +114,7 @@ export default function Landing() {
                 <Link href="/explore" className="btn lg ghost">{book}</Link>
               </div>
               {web && <div className="signature-download-mini">
-                <a href="#download" className="signature-text-link"><Icon name="monitor" size={19}/>{tr(['تثبيت نسخة الكمبيوتر','Desktop installation'])}</a>
+                <InstallApp hero />
                 {APP_DOWNLOAD_READY ? <Link href={APP_DOWNLOAD_HREF}>{t('حمّل التطبيق')}</Link> : <span className="signature-status">{tr(['Google Play · قريبًا','Google Play · coming soon'])}</span>}
               </div>}
             </div>
@@ -156,7 +158,7 @@ export default function Landing() {
         </section>
         <section id="download" className="signature-section signature-wrap">
           <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['إحلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && APP_DOWNLOAD_READY && <Link href={APP_DOWNLOAD_HREF} className="btn light">{t('حمّل التطبيق')}</Link>}</div>{web && !APP_DOWNLOAD_READY && <p className="signature-small">{tr(['نسخة Google Play: لم يتم تفعيل رابط التحميل العام بعد.','Google Play: public download link not enabled yet.'])}</p>}</div>
-            <div className="signature-install"><Icon name="monitor" size={48}/><InstallApp /></div>
+            <div className="signature-install"><Icon name="monitor" size={48}/><InstallApp />{web && <DownloadQr />}</div>
           </div>
         </section>
         <section id="help" className="signature-section signature-wrap">
@@ -169,7 +171,7 @@ export default function Landing() {
         <div className="signature-wrap signature-footer-grid">
           <div><HomeLogo size={32}/><p>{tr(['حجز أسهل للزبون، وإدارة أذكى للحلاق.','Easier booking for customers, smarter management for barbers.'])}</p></div>
           <div><h3>{tr(['المنتج','Product'])}</h3><Link href="/explore">{tr(['للزبائن','Customers'])}</Link><Link href="/barbers">{tr(['للحلاقين','Barbers'])}</Link><a href="#services">{tr(['المميزات','Features'])}</a>{web&&<a href="#prices">{tr(['الباقات','Plans'])}</a>}<a href="#marketing">{tr(['خدمات التسويق','Marketing'])}</a></div>
-          <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link><Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link><SupportFooterLinks/></div>
+          <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link><Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link><SupportFooterLinks/>{SOCIAL.facebook && <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">{tr(['فيسبوك','Facebook'])}</a>}{SOCIAL.instagram && <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer">{tr(['إنستجرام','Instagram'])}</a>}</div>
           <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a></div>
         </div>
         <div className="signature-wrap signature-copyright">© Ehlaqly · {tr(['جميع الحقوق محفوظة','All rights reserved'])}</div>

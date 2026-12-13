@@ -22,3 +22,6 @@ Files: src/components/Landing.tsx, src/components/landing/SignaturePlans.tsx, sr
 
 
 Follow-up: Foundation #401 merged at 57eb717 after exact-head CI and WebKit passed. Demo branch adds real component previews for ticket, desk summary, request, queue, quick sale, accounting, inventory and payslip. Existing screenshots inspected; not published because they contain names/identifiers. No live queries from demo, no production writes; full new CI and visual QA pending.
+
+## LP-07 / LP-08 / LP-10 — installation and discovery follow-up (2026-12-13)
+Owner requested Android APK download and home-screen shortcut actions under hero CTAs. Added distinct /app and browser-install paths, device-specific guidance, local QR to /app, configured social links, root canonical/OG/Twitter metadata, and Organization/WebSite JSON-LD without ratings. Existing account install cards reuse the same implementation; customer routing remains in HomeEntry. No dependency, DB, pricing, or Play activation changes. Fresh CI and release verification pending.
