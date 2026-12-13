@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 05:55 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md) and [MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md). Main and Production SHA `d03d387d3f887e79a4d9770fc2e78bc4ee273064` (PR #404) passed CI `49063447301` and Landing WebKit `49063447269`; Staging deployment `8e8b13b1-991c-4ee3-bcfe-96bb06ad7d16` and Production deployment `9e20f3ae-0dc9-4cd4-a7cd-8ba8d23339eb` succeeded on that SHA. Staging visual review confirms the phone/laptop blends into the page and APK/browser-install actions appear under the hero CTAs. Ten Production routes including `/app`, `/ehlaqly.apk`, health, login, barber, barbers, terms, privacy and delete-account returned HTTP 200. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF.
+Last updated 2026-12-13 06:10 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md) and [MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md). Main and Production SHA `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PRs #405/#406) run successfully; application CI/WebKit passed on #405's exact main commit `030cdd5b815ef1b51c227d1b48e37805bdc71118` (runs `49064395933` / `49064395834`), while main CI on the docs-only merge was still in progress at last check. Staging deployment `a9670602-f4c7-4424-8ede-acb9b212d387` and Production deployment `d83fa94c-d976-45d5-ad38-c890d53dfc78` succeeded on `60126cc`. Staging visual review confirms the backdrop remains gone, hero devices now show actual product screens, and APK/browser-install actions appear under the hero CTAs. Ten Production routes including `/app`, `/ehlaqly.apk`, health, login, barber, barbers, terms, privacy and delete-account returned HTTP 200. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF.
 
 ## The goal
 
@@ -8,12 +8,12 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
-- Signature Premium #401, transparent backdrop #403, product demo #402, and installation/SEO #404 are merged. #404 main CI and WebKit are green; both Railway environments run `d03d387d3f887e79a4d9770fc2e78bc4ee273064` successfully.
+- Signature Premium #401, transparent backdrop #403, product demo #402, installation/SEO #404, and actual hero screens #405 are merged. #405 exact-head and main application CI/WebKit are green; both Railway environments run `60126cc7cd364e1d98adf3ba79e122d4fac9b981` successfully.
 - Staging visual QA confirms the phone/laptop mockup blends into the landing background with device shadows preserved. Install actions show APK and browser-install paths. Staging `/`, `/app`, `/ehlaqly.apk`, and `/api/health` returned HTTP 200.
 - Ten public Production routes returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, and `/delete-account`. APK response size is 1,342,044 bytes.
 - Railway Staging Supabase credential issue was repaired. Synthetic immediate and scheduled deletion, Auth soft-delete, stale-token rejection and cleanup passed. No real provider OAuth re-registration has been completed; #356 remains a P0 blocker.
 - #368 remains deferred. Subscription V2 is OFF and pricing/entitlements are unchanged.
-- Smart Home A–D, QR and landing hero sequence #397–#404 are completed. Remaining approved work includes Smart Home E/F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md`.
+- Smart Home A–D, QR and landing hero sequence #397–#405 are completed. Remaining approved work includes Smart Home E/F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md`.
 ## Waiting on another phase
 
 | Requirement / item | Waits for |

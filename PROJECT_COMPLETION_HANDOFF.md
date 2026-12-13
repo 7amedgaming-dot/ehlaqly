@@ -1,11 +1,11 @@
 # Project completion handoff
 
-## Live release checkpoint — 2026-12-13 05:55 Africa/Cairo
+## Live release checkpoint — 2026-12-13 06:10 Africa/Cairo
 
-- Canonical main and both Railway environments run `d03d387d3f887e79a4d9770fc2e78bc4ee273064` (PR #404). Exact PR CI `49063138053`, PR Landing WebKit `49063138061`, main CI `49063447301`, and main Landing WebKit `49063447269` all passed.
-- Staging deployment `8e8b13b1-991c-4ee3-bcfe-96bb06ad7d16` and Production deployment `9e20f3ae-0dc9-4cd4-a7cd-8ba8d23339eb` are SUCCESS on that SHA.
-- Visual Staging review verified the pale hero panel is removed, device shadows remain, and APK/browser-install actions appear under the hero CTAs. Staging `/`, `/app`, `/ehlaqly.apk`, `/api/health` returned HTTP 200.
-- Ten public Production routes returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account`. APK response is 1,342,044 bytes with Android package content type.
+- Canonical main and both Railway environments run `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PRs #405/#406). PR #405 exact CI `49064050684` and Landing WebKit `49064050665` passed. Main CI `49064395933` and Landing WebKit `49064395834` passed on its application commit `030cdd5b815ef1b51c227d1b48e37805bdc71118`; main CI `49064436700` for the following docs-only merge was in progress at last check.
+- Staging deployment `a9670602-f4c7-4424-8ede-acb9b212d387` and Production deployment `d83fa94c-d976-45d5-ad38-c890d53dfc78` are SUCCESS on `60126cc`.
+- Visual Staging review verified the pale hero panel is removed, device shadows remain, actual application screens appear in the devices, and APK/browser-install actions appear under the hero CTAs. Staging `/`, `/app`, `/ehlaqly.apk`, `/api/health` returned HTTP 200.
+- Ten public Production routes on `60126cc` returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account`. APK response is 1,342,044 bytes with Android package content type.
 - Staging synthetic account-deletion and cleanup checks passed, including immediate/scheduled flow and stale-token rejection; real social-provider OAuth re-registration remains unverified. #356 remains a P0 blocker. #368 remains deferred, V2 OFF.
 - The earlier entries in this file are historical checkpoints; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md` for current operational status and remaining project work. Full project launch readiness is not certified.
 Updated 2026-12-12, Africa/Cairo. Owner authorized full review, routine fixes, tested merges, staging then production deployment. Preserve data, commercial decisions and the four plans. Added costs and destructive operations still require owner approval.
