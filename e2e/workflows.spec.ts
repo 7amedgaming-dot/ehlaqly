@@ -1,20 +1,31 @@
 import { expect, test } from '@playwright/test';
 import { ID, openFixture, useFixture } from './fixtures';
 
-test('the mobile account mounts the FAQ only while Need help is open', async ({ context, page }) => {
+test('Need help offers human support and never loads the retired support bot', async ({ context, page }) => {
   await page.setViewportSize({ width: 360, height: 850 });
-  await useFixture(context, 'customer');
+  const botRequests: string[] = [];
+  await useFixture(context, 'customer', (name, route) => {
+    if (['help_bot_enabled', 'faq_list', 'faq_hit', 'faq_miss'].includes(name)) botRequests.push(name);
+    if (name === 'support_contacts') return route.fulfill({ json: { whatsapp: '201000000000', email: 'support@example.invalid' } });
+    if (name === 'support_ticket_list') return route.fulfill({ json: { items: [], hasMore: false } });
+  });
   await openFixture(page, '/account');
   const help = page.getByRole('button', { name: 'محتاج مساعدة؟', exact: true });
   await expect(help).toHaveCount(1);
-  await expect(page.locator('.faq-bot')).toHaveCount(0);
+  const region = page.getByRole('region', { name: 'محتاج مساعدة؟' });
+  await expect(region).toHaveCount(0);
   await help.focus();
   await page.keyboard.press('Enter');
-  const region = page.getByRole('region', { name: 'محتاج مساعدة؟' });
-  await expect(region.locator('.faq-bot')).toHaveCount(1);
-  await expect(page.locator('.faq-bot')).toHaveCount(1);
+  await expect(region).toBeVisible();
+  await expect(region.locator('a[href="https://wa.me/201000000000"]')).toBeVisible();
+  await expect(region.locator('a[href="mailto:support@example.invalid"]')).toBeVisible();
+  await expect(region.locator('.faq-bot')).toHaveCount(0);
+  await expect(region.getByRole('button', { name: 'أسئلة شائعة', exact: true })).toHaveCount(0);
+  await region.getByRole('button', { name: 'طلبات الدعم', exact: true }).click();
+  await expect(region.getByRole('button', { name: 'طلب دعم جديد' })).toBeVisible();
   await help.click();
-  await expect(page.locator('.faq-bot')).toHaveCount(0);
+  await expect(region).toHaveCount(0);
+  expect(botRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
