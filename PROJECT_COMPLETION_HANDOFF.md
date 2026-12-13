@@ -1,5 +1,15 @@
 # Project completion handoff
 
+## Live release checkpoint — 2026-12-13 04:10 Africa/Cairo
+
+- Main is `9b225cece0dd9a42b48817ecc3a082e559f507cb` (PR #395). Exact-head CI `49054148585` passed static and E2E jobs.
+- Fresh encrypted Production backup `49054501712` succeeded (`ehlaqly-20261213-0205`); isolated restore drill `49024579829` had already succeeded.
+- Migration `20261213005200_barber_home_timeline.sql` applied to Staging through workflow `49054490532`, then Production from clean current main. `db-migrate --check` shows no pending repository migrations on either database.
+- Railway Staging `bb31a108-5bbb-497f-a869-08e63eb3eee4` and Production `97b83433-6f77-4cd1-bfb2-a2fec22387c1` are SUCCESS/Online on `9b225ce`. Both environments returned HTTP 200 for `/api/health`, `/`, `/login`, and `/barber`.
+- Smart Home D and the approved A4 QR are merged and deployed. Desktop clone `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` is clean and fast-forwarded to `9b225ce`.
+- Launch is **not fully cleared**: issue #356 is still an explicit P0 deleted-account isolation/social re-registration blocker. Issue #368 is intentionally blocked pending Subscription V2 catalog/lifecycle and commercial prerequisites. Keep V2 OFF and preserve current prices/plans.
+- Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Historical checkpoints below are not current evidence unless their timestamp is newer.
+
 Updated 2026-12-12, Africa/Cairo. Owner authorized full review, routine fixes, tested merges, staging then production deployment. Preserve data, commercial decisions and the four plans. Added costs and destructive operations still require owner approval.
 
 ## Verified initial report
