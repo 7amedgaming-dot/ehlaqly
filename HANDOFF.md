@@ -8,6 +8,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
+- LP-05 follow-up: #401 foundation merged after green CI and WebKit. Branch feat/landing-product-demo implements eight read-only shared product views with synthetic fixtures, lazy-loaded on demand; plan comparison uses server feature lists. No customer records or commercial activation. Existing screenshot files contain names/identifiers and are not published. Hero unchanged. New CI, visual QA and deployment pending.
+
 - Owner requested Landing Page 2.0 Signature Premium. Branch feat/landing-signature-premium: initial responsive shell, new hero copy with unchanged HeroBookingAnimation, two audiences, 12-card Bento, journey switch, active public plans, marketing enquiry entry, install/FAQ and expanded footer. See [LP plan](docs/LANDING_PAGE_V2_PLAN.md) for phase-level partial/pending status. No DB change, no release gate change; real screenshots/demo and verified downloads still pending. CI, visual QA and deployment not yet verified. Coordinate with #396/#400 before merge.
 
 - Landing booking journey: PR #397 added the 15-second CSS 3D phone/laptop flow and is merged/deployed. PR #398 (`fix/landing-hero-screen-overlap`) replaces CSS-timed overlapping phone panels with a single visible state scheduled only while in view, plus a regression test for each booking stage. Staging and production need redeployment after PR #398 passes CI; inspect a real live animation frame before closing. No database changes. WebKit CI covers Safari's rendering engine; native Safari is unavailable in this environment.
