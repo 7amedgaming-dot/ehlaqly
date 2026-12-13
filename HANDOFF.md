@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 04:10 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D and QR are merged and deployed. Production main is `9b225ce`; current Railway Staging and Production deployments are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
+Last updated 2026-12-13 04:20 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D and QR are merged and deployed. Production main is `9b225ce`; current Railway Staging and Production deployments are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
 
 ## The goal
 
@@ -17,6 +17,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 - Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
 - Supabase security advisor: `function_search_path_mutable` is 43 in both environments, back to the Production baseline. `home_module_keys()` and `home_module_hide_keys()` cannot be executed by anon/authenticated; `shop_home_modules_set` is authenticated-only; `shop_home_prefs` RLS is enabled.
 - Railway Staging deployment `bb31a108` and Production deployment `97b83433` are SUCCESS/Online on main `9b225ce`; no current Railway health issues. CI E2E and HTTP smoke routes passed; no authenticated manual live-shop walkthrough was performed.
+- Fixed the recurring Staging `account_deletions_due` `Invalid API key`: the Railway Staging `SUPABASE_SERVICE_ROLE_KEY` was wrong. Replaced it from the protected local Staging credential, validated it against the Staging service-only RPC (returned zero due accounts), and Railway redeployed as `1097a0c9` SUCCESS. Filtered Staging logs after deployment showed no `Invalid API key` in the first scheduled interval; recheck again before relying on deletion processing.
 - Package D (#395) is complete and deployed: Cairo-time confirmed future timeline, actual booking/arrival statuses, assigned staff where known, and existing permission/state-gated actions. Migration `20261213005200_barber_home_timeline.sql` is present in both databases.
 - Subscription V2 PR #360 is merged but V2 remains OFF. Phase 02b-2b-2 and phases 03–12 remain open; no price, plan, entitlement or existing-subscription changes are authorized.
 - Open GitHub issues #356 (P0 launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites). Do not bypass either acceptance gate.
@@ -59,7 +60,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 - No CI or Railway deployment failure remains for main `9b225ce`; the exact main CI, staging migration, backup, database migration and production deployment all succeeded.
 - Earlier C locator and mutable-search-path failures were corrected in merged PRs #388/#389. The Supabase advisor count returned to its Production baseline at the time of the C rollout.
-- The staging account-deletion cron `Invalid API key` is historical and not verified as fixed; Railway reports no current service alerts, which does not prove the cron's credentials work.
+- Staging cron credentials are corrected and the first post-deploy interval is clean; confirm another interval and a safe synthetic due-account lifecycle test before treating scheduled deletion as fully verified.
 - No authenticated manual barber-shop walkthrough was performed. Do not claim one; the verified checks were CI E2E, service health and HTTP route smoke checks.
 
 ## Next step

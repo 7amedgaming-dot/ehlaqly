@@ -1,6 +1,6 @@
 # Ehlaqly — Live Execution Handoff for Any AI
 
-Last verified: **2026-12-13 04:10 Africa/Cairo (02:10 UTC)**. This file is the operational handoff; update it after each meaningful milestone and commit it with the corresponding work. Keep facts current and attach evidence. Never put credentials, connection strings, private keys, customer records, or generated secrets in this file.
+Last verified: **2026-12-13 04:20 Africa/Cairo (02:20 UTC)**. This file is the operational handoff; update it after each meaningful milestone and commit it with the corresponding work. Keep facts current and attach evidence. Never put credentials, connection strings, private keys, customer records, or generated secrets in this file.
 
 ## Active assignment
 
@@ -16,6 +16,7 @@ The owner authorized routine code changes, PR creation/merge after exact-head CI
 - Fresh encrypted production backup run `49054501712`: **SUCCESS**; artifact `ehlaqly-20261213-0205`, SHA-256 digest recorded by Actions, expires 2027-01-12. A prior isolated restore drill on run `49024579829` completed successfully with the artifact decrypted and restored in an isolated local cluster. Keep the private key at its existing protected local location; never copy it into Git, Desktop clone, or logs.
 - Production migration runner executed from clean, current `main`: applied only `20261213005200_barber_home_timeline.sql`. `--check` for both Production and Staging reported no pending migrations.
 - Railway staging deployment `bb31a108-5bbb-497f-a869-08e63eb3eee4` and Production deployment `97b83433-6f77-4cd1-bfb2-a2fec22387c1`: **SUCCESS**, commit `9b225ce`.
+- Fixed recurring Staging Railway cron failures: the Staging-only `SUPABASE_SERVICE_ROLE_KEY` had been invalid. Replaced it with the protected local credential belonging to Staging project `skqqziqnfvfwjjdbqavc`; that key successfully called the service-only `account_deletions_due` RPC (returned zero due accounts). Railway Staging redeployed as `1097a0c9-daed-4fbf-bc01-253e2e2a7078` **SUCCESS**. Filtered logs in the first post-deploy schedule interval showed no `Invalid API key`; recheck another interval and verify a synthetic due-account lifecycle before calling the cron fully verified. Production variables were not changed.
 - Both environments returned HTTP 200 for `/api/health`, `/`, `/login`, and `/barber` after rollout. Railway environment health reported no current service issues.
 - Production URL: `https://ehlaqly.com`; Staging URL: `https://ehlaqly-staging-staging.up.railway.app`.
 - Both repository and Desktop clone should be current on main `9b225ce`; Desktop path: `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` (clean fast-forwarded clone). Confirm before further changes.
@@ -57,6 +58,6 @@ Only these two GitHub issues were open at last verification; query again.
 
 ## Checkpoint log
 
-- 2026-12-13: PR #395 merged at `9b225ce`; CI `49054148585` passed. Staging migration run `49054490532` passed. Fresh backup run `49054501712` succeeded. D migration applied to Production from clean current `main`; Railway Staging/Production deployments `bb31a108` / `97b83433` succeeded. All eight route checks returned 200. Issue #356 remains the P0 launch blocker; #368 remains intentionally blocked with V2 OFF.
+- 2026-12-13: PR #395 merged at `9b225ce`; CI `49054148585` passed. Staging migration run `49054490532` passed. Fresh backup run `49054501712` succeeded. D migration applied to Production from clean current `main`; Railway Staging/Production deployments `bb31a108` / `97b83433` succeeded. All eight route checks returned 200. Fixed Staging cron's invalid service key; redeploy `1097a0c9` succeeded, the verified service-only RPC returned zero due accounts, and one filtered schedule interval had no key error. Issue #356 remains the P0 launch blocker; #368 remains intentionally blocked with V2 OFF.
 
 **Next action:** inspect current `origin/main`, #356 and `docs/refactor.md`; map the acceptance criteria to existing merged protections and current tests, then implement the smallest remaining P0 gap in a dedicated PR. Do not close #356 from documentation-only evidence.
