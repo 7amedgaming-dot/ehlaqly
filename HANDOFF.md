@@ -49,4 +49,3 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
 4. Full launch remains blocked by authenticated Staging/device acceptance and owner/external controls; never mark launch-ready without the required backup/restore/rollback gate and owner's release approval.
-4. Keep full launch readiness uncertified while #356, Admin 3.0, security settings, backup/restore, and native-device acceptance remain unresolved. Keep Subscription V2 OFF and #368 deferred.
