@@ -32,7 +32,7 @@ Reconciled on 2026-12-05 against the master register. Original scope has 208/220
 |---|---|---|---|---|---|---|
 | 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109, #150 | — | — |
 | 02 | Navigation and plans | ✅ Done (2026-12-02) | 16 / 0 / 0 | #111, #112, #151, phase 12 parts 7 and 9 | — | — |
-| 03 | Home and dashboard | In Progress (Smart Home E/F pending) | 9 / 0 / 0 | #124, #152, #388, #389, #391 | — | Smart Home E growth insights; Smart Home F launch acceptance |
+| 03 | Home and dashboard | In Progress (Smart Home F acceptance pending) | 9 / 0 / 0 | #124, #152, #388, #389, #391, #410, #412, #414 | — | Smart Home F measured performance and authenticated/device acceptance |
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | ✅ Done | 17 / 0 / 0 | #108, #113 – #116, #166, #168 – #170, #172, #174 | — | — |
@@ -308,4 +308,5 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 
 - 2026-12-13: owner approved Landing Page 2.0 Signature Premium. Initial code pass on feat/landing-signature-premium; see [phase plan](LANDING_PAGE_V2_PLAN.md). No phase marked fully released.
 
-| 2026-12-13 | Phase 04/14 R8.9/R24.1–R24.3 | Owner cancelled support chatbot; shared customer/barber help and admin UI updated, direct support and booking chat retained. Historical FAQ records remain. | PR #417 initial WebKit/E2E passed; static failed on a pre-existing Cairo-midnight fixture. Fixed the test to use Cairo noon; local full suite 834/834. CI rerun/rollout pending. |
+| 2026-12-13 | Phase 04/14 R8.9/R24.1–R24.3 | Owner cancelled support chatbot; shared customer/barber help and admin UI updated, direct support and booking chat retained. Historical FAQ records remain. | PR #417 merged/deployed as `2bd6271`; exact-head and main CI/WebKit passed. Cairo-midnight fixture fixed using Cairo noon. No migration. |
+| 2026-12-14 | Smart Home F | Business branch selection, Startup barber role and signed-out desk load | PR #418 focused Playwright E2E, `tsc`, lint (0 errors) and optimized build pass locally. `scripts/measure-js.cjs --json`: `/barber` 17 scripts / 1,124,201 raw / 334,652 gzip → 15 / 943,085 / 282,665 (16% gzip reduction). First exact-head E2E passed; static caught raw Arabic loader label, fixed to shared localized loader; CI rerun pending. No migration. |
