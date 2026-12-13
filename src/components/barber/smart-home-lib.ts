@@ -13,7 +13,7 @@ export type HomeAppointment = HomeAppointmentBase & {
   can_chat?: boolean;
 };
 export type HomeChair = { id: string; position: number; barber: string; status: string; ends_at?: string | null; label?: string | null; off_reason?: string | null };
-export type HomeAcceptedMeta = { id: string; group_id: string | null; arrival?: string | null; late_min?: number | null; can_chat?: boolean };
+export type HomeAcceptedMeta = { id: string; group_id: string | null; arrival?: string | null; late_min?: number | null; can_chat?: boolean; status?: string; scheduled_at?: string | null; name?: string; no?: number | null; services?: string[] };
 export type HomeQueueMeta = { id: string; chair_id?: string | null; arrival?: string | null; late_min?: number | null; chat?: string | null };
 
 export function nextHomeAppointment<T extends HomeAppointmentBase>(items: readonly T[], now: number): T | undefined {
@@ -141,4 +141,19 @@ export function enrichHomeAppointments(
     const canChat = item.can_chat ?? (acc ? acc.can_chat === true : q?.chat ? true : false);
     return { ...item, chair_id: chairId, barber, group_id: groupId, arrival, late_min: lateMin, can_chat: canChat };
   });
+}
+
+/** The dashboard preview is day/size bounded. Reuse confirmed scheduled bookings already loaded by the desk. */
+export function completeHomeTimeline(upcoming: readonly HomeAppointment[], accepted?: readonly HomeAcceptedMeta[]): HomeAppointment[] {
+  const rows = [...upcoming];
+  const ids = new Set(rows.map(item => item.id));
+  for (const item of accepted ?? []) {
+    if (ids.has(item.id) || item.status !== 'booked' || !item.scheduled_at || !Number.isFinite(Date.parse(item.scheduled_at))) continue;
+    ids.add(item.id);
+    rows.push({ id: item.id, at: item.scheduled_at, scheduled: true, status: item.status,
+      name: item.name ?? '', no: item.no ?? 0, services: item.services ?? [], group_id: item.group_id,
+      arrival: item.arrival, late_min: item.late_min, can_chat: item.can_chat === true });
+  }
+  const time = (item: HomeAppointment) => Number.isFinite(Date.parse(item.at)) ? Date.parse(item.at) : Number.POSITIVE_INFINITY;
+  return rows.sort((a, b) => time(a) - time(b));
 }
