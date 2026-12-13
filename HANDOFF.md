@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last verified 2026-12-13 15:07 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Current main/app SHA `b2968425ead5d429d320688b54713bdb0e55b865` includes Smart Home E PR #410. Exact-head CI and WebKit passed; main CI and WebKit passed. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS with healthy startup. No migration was required. Staging HTTP logs include internal 200 responses; an authenticated visual walkthrough was not performed. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF. Full project launch readiness is not certified.
+Last verified 2026-12-13 15:13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Current main/app SHA `b2968425ead5d429d320688b54713bdb0e55b865` includes Smart Home E PR #410. Exact-head CI and WebKit passed; main CI and WebKit passed. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS with healthy startup. No migration was required. Staging HTTP logs include internal 200 responses; an authenticated visual walkthrough was not performed. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF. Full project launch readiness is not certified.
 
 ## The goal
 
@@ -53,9 +53,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Next step
 
-1. Continue with Smart Home F from `docs/BARBER_SMART_HOME_PLAN.md`: create a matrix for every plan/role and verify financial privacy, branch switching, responsive widths, RTL/LTR, themes, accessibility and existing booking actions.
-2. PR #410 reuses scoped report data and is covered by exact-head/main CI; the local environment lacked Vitest, but GitHub CI passed unit, E2E, typecheck, lint, audit and build jobs.
-3. Do not claim a manual authenticated Smart Home walkthrough; it was not performed. Record any owner-assisted Staging acceptance separately.
-4. Do not claim project launch readiness until Smart Home F, issue #356's provider re-registration acceptance, refactor/security/admin work and native-device checks are resolved.
-5. Issue #356 remains a launch blocker until genuine social-provider re-registration is proved with a dedicated Staging test identity. The owner requested that an account be created but has none; do not fabricate identity details, use a real customer, or accept third-party terms. Explain the owner-controlled provider-login step when other work is ready.
-6. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
+1. Continue with Smart Home F from `docs/BARBER_SMART_HOME_PLAN.md`: verify all plan/role combinations, financial privacy, branch switching, responsive widths, RTL/LTR, themes, accessibility and booking actions.
+2. PR #410 reuses scoped report data and passed exact-head/main CI, E2E, typecheck, lint, audit, build and Landing WebKit. Staging and Production deployments succeeded; no migration was required.
+3. No authenticated visual walkthrough was performed. Record any owner-assisted Staging acceptance separately.
+4. Do not claim full launch readiness until Smart Home F, issue #356 provider re-registration, refactor/security/admin work and native-device checks are resolved.
+5. Keep Subscription V2 OFF and leave issue #368 deferred until catalog/checkout and commercial approval prerequisites are met.
