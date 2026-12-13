@@ -314,7 +314,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
   const accountTools = (
     <>
       <AccountSettings />
-      <FollowUs account audience="barber" plan={shop.plan} guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
+      <FollowUs account guide={<BarberGuide onTour={shop.owner ? () => setTour(true) : undefined} has={has} />} />
       <AccountEnd onSignOut={() => void sb().auth.signOut().then(() => location.assign('/login'))} />
     </>
   );
