@@ -37,7 +37,7 @@ test('eight genuine component previews are read-only and isolated', async ({page
  await demo.getByRole('button',{name:'المبيعات',exact:true}).click();
  await expect(demo.getByRole('button',{name:'تسجيل عملية البيع'})).toBeDisabled();
  await expect(demo.getByLabel('المبلغ')).toBeDisabled();
- expect(requests.filter(url=>/\\/(shop_|acc_|pos_|staff_|booking_|tickets)/.test(url))).toEqual([]);
+ expect(requests.filter(url=>{const name=new URL(url).pathname.split('/').at(-1)||'';return ['shop_','acc_','pos_','staff_','booking_','tickets'].some(prefix=>name.startsWith(prefix));})).toEqual([]);
  await page.setViewportSize({width:375,height:812});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
