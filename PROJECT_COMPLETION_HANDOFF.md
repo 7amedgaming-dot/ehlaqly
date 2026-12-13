@@ -1,5 +1,13 @@
 # Project completion handoff
 
+## Live release checkpoint — 2026-12-13 05:55 Africa/Cairo
+
+- Canonical main and both Railway environments run `d03d387d3f887e79a4d9770fc2e78bc4ee273064` (PR #404). Exact PR CI `49063138053`, PR Landing WebKit `49063138061`, main CI `49063447301`, and main Landing WebKit `49063447269` all passed.
+- Staging deployment `8e8b13b1-991c-4ee3-bcfe-96bb06ad7d16` and Production deployment `9e20f3ae-0dc9-4cd4-a7cd-8ba8d23339eb` are SUCCESS on that SHA.
+- Visual Staging review verified the pale hero panel is removed, device shadows remain, and APK/browser-install actions appear under the hero CTAs. Staging `/`, `/app`, `/ehlaqly.apk`, `/api/health` returned HTTP 200.
+- Ten public Production routes returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account`. APK response is 1,342,044 bytes with Android package content type.
+- Staging synthetic account-deletion and cleanup checks passed, including immediate/scheduled flow and stale-token rejection; real social-provider OAuth re-registration remains unverified. #356 remains a P0 blocker. #368 remains deferred, V2 OFF.
+- The earlier entries in this file are historical checkpoints; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md` for current operational status and remaining project work. Full project launch readiness is not certified.
 Updated 2026-12-12, Africa/Cairo. Owner authorized full review, routine fixes, tested merges, staging then production deployment. Preserve data, commercial decisions and the four plans. Added costs and destructive operations still require owner approval.
 
 ## Verified initial report

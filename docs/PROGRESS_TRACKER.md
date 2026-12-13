@@ -1,5 +1,7 @@
 # Progress tracker
 
+> **Current release checkpoint (2026-12-13):** Landing backdrop #403 and installation/SEO #404 are deployed to Staging and Production on `d03d387d3f887e79a4d9770fc2e78bc4ee273064`; exact-head CI and Landing WebKit passed. See [`MASTER_EXECUTION_TRACKER.md`](MASTER_EXECUTION_TRACKER.md) for active project-wide blockers and next actions. The historical phase counts below have not yet been reconciled against all recent work and must not be read as current launch certification.
+
 > **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then every phase goes through its own PR, one at a time, then migrations are applied from `main` (`AGENTS.md` §3).
 
 One line per phase of the master plan. Requirement-level status lives in [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md).
@@ -51,6 +53,8 @@ On 2026-12-01 the 13 open PRs (#120, #124 – #135) were merged into `main` toge
 Checked 2026-12-02 at `2ca613d`: all 109 repository migrations (through `20261212000212_plan_grace_and_temporary_activation`) are applied, none is applied without a file in the repository, every function and table they create exists live, and RLS is on for every public table. Run `node scripts/db-migrate.cjs --check` after every merge that adds a migration.
 
 ## Log
+
+2026-12-13: #404 reconciled with #402 and merged as `d03d387d3f887e79a4d9770fc2e78bc4ee273064`. Exact PR checks `49063138053` (CI) and `49063138061` (Landing WebKit) passed; main checks `49063447301` and `49063447269` passed. Railway Staging `8e8b13b1-991c-4ee3-bcfe-96bb06ad7d16` and Production `9e20f3ae-0dc9-4cd4-a7cd-8ba8d23339eb` succeeded on that SHA. Staging visual QA and production route smoke (10 routes, including `/app` and `/ehlaqly.apk`) passed. No migration or commercial changes. #356 remains a P0 blocker; #368 remains deferred with V2 OFF. Full status: `docs/MASTER_EXECUTION_TRACKER.md`.
 
 2026-12-10: booking reminders, live chat and customer arrival (owner brief; branch `feat/booking-comms`, migration 20261212000400, register BC.1 – BC.10). Also fixes the «تذكرة الحجز» card repeating on `/r/[id]` (a `key` on the ticket and chat made React add a copy at every refresh). Checks: tsc, 644 Vitest tests, webpack build, staging run with throwaway data (deleted). Native iOS / Android push still needs keys.
 2026-12-05: the remaining-code PR finishes R13.5 bundles and options (migration 314), R25.6 areas, banners and terms re-consent (315), R27.4 least-privilege matrix and OTP replay tests (316 closes 4 trigger functions and 18 admin functions to signed-out visitors), R29.1 lazy desk sections (/barber first-load JS 415.0 → 370.4 KB gzip, `scripts/measure-js.cjs`) and 52 foreign key indexes (317), R31.1 per-plan money and limit tests and the plans browser check. The browser checks also made the shop page and the desk survive unexpected replies from `shop_extras`, `shop_worker_prices` and `shop_custom_get`. Checks: tsc, 547 Vitest tests, 10 Playwright checks, webpack build. Register: 214 / 220 done.
@@ -279,6 +283,13 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | 2026-12-07 | 01 Design and identity | 46 (R3.4) | Implemented, local tests passed | Montserrat Arabic Bold (700) for Arabic and English; 547 Vitest and 11 isolated Chromium checks; production smoke checks cover the baseline build. |
 | 2026-12-07 | Audit | 1–75 | Baseline mapped | [Implementation status](IMPLEMENTATION_STATUS.md), main and live Railway commit `8752303`. |
 
+## 2026-12-13 current landing/release checkpoint
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Signature Premium landing (#401) | Merged and deployed | Current main includes #401 and #403; CI `49060309438`, Landing WebKit `49060309429` passed. |
+| Remove backdrop behind hero devices (#403) | Merged and production-verified | Main `567eaa93`; PR CI `49061240387` and main CI `49061635416` passed. Staging `6ca5f53a` and Production `c9f1bcc6` SUCCESS. Visual review confirmed the backdrop removal and plan loading after scroll; 8 Production routes return 200. |
+| Staging account deletion/Railway credentials | Synthetic lifecycle verified | Fixed invalid Staging key configuration; immediate/scheduled deletion, tombstone/Auth retirement, stale-token rejection, and test-user cleanup passed. Genuine social OAuth re-registration remains open (#356 P0). |
 ## December 12 development plan
 
 | Date | Requirement | Status | Evidence |
