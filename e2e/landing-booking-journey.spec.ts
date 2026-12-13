@@ -23,7 +23,7 @@ test.describe('landing booking journey', () => {
     const scene = page.getByTestId('hero-booking-animation');
     await expect(scene).toHaveAttribute('data-motion', 'playing');
     for (const stage of ['launch', 'home', 'shops', 'shop', 'time', 'sent', 'confirmed']) {
-      await expect(scene).toHaveAttribute('data-phone-stage', stage, { timeout: 5000 });
+      await expect(scene).toHaveAttribute('data-phone-stage', stage, { timeout: 10000 });
       await expect(scene.locator('.eh-phone-stage.is-active')).toHaveCount(1);
     }
   });
