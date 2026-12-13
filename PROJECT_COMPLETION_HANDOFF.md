@@ -1,13 +1,13 @@
 # Project completion handoff
 
-## Live release checkpoint — 2026-12-13 05:29 Africa/Cairo
+## Live release checkpoint — 2026-12-13 05:31 Africa/Cairo
 
 - Canonical main is `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` (PR #401 Signature Premium landing). PR #401 CI `49060309438` and Landing WebKit `49060309429` passed.
-- Railway Staging `e404d169-1a32-4381-8678-e0d9086fb037` is SUCCESS on `57eb717`; `/api/health` and `/barbers` returned 200. Production is still on `c0798ae`, deployment `192ae222-9d64-4484-a107-4e2fd36ad8e2`.
-- Owner requested removing the pale rounded panel behind the phone/laptop mockup. PR #403 merged as `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` after CI `49061240387` passed. Railway Staging deployment `6ca5f53a-f704-4316-a900-e80a4e4dff8e` is building the merge commit. The CSS removes only the backdrop; device illustrations and shadows stay. Verify Staging visually before Production.
+- Railway Staging `e404d169-1a32-4381-8678-e0d9086fb037` is SUCCESS on `57eb717`; `/api/health` and `/barbers` returned 200. Production deployment `c9f1bcc6-f9b6-4552-afc2-e6d8e1eccbea` and Staging `6ca5f53a-f704-4316-a900-e80a4e4dff8e` are SUCCESS on `567eaa93`.
+- Owner requested removing the pale rounded panel behind the phone/laptop mockup. PR #403 merged as `567eaa93af4203107c5d3cb35e2e87fe11ed00ca`; PR CI `49061240387` and main CI `49061635416` passed. Staging visual review confirmed the panel is gone and the devices/shadows remain. Scrolling to plans displayed all four active plans. Production `/api/health`, `/`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, and `/delete-account` returned 200.
 - Plan data loads lazily as the pricing section approaches the viewport. An initial page tree showing “Loading active plans” at the top is expected and does not prove a request failure.
 - Staging account-deletion checks are recorded in `AI_CONTINUE_PROMPT.md`: immediate deletion, scheduled deletion RPC/tombstone/Auth soft-delete and stale-token rejection all passed with cleaned synthetic users. Real social-provider OAuth re-registration remains unverified; issue #356 remains a launch blocker. Issue #368 remains deferred; Subscription V2 stays OFF.
-- Desktop clone `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` was last confirmed at `9b225ce`; synchronize it to current main after PR #403 and the handoff PR merge.
+- Desktop clone `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` was last confirmed at `9b225ce`; synchronize it to current main after the handoff PR merges.
 - Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Historical checkpoints below are not current evidence unless timestamped later.
 Updated 2026-12-12, Africa/Cairo. Owner authorized full review, routine fixes, tested merges, staging then production deployment. Preserve data, commercial decisions and the four plans. Added costs and destructive operations still require owner approval.
 

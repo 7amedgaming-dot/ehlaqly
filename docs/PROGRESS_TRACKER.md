@@ -283,8 +283,8 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Signature Premium landing (#401) | Merged; Staging deployed | Main `57eb7171df9226bc07f79ddb8c195cf5957c23a9`; CI `49060309438` and Landing WebKit `49060309429` passed. Staging deployment `e404d169-1a32-4381-8678-e0d9086fb037` SUCCESS. Production remains on `c0798ae` until the requested hero visual correction is merged and verified. |
-| Remove pale rounded panel behind hero device demo (#403) | Merged as `567eaa93`; exact-head CI `49061240387` passed. Staging deployment `6ca5f53a-f704-4316-a900-e80a4e4dff8e` building; visual verification pending. Branch head was `4cd1ce81d97086916384cf9e7da5a29f8f54c1c3`. |
+| Signature Premium landing (#401) | Merged; Staging deployed | Main `57eb7171df9226bc07f79ddb8c195cf5957c23a9`; CI `49060309438` and Landing WebKit `49060309429` passed. Staging deployment `e404d169-1a32-4381-8678-e0d9086fb037` SUCCESS. Production and Staging both run `567eaa93` successfully; 8 public Production routes return HTTP 200. |
+| Remove pale rounded panel behind hero device demo (#403) | Merged as `567eaa93`; PR CI `49061240387` and main CI `49061635416` passed. Staging `6ca5f53a` and Production `c9f1bcc6` SUCCESS; visual review confirmed panel removal, four active plans rendered after scroll, and 8 public Production routes returned 200. Branch head `4cd1ce81d97086916384cf9e7da5a29f8f54c1c3`. |
 | Railway and deleted-account lifecycle | Staging verified with synthetic data | Fixed Staging Supabase key issue; immediate deletion, due deletion RPC/tombstone/soft-delete, stale-token rejection and full synthetic cleanup verified. OAuth-provider re-registration remains unverified (#356 P0). |
 ## December 12 development plan
 

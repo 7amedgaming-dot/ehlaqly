@@ -1,5 +1,5 @@
 # HANDOFF
-Last updated 2026-12-13 05:29 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Main is `567eaa93af4203107c5d3cb35e2e87fe11ed00ca`; PR #401 and #403 are live on Staging (latest deployment `6ca5f53a` on `567eaa93`). Production remains on `c0798ae` (`192ae222`) pending the Staging visual review of #403. Staging `/api/health` and `/barbers` returned 200. PR #403 merged as `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` after CI `49061240387` passed. Its Staging deployment `6ca5f53a-f704-4316-a900-e80a4e4dff8e` is building. Issue #356 remains a P0 launch blocker (real social-provider re-registration unverified); #368 remains deferred and Subscription V2 OFF.
+Last updated 2026-12-13 05:31 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Main is `567eaa93af4203107c5d3cb35e2e87fe11ed00ca`; PR #401 and #403 are live on Staging (latest deployment `6ca5f53a` on `567eaa93`). Production and Staging both run `567eaa93` successfully: Production `c9f1bcc6`, Staging `6ca5f53a`. Staging `/api/health` and `/barbers` returned 200. PR #403 merged as `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` after CI `49061240387` passed. Its Staging deployment `6ca5f53a-f704-4316-a900-e80a4e4dff8e` is building. Issue #356 remains a P0 launch blocker (real social-provider re-registration unverified); #368 remains deferred and Subscription V2 OFF.
 
 ## The goal
 
@@ -8,8 +8,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 ## Where things stand
 
 - Signature Premium landing PR #401 and #403 are merged and deployed to Staging at `567eaa93` (`6ca5f53a`); CI `49060309438` and Landing WebKit `49060309429` passed. Health and `/barbers` returned 200 in this checkpoint.
-- Production is still at `c0798ae` (`192ae222`). PR #403 is merged after green exact-head CI; Staging deploy `6ca5f53a` is in progress and needs visual review before Production.
-- Owner-requested image treatment: PR #403 merged as `567eaa93`; CI `49061240387` passed. Its Staging deploy `6ca5f53a` is building.
+- Production is still at `c0798ae` (`192ae222`). PR #403 is merged after green exact-head CI; Staging deploy `6ca5f53a` succeeded; visual check confirmed the panel removal and the plans rendered after scrolling. Production was promoted to the same SHA and 8 public routes returned HTTP 200.
+- Owner-requested image treatment: PR #403 merged as `567eaa93`; CI `49061240387` passed. Its Staging deploy `6ca5f53a` succeeded and visual review passed. Production deployment `c9f1bcc6` also succeeded on the same SHA.
 - Staging Railway Supabase keys were repaired; synthetic immediate and scheduled account deletion, cleanup and stale-token rejection have been verified. No real provider OAuth re-registration has been tested; #356 remains a P0 release blocker.
 - #368 remains deferred. Subscription V2 is OFF and commercial values must remain unchanged.
 - Smart Home A–D, QR and landing hero journey #397–#399 are previously completed. E/F, remaining refactor/security and broader launch checks remain open; see `AI_CONTINUE_PROMPT.md` for next steps and safety constraints.
