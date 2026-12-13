@@ -13,6 +13,7 @@ import type { DeskInfo } from './ReceiptDesk';
 import { useItems } from './Catalog';
 import { charges } from './acc-lib';
 import { InvoiceView } from './Invoice';
+import QuickSaleView, { type QuickSale } from './QuickSaleView';
 import {
   PAYS, SPLIT_PAYS, addLine, bookedPrices, count, discountOf, heldList, heldSave, lineDiscounts, lineKey, price as money, n, payLabel, qtyOf, saleKey,
   subtotal, toServer, unitPrice, type Held,
@@ -22,8 +23,7 @@ import {
 type TabK = 'service' | 'product' | 'drink';
 type Src = (typeof PICK_SOURCES)[number]['key'];
 const digits = (v: string, len = 5) => onlyDigits(v, len);
-type QuickSale = { amount: string; pay: 'cash' | 'instapay' | 'credit'; key: string; name: string; phone: string };
-const QUICK_PAYS = [['cash', 'كاش'], ['instapay', 'تحويل'], ['credit', 'آجل']] as const;
+
 const newQuick = (): QuickSale => ({ amount: '', pay: 'cash', key: saleKey(), name: '', phone: '' });
 
 /**
@@ -332,30 +332,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
           </div>
         )}
         {quick ? (
-          <div className="card grid gap-3 quick-sale" aria-label={tr('بيع سريع بالمبلغ')}>
-            <b>{tr('بيع سريع بالمبلغ')}</b>
-            <input className="input num quick-amt" dir="ltr" inputMode="numeric" placeholder="0" aria-label={tr('المبلغ')}
-              value={quick.amount} onChange={(e) => setQuick({ ...quick, amount: digits(e.target.value, 6) })}
-              onKeyDown={(e) => { if (e.key === 'Enter') void quickSell(); }} />
-            <div className="seg-tabs" role="radiogroup" aria-label={tr('الدفع بـ')}>
-              {QUICK_PAYS.map(([m, l]) => (
-                <button key={m} type="button" role="radio" aria-checked={quick.pay === m} className={quick.pay === m ? 'on' : ''}
-                  onClick={() => setQuick({ ...quick, pay: m })}>{tr(l)}</button>
-              ))}
-            </div>
-            {quick.pay === 'credit' && (
-              <div className="two-inputs">
-                <input className="input" placeholder={tr('اسم الزبون')} aria-label={tr('اسم الزبون')} maxLength={60} value={quick.name} onChange={(e) => setQuick({ ...quick, name: e.target.value })} />
-                <input className="input num" dir="ltr" type="tel" inputMode="tel" placeholder={tr('رقم الموبايل')} aria-label={tr('رقم الموبايل')} maxLength={16} value={quick.phone}
-                  onChange={(e) => setQuick({ ...quick, phone: onlyPhone(e.target.value, 16) })} />
-              </div>
-            )}
-            {err && <p className="err" role="alert">{err}</p>}
-            {note && <p className="small" role="status">{note}</p>}
-            {waiting > 0 && <p className="small muted" role="status">{tr('مستني النت: {n} بيع على الجهاز ده.', { n: waiting })}</p>}
-            <button type="button" className="btn lg" disabled={busy || !quick.amount} onClick={() => void quickSell()}><Icon name="check" size={20} />{tr('تسجيل عملية البيع')}</button>
-            <button type="button" className="link-btn small" style={{ justifySelf: 'center' }} onClick={() => setQuick(null)}>{tr('إضافة تفاصيل الفاتورة عند الحاجة')}</button>
-          </div>
+          <QuickSaleView quick={quick} onChange={setQuick} onSell={() => void quickSell()} onDetailed={() => setQuick(null)} err={err} note={note} waiting={waiting} busy={busy} />
         ) : (
           <button type="button" className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => setQuick(newQuick())}>
             <Icon name="cash" size={16} />{tr('بيع سريع بالمبلغ')}

@@ -23,3 +23,21 @@ test('signature landing preserves the booking scene, navigation, preferences and
   await expect(page.locator('#signature-nav')).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+
+test('eight genuine component previews are read-only and isolated', async ({page})=>{
+ await page.goto('/');
+ const requests:string[]=[];
+ page.on('request',r=>{if(r.url().includes('/rest/v1/')||r.url().includes('/api/'))requests.push(r.url());});
+ await page.getByRole('button',{name:'ابدأ معاينة المنتج'}).click();
+ const demo=page.getByTestId('signature-product-demo');
+ await expect(demo).toBeVisible();
+ const checks=[['تطبيق الزبائن','customer','.customer-ticket'],['الرئيسية للحلاق','home','.dash-kpis'],['الحجوزات','requests','.req-card'],['الدور والكراسي','queue','.desk-queue'],['المبيعات','pos','.quick-sale'],['الحسابات','accounts','.receipt-total'],['المخزون','stock','.mg-row'],['إدارة العمال','staff','.receipt']] as const;
+ for(const [label,key,selector] of checks){await demo.getByRole('button',{name:label,exact:true}).click();await expect(demo.locator('[data-demo-screen="'+key+'"] '+selector).first()).toBeVisible();}
+ await demo.getByRole('button',{name:'المبيعات',exact:true}).click();
+ await expect(demo.getByRole('button',{name:'تسجيل عملية البيع'})).toBeDisabled();
+ await expect(demo.getByRole('textbox',{name:'المبلغ',exact:true})).toBeDisabled();
+ expect(requests.filter(url=>{const name=new URL(url).pathname.split('/').at(-1)||'';return ['shop_','acc_','pos_','staff_','booking_','tickets'].some(prefix=>name.startsWith(prefix));})).toEqual([]);
+ await page.setViewportSize({width:375,height:812});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

@@ -5,6 +5,7 @@ import { usePrefs } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import type { PublicPlan } from '@/lib/plans';
 import { PLAN_COPY } from '@/lib/catalog';
+import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 /** Read the active public catalogue only; this is not subscription checkout. */
 export default function SignaturePlans() {
@@ -48,6 +49,7 @@ export default function SignaturePlans() {
         </details>
         <Link href="/login?as=barber" className="btn ghost">{en?'Register your shop':'سجل محلك الآن'}</Link>
       </article>)}</div>
+      {!!plans?.length && plans.every(p=>Array.isArray(p.features)) && <details className="signature-compare"><summary>{en?'Compare plans':'قارن الباقات'}</summary><table><thead><tr><th scope="col">{en?'Feature':'الميزة'}</th>{plans.map(p=><th scope="col" key={p.key}>{en?p.name_en||p.name:p.name}</th>)}</tr></thead><tbody>{FEATURE_ROWS.map(r=><tr key={r.label}><th scope="row">{t(r.label)}</th>{plans.map(p=><td key={p.key}>{hasFeature(p.mode,p.tier,r.needs,p.features)&&!(p.key==='system'&&r.needs.includes('requests'))?(en?'Included':'متاح'):(en?'Not included':'غير متاح')}</td>)}</tr>)}</tbody></table></details>}
       <Link href="/barbers#prices" className="signature-text-link">{en?'Explore plans and details':'شوف الباقات والتفاصيل'}</Link>
     </div>
   </section>;

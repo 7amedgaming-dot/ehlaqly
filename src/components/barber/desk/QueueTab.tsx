@@ -23,7 +23,7 @@ function ServiceTimer({ started, ends }: { started: string; ends?: string | null
   );
 }
 
-export function QueueTab({ st, act }: { st: State; act: Act }) {
+export function QueueTab({ st, act, preview = false }: { st: State; act: Act; preview?: boolean }) {
   const t = useT();
   // R11.4: drag a waiting customer onto another one to put them right before; «قدّم» does the same without a mouse
   const [drag, setDrag] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export function QueueTab({ st, act }: { st: State; act: Act }) {
                   : t('مقفول')}</span></div>
             {c.status === 'busy' && c.started_at && <span className="row" style={{ gap: 6 }}>
               {c.customer && <b className="small">{t(c.customer)}</b>}<ServiceTimer started={c.started_at} ends={c.ends_at} /></span>}
-            <div className="bc-actions">
+            {!preview && <div className="bc-actions">
               {c.status === 'busy' && <button className="btn sm" onClick={() => act('shop_finish', { p_chair: c.id })}><Icon name="check" size={16} />{t('خلص')}</button>}
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
               {c.status === 'waiting' && <>
@@ -53,7 +53,7 @@ export function QueueTab({ st, act }: { st: State; act: Act }) {
                   onClick={() => act('shop_chair_state', { p_chair: c.id, p_state: c.status === 'off' ? 'free' : 'break' })}>
                   <Icon name="lock" size={16} />{c.status === 'off' ? t('افتح الكرسي') : t('اقفل الكرسي')}</button>
               )}
-            </div>
+            </div>}
           </div>
         ))}
       </div>
@@ -61,8 +61,8 @@ export function QueueTab({ st, act }: { st: State; act: Act }) {
       <section className="grid gap-3" aria-labelledby="desk-queue-heading">
       <h2 className="desk-h" id="desk-queue-heading"><Icon name="users" size={22} />{t('الدور (')}{st.queue.length.toLocaleString(uiLocale())})</h2>
       {st.queue.length ? st.queue.map((q, i) => (
-        <div key={q.id} className={`qitem${drag === q.id ? ' dragging' : ''}`} draggable
-          onDragStart={(e) => { setDrag(q.id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
+        <div key={q.id} className={`qitem${drag === q.id ? ' dragging' : ''}`} draggable={!preview}
+          onDragStart={(e) => { if (preview) return; setDrag(q.id); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}
           onDragOver={(e) => { if (drag && drag !== q.id) e.preventDefault(); }}
           onDrop={(e) => { e.preventDefault(); if (drag) moveBefore(drag, q.id); setDrag(null); }}
           title={t('اسحبه فوق زبون تاني عشان يبقى قبله')}><span className="qno num">#{q.no}</span>
@@ -71,8 +71,8 @@ export function QueueTab({ st, act }: { st: State; act: Act }) {
           {q.late_min ? <span className="pill warn">{t('هيتأخر {v0} د', { v0: q.late_min })}</span> : null}
           {q.arrival === 'on_way' && <span className="pill">{t('في الطريق')}</span>}
           {q.arrival === 'arrived' && <span className="pill ok">{t('وصل المحل')}</span>}
-          {q.chat && <button type="button" className="btn sm ghost" aria-label={t('تواصل مع الزبون')} onClick={() => openBookingChat(q.chat!)}><Icon name="chat" size={16} /></button>}
-          <span className="row" style={{ gap: 4 }}>
+          {!preview && q.chat && <button type="button" className="btn sm ghost" aria-label={t('تواصل مع الزبون')} onClick={() => openBookingChat(q.chat!)}><Icon name="chat" size={16} /></button>}
+          {!preview && <span className="row" style={{ gap: 4 }}>
             {i > 0 && <button className="btn sm ghost" aria-label={t('قدّمه خطوة في الدور')} onClick={() => moveBefore(q.id, st.queue[i - 1].id)}>{t('قدّم')}</button>}
             {st.chairs.length > 1 && (
               <select className="input sm" aria-label={t('انقله لكرسي')} value="" style={{ width: 'auto' }}
@@ -87,7 +87,7 @@ export function QueueTab({ st, act }: { st: State; act: Act }) {
               const why = await askText(t('اكتب سبب الإلغاء.'), { ok: t('الغي'), required: true });
               if (why?.trim()) await act('shop_queue_cancel', { p_ticket: q.id, p_reason: why }, t('اتلغى الدور.'));
             }}>{t('الغي')}</button>
-          </span>
+          </span>}
         </div>
       )) : <div className="empty-ico"><Icon name="users" size={40} /><span>{t('الدور فاضي.')}</span></div>}
       </section>

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import InstallApp from '@/components/InstallApp';
@@ -14,6 +15,7 @@ import SignaturePlans from './landing/SignaturePlans';
 import './landing/signature.css';
 
 // Native release gate: retain the existing owner-approved placeholder until distribution is verified.
+const SignatureDemo = dynamic(() => import('./landing/SignatureDemo'), { ssr: false });
 const APP_DOWNLOAD_READY = false;
 const APP_DOWNLOAD_HREF = '/app';
 type Copy = readonly [string, string];
@@ -67,6 +69,7 @@ export default function Landing() {
   const inApp = useNative();
   const web = ios === false && !inApp;
   const [menu, setMenu] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
   const [journey, setJourney] = useState<'customer'|'barber'>('customer');
   const [areaLinks, setAreaLinks] = useState<ReturnType<typeof liveAreaPages>>([]);
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -134,6 +137,10 @@ export default function Landing() {
           <div className="signature-wrap"><div className="signature-heading"><span className="signature-eyebrow">02 / FEATURES</span><h2>{tr(['كل أدوات شغلك في مكان واحد','Everything you need, in one place'])}</h2><p>{tr(['المميزات حسب الباقة والصلاحيات المتاحة لكل محل.','Features depend on the shop’s active plan and permissions.'])}</p></div>
             <div className="signature-bento">{features.map(([icon, ar, english, d, de],i) => <article key={ar} className={'signature-feature'+(i === 0 || i === 3 || i === 9 ? ' wide' : '')}><span className="signature-icon"><Icon name={icon} size={30}/></span><span className="signature-index">{String(i+1).padStart(2,'0')}</span><h3>{en ? english : ar}</h3><p>{en ? de : d}</p></article>)}</div>
           </div>
+        </section>
+        <section id="demo" className="signature-section signature-wrap">
+          <div className="signature-heading"><span className="signature-eyebrow">PRODUCT / DEMO</span><h2>{tr(['اكتشف إحلقلي من الداخل','Explore Ehlaqly from within'])}</h2><p>{tr(['شوف مكونات التطبيق الحقيقية ببيانات تجريبية معزولة. المعاينة للعرض فقط، ومفيش حجز أو بيع فعلي.','See real product components with isolated sample data. Read-only preview, no real bookings or sales.'])}</p></div>
+          {demoOpen ? <SignatureDemo/> : <button type="button" className="btn lg signature-demo-launch" onClick={()=>setDemoOpen(true)}>{tr(['ابدأ معاينة المنتج','Open product demo'])}</button>}
         </section>
         <section id="how" className="signature-section signature-wrap">
           <div className="signature-heading"><span className="signature-eyebrow">03 / HOW IT WORKS</span><h2>{tr(['خطوات بسيطة، بداية أسهل','Simple steps to get started'])}</h2></div>
