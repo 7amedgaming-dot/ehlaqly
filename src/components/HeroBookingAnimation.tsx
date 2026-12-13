@@ -12,7 +12,7 @@ const PHONE_FRAMES = [
   { at: 5400, stage: 'shop' },
   { at: 6000, stage: 'time' },
   { at: 6750, stage: 'sent' },
-  { at: 11700, stage: 'confirmed' },
+  { at: 12600, stage: 'confirmed' },
 ] as const;
 
 type PhoneStage = 'none' | typeof PHONE_FRAMES[number]['stage'];
