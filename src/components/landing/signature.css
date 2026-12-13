@@ -22,7 +22,7 @@
 .signature-download-mini{margin-top:22px;font-size:13px}
 .signature-status,.signature-small{color:var(--muted);font-size:13px}
 .signature-text-link{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:4px;margin-top:12px}
-.signature-hero-product{display:grid;place-items:center;min-width:0;border:1px solid var(--sig-border);border-radius:32px;background:color-mix(in srgb,var(--surface) 65%,transparent)}
+.signature-hero-product{display:grid;place-items:center;min-width:0;border:0;border-radius:0;background:transparent}
 .signature-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-block:16px 0}
 .signature-benefits>div{display:flex;align-items:center;gap:12px;padding:18px 12px;border-block:1px solid var(--sig-border);font-size:13px}
 .signature-benefits svg{flex:none;color:var(--accent)}
