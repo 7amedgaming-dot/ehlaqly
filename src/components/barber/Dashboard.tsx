@@ -14,7 +14,7 @@ import { HOME_CARDS, HOME_MODULES, HOME_RANGES, cleanHomeModuleHide, customOk, h
 import DeskBooking from './DeskBooking';
 import styles from './SmartHome.module.css';
 import {
-  arrivalPresentation, bookingStatusPresentation, chairPresentation, enrichHomeAppointments,
+  arrivalPresentation, bookingStatusPresentation, chairPresentation, completeHomeTimeline, enrichHomeAppointments,
   formatHomeSchedule, homeBookingActions, homeCountdown, nextHomeAppointment,
   type HomeAcceptedMeta, type HomeAppointment, type HomeChair, type HomeQueueMeta,
 } from './smart-home-lib';
@@ -89,7 +89,7 @@ export default function Dashboard({
   const s = d?.sales;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
-  const upcoming = enrichHomeAppointments(d?.upcoming ?? [], accepted, chairs, queue)
+  const upcoming = enrichHomeAppointments(completeHomeTimeline(d?.upcoming ?? [], accepted), accepted, chairs, queue)
     .filter(item => show(simple || item.status === 'booked' ? 'requests' : 'queue'));
   const hasTimeline = show('requests') || show('queue');
   const next = show('requests') ? nextHomeAppointment(upcoming, now) : undefined;
@@ -228,8 +228,8 @@ export default function Dashboard({
     </section> : null,
     unbilled: d && show('pos') ? <UnbilledBookings key={shopId} shopId={shopId} refresh={d} onBill={onBill} /> : null,
     timeline: d && hasTimeline && (!visibleNext || upcoming.length > 1) ? <section className="card grid gap-2" aria-labelledby="smart-home-timeline">
-      <h2 className="desk-h" id="smart-home-timeline"><Icon name="clock" size={20} />{visibleNext ? t('باقي المواعيد') : t('مواعيد النهارده')}</h2>
-      {!upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span>
+      <h2 className="desk-h" id="smart-home-timeline"><Icon name="clock" size={20} />{visibleNext ? t('باقي المواعيد') : t('المواعيد والدور')}</h2>
+      {!upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية.')}</span>
         {show('queue') && <button type="button" className="btn sm" onClick={() => setBooking('later')}><Icon name="plus" size={16} />{t('حجز جديد')}</button>}</div> : upcoming.filter(item => !visibleNext || item.id !== next?.id).map((item) => {
           const target: Go = simple || item.status === 'booked' ? 'requests' : 'queue';
           const status = bookingStatusPresentation(item.status);
