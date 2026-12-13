@@ -5,6 +5,18 @@ import { useEffect, useRef, useState } from 'react';
 import LogoMark from '@/components/Logo';
 import { useT } from '@/lib/prefs-context';
 
+const PHONE_FRAMES = [
+  { at: 2100, stage: 'launch' },
+  { at: 4050, stage: 'home' },
+  { at: 4800, stage: 'shops' },
+  { at: 5400, stage: 'shop' },
+  { at: 6000, stage: 'time' },
+  { at: 6750, stage: 'sent' },
+  { at: 12600, stage: 'confirmed' },
+] as const;
+
+type PhoneStage = 'none' | typeof PHONE_FRAMES[number]['stage'];
+
 type ConnectionNavigator = Navigator & {
   connection?: { saveData?: boolean };
   deviceMemory?: number;
@@ -19,6 +31,7 @@ export default function HeroBookingAnimation() {
   const root = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [staticMode, setStaticMode] = useState(false);
+  const [phoneStage, setPhoneStage] = useState<PhoneStage>('none');
   const t = useT();
 
   useEffect(() => {
@@ -54,6 +67,27 @@ export default function HeroBookingAnimation() {
     };
   }, []);
 
+  useEffect(() => {
+    if (staticMode) {
+      setPhoneStage('confirmed');
+      return;
+    }
+    if (!playing) {
+      setPhoneStage('none');
+      return;
+    }
+
+    let timers: number[] = [];
+    const startCycle = () => {
+      setPhoneStage('none');
+      timers = PHONE_FRAMES.map(({ at, stage }) => window.setTimeout(() => setPhoneStage(stage), at));
+      timers.push(window.setTimeout(startCycle, 15_000));
+    };
+    startCycle();
+
+    return () => timers.forEach(window.clearTimeout);
+  }, [playing, staticMode]);
+
   return (
     <section
       ref={root}
@@ -61,6 +95,7 @@ export default function HeroBookingAnimation() {
       aria-label={t('رحلة حجز توضيحية بين العميل والحلاق')}
       data-testid="hero-booking-animation"
       data-motion={staticMode ? 'static' : playing ? 'playing' : 'paused'}
+      data-phone-stage={phoneStage}
       dir="rtl"
     >
       <div className="eh-scene-orbit" aria-hidden="true" />
@@ -132,26 +167,26 @@ export default function HeroBookingAnimation() {
                   <b>{t('إحلقلي')}</b>
                   <span>{t('القاهرة، مصر')}</span>
                 </div>
-                <div className="eh-phone-stage eh-phone-launch">
+                <div className={`eh-phone-stage eh-phone-launch${phoneStage === 'launch' ? ' is-active' : ''}`}>
                   <LogoMark size={56} />
                   <b>{t('احجز حلاقتك بسهولة')}</b>
                   <small>{t('محلات قريبة منك')}</small>
                 </div>
-                <div className="eh-phone-stage eh-phone-home">
+                <div className={`eh-phone-stage eh-phone-home${phoneStage === 'home' ? ' is-active' : ''}`}>
                   <small>{t('أهلاً بيك 👋')}</small>
                   <b>{t('هتحلق فين النهارده؟')}</b>
                   <span className="eh-search-pill">⌕　{t('دور على محل قريب منك')}</span>
                   <span className="eh-nearby-label">{t('قريب منك')}</span>
                   <span className="eh-shop-mini"><i>{t('ح')}</i><b>{t('صالون الأسطى')}<small>{t('★ ٤٫٨ · ١٫٢ كم')}</small></b><em>{t('متاح')}</em></span>
                 </div>
-                <div className="eh-phone-stage eh-phone-shops">
+                <div className={`eh-phone-stage eh-phone-shops${phoneStage === 'shops' ? ' is-active' : ''}`}>
                   <small>{t('محلات قريبة منك')}</small>
                   <b>{t('اختار المحل المناسب')}</b>
                   <span className="eh-map-mini"><i /><i /><i /><b>✂</b></span>
                   <span className="eh-shop-mini"><i>{t('ح')}</i><b>{t('صالون الأسطى')}<small>{t('★ ٤٫٨ · ١٫٢ كم')}</small></b><em>{t('مفتوح')}</em></span>
                   <span className="eh-shop-mini"><i>{t('م')}</i><b>{t('حلاقة مودرن')}<small>{t('★ ٤٫٦ · ٢ كم')}</small></b><em>{t('متاح')}</em></span>
                 </div>
-                <div className="eh-phone-stage eh-phone-shop">
+                <div className={`eh-phone-stage eh-phone-shop${phoneStage === 'shop' ? ' is-active' : ''}`}>
                   <span className="eh-shop-cover"><i>✂</i></span>
                   <small>{t('صالون الأسطى')}</small>
                   <b>{t('اختار الخدمة')}</b>
@@ -159,20 +194,20 @@ export default function HeroBookingAnimation() {
                   <span className="eh-service-row"><span>{t('قص شعر ودقن')}</span><b>{t('السعر ظاهر قبل الحجز')}</b></span>
                   <span className="eh-mini-button">{t('اختار ميعاد')}</span>
                 </div>
-                <div className="eh-phone-stage eh-phone-time">
+                <div className={`eh-phone-stage eh-phone-time${phoneStage === 'time' ? ' is-active' : ''}`}>
                   <small>{t('صالون الأسطى')}</small>
                   <b>{t('اختار اليوم والميعاد')}</b>
                   <span className="eh-day-row"><i>{t('السبت')}</i><i>{t('الأحد')}</i><i className="picked">{t('الإثنين')}</i></span>
                   <span className="eh-time-row"><i>{t('٥:٣٠')}</i><i className="picked">{t('٦:٣٠')}</i><i>{t('٧:٠٠')}</i></span>
                   <span className="eh-mini-button">{t('إرسال طلب الحجز')}</span>
                 </div>
-                <div className="eh-phone-stage eh-phone-sent">
+                <div className={`eh-phone-stage eh-phone-sent${phoneStage === 'sent' ? ' is-active' : ''}`}>
                   <span className="eh-state-icon">✓</span>
                   <b>{t('تم إرسال طلب الحجز بنجاح')}</b>
                   <small>{t('هنبعتلك تأكيد أول ما المحل يرد')}</small>
                   <span className="eh-booking-summary"><b>{t('صالون الأسطى')}</b><small>{t('الإثنين · ٦:٣٠ م')}</small></span>
                 </div>
-                <div className="eh-phone-stage eh-phone-confirmed">
+                <div className={`eh-phone-stage eh-phone-confirmed${phoneStage === 'confirmed' ? ' is-active' : ''}`}>
                   <span className="eh-state-icon">✓</span>
                   <b>{t('تم تأكيد حجزك بنجاح 💙')}</b>
                   <small>{t('ميعادك بقى مؤكد')}</small>

@@ -13,13 +13,29 @@ test.describe('landing booking journey', () => {
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   });
 
+  test('switches the customer screen as one panel at a time', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 8 });
+      Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 8 });
+    });
+    await page.goto('/');
+    const scene = page.getByTestId('hero-booking-animation');
+    await expect(scene).toHaveAttribute('data-motion', 'playing');
+    for (const stage of ['launch', 'home', 'shops', 'shop', 'time', 'sent', 'confirmed']) {
+      await expect(scene).toHaveAttribute('data-phone-stage', stage, { timeout: 10000 });
+      await expect(scene.locator('.eh-phone-stage.is-active')).toHaveCount(1);
+    }
+  });
+
   test('uses the confirmed static scene when reduced motion is enabled', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const scene = page.getByTestId('hero-booking-animation');
     await expect(scene).toHaveAttribute('data-motion', 'static');
     await expect(scene.getByRole('link', { name: /ابدأ تجربتك الآن/ })).toBeVisible();
-    await expect(scene.locator('.eh-phone-confirmed')).toBeVisible();
+    await expect(scene.locator('.eh-phone-confirmed.is-active')).toBeVisible();
+    await expect(scene.locator('.eh-phone-stage.is-active')).toHaveCount(1);
   });
 
   test('uses the site light and dark color tokens', async ({ page }) => {
