@@ -1842,3 +1842,56 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 @media(prefers-reduced-motion:reduce){.eh-hero-scene .eh-phone-rotator{transform:rotateY(0)}.eh-hero-scene .eh-phone-back{visibility:hidden}.eh-hero-scene .eh-phone-confirmed,.eh-hero-scene .eh-booking-accepted,.eh-hero-scene .eh-scene-end{visibility:visible;opacity:1}.eh-hero-scene .eh-booking-pending,.eh-hero-scene .eh-new-booking-toast,.eh-hero-scene .eh-cursor,.eh-hero-scene .eh-transfer-line{visibility:hidden;opacity:0}.eh-hero-scene .eh-loop-wash{display:none}}
 @media(max-width:680px){.eh-hero-scene{width:min(100%,420px);height:570px}.eh-devices{inset:38px 0 82px}.eh-laptop{top:18px;bottom:auto;left:50%;inset-inline-start:auto;width:460px;height:288px;transform:translateX(-50%) scale(.64);transform-origin:top center}.eh-phone-wrap{top:188px;inset-inline-end:7%;width:178px;height:354px;transform:scale(.76);transform-origin:top right}.eh-transfer-line{top:56%;inset-inline:37%}.eh-scene-end{inset-inline:7px;padding:7px;gap:6px}.eh-end-copy>small{font-size:7px}.eh-end-cta{padding-inline:7px;font-size:8px}}
 @media(max-width:360px){.eh-hero-scene{height:535px}.eh-laptop{transform:translateX(-50%) scale(.58)}.eh-phone-wrap{top:177px;inset-inline-end:4%;transform:scale(.69)}.eh-scene-end{gap:4px}.eh-end-logo svg{width:24px;height:24px}.eh-end-copy>small{max-width:122px;white-space:normal;line-height:1.25}.eh-end-cta{min-height:30px;font-size:7px}}
+
+/* Hero booking scene: genuine app captures and responsive device spacing */
+.eh-hero-scene{width:min(100%,560px);height:540px}
+.eh-laptop{width:395px;height:300px;inset-inline-start:0;bottom:27px}
+.eh-laptop-screen{padding:0;background:#fff}
+.eh-real-barber-screens{position:absolute;inset:0;overflow:hidden;background:#f4f1e8}
+.eh-real-screen{object-fit:cover;object-position:center;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+.eh-real-screen-bookings{opacity:1;visibility:visible}
+.eh-hero-scene[data-phone-stage="sent"] .eh-real-screen-bookings{opacity:0;visibility:hidden}
+.eh-hero-scene[data-phone-stage="sent"] .eh-real-screen-queue{opacity:1;visibility:visible}
+.eh-hero-scene[data-phone-stage="confirmed"] .eh-real-screen-queue{opacity:0;visibility:hidden}
+.eh-hero-scene[data-phone-stage="confirmed"] .eh-real-screen-setup{opacity:1;visibility:visible}
+.eh-barber-event{position:absolute;z-index:4;inset:12px 12px auto auto;display:flex;align-items:center;gap:7px;width:min(240px,78%);padding:8px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:0 12px 35px rgb(0 0 0/.18);opacity:0;visibility:hidden;transform:translateY(-7px);font-size:9px}
+.eh-barber-event>span:nth-child(2){display:grid;gap:2px;min-width:0}
+.eh-barber-event>span:nth-child(2) b{font-size:9px}
+.eh-barber-event small{color:var(--muted);font-size:8px}
+.eh-barber-event .eh-accept{margin-inline-start:auto;white-space:nowrap}
+.eh-barber-event-accepted{inset:12px 12px auto auto;border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.eh-barber-event-accepted .eh-toast-mark{color:var(--ok);font-weight:800}
+.eh-hero-scene.is-playing .eh-barber-event-pending{animation:eh-pending 15s linear infinite}
+.eh-hero-scene.is-playing .eh-barber-event-accepted{animation:eh-accepted 15s linear infinite}
+.eh-hero-scene.is-playing .eh-cursor{animation:eh-click 15s ease-in-out infinite}
+.eh-hero-scene.is-static .eh-barber-event-accepted{visibility:visible;opacity:1;transform:none}
+.eh-hero-scene.is-static .eh-barber-event-pending{visibility:hidden;opacity:0}
+@media(max-width:680px){
+ .eh-hero-scene{width:min(100%,420px);height:590px}
+ .eh-devices{inset:38px 0 84px}
+ .eh-laptop{top:20px;bottom:auto;left:50%;inset-inline-start:auto;width:460px;height:288px;transform:translateX(-50%) scale(.66);transform-origin:top center}
+ .eh-phone-wrap{top:235px;left:50%;inset-inline-end:auto;width:178px;height:354px;transform:translateX(-50%) scale(.65);transform-origin:top center}
+ .eh-transfer-line{top:49%;inset-inline:41%}
+ .eh-scene-end{inset-inline:7px;padding:7px;gap:6px}
+ .eh-end-copy>small{font-size:7px}
+ .eh-end-cta{padding-inline:7px;font-size:8px}
+ .eh-barber-event{inset:9px 12px auto auto;width:min(225px,82%);padding:6px;gap:5px}
+ .eh-barber-event .eh-toast-mark{width:23px;height:23px}
+ .eh-barber-event .eh-accept{padding:4px 6px;font-size:7px}
+}
+@media(max-width:360px){
+ .eh-hero-scene{height:570px}
+ .eh-laptop{transform:translateX(-50%) scale(.6)}
+ .eh-phone-wrap{top:224px;transform:translateX(-50%) scale(.59)}
+ .eh-scene-end{gap:4px}
+ .eh-end-logo svg{width:24px;height:24px}
+ .eh-end-copy>small{max-width:122px;white-space:normal;line-height:1.25}
+ .eh-end-cta{min-height:30px;font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ .eh-real-screen{transition:none}
+}
+
+.eh-phone-wrap{width:150px;height:305px;inset-inline-end:8px;top:18px}
+@media(max-width:680px){.eh-phone-wrap{width:178px;height:354px;top:235px;inset-inline-end:auto}}
+@media(max-width:360px){.eh-phone-wrap{top:224px}}

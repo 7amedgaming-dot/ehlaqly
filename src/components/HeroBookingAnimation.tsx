@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import LogoMark from '@/components/Logo';
 import { useT } from '@/lib/prefs-context';
@@ -23,9 +24,8 @@ type ConnectionNavigator = Navigator & {
 };
 
 /**
- * A CSS-only, illustrative booking journey built from the app's existing
- * visual language. It uses the original Ehlaqly mark and does not claim to
- * show live shop or customer data.
+ * The booking journey pairs the real barber dashboard screenshots with
+ * clearly illustrative event cards. No live customer names or private data are shown.
  */
 export default function HeroBookingAnimation() {
   const root = useRef<HTMLDivElement>(null);
@@ -106,43 +106,19 @@ export default function HeroBookingAnimation() {
           <div className="eh-laptop-lid">
             <div className="eh-laptop-camera" />
             <div className="eh-laptop-screen">
-              <div className="eh-desk-topbar">
-                <LogoMark size={20} />
-                <b>{t('إحلقلي')}</b>
-                <span>{t('نظام المحل')}</span>
+              <div className="eh-real-barber-screens">
+                <Image src="/images/hero/barber-bookings.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-bookings" />
+                <Image src="/images/hero/barber-queue.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-queue" />
+                <Image src="/images/hero/barber-dashboard.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-setup" />
               </div>
-              <div className="eh-desk-layout">
-                <aside className="eh-desk-rail" aria-hidden="true">
-                  <i className="active" /><i /><i /><i />
-                </aside>
-                <div className="eh-desk-content">
-                  <div className="eh-desk-heading">
-                    <span>{t('أهلاً يا أحمد')}</span>
-                    <b>{t('طلبات الحجز')}</b>
-                  </div>
-                  <div className="eh-desk-summary">
-                    <span><small>{t('طلبات النهارده')}</small><b>08</b></span>
-                    <span><small>{t('مؤكد')}</small><b>06</b></span>
-                    <span><small>{t('في الانتظار')}</small><b>02</b></span>
-                  </div>
-                  <div className="eh-booking-card eh-booking-pending">
-                    <span className="eh-card-kicker">{t('حجز جديد')} <i>{t('جديد')}</i></span>
-                    <b>{t('محمد حامد')}</b>
-                    <span>{t('قص شعر')} <em>·</em> {t('اليوم، ٦:٣٠ م')}</span>
-                    <button type="button" tabIndex={-1} className="eh-accept">{t('قبول الحجز')}</button>
-                  </div>
-                  <div className="eh-booking-card eh-booking-accepted">
-                    <span className="eh-card-kicker">{t('تأكيد الحجز')} <i>✓</i></span>
-                    <b>{t('محمد حامد')}</b>
-                    <span>{t('قص شعر')} <em>·</em> {t('اليوم، ٦:٣٠ م')}</span>
-                    <span className="eh-confirmed-status">{t('تم قبول الحجز بنجاح')}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="eh-new-booking-toast">
+              <div className="eh-barber-event eh-barber-event-pending">
                 <span className="eh-toast-mark"><LogoMark size={20} /></span>
-                <span><b>{t('حجز جديد!')} 💈</b><small>{t('محمد حجز قص شعر · ٦:٣٠ م')}</small></span>
-                <i />
+                <span><b>{t('حجز جديد!')} 💈</b><small>{t('طلب حجز جديد من عميل')}</small></span>
+                <button type="button" tabIndex={-1} className="eh-accept">{t('قبول الحجز')}</button>
+              </div>
+              <div className="eh-barber-event eh-barber-event-accepted">
+                <span className="eh-toast-mark">✓</span>
+                <span><b>{t('تم قبول الحجز بنجاح')}</b><small>{t('تم تأكيد الطلب للعميل')}</small></span>
               </div>
               <span className="eh-cursor" aria-hidden="true">↖</span>
             </div>

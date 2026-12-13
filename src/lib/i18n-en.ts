@@ -19,6 +19,8 @@ export const EN: Record<string, string> = {
   'قبول الحجز': 'Accept booking',
   'تم قبول الحجز بنجاح': 'Booking accepted',
   'حجز جديد!': 'New booking!',
+  'طلب حجز جديد من عميل': 'A new booking request from a customer',
+  'تم تأكيد الطلب للعميل': 'The booking has been confirmed for the customer',
   'محمد حجز قص شعر · ٦:٣٠ م': 'Mohamed booked a haircut · 6:30 PM',
   'واجهة توضيحية لتطبيق العميل': 'Illustrative customer app screen',
   'القاهرة، مصر': 'Cairo, Egypt',
