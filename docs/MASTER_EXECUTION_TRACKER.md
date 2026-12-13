@@ -21,7 +21,8 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 | PR #406 | Merged | Current release evidence and master tracker | None |
 | PR #407 | Merged | `adc9933`; documented the actual hero app imagery and release/desktop status; exact main CI `49109904812` succeeded | None; docs-only commit, live app remains `60126cc` |
 | Staging/Production migrations | No migration in #404 | Landing/install/SEO change only; no schema change | Do not run migrations for this release |
-| Smart Home D | Released | PR #391 merged; migration `20261213005200_barber_home_timeline.sql` is recorded in both custom ledgers | None for D; Smart Home E/F remain open |
+| Smart Home D | Released | PR #391 merged; migration `20261213005200_barber_home_timeline.sql` is recorded in both custom ledgers | None for D |
+| Smart Home E | Released | PR #410 adds tested rules-based report prompts using existing scoped report data; exact-head/main CI and WebKit passed. Main `b2968425` deployed SUCCESS to Staging (`d809f5a5`) and Production (`0ad3c931`). No migration or new RPC. | Continue with Package F; full role/device acceptance remains open |
 | Migration ledger comparison | Verified | Both databases contain all 223 migration filenames currently in `supabase/migrations` through `20261213005200_barber_home_timeline.sql`. Staging has 224 rows because it preserves historical extra `20261212000357_booking_reminders_chat_arrival.sql`; Production has 223. | Preserve the Staging-only historical ledger row; do not replay or delete it |
 
 ## Completion work still open
