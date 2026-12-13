@@ -67,7 +67,6 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: '1'
       - name: Install WebKit for Safari-engine coverage
-        if: runner.environment == 'github-hosted'
         run: npx playwright install --with-deps webkit
       - name: Check the landing journey in WebKit
         run: npx playwright test -c playwright.webkit.config.ts
