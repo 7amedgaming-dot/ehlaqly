@@ -49,7 +49,7 @@ function History({ r }: { r: Req }) {
   return <span className="pill app">{t('زبون جديد')}</span>;
 }
 
-export function RequestCard({ r, act, big, shopId }: { r: Req; act: Act; big?: boolean; shopId: string }) {
+export function RequestCard({ r, act, big, shopId, preview = false }: { r: Req; act: Act; big?: boolean; shopId: string; preview?: boolean }) {
   const t = useT();
   const [rejecting, setRejecting] = useState(false);
   const [proposing, setProposing] = useState(false);
@@ -69,7 +69,7 @@ export function RequestCard({ r, act, big, shopId }: { r: Req; act: Act; big?: b
         ? <span className="note warn small"><Icon name="clock" size={16} />{t('اقترحت')} {dayTime(r.proposed_at)}{t(': مستنيين رد الزبون (لحد 30 دقيقة).')}</span>
         : <span className="muted small">{t('الطلب من')} {time(r.requested_at)} {t('· لو ما ردتش خلال 10 دقايق بيتلغي')}</span>}
       <span className="muted small">{t('الرسايل مع الزبون بتتفتح أول ما تقبل الحجز.')}</span>
-      {proposing ? (
+      {preview ? null : proposing ? (
         <ProposeTime shopId={shopId} minutes={Math.max(30, Math.round(r.duration_min / Math.max(1, r.people)))} onCancel={() => setProposing(false)}
           onPick={async (at) => { if (await act('shop_propose_time', { p_request: r.request_id, p_at: at }, t('اتبعت الميعاد للزبون.'))) setProposing(false); }} />
       ) : rejecting ? (

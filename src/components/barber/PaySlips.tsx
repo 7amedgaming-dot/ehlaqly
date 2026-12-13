@@ -13,12 +13,12 @@ type Slip = { id: string; month: string; due: number; final: boolean; approved_a
 type Msg = { ok: boolean; t: string } | null;
 
 /** One slip, printable (R17.7): print it or save it as PDF from the print screen. */
-function SlipView({ s }: { s: Slip }) {
+export function SlipView({ s, preview = false }: { s: Slip; preview?: boolean }) {
   const t = useT();
   const x = s.snapshot;
-  const line = (l: string, v: number, minus = false) => <div className="between small"><span>{l}</span><span className="num">{minus ? '- ' : ''}{money(Number(v))}</span></div>;
+  const line = (l: string, v: number, minus = false) => <div className="between small"><span>{t(l)}</span><span className="num">{minus ? '- ' : ''}{money(Number(v))}</span></div>;
   return (
-    <article className="receipt" id="print-receipt">
+    <article className="receipt" id={preview ? undefined : "print-receipt"}>
       <header><b>{t('قسيمة قبض')}{s.final ? t(' (تسوية نهائية)') : ''}</b><span className="small">{x.barber} {t('· شهر')} {s.month}</span></header>
       {line('المرتب / اليومية', x.salary)}
       {line('العمولة', x.commission)}
