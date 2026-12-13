@@ -30,6 +30,20 @@ button.metric { cursor: pointer; }
 }
 .next h2, .next p { margin: 0; }
 .next button { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.nextMeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
+.nextActions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.timelineItem {
+  display: grid; gap: var(--s-2); padding: var(--s-3);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface-2); min-width: 0;
+}
+.timelineMain {
+  display: flex; align-items: flex-start; gap: var(--s-2); width: 100%;
+  background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; min-width: 0;
+}
+.timelineMain:disabled { cursor: default; }
+.timelineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
+.timelineActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .chairs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,112px),1fr)); gap: var(--s-2); }
 .chair { display: grid; justify-items: center; text-align: center; align-content: center; gap: var(--s-2); min-height: 104px; padding: var(--s-2); border-radius: var(--r-lg); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .chair[data-tone="free"] { background: var(--ok-soft); color: var(--ok); }

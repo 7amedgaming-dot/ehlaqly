@@ -350,6 +350,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts} favorites={homeFavorites} view={view} onView={(v) => setPrefs({ desk: v })}
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
+        accepted={accepted} queue={st?.queue} onAct={act}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))}
         moduleHide={home?.module_hide} moduleOrder={home?.module_order}

@@ -28,14 +28,14 @@
    - `docs/IMPLEMENTATION_PLAN.md` (فيه التعارضات D-01–D-04)
 6. `README.md` و`README.ar.md` و`.env.example` (أسماء المتغيرات بس) و`docs/railway.md`.
 
-## آخر نقطة مؤكدة — 2026-12-13
-- Main: `843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6`. Smart Home A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction.
-- PR #388 على `feat/smart-home-package-c`: تنفيذ C وتحديث مستندات الخطة والـhandoff. CI #49041557001 نجح على الرأس السابق (825 Vitest و57 E2E)، لكن run #49042035997 كشف محدد Playwright غير فريد بين زر «الأرقام» في الرئيسية والـdialog؛ اتصلح في commit متابعة، واستنى CI على أحدث SHA قبل الدمج.
-- ترحيل `20261212224957_barber_home_modules.sql` لم يُطبّق بعد. Ledger قبل الترحيل: Staging 221، Production 220؛ repo main فيه 220 ملف migration. لا تمسح السجل التاريخي الزائد في Staging.
-- آخر Railway deployments: Staging `fe37caff-a626-4b27-a516-3c6a48653578` وProduction `171921a3-6f9d-4a73-874e-d7e772fc15e5` على B؛ C لم يُنشر بعد.
-- أحدث backup مشفر ناجح: workflow #49024579829. Restore drill موثق بتاريخ 2026-12-08 في `docs/ROLLBACK_PLAN.md`.
-- Subscription V2 OFF؛ #360 مدموج، والمرحلة 02b-2b-2 و03–12 متبقية. Issue #368 مؤجل حتى جاهزية catalog/checkout والموافقة التجارية.
-- Staging فقط: `account_deletions_due` يسجل `Invalid API key` من قبل #384؛ Production لا يظهر الخطأ. لا تطبع أو تكشف قيمة `SUPABASE_SERVICE_ROLE_KEY`.
+## آخر نقطة مؤكدة — 2026-12-13 (بعد دمج Package C وبناء Package D)
+- Main: `923c015` (بعد دمج `#388` Smart Home C و`#389` تثبيت `search_path`). آخر CI على `main` (`#49043877988`) أخضر، وUptime (`#49045559102`) أخضر.
+- Smart Home A (`#364`) وB (`#384`) منشوران على Staging وProduction (`08feb838`).
+- Smart Home C (`#388` + `#389`) مدموجة على `main` لكن ترحيليها (`20261212224957_barber_home_modules.sql` و`20261213000100_home_module_helper_search_path.sql`) لسه ما اتطبقوش على Staging/Production.
+- Smart Home D على فرع `feat/smart-home-package-d`: تاريخ وموعد وعدّاد بتوقيت القاهرة، الحالة الفعلية والوصول والحلاق المعين، وإجراءات مصرح بها فقط حسب الحالة والصلاحية (`shop_arrived` / `shop_start_next` / `shop_call_simple` / `openBookingChat`) مع migration `20261213005200_barber_home_timeline.sql` واختبارات unit + PGlite + E2E.
+- أحدث backup مشفر ناجح: workflow `#49024579829`. Restore drill موثق بتاريخ 2026-12-08 في `docs/ROLLBACK_PLAN.md`.
+- Subscription V2 OFF؛ `#360` مدموج، والمرحلة `02b-2b-2` و`03–12` متبقية. Issue `#368` مؤجلة حتى جاهزية catalog/checkout والموافقة التجارية.
+- Staging فقط: `account_deletions_due` يسجل `Invalid API key` من قبل `#384`؛ Production لا يظهر الخطأ. لا تطبع أو تكشف قيمة `SUPABASE_SERVICE_ROLE_KEY`.
 
 بعدها افحص:
 - `git status` و`git log origin/main`
