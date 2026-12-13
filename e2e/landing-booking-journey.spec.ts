@@ -26,7 +26,7 @@ test.describe('landing booking journey', () => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('/');
     const light = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
-    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.locator('html').evaluate((node) => node.setAttribute('data-theme', 'dark'));
     const dark = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
     expect(light).not.toBe(dark);
   });
