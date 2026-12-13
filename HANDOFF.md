@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last verified 2026-12-13 14:40 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md) and [MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md). Main is `adc993310b22a598a12e6a914ca3fa3c4f3d1390`; CI run `49109904812` is green. This is a docs-only commit after application release `60126cc7cd364e1d98adf3ba79e122d4fac9b981`, which remains the live app SHA in both Railway environments. Railway Staging and Production are Online with one running replica each, zero reported issues/failures, and no pending changes. Deployment of docs-only `adc9933` was skipped on Staging; no app code changed after `60126cc`. Both Supabase custom ledgers include all 223 repository migrations through `20261213005200_barber_home_timeline.sql`; Staging also retains one historical duplicate entry `20261212000357_booking_reminders_chat_arrival.sql` absent from the repository, which must not be deleted. The requested transparent hero and actual product screens are live; public smoke from `60126cc` previously returned 200 on ten routes. Smart Home D is merged, migrated, deployed and verified. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF. Full project launch readiness is not certified.
+Last verified 2026-12-13 15:07 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Current main/app SHA `b2968425ead5d429d320688b54713bdb0e55b865` includes Smart Home E PR #410. Exact-head CI and WebKit passed; main CI and WebKit passed. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS with healthy startup. No migration was required. Staging HTTP logs include internal 200 responses; an authenticated visual walkthrough was not performed. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF. Full project launch readiness is not certified.
 
 ## The goal
 
@@ -13,7 +13,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 - Ten public Production routes returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, and `/delete-account`. APK response size is 1,342,044 bytes.
 - Railway Staging Supabase credential issue was repaired. Synthetic immediate and scheduled deletion, Auth soft-delete, stale-token rejection and cleanup passed. No real provider OAuth re-registration has been completed; #356 remains a P0 blocker.
 - #368 remains deferred. Subscription V2 is OFF and pricing/entitlements are unchanged.
-- Smart Home A–D, QR and landing hero sequence #397–#405 are completed. Remaining approved work includes Smart Home E/F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md`.
+- Smart Home A–E and landing hero sequence #397–#410 are merged. Remaining approved work includes Smart Home F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md`.
 ## Waiting on another phase
 
 | Requirement / item | Waits for |
@@ -28,7 +28,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Files involved
 
-- Smart Home: `docs/BARBER_SMART_HOME_PLAN.md`, `src/components/barber/Dashboard.tsx`, `src/components/barber/smart-home-lib.ts`, `src/components/barber/desk/Desk.tsx`, `src/lib/db.billing.test.ts`, `e2e/smart-home.spec.ts`.
+- Smart Home: `docs/BARBER_SMART_HOME_PLAN.md`, `src/components/barber/Dashboard.tsx`, `src/components/barber/smart-home-lib.ts`, `src/components/barber/report-insights.ts`, `src/components/barber/report-insights.test.ts`, `src/components/barber/SalesReport.tsx`, `src/components/barber/desk/Desk.tsx`, `src/lib/db.billing.test.ts`, `e2e/smart-home.spec.ts`.
 - Booking contracts to inspect for D: `shop_dashboard`, `tickets`, `chairs`, `booking_arrival`, `booking_chat_head`, existing desk start/accept actions, and their live migration definitions.
 - Tracking: `docs/MASTER_REQUIREMENTS.md`, `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`, `plan.md`, `HANDOFF.md`.
 - V2: `docs/SUBSCRIPTION_V2_PLAN.md`, `docs/SUBSCRIPTION_V2_HANDOFF.md`, `docs/SUBSCRIPTION_V2_TEST_REPORT.md`.
@@ -53,9 +53,9 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Next step
 
-1. Start Smart Home E from the approved scope in `docs/BARBER_SMART_HOME_PLAN.md`: inspect existing authorized QR/referral, marketing, reports and recommendation data contracts; identify one useful, truthful slice that reuses them without hardcoded business rules.
-2. Add tests for empty/partial data, permissions, accurate Cairo periods and real metrics. Local `npm ci` failed on a network reset this turn; retry dependency installation when connectivity is available, then run the repo checks.
-3. Update all owner-required trackers and handoffs in that same phase PR. Merge only after exact-head CI and browser checks pass; migrate only if needed and deploy Staging before Production.
-4. Smart Home F is the cross-plan/role and release acceptance pass; do not claim full launch readiness until its criteria and the other P0/owner gates are verified.
+1. Continue with Smart Home F from `docs/BARBER_SMART_HOME_PLAN.md`: create a matrix for every plan/role and verify financial privacy, branch switching, responsive widths, RTL/LTR, themes, accessibility and existing booking actions.
+2. PR #410 reuses scoped report data and is covered by exact-head/main CI; the local environment lacked Vitest, but GitHub CI passed unit, E2E, typecheck, lint, audit and build jobs.
+3. Do not claim a manual authenticated Smart Home walkthrough; it was not performed. Record any owner-assisted Staging acceptance separately.
+4. Do not claim project launch readiness until Smart Home F, issue #356's provider re-registration acceptance, refactor/security/admin work and native-device checks are resolved.
 5. Issue #356 remains a launch blocker until genuine social-provider re-registration is proved with a dedicated Staging test identity. The owner requested that an account be created but has none; do not fabricate identity details, use a real customer, or accept third-party terms. Explain the owner-controlled provider-login step when other work is ready.
 6. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
