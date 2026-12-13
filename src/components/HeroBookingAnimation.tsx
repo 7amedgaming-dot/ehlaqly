@@ -142,14 +142,14 @@ export default function HeroBookingAnimation() {
                   <b>{t('هتحلق فين النهارده؟')}</b>
                   <span className="eh-search-pill">⌕　{t('دور على محل قريب منك')}</span>
                   <span className="eh-nearby-label">{t('قريب منك')}</span>
-                  <span className="eh-shop-mini"><i>ح</i><b>{t('صالون الأسطى')}<small>★ ٤٫٨ · ١٫٢ كم</small></b><em>{t('متاح')}</em></span>
+                  <span className="eh-shop-mini"><i>{t('ح')}</i><b>{t('صالون الأسطى')}<small>{t('★ ٤٫٨ · ١٫٢ كم')}</small></b><em>{t('متاح')}</em></span>
                 </div>
                 <div className="eh-phone-stage eh-phone-shops">
                   <small>{t('محلات قريبة منك')}</small>
                   <b>{t('اختار المحل المناسب')}</b>
                   <span className="eh-map-mini"><i /><i /><i /><b>✂</b></span>
-                  <span className="eh-shop-mini"><i>ح</i><b>{t('صالون الأسطى')}<small>★ ٤٫٨ · ١٫٢ كم</small></b><em>{t('مفتوح')}</em></span>
-                  <span className="eh-shop-mini"><i>م</i><b>{t('حلاقة مودرن')}<small>★ ٤٫٦ · ٢ كم</small></b><em>{t('متاح')}</em></span>
+                  <span className="eh-shop-mini"><i>{t('ح')}</i><b>{t('صالون الأسطى')}<small>{t('★ ٤٫٨ · ١٫٢ كم')}</small></b><em>{t('مفتوح')}</em></span>
+                  <span className="eh-shop-mini"><i>{t('م')}</i><b>{t('حلاقة مودرن')}<small>{t('★ ٤٫٦ · ٢ كم')}</small></b><em>{t('متاح')}</em></span>
                 </div>
                 <div className="eh-phone-stage eh-phone-shop">
                   <span className="eh-shop-cover"><i>✂</i></span>
@@ -163,7 +163,7 @@ export default function HeroBookingAnimation() {
                   <small>{t('صالون الأسطى')}</small>
                   <b>{t('اختار اليوم والميعاد')}</b>
                   <span className="eh-day-row"><i>{t('السبت')}</i><i>{t('الأحد')}</i><i className="picked">{t('الإثنين')}</i></span>
-                  <span className="eh-time-row"><i>٥:٣٠</i><i className="picked">٦:٣٠</i><i>٧:٠٠</i></span>
+                  <span className="eh-time-row"><i>{t('٥:٣٠')}</i><i className="picked">{t('٦:٣٠')}</i><i>{t('٧:٠٠')}</i></span>
                   <span className="eh-mini-button">{t('إرسال طلب الحجز')}</span>
                 </div>
                 <div className="eh-phone-stage eh-phone-sent">
