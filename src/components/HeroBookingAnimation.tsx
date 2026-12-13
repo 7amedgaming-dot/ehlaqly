@@ -37,13 +37,15 @@ export default function HeroBookingAnimation() {
       return;
     }
 
+    let isIntersecting = false;
     const observer = new IntersectionObserver(([entry]) => {
-      setPlaying(entry.isIntersecting && document.visibilityState === 'visible');
+      isIntersecting = entry.isIntersecting;
+      setPlaying(isIntersecting && document.visibilityState === 'visible');
     }, { rootMargin: '80px 0px', threshold: 0.08 });
     observer.observe(node);
 
     const onVisibility = () => {
-      if (document.visibilityState !== 'visible') setPlaying(false);
+      setPlaying(isIntersecting && document.visibilityState === 'visible');
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
@@ -64,7 +66,7 @@ export default function HeroBookingAnimation() {
       <div className="eh-scene-orbit" aria-hidden="true" />
       <span className="eh-demo-label">{t('معاينة توضيحية')}</span>
 
-      <div className="eh-devices">
+      <div className="eh-devices" aria-hidden="true">
         <div className="eh-laptop" aria-label={t('واجهة توضيحية لنظام الحلاق')}>
           <div className="eh-laptop-lid">
             <div className="eh-laptop-camera" />
@@ -153,8 +155,8 @@ export default function HeroBookingAnimation() {
                   <span className="eh-shop-cover"><i>✂</i></span>
                   <small>{t('صالون الأسطى')}</small>
                   <b>{t('اختار الخدمة')}</b>
-                  <span className="eh-service-row"><span>{t('قص شعر')}</span><b>{t('١٢٠ جنيه')}</b></span>
-                  <span className="eh-service-row"><span>{t('قص شعر ودقن')}</span><b>{t('١٨٠ جنيه')}</b></span>
+                  <span className="eh-service-row"><span>{t('قص شعر')}</span><b>{t('السعر ظاهر قبل الحجز')}</b></span>
+                  <span className="eh-service-row"><span>{t('قص شعر ودقن')}</span><b>{t('السعر ظاهر قبل الحجز')}</b></span>
                   <span className="eh-mini-button">{t('اختار ميعاد')}</span>
                 </div>
                 <div className="eh-phone-stage eh-phone-time">
