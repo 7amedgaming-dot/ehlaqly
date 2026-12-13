@@ -8,6 +8,9 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
+- Owner approved the commercial reference [docs/EHLAQLY_COMMERCIAL_RULES.md](docs/EHLAQLY_COMMERCIAL_RULES.md) on 2026-12-13 and authorized work on sections A–J and L–M (149 tracking items), excluding external integrations K. Use this reference for prices, limits, contact, subscription, marketing ordering and payment. Preserve unresolved commercial decisions and disabled release gates. Documentation is not an activation or deployment.
+- Recheck current open PRs before work: #393 QR poster E2E failed on A4 footer overflow in run 49049869830; a separate CSS fix was committed on its branch (c50f75b). Do not merge until the new exact-head checks pass. #368 remains dependent on V2 readiness.
+
 - Canonical `main`: `923c0151154d91e8085953d1884a490c190958e7`.
 - Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged. C adds per-person/per-shop module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization.
 - Main CI #49043877988 passed on the current main SHA: 87 Vitest files / 825 tests, 57 Playwright E2E tests, TypeScript, lint, npm audit and production build. The earlier strict-mode Playwright locator failure was fixed before merge.
