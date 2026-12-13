@@ -159,7 +159,7 @@ The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-0
 
 ## Barber Smart Home — 2026-12-13
 
-The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](BARBER_SMART_HOME_PLAN.md). Package A (#364) and B (#384) are merged and deployed to Staging and Production. Package C is implemented on #388: per-person/per-shop home module order and visibility, permission-filtered favorites, permanent «كل الأقسام», and presentation-only simple/full mode. Final exact-head CI #49041557001 passed (87 Vitest files / 825 tests, 57 E2E, TypeScript, lint, audit and build); migration `20261212224957_barber_home_modules.sql` and staging/production rollout remain pending. No pricing, entitlement or Subscription V2 activation change.
+The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](BARBER_SMART_HOME_PLAN.md). A (#364), B (#384) and C (#388, security follow-up #389) are merged and deployed to Staging and Production. C adds per-person/per-shop home module order and visibility, permission-filtered favorites, permanent «كل الأقسام», and presentation-only simple/full mode. Main CI #49043877988 passed (87 Vitest files / 825 tests, 57 E2E, TypeScript, lint, audit and build); migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` are applied in both databases. Railway Staging `e3132460` and Production `677086be` are SUCCESS/Online on `923c015`; Supabase mutable-search-path advisor is back to baseline 43. Manual live browser walkthrough was not separately performed; Railway health and CI E2E are verified. Package D is next. No pricing, entitlement or Subscription V2 activation change.
 
 ## Admin Dashboard 3.0 and documentation conflicts — 2026-12-12
 
