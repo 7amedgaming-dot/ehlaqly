@@ -25,6 +25,7 @@ test.describe('landing booking journey', () => {
   test('uses the site light and dark color tokens', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('/');
+    await expect(page.getByTestId('hero-booking-animation')).toHaveAttribute('data-motion', 'static');
     const light = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
     await page.locator('html').evaluate((node) => node.setAttribute('data-theme', 'dark'));
     const dark = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
