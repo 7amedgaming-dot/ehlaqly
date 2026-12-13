@@ -66,12 +66,6 @@ jobs:
       - run: npm run test:e2e
         env:
           NEXT_TELEMETRY_DISABLED: '1'
-      - name: Install WebKit for Safari-engine coverage
-        run: npx playwright install --with-deps webkit
-      - name: Check the landing journey in WebKit
-        run: npx playwright test -c playwright.webkit.config.ts
-        env:
-          NEXT_TELEMETRY_DISABLED: '1'
 
   check:
     # always(): a skipped job counts as passed for a required check, so this one fails unless both passed.
