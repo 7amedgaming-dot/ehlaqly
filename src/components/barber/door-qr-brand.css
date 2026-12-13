@@ -1,0 +1,33 @@
+/* Owner-approved door poster: vector brand artwork, shared by preview and A4 print. */
+.door-qr-paper.door-qr-branded {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: #fff; padding: 4.76cqw;
+}
+.door-qr-branded .door-qr-art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: -1;
+}
+.door-qr-branded .door-qr-frame {
+  border: 0; border-radius: 0; padding: 2cqw 4cqw 2cqw;
+  gap: 1cqw;
+}
+.door-qr-branded .door-qr-brand {
+  flex-direction: column; gap: .6cqw;
+  font-weight: 800; font-size: 7cqw; line-height: 1.1; color: #09285f;
+}
+.door-qr-branded .door-qr-brand img { width: 15cqw; height: 15cqw; }
+.door-qr-branded .door-qr-heading { gap: 1cqw; }
+.door-qr-branded .door-qr-name { font-size: 4.3cqw; }
+.door-qr-branded .door-qr-heading strong { font-size: 6cqw; }
+.door-qr-branded .door-qr-heading > span { font-size: 3.2cqw; }
+.door-qr-branded .door-qr-code {
+  width: 57cqw; height: 57cqw; padding: 1.5cqw;
+  border: .35cqw solid #d6e3f8; border-radius: 4cqw;
+  box-shadow: 0 1.2cqw 3.5cqw #09285f20;
+}
+.door-qr-branded .door-qr-instructions { gap: 1cqw; }
+.door-qr-branded .door-qr-instructions > b { font-size: 3.8cqw; }
+.door-qr-branded .door-qr-link {
+  font-size: 2.8cqw; font-weight: 700; color: #09285f;
+  background: white; border-radius: 1.5cqw; padding: .5cqw 1.5cqw;
+}

@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import Image from 'next/image';
 import { useT } from '@/lib/prefs-context';
 import { SITE } from '@/lib/site';
+import './door-qr-brand.css';
 
 /** The same shop-specific referral link is used for the QR and WhatsApp. */
 export function doorQrUrl(slug: string) {
@@ -15,7 +16,15 @@ export function doorQrUrl(slug: string) {
 function Poster({ name, url, svg }: { name: string; url: string; svg: string }) {
   const t = useT();
   return (
-    <div className="door-qr-paper">
+    <div className="door-qr-paper door-qr-branded">
+      <svg className="door-qr-art" viewBox="0 0 210 297" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path fill="#09285F" d="M0 0H63Q25 17 0 62Z"/>
+        <path fill="#0054D9" d="M0 0H43Q20 14 0 36Z"/>
+        <path fill="#EF3848" d="M65 0H71Q35 12 20 40Q39 12 65 0Z"/>
+        <path fill="#09285F" d="M210 241V297H55Q162 296 210 241Z"/>
+        <path fill="#0054D9" d="M210 239V279Q162 296 55 297H45Q159 288 210 239Z"/>
+        <path fill="#EF3848" d="M191 249Q171 274 137 285Q170 277 191 249Z"/>
+      </svg>
       <div className="door-qr-frame">
         <header className="door-qr-brand">
           <Image src="/icon.svg" alt={t('احلقلي')} width={60} height={60} unoptimized loading="eager" />

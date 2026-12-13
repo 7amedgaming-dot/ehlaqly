@@ -42,6 +42,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## What changed (this round)
 
+- Owner approved the A4 Ehlaqly door QR design. Independent branch `fix/approved-door-qr-identity` adapts it as print-safe vector decoration with centered official logo, blue/navy/red sweeps, white QR card and dynamic shop name/link; existing QR generation, referral parameter, print isolation, plan access and WhatsApp sharing unchanged. Added preview/print E2E assertions. Not CI-verified or deployed; open Smart Home PR #392 takes precedence in the one-PR workflow. Resume by reconciling this branch with current main, running CI, merging and verifying staging then production. The approved photographic mockup is a visual reference, not embedded; the implementation is a simplified vector adaptation.
+
 - Merged #388 with per-person/per-shop home module ordering/visibility, permanent sections route, preserved inaccessible slots, permission-filtered favorites and presentation-only simple/full mode.
 - Merged #389 to pin `search_path = public` on the two internal immutable helpers and reassert browser-role revokes.
 - Verified exact-head/main CI #49043877988 (825 Vitest, 57 E2E, TypeScript, lint, audit, build).
