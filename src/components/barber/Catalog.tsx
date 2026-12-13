@@ -11,6 +11,7 @@ import { onlyDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
 import { StockCount, StockValue } from './StockCount';
 import { ExpiryCard, LabelPrint } from './InventoryExtras';
+import CatalogItemRow from './CatalogItemRow';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
 async function uploadPhoto(shopId: string, file: File): Promise<string> {
@@ -347,12 +348,7 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
       {mine.map((i) => edit === i.id
         ? <ItemForm key={i.id} shopId={shopId} kind={kind} item={i} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />
         : (
-          <button key={i.id} className={`mg-row${i.active ? '' : ' off'}`} onClick={() => owner && setEdit(i.id)} disabled={!owner}>
-            {i.photo_url ? <img src={i.photo_url} alt="" className="mg-thumb" /> : <span className="mg-thumb"><Icon name={kind === 'product' ? 'store' : 'drop'} size={20} /></span>}
-            <span className="mg-main"><b>{t(i.name)}</b>
-              <span className="small muted">{[i.category, i.track_stock ? `المخزون ${n(i.stock)}` : 'من غير مخزون', owner && i.cost != null ? `التكلفة ${money(i.cost)}` : ''].filter(Boolean).join(' · ')}</span></span>
-            <span className="mg-end"><b className="num">{money(i.price)}</b>{!i.active ? <span className="pill off">{t('واقف')}</span> : i.low ? <span className="pill warn">{i.stock ? t('قرب يخلص') : t('خلص')}</span> : null}</span>
-          </button>
+          <CatalogItemRow key={i.id} i={i} owner={owner} kind={kind} onOpen={() => owner && setEdit(i.id)} />
         ))}
     </div>
   );
