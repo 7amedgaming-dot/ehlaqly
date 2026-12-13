@@ -1137,6 +1137,11 @@ export const EN: Record<string, string> = {
   'جوجل': "Google",
   'آبل': "Apple",
   'اربط جوجل أو فيسبوك عشان تدخل أسرع. إيميل جوجل الموثّق بيوصلك عليه كود لو نسيت كلمة السر.': "Link Google or Facebook to sign in faster. Your verified Google e-mail gets a code if you forget your password.",
+  'خطوات مقترحة من أرقامك': "Suggestions from your numbers",
+  'عندك {count} زبون في الفترة دي من غير حجوزات على إحلقلي. شارك رابط أو QR المحل عشان تسهّل الحجز.': "You had {count} customers in this period and no bookings through Ehlaqly. Share your shop link or QR to make booking easier.",
+  'استقبلت {count} حجز من إحلقلي في الفترة دي. استمر في مشاركة رابط المحل مع زباينك.': "You received {count} bookings through Ehlaqly in this period. Keep sharing your shop link with your customers.",
+  'سجّلت {count} حالة عدم حضور في الفترة دي. راجع مواعيدها من الطلبات وخدها في اعتبارك عند تنظيم يومك.': "You recorded {count} no-shows in this period. Review their booking times and factor them into your day planning.",
+  'تقدر تفتح QR ومشاركة رابط المحل من تبويب المحل.': "You can open your shop QR and sharing options from the Shop tab.",
   // barber desk
   'أقسام المحل': "Shop sections",
   'الطلبات': "Requests",
