@@ -279,6 +279,13 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | 2026-12-07 | 01 Design and identity | 46 (R3.4) | Implemented, local tests passed | Montserrat Arabic Bold (700) for Arabic and English; 547 Vitest and 11 isolated Chromium checks; production smoke checks cover the baseline build. |
 | 2026-12-07 | Audit | 1–75 | Baseline mapped | [Implementation status](IMPLEMENTATION_STATUS.md), main and live Railway commit `8752303`. |
 
+## 2026-12-13 current landing/release checkpoint
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Signature Premium landing (#401) | Merged and deployed | Current main includes #401 and #403; CI `49060309438`, Landing WebKit `49060309429` passed. |
+| Remove backdrop behind hero devices (#403) | Merged and production-verified | Main `567eaa93`; PR CI `49061240387` and main CI `49061635416` passed. Staging `6ca5f53a` and Production `c9f1bcc6` SUCCESS. Visual review confirmed the backdrop removal and plan loading after scroll; 8 Production routes return 200. |
+| Staging account deletion/Railway credentials | Synthetic lifecycle verified | Fixed invalid Staging key configuration; immediate/scheduled deletion, tombstone/Auth retirement, stale-token rejection, and test-user cleanup passed. Genuine social OAuth re-registration remains open (#356 P0). |
 ## December 12 development plan
 
 | Date | Requirement | Status | Evidence |

@@ -1,5 +1,13 @@
 # Project completion handoff
 
+## Live release checkpoint — 2026-12-13 05:36 Africa/Cairo
+
+- Canonical main: `567eaa93af4203107c5d3cb35e2e87fe11ed00ca`. Exact-main CI `49061635416` passed; PR #403 CI `49061240387` passed.
+- Railway Staging `6ca5f53a-f704-4316-a900-e80a4e4dff8e` and Production `c9f1bcc6-f9b6-4552-afc2-e6d8e1eccbea` are SUCCESS on the same SHA.
+- Visual Staging review verified the pale rounded hero panel is removed; the device mockup and shadows remain. Four active plans render after scrolling to the prices section.
+- Eight public Production routes returned HTTP 200: `/api/health`, `/`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account`.
+- Staging synthetic account-deletion and cleanup checks passed, including immediate/scheduled flow and stale-token rejection; real social-provider OAuth re-registration remains unverified. #356 remains a P0 blocker. #368 remains deferred, V2 OFF.
+- The earlier entries in this file are historical checkpoints; see `AI_CONTINUE_PROMPT.md` for the current operational continuation.
 Updated 2026-12-12, Africa/Cairo. Owner authorized full review, routine fixes, tested merges, staging then production deployment. Preserve data, commercial decisions and the four plans. Added costs and destructive operations still require owner approval.
 
 ## Verified initial report

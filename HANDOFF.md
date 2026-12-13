@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Landing booking journey PR #397 is merged and deployed at `c34f78d63cfaa83d316caf5af86187f4f34ac116`; live visual verification found overlapping customer panels. Fix PR #398 is open. Do not mark the feature complete until CI passes, staging confirms one active customer screen at a time, and the corrected commit is verified in production. Smart Home A–C are merged and deployed; Smart Home Package D PR #391 is merged (ef8e6ae); database migration and deployment verification remain open. QR PR #393 is merged (d92f62d). The only open GitHub issue is `#368` and it remains blocked by its own prerequisites.
+Last updated 2026-12-13 05:36 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Main `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` runs successfully in Railway Staging (`6ca5f53a`) and Production (`c9f1bcc6`). PR #403 implements the owner's request to remove the pale rounded backdrop behind the phone/laptop demo; Staging visuals confirm the devices blend into the page and the active plans render after scroll. Eight Production routes return HTTP 200. #356 remains a P0 launch blocker until deleted-account isolation and genuine social-provider re-registration acceptance is complete. #368 remains deferred with Subscription V2 OFF.
 
 ## The goal
 
@@ -8,27 +8,12 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
-- LP-05 follow-up: #401 foundation merged after green CI and WebKit. Branch feat/landing-product-demo implements eight read-only shared product views with synthetic fixtures, lazy-loaded on demand; plan comparison uses server feature lists. No customer records or commercial activation. Existing screenshot files contain names/identifiers and are not published. Hero unchanged. New CI, visual QA and deployment pending.
-
-- Owner requested Landing Page 2.0 Signature Premium. Branch feat/landing-signature-premium: initial responsive shell, new hero copy with unchanged HeroBookingAnimation, two audiences, 12-card Bento, journey switch, active public plans, marketing enquiry entry, install/FAQ and expanded footer. See [LP plan](docs/LANDING_PAGE_V2_PLAN.md) for phase-level partial/pending status. No DB change, no release gate change; real screenshots/demo and verified downloads still pending. CI, visual QA and deployment not yet verified. Coordinate with #396/#400 before merge.
-
-- Landing booking journey: PR #397 added the 15-second CSS 3D phone/laptop flow and is merged/deployed. PR #398 (`fix/landing-hero-screen-overlap`) replaces CSS-timed overlapping phone panels with a single visible state scheduled only while in view, plus a regression test for each booking stage. Staging and production need redeployment after PR #398 passes CI; inspect a real live animation frame before closing. No database changes. WebKit CI covers Safari's rendering engine; native Safari is unavailable in this environment.
-
-- Canonical `main` at this checkpoint: `c34f78d63cfaa83d316caf5af86187f4f34ac116`; PR #398 is the active visual hotfix. #393 staging deployment f8ce42ec succeeded; production still on 923c015. Both database ledgers lack the merged D migration 20261213005200; use the approved main-only migration workflow, not a direct SQL bypass.
-- D follow-up on this branch: include real confirmed future appointments beyond the day-limited dashboard preview using already-loaded accepted rows; dedupe by ticket, ignore invalid/non-booked entries, preserve permission gates, no new RPC or migration. Unit and E2E coverage added; CI pending.
-- Owner approved A–J and L–M (149 tracking items), excluding K. See [the commercial reference](docs/EHLAQLY_COMMERCIAL_RULES.md) for prices, limits, marketing packages, contact, subscription, payment and activation rules. Preserve unresolved commercial decisions and disabled release gates.
-- QR PR #393 merged after exact-head CI 49050733676 passed all static, E2E and check jobs. The earlier A4 footer overflow was fixed by reducing poster logo, QR and spacing; tests unchanged. Staging build f8ce42ec-d523-4561-9018-700bc1bf76e4 is in progress; production deployment is not verified.
-- Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged. C adds per-person/per-shop module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization.
-- Main CI #49043877988 passed on the current main SHA: 87 Vitest files / 825 tests, 57 Playwright E2E tests, TypeScript, lint, npm audit and production build. The earlier strict-mode Playwright locator failure was fixed before merge.
-- Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
-- Supabase security advisor: `function_search_path_mutable` is 43 in both environments, back to the Production baseline. `home_module_keys()` and `home_module_hide_keys()` cannot be executed by anon/authenticated; `shop_home_modules_set` is authenticated-only; `shop_home_prefs` RLS is enabled.
-- Railway Staging deployment `e3132460-bdbb-431b-8d65-ea4dfb053158` and Production deployment `677086be-7a36-42ba-8921-8263cdf0a655` are SUCCESS/Online on main `923c015`; no pending Railway work or service warnings. Manual live browser walkthrough was not separately available in this session; CI E2E and Railway service health are verified.
-- Package D is implemented in PR `#391` (`feat/smart-home-package-d`, migration `20261213005200_barber_home_timeline.sql`): full booking timeline/countdown in Africa/Cairo time, real booking/arrival statuses, assigned staff (`chair_id`/`barber`), and strictly permission- and state-gated `shop_arrived`, `shop_start_next`, `shop_call_simple`, and `openBookingChat` actions, with unit, PGlite DB/ACL, and Playwright E2E coverage. Keep unchecked until CI, merge, Staging -> Production migration and Railway deployment pass.
-- Subscription V2 PR #360 is merged but V2 remains OFF. Phase 02b-2b-2 and phases 03–12 remain open; no price, plan, entitlement or existing-subscription changes are authorized.
-- GitHub issue #368 is the only open issue. Its own instructions explicitly defer the subscription UX until the new V2 catalog/checkout is ready and commercial terms are approved. Do not bypass this dependency.
-- Refactor is closed at code level. Supabase Auth rate-limit dashboard review still needs an account with access; nonce CSP is deliberately deferred. Admin Dashboard 3.0 remains behind its A3.1/refactor gate and the owner's money rules.
-- Staging has a previously recorded `account_deletions_due` cron `Invalid API key` issue. Recheck it before relying on staging account-deletion tests; do not expose `SUPABASE_SERVICE_ROLE_KEY`.
-
+- Signature Premium landing PR #401 and backdrop fix #403 are merged on main `567eaa93`; Staging and Production deployments `6ca5f53a` and `c9f1bcc6` are SUCCESS on the same SHA. Exact-head CI and WebKit checks passed.
+- Staging visual QA confirms the phone/laptop mockup now blends into the landing background with device shadows preserved. Scrolling to the plans section loads all four live plans.
+- Eight public Production routes returned HTTP 200: health, home, login, barber, barbers, terms, privacy and delete-account.
+- Railway Staging Supabase credential issue was repaired. Synthetic immediate and scheduled deletion, Auth soft-delete, stale-token rejection and cleanup passed. No real provider OAuth re-registration has been completed; #356 remains a P0 blocker.
+- #368 remains deferred. Subscription V2 is OFF and pricing/entitlements are unchanged.
+- Smart Home A–D, QR and landing hero sequence #397–#403 are completed. Remaining approved work includes Smart Home E/F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md`.
 ## Waiting on another phase
 
 | Requirement / item | Waits for |
@@ -75,4 +60,3 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 5. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
 6. After merge, apply any new migration from updated `main`, deploy Staging then Production, and verify SHA/health before starting Package E.
 7. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
-- LP-07/08/10 follow-up: owner requested distinct APK and home-screen shortcut actions below the hero CTAs, device-aware guidance, Android download QR, configured social links, and root SEO metadata. Reconciled with current main after #402; exact-head CI and deployment pending. See docs/LANDING_PAGE_V2_PLAN.md.
