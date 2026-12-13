@@ -1,8 +1,9 @@
 # Ehlaqly Master Execution Tracker
 
-Last verified: 2026-12-13 06:10 Africa/Cairo (04:10 UTC)
+Last verified: 2026-12-13 14:40 Africa/Cairo (12:40 UTC)
 Canonical repository: `7amedgaming-dot/ehlaqly`
-Current production SHA: `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PR #405 application changes + PR #406 release documentation)
+Current `main`: `adc993310b22a598a12e6a914ca3fa3c4f3d1390` (docs-only PR #407 after live app SHA); main CI `49109904812` succeeded.
+Current Production and Staging application SHA: `60126cc7cd364e1d98adf3ba79e122d4fac9b981`. Railway reports both environments Online, 1/1 replicas, zero recent failures/issues, no pending work. Staging attempt to deploy docs-only `adc9933` was skipped.
 
 This tracker records only work supported by current repository, CI, Staging, Production, issue, or owner evidence. Recheck all live statuses before acting. `Blocked` means the owner or an external system must supply something; it does not mean the feature is complete.
 
@@ -18,14 +19,17 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 | PR #402 | Merged | Product demo and active plan comparison; previously green CI/WebKit | None |
 | PR #405 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/405`; exact-head CI and WebKit passed | Native-device verification remains separate |
 | PR #406 | Merged | Current release evidence and master tracker | None |
+| PR #407 | Merged | `adc9933`; documented the actual hero app imagery and release/desktop status; exact main CI `49109904812` succeeded | None; docs-only commit, live app remains `60126cc` |
 | Staging/Production migrations | No migration in #404 | Landing/install/SEO change only; no schema change | Do not run migrations for this release |
+| Smart Home D | Released | PR #391 merged; migration `20261213005200_barber_home_timeline.sql` is recorded in both custom ledgers | None for D; Smart Home E/F remain open |
+| Migration ledger comparison | Verified | Both databases contain all 223 migration filenames currently in `supabase/migrations` through `20261213005200_barber_home_timeline.sql`. Staging has 224 rows because it preserves historical extra `20261212000357_booking_reminders_chat_arrival.sql`; Production has 223. | Preserve the Staging-only historical ledger row; do not replay or delete it |
 
 ## Completion work still open
 
 | Priority | Work item | Status | Evidence / boundary | Next action |
 |---|---|---|---|---|
 | P0 | GitHub issue #356: deleted-account isolation and social identity re-registration | Blocked / open | Synthetic email-account lifecycle, deletion scheduling and stale-token checks passed; no Google/Facebook/Apple provider OAuth re-registration proved. Do not alter real users or accept provider terms. | Review current acceptance criteria and remaining code/tests; for real provider case, use an owner-controlled Staging test identity with the owner completing sign-in/consent as needed |
-| P1 | Smart Home E: growth insights | Not started / recheck | A–D were completed before this release; verify the current plan/issues against `docs/BARBER_SMART_HOME_PLAN.md` | Break down E acceptance criteria and choose one isolated phase/PR |
+| P1 | Smart Home E: growth insights | Not started | A–D are complete; approved scope is real authorized referral/marketing data, accurate period charts and rules-based suggestions | Inspect existing contracts and implement one scoped package; don't invent metrics or pricing |
 | P1 | Smart Home F: quality and launch acceptance | Not started / recheck | Includes permissions, mobile/desktop, RTL/LTR, theme, accessibility, privacy and performance | Build a requirement checklist and test evidence; do not mark complete from CI alone |
 | P1 | Admin Dashboard 3.0 | Partial / gated | See `docs/ADMIN_3_MASTER_PLAN.md` and `docs/MASTER_REQUIREMENTS.md`; MFA and some money rules require owner control | Re-audit current main and identify owner-dependent versus code work |
 | P1 | Refactor/security leftovers | Partial / recheck | Live proxy/IP behavior, Auth rate-limit dashboard, CSP nonce decision, desk boot/batch-save measurement, final desk/provider/booking validation | Inspect `docs/refactor.md` and current settings; preserve deferred nonce decision unless requirements warrant change |
