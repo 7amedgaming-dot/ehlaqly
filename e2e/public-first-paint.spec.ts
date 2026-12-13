@@ -4,7 +4,7 @@ test.describe('server first paint without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
   for (const [path, title] of [
-    ['/', 'احجز دورك عند الحلاق، وانزل على معادك.'],
+    ['/', 'حلاقتك أسهل.. وشغلك أذكى.'],
     ['/login', 'أهلًا بيك!'],
     ['/about', 'عن احلقلي'],
   ]) {

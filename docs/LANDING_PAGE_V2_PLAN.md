@@ -1,0 +1,21 @@
+# Ehlaqly Landing Page 2.0 — Signature Premium
+Owner request 2026-12-13. Baseline main `c0798ae2bd911717b07f3c36cd4ed8b4ba7f46fe`. Existing HeroBookingAnimation and its CSS are preserved byte-for-byte. No database changes, pricing activation, production writes or new dependencies.
+
+| Phase | Status | Evidence / next acceptance |
+|---|---|---|
+| LP-01 | Implemented, pending CI / visual QA | Scoped design system, existing font, mark, brand tokens |
+| LP-02 | Implemented, pending CI | Floating sticky header, responsive menu, language and theme controls, new hero copy and CTAs, same existing animation |
+| LP-03 | Partial | Two audience panels with real feature descriptions; actual screen captures pending |
+| LP-04 | Partial | 12 feature cards, Bento layout and restrained hover; richer authentic visuals pending |
+| LP-05 | Pending | Isolated fixture-backed screenshots or demo rendering of eight real screens; no production session or writes |
+| LP-06 | Partial | Active plans_public catalogue, monthly/yearly toggle, details and hidden-plan filtering; marketing enquiry entry; comparison and rich growth sections pending |
+| LP-07 | Partial | Existing PWA install controls and FAQ. Google Play remains gated; genuine store badge/link, QR, device-specific account audit and verified social proof pending |
+| LP-08 | Partial | Expanded footer and official support links; PDF/video resources not yet approved/published |
+| LP-09 | Implemented baseline, pending browser verification | Responsive CSS and existing preference provider; full viewport/RTL/LTR and contrast review pending |
+| LP-10 | Partial | No new dependencies; lazy public pricing fetch, preserve SSR first paint, browser regression. Core Web Vitals baseline/after, SEO and visual/performance QA pending |
+| LP-11 | Pending | Exact-head CI, conflict review, squash merge, staging then production deployment and runtime verification |
+
+Asset audit: public contains official logo, icons, APK and manifest; docs/screenshots/booking-comms contains captured booking/chat screens, not yet reviewed for privacy/permission or suitable full product presentation. Do not publish those unreviewed files or fabricate UI screenshots, metrics or reviews. Capture actual customer and barber screens from isolated fixtures, redact any real identifiers and use optimized assets. Existing hero is explicitly labelled illustrative; do not replace or duplicate it.
+Distribution: README identifies package com.ehlaqly.app, but existing APP_DOWNLOAD_READY gate is false. Public Play availability is unverified. Preserve the gate; no fake EXE, badge or download URL. Existing InstallApp handles PWA/browser and APK options. No commercial changes. V2 release gate stays OFF; #368 is separate and blocked.
+
+Files: src/components/Landing.tsx, src/components/landing/SignaturePlans.tsx, src/components/landing/signature.css, e2e/public-first-paint.spec.ts, e2e/landing-signature.spec.ts. Initial code pass only; no local full checkout available. Existing hero test must pass unchanged; new E2E checks first paint, nav, locale/theme, timeline and no overflow. No measured performance or deployment result yet. Merge only green and after checking concurrent work.

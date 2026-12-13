@@ -2,180 +2,171 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
 import HeroBookingAnimation from '@/components/HeroBookingAnimation';
+import { SupportFooterLinks } from '@/components/SupportLinks';
 import { liveAreaPages, type LiveArea } from '@/lib/area-pages';
 import { call } from '@/lib/sb';
-
 import { useIosApp, useNative } from '@/lib/useNative';
-import { useT } from '@/lib/prefs-context';
+import { usePrefs } from '@/lib/prefs-context';
+import SignaturePlans from './landing/SignaturePlans';
+import './landing/signature.css';
 
-/** Only things the app really does today. */
-const SERVICES = [
-  { i: 'ticket', t: 'دورك دلوقتي', d: 'خد رقم دورك من مكانك.' },
-  { i: 'calendar', t: 'ميعاد بالساعة', d: 'اختار اليوم والنص ساعة اللي تناسبك.' },
-  { i: 'users', t: 'حجز لأكتر من فرد', d: 'لحد 5 أفراد، كل واحد بدوره.' },
-];
-const STEPS = [
-  { i: 'pin', t: 'شوف مين فاضي', d: 'الكراسي الفاضية والانتظار في كل محل جنبك.' },
-  { i: 'scissors', t: 'اختار واحجز', d: 'الخدمة والسعر قدامك قبل ما تحجز.' },
-  { i: 'walk', t: 'انزل في معادك', d: 'هنقولك امتى تتحرك، تقعد على الكرسي على طول.' },
-];
-const FEATURES = [
-  { i: 'cash', t: 'السعر قدامك', d: 'كل خدمة بسعرها.' },
-  { i: 'star', t: 'تقييمات حقيقية', d: 'من زباين حلقوا فعلًا.' },
-  { i: 'bell', t: 'إشعارات', d: 'تأكيد الحجز وتذكير الدور.' },
-  { i: 'wallet', t: 'ادفع للحلاق', d: 'كاش أو فودافون كاش أو إنستاباي.' },
-  { i: 'gift', t: 'بطاقة ولاء', d: '٩ زيارات والعاشرة ببلاش' },
-  { i: 'shield', t: 'بياناتك محمية', d: 'رقمك للمحل اللي حجزت فيه بس.' },
-];
-const FOR_BARBERS = ['دور منظم وزبون بييجي في معاده.', 'فواتير وتقرير المحل ونسبة كل صنايعي.', 'بوستر QR على الباب والزباين تحجز منه.'];
-const FAQ = [
-  { q: 'الحجز بفلوس؟', a: 'لا، الحجز ببلاش دايمًا. بتدفع للحلاق بعد ما تخلص.' },
-  { q: 'التسجيل محتاج إيه؟', a: 'اسمك ورقم موبايلك وكلمة سر، أو حساب Google.' },
-  { q: 'لو اتأخرت؟', a: 'بتاخد مهلة لما دورك ييجي، وتقدر تأخّر نفسك دور من الأبليكيشن.' },
-  // no price written here: prices live only in the database and show on «للحلاقين» (/barbers)
-  { q: 'أنا حلاق، بكام الاشتراك؟', a: 'اشتراك شهري على حسب نوع محلك، وأول شهر تجربة ببلاش. الأسعار بالجنيه في صفحة «للحلاقين». السنة بتمن 10 شهور بس.' },
-];
-
-/**
- * PLACEHOLDER (see AGENTS.md «Placeholders»): «حمّل التطبيق» in the header shows, but does nothing
- * until this is true. Then it opens the Android download page (/app, which serves /ehlaqly.apk).
- * Switch it on only when the team says the app is ready, at the end of the current changes.
- */
+// Native release gate: retain the existing owner-approved placeholder until distribution is verified.
 const APP_DOWNLOAD_READY = false;
 const APP_DOWNLOAD_HREF = '/app';
-
-/** Fades sections in as they scroll into view (only when JS runs and motion is allowed). */
-function useReveal() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const root = ref.current;
-    if (!root || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduce') return;
-    setOn(true);
-    const io = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-    root.querySelectorAll('.rv').forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-  return { ref, cls: on ? ' lp-anim' : '' };
-}
+type Copy = readonly [string, string];
+const benefits = [
+  ['clock', 'حجز سريع وسهل', 'Easy booking'],
+  ['monitor', 'إدارة متكاملة للمحل', 'All-in-one shop management'],
+  ['heart', 'تجربة أفضل للزبائن', 'A better customer experience'],
+  ['store', 'حلول لأنواع المحلات المختلفة', 'Built for different shops'],
+] as const;
+const features = [
+  ['calendar','إدارة الحجوزات','Booking management','تابع الطلبات والمواعيد من مكان واحد.','Manage requests and appointments in one place.'],
+  ['chair','الدور والكراسي','Queue & chairs','شوف حالة كل كرسي ونظّم الدور.','See chair availability and manage the queue.'],
+  ['pin','المحلات القريبة','Nearby shops','اكتشف المحلات المتاحة في منطقتك.','Discover available shops in your area.'],
+  ['receipt','المبيعات والكاشير','Point of sale','سجّل المبيعات وشارك الفواتير.','Record sales and share receipts.'],
+  ['wallet','الحسابات والمصروفات','Accounting & expenses','تابع الإيرادات والمصروفات.','Track income and expenses.'],
+  ['store','المنتجات والمخزون','Products & inventory','راجع المنتجات والكميات المتاحة.','Keep track of products and stock.'],
+  ['users','العمال والمرتبات','Team & payroll','نظّم فريقك وحساباته.','Manage your team and payroll.'],
+  ['building','إدارة الفروع','Multi-branch management','تابع فروعك حسب الباقة المتاحة.','Manage locations with eligible plans.'],
+  ['bell','الإشعارات والشات','Notifications & chat','تابع تحديثات الحجز والتواصل.','Keep up with booking updates and messages.'],
+  ['chart','التقارير والإحصائيات','Reports & insights','راجع أرقام شغلك من التقارير المتاحة.','Review your business with available reports.'],
+  ['shield','صلاحيات العاملين','Staff permissions','كل عامل يشوف الأقسام المسموح بيها.','Give staff access to permitted sections.'],
+  ['clock','العمل بدون إنترنت','Offline support','العمليات المدعومة تتزامن عند رجوع الاتصال.','Supported operations sync when you reconnect.'],
+] as const;
+const audiences = [
+  { id:'barbers', icon:'monitor', title:['للحلاقين','For barbers'], desc:['كل تفاصيل محلك في مكان واحد.','Everything your shop needs, in one place.'], items:[['نظّم الحجوزات والدور','Organize bookings and queues'],['إدارة المبيعات والحسابات','Manage sales and accounts'],['إدارة العمال والمرتبات','Manage staff and payroll'],['المنتجات والمخزون','Products and inventory']], href:'/login?as=barber', action:['سجل محلك الآن','Register your shop'] },
+  { id:'customers', icon:'phone', title:['للزبائن','For customers'], desc:['احجز من مكانك وتابع حالة حجزك.','Book from anywhere and track your appointment.'], items:[['اكتشف أقرب حلاق','Discover nearby barbers'],['احجز موعدك بسهولة','Book an appointment'],['تابع دورك وإشعاراتك','Track your turn and notifications'],['قيّم تجربتك بعد الزيارة','Review your visit']], href:'/explore', action:['احجز الآن','Book now'] },
+] as const;
+const journeys = {
+  customer: [['فتح التطبيق','Open the app'],['اختيار الحلاق','Choose a barber'],['إرسال طلب الحجز','Send a booking request'],['تأكيد الموعد','Confirm the appointment']],
+  barber: [['تسجيل المحل','Register your shop'],['اختيار الباقة','Choose a plan'],['إعداد المحل والسيستم','Set up your shop'],['بدء إدارة المحل','Start managing your shop']],
+} as const;
+const faq = [
+  [['الحجز بفلوس؟','Does booking cost money?'],['الحجز مجاني للزبائن. بتدفع للحلاق مقابل الخدمة.','Booking is free for customers. You pay the barber for the service.']],
+  [['إزاي أسجل؟','How do I register?'],['ابدأ من تسجيل الدخول واختار نوع حسابك.','Start at sign in and choose your account type.']],
+  [['إزاي أحجز؟','How do I book?'],['اختار المحل والوقت المتاح وابعث طلب الحجز وتابع التأكيد.','Choose a shop and available time, then send your request and track confirmation.']],
+  [['إيه الباقة المناسبة؟','Which plan suits my shop?'],['راجع الباقات الفعالة وحدودها قبل الاشتراك.','Review the active plans and their limits before subscribing.']],
+  [['إزاي أدفع الاشتراك؟','How do I pay for a subscription?'],['طرق الدفع المتاحة وتعليمات التحويل بتظهر في شاشة الاشتراك.','Available payment methods and transfer instructions appear in the subscription screen.']],
+  [['هل السيستم بيشتغل بدون إنترنت؟','Does it work offline?'],['الوظائف المدعومة فقط بتشتغل بدون اتصال، وتتزامن لما النت يرجع.','Only supported operations work offline and sync after reconnecting.']],
+  [['إزاي أتواصل مع الدعم؟','How do I contact support?'],['استخدم وسائل التواصل الرسمية الموجودة أسفل الصفحة أو المساعدة داخل حسابك.','Use the official contacts below or the help section in your account.']],
+] as const;
+const nav = [
+  ['#top','الرئيسية','Home'],['#barbers','للحلاقين','Barbers'],['#customers','للزبائن','Customers'],
+  ['#services','المميزات','Features'],['#prices','الباقات والأسعار','Plans'],['#marketing','خدمات التسويق','Marketing'],['#help','الدعم والمساعدة','Help'],
+] as const;
 
 export default function Landing() {
+  const { prefs, setPrefs, t } = usePrefs();
+  const en = prefs.lang === 'en';
+  const tr = (x: Copy) => x[en ? 1 : 0];
   const ios = useIosApp();
   const inApp = useNative();
-  const t = useT();
-  const { ref, cls } = useReveal();
-  // area links only where احلقلي has live shops (owner, 2026-12-09)
+  const web = ios === false && !inApp;
+  const [menu, setMenu] = useState(false);
+  const [journey, setJourney] = useState<'customer'|'barber'>('customer');
   const [areaLinks, setAreaLinks] = useState<ReturnType<typeof liveAreaPages>>([]);
-  useEffect(() => { void call<LiveArea[]>('areas_live').then((l) => setAreaLinks(liveAreaPages(l))).catch(() => {}); }, []);
-
-  // Location 2.0: no GPS request on opening the page; the customer asks for it on the nearby page.
-
+  const menuRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { let live = true; void call<LiveArea[]>('areas_live').then(l => { if (live) setAreaLinks(liveAreaPages(l)); }).catch(() => {}); return () => { live = false; }; }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); menuRef.current?.focus(); } };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [menu]);
+  const title = tr(['حلاقتك أسهل.. وشغلك أذكى.','Easier haircuts. Smarter business.']);
+  const register = tr(['سجل محلك الآن','Register your shop']);
+  const book = tr(['احجز حلاقتك الآن','Book your haircut']);
   return (
-    <div className={`lp lp2${cls}`} ref={ref}>
-      <header className="lp-top">
-        <div className="lp-wrap lp-top-in">
-          <HomeLogo size={36} />
-          <nav className="lp-nav" aria-label={t('القائمة')}>
-            <a href="#services" className="lp-link">{t('الخدمات')}</a>
-            <a href="#how" className="lp-link">{t('إزاي؟')}</a>
-            <Link href="/barbers" className="lp-link">{t('للحلاقين')}</Link>
-            {/* not inside the Android or iPhone app: they already are the app */}
-            {!inApp && ios === false && (APP_DOWNLOAD_READY
-              ? <Link href={APP_DOWNLOAD_HREF} className="lp-link lp-get-app" aria-label={t('حمّل التطبيق')} title={t('حمّل التطبيق')}>
-                  <Icon name="download" size={20} /><span className="lp-get-app-label">{t('حمّل التطبيق')}</span></Link>
-              : <span className="lp-link lp-get-app off" role="link" aria-disabled="true" aria-label={t('حمّل التطبيق (قريب)')} title={t('قريب')}>
-                  <Icon name="download" size={20} /><span className="lp-get-app-label">{t('حمّل التطبيق')}</span></span>)}
-            <Link href="/login" className="btn sm lp-login">{t('دخول')}</Link>
+    <div className="lp lp2 signature" id="top">
+      <header className="signature-header">
+        <div className="signature-nav-shell">
+          <HomeLogo size={34} />
+          <nav id="signature-nav" aria-label={tr(['القائمة الرئيسية','Main navigation'])} className={menu ? 'signature-nav open' : 'signature-nav'}>
+            {nav.filter(([href]) => web || href !== '#prices').map(([href, ar, english]) => <a key={href} href={href} onClick={() => setMenu(false)}>{en ? english : ar}</a>)}
+            <Link href="/login" onClick={() => setMenu(false)}>{t('دخول')}</Link>
           </nav>
+          <div className="signature-nav-actions">
+            <button type="button" className="signature-control" aria-label={tr(['تغيير اللغة إلى الإنجليزية','Switch to Arabic'])} onClick={() => setPrefs({ lang: en ? 'ar' : 'en' })}>{en ? 'ع' : 'EN'}</button>
+            <button type="button" className="signature-control" aria-label={tr(['تبديل الوضع الليلي والفاتح','Toggle dark and light mode'])} onClick={() => setPrefs({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' })}><span aria-hidden="true">{prefs.theme === 'dark' ? '☀' : '◐'}</span></button>
+            <Link href="/login?as=barber" className="btn sm signature-nav-cta">{register}</Link>
+            <button ref={menuRef} type="button" className="signature-control signature-menu" aria-label={tr(['القائمة','Menu'])} aria-controls="signature-nav" aria-expanded={menu} onClick={() => setMenu(v => !v)}><Icon name={menu ? 'x' : 'more'} size={22}/></button>
+          </div>
         </div>
       </header>
-
-      <section className="lp-hero">
-        <div className="lp-wrap lp-hero-in">
-          <div className="lp-hero-text">
-            <span className="lp-kicker"><Icon name="clock" size={16} />{t('من غير قعدة انتظار')}</span>
-            <h1>{t('احجز دورك عند الحلاق،')}{' '}<em>{t('وانزل على معادك.')}</em></h1>
-            <p>{t('شوف مين فاضي جنبك، واحجز من موبايلك. ببلاش.')}</p>
-            <div className="lp-cta">
-              <Link href="/explore" className="btn lg">{t('احجز دورك')}</Link>
-              <Link href="/login?as=barber" className="btn lg ghost">{t('سجّل محلك')}</Link>
+      <main id="main" tabIndex={-1}>
+        <section className="signature-hero">
+          <div className="signature-wrap signature-hero-grid">
+            <div className="signature-hero-copy">
+              <span className="signature-eyebrow"><span className="signature-dot"/>{tr(['منصة واحدة. تجربتين.','One platform. Two experiences.'])}</span>
+              <h1>{title}</h1>
+              <p>{tr(['منصة واحدة بتربط الزبائن بالحلاقين، وبتسهّل الحجز وإدارة المحلات والمبيعات والحسابات.','One platform connecting customers and barbers, making booking, shop operations, sales and accounting easier.'])}</p>
+              <div className="signature-actions">
+                <Link href="/login?as=barber" className="btn lg">{register}</Link>
+                <Link href="/explore" className="btn lg ghost">{book}</Link>
+              </div>
+              {web && <div className="signature-download-mini">
+                <a href="#download" className="signature-text-link"><Icon name="monitor" size={19}/>{tr(['تثبيت نسخة الكمبيوتر','Desktop installation'])}</a>
+                {APP_DOWNLOAD_READY ? <Link href={APP_DOWNLOAD_HREF}>{t('حمّل التطبيق')}</Link> : <span className="signature-status">{tr(['Google Play · قريبًا','Google Play · coming soon'])}</span>}
+              </div>}
             </div>
-            <InstallApp />
+            <div className="signature-hero-product"><HeroBookingAnimation /></div>
           </div>
-          <HeroBookingAnimation />
+        </section>
+        <div className="signature-wrap signature-benefits">
+          {benefits.map(([i, ar, english]) => <div key={i}><Icon name={i} size={24}/><b>{en ? english : ar}</b></div>)}
         </div>
-      </section>
-
-      <section className="lp-sec" id="services">
-        <div className="lp-wrap">
-          <h2 className="lp-h2 rv">{t('احجز بالطريقة اللي تريحك')}</h2>
-          <div className="lp-cards">
-            {SERVICES.map((x) => (
-              <div key={x.t} className="lp-card rv"><span className="lp-ico"><Icon name={x.i} size={26} /></span><b>{t(x.t)}</b><p>{t(x.d)}</p></div>
-            ))}
+        <section className="signature-section signature-wrap" aria-labelledby="signature-experience">
+          <div className="signature-heading"><span className="signature-eyebrow">01 / EXPERIENCE</span><h2 id="signature-experience">{tr(['اختار تجربتك مع إحلقلي','Choose your Ehlaqly experience'])}</h2></div>
+          <div className="signature-audiences">
+            {audiences.map(a => <article id={a.id} className={'signature-audience '+a.id} key={a.id}>
+              <div className="signature-audience-top"><span className="signature-icon"><Icon name={a.icon} size={32}/></span><span className="signature-index">{a.id === 'barbers' ? '01' : '02'}</span></div>
+              <h3>{tr(a.title)}</h3><p>{tr(a.desc)}</p>
+              <ul>{a.items.map(item => <li key={item[0]}><Icon name="check" size={18}/>{tr(item)}</li>)}</ul>
+              <Link href={a.href} className="btn ghost">{tr(a.action)}</Link>
+            </article>)}
           </div>
-        </div>
-      </section>
-
-      <section className="lp-sec alt" id="how">
-        <div className="lp-wrap">
-          <h2 className="lp-h2 rv">{t('بيشتغل إزاي؟')}</h2>
-          <ol className="lp-steps2">
-            {STEPS.map((x, i) => (
-              <li key={x.t} className="rv"><span className="lp-step-no num">{i + 1}</span><span className="lp-ico"><Icon name={x.i} size={24} /></span><b>{t(x.t)}</b><p>{t(x.d)}</p></li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="lp-sec">
-        <div className="lp-wrap">
-          <h2 className="lp-h2 rv">{t('ليه احلقلي؟')}</h2>
-          <div className="lp-feats">
-            {FEATURES.map((x) => (
-              <div key={x.t} className="lp-feat rv"><span className="lp-ico sm"><Icon name={x.i} size={20} /></span><span><b>{t(x.t)}</b><p>{t(x.d)}</p></span></div>
-            ))}
+        </section>
+        <section id="services" className="signature-section signature-band">
+          <div className="signature-wrap"><div className="signature-heading"><span className="signature-eyebrow">02 / FEATURES</span><h2>{tr(['كل أدوات شغلك في مكان واحد','Everything you need, in one place'])}</h2><p>{tr(['المميزات حسب الباقة والصلاحيات المتاحة لكل محل.','Features depend on the shop’s active plan and permissions.'])}</p></div>
+            <div className="signature-bento">{features.map(([icon, ar, english, d, de],i) => <article key={ar} className={'signature-feature'+(i === 0 || i === 3 || i === 9 ? ' wide' : '')}><span className="signature-icon"><Icon name={icon} size={30}/></span><span className="signature-index">{String(i+1).padStart(2,'0')}</span><h3>{en ? english : ar}</h3><p>{en ? de : d}</p></article>)}</div>
           </div>
-        </div>
-      </section>
-
-      <section className="lp-barber">
-        <div className="lp-wrap lp-barber-in rv">
-          <div className="grid gap-3">
-            <h2 className="lp-h2" style={{ color: 'inherit', margin: 0 }}>{t('عندك محل حلاقة؟')}</h2>
-            <ul>{FOR_BARBERS.map((b) => <li key={b}><Icon name="check" size={20} />{t(b)}</li>)}</ul>
+        </section>
+        <section id="how" className="signature-section signature-wrap">
+          <div className="signature-heading"><span className="signature-eyebrow">03 / HOW IT WORKS</span><h2>{tr(['خطوات بسيطة، بداية أسهل','Simple steps to get started'])}</h2></div>
+          <div className="signature-switch" aria-label={tr(['اختيار الرحلة','Choose journey'])}>
+            {(['customer','barber'] as const).map(k => <button key={k} type="button" aria-pressed={journey===k} onClick={() => setJourney(k)}>{k==='customer'?tr(['رحلة الزبون','Customer journey']):tr(['رحلة الحلاق','Barber journey'])}</button>)}
           </div>
-          <div className="grid gap-2">
-            <Link href="/login?as=barber" className="btn lg light">{t('سجّل محلك')}</Link>
-            <Link href="/barbers" className="lp-more">{t(ios === false ? 'اعرف أكتر والأسعار' : 'للحلاقين')}</Link>
+          <ol className="signature-timeline">{journeys[journey].map((step,i) => <li key={step[0]}><span className="signature-step">{i+1}</span><b>{tr(step)}</b></li>)}</ol>
+          <Link className="signature-text-link" href={journey==='customer'?'/explore':'/login?as=barber'}>{journey==='customer'?book:register}<Icon name="chevron" size={18}/></Link>
+        </section>
+        {web && <SignaturePlans />}
+        <section id="marketing" className="signature-section signature-wrap">
+          <div className="signature-marketing"><div><span className="signature-eyebrow">04 / GROWTH · MEDIA ZONE</span><h2>{tr(['كبّر شغلك مع إحلقلي','Grow with Ehlaqly'])}</h2><p>{tr(['استفسر عن خدمات إدارة السوشيال ميديا والتصميم والمحتوى والمونتاج والإعلانات الممولة بالتعاون مع MEDIA ZONE.','Enquire about social media management, design, content, editing and advertising with MEDIA ZONE.'])}</p><p className="signature-small">{tr(['الخدمات عبر الاستفسار؛ التفعيل والشراء المباشر حسب الإتاحة.','Enquiries only; activation and direct purchases are subject to availability.'])}</p></div><Link href="/login?as=barber" className="btn ghost">{tr(['ادخل لحساب الحلاق','Open barber account'])}</Link></div>
+        </section>
+        <section id="download" className="signature-section signature-wrap">
+          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['إحلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && APP_DOWNLOAD_READY && <Link href={APP_DOWNLOAD_HREF} className="btn light">{t('حمّل التطبيق')}</Link>}</div>{web && !APP_DOWNLOAD_READY && <p className="signature-small">{tr(['نسخة Google Play: لم يتم تفعيل رابط التحميل العام بعد.','Google Play: public download link not enabled yet.'])}</p>}</div>
+            <div className="signature-install"><Icon name="monitor" size={48}/><InstallApp /></div>
           </div>
+        </section>
+        <section id="help" className="signature-section signature-wrap">
+          <div className="signature-heading"><span className="signature-eyebrow">06 / FAQ</span><h2>{tr(['أسئلة شائعة','Frequently asked questions'])}</h2></div>
+          <div className="signature-faq">{faq.filter((_,i)=>web||i!==3&&i!==4).map(([q,a])=><details key={q[0]}><summary>{tr(q)}<Icon name="plus" size={20}/></summary><p>{tr(a)}</p></details>)}</div>
+        </section>
+        {areaLinks.length>0 && <section className="signature-wrap signature-section"><h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2><div className="area-links">{areaLinks.map(a=><Link key={a.slug} href={'/area/'+a.slug} className="chip">{t('حلاق في {area}',{area:t(a.name)})}</Link>)}</div></section>}
+      </main>
+      <footer className="signature-footer">
+        <div className="signature-wrap signature-footer-grid">
+          <div><HomeLogo size={32}/><p>{tr(['حجز أسهل للزبون، وإدارة أذكى للحلاق.','Easier booking for customers, smarter management for barbers.'])}</p></div>
+          <div><h3>{tr(['المنتج','Product'])}</h3><Link href="/explore">{tr(['للزبائن','Customers'])}</Link><Link href="/barbers">{tr(['للحلاقين','Barbers'])}</Link><a href="#services">{tr(['المميزات','Features'])}</a>{web&&<a href="#prices">{tr(['الباقات','Plans'])}</a>}<a href="#marketing">{tr(['خدمات التسويق','Marketing'])}</a></div>
+          <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link><Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link><SupportFooterLinks/></div>
+          <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a></div>
         </div>
-      </section>
-
-      <section className="lp-sec">
-        <div className="lp-wrap lp-faq rv">
-          <h2 className="lp-h2">{t('أسئلة سريعة')}</h2>
-          {FAQ.filter((x) => ios === false || x.q !== 'أنا حلاق، بكام الاشتراك؟').map((x) => (
-            <details key={x.q}>
-              <summary>{t(x.q)}</summary>
-              <p>{typeof x.a === 'string' ? t(x.a) : x.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {areaLinks.length > 0 && <section className="lp-sec slim">
-        <div className="lp-wrap grid gap-3">
-          <h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2>
-          <div className="area-links">{areaLinks.map((a) => <Link key={a.slug} href={`/area/${a.slug}`} className="chip">{t('حلاق في {area}', { area: t(a.name) })}</Link>)}</div>
-        </div>
-      </section>}
-
-      <SiteFooter />
+        <div className="signature-wrap signature-copyright">© Ehlaqly · {tr(['جميع الحقوق محفوظة','All rights reserved'])}</div>
+      </footer>
     </div>
   );
 }
