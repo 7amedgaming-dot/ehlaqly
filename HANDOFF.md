@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 04:45 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D, QR, and PR #397 are merged and deployed. Production main is `c34f78d`; Railway Staging `dba9f53b` and Production `d731143f` are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
+Last updated 2026-12-13 04:49 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D, QR, and PR #397 are merged and deployed. Production main is `c34f78d`; Railway Staging `dba9f53b` and Production `d731143f` are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
 
 ## The goal
 
@@ -8,15 +8,15 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
-- Canonical `main`: `9b225cece0dd9a42b48817ecc3a082e559f507cb`; PR #395 merged after CI run `49054148585` passed. Fresh encrypted production backup succeeded in run `49054501712` (artifact `ehlaqly-20261213-0205`); prior isolated restore drill run `49024579829` succeeded. Migration `20261213005200_barber_home_timeline.sql` applied to Staging via workflow `49054490532` and to Production from clean, current `main`. Railway Staging `bb31a108` and Production `97b83433` are SUCCESS/Online on `9b225ce`.
+- Canonical `main`: `c34f78d63cfaa83d316caf5af86187f4f34ac116` (PR #397). PR CI `49056969959` and Landing WebKit `49056969993` passed. PR #395 Smart Home D is included; its encrypted Production backup, restore drill and Staging/Production migration evidence remain recorded below. Railway Staging `dba9f53b` and Production `d731143f` are SUCCESS/Online on `c34f78d`.
 - Smoke checks on both environments returned HTTP 200 for `/api/health`, `/`, `/login`, and `/barber`. Full exact-commit CI passed: static checks (audit, TypeScript, lint, Vitest, build) and E2E.
 - Owner approved A–J and L–M (149 tracking items), excluding K. See [the commercial reference](docs/EHLAQLY_COMMERCIAL_RULES.md) for prices, limits, marketing packages, contact, subscription, payment and activation rules. Preserve unresolved commercial decisions and disabled release gates.
-- QR PR #393 is merged and included in current production main `9b225ce`; its A4 overflow correction and print E2E are included.
+- QR PR #393 is merged and included in current production main `c34f78d`; its A4 overflow correction and print E2E are included.
 - Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged. C adds per-person/per-shop module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization.
 - Exact-main CI #49054148585 passed on `9b225ce`; static and E2E jobs are green, including audit, TypeScript, lint, Vitest, production build and Playwright.
 - Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
 - Supabase security advisor: `function_search_path_mutable` is 43 in both environments, back to the Production baseline. `home_module_keys()` and `home_module_hide_keys()` cannot be executed by anon/authenticated; `shop_home_modules_set` is authenticated-only; `shop_home_prefs` RLS is enabled.
-- Railway Staging deployment `bb31a108` and Production deployment `97b83433` are SUCCESS/Online on main `9b225ce`; no current Railway health issues. CI E2E and HTTP smoke routes passed; no authenticated manual live-shop walkthrough was performed.
+- Railway Staging deployment `dba9f53b` and Production deployment `d731143f` are SUCCESS/Online on main `c34f78d`; no current Railway health issues. CI E2E and HTTP smoke routes passed; no authenticated manual live-shop walkthrough was performed.
 - Railway Staging root cause: its service key contained a literal Unicode ellipsis, triggering a ByteString header failure on scheduled deletion. Reset Staging URL, anon key and service key from protected Staging configuration; Production variables untouched. Deployment `dba9f53b` succeeded on `c34f78d`. A synthetic customer with a profile deleted through live `/api/account/delete` (HTTP 200, `{deleted:true}`), then was hard-cleaned. Staging public routes and health return 200; two post-healthy minute intervals (02:44–02:46 UTC) have no invalid-key/ByteString/deletion errors. This does not verify social-provider OAuth re-registration, so #356 remains a release blocker.
 - Package D (#395) is complete and deployed: Cairo-time confirmed future timeline, actual booking/arrival statuses, assigned staff where known, and existing permission/state-gated actions. Migration `20261213005200_barber_home_timeline.sql` is present in both databases.
 - Subscription V2 PR #360 is merged but V2 remains OFF. Phase 02b-2b-2 and phases 03–12 remain open; no price, plan, entitlement or existing-subscription changes are authorized.
@@ -47,7 +47,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 ## What changed (this round)
 
 - Completed Smart Home Package D release end-to-end: exact-main CI #49054148585 green; staging migration workflow #49054490532 green; fresh encrypted production backup #49054501712 and previous isolated restore drill #49024579829 verified; production D migration applied from clean current `main`; Railway staging `bb31a108` and production `97b83433` SUCCESS on `9b225ce`; health/home/login/barber returned HTTP 200 in both environments.
-- Updated the Desktop clone from `2bcf65c` to current `main` `9b225ce` with a clean fast-forward.
+- Updated the Desktop clone from `2bcf65c` to `9b225ce` with a clean fast-forward; update it to current `main` `c34f78d` after this handoff PR merges and ensure it contains `AI_CONTINUE_PROMPT.md`.
 - Added `AI_CONTINUE_PROMPT.md` with current deployment evidence, approved workflow, safety boundaries, active blockers and next milestone. Keep it updated with each milestone.
 
 - Merged #388 with per-person/per-shop home module ordering/visibility, permanent sections route, preserved inaccessible slots, permission-filtered favorites and presentation-only simple/full mode.
