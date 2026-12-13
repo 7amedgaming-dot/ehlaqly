@@ -279,6 +279,13 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | 2026-12-07 | 01 Design and identity | 46 (R3.4) | Implemented, local tests passed | Montserrat Arabic Bold (700) for Arabic and English; 547 Vitest and 11 isolated Chromium checks; production smoke checks cover the baseline build. |
 | 2026-12-07 | Audit | 1–75 | Baseline mapped | [Implementation status](IMPLEMENTATION_STATUS.md), main and live Railway commit `8752303`. |
 
+## 2026-12-13 current landing and release checkpoint
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| Signature Premium landing (#401) | Merged; Staging deployed | Main `57eb7171df9226bc07f79ddb8c195cf5957c23a9`; CI `49060309438` and Landing WebKit `49060309429` passed. Staging deployment `e404d169-1a32-4381-8678-e0d9086fb037` SUCCESS. Production remains on `c0798ae` until the requested hero visual correction is merged and verified. |
+| Remove pale rounded panel behind hero device demo (#403) | Merged as `567eaa93`; exact-head CI `49061240387` passed. Staging deployment `6ca5f53a-f704-4316-a900-e80a4e4dff8e` building; visual verification pending. Branch head was `4cd1ce81d97086916384cf9e7da5a29f8f54c1c3`. |
+| Railway and deleted-account lifecycle | Staging verified with synthetic data | Fixed Staging Supabase key issue; immediate deletion, due deletion RPC/tombstone/soft-delete, stale-token rejection and full synthetic cleanup verified. OAuth-provider re-registration remains unverified (#356 P0). |
 ## December 12 development plan
 
 | Date | Requirement | Status | Evidence |

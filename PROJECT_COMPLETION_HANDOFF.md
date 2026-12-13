@@ -1,18 +1,14 @@
 # Project completion handoff
 
-## Live release checkpoint — 2026-12-13 04:45 Africa/Cairo
+## Live release checkpoint — 2026-12-13 05:29 Africa/Cairo
 
-- Main is `9b225cece0dd9a42b48817ecc3a082e559f507cb` (PR #395). Exact-head CI `49054148585` passed static and E2E jobs.
-- Fresh encrypted Production backup `49054501712` succeeded (`ehlaqly-20261213-0205`); isolated restore drill `49024579829` had already succeeded.
-- Migration `20261213005200_barber_home_timeline.sql` applied to Staging through workflow `49054490532`, then Production from clean current main. `db-migrate --check` shows no pending repository migrations on either database.
-- Railway Staging `dba9f53b-a3d5-42ee-92fc-5560cd1638b2` and Production `d731143f-613d-4e43-9952-11a87b8e52b8` are SUCCESS/Online on `c34f78d`. Both environments returned HTTP 200 for `/api/health`, `/`, `/login`, and `/barber`.
-- Corrected Railway Staging's recurring account-deletion cron `Invalid API key` by replacing only the staging service's invalid `SUPABASE_SERVICE_ROLE_KEY` with its protected local Staging key. Authenticated the service-only `account_deletions_due` RPC successfully (0 due rows); Railway redeploy `1097a0c9` succeeded. Two post-deploy scheduled log intervals had no key error; a synthetic service-only RPC call returned zero due accounts. Production variables were untouched.
-- Later review found a literal Unicode ellipsis in the deployed Staging key; reset the Staging URL, anon key and service key from protected settings. Production untouched. Railway Staging `dba9f53b` and Production `d731143f` now report SUCCESS on `c34f78d`; PR #397 CI `49056969959` and Landing WebKit run `49056969993` passed. All four public smoke routes returned 200 in both environments. A fresh synthetic customer/profile deleted through the live Staging app (HTTP 200, `{deleted:true}`), with hard cleanup verified. Two post-healthy minute intervals (02:44–02:46 UTC) show no invalid-key, ByteString or account-deletion errors. Social-provider OAuth re-registration remains unverified.
-- Synthetic Staging Auth lifecycle: created an `example.invalid` confirmed account, soft-deleted it through the application Admin API path, recreated the same email as a different Auth ID, hard-cleaned both synthetic accounts, and verified zero residual profiles. This verifies email re-registration, not a real OAuth-provider flow; #356 remains a launch blocker.
-- Smart Home D and the approved A4 QR are merged and deployed. Desktop clone `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` was last confirmed at `9b225ce`; fast-forward it after the handoff PR merges and ensure `AI_CONTINUE_PROMPT.md` is present.
-- Launch is **not fully cleared**: issue #356 is still an explicit P0 deleted-account isolation/social re-registration blocker. Issue #368 is intentionally blocked pending Subscription V2 catalog/lifecycle and commercial prerequisites. Keep V2 OFF and preserve current prices/plans.
-- Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Historical checkpoints below are not current evidence unless their timestamp is newer.
-
+- Canonical main is `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` (PR #401 Signature Premium landing). PR #401 CI `49060309438` and Landing WebKit `49060309429` passed.
+- Railway Staging `e404d169-1a32-4381-8678-e0d9086fb037` is SUCCESS on `57eb717`; `/api/health` and `/barbers` returned 200. Production is still on `c0798ae`, deployment `192ae222-9d64-4484-a107-4e2fd36ad8e2`.
+- Owner requested removing the pale rounded panel behind the phone/laptop mockup. PR #403 merged as `567eaa93af4203107c5d3cb35e2e87fe11ed00ca` after CI `49061240387` passed. Railway Staging deployment `6ca5f53a-f704-4316-a900-e80a4e4dff8e` is building the merge commit. The CSS removes only the backdrop; device illustrations and shadows stay. Verify Staging visually before Production.
+- Plan data loads lazily as the pricing section approaches the viewport. An initial page tree showing “Loading active plans” at the top is expected and does not prove a request failure.
+- Staging account-deletion checks are recorded in `AI_CONTINUE_PROMPT.md`: immediate deletion, scheduled deletion RPC/tombstone/Auth soft-delete and stale-token rejection all passed with cleaned synthetic users. Real social-provider OAuth re-registration remains unverified; issue #356 remains a launch blocker. Issue #368 remains deferred; Subscription V2 stays OFF.
+- Desktop clone `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` was last confirmed at `9b225ce`; synchronize it to current main after PR #403 and the handoff PR merge.
+- Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Historical checkpoints below are not current evidence unless timestamped later.
 Updated 2026-12-12, Africa/Cairo. Owner authorized full review, routine fixes, tested merges, staging then production deployment. Preserve data, commercial decisions and the four plans. Added costs and destructive operations still require owner approval.
 
 ## Verified initial report
@@ -94,7 +90,8 @@ Fresh connector verification, not inherited status:
 ### Final verification for this checkpoint
 
 - #363 latest inspected head `2ba6acd7f3ea9c2fc5dad33638afe5ec1cbf0e6b` (includes HANDOFF update), draft and mergeable; Actions run 48994384275 failed. #362 prior checkpoint head `bcd364c19d4398ae6d1cbe6ee6c3020e71549eed`, run 48994356929 failed. #356 issue comment 7655013872 records the reproduction and partial guard.
-- Local targeted Node 22 `node --experimental-strip-types --test` harness ran the exact requestUser function text read back from GitHub with a mocked admin client: **7 passed, 0 failed** (active caller, no profile, guest, deleted, suspended, lookup failure, invalid/absent token). This is a standalone isolated behavior check, not execution of the repository Vitest file, TypeScript build or integration tests. Full CI remains mandatory.
+- Local targeted Node 22
+ode --experimental-strip-types --test` harness ran the exact requestUser function text read back from GitHub with a mocked admin client: **7 passed, 0 failed** (active caller, no profile, guest, deleted, suspended, lookup failure, invalid/absent token). This is a standalone isolated behavior check, not execution of the repository Vitest file, TypeScript build or integration tests. Full CI remains mandatory.
 - Recounted docs/refactor.md from main: 52 checked / 64 total (81.25%).
 - No production writes, migrations, merges, new costs, or new deployment. #356 remains a launch blocker. Next: resolve Actions allowance, complete and test central RPC/RLS isolation and safe identity re-registration.
 
@@ -112,7 +109,8 @@ Fresh connector verification, not inherited status:
 
 ## Continuation checkpoint — 2026-12-12 19:10 Africa/Cairo (17:10 UTC), full local verification & P0/P1 fixes
 
-- **Baseline:** `origin/main` remains `09765e54e6711cee3fe6ed0e96e51071b996be6a` (#357). Fresh GET `/api/health` returned `{"ok": true}` on both `https://ehlaqly.com` and `https://ehlaqly-staging-staging.up.railway.app`. Local baseline on `main` (LF line endings): `npm ci` (0 vulnerabilities), `tsc --noEmit`, `migration-order`, and `vitest run` **771/771 passed**.
+- **Baseline:** `origin/main` remains `09765e54e6711cee3fe6ed0e96e51071b996be6a` (#357). Fresh GET `/api/health` returned `{"ok": true}` on both `https://ehlaqly.com` and `https://ehlaqly-staging-staging.up.railway.app`. Local baseline on `main` (LF line endings):
+pm ci` (0 vulnerabilities), `tsc --noEmit`, `migration-order`, and `vitest run` **771/771 passed**.
 - **P0 CI/CD Blocker (#361 / #365):** Confirmed on latest run `48997758575` (job `150706935824`, 0 steps) via GitHub check-run annotation: *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* Current CLI account (`qpMAHMOUDqp`) has `push` permission only (`admin: false`), so billing/runner registration requires the repository owner (`mediazone2025-web`). No PRs merged to `main` while required CI is blocked.
 - **P0 Security Hardening on #363 (`security/deleted-account-request-guard`, new head `83276b7`):**
   - Full local Vitest on prior head `9f49bdcc` exposed 3 failing tests in `src/lib/db.billing.test.ts` (outdated error regexes on lines 3211/3234 and restrictive policy count on line 7702).
@@ -125,7 +123,8 @@ Fresh connector verification, not inherited status:
 - **P1 Open PRs — Full Local Verification Matrix:**
   - **#358 (`perf/lazy-shop-editor`, `0aba9501`):** `migration-order` + `tsc` + `eslint` + `vitest` **771/771 passed**. Ready for CI once #361 unblocks.
   - **#359 (`feat/marketing-contact-guide`, new head `297135d`):** Caught real `TS2345` compile error in `src/app/barber/page.tsx:1107` (`ios` typed `boolean | null` passed to `canPreviewPromotion`). Fixed (`!!ios`), committed and pushed `297135d`. Re-verified: `migration-order` + `tsc` + `eslint` + `vitest` **780/780 passed**.
-  - **#360 (`feature/subscription-v2-paid-periods`, `5aeebf6f`):** `migration-order` + `tsc` + `eslint` + `vitest` **775/775 passed** (411 PGlite DB tests). **Merge-order note:** its migrations (`20261212143606`, `20261212151211`) sort before `#363`'s (`160109`, `160203`, `165252`); if `#363` merges first, renumber `#360`'s two migrations via `node scripts/new-migration.cjs` and refresh `database-types.manifest.json`. V2 gate remains OFF.
+  - **#360 (`feature/subscription-v2-paid-periods`, `5aeebf6f`):** `migration-order` + `tsc` + `eslint` + `vitest` **775/775 passed** (411 PGlite DB tests). **Merge-order note:** its migrations (`20261212143606`, `20261212151211`) sort before `#363`'s (`160109`, `160203`, `165252`); if `#363` merges first, renumber `#360`'s two migrations via
+ode scripts/new-migration.cjs` and refresh `database-types.manifest.json`. V2 gate remains OFF.
   - **#364 (`feat/barber-smart-home`, `9323a77e`):** `migration-order` + `tsc` + `eslint` + `vitest` **773/773 passed** (Package A verified locally; Packages B–F remain open).
 - **Exact Next Action (once owner unblocks #361):**
   1. Owner resolves GitHub Actions billing/allowance OR enables the isolated ephemeral Linux runner per `#365` (`docs/SELF_HOSTED_RUNNER_GUIDE.md`).
@@ -136,7 +135,8 @@ Fresh connector verification, not inherited status:
 ## Post-merge checkpoint — 2026-12-12 20:05 Africa/Cairo (18:05 UTC), 6/6 code PRs green & merged
 
 - **Repository transferred to `https://github.com/7amedgaming-dot/ehlaqly`** (fresh Actions allowance; `#361` closed).
-- **Merged to `main` in strict dependency order (every PR passed full 14-step GitHub CI including `tsc`, `lint`, `vitest`/PGlite, `next build`, and Playwright E2E on its exact head):**
+- **Merged to `main` in strict dependency order (every PR passed full 14-step GitHub CI including `tsc`, `lint`, `vitest`/PGlite,
+ext build`, and Playwright E2E on its exact head):**
   1. **#365** (`e3c4e74`, CI `48997758575`): hourly uptime, PR concurrency, opt-in isolated Linux runner. Closed **#361**.
   2. **#363** (`49e4475`, CI `49004775194`): P0 deleted/suspended account isolation (3 migrations: `20261212160109`, `20261212160203`, `20261212165252`; 15 restrictive RLS policies; `requestUser` on all privileged routes).
   3. **#358** (`e4fec8b`, CI `49005268929`): lazy-load `ShopEditor` (refactor part 9).
@@ -151,7 +151,8 @@ Fresh connector verification, not inherited status:
   5. `20261212175902_subscription_v2_quota_capacity.sql`
 - **Exact Next Action:**
   1. Merge this final handoff PR (`#362`) after green CI.
-  2. From an up-to-date `main` checkout with `.env.local` DB credentials: apply the 5 migrations to **Staging first** (`node scripts/db-migrate.cjs` + `--check`), deploy Staging on Railway, run smoke tests + synthetic Google/social re-registration check for `#356`.
+  2. From an up-to-date `main` checkout with `.env.local` DB credentials: apply the 5 migrations to **Staging first** (
+ode scripts/db-migrate.cjs` + `--check`), deploy Staging on Railway, run smoke tests + synthetic Google/social re-registration check for `#356`.
   3. After fresh backup/restore drill & staging verification: apply the 5 migrations to **Production**, deploy Production on Railway, verify `/api/health` and live flows, then close `#356` once all acceptance criteria pass.
   4. Continue remaining scope: Refactor remaining 12 items (`docs/refactor.md`), Smart Home Packages B–F, remaining Subscription V2 phases (gate stays OFF until commercial approval), and Admin Dashboard 3.0 (A3.1–A3.11).
 
@@ -162,7 +163,12 @@ Fresh connector verification, not inherited status:
 - Live DB ledger comparison: production 214 entries, staging 215 (one historical staging-only migration); **none of the five new merged migrations** is recorded in either environment. All five file hashes at 4b5b334 match the committed database-types manifest.
 - Executed the exact five merged SQL files in chronological order on staging inside rollback-only transactions. Ran each of `scripts/deleted-account-isolation-checks.sql`, `scripts/subscription-v2-paid-period-checks.sql`, and `scripts/subscription-v2-quota-checks.sql` in its own BEGIN/ROLLBACK transaction with the five migrations. **All three passed**. The first combined attempt correctly failed because the paid-period and quota scripts both drop the same release-gate constraint; they require independent transactions, not sequential execution within a single transaction. No persistent changes. Rechecked both databases: zero applied new migrations, zero live_account_guard policies, zero test identity fixtures of the generated UUID email pattern, V2 gate false.
 - Backup artifact 16537194318 still present and unexpired; restore drill not performed. Container git ls-remote for the new canonical repo fails DNS, and no clean checkout or dependency installation is available here. Do not bypass the repository's migration runner or write directly to production. Use the authorized existing developer checkout with .env.local protected; do not expose credentials in chat.
-- **Exact next step** on the authorized checkout: verify git status and correct canonical origin (do not overwrite local work); git fetch origin main, switch to main and git pull --ff-only. Confirm latest main CI green. Run `node scripts/db-migrate.cjs --check --staging`, `node scripts/db-migrate.cjs --staging`, and `node scripts/db-migrate.cjs --check --staging`. Reconnect only the staging service to the transferred repo if necessary; confirm no unrelated staged changes and deploy verified main. Test health, auth lifecycle, real synthetic social re-registration, quota gate OFF, booking and dashboard journeys. Then verify fresh backup and restore before production migration with `node scripts/db-migrate.cjs` and `node scripts/db-migrate.cjs --check`; reconnect/deploy production and verify SHA and live flows. Do not close #356 until all its acceptance criteria pass.
+- **Exact next step** on the authorized checkout: verify git status and correct canonical origin (do not overwrite local work); git fetch origin main, switch to main and git pull --ff-only. Confirm latest main CI green. Run
+ode scripts/db-migrate.cjs --check --staging`,
+ode scripts/db-migrate.cjs --staging`, and
+ode scripts/db-migrate.cjs --check --staging`. Reconnect only the staging service to the transferred repo if necessary; confirm no unrelated staged changes and deploy verified main. Test health, auth lifecycle, real synthetic social re-registration, quota gate OFF, booking and dashboard journeys. Then verify fresh backup and restore before production migration with
+ode scripts/db-migrate.cjs` and
+ode scripts/db-migrate.cjs --check`; reconnect/deploy production and verify SHA and live flows. Do not close #356 until all its acceptance criteria pass.
 - Remaining scope after the 2026-12-13 rollout: Smart Home C–F; Subscription V2 lifecycle/quota/add-ons/branches/rewards/grace/UI/admin and final transition (gate OFF); Admin 3.0 A3.1–A3.11; staging Supabase service-role key correction; backup/restore drill and full launch acceptance. Refactor code work is closed with two non-code follow-ups (Auth dashboard rate limits and deferred nonce CSP). Implementation percentages do not certify production readiness.
 
 
@@ -170,7 +176,10 @@ Fresh connector verification, not inherited status:
 
 - Main `39b486f64795e72a472ac2db58b8c653c4db2e76` includes #367 Auth soft-delete helper, push CI 49009682369 completed/success. #356 is closed in GitHub; that does not establish live provider re-registration acceptance. Verify a synthetic real provider lifecycle on staging and retry behavior before claiming complete security readiness; never retire historical production identities automatically.
 - Owner granted Railway repository access. The connector successfully staged one source change (patch `cc48649a-fba3-4507-b4eb-377c85f99d37`) in staging service `ehlaqly-staging` to `7amedgaming-dot/ehlaqly`, branch main. Read-back confirms it is pending; no deployment triggered. Production unchanged. Both live deployments still at 09765e5.
-- Rechecked DBs: staging 215 / production 214 migration entries, none of the five pending names applied, zero live_account_guard policies, subscription V2 OFF on both. Local git ls-remote still fails DNS. Do not activate staging source before running approved migrations on an authorized up-to-date main checkout; use `node scripts/db-migrate.cjs --check --staging`, `node scripts/db-migrate.cjs --staging`, then `node scripts/db-migrate.cjs --check --staging`. After staging smoke tests and verified fresh backup/restore, proceed with production. No credentials should be pasted in chat. No persistent DB writes or new spend.
+- Rechecked DBs: staging 215 / production 214 migration entries, none of the five pending names applied, zero live_account_guard policies, subscription V2 OFF on both. Local git ls-remote still fails DNS. Do not activate staging source before running approved migrations on an authorized up-to-date main checkout; use
+ode scripts/db-migrate.cjs --check --staging`,
+ode scripts/db-migrate.cjs --staging`, then
+ode scripts/db-migrate.cjs --check --staging`. After staging smoke tests and verified fresh backup/restore, proceed with production. No credentials should be pasted in chat. No persistent DB writes or new spend.
 - #366 documentation CI passed on earlier head; reconciled documentation with latest main without overwriting #367 changes. #369 QR poster has CI pending; #368 subscription UX is explicitly deferred until V2 plans are ready. Do not accelerate activation or invent commercial terms.
 
 ## Alternative execution path — GitHub-hosted staging migration runner
