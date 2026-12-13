@@ -27,6 +27,8 @@ test('door QR preview and print use the original shop link and a single A4 page,
   await openFixture(page, '/barber');
   const preview = page.locator('.door-qr-preview');
   await expect(preview).toBeVisible();
+  await expect(preview.locator('.door-qr-branded .door-qr-art')).toBeVisible();
+  await expect(preview.locator('.door-qr-art')).toHaveAttribute('aria-hidden', 'true');
   await expect(preview.locator('.door-qr-name')).toHaveText(shopName);
   const mark = preview.locator('.door-qr-brand img');
   await expect(mark).toBeVisible();
@@ -53,6 +55,9 @@ test('door QR preview and print use the original shop link and a single A4 page,
   await page.emulateMedia({ media: 'print' });
   const sheet = page.locator('#print-door-qr');
   await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.door-qr-branded .door-qr-art')).toBeVisible();
+  const artBehindCode = await sheet.locator('.door-qr-art').evaluate(el => getComputedStyle(el).zIndex === '-1' && getComputedStyle(el).pointerEvents === 'none');
+  expect(artBehindCode).toBe(true);
   await expect(sheet.locator('.door-qr-brand img')).toBeVisible();
   expect(await sheet.locator('.door-qr-brand img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(preview).toBeHidden();
