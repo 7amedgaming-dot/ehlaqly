@@ -12,6 +12,7 @@ export const EN: Record<string, string> = {
   "محتاج اهتمامك": "Needs your attention",
   "الحالة غير معروفة": "Unknown status",
   "باقي المواعيد": "Remaining appointments",
+  "المواعيد والدور": "Appointments and queue",
   'وثّق وروّج لمحلك': 'Verify and promote your shop',
   "الحساب ده مش متاح للدخول حاليًا. لو محتاج مساعدة كلّم الدعم.": "This account cannot sign in right now. Contact support if you need help.",
   "الحساب ده متربط بحساب تاني في احلقلي. ادخل بيه.": "This sign-in is linked to another Ehlaqly account. Sign in with that account.",
