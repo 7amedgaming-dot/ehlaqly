@@ -1,8 +1,8 @@
 # Ehlaqly Master Execution Tracker
 
-Last verified: 2026-12-13 06:10 Africa/Cairo (04:10 UTC)
+Last verified: **2026-12-13 14:48 Africa/Cairo (12:48 UTC)**
 Canonical repository: `7amedgaming-dot/ehlaqly`
-Current production SHA: `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PR #405 application changes + PR #406 release documentation)
+Current Production and Staging application SHA: `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (successful deployments `d83fa94c-d976-45d5-ad38-c890d53dfc78` / `a9670602-f4c7-4424-8ede-acb9b212d387`). Current GitHub main: `adc993310b22a598a12e6a914ca3fa3c4f3d1390` (PR #407 documentation-only); main CI `49109904812` passed.
 
 This tracker records only work supported by current repository, CI, Staging, Production, issue, or owner evidence. Recheck all live statuses before acting. `Blocked` means the owner or an external system must supply something; it does not mean the feature is complete.
 
@@ -17,7 +17,8 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 | PR #404 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/404` | None |
 | PR #402 | Merged | Product demo and active plan comparison; previously green CI/WebKit | None |
 | PR #405 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/405`; exact-head CI and WebKit passed | Native-device verification remains separate |
-| PR #406 | Merged | Current release evidence and master tracker | None |
+| PR #406 | Merged | Release documentation on deployed app SHA `60126cc` | None |
+| PR #407 | Merged, docs-only | Main `adc9933`; CI `49109904812` SUCCESS. No application change. | No redeploy required |
 | Staging/Production migrations | No migration in #404 | Landing/install/SEO change only; no schema change | Do not run migrations for this release |
 
 ## Completion work still open
