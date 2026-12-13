@@ -47,7 +47,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 ### Phase 04 — 12/12 marked Done
 - [x] **R8.2** — Owner and shop data on one screen; edit name, address, photos, cover and their order
 - [x] **R8.6** — Customise cards and navigation without changing brand colours; synced per user; reset
-- [x] **R8.9** — Small «محتاج مساعدة؟» next to «تابعنا», opening WhatsApp / e-mail / chatbot / guide / videos
+- [x] **R8.9** — Direct WhatsApp / e-mail / support tickets / guide / videos; chatbot removed by owner decision 2026-12-13 (removal pending release)
 - [x] **R8.12** — Delete account with confirmation, review and a recovery period
 
 ### Phase 05 — 16/17 marked Done
@@ -110,9 +110,9 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 - [x] **R21.10** — Stop self-referral, duplicates and fakes; review suspicious ones
 
 ### Phase 14 — 20/20 marked Done
-- [x] **R24.1** — FAQ bot with no AI, by section, per user type and plan
-- [x] **R24.2** — Admin edits FAQ in Arabic and English
-- [x] **R24.3** — WhatsApp and e-mail fallback; support details editable
+- **R24.1** — Cancelled by owner 2026-12-13 (support chatbot removal pending release; website FAQ retained).
+- **R24.2** — Cancelled with support chatbot (admin bot UI removal pending release; historical records preserved).
+- [x] **R24.3** — Direct WhatsApp and e-mail; support details editable
 
 ### Phase 15 — 16/24 marked Done
 - [x] **R25.1** — Separate responsive admin; shops, customers, plans, subscriptions, payments, codes, bookings, reviews

@@ -408,7 +408,7 @@ export const EN: Record<string, string> = {
   'المفضلة مش متاحة دلوقتي. جرّب تاني.': 'Favorites are unavailable. Try again.',
   'مسافة مباشرة': 'Straight-line distance',
   'افتح الصورة على Google Maps': 'Open photo on Google Maps',
-  'اختار سؤالك من مساعد إحلقلي، أو تواصل مع الدعم.': 'Choose a question in the Ehlaqly assistant, or contact support.',
+  'تواصل مع فريق دعم إحلقلي أو افتح طلب دعم.': 'Contact Ehlaqly support or open a support ticket.',
   'رتّب حسب': 'Sort by',
   'تصاعدي': 'Ascending',
   'تنازلي': 'Descending',
@@ -3302,7 +3302,7 @@ export const EN: Record<string, string> = {
   // admin FAQ and support tab (R24.2, R24.3)
   'اتحفظت وسايل التواصل.': 'Support contacts saved.',
   'وسايل التواصل مع الدعم': 'Support contacts',
-  'بتظهر في «محتاج مساعدة؟» وفي البوت وفي آخر صفحات الموقع. سيب الخانة فاضية عشان تخفيها.': 'Shown in "Need help?", in the bot and at the bottom of the website. Leave a box empty to hide it.',
+  'بتظهر في «محتاج مساعدة؟» وفي آخر صفحات الموقع. سيب الخانة فاضية عشان تخفيها.': 'Shown in "Need help?" and at the bottom of the website. Leave a box empty to hide it.',
   'واتساب (بكود الدولة)': 'WhatsApp (with country code)',
   'اتعدّل السؤال.': 'Question updated.',
   'اتضاف السؤال.': 'Question added.',

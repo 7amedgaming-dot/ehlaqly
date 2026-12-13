@@ -9963,7 +9963,8 @@ describe('desk_boot and batch saves (refactor part 9)', () => {
     const grp = '00000000-0000-0000-0000-00000000d001';
     const tk = (await db.query<{ id: string }>(
       `insert into tickets (shop_id, customer_id, group_id, name, services, price, duration_min, status, source, chair_id, scheduled_at)
-       values ($1, $2, $3, 'زبون تايملاين', array['hair'], 80, 30, 'booked', 'app', $4, now() + interval '30 minutes') returning id`,
+       values ($1, $2, $3, 'زبون تايملاين', array['hair'], 80, 30, 'booked', 'app', $4,
+         ((now() at time zone 'Africa/Cairo')::date + time '12:00') at time zone 'Africa/Cairo') returning id`,
       [shop, C1, grp, chairId])).rows[0].id;
     try {
       const dash = (await db.query<{ d: { upcoming: { id: string; chair_id: string | null; barber: string | null; group_id: string | null; can_chat: boolean }[] } }>(

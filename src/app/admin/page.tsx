@@ -37,9 +37,7 @@ const AdminBookings = lazy(() => import('@/components/AdminBookings'));
 const AdminBookingComms = lazy(() => import('@/components/AdminBookingComms'));
 const AdminCustomers = lazy(() => import('@/components/AdminCustomers'));
 const AdminSafety = lazy(() => import('@/components/AdminSafety'));
-const AdminFaq = lazy(() => import('@/components/AdminHelp'));
 const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
-const AdminHelpBot = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpBot })));
 const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
 const AdminAreas = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminAreas })));
 const AdminBanners = lazy(() => import('@/components/AdminContent').then((m) => ({ default: m.AdminBanners })));
@@ -78,7 +76,7 @@ const TABS = GROUPS.flatMap((g) => g.tabs);
  * The admin panel, on the real database, in tabs:
  *  الرئيسية: the numbers and what needs action now (payments to confirm, shops waiting to be activated)
  *  المحلات: pending shops + every shop with its usage · المدفوعات: payments, history, plans and prices
- *  الحسابات: deleting barber accounts · التقييمات · المساعدة: support contacts and the FAQ bot · الخريطة: map listings.
+ *  الحسابات: deleting barber accounts · التقييمات · المساعدة: support contacts, tickets and videos · الخريطة: map listings.
  * The open tab is kept in the address (#shops) so a refresh stays on it.
  */
 function AdminPage() {
@@ -170,8 +168,7 @@ function AdminPage() {
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
             {can(me, 'support.tickets') && <AdminSupportDesk />}
-            {can(me, 'support.tickets') && <AdminHelpBot />}
-            {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /><AdminFaq /></>}
+            {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /></>}
           </>}
           {tab === 'map' && <>{can(me, 'shops.read') && <><AdminGeo /><AdminShopLocations canEdit={can(me, 'shops.edit')} /></>}{can(me, 'listings') && <AdminListings />}</>}
           {tab === 'notices' && can(me, 'platform') && <AdminNotices />}

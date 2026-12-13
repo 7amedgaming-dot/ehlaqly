@@ -307,3 +307,5 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 - 2026-12-13 — Smart Home D follow-up: complete future appointment list from existing accepted booking rows, deduplicate, reject non-booked/invalid-date rows, use existing permission gates and no new request. Unit/E2E added; #391 merged, migration applied in both DBs and app tree released. #394 commercial reference merged; exact-main CI green.
 
 - 2026-12-13: owner approved Landing Page 2.0 Signature Premium. Initial code pass on feat/landing-signature-premium; see [phase plan](LANDING_PAGE_V2_PLAN.md). No phase marked fully released.
+
+| 2026-12-13 | Phase 04/14 R8.9/R24.1–R24.3 | Owner cancelled support chatbot; shared customer/barber help and admin UI updated, direct support and booking chat retained. Historical FAQ records remain. | PR #417 initial WebKit/E2E passed; static failed on a pre-existing Cairo-midnight fixture. Fixed the test to use Cairo noon; local full suite 834/834. CI rerun/rollout pending. |
