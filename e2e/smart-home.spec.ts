@@ -48,6 +48,61 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
 });
 
+test('smart home respects theme, language direction, reduced motion and mobile/desktop widths', async ({ context, page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await context.addInitScript(({ id, initialPrefs }) => {
+    if (!localStorage.getItem('ehlaqly:prefs')) localStorage.setItem('ehlaqly:prefs', JSON.stringify(initialPrefs));
+    localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'dash');
+  }, { id: ID, initialPrefs: { theme: 'light', style: 'pro', lang: 'ar', text: 'md', motion: 'auto' } });
+
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'prefs-home', name: 'صالون الإعدادات', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 100 }],
+      shop_entitlements: { features: ['queue', 'requests', 'pos'] },
+      shop_my_access: { role: 'owner', perms: ['queue', 'pos'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون الإعدادات', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-13', sales: { invoices: 0, total: 0 }, bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null,
+        upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+
+  await openFixture(page, '/barber');
+  const home = page.locator('[data-smart-home]');
+  await expect(home).toBeVisible();
+
+  const combinations = [
+    { theme: 'light', lang: 'ar', motion: 'auto', dir: 'rtl' },
+    { theme: 'dark', lang: 'ar', motion: 'reduce', dir: 'rtl' },
+    { theme: 'light', lang: 'en', motion: 'auto', dir: 'ltr' },
+    { theme: 'dark', lang: 'en', motion: 'reduce', dir: 'ltr' },
+  ] as const;
+
+  for (const prefs of combinations) {
+    await page.evaluate((next) => {
+      const current = JSON.parse(localStorage.getItem('ehlaqly:prefs') || '{}');
+      localStorage.setItem('ehlaqly:prefs', JSON.stringify({ ...current, theme: next.theme, lang: next.lang, motion: next.motion }));
+    }, prefs);
+    await page.reload();
+    await expect(home).toBeVisible();
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', prefs.theme);
+    await expect(html).toHaveAttribute('data-motion', prefs.motion);
+    await expect(html).toHaveAttribute('lang', prefs.lang);
+    await expect(html).toHaveAttribute('dir', prefs.dir);
+
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      expect(await home.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+  }
+});
+
 test('basic plan opens on requests and renders permitted Smart Home summary', async ({ context, page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await useFixture(context, 'barber', (name, route) => {
