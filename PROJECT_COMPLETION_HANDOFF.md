@@ -1,12 +1,13 @@
 # Project completion handoff
 
-## Live release checkpoint — 2026-12-13 04:25 Africa/Cairo
+## Live release checkpoint — 2026-12-13 04:27 Africa/Cairo
 
 - Main is `9b225cece0dd9a42b48817ecc3a082e559f507cb` (PR #395). Exact-head CI `49054148585` passed static and E2E jobs.
 - Fresh encrypted Production backup `49054501712` succeeded (`ehlaqly-20261213-0205`); isolated restore drill `49024579829` had already succeeded.
 - Migration `20261213005200_barber_home_timeline.sql` applied to Staging through workflow `49054490532`, then Production from clean current main. `db-migrate --check` shows no pending repository migrations on either database.
 - Railway Staging `bb31a108-5bbb-497f-a869-08e63eb3eee4` and Production `97b83433-6f77-4cd1-bfb2-a2fec22387c1` are SUCCESS/Online on `9b225ce`. Both environments returned HTTP 200 for `/api/health`, `/`, `/login`, and `/barber`.
-- Corrected Railway Staging's recurring account-deletion cron `Invalid API key` by replacing only the staging service's invalid `SUPABASE_SERVICE_ROLE_KEY` with its protected local Staging key. Authenticated the service-only `account_deletions_due` RPC successfully (0 due rows); Railway redeploy `1097a0c9` succeeded. Two post-deploy scheduled log intervals had no key error; run a synthetic due-account lifecycle before treating cron behavior as fully proven. Production variables were untouched.
+- Corrected Railway Staging's recurring account-deletion cron `Invalid API key` by replacing only the staging service's invalid `SUPABASE_SERVICE_ROLE_KEY` with its protected local Staging key. Authenticated the service-only `account_deletions_due` RPC successfully (0 due rows); Railway redeploy `1097a0c9` succeeded. Two post-deploy scheduled log intervals had no key error; a synthetic service-only RPC call returned zero due accounts. Production variables were untouched.
+- Synthetic Staging Auth lifecycle: created an `example.invalid` confirmed account, soft-deleted it through the application Admin API path, recreated the same email as a different Auth ID, hard-cleaned both synthetic accounts, and verified zero residual profiles. This verifies email re-registration, not a real OAuth-provider flow; #356 remains a launch blocker.
 - Smart Home D and the approved A4 QR are merged and deployed. Desktop clone `C:\Users\Mohamed\Desktop\Ehlaqly-Complete-2026-12-12` is clean and fast-forwarded to `9b225ce`.
 - Launch is **not fully cleared**: issue #356 is still an explicit P0 deleted-account isolation/social re-registration blocker. Issue #368 is intentionally blocked pending Subscription V2 catalog/lifecycle and commercial prerequisites. Keep V2 OFF and preserve current prices/plans.
 - Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Historical checkpoints below are not current evidence unless their timestamp is newer.

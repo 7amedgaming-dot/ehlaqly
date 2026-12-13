@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 04:25 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D and QR are merged and deployed. Production main is `9b225ce`; current Railway Staging and Production deployments are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
+Last updated 2026-12-13 04:27 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D and QR are merged and deployed. Production main is `9b225ce`; current Railway Staging and Production deployments are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
 
 ## The goal
 
@@ -17,12 +17,12 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 - Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
 - Supabase security advisor: `function_search_path_mutable` is 43 in both environments, back to the Production baseline. `home_module_keys()` and `home_module_hide_keys()` cannot be executed by anon/authenticated; `shop_home_modules_set` is authenticated-only; `shop_home_prefs` RLS is enabled.
 - Railway Staging deployment `bb31a108` and Production deployment `97b83433` are SUCCESS/Online on main `9b225ce`; no current Railway health issues. CI E2E and HTTP smoke routes passed; no authenticated manual live-shop walkthrough was performed.
-- Fixed the recurring Staging `account_deletions_due` `Invalid API key`: the Railway Staging `SUPABASE_SERVICE_ROLE_KEY` was wrong. Replaced it from the protected local Staging credential, validated it against the Staging service-only RPC (returned zero due accounts), and Railway redeployed as `1097a0c9` SUCCESS. Filtered Staging logs after deployment showed no `Invalid API key` in the first scheduled interval; recheck again before relying on deletion processing.
+- Fixed the recurring Staging `account_deletions_due` `Invalid API key`: the Railway Staging `SUPABASE_SERVICE_ROLE_KEY` was wrong. Replaced it from the protected local Staging credential, validated it against the Staging service-only RPC (returned zero due accounts), and Railway redeployed as `1097a0c9` SUCCESS. Two post-deploy schedule intervals had no `Invalid API key`; safe synthetic Auth test also soft-deleted and recreated the same email as a new Auth ID, then removed both accounts and left zero profiles. This did not test Google/Facebook/Apple sign-in again, so #356 remains a blocker.
 - Package D (#395) is complete and deployed: Cairo-time confirmed future timeline, actual booking/arrival statuses, assigned staff where known, and existing permission/state-gated actions. Migration `20261213005200_barber_home_timeline.sql` is present in both databases.
 - Subscription V2 PR #360 is merged but V2 remains OFF. Phase 02b-2b-2 and phases 03–12 remain open; no price, plan, entitlement or existing-subscription changes are authorized.
 - Open GitHub issues #356 (P0 launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites). Do not bypass either acceptance gate.
 - Refactor/security follow-up remains: live proxy/IP behavior, Supabase Auth rate-limit dashboard review, nonce/CSP decision, and final desk/performance checks. Admin Dashboard 3.0 remains behind its documented gates and owner money rules.
-- Staging previously logged `account_deletions_due` cron `Invalid API key`; current Railway health is green but those historical logs/configuration still need a targeted check before relying on deletion-cron behavior. Never expose `SUPABASE_SERVICE_ROLE_KEY`.
+- A synthetic due-account lifecycle still needs direct validation before treating the scheduled deletion flow as fully proven. Never expose `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Waiting on another phase
 
