@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 04:20 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D and QR are merged and deployed. Production main is `9b225ce`; current Railway Staging and Production deployments are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
+Last updated 2026-12-13 04:25 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md). Smart Home A–D and QR are merged and deployed. Production main is `9b225ce`; current Railway Staging and Production deployments are healthy, and both databases include migration `20261213005200_barber_home_timeline.sql`. Open GitHub issues: #356 (P0 deleted-account isolation/social re-registration; launch blocker) and #368 (Subscription V2 UX blocked by catalog/commercial prerequisites).
 
 ## The goal
 
@@ -60,7 +60,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 - No CI or Railway deployment failure remains for main `9b225ce`; the exact main CI, staging migration, backup, database migration and production deployment all succeeded.
 - Earlier C locator and mutable-search-path failures were corrected in merged PRs #388/#389. The Supabase advisor count returned to its Production baseline at the time of the C rollout.
-- Staging cron credentials are corrected and the first post-deploy interval is clean; confirm another interval and a safe synthetic due-account lifecycle test before treating scheduled deletion as fully verified.
+- Staging cron credentials are corrected and the two post-deploy intervals are clean; run a safe synthetic due-account lifecycle test before treating scheduled deletion as fully verified.
 - No authenticated manual barber-shop walkthrough was performed. Do not claim one; the verified checks were CI E2E, service health and HTTP route smoke checks.
 
 ## Next step
