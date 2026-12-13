@@ -75,3 +75,4 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 5. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
 6. After merge, apply any new migration from updated `main`, deploy Staging then Production, and verify SHA/health before starting Package E.
 7. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
+- LP-07/08/10 follow-up: owner requested distinct APK and home-screen shortcut actions below the hero CTAs, device-aware guidance, Android download QR, configured social links, and root SEO metadata. Reconciled with current main after #402; exact-head CI and deployment pending. See docs/LANDING_PAGE_V2_PLAN.md.

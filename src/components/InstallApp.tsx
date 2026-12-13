@@ -1,13 +1,16 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
+import './install-app.css';
 import { sb, sbAvailable } from '@/lib/sb';
 import { enablePush, savePushDevice } from '@/lib/push';
 import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
 import { useT } from '@/lib/prefs-context';
+import { isEhlaqlyIos } from '@/lib/ios-app';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: InstallEvent | null = null;
+let installedThisVisit = false;
 const listeners = new Set<() => void>();
 
 /** Registers the service worker once and keeps Android's "install" prompt for our own button. */
@@ -37,7 +40,7 @@ export function PwaSetup() {
   }, []);
   useEffect(() => {
     const onPrompt = (e: Event) => { e.preventDefault(); deferred = e as InstallEvent; listeners.forEach((l) => l()); };
-    const onInstalled = () => { deferred = null; listeners.forEach((l) => l()); };
+    const onInstalled = () => { installedThisVisit = true; deferred = null; listeners.forEach((l) => l()); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
 
@@ -82,58 +85,61 @@ export function PwaSetup() {
 
 const isStandalone = () =>
   typeof window !== 'undefined' && (nativeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
-const isIos = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isIos = () => typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
-/**
- * "Install the app" card: a home-screen / desktop shortcut, or the Android APK.
- * Browser can install (Chrome, Edge): one tap opens the system prompt. Android: also the APK (/app).
- * iPhone and other browsers: no prompt, so it shows the steps. Hidden once the app is installed.
- */
-export default function InstallApp({ compact }: { compact?: boolean }) {
+/** Separate the installable web shortcut from the Android APK; never show a Windows EXE or a fake Play listing. */
+export default function InstallApp({ compact, hero }: { compact?: boolean; hero?: boolean }) {
   const t = useT();
   const [, setTick] = useState(0);
   const [ready, setReady] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     setReady(true);
-    const l = () => setTick((n) => n + 1);
+    const l = () => setTick(n => n + 1);
     listeners.add(l);
     return () => { listeners.delete(l); };
   }, []);
-  if (!ready || isStandalone()) return null;
+  if (!ready || isStandalone() || installedThisVisit || isEhlaqlyIos(navigator.userAgent) || document.referrer.startsWith('android-app://')) return null;
   const ios = isIos(), android = isAndroid();
-
   const install = async () => {
-    if (!deferred) { setShowSteps((v) => !v); return; }
-    await deferred.prompt();
-    await deferred.userChoice.catch(() => null);
+    if (!deferred) { setShowSteps(v => !v); return; }
+    const prompt = deferred;
     deferred = null;
-    setTick((n) => n + 1);
+    listeners.forEach(l => l());
+    setBusy(true);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === 'accepted') { installedThisVisit = true; listeners.forEach(l => l()); }
+      else setShowSteps(true);
+    } catch { setShowSteps(true); }
+    finally { setBusy(false); }
   };
-
+  const shortcut = ios || android ? t('إضافة للشاشة الرئيسية') : t('تثبيت على الكمبيوتر');
+  const steps = showSteps && !deferred && (
+    <ol className="ios-steps">
+      {ios ? <>
+        <li>{t('دوس على زرار المشاركة')}{' '}<Icon name="share" size={16} />{' '}{t('تحت في سفاري.')}</li>
+        <li>{t('اختار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).')}</li>
+      </> : android ? <>
+        <li>{t('افتح قائمة المتصفح ⋮ في Chrome.')}</li>
+        <li>{t('اختار إضافة إلى الشاشة الرئيسية أو تثبيت التطبيق، لو الخيار متاح.')}</li>
+      </> : <>
+        <li>{t('في Chrome أو Edge: دوس على علامة التثبيت في آخر شريط العنوان، أو من القايمة ⋮ اختار «تثبيت احلقلي».')}</li>
+        <li>{t('في Safari على الماك: من «ملف» اختار «إضافة إلى Dock».')}</li>
+      </>}
+    </ol>
+  );
+  const apk = !ios && (hero || android) && <a className="btn sm ghost install-apk" href="/app"><Icon name="phone" size={18}/>{t('حمّل إحلقلي APK')} <small>Android</small></a>;
+  const button = <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void install()} aria-expanded={deferred ? undefined : showSteps}><Icon name={ios || android ? 'plus' : 'monitor'} size={18}/>{shortcut}</button>;
+  if (hero) return <div className="signature-install-actions" data-testid="hero-install-actions">{apk}{button}{steps}</div>;
   return (
     <div className={`install-card${compact ? ' compact' : ''}`}>
       <img src="/icons/icon-192.png" alt="" width={44} height={44} />
-      <div className="install-text">
-        <b>{t('نزّل أبليكيشن احلقلي')}</b>
-        <span>{t('يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.')}</span>
-      </div>
-      {android && !deferred
-        ? <a className="btn sm" href="/app">{t('نزّله')}</a>
-        : <button className="btn sm" onClick={install} aria-expanded={deferred ? undefined : showSteps}>{t('نزّله')}</button>}
-      {android && deferred && <a className="small underline install-apk" href="/app">{t('أو نزّل ملف APK للأندرويد')}</a>}
-      {showSteps && !deferred && (ios ? (
-        <ol className="ios-steps">
-          <li>{t('دوس على زرار المشاركة')}{' '}<Icon name="share" size={16} />{' '}{t('تحت في سفاري.')}</li>
-          <li>{t('اختار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).')}</li>
-        </ol>
-      ) : (
-        <ol className="ios-steps">
-          <li>{t('في Chrome أو Edge: دوس على علامة التثبيت في آخر شريط العنوان، أو من القايمة ⋮ اختار «تثبيت احلقلي».')}</li>
-          <li>{t('في Safari على الماك: من «ملف» اختار «إضافة إلى Dock».')}</li>
-        </ol>
-      ))}
+      <div className="install-text"><b>{t('نزّل أبليكيشن احلقلي')}</b><span>{t('يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.')}</span></div>
+      {button}{apk}{steps}
     </div>
   );
 }

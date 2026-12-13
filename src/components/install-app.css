@@ -1,0 +1,2 @@
+.install-card .install-apk{width:auto}.install-card .btn{white-space:normal}
+@media(max-width:600px){.install-card{grid-template-columns:auto minmax(0,1fr)}.install-card>.btn{grid-column:1/-1;width:100%}}
