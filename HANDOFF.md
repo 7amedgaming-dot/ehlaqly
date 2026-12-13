@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 06:10 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Continue from [AI_CONTINUE_PROMPT.md](AI_CONTINUE_PROMPT.md) and [MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md). Main and Production SHA `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PRs #405/#406) run successfully; application CI/WebKit passed on #405's exact main commit `030cdd5b815ef1b51c227d1b48e37805bdc71118` (runs `49064395933` / `49064395834`), while main CI on the docs-only merge was still in progress at last check. Staging deployment `a9670602-f4c7-4424-8ede-acb9b212d387` and Production deployment `d83fa94c-d976-45d5-ad38-c890d53dfc78` succeeded on `60126cc`. Staging visual review confirms the backdrop remains gone, hero devices now show actual product screens, and APK/browser-install actions appear under the hero CTAs. Ten Production routes including `/app`, `/ehlaqly.apk`, health, login, barber, barbers, terms, privacy and delete-account returned HTTP 200. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF.
+Last updated 2026-12-13 14:48 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Current GitHub main is `adc993310b22a598a12e6a914ca3fa3c4f3d1390` (PR #407, docs-only) and main CI `49109904812` passed. Staging and Production remain SUCCESS on application SHA `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (deployments `a9670602-f4c7-4424-8ede-acb9b212d387` / `d83fa94c-d976-45d5-ad38-c890d53dfc78`); #407 did not change application code. PR #391 Smart Home D is merged, checked, migrated and deployed. #356 remains a P0 acceptance blocker for genuine provider OAuth re-registration; #368 stays deferred with Subscription V2 OFF.
 
 ## The goal
 
@@ -53,10 +53,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Next step
 
-1. Finish PR #397: review the exact head, wait for Chromium and WebKit CI, merge only when both pass, then verify deployment and responsive behavior on the live site. Do not claim Safari/manual live verification until performed.
-2. Verify merged Package D (#391) migration ledger and staging/production runtime before starting Package E; do not recreate the merged code. Inspect the live `shop_dashboard` function, tickets/chairs assignment fields and existing arrival/start/chat RPCs before changing contracts.
-3. Build a complete, truthful barber booking timeline with correct scheduled date/time in `Africa/Cairo`, actual status, assigned barber when the database knows it, and a reliable countdown. Do not invent a booking, staff assignment or image.
-4. Show arrival/start/chat actions only when both the booking state and current user's server permissions allow them. Prefer existing guarded RPCs; create a migration only if no suitable existing server contract exists. Add state/permission/empty-state tests and Playwright coverage.
-5. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
-6. After merge, apply any new migration from updated `main`, deploy Staging then Production, and verify SHA/health before starting Package E.
-7. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
+1. Keep issue #356 open. The #363/#367 code and automated lifecycle protections are merged; the remaining acceptance is same-provider Google/Facebook/Apple OAuth re-registration on Staging. The owner confirmed no dedicated test account is currently available. When one is available, use only an owner-controlled synthetic identity, prove it receives a fresh Auth ID/profile while old tokens and private data remain denied, then clean up. Do not mutate real accounts.
+2. Start Smart Home E on a fresh branch from current main. Review the approved E acceptance criteria and implement growth/referral/marketing insights only from authorized existing data; no paid AI or invented analytics.
+3. Complete Smart Home F across plans/roles, financial privacy, branch switching, mobile/desktop, RTL/LTR, themes, accessibility, performance and regression checks.
+4. Re-audit Admin Dashboard 3.0 and the remaining refactor/security items against current requirements; keep owner-managed settings and money decisions gated.
+5. Keep #368 deferred and Subscription V2 OFF until the approved catalog/checkout and commercial prerequisites are complete. Do not change prices or existing subscriptions.
