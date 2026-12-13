@@ -291,3 +291,5 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 
 
 - 2026-12-12 — Owner requested independent branded A4 door QR poster. Branch fix/door-qr-a4-poster: separates QR from thermal receipt print, official logo, actual shop link/referral parameter, vector QR with four-module quiet zone, clear steps, Arabic/English, isolated single-sheet print, Playwright PDF regression. No subscription screen/pricing changes (issue #368 deferred). CI and release verification pending.
+
+- 2026-12-13 — Smart Home D follow-up: complete future appointment list from existing accepted booking rows, deduplicate, reject non-booked/invalid-date rows, use existing permission gates and no new request. Unit/E2E added; CI and release pending. #394 commercial reference merged; exact-main CI green. D migration still pending in both DBs.
