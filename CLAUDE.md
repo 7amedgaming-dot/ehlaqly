@@ -1,90 +1,127 @@
 # احلقلي (Ehlaqly)
 
-Use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [the master register](docs/MASTER_REQUIREMENTS.md). Check origin/main and open changes before choosing a requirement.
+> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, PR rules, the README checklist, who to ask when stuck), then [`HANDOFF.md`](HANDOFF.md) (where the work stands; update it every hour of work and at the end of every session).
+> Check `origin/main`, open PRs and open issues before choosing work: the live state moves faster than these docs.
 
+Egyptian barber-booking app: customers find nearby barbers and book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
+Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there). Repo: **`7amedgaming-dot/ehlaqly`** (moved from `mediazone2025-web` on 2026-12-12). The owner speaks Egyptian Arabic: reply in Arabic, short and plain.
 
-> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, the README checklist, and who to ask when stuck).
-> **Work follows the owner's master plan** (15 phases). The plan files, all in `docs/`:
-> - [`MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), the conflicts C-00 … C-16 and the security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work.
-> - [`IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): the order of work (steps 1 – 9) and the owner's decisions.
-> - [`PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md): one line per phase, and the log of what was done.
-> - [`SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md): the security findings and the remaining security work.
-> - [`HANDOFF.md`](HANDOFF.md): where the work stands right now. Read it first; update it every hour of work and at the end of every session (AGENTS.md §0).
->
-> On a conflict with a live rule the plan wins (#105). One phase at a time: a branch from `main`, a PR, CI green, merge, then apply the migrations from an up-to-date `main` (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan**, after all other work.
-
-Egyptian barber-booking app: customers find nearby barbers, book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
-Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there) · Owner speaks Egyptian Arabic — reply in Arabic, short and plain.
+## Plan and tracking files
+- [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), conflicts C-00 … C-16, security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work. On a conflict with a live rule the plan wins (#105).
+- [`docs/REMAINING_EXECUTION_PLAN.md`](docs/REMAINING_EXECUTION_PLAN.md) (what is left), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) (order of work, owner decisions, doc conflicts D-01 …), [`docs/PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md) (one line per phase + log), [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
+- Session trackers: `HANDOFF.md`, `AI_CONTINUE_PROMPT.md` (what the owner already authorized), `PROJECT_COMPLETION_HANDOFF.md`, `docs/MASTER_EXECUTION_TRACKER.md`, `plan.md`.
+- Work streams, each with its own plan doc:
+  - Ehlaqly 2.0, 92 owner decisions: `docs/EHLAQLY_V2_MASTER_PLAN.md`, `docs/IMPLEMENTATION_STATUS.md` (89 done; 76 Apple sign-in deferred, 81 GPS on a real device partial; 72 Google shops on home cancelled).
+  - Barber Smart Home A–F: `docs/BARBER_SMART_HOME_PLAN.md`. A–E done; F open (plan/role matrix, branch switching, performance, signed-in visual review).
+  - Subscription V2: `docs/SUBSCRIPTION_V2_PLAN.md` / `_HANDOFF` / `_TEST_REPORT`. Private schema `subscription_v2`, **gate hard OFF**; phase 02b-2b-2b-2 and 03–12 open; issue #368 deferred until the new plans are ready.
+  - Admin 3.0 (A3.1–A3.11, pending; A3.6/A3.7 are money decisions): `docs/ADMIN_3_MASTER_PLAN.md`. Refactor: `docs/refactor.md` (closed 62/64; left: Supabase Auth rate-limit review, nonce CSP). Commercial rules: `docs/EHLAQLY_COMMERCIAL_RULES.md`. Marketing (MEDIA ZONE): MD-03 … MD-15 open, catalog is a preview only.
+- Open P0: issue #356 (verify deleted-account isolation and safe social re-registration).
+- One phase (or part) at a time, one PR each: branch from `main`, PR, CI green on the exact head, squash-merge, then deploy and apply migrations (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan.**
 
 ## Stack
-- Next.js 16 (App Router) + React 19 + Tailwind 4 + TypeScript. One CSS file: `src/app/globals.css` (colour tokens on `:root`, dark mode).
-- Supabase (Postgres 17, Frankfurt). All rules live in the database: SECURITY DEFINER functions + RLS on every table.
-- Hosted on **Railway** (project `resourceful-charisma`, EU West), domain ehlaqly.com (Hostinger DNS). A push to `main` builds a new deployment that waits for approval: after each merge open the Railway project and press **Deploy** (if it hangs on «Waiting for CI», use Ctrl+K → «Deploy latest commit»). Merge only green PRs. Email through Resend (Railway blocks SMTP). See `docs/railway.md`. PWA (`public/sw.js`, `public/manifest.webmanifest`) and a Google Play TWA (package `com.ehlaqly.app`).
+- Next.js 16 (App Router) + React 19 + Tailwind 4 + TypeScript (strict, `noUnusedLocals/Parameters`). Node ≥ 22.
+- Supabase (Postgres 17). All business rules live in the database: SECURITY DEFINER functions + RLS on every table.
+- Global CSS `src/app/globals.css` (colour tokens on `:root`); a few CSS modules/files for the Smart Home, shop setup, landing and intro. Font: Montserrat Arabic Bold 700, self-hosted (`src/fonts`).
+- Maps: MapLibre + OpenFreeMap (`MapView.tsx`), no Google Maps on screen. Email: Resend (Railway blocks SMTP). Push: web-push (VAPID) + Firebase (Android app).
+- Apps: PWA (`public/sw.js`, `public/manifest.webmanifest`); Android Capacitor shell `android-app/` (`com.ehlaqly.app`, `docs/android-app.md`; Play internal testing, closed test of 12 people × 14 days still needed); iOS shell `ios-app/` (`docs/app-store.md`, not submitted). `video/` = Remotion promo, excluded from tsc/lint.
+
+## Environments
+- **Production**: Railway project `resourceful-charisma`, service `ehlaqly`, domain ehlaqly.com (Hostinger DNS). Supabase `gpqklmywdycqwcrxexgv` (Frankfurt). Health: `/api/health`.
+- **Staging**: Railway env `staging` → https://ehlaqly-staging-staging.up.railway.app (sleeps; no message/email/push keys). Supabase `ehlaqly-staging` `skqqziqnfvfwjjdbqavc` (Free, eu-west-1, a restored copy of production, no cron). Its migration ledger has one extra historical row (`20261212000357_booking_reminders_chat_arrival.sql`): keep it.
+- **Deploy**: a merge to `main` does not go live by itself. Open Railway → service `ehlaqly` → Deployments → **Deploy**; if it sits on «Waiting for CI» while GitHub CI is green, Ctrl+K → «Deploy latest commit». Then confirm the deployed SHA and that ehlaqly.com opens. Rollback = redeploy the previous deployment (`docs/ROLLBACK_PLAN.md`). Maintenance switch: admin «الأمان» → «المفاتيح والصيانة».
+- **Migrations**: staging first, then production, both only from an up-to-date `main` after the merge (`db-migrate.cjs --staging`, or the manual GitHub workflow «Staging database migrations»).
+- **Backups**: `.github/workflows/backup.yml` nightly 02:30 Cairo, `pg_dump` of `public`, `auth`, `storage`, `subscription_v2` with grants, encrypted to `scripts/backup-cert.pem` (artifact 30 days; secret `BACKUP_DATABASE_URL`). The private key never enters the repo. Restore drill done 2026-12-08; restoring the grants is mandatory.
+- Supabase stays on Free until the first paying shop, then Pro (owner).
 
 ## Commands (Windows, Git Bash)
-Node is not on PATH by default — prefix commands:
+Node is not on PATH by default:
 ```bash
 export PATH="/c/Program Files/nodejs:$PATH"
 npx tsc --noEmit -p .          # type-check (ignore errors under .next/)
-npx vitest run                 # all tests (PGlite in-memory Postgres for DB tests)
+npm run lint                   # ESLint flat config (CI runs it)
+npx vitest run                 # unit + DB tests (PGlite in-memory Postgres)
+npm run test:e2e               # Playwright against a fixture gateway (e2e/fixture-gateway.cjs); builds and starts the app itself
 NEXT_TELEMETRY_DISABLED=1 npx next build
-npx next start -p 3100         # local server — use 3100, 3000 is often taken
-node scripts/db-migrate.cjs    # apply new supabase/migrations/*.sql to the real DB (tracked in _migrations)
-# deploy: after merge, Railway → Deploy (or Ctrl+K → «Deploy latest commit» if it waits for CI)
+npx next start -p 3100         # local server; 3000 is often taken
+node scripts/db-migrate.cjs [--check] [--staging]   # apply new migrations (tracked in _migrations); --check is read-only
+node scripts/db-map.cjs NAME   # which migration holds the live version of a SQL function
+node scripts/new-migration.cjs <name>               # new migration with a timestamp that sorts last
 ```
-- In PowerShell terminals `npx.ps1` is blocked: use `npx.cmd`.
-- Before rebuilding, stop the old `next start -p 3100` process (stale servers serve mismatched chunks → ChunkLoadError).
+- PowerShell: `npx.ps1` is blocked, use `npx.cmd`.
+- Stop the old `next start -p 3100` before rebuilding (stale servers serve mismatched chunks → ChunkLoadError).
+- Worktrees under `.claude/worktrees/*` have no `node_modules`: link the main one (`New-Item -ItemType Junction node_modules -Target S:\Repos\ehlaqly\node_modules`); Turbopack refuses the link, so build locally with `npx next build --webpack` (CI runs the normal build).
+- CI (`ci.yml`, required check `check`): migration order vs base, `npm audit --audit-level=high`, tsc, lint, vitest, build, plus the Playwright job. Other workflows: `backup.yml`, `uptime.yml` (hourly: `/`, `/api/health`, `/login`), `staging-migrations.yml` (manual, main only), `android.yml`, `ios.yml`, `landing-webkit.yml`. `main` is not branch-protected: never push to it, merge only green PRs.
 
 ## Layout
-- `supabase/migrations/` — schema and every business rule, in order. Never edit an applied migration; add a new one. Create it with `node scripts/new-migration.cjs <name>`: the timestamp must sort AFTER every existing file (older files carry future dates, so "current UTC" alone can sort too early). CI fails a PR whose new migration sorts before `main`'s latest, or that clashes with another timestamp; `db-migrate.cjs` refuses a pending file that sorts before an applied one. Apply migrations ONLY from an up-to-date `main` after merge: `db-migrate.cjs` refuses any other branch, because a migration from an unmerged branch in the shared DB makes the database run code that is not on `main`.
-- `src/lib/sb.ts` — browser Supabase client, `call(rpc)`, phone sign-in/sign-up/reset helpers.
-- `src/lib/server/otp.ts` — WhatsApp OTP (server only). `src/lib/phone.ts` — country picker + E.164.
-- `src/app/api/*` — server routes: `account`, `otp/send`, `password/reset`, `nearby`, `place`, `places/photo`.
-- Customer: `src/app/(customer)/` (`s/[slug]` shop page via `components/LiveShop.tsx`, `r/[id]` request status).
-- Barber: `src/app/barber/page.tsx` (tier 3 «محل بسيط» phone desk / tiers 2–1 system desk). Admin: `src/app/admin`.
-- Device state: `src/lib/session.tsx` (`useSession`): a mirror of the Supabase sign-in (kept in sync by `SessionSync`) and the customer's chosen location. Never trusted for data; the database rules are. The old localStorage demo store was removed (#4); `/shop`, `/q/…`, `/tv/…` redirect to the real pages (`next.config.ts`).
+- `supabase/migrations/`: the schema and every business rule, in file-name order (~223 files). Never edit an applied migration; add a new one with `new-migration.cjs` (older files carry future dates, so "current UTC" alone can sort too early). CI fails a PR whose migration sorts before `main`'s latest or clashes with another timestamp; `db-migrate.cjs` refuses any branch but an up-to-date `main`.
+- `src/lib/database.types.ts`: generated public schema; `src/lib/database-types.manifest.json` holds the git blob of every migration and of the types file. **Every new or changed migration needs the manifest refreshed, and the types file updated when it changes a function** (`database-types.test.ts`, and the DB test «generated types match the migrations» compares every function and argument name).
+- `src/lib/sb.ts`: browser Supabase client, `call(fn, args)` typed by `RpcName` (argument names checked by `rpc-args.test.ts`), `callOr` (fallback when the RPC is not deployed yet), phone sign-in helpers. A `session_ended` error signs the device out.
+- `src/lib/server/` (all `import 'server-only'`): OTP/phone check (`otp.ts`, `phone-check.ts`, `beon.ts`, `sms.ts`, `wa-verify.ts`), mail, push flush + FCM, Paymob, account deletion, plans, `db-down.ts` (503 when the DB is down), `accounts.ts` (`requestUser`: refuses deleted/suspended accounts).
+- `src/app/api/*`: account (+delete, discard-social), admin (delete-account, purge-shop), booking-chat image, email, health, marketing enquiry, nearby, otp, password, paymob, phone link, place(s), push/flush, shop-photo, signin, verify, whatsapp webhook.
+- Customer: `src/app/(customer)/` (`explore`, `s/[slug]` shop page via `components/LiveShop.tsx` + `components/shop/*`, `r/[id]` request status, `b/[id]`, `bookings`, `ticket`, `account`, `share/[token]`). Also `/area/[area]` SEO pages, `/barbers` (plans), `/app` (APK + install), legal pages (Arabic only).
+- Barber: `src/app/barber/page.tsx` → `components/barber/desk/*` (Desk, `useDesk`, `desk_boot` RPC), `components/barber/accounts/*`, Smart Home (`HomeSummary`, `Customize`, `smart-home-lib.ts`), POS/quick sale, receipts, staff, inventory, plan payments.
+- Admin: `src/app/admin` → `AdminDashboard.tsx` + `components/admin-dashboard/*` and `Admin*.tsx` (search Ctrl+K, CRM, support desk, payments, plans, flags with history and gradual rollout, security, listings, locations).
+- Device state: `src/lib/session.tsx` (`useSession`, mirror of the Supabase sign-in kept in sync by `SessionSync`, plus the chosen location), `src/lib/prefs.ts` + `prefs-context.tsx` (look, language, notifications). Never trusted for data: the database rules are. `src/lib/live.ts`: the one shared realtime channel.
+- Old demo routes redirect (`next.config.ts`): `/shop`, `/q/…`, `/tv/…`, `/screen/…`, `/visit`.
 
-## Domain rules (keep in sync between SQL and TS)
-- Booking = request until the barber accepts (or auto-accept on system tiers). Accepted → ticket numbers; counted on the plan at acceptance. Groups all-or-nothing.
-- Appointments: half-hour slots, capped by chair count; join the queue 15 min before.
-- Plans (current values; **the only source is the `plans` table**, read through `plans_public` / `src/lib/plans.ts`; never write a price or limit in UI code). Four plans, price · tickets a month · staff / chairs: `system` «سيستم» EGP 150 · – · 5 / 5 (internal desk only: hidden from customers by `shop_listed()`, no platform bookings, no referral rewards, not on the trial); `start` «الأساسي» EGP 500 · 500 · 1 staff, no chair limit (tier 3, simple); `pro` «الاحترافي» EGP 1,000 · 2,000 · 15 / 15 (tier 2); `chain` «بيزنس» EGP 5,000 · unlimited · 50 / 50 (tier 1). Keys never change; staff and chair limits are enforced by trigger `chairs_plan_limits` (hint `plan_limit`), set by `admin_set_plan_limits`. To change a price: admin dashboard «أسعار الباقات» (`admin_set_plan`: EGP multiple of 50 → `plans.usd` × the fixed 50 in `plan_quote`); every screen follows within 5 minutes. Yearly = 10 months. Launch offer (R19.8): shops approved before the launch day are free until `app_settings.launch_offer.free_until` (default 1 Feb 2027; admin «عرض الافتتاح»), after it a 1-month free trial from activation; the shop's FIRST paid month 50% off (`plans.discount_pct`, `plan_quote_for`), then normal price. After a paid period: 7 days of `grace`; sending payment proof while locked opens 7 temporary days once per shop (`subscriptions.temp_*`).
-- Paying a plan: Vodafone Cash / InstaPay transfer to احلقلي numbers (`app_settings.pay_targets`, set in admin). Barber sends payer + reference (`plan_payment_sent`); admin confirms (`admin_confirm_payment` → `settle_invoice`). New quotes use a fixed 50 EGP per USD. Existing invoices retain the amount originally quoted.
-- Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app`.
-- Home visits («حلاقة في البيت») were REMOVED on 2026-11-30 (owner's decision): no screen, `/visit` redirects to `/bookings`, and migration `home_visits_off` closes every `home_*` RPC to browser roles. Tables and old rows stay. Don't bring it back unless the owner asks.
-- Receipts (فواتير): the barber logs any customer (name/phone optional, source street/regular/app/phone/home). Shop book-keeping only, never counted on the plan. Report = receipts + finished bookings without a receipt.
-- Push: `notify_user` writes `notifications`; `/api/push/flush` sends them to `push_subs` (pg_cron + pg_net call it every minute). Env: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
-- Shop photos: bucket `shop-photos`, uploaded only through `/api/shop-photo` (owner check on the server).
+## Domain rules (keep SQL and TS in sync)
+- Booking = request until the barber accepts (or auto-accept on system tiers). Accepted → ticket numbers, counted on the plan at acceptance (a later cancel/no-show stays counted). Groups all-or-nothing. Booking refs 1–999 per shop per day; shop time zone Cairo.
+- Appointments: fixed 30-minute slots, 14-day window, capped by chair count; join the queue 15 min before. Owner simplification (2026-12-08): no breaks/holidays, no wait limit, no per-worker price or services, no invoice discount/promo/tip boxes; a chair = number + barber name + open/closed.
+- Queue: on Pro, Business and System; Basic has none.
+- Plans: **the only source is the `plans` table** (read through `plans_public` / `src/lib/plans.ts`; wording in `catalog.ts`). Never write a price or limit in UI code. Current keys: `system` «سيستم» (internal desk only, hidden from customers by `shop_listed()`, no platform bookings, no referral rewards, no trial), `start` «الأساسي» (tier 3, 1 staff), `pro` «الاحترافي» (tier 2), `chain` «بيزنس» (tier 1, branches `shops.main_shop_id`, `plans.branch_usd`). Keys never change. Staff/chair limits: trigger `chairs_plan_limits` (hint `plan_limit`), set by `admin_set_plan_limits`. Prices: admin «أسعار الباقات» (`admin_set_plan`, EGP multiple of 50 → `plans.usd` × fixed 50 EGP/USD in `plan_quote`); screens follow within 5 minutes. Yearly = 10 months.
+- Launch offer (R19.8): shops approved before launch are free until `app_settings.launch_offer.free_until` (default 1 Feb 2027); after it a 1-month free trial from activation; the first paid month 50% off (`plans.discount_pct`, `plan_quote_for`). After a paid period: 7 days `grace`; sending payment proof while locked opens 7 temporary days once per shop (`subscriptions.temp_*`). A locked shop disappears from search and takes no new bookings; accepted bookings continue.
+- Paying a plan: manual Vodafone Cash / InstaPay transfer to احلقلي accounts (`app_settings.pay_targets.accounts`, 1–6, admin `admin_set_pay_accounts`; `app_settings.manual_pay`). The barber sends payer + reference + receipt image (`plan_payment_sent` / `submit_subscription_transfer_to`); the admin confirms (`admin_confirm_payment` → `settle_invoice`). Invoices keep the amount first quoted. Paymob code exists (`/api/paymob/*`, `src/lib/server/paymob.ts`) but is **OFF** until the `PAYMOB_*` variables are set.
+- Shop roles: `chairs.role` manager/cashier/accountant/barber/custom, checked by `require_shop_perm`. Platform roles + permissions for the admin team (`platform_audit_log`).
+- Receipts (فواتير): the shop's own cashier book-keeping (never deleted, only voided), never counted on the plan. Offline quick sales are queued per account + shop.
+- Guests book with name + phone and a WhatsApp code once per device (`enforce_guest_booking_limits`, hint `phone_unverified`; admin switch `guest_booking_code_off`).
+- Booking chat, reminders and «I've arrived»: `BookingChat.tsx`, private bucket `booking-chat`. Shop photos: public bucket `shop-photos`, uploaded only through `/api/shop-photo`.
+- Location 2.0: `shops_search`, governorate + city on the shop place, `location_listed` (hint `location_unverified`), OSM listings imported into `listings` (`scripts/import-osm.cjs`, `docs/OSM_IMPORT_GUIDE.md`). Google Places is off (`GOOGLE_NEARBY_ENABLED=0`, no key); Google data is fetched per view, never stored.
+- Push: `notify_user` writes `notifications`; a statement trigger calls `/api/push/flush` through `pg_net` (Vault `cron_secret` + `push_flush_url`) and pg_cron retries every minute; the route requires header `x-cron-secret` = `CRON_SECRET` (`push_claim` / `push_finish`). Cron `ehlaqly-hours` runs `shops_hours_tick` every minute.
+- Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app` (alias sign-ups need `app_metadata.made_by=ehlaqly-server`).
+- Removed by the owner, don't bring back unless asked: home visits («حلاقة في البيت», 2026-11-30; `/visit` → `/bookings`, `home_*` RPCs closed), TV/queue screen, QR on the booking ticket, coupon code on the shop invoice, supplies consumption, Google shops on the customer home, a public «اتصال» button on the shop page.
+- UI defaults (owner): the app opens light with the «احترافي» style even on a dark device (`DEFAULT_PREFS` in `src/lib/prefs.ts`); primary buttons blue (`--accent`). All client text goes through `t()` (`src/lib/i18n.ts`, `i18n-en.ts`, enforced by `i18n-coverage.test.ts`); legal and SEO pages stay Arabic only.
 
 ## Database map (read before touching SQL)
-Many functions are redefined in later migrations; **the last file that defines a function wins**. Before changing one, run `node scripts/db-map.cjs NAME` (prints the file with the live version of every overload, or says it was dropped) and copy THAT version into your new migration. Copying an older one brings back bugs that were already fixed. New functions start closed to anon / authenticated: grant execute by name to the roles that call it (a new anon one also goes on `ANON_FUNCTIONS` in `src/lib/db.billing.test.ts`).
-- Permission helpers: `require_user()` (signed in), `require_staff(shop)` (owner, a linked chair, or admin), `require_owner(shop)` (owner or admin), `is_admin()`. Owner/staff rights ignore a shop with `shops.deleted_at`.
-- Ticket statuses: `requested` → (`rejected`|`expired`|`booked`|`queued`) → `called` → `serving` → `done` → `paid`; also `cancelled`, `no_show`. "Live" = requested/booked/queued/called/serving. One row per person; a booking = `group_id`.
-- Two kinds of invoice: `invoices` = احلقلي's plan invoices to the shop (pending/paid/failed/void); `receipts` = the shop's own cashier invoices (never deleted, only voided; a trigger blocks delete while the shop exists).
-- FKs: almost everything `on delete cascade` from `shops`, so **never hard-delete a shop or profile in app code** — it wipes bookings, invoices and reviews. Deletion is soft: customers via `delete_my_account()` (+ `/api/account/delete`), barbers/owners via `admin_delete_account()` (+ `/api/admin/delete-account`, admin dashboard «مسح حساب حلاق أو صاحب محل»). Both set `profiles.deleted_at`, null the phone, name → «زبون»; the route bans the login and renames its email so the phone can sign up again. A deleted shop is hidden, unverified, can't be re-verified (trigger `shops_deleted_guard`).
-- Internal functions (triggers, `*_tick`, `settle_invoice`, `notify_user`…) are revoked from `public/anon/authenticated` in a `do $$ … $$` block at the end of their migration; do the same for new internal helpers.
-- Errors the UI branches on carry `hint = '<code>'`; add the code to `ErrorCode` in `src/lib/errors.ts`.
+Many functions are redefined in later migrations; **the last file that defines a function wins**. Before changing one run `node scripts/db-map.cjs NAME` and copy THAT version into the new migration; an older copy brings back fixed bugs.
+- **Closed by default** (since `20261212005745_close_function_grants.sql`; table grants revoked by migration 318): grant `execute` by name to the roles that call a new function (a new anon one also goes on `ANON_FUNCTIONS` in `src/lib/db.billing.test.ts`), and grant table columns explicitly. Revoke internal helpers (triggers, `*_tick`, `settle_invoice`, `notify_user`…) from `public/anon/authenticated`.
+- Permission helpers: `require_user()`, `require_staff(shop)`, `require_owner(shop)`, `is_admin()`, `require_shop_perm`. They also check that the JWT session still exists (hint `session_ended`, migration 325) and refuse deleted or suspended accounts. Owner/staff rights ignore a shop with `shops.deleted_at`. RLS helpers `my_staff_shop_ids()` / `my_owned_shop_ids()`.
+- Ticket statuses: `requested` → (`rejected`|`expired`|`booked`|`queued`) → `called` → `serving` → `done` → `paid`; also `cancelled`, `no_show`. "Live" = requested/booked/queued/called/serving. One row per person; a booking = `group_id`. TS type in `src/lib/types.ts`.
+- Two kinds of invoice: `invoices` = احلقلي's plan invoices to the shop (pending/paid/failed/void); `receipts` = the shop's cashier invoices (a trigger blocks delete while the shop exists).
+- FKs cascade from `shops`, so **never hard-delete a shop or profile in app code**. Deletion is soft: customers via `delete_my_account()` (+ `/api/account/delete`); barbers/owners via `admin_delete_account()` (+ `/api/admin/delete-account`) with a 30-day delay (R8.12). Both set `profiles.deleted_at`, null the phone, name → «زبون»; the route bans the login and renames its email so the phone can sign up again. A deleted shop is hidden and can't be re-verified (`shops_deleted_guard`).
+- Errors the UI branches on carry `hint = '<code>'`; add the code to `ErrorCode` in `src/lib/errors.ts` (a test compares them).
 
 ## Testing changes
-- DB tests: `as(uid)` sets `auth.uid()`; `one(sql)`, `fails(sql)` (returns the error message). Fixed user ids at the top of the file; new `describe` blocks must use ids not used anywhere else in the file (grep first — `auth.users` insert fails on a duplicate). Tests share one database and run in file order, so leave shared state (the main `shop`) as you found it.
-- Building in a `.claude/worktrees/*` checkout: it has no `node_modules`; link the main one (`New-Item -ItemType Junction node_modules -Target S:\Repos\ehlaqly\node_modules`). Turbopack refuses the link, so build locally with `npx next build --webpack`; CI runs the normal build.
-- Add DB tests to `src/lib/db.billing.test.ts` (it loads all migrations except cron_and_lock). Run all tests + type-check + build before saying done.
-- Live checks against the real DB go through throwaway scripts that delete everything they create.
-- Full dev test data: `node scripts/seed-dev.cjs` (shops `Hamed (test)` / `Maher (test)`, admin `admin@ehlaqly.test`, owners, a worker, customers on `0159999xxxx`, bookings, a pending plan payment), all made through the real RPCs as each user; prints a check report. `--remove` deletes exactly that data. Password: `SEED_DEV_PASSWORD` in `.env.local`. Remove before launch.
-- Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code instead of WhatsApp; ignored on Railway/Vercel).
+- DB tests live in `src/lib/db.billing.test.ts` (~10k lines; loads every migration except `cron_and_lock`). `as(uid)` sets `auth.uid()`; `one(sql)`, `fails(sql)`. New `describe` blocks need user ids not used anywhere else in the file (grep first). Tests share one database in file order: leave the main `shop` as you found it.
+- Run all tests + type-check + lint + build before saying done; e2e for UI flows.
+- Live checks against a real DB go through throwaway scripts that delete everything they create, on staging first.
+- Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code; ignored on Railway/Vercel).
+- `scripts/seed-dev.cjs` makes dev test data through the real RPCs (`0159999xxxx`, `admin@ehlaqly.test`, password `SEED_DEV_PASSWORD` in `.env.local`); `--remove` deletes exactly that. It was removed from production on 2026-12-10: don't seed production again.
 
 ## Security (hard rules)
-- Browser roles read only granted columns of `shops` (not `invite_code`), `chairs` (not `profile_id`, `commission_pct`) and `reviews` (not `customer_id`). A new column on these tables is invisible to the browser until a migration grants it. Never `select *` on them from the client.
-- Secrets live only in `.env.local` (git-ignored) and Railway variables. Never print, log, commit or send keys, tokens, DB URLs or passwords.
-- Never put the service role key or `GOOGLE_MAPS_API_KEY` / `WHATSAPP_*` in client code or `NEXT_PUBLIC_*`.
-- Don't enter the owner's passwords, payment details or ID documents anywhere; don't accept terms or add billing without asking.
-- No fake shops or scraped Google data shown as real; Google data is fetched per view, never stored.
+- Browser roles read only granted columns of `shops` (not `invite_code`), `chairs` (not `profile_id`, `commission_pct`) and `reviews` (not `customer_id`). A new column is invisible to the browser until a migration grants it. Never `select *` on them from the client.
+- Secrets live only in `.env.local` (git-ignored; see `.env.example`), Railway variables and GitHub secrets. Never print, log, commit or send keys, tokens, DB URLs or passwords.
+- Never put the service role key, `GOOGLE_MAPS_API_KEY`, `WHATSAPP_*`, `BEON_*`, `PAYMOB_*`, `CRON_SECRET` or Firebase keys in client code or `NEXT_PUBLIC_*`.
+- Don't enter the owner's passwords, payment details or ID documents; don't accept terms or add billing.
+- No fake shops or scraped Google data shown as real.
+- Needs an explicit yes from the owner: deleting test data, any hard delete, any cost, new money decisions. Routine code, merges after exact-head CI, staging-first migrations, production migrations/deploys and backup checks are already authorized (`AI_CONTINUE_PROMPT.md`).
+
+## Current state (2026-12-13; check before stating, it drifts)
+- **Not launched: in development.** ehlaqly.com is live for testing; accounts and shops are the team's and testers' (around 40 trial subscriptions). Built to be sold: production standards, no shortcuts. Never delete the team's accounts in tests or scripts.
+- Phone check ON: 6-digit WhatsApp code via BeOn (`PHONE_CHECK=beon`), Egypt +20 only (`OTP_COUNTRIES`), `OTP_GLOBAL_DAILY` 500; other modes stay in code (`docs/auth-methods.md`). Passwords 8+. Check with `GET /api/otp/send`.
+- Sign-in: phone, Google (signs in an existing account or is linked after, C-09), e-mail, anonymous («دخول سريع»). New customer accounts are made by phone only; every new account ticks the terms (`profiles.terms_version`). Apple deferred by the owner, Facebook off. Barbers and workers need a linked e-mail (`has_gmail`) and phone before opening or joining a shop (`GmailGate`, `PhoneGate`).
+- Admin 2FA: code exists (`admin_mfa_required`), the owner cancelled enforcing it on 2026-12-07 (accepted risk).
+- Off until configured: Paymob, Google Places, Firebase push for the Android app, Meta Pixel (`NEXT_PUBLIC_META_PIXEL_ID`). R9.5 Google branding waits on the owner.
+- Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (`src/lib/support.ts`). Stuck → «بلّغ عمك ماهر» (AGENTS.md).
 
 ## Machine
-- C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools). Keep `node_modules` lean.
+- C: drive is almost full and memory is sometimes low: no big installs (no .NET SDK, no Android build tools; Android/iOS builds run in GitHub Actions). Keep `node_modules` lean.
 
-## Open items
-- **Not launched: in development** (2026-11-30). ehlaqly.com is deployed for testing; the accounts and shops in the database are the team's and testers', not customers. It is built to go to production and be sold, so work to production standards (tests, migrations, security, no shortcuts). Never delete the team's accounts in tests or scripts; `node scripts/seed-dev.cjs --remove` touches only the `0159999xxxx` / `admin@ehlaqly.test` accounts.
-- Phone check is ON: a 6-digit WhatsApp code sent by BeOn (`PHONE_CHECK=beon`, `src/lib/server/beon.ts`); `GET /api/otp/send` shows which channel is live. Other modes (`sms`, `whatsapp`, `wa-reverse`) stay in the code: `src/lib/server/phone-check.ts`, `docs/auth-methods.md`.
-- Supabase sign-in on: Google, e-mail, anonymous («دخول سريع»). New customer accounts are made by phone only; Google signs in an existing account or is linked after (C-09, #110). Every new account ticks the terms (`profiles.terms_version`, #122). Apple and Facebook off. Barbers and workers need a linked e-mail (`has_gmail`) before opening or joining a shop.
-- Google Places key not set (needs Places API (New)). Paymob not connected. Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (src/lib/support.ts).
-- The live state drifts faster than these docs: before stating what is on or off, check it (`GET /api/otp/send`, Supabase `/auth/v1/settings`, `node scripts/db-migrate.cjs --check`).
+## Facts verified from the code (full read, 2026-12-13)
+- Barbers/owners can start their own deletion at `/delete-account` (`account_deletion_start` / `_cancel`, 30 days); due ones run from `/api/push/flush` (`flushDueAccountDeletions`). Admin also has a real hard delete of a shop: `/api/admin/purge-shop` → `admin_purge_shop` (owner decision 2026-12-08, fresh 2FA).
+- `is_admin()` = platform role `super_admin`/`admin` + 2FA level (`platform_aal_ok`); other staff roles use `platform_can(perm)`. `whoami.is_admin` is true for any platform role.
+- `subscription_v2.release_gate.v2_enabled` has `check (not v2_enabled)`: turning V2 on needs a migration. The `scripts/subscription-v2-*.sql` and `deleted-account-isolation-checks.sql` scripts WRITE (enable the gate, change prices): run them only inside `begin; … rollback;` on staging.
+- Push also goes to Android FCM tokens (`push_tokens`, `src/lib/server/fcm.ts`). E-mail codes last 5 min, phone codes 10 min.
+- `seed-dev.cjs`, `import-osm.cjs`, `location-dry-run.cjs` target production unless `--staging`; none has a guard.
+- CSS: `globals.css` plus `src/app/barber/barber.css` and a few module/landing CSS files.
+- Tests: PGlite runs every RPC as superuser, so a missing `grant execute` is only caught by explicit `has_function_privilege` checks (e.g. `ANON_FUNCTIONS`). `db.test.ts` loads only the init migration.
+- Known open bugs from the 2026-12-13 review are listed in that PR; don't assume they are fixed.
