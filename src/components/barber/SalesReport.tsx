@@ -7,6 +7,7 @@ import { call } from '@/lib/sb';
 import { AccReportCards } from './Accounts';
 import { SOURCES } from '@/lib/receipt-source';
 import { cairoDay, money, n, payLabel } from './pos-lib';
+import { reportInsights } from './report-insights';
 
 export type Sales = {
   invoices: number; total: number; discount: number; average: number; voided: number;
