@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Current active work is Smart Home Package C, PR #388; do not start another phase until this PR is merged, migrated and deployed.
+Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Smart Home A–C are merged and deployed; the next active package is D. There are no open PRs; the only open GitHub issue is #368 and it remains blocked by its own prerequisites.
 
 ## The goal
 
@@ -8,21 +8,23 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
-- Canonical `main` is `843a7f2`. Smart Home A (#364) and B (#384) are merged and deployed to both Railway environments. Latest verified deployments: Staging `fe37caff-a626-4b27-a516-3c6a48653578`, Production `171921a3-6f9d-4a73-874e-d7e772fc15e5`, both on the B merge SHA `08feb838`.
-- Smart Home C is implemented on `feat/smart-home-package-c`, PR [#388](https://github.com/7amedgaming-dot/ehlaqly/pull/388). It adds per-person/per-shop home-module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization so settings survive navigation. Migration: `20261212224957_barber_home_modules.sql`.
-- CI #49041557001 passed on the prior head: 87 Vitest files / 825 tests and 57 Playwright E2E tests, plus TypeScript, lint, audit and build. The docs-updated run #49042035997 failed one strict-mode locator in the navigation E2E test (two «الأرقام» buttons were matched); the selector is corrected in the follow-up commit. Wait for latest exact-head CI before merge.
-- Package C migration is not applied and neither environment has Package C code deployed. Read-only ledger counts before the migration: staging 221, production 220; repository main has 220 migration files. Staging retains one historical unmatched ledger entry; do not delete it without reconciliation.
-- Latest encrypted backup workflow #49024579829 succeeded and has an artifact. The documented isolated restore drill was completed on 2026-12-08 (see [rollback plan](docs/ROLLBACK_PLAN.md)). Preserve the backup key outside GitHub and never expose it.
-- Subscription V2 PR #360 is merged. V2 remains OFF; phase 02b-2b-2 and phases 03–12 remain open. No price or subscription activation change is authorized by this work.
-- GitHub issue #368 is the only open issue found. Its own instructions defer its UI work until the new Subscription V2 catalog/checkout is ready and commercial terms are approved. Do not bypass that dependency.
+- Canonical `main`: `923c0151154d91e8085953d1884a490c190958e7`.
+- Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged. C adds per-person/per-shop module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization.
+- Main CI #49043877988 passed on the current main SHA: 87 Vitest files / 825 tests, 57 Playwright E2E tests, TypeScript, lint, npm audit and production build. The earlier strict-mode Playwright locator failure was fixed before merge.
+- Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
+- Supabase security advisor: `function_search_path_mutable` is 43 in both environments, back to the Production baseline. `home_module_keys()` and `home_module_hide_keys()` cannot be executed by anon/authenticated; `shop_home_modules_set` is authenticated-only; `shop_home_prefs` RLS is enabled.
+- Railway Staging deployment `e3132460-bdbb-431b-8d65-ea4dfb053158` and Production deployment `677086be-7a36-42ba-8921-8263cdf0a655` are SUCCESS/Online on main `923c015`; no pending Railway work or service warnings. Manual live browser walkthrough was not separately available in this session; CI E2E and Railway service health are verified.
+- Package D is next: full booking timeline/countdown in Cairo time, real status and assigned staff where known, and only server-authorized arrival/start/chat actions when state permits. First inspect the live `shop_dashboard` contract, ticket fields, chair/staff assignment and existing action RPCs. Do not invent appointments, assignments or photos.
+- Subscription V2 PR #360 is merged but V2 remains OFF. Phase 02b-2b-2 and phases 03–12 remain open; no price, plan, entitlement or existing-subscription changes are authorized.
+- GitHub issue #368 is the only open issue. Its own instructions explicitly defer the subscription UX until the new V2 catalog/checkout is ready and commercial terms are approved. Do not bypass this dependency.
 - Refactor is closed at code level. Supabase Auth rate-limit dashboard review still needs an account with access; nonce CSP is deliberately deferred. Admin Dashboard 3.0 remains behind its A3.1/refactor gate and the owner's money rules.
-- Pre-existing staging-only issue: `account_deletions_due` logs `Invalid API key`; the same error existed before Smart Home B and is not present in Production. Fix staging service-role configuration before relying on staging deletion-flow tests.
+- Staging has a previously recorded `account_deletions_due` cron `Invalid API key` issue. Recheck it before relying on staging account-deletion tests; do not expose `SUPABASE_SERVICE_ROLE_KEY`.
 
 ## Waiting on another phase
 
 | Requirement / item | Waits for |
 | --- | --- |
-| Issue #368 (door QR / subscription UI follow-up) | Subscription V2 catalog and checkout ready, then explicit owner approval of commercial terms. |
+| Issue #368 | Subscription V2 catalog and checkout ready, then explicit owner approval of commercial terms. |
 | Subscription V2 phase 02b-2b-2 and phases 03–12 | Prior V2 groundwork; keep gate OFF and prices/subscriptions unchanged until release gates are met. |
 | R9.5 | Owner-managed Google and Supabase settings. |
 | R26.3 | Owner enrollment and activation of admin MFA. |
@@ -32,30 +34,32 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Files involved
 
-- Smart Home: `docs/BARBER_SMART_HOME_PLAN.md`, `src/components/barber/Dashboard.tsx`, `src/components/barber/desk/Desk.tsx`, `src/components/barber/home-lib.ts`, `src/lib/db.billing.test.ts`, `e2e/smart-home.spec.ts`, migration `supabase/migrations/20261212224957_barber_home_modules.sql`.
+- Smart Home: `docs/BARBER_SMART_HOME_PLAN.md`, `src/components/barber/Dashboard.tsx`, `src/components/barber/smart-home-lib.ts`, `src/components/barber/desk/Desk.tsx`, `src/lib/db.billing.test.ts`, `e2e/smart-home.spec.ts`.
+- Booking contracts to inspect for D: `shop_dashboard`, `tickets`, `chairs`, `booking_arrival`, `booking_chat_head`, existing desk start/accept actions, and their live migration definitions.
 - Tracking: `docs/MASTER_REQUIREMENTS.md`, `docs/REMAINING_EXECUTION_PLAN.md`, `docs/PROGRESS_TRACKER.md`, `docs/IMPLEMENTATION_PLAN.md`, `plan.md`, `HANDOFF.md`.
 - V2: `docs/SUBSCRIPTION_V2_PLAN.md`, `docs/SUBSCRIPTION_V2_HANDOFF.md`, `docs/SUBSCRIPTION_V2_TEST_REPORT.md`.
 - Release: `AGENTS.md`, `docs/railway.md`, `docs/CLOUD_STAGING_MIGRATIONS.md`, `docs/ROLLBACK_PLAN.md`.
 
 ## What changed (this round)
 
-- Added a validated `shop_home_modules_set` RPC, module hide/order columns, and a `shop_home_status` response extension. The RPC is authenticated-only and calls `require_staff`; preference rows remain inaccessible directly to browser roles.
-- Added module ordering/visibility controls, preserved inaccessible slots and the permanent sections route, reused existing permission-filtered favorites, and kept simple/full mode presentation-only.
-- Fixed state synchronization between Dashboard and Desk so saved module preferences persist after navigating away and back.
-- Added helper, PGlite authorization/tenant-isolation and Playwright navigation-persistence coverage. Fixed the type-safe reorder helper, duplicate English translation keys, anon-function allowlist, worker preference expectation and exact E2E selector.
-- Updated the Smart Home and master-plan tracking documents and added the Package C app/schema rollback-compatibility entry in `docs/ROLLBACK_PLAN.md`. No live database migration, pricing edit, subscription activation or customer-data mutation has been performed.
+- Merged #388 with per-person/per-shop home module ordering/visibility, permanent sections route, preserved inaccessible slots, permission-filtered favorites and presentation-only simple/full mode.
+- Merged #389 to pin `search_path = public` on the two internal immutable helpers and reassert browser-role revokes.
+- Verified exact-head/main CI #49043877988 (825 Vitest, 57 E2E, TypeScript, lint, audit, build).
+- Verified both migrations in both database ledgers, helper/setter grants, `shop_home_prefs` RLS and Supabase advisor baseline (43 mutable-search-path findings).
+- Verified Railway Staging and Production deployments on main `923c015` are SUCCESS/Online. No price, plan, entitlement, booking, subscription or customer-data mutation was made by this C rollout.
 
 ## What failed and why
 
-- Earlier CI attempts exposed TypeScript duplicate keys/type inference, a worker preference expectation, and non-unique Playwright locators. The first fixes passed #49041557001; #49042035997 found a second strict-mode collision between the home shortcut and the dialog chip, now fixed with a scoped first-match selector. Latest exact-head rerun is pending.
-- Documentation commits followed that passing code-head run, so the new exact-head CI must finish green before merge.
-- Staging cron `account_deletions_due` has a pre-existing invalid service-role key; this is separate from Package C.
-- No unresolved Package C code failure is currently known. If CI, migration, security advisor or deployment fails, stop and diagnose; do not skip checks or alter applied migrations.
+- CI #49042035997 found a non-unique Playwright locator («الأرقام» matched the home shortcut and dialog chip). It was scoped in the follow-up and the complete exact-head suite passed before merge; no known C test failure remains.
+- The first Staging security-advisor run found two new mutable-search-path warnings on the internal helper functions. PR #389 added a fixed search path and revoked browser-role execution; the advisor count returned to the Production baseline of 43 in both environments.
+- The previously recorded Staging account-deletion cron `Invalid API key` issue is separate from Package C and still needs a fresh log check/configuration review.
+- Manual browser walkthrough of the live site was not independently performed in this session; Railway service health and CI's 57 E2E tests passed. Do not claim a manual UI check.
 
 ## Next step
 
-1. Check the latest exact-head CI for PR #388. If green, squash-merge it and delete the feature branch.
-2. From the newly updated `main`, apply only `20261212224957_barber_home_modules.sql` to Staging first; verify the `public._migrations` ledger, function grants (authenticated allowed; anon/public denied), RLS and Supabase advisors.
-3. Deploy Staging from `main`; verify `/api/health`, sign-in, module order/hide, favorite shortcuts, navigation away/back, Basic/Pro/Business/System Only permissions, and mobile/desktop RTL/LTR.
-4. After staging acceptance and the latest encrypted backup, apply the same migration to Production, deploy Production, and smoke-test `ehlaqly.com`. Record exact commit, migration ledger and Railway deployment IDs.
-5. Only then mark Package C complete and start Package D (booking timeline and authorized booking actions). Continue E and F one PR at a time. After Smart Home C–F, resume Subscription V2 with its gate OFF; issue #368 stays blocked until its prerequisites are ready.
+1. Start Package D from the current `main` in a new branch and one independent PR. Inspect the live `shop_dashboard` function, tickets/chairs assignment fields and existing arrival/start/chat RPCs before changing contracts.
+2. Build a complete, truthful barber booking timeline with correct scheduled date/time in `Africa/Cairo`, actual status, assigned barber when the database knows it, and a reliable countdown. Do not invent a booking, staff assignment or image.
+3. Show arrival/start/chat actions only when both the booking state and current user's server permissions allow them. Prefer existing guarded RPCs; create a migration only if no suitable existing server contract exists. Add state/permission/empty-state tests and Playwright coverage.
+4. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
+5. After merge, apply any new migration from updated `main`, deploy Staging then Production, and verify SHA/health before starting Package E.
+6. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
