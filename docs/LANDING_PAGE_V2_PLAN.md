@@ -7,7 +7,7 @@ Owner request 2026-12-13. Baseline main `c0798ae2bd911717b07f3c36cd4ed8b4ba7f46f
 | LP-02 | Implemented, pending CI | Floating sticky header, responsive menu, language and theme controls, new hero copy and CTAs, same existing animation |
 | LP-03 | Partial | Two audience panels with real feature descriptions; actual screen captures pending |
 | LP-04 | Partial | 12 feature cards, Bento layout and restrained hover; richer authentic visuals pending |
-| LP-05 | Implemented, pending CI and visual QA | Eight-tab lazy-loaded preview uses shared product components and isolated data; the hero now also uses three privacy-safe real barber captures. Client booking panels remain illustrative pending an approved client capture. |
+| LP-05 | Implemented, pending CI and visual QA | Eight-tab lazy-loaded preview uses shared product components and isolated data; the hero now also uses three privacy-safe real barber captures. Client booking panels remain illustrative; the live customer explore page was checked in a mobile viewport, but no static customer capture was added to the hero. |
 | LP-06 | Partial | Active plans_public catalogue, monthly/yearly toggle, details and hidden-plan filtering; marketing enquiry entry; optional live feature comparison added; rich growth sections pending |
 | LP-07 | Partial | Existing PWA install controls and FAQ. Google Play remains gated; genuine store badge/link, QR, device-specific account audit and verified social proof pending |
 | LP-08 | Partial | Expanded footer and official support links; PDF/video resources not yet approved/published |
