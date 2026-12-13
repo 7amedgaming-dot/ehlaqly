@@ -8,7 +8,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
-- Canonical `main` at this checkpoint: `d92f62d4200b8f622cec57175099cd608f3d84bb`.
+- Canonical `main` at this checkpoint: `7da7d87715c98c6d8a634fa3b17e37d625bc220f`; #394 commercial reference merged, exact-main CI 49051783325 passed. #393 staging deployment f8ce42ec succeeded; production still on 923c015. Both database ledgers lack the merged D migration 20261213005200; use the approved main-only migration workflow, not a direct SQL bypass.
+- D follow-up on this branch: include real confirmed future appointments beyond the day-limited dashboard preview using already-loaded accepted rows; dedupe by ticket, ignore invalid/non-booked entries, preserve permission gates, no new RPC or migration. Unit and E2E coverage added; CI pending.
 - Owner approved A–J and L–M (149 tracking items), excluding K. See [the commercial reference](docs/EHLAQLY_COMMERCIAL_RULES.md) for prices, limits, marketing packages, contact, subscription, payment and activation rules. Preserve unresolved commercial decisions and disabled release gates.
 - QR PR #393 merged after exact-head CI 49050733676 passed all static, E2E and check jobs. The earlier A4 footer overflow was fixed by reducing poster logo, QR and spacing; tests unchanged. Staging build f8ce42ec-d523-4561-9018-700bc1bf76e4 is in progress; production deployment is not verified.
 - Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged. C adds per-person/per-shop module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization.
