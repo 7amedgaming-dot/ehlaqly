@@ -6,6 +6,7 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   await page.setViewportSize({ width: 375, height: 812 });
   const next = new Date(Date.now() + 20 * 60_000).toISOString();
   const later = new Date(Date.now() + 60 * 60_000).toISOString();
+  const future = new Date(Date.now() + 2 * 86400_000).toISOString();
   await useFixture(context, 'barber', (name, route) => {
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
@@ -18,7 +19,7 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
         { id: 'off', position: 2, barber: 'علي', status: 'off', off_reason: 'out_of_service' },
       ], queue: [] },
       shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
-      shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_requests: [], shop_accepted: [{ id: 'future', group_id: 'g-future', name: 'زبون بعد بكرة', no: null, services: [], price: 0, status: 'booked', scheduled_at: future, can_chat: false }], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
       shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 2, served: 1, waiting: 0, requests: 1, free_slots: 3, next_free: null,
         upcoming: [{ id: 'later', name: 'زبون تالي', at: later, scheduled: true, status: 'booked', no: 0, services: [] },
           { id: 'next', name: 'زبون قادم', at: next, scheduled: true, status: 'booked', no: 0, services: [] }],
@@ -34,6 +35,7 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   await expect(nextCard.getByText('زبون قادم', { exact: true })).toBeVisible();
   await expect(home.getByRole('region', { name: 'باقي المواعيد' }).getByText('زبون تالي', { exact: true })).toBeVisible();
   await expect(home.getByText('زبون قادم', { exact: true })).toHaveCount(1);
+  await expect(home.getByRole('region', { name: 'باقي المواعيد' }).getByText('زبون بعد بكرة', { exact: true })).toBeVisible();
   const chairs = home.getByRole('region', { name: 'الكراسي', exact: true });
   await expect(chairs.getByText('استراحة', { exact: true })).toBeVisible();
   await expect(chairs.getByText('خارج الخدمة', { exact: true })).toBeVisible();
