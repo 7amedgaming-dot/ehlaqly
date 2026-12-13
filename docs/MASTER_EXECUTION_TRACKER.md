@@ -1,9 +1,9 @@
 # Ehlaqly Master Execution Tracker
 
-Last verified: 2026-12-13 14:40 Africa/Cairo (12:40 UTC)
+Last verified: 2026-12-13 15:13 Africa/Cairo (13:13 UTC)
 Canonical repository: `7amedgaming-dot/ehlaqly`
-Current `main`: `adc993310b22a598a12e6a914ca3fa3c4f3d1390` (docs-only PR #407 after live app SHA); main CI `49109904812` succeeded.
-Current Production and Staging application SHA: `60126cc7cd364e1d98adf3ba79e122d4fac9b981`. Railway reports both environments Online, 1/1 replicas, zero recent failures/issues, no pending work. Staging attempt to deploy docs-only `adc9933` was skipped.
+Current `main`: `b2968425ead5d429d320688b54713bdb0e55b865` (PR #410). PR exact-head CI `49112591095` and Landing WebKit `49112591098` passed; main CI `49112990613` and WebKit `49112990792` passed.
+Current Staging application SHA: `b2968425ead5d429d320688b54713bdb0e55b865`, deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` SUCCESS. Production application SHA: same, deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` SUCCESS. Both deployments report healthy startup; manual authenticated visual walkthrough was not performed.
 
 This tracker records only work supported by current repository, CI, Staging, Production, issue, or owner evidence. Recheck all live statuses before acting. `Blocked` means the owner or an external system must supply something; it does not mean the feature is complete.
 
@@ -19,9 +19,10 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 | PR #402 | Merged | Product demo and active plan comparison; previously green CI/WebKit | None |
 | PR #405 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/405`; exact-head CI and WebKit passed | Native-device verification remains separate |
 | PR #406 | Merged | Current release evidence and master tracker | None |
-| PR #407 | Merged | `adc9933`; documented the actual hero app imagery and release/desktop status; exact main CI `49109904812` succeeded | None; docs-only commit, live app remains `60126cc` |
+| PR #407 | Merged | `adc9933`; historical docs checkpoint for actual hero imagery and release status; exact main CI `49109904812` succeeded | Superseded by PR #410 current application release |
 | Staging/Production migrations | No migration in #404 | Landing/install/SEO change only; no schema change | Do not run migrations for this release |
-| Smart Home D | Released | PR #391 merged; migration `20261213005200_barber_home_timeline.sql` is recorded in both custom ledgers | None for D; Smart Home E/F remain open |
+| Smart Home D | Released | PR #391 merged; migration `20261213005200_barber_home_timeline.sql` is recorded in both custom ledgers | None for D |
+| Smart Home E | Released | PR #410 adds tested rules-based report prompts using existing scoped report data; exact-head/main CI and WebKit passed. Main `b2968425` deployed SUCCESS to Staging (`d809f5a5`) and Production (`0ad3c931`). No migration or new RPC. | Continue with Package F; full role/device acceptance remains open |
 | Migration ledger comparison | Verified | Both databases contain all 223 migration filenames currently in `supabase/migrations` through `20261213005200_barber_home_timeline.sql`. Staging has 224 rows because it preserves historical extra `20261212000357_booking_reminders_chat_arrival.sql`; Production has 223. | Preserve the Staging-only historical ledger row; do not replay or delete it |
 
 ## Completion work still open
@@ -29,7 +30,7 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 | Priority | Work item | Status | Evidence / boundary | Next action |
 |---|---|---|---|---|
 | P0 | GitHub issue #356: deleted-account isolation and social identity re-registration | Blocked / open | Synthetic email-account lifecycle, deletion scheduling and stale-token checks passed; no Google/Facebook/Apple provider OAuth re-registration proved. Do not alter real users or accept provider terms. | Review current acceptance criteria and remaining code/tests; for real provider case, use an owner-controlled Staging test identity with the owner completing sign-in/consent as needed |
-| P1 | Smart Home E: growth insights | Not started | A–D are complete; approved scope is real authorized referral/marketing data, accurate period charts and rules-based suggestions | Inspect existing contracts and implement one scoped package; don't invent metrics or pricing |
+| P1 | Smart Home E: growth insights | Complete | Existing QR/referrals, shop sharing, marketing entry points and period reports are retained; #410 adds period-scoped rule-based prompts from observed data. CI, WebKit and both Railway deployments succeeded. No new RPC/migration. | Proceed to Smart Home F; test all plan/role combinations and responsive/theme/accessibility behavior |
 | P1 | Smart Home F: quality and launch acceptance | Not started / recheck | Includes permissions, mobile/desktop, RTL/LTR, theme, accessibility, privacy and performance | Build a requirement checklist and test evidence; do not mark complete from CI alone |
 | P1 | Admin Dashboard 3.0 | Partial / gated | See `docs/ADMIN_3_MASTER_PLAN.md` and `docs/MASTER_REQUIREMENTS.md`; MFA and some money rules require owner control | Re-audit current main and identify owner-dependent versus code work |
 | P1 | Refactor/security leftovers | Partial / recheck | Live proxy/IP behavior, Auth rate-limit dashboard, CSP nonce decision, desk boot/batch-save measurement, final desk/provider/booking validation | Inspect `docs/refactor.md` and current settings; preserve deferred nonce decision unless requirements warrant change |
