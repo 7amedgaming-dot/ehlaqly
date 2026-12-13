@@ -18,7 +18,7 @@
 
 ## Barber Smart Home — 2026-12-13
 
-الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) مدموجان ومنشوران على Staging وProduction. C منفذ على PR #388؛ C اجتاز CI النهائي على أحدث SHA #49041557001 (825 اختبار وحدة و57 E2E وTypeScript/Lint/Build)؛ ترحيل قاعدة البيانات والنشر ما زالا معلقين. بعد التحقق من C نبدأ D ثم E وF، جزء واحد في كل PR. لا تغييرات على الأسعار أو تفعيل Subscription V2.
+الخطة المعتمدة في [BARBER_SMART_HOME_PLAN.md](docs/BARBER_SMART_HOME_PLAN.md): A (#364) وB (#384) وC (#388، وملحق الأمان #389) مدموجة ومنشورة على Staging وProduction. CI الرئيسي #49043877988 أخضر: 825 اختبار وحدة و57 E2E وTypeScript/Lint/Audit/Build. ترحيلا C (`20261212224957` و`20261213000100`) مطبقان في البيئتين؛ Railway Staging `e3132460` وProduction `677086be` Online على SHA `923c015`. مستشار Supabase رجع إلى baseline 43 لتحذيرات search_path. التالي D: جدول المواعيد والأفعال المصرح بها، في PR مستقل. لا تغييرات على الأسعار أو تفعيل Subscription V2.
 
 ## تطوير التسويق والحساب والدعم
 

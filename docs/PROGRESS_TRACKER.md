@@ -30,7 +30,7 @@ Reconciled on 2026-12-05 against the master register. Original scope has 208/220
 |---|---|---|---|---|---|---|
 | 01 | Design and identity | ✅ Done (2026-12-02) | 14 / 0 / 0 | #104, #107, #109, #150 | — | — |
 | 02 | Navigation and plans | ✅ Done (2026-12-02) | 16 / 0 / 0 | #111, #112, #151, phase 12 parts 7 and 9 | — | — |
-| 03 | Home and dashboard | In Progress (Smart Home C rollout pending) | 8 / 1 / 0 | #124, #152 | #388 | R7.5 module-preference migration and deployments pending |
+| 03 | Home and dashboard | In Progress (Smart Home D pending) | 9 / 0 / 0 | #124, #152, #388, #389 | — | Smart Home D: full booking timeline and authorized actions |
 | 04 | More and settings | ✅ Done (2026-12-02) | 12 / 0 / 0 | #121, #123, #129, phase 04 PR | — | — |
 | 05 | Auth and onboarding | In Progress (waits for the owner) | 16 / 0 / 1 | #110, #122, #125, #130, #133, #135, phase 05 PR | — | R9.5: Google consent name / logo and own auth domain are the owner's Google Cloud and Supabase settings |
 | 06 | Bookings | ✅ Done | 17 / 0 / 0 | #108, #113 – #116, #166, #168 – #170, #172, #174 | — | — |
@@ -285,8 +285,8 @@ R13.5 part 2 (2026-12-05): price per worker (`shop_worker_prices`, `svc_price_fo
 | --- | --- | --- | --- |
 | 2026-12-13 | Smart Home A | Implemented, tested, merged and deployed | #364; exact-head CI passed; merge commit is an ancestor of current staging and production SHAs. | 
 | 2026-12-13 | Smart Home B | Implemented, tested, merged and deployed | #384 → `08feb838`; CI #49034415509 and main CI #49034867631 green (821 unit tests, 56 E2E); Railway staging `fe37caff` and production `171921a3` SUCCESS. No SQL. |
-| 2026-12-13 | Smart Home C | Merged on `main` (`923c015`); CI `#49043877988` green; staging/production migration & rollout pending | `#388` + `#389`; migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` not yet applied. |
-| 2026-12-13 | Smart Home D | Implemented on `feat/smart-home-package-d`; CI, merge, migration & rollout pending | Migration `20261213005200_barber_home_timeline.sql`, Cairo schedule/countdown, assigned staff, state+permission-gated actions, unit/DB/E2E tests. |
+| 2026-12-13 | Smart Home C | Implemented, tested, merged, migrated and deployed; Railway services healthy | #388 + security follow-up #389; main CI #49043877988: 87 Vitest files / 825 tests, 57 E2E, tsc/lint/audit/build; migrations `20261212224957` + `20261213000100` applied both DBs; Railway Staging `e3132460`, Production `677086be` SUCCESS on `923c015`. Supabase mutable-search-path advisor back to baseline 43. Manual browser walkthrough not separately performed. |
+| 2026-12-13 | Smart Home D | Implemented in PR `#391`; CI, merge, migration and rollout pending | `feat/smart-home-package-d`; migration `20261213005200_barber_home_timeline.sql`, Cairo schedule/countdown, assigned staff, state+permission-gated actions, 830 Vitest + E2E. |
 | 2026-12-12 | MD-01, MD-02 | Local audit and account implementation; integrated CI pending | Isolated branch, shared account components and browser coverage. See HANDOFF for validation and release status. |
 
 

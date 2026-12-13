@@ -16,7 +16,7 @@
 1. `AGENTS.md` (قواعد كل الوكلاء، وهي الأعلى لو فيه تعارض) و`CLAUDE.md`.
 2. `HANDOFF.md`: نقطة الاستئناف.
 3. المرحلة الشغالة دلوقتي:
-   - `docs/BARBER_SMART_HOME_PLAN.md` — Package C في PR #388؛ راجع CI على أحدث SHA، ثم ادمج وطبّق الترحيل وانشر Staging ثم Production قبل بدء D.
+   - `docs/BARBER_SMART_HOME_PLAN.md` — A/B/C مدموجة ومنشورة. ابدأ Package D (Booking timeline and actions) في PR مستقل، بعد مراجعة `shop_dashboard` والوظائف الحالية وصلاحياتها.
    - `docs/refactor.md` و`docs/REFACTOR_HANDOFF.md` — الريفاكتور اتقفل على مستوى الكود؛ المتبقي مراجعة Auth rate limits من حساب له صلاحية وقرار CSP المؤجل.
 4. بعد Smart Home C–F: استكمل Subscription V2 من `docs/SUBSCRIPTION_V2_HANDOFF.md` مع إبقاء gate OFF؛ #360 مدموج، والمرحلة 02b-2b-2 و03–12 لسه مفتوحة. Issue #368 مؤجل لحد ما الكتالوج والـcheckout يجهزوا والموافقة التجارية تتأكد. بعد بوابة الريفاكتور ابدأ Admin Dashboard 3.0 من `docs/ADMIN_3_MASTER_PLAN.md`.
 5. السجلات:
@@ -28,14 +28,15 @@
    - `docs/IMPLEMENTATION_PLAN.md` (فيه التعارضات D-01–D-04)
 6. `README.md` و`README.ar.md` و`.env.example` (أسماء المتغيرات بس) و`docs/railway.md`.
 
-## آخر نقطة مؤكدة — 2026-12-13 (بعد دمج Package C وبناء Package D)
-- Main: `923c015` (بعد دمج `#388` Smart Home C و`#389` تثبيت `search_path`). آخر CI على `main` (`#49043877988`) أخضر، وUptime (`#49045559102`) أخضر.
-- Smart Home A (`#364`) وB (`#384`) منشوران على Staging وProduction (`08feb838`).
-- Smart Home C (`#388` + `#389`) مدموجة على `main` لكن ترحيليها (`20261212224957_barber_home_modules.sql` و`20261213000100_home_module_helper_search_path.sql`) لسه ما اتطبقوش على Staging/Production.
-- Smart Home D على فرع `feat/smart-home-package-d`: تاريخ وموعد وعدّاد بتوقيت القاهرة، الحالة الفعلية والوصول والحلاق المعين، وإجراءات مصرح بها فقط حسب الحالة والصلاحية (`shop_arrived` / `shop_start_next` / `shop_call_simple` / `openBookingChat`) مع migration `20261213005200_barber_home_timeline.sql` واختبارات unit + PGlite + E2E.
-- أحدث backup مشفر ناجح: workflow `#49024579829`. Restore drill موثق بتاريخ 2026-12-08 في `docs/ROLLBACK_PLAN.md`.
-- Subscription V2 OFF؛ `#360` مدموج، والمرحلة `02b-2b-2` و`03–12` متبقية. Issue `#368` مؤجلة حتى جاهزية catalog/checkout والموافقة التجارية.
-- Staging فقط: `account_deletions_due` يسجل `Invalid API key` من قبل `#384`؛ Production لا يظهر الخطأ. لا تطبع أو تكشف قيمة `SUPABASE_SERVICE_ROLE_KEY`.
+## آخر نقطة مؤكدة — 2026-12-13
+- Main: `923c0151154d91e8085953d1884a490c190958e7`. Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged.
+- Main CI #49043877988 passed: 87 Vitest files / 825 tests, 57 Playwright E2E, TypeScript, lint, audit and production build.
+- Migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` are applied in Staging and Production. Both ledgers contain them; do not remove the historical extra Staging ledger row.
+- Railway Staging `e3132460-bdbb-431b-8d65-ea4dfb053158` and Production `677086be-7a36-42ba-8921-8263cdf0a655` report SUCCESS/Online on the same `923c015` SHA; no pending Railway work or service warnings.
+- Supabase security advisor `function_search_path_mutable` is 43 in both environments (same as the Production baseline before C); internal helper execution is denied to anon/authenticated, and `shop_home_modules_set` is authenticated-only. RLS remains enabled on `shop_home_prefs`.
+- Latest encrypted backup workflow #49024579829 succeeded; restore drill is documented 2026-12-08. Manual production UI walkthrough was not separately available in this session; CI E2E and Railway health are verified.
+- Subscription V2 remains OFF; phases 02b-2b-2 and 03–12 are open. Issue #368 is the only open GitHub issue and explicitly waits for V2 catalog/checkout readiness plus commercial approval. Do not implement its UI early.
+- Staging has a previously recorded `account_deletions_due` `Invalid API key` issue; confirm whether still present before relying on staging deletion-flow tests. Never expose `SUPABASE_SERVICE_ROLE_KEY`.
 
 بعدها افحص:
 - `git status` و`git log origin/main`
@@ -48,11 +49,11 @@
 
 ## 3. الحالة وقت كتابة الملف (اتأكد منها بنفسك)
 
-- **Smart Home C:** PR #388 يحتوي تفضيلات ترتيب وإخفاء وحدات الرئيسية لكل شخص ولكل محل، «كل الأقسام» ثابتة، المفضلة اختصارات مصفاة حسب الصلاحيات، والوضع المبسط/الكامل عرض فقط. حفظ التفضيلات يحدّث حالة المحل الحالية حتى تفضل بعد التنقل.
-- **التحقق:** CI #49041557001 نجح على الرأس السابق (825 Vitest و57 E2E وTypeScript وLint وAudit وBuild). run #49042035997 كشف محدد Playwright غير فريد وتم إصلاحه؛ تحقق من CI على أحدث SHA قبل الدمج.
-- **قاعدة البيانات:** migration `20261212224957_barber_home_modules.sql` لسه ما اتطبقتش. طبّقها من `main` بعد الدمج، Staging أولًا، وتحقق من ledger وACL وRLS وSupabase advisors.
-- **النشر:** C لم يصل إلى Railway بعد. انشر Staging بعد migration والاختبار، وبعد قبول Staging والنسخة الاحتياطية انشر Production وتحقق من الموقع الحي.
-- **Smart Home A/B:** #364 و#384 مدموجان ومنشوران. لا تكرر تنفيذهما.
+- **Smart Home C:** #388 and security follow-up #389 are merged. The feature stores per-person/per-shop module order and visibility, keeps «كل الأقسام» permanent, reuses permission-filtered favorites, and keeps simple/full presentation-only.
+- **التحقق:** Main CI #49043877988 passed: 87 Vitest files / 825 tests, 57 Playwright E2E, TypeScript, lint, audit and build. Earlier strict-mode E2E locator was fixed before merge.
+- **قاعدة البيانات:** migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` are applied to Staging and Production. Helper search_path advisor count is back to 43; helper functions are closed to browser roles; setter is authenticated-only; `shop_home_prefs` RLS is enabled.
+- **النشر:** Railway Staging `e3132460` and Production `677086be` are SUCCESS/Online on main `923c015`; no pending Railway work. Manual browser walkthrough was not separately performed; CI E2E and service health are verified.
+- **Smart Home A/B:** #364 and #384 are merged and deployed; do not repeat them. Next is Package D in a new independent PR.
 - **Subscription V2:** #360 مدموج؛ gate OFF. لا تغيّر الأسعار أو الاشتراكات القائمة ولا تفعّل V2 قبل بوابة الإطلاق والموافقة التجارية.
 - **Issue #368:** مؤجل بنصه حتى يجهز V2 catalog/checkout وتتم الموافقة على الشروط التجارية؛ لا تنفذ UI الخاص به الآن.
 - **Refactor:** مغلق على مستوى الكود. مراجعة Auth rate limits تحتاج صلاحية لوحة Supabase؛ CSP nonce مؤجل بقرار سابق.
@@ -110,12 +111,12 @@
 
 ## 7. الخطوة الجاية بالظبط
 
-1. افحص أحدث CI لطلب #388 على أحدث SHA بالضبط. لو أخضر، ادمجه Squash واحذف فرع الشغل.
-2. من `main` المحدّث، طبّق `20261212224957_barber_home_modules.sql` على Staging فقط أولًا. تحقق من migration ledger، وأن `shop_home_modules_set` متاح لـauthenticated فقط ومرفوض لـanon/public، ثم شغّل Supabase advisors.
-3. انشر Staging من `main` واختبر: تسجيل الدخول، ترتيب وإخفاء الوحدات، المفضلة، التنقل بعيدًا والعودة، حدود Basic/Pro/Business/System Only، موبايل/كمبيوتر، RTL/LTR.
-4. بعد قبول Staging والتحقق من أحدث backup، طبّق نفس migration على Production، انشر Production، واختبر `https://ehlaqly.com` و`/api/health`. سجّل SHA وأرقام deployments والـledger.
-5. بعد نجاح المرحلتين، علّم Package C مكتملًا وابدأ Package D. أكمل E وF كل واحدة في PR مستقل.
-6. بعد Smart Home C–F، استكمل Subscription V2 مع إبقاء gate OFF. لا تبدأ Issue #368 قبل جاهزية الكتالوج والـcheckout والموافقة التجارية. Admin 3.0 يظل بعد بوابته.
+1. ابدأ Package D من `main` الحالي في فرع جديد وPR مستقل. راجع `shop_dashboard`، تعريفات التذاكر، ربط الكراسي/العاملين، ووظائف الوصول/الوصول للمحل/بدء الخدمة/الشات قبل اختيار أي API.
+2. نفّذ جدول مواعيد كاملًا من بيانات حقيقية فقط: التاريخ والوقت الصحيحان بتوقيت `Africa/Cairo`، الحالة الفعلية، الحلاق/العامل المعيّن إن وجد، والعدّ التنازلي. لا تفترض حلاقًا معيّنًا ولا تخترع موعدًا أو صورة.
+3. أظهر أفعال الوصول/بدء الخدمة/الشات فقط عندما تسمح حالة الحجز وصلاحية المستخدم؛ اعتمد على RPCs الحالية التي تتحقق من السيرفر، وأضف RPC/migration فقط إذا لم يوجد عقد مناسب. أضف اختبارات صلاحيات/حالات وحالات فارغة وPlaywright.
+4. شغّل TypeScript وVitest وlint وaudit وbuild وmigration-order وE2E؛ حدّث ملفات الخطة والـhandoff في نفس PR. لا تدمج إلا بعد exact-head CI أخضر.
+5. بعد الدمج طبّق أي migration من `main` المحدّث، وانشر Staging ثم Production وتحقق من SHA والصحة قبل بدء Package E. C لا يحتاج إعادة تنفيذ.
+6. Issue #368 يظل مؤجلًا حتى اكتمال Subscription V2 catalog/checkout والموافقة التجارية؛ V2 gate يظل OFF والأسعار/الاشتراكات القائمة لا تتغير. Admin 3.0 يظل خلف بوابته.
 ## 8. الاستمرارية
 
 - حدّث `HANDOFF.md` بعد كل خطوة منطقية، وكل ساعة على الأكتر، وقبل ما توقف.
