@@ -177,3 +177,73 @@ test('home shortcuts and modules are personalizable without changing plan access
     return !!summary && !!(el.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING);
   })).toBe(true);
 });
+
+test('smart home timeline shows real status, staff, Cairo date and authorized actions only', async ({ context, page }) => {
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'dash'); }, { id: ID });
+  await page.setViewportSize({ width: 375, height: 812 });
+  const nextAt = new Date(Date.now() + 25 * 60_000).toISOString();
+  const calledAt = new Date(Date.now() + 5 * 60_000).toISOString();
+  const queuedAt = new Date(Date.now() + 10 * 60_000).toISOString();
+  const called: string[] = [];
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'shop_arrived') {
+      const body = route.request().postDataJSON() as { p_chair: string };
+      called.push(`arrived:${body.p_chair}`);
+      return route.fulfill({ json: {} });
+    }
+    if (name === 'shop_start_next') {
+      const body = route.request().postDataJSON() as { p_chair: string };
+      called.push(`start:${body.p_chair}`);
+      return route.fulfill({ json: {} });
+    }
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'timeline-shop', name: 'صالون التايملاين', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 3, limit: 100 }],
+      shop_entitlements: { features: ['queue', 'requests', 'pos'] },
+      shop_my_access: { role: 'owner', perms: ['queue', 'pos'] },
+      shop_state: { chairs: [
+        { id: 'c-wait', position: 0, barber: 'أحمد', status: 'waiting' },
+        { id: 'c-free', position: 1, barber: 'محمد', status: 'free' },
+      ], queue: [] },
+      shop_desk_info: { name: 'صالون التايملاين', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-13', sales: { invoices: 0, total: 0 }, bookings: 3, served: 0, waiting: 2, requests: 0, free_slots: 2, next_free: null,
+        upcoming: [
+          { id: 'next-1', group_id: 'g-next', name: 'كريم القادم', at: nextAt, scheduled: true, status: 'booked', no: 0, services: ['hair'], chair_id: 'c-free', barber: 'محمد', arrival: 'on_way', can_chat: true },
+          { id: 'called-1', group_id: 'g-called', name: 'يوسف وصل', at: calledAt, scheduled: false, status: 'called', no: 4, services: ['beard'], chair_id: 'c-wait', barber: 'أحمد', arrival: 'arrived', can_chat: true },
+          { id: 'queued-1', group_id: null, name: 'عمر في الدور', at: queuedAt, scheduled: false, status: 'queued', no: 5, services: ['hair'], chair_id: 'c-free', barber: 'محمد', arrival: null, can_chat: false },
+        ],
+        low_stock: [] },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+      booking_chat_messages: { messages: [], unread: 0 },
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+
+  await openFixture(page, '/barber');
+  const home = page.locator('[data-smart-home]');
+  const nextCard = home.getByRole('region', { name: 'الزبون القادم' });
+  await expect(nextCard.getByText('كريم القادم', { exact: true })).toBeVisible();
+  await expect(nextCard.getByText('محمد', { exact: true })).toBeVisible();
+  await expect(nextCard.getByText('مؤكد', { exact: true })).toBeVisible();
+  await expect(nextCard.getByText('في الطريق', { exact: true })).toBeVisible();
+  await expect(nextCard.getByRole('button', { name: 'تواصل مع الزبون' })).toBeVisible();
+  // Booked item must never show arrival/start buttons.
+  await expect(nextCard.getByRole('button', { name: 'وصل، ابدأ' })).toHaveCount(0);
+  await expect(nextCard.getByRole('button', { name: 'ابدأ' })).toHaveCount(0);
+
+  const timeline = home.getByRole('region', { name: 'باقي المواعيد' });
+  await expect(timeline.getByText('يوسف وصل', { exact: true })).toBeVisible();
+  await expect(timeline.getByText('وصل المحل', { exact: true })).toBeVisible();
+  await timeline.getByRole('button', { name: 'وصل، ابدأ' }).click();
+  await expect.poll(() => called).toContain('arrived:c-wait');
+
+  await expect(timeline.getByText('عمر في الدور', { exact: true })).toBeVisible();
+  await timeline.getByRole('button', { name: 'ابدأ', exact: true }).click();
+  await expect.poll(() => called).toContain('start:c-free');
+
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await home.evaluate(el => el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+});

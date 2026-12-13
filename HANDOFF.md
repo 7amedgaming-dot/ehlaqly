@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Smart Home A–C are merged and deployed; the next active package is D. There are no open PRs; the only open GitHub issue is #368 and it remains blocked by its own prerequisites.
+Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Smart Home A–C are merged and deployed; Smart Home Package D is open in PR `#391` (`feat/smart-home-package-d`). The only open GitHub issue is `#368` and it remains blocked by its own prerequisites.
 
 ## The goal
 
@@ -14,7 +14,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 - Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
 - Supabase security advisor: `function_search_path_mutable` is 43 in both environments, back to the Production baseline. `home_module_keys()` and `home_module_hide_keys()` cannot be executed by anon/authenticated; `shop_home_modules_set` is authenticated-only; `shop_home_prefs` RLS is enabled.
 - Railway Staging deployment `e3132460-bdbb-431b-8d65-ea4dfb053158` and Production deployment `677086be-7a36-42ba-8921-8263cdf0a655` are SUCCESS/Online on main `923c015`; no pending Railway work or service warnings. Manual live browser walkthrough was not separately available in this session; CI E2E and Railway service health are verified.
-- Package D is next: full booking timeline/countdown in Cairo time, real status and assigned staff where known, and only server-authorized arrival/start/chat actions when state permits. First inspect the live `shop_dashboard` contract, ticket fields, chair/staff assignment and existing action RPCs. Do not invent appointments, assignments or photos.
+- Package D is implemented in PR `#391` (`feat/smart-home-package-d`, migration `20261213005200_barber_home_timeline.sql`): full booking timeline/countdown in Africa/Cairo time, real booking/arrival statuses, assigned staff (`chair_id`/`barber`), and strictly permission- and state-gated `shop_arrived`, `shop_start_next`, `shop_call_simple`, and `openBookingChat` actions, with unit, PGlite DB/ACL, and Playwright E2E coverage. Keep unchecked until CI, merge, Staging -> Production migration and Railway deployment pass.
 - Subscription V2 PR #360 is merged but V2 remains OFF. Phase 02b-2b-2 and phases 03–12 remain open; no price, plan, entitlement or existing-subscription changes are authorized.
 - GitHub issue #368 is the only open issue. Its own instructions explicitly defer the subscription UX until the new V2 catalog/checkout is ready and commercial terms are approved. Do not bypass this dependency.
 - Refactor is closed at code level. Supabase Auth rate-limit dashboard review still needs an account with access; nonce CSP is deliberately deferred. Admin Dashboard 3.0 remains behind its A3.1/refactor gate and the owner's money rules.

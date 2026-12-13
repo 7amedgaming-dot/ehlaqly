@@ -180,3 +180,10 @@ Added manual `.github/workflows/staging-migrations.yml`, staging-only credential
 - Staging-only operational issue predates #384: `account_deletions_due` logs `Invalid API key` each minute on the previous and current staging deployments. The same log search returned no matching Production errors. Owner must correct the staging Supabase service-role configuration without exposing the secret. Production deployment was successful and no corresponding error was observed.
 - Subscription V2 release gate remains OFF in both Supabase environments; no plan prices or commercial terms changed.
 - Next feature work: Smart Home Package C, followed by D–F; then resume the approved remaining Subscription V2 and Admin 3.0 plans in their registered order.
+
+## Latest verified checkpoint — 2026-12-13 03:00 Africa/Cairo (Smart Home C live, Package D PR #391)
+
+- Canonical `main` is `573972b` (PR `#390` recorded live Smart Home C rollout on `923c015`: migrations `20261212224957` and `20261213000100` applied in both DBs; Railway Staging `e3132460` and Production `677086be` SUCCESS/Online; main CI `#49048073861` green).
+- Open issues: only `#368` (Subscription V2 UX — explicitly blocked until V2 catalog/checkout and owner commercial approval). Both P0 issues `#356` and `#361` are closed. Refactor is closed at code level (62/64).
+- Smart Home Package D implemented in PR `#391` (`feat/smart-home-package-d`): adds `20261213005200_barber_home_timeline.sql` (extends `shop_dashboard` upcoming items with `chair_id`, `barber`, `group_id`, `arrival`, `late_min`, `can_chat`, limit 20, keeping `require_staff` and `authenticated`-only grants), Cairo timezone schedule/countdown helpers, real status/arrival pills, and strictly permission/state-gated `shop_arrived` / `shop_start_next` / `shop_call_simple` / `openBookingChat` actions, plus unit, PGlite DB, and Playwright E2E tests.
+- Next rollout after `#391` CI passes and merges: apply `20261213005200_barber_home_timeline.sql` to Staging first -> deploy Staging -> verify -> apply to Production -> deploy Production -> verify live. Subscription V2 gate stays OFF; no pricing or commercial changes.

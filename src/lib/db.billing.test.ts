@@ -9510,7 +9510,6 @@ const ANON_FUNCTIONS = [
   'shop_custom_set(uuid,text[],text)',
   'shop_customer_save(uuid,uuid,text,text,text)',
   'shop_customer_slots(uuid,date,integer[],uuid[])',
-  'shop_dashboard(uuid)',
   'shop_desk_book(uuid,text,text,text[],timestamp with time zone,uuid)',
   'shop_desk_info(uuid)',
   'shop_edit(uuid,text,text,text,text,jsonb)',
@@ -9957,6 +9956,33 @@ describe('desk_boot and batch saves (refactor part 9)', () => {
     expect(await prices()).toEqual({ hair: 90, beard: 45 });
     for (const r of before) await db.query(`update shop_services set price = $3, active = $4, duration_min = $5, description = $6, photo_url = $7, display_name = $8 where shop_id = $1 and key = $2`,
       [shop, r.key, r.price, r.active, r.duration_min, r.description, r.photo_url, r.display_name]);
+  });
+  it('shop_dashboard upcoming includes assigned staff, arrival and chat flags and stays staff-only', async () => {
+    await as(OWNER);
+    const chairId = (await db.query<{ id: string }>(`select id from chairs where shop_id = $1 order by position limit 1`, [shop])).rows[0].id;
+    const grp = '00000000-0000-0000-0000-00000000d001';
+    const tk = (await db.query<{ id: string }>(
+      `insert into tickets (shop_id, customer_id, group_id, name, services, price, duration_min, status, source, chair_id, scheduled_at)
+       values ($1, $2, $3, 'زبون تايملاين', array['hair'], 80, 30, 'booked', 'app', $4, now() + interval '30 minutes') returning id`,
+      [shop, C1, grp, chairId])).rows[0].id;
+    try {
+      const dash = (await db.query<{ d: { upcoming: { id: string; chair_id: string | null; barber: string | null; group_id: string | null; can_chat: boolean }[] } }>(
+        `select shop_dashboard($1) as d`, [shop])).rows[0].d;
+      const row = dash.upcoming.find((u) => u.id === tk);
+      expect(row).toBeDefined();
+      expect(row?.chair_id).toBe(chairId);
+      expect(row?.barber).toBeTruthy();
+      expect(row?.group_id).toBe(grp);
+      expect(typeof row?.can_chat).toBe('boolean');
+      // Unauthorized user and anon cannot call shop_dashboard
+      await as(C2);
+      expect(await fails(`select shop_dashboard($1)`, [shop])).toBeTruthy();
+      await as(null);
+      expect(await fails(`select shop_dashboard($1)`, [shop])).toBeTruthy();
+    } finally {
+      await as(OWNER);
+      await db.query(`delete from tickets where id = $1`, [tk]);
+    }
   });
 });
 

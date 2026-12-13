@@ -159,7 +159,7 @@ Follow [the approved package plan](BARBER_SMART_HOME_PLAN.md); one package per P
 - [x] A — Premium system dashboard (#364): responsive Bento, real operational counters, upcoming appointments, chair states and alerts; merged and included in current staging and production deployments.
 - [x] B — Basic/Startup Home summary and System Only marketplace isolation (#384): merged as `08feb838`; PR and main CI passed (821 unit tests, 56 E2E); Staging and Production deployments both SUCCESS on the same SHA.
 - [x] C — Home card/module personalization (#388, security follow-up #389): merged, exact-head/main CI #49043877988 passed (87 Vitest files / 825 tests, 57 E2E, TypeScript, lint, audit, build); migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` applied in both databases; Railway Staging `e3132460` and Production `677086be` SUCCESS/Online on `923c015`.
-- [ ] D — Booking timeline and authorized booking actions.
+- [ ] D — Booking timeline and authorized booking actions (PR `#391`, `feat/smart-home-package-d`): Cairo timezone schedule/countdown, real status & arrival pills, assigned staff, permission/state-gated actions, migration `20261213005200_barber_home_timeline.sql`, unit/DB/E2E tests; CI, merge, migration and rollout pending.
 - [ ] E — Business growth and insights from real authorized data.
 - [ ] F — Cross-plan/role, responsive, RTL/LTR, theme, accessibility and release verification.
 
