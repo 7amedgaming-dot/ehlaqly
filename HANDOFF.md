@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Smart Home A–C are merged and deployed; Smart Home Package D is open in PR `#391` (`feat/smart-home-package-d`). The only open GitHub issue is `#368` and it remains blocked by its own prerequisites.
+Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Smart Home A–C are merged and deployed; Smart Home Package D PR #391 is merged (ef8e6ae); database migration and deployment verification remain open. QR PR #393 is merged (d92f62d). The only open GitHub issue is `#368` and it remains blocked by its own prerequisites.
 
 ## The goal
 
@@ -8,7 +8,9 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
-- Canonical `main`: `923c0151154d91e8085953d1884a490c190958e7`.
+- Canonical `main` at this checkpoint: `d92f62d4200b8f622cec57175099cd608f3d84bb`.
+- Owner approved A–J and L–M (149 tracking items), excluding K. See [the commercial reference](docs/EHLAQLY_COMMERCIAL_RULES.md) for prices, limits, marketing packages, contact, subscription, payment and activation rules. Preserve unresolved commercial decisions and disabled release gates.
+- QR PR #393 merged after exact-head CI 49050733676 passed all static, E2E and check jobs. The earlier A4 footer overflow was fixed by reducing poster logo, QR and spacing; tests unchanged. Staging build f8ce42ec-d523-4561-9018-700bc1bf76e4 is in progress; production deployment is not verified.
 - Smart Home A (#364), B (#384), C (#388) and C security follow-up (#389) are merged. C adds per-person/per-shop module order and visibility, permanent «كل الأقسام», permission-filtered favorite shortcuts, presentation-only simple/full mode, and parent-state synchronization.
 - Main CI #49043877988 passed on the current main SHA: 87 Vitest files / 825 tests, 57 Playwright E2E tests, TypeScript, lint, npm audit and production build. The earlier strict-mode Playwright locator failure was fixed before merge.
 - Both C migrations are applied in Staging and Production: `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql`. Both migration ledgers contain them; keep the historical extra unmatched Staging ledger row unchanged.
@@ -42,7 +44,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## What changed (this round)
 
-- Owner approved the A4 Ehlaqly door QR design. Independent branch `fix/approved-door-qr-identity` adapts it as print-safe vector decoration with centered official logo, blue/navy/red sweeps, white QR card and dynamic shop name/link; existing QR generation, referral parameter, print isolation, plan access and WhatsApp sharing unchanged. Added preview/print E2E assertions. Not CI-verified or deployed; open Smart Home PR #392 takes precedence in the one-PR workflow. Resume by reconciling this branch with current main, running CI, merging and verifying staging then production. The approved photographic mockup is a visual reference, not embedded; the implementation is a simplified vector adaptation.
+- Owner approved the A4 Ehlaqly door QR design. Independent branch `fix/approved-door-qr-identity` adapts it as print-safe vector decoration with centered official logo, blue/navy/red sweeps, white QR card and dynamic shop name/link; existing QR generation, referral parameter, print isolation, plan access and WhatsApp sharing unchanged. Added preview/print E2E assertions. Exact-head CI passed and #393 merged; staging and production deployment verification pending. #392 closed unmerged as overlapping work. The approved photographic mockup is a visual reference, not embedded; the implementation is a simplified vector adaptation.
 
 - Merged #388 with per-person/per-shop home module ordering/visibility, permanent sections route, preserved inaccessible slots, permission-filtered favorites and presentation-only simple/full mode.
 - Merged #389 to pin `search_path = public` on the two internal immutable helpers and reassert browser-role revokes.
@@ -59,7 +61,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Next step
 
-1. Start Package D from the current `main` in a new branch and one independent PR. Inspect the live `shop_dashboard` function, tickets/chairs assignment fields and existing arrival/start/chat RPCs before changing contracts.
+1. Verify merged Package D (#391) migration ledger and staging/production runtime before starting Package E; do not recreate the merged code. Inspect the live `shop_dashboard` function, tickets/chairs assignment fields and existing arrival/start/chat RPCs before changing contracts.
 2. Build a complete, truthful barber booking timeline with correct scheduled date/time in `Africa/Cairo`, actual status, assigned barber when the database knows it, and a reliable countdown. Do not invent a booking, staff assignment or image.
 3. Show arrival/start/chat actions only when both the booking state and current user's server permissions allow them. Prefer existing guarded RPCs; create a migration only if no suitable existing server contract exists. Add state/permission/empty-state tests and Playwright coverage.
 4. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
