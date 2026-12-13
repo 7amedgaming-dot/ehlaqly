@@ -67,6 +67,19 @@ export default function Dashboard({
   const [moduleSaving, setModuleSaving] = useState(false);
   const [moduleError, setModuleError] = useState(false);
   const moduleSave = useRef(false);
+  const customizeTrigger = useRef<HTMLButtonElement | null>(null);
+  const customizeDialog = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!customizing) return;
+    const opener = customizeTrigger.current;
+    const frame = window.requestAnimationFrame(() => {
+      customizeDialog.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      opener?.focus();
+    };
+  }, [customizing]);
   useEffect(() => { setModuleHideState(cleanHomeModuleHide(moduleHide)); }, [moduleHide]);
   useEffect(() => { setModuleOrderState(orderHomeModules(moduleOrder)); }, [moduleOrder]);
   const load = useCallback(() => call<Dash>('shop_dashboard', { p_shop: shopId }).then((x) => { setD(x); setErr(null); }).catch((e) => setErr((e as Error).message)), [shopId]);
@@ -267,11 +280,11 @@ export default function Dashboard({
     </section> : null,
     favorites: <section className="card grid gap-2" aria-labelledby="smart-home-favorites">
       <div className="between"><h2 className="desk-h" id="smart-home-favorites"><Icon name="star" size={20} />{t('اختصاراتك')}</h2>
-        <button type="button" className="btn sm ghost" onClick={() => setCustomizing(true)}>{t('تخصيص')}</button></div>
+        <button type="button" className="btn sm ghost" onClick={(event) => { customizeTrigger.current = event.currentTarget; setCustomizing(true); }}>{t('تخصيص')}</button></div>
       {favorites.items.length ? <div className="dash-tiles">
         {favorites.items.map((item) => <button key={item.key} className="dash-tile" onClick={item.open}><Icon name={item.icon} size={26} /><span>{t(item.label)}</span></button>)}
       </div> : <div className="empty-ico"><Icon name="star" size={30} /><span>{t('اختار أقسامك المفضلة عشان تظهر هنا.')}</span>
-        <button type="button" className="btn sm" onClick={() => setCustomizing(true)}>{t('اختار اختصارات')}</button></div>}
+        <button type="button" className="btn sm" onClick={(event) => { customizeTrigger.current = event.currentTarget; setCustomizing(true); }}>{t('اختار اختصارات')}</button></div>}
     </section>,
     sections: <section className={`card grid gap-2 ${styles.full}`} aria-labelledby="smart-home-sections">
       <h2 className="desk-h" id="smart-home-sections"><Icon name="sliders" size={20} />{t('كل الأقسام')}</h2>
@@ -287,7 +300,7 @@ export default function Dashboard({
       {err && <p className={`err ${styles.full}`} role="alert">{err}</p>}
       <div className={`between ${styles.full}`}>
         <h2 className="h3">{t('الرئيسية')}</h2>
-        <button type="button" className="btn sm ghost" onClick={() => setCustomizing(true)}><Icon name="sliders" size={18} />{t('تخصيص الرئيسية')}</button>
+        <button type="button" className="btn sm ghost" onClick={(event) => { customizeTrigger.current = event.currentTarget; setCustomizing(true); }}><Icon name="sliders" size={18} />{t('تخصيص الرئيسية')}</button>
       </div>
       {moduleOrderKeys.map((key) => availableSet.has(key) && !hiddenModules.has(key) && modules[key]
         ? <Fragment key={key}>{modules[key]}</Fragment> : null)}
@@ -301,7 +314,16 @@ export default function Dashboard({
       )}
       {customizing && (
         <div className="sheet-back" onClick={() => setCustomizing(false)} onKeyDown={(e) => { if (e.key === 'Escape') setCustomizing(false); }}>
-          <div className="sheet sheet-card" role="dialog" aria-modal="true" aria-labelledby="home-customize-title" onClick={(e) => e.stopPropagation()}>
+          <div ref={customizeDialog} className="sheet sheet-card" role="dialog" aria-modal="true" aria-labelledby="home-customize-title" onClick={(e) => e.stopPropagation()} onKeyDown={(event) => {
+            if (event.key === 'Escape') { event.preventDefault(); setCustomizing(false); return; }
+            if (event.key !== 'Tab') return;
+            const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+            if (!focusable.length) { event.preventDefault(); return; }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+          }}>
             <div className="between"><h2 className="h3" id="home-customize-title">{t('تخصيص الرئيسية')}</h2>
               <button type="button" className="icon-btn" aria-label={t('إغلاق')} onClick={() => setCustomizing(false)}><Icon name="x" size={20} /></button></div>
             <p className="small muted">{t('رتّب أقسام الرئيسية واختار اللي يظهر. الأقسام المتاحة بتتحدد حسب صلاحياتك.')}</p>

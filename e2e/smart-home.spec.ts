@@ -304,3 +304,40 @@ test('smart home timeline shows real status, staff, Cairo date and authorized ac
     expect(await home.evaluate(el => el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   }
 });
+
+
+test('smart home customization dialog supports keyboard focus, trapping and restoration', async ({ context, page }) => {
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'dash'); }, { id: ID });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'keyboard-home', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 100 }],
+      shop_entitlements: { features: ['queue', 'requests', 'pos'] },
+      shop_my_access: { role: 'owner', perms: ['queue', 'pos'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-13', sales: { invoices: 0, total: 0 }, bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: { visible: true, hidden_reasons: [], sub: null, hide: [], order: [], module_hide: [], module_order: [] },
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+
+  await openFixture(page, '/barber');
+  const trigger = page.getByRole('button', { name: 'تخصيص الرئيسية' });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'تخصيص الرئيسية' });
+  const close = dialog.getByRole('button', { name: 'إغلاق' });
+  await expect(dialog).toBeVisible();
+  await expect(close).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'كاملة' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
