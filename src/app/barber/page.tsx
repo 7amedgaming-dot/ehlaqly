@@ -16,7 +16,7 @@ import { JoinOrRegister } from '@/components/barber/desk/register';
 
 // Keep the signed-out shop entry light; the full desk loads only after the account's shops are ready.
 const Desk = dynamic(() => import('@/components/barber/desk/Desk').then((module) => module.Desk), {
-  loading: () => <Loading label="بنفتح لوحة المحل..." />,
+  loading: () => <Loading />,
 });
 
 /**
