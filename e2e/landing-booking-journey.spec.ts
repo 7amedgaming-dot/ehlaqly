@@ -10,6 +10,7 @@ test.describe('landing booking journey', () => {
     await expect(scene.locator('.eh-phone-wrap')).toBeVisible();
     await expect(scene.locator('.eh-laptop')).toBeVisible();
     await expect(scene).toHaveAttribute('data-motion', /^(playing|static)$/);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   });
 
   test('uses the confirmed static scene when reduced motion is enabled', async ({ page }) => {
@@ -19,6 +20,15 @@ test.describe('landing booking journey', () => {
     await expect(scene).toHaveAttribute('data-motion', 'static');
     await expect(scene.getByRole('link', { name: /ابدأ تجربتك الآن/ })).toBeVisible();
     await expect(scene.locator('.eh-phone-confirmed')).toBeVisible();
+  });
+
+  test('uses the site light and dark color tokens', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/');
+    const light = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    const dark = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(light).not.toBe(dark);
   });
 
   test('keeps the scene within a narrow mobile viewport', async ({ page }) => {
