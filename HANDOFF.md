@@ -8,6 +8,8 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Where things stand
 
+- Owner decision 2026-12-13: cancel the support chatbot (H101 / R24.1–R24.2). This branch removes it from shared customer/barber Help and admin controls, retains WhatsApp/email, tickets, guide, videos, public website FAQ and booking chat. Regression E2E asserts no bot RPCs. No database migration or record deletion. CI and deployment pending. #416 docs merged at `3621b796` after exact-head green CI. Current published application remains `dd954666` until a new verified release.
+
 - Signature Premium #401, transparent backdrop #403, product demo #402, installation/SEO #404, and actual hero screens #405 are merged. #405 exact-head and main application CI/WebKit are green; both Railway environments run `60126cc7cd364e1d98adf3ba79e122d4fac9b981` successfully.
 - Staging visual QA confirms the phone/laptop mockup blends into the landing background with device shadows preserved. Install actions show APK and browser-install paths. Staging `/`, `/app`, `/ehlaqly.apk`, and `/api/health` returned HTTP 200.
 - Ten public Production routes returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, and `/delete-account`. APK response size is 1,342,044 bytes.
