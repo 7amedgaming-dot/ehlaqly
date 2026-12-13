@@ -45,6 +45,8 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   const nextCard = home.getByRole('region', { name: 'الزبون القادم' });
   await expect(nextCard.getByText('زبون قادم', { exact: true })).toBeVisible();
   await expect(nextCard.getByText(/فاضل حوالي/)).toBeVisible();
+  await expect(nextCard.getByText('أحمد')).toBeVisible();
+  await expect(nextCard.getByRole('button', { name: 'رسايل' })).toBeVisible();
   await expect(home.getByRole('region', { name: 'باقي المواعيد' }).getByText('زبون تالي', { exact: true })).toBeVisible();
   await expect(home.getByText('زبون قادم', { exact: true })).toHaveCount(1);
   const calledRow = home.locator('[data-home-booking="called"]');
