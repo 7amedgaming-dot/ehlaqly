@@ -1,9 +1,14 @@
 # Project completion handoff
 
-## Live release checkpoint — 2026-12-13 06:10 Africa/Cairo
+## Live release checkpoint — 2026-12-13 14:40 Africa/Cairo
 
-- Canonical main and both Railway environments run `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PRs #405/#406). PR #405 exact CI `49064050684` and Landing WebKit `49064050665` passed. Main CI `49064395933` and Landing WebKit `49064395834` passed on its application commit `030cdd5b815ef1b51c227d1b48e37805bdc71118`; main CI `49064436700` for the following docs-only merge was in progress at last check.
-- Staging deployment `a9670602-f4c7-4424-8ede-acb9b212d387` and Production deployment `d83fa94c-d976-45d5-ad38-c890d53dfc78` are SUCCESS on `60126cc`.
+- Canonical `main` is `adc993310b22a598a12e6a914ca3fa3c4f3d1390`; docs-only PR #407 merged, exact main CI `49109904812` succeeded. Live application code remains `60126cc7cd364e1d98adf3ba79e122d4fac9b981` in Staging and Production; the docs-only Staging deployment attempt for `adc9933` was skipped.
+- Fresh Railway health: both Staging and Production Online, one running replica, zero recent failures/issues, and no pending work.
+- Read-only `public._migrations` checks: Production 223 rows and Staging 224 rows. All 223 current repository migrations are present in both through `20261213005200_barber_home_timeline.sql`; Staging has one historical extra entry `20261212000357_booking_reminders_chat_arrival.sql`. Preserve this entry; do not delete or replay migrations.
+- Desktop clone was fast-forwarded to `adc9933` using the local Git object database after GitHub DNS failed; the worktree is clean. Public route smoke and visual evidence below were collected on app SHA `60126cc`.
+
+- PR #405 exact CI `49064050684` and Landing WebKit `49064050665` passed; its application code is included in live app SHA `60126cc`. Main's current docs-only SHA is `adc9933` and its CI `49109904812` succeeded.
+- Staging deployment `a9670602-f4c7-4424-8ede-acb9b212d387` and Production deployment `d83fa94c-d976-45d5-ad38-c890d53dfc78` remain SUCCESS on app SHA `60126cc`; the fresh Railway read confirms both are Online with no issues.
 - Visual Staging review verified the pale hero panel is removed, device shadows remain, actual application screens appear in the devices, and APK/browser-install actions appear under the hero CTAs. Staging `/`, `/app`, `/ehlaqly.apk`, `/api/health` returned HTTP 200.
 - Ten public Production routes on `60126cc` returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account`. APK response is 1,342,044 bytes with Android package content type.
 - Staging synthetic account-deletion and cleanup checks passed, including immediate/scheduled flow and stale-token rejection; real social-provider OAuth re-registration remains unverified. #356 remains a P0 blocker. #368 remains deferred, V2 OFF.
