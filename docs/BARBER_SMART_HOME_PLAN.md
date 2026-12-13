@@ -29,3 +29,6 @@ Separate staging-only operational issue: the account-deletion cron logs `Invalid
 
 ## Work checkpoint — 2026-12-12 (historical; superseded by the 2026-12-13 verification)
 Package A coded on `feat/barber-smart-home`: theme-token Bento grid, operational counters, permission-filtered next appointment and remaining booking list, chair cards from existing state including break/out-of-service, alerts, existing setup guide and financial/quick actions retained. Added bilingual strings, two helper tests and isolated Playwright workflow. Not yet CI-verified, merged or deployed. No DB change. Package A still needs exact-head checks and runtime verification; packages B–F remain open. Existing dashboard opening behavior and commercial terms unchanged.
+
+## D follow-up — 2026-12-13
+#391 merged; D migration remains pending in both ledgers. The future-appointment follow-up reuses existing desk accepted bookings to include confirmed scheduled appointments beyond the limited dashboard preview, with unit and E2E regression coverage. No extra RPC, migration or pricing changes. CI and release pending; keep D unchecked.

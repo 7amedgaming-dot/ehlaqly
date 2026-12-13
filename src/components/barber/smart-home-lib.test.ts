@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arrivalPresentation, bookingStatusPresentation, chairPresentation, enrichHomeAppointments,
+  arrivalPresentation, bookingStatusPresentation, chairPresentation, completeHomeTimeline, enrichHomeAppointments,
   formatHomeSchedule, homeBookingActions, homeCountdown, nextHomeAppointment,
   type HomeAppointment, type HomeChair,
 } from './smart-home-lib';
@@ -113,4 +113,19 @@ describe('smart home presentation', () => {
     expect(enriched[0]).toMatchObject({ id: 't1', group_id: 'g1', arrival: 'on_way', can_chat: true, barber: null });
     expect(enriched[1]).toMatchObject({ id: 't2', chair_id: 'c1', barber: 'أحمد', arrival: 'arrived', group_id: 'g2', can_chat: true });
   });
+  it('includes confirmed future appointments beyond the dashboard preview without duplicating rows or inventing assignment', () => {
+    const existing: HomeAppointment = { id: 'today', name: 'Today', at: '2026-12-12T16:00:00Z', scheduled: true, status: 'booked', no: 1, services: [] };
+    const tomorrow = { id: 'tomorrow', group_id: 'g1', name: 'Tomorrow', status: 'booked', scheduled_at: '2026-12-13T09:00:00Z', can_chat: true };
+    const result = completeHomeTimeline([existing], [
+      tomorrow, tomorrow, { ...tomorrow, id: 'today' }, { ...tomorrow, id: 'cancelled', status: 'cancelled' },
+      { ...tomorrow, id: 'bad', scheduled_at: 'bad' }, { ...tomorrow, id: 'walk-in', scheduled_at: null },
+    ]);
+    expect(result.map(x => x.id)).toEqual(['today', 'tomorrow']);
+    expect(result[0]).toEqual(existing);
+    expect(result[1]).toMatchObject({ name: 'Tomorrow', at: tomorrow.scheduled_at, scheduled: true, can_chat: true });
+    expect(result[1].chair_id).toBeUndefined();
+    expect(result[1].barber).toBeUndefined();
+    expect(nextHomeAppointment(completeHomeTimeline([], [tomorrow]), now)?.id).toBe('tomorrow');
+  });
+
 });
