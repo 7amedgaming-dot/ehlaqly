@@ -67,6 +67,7 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
   const kindSum = sales ? sales.by_kind.service + sales.by_kind.product + sales.by_kind.drink + (sales.by_kind.custom ?? 0) : 0;
   const maxDay = Math.max(1, ...(people?.by_day ?? []).map((d) => d.amount));
   const avg = people && people.customers ? Math.round(people.income / people.customers) : 0;
+  const insights = people ? reportInsights(people) : [];
 
   return (
     <div className="grid gap-3" id="print-report">
@@ -77,6 +78,21 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
       {err && <p className="err">{err}</p>}
       {!people || !sales ? !err && <div className="empty">{t('بنحسب...')}</div> : (
         <>
+          {insights.length > 0 && (
+            <section className="card grid gap-2" aria-labelledby="report-insights-title">
+              <h3 className="desk-h" id="report-insights-title"><Icon name="chart" size={20} />{t('خطوات مقترحة من أرقامك')}</h3>
+              {insights.map((item) => (
+                <p className="small" key={item.kind} style={{ margin: 0 }}>
+                  {item.kind === 'share-booking-link' && t('عندك {count} زبون في الفترة دي من غير حجوزات على إحلقلي. شارك رابط أو QR المحل عشان تسهّل الحجز.', { count: n(item.value) })}
+                  {item.kind === 'share-booking-results' && t('استقبلت {count} حجز من إحلقلي في الفترة دي. استمر في مشاركة رابط المحل مع زباينك.', { count: n(item.value) })}
+                  {item.kind === 'review-no-shows' && t('سجّلت {count} حالة عدم حضور في الفترة دي. راجع مواعيدها من الطلبات وخدها في اعتبارك عند تنظيم يومك.', { count: n(item.value) })}
+                </p>
+              ))}
+              {insights.some((item) => item.kind === 'share-booking-link') && (
+                <span className="muted small">{t('تقدر تفتح QR ومشاركة رابط المحل من تبويب المحل.')}</span>
+              )}
+            </section>
+          )}
           <div className="kpi-grid">
             <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(people.income)}</b><span>{t('جنيه دخل')}</span></div>
             <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(people.customers)}</b><span>{t('زبون')}</span></div>
