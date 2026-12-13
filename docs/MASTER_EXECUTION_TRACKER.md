@@ -1,6 +1,6 @@
 # Ehlaqly Master Execution Tracker
 
-Last verified: 2026-12-13 15:07 Africa/Cairo (13:07 UTC)
+Last verified: 2026-12-13 15:13 Africa/Cairo (13:13 UTC)
 Canonical repository: `7amedgaming-dot/ehlaqly`
 Current `main`: `b2968425ead5d429d320688b54713bdb0e55b865` (PR #410). PR exact-head CI `49112591095` and Landing WebKit `49112591098` passed; main CI `49112990613` and WebKit `49112990792` passed.
 Current Staging application SHA: `b2968425ead5d429d320688b54713bdb0e55b865`, deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` SUCCESS. Production application SHA: same, deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` SUCCESS. Both deployments report healthy startup; manual authenticated visual walkthrough was not performed.
@@ -19,7 +19,7 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 | PR #402 | Merged | Product demo and active plan comparison; previously green CI/WebKit | None |
 | PR #405 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/405`; exact-head CI and WebKit passed | Native-device verification remains separate |
 | PR #406 | Merged | Current release evidence and master tracker | None |
-| PR #407 | Merged | `adc9933`; documented the actual hero app imagery and release/desktop status; exact main CI `49109904812` succeeded | None; docs-only commit, live app remains `60126cc` |
+| PR #407 | Merged | `adc9933`; historical docs checkpoint for actual hero imagery and release status; exact main CI `49109904812` succeeded | Superseded by PR #410 current application release |
 | Staging/Production migrations | No migration in #404 | Landing/install/SEO change only; no schema change | Do not run migrations for this release |
 | Smart Home D | Released | PR #391 merged; migration `20261213005200_barber_home_timeline.sql` is recorded in both custom ledgers | None for D |
 | Smart Home E | Released | PR #410 adds tested rules-based report prompts using existing scoped report data; exact-head/main CI and WebKit passed. Main `b2968425` deployed SUCCESS to Staging (`d809f5a5`) and Production (`0ad3c931`). No migration or new RPC. | Continue with Package F; full role/device acceptance remains open |
