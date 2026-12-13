@@ -1,8 +1,8 @@
 # Ehlaqly Master Execution Tracker
 
-Last verified: 2026-12-13 05:55 Africa/Cairo (03:55 UTC)
+Last verified: 2026-12-13 06:10 Africa/Cairo (04:10 UTC)
 Canonical repository: `7amedgaming-dot/ehlaqly`
-Current production SHA: `d03d387d3f887e79a4d9770fc2e78bc4ee273064` (PR #404)
+Current production SHA: `60126cc7cd364e1d98adf3ba79e122d4fac9b981` (PR #405 application changes + PR #406 release documentation)
 
 This tracker records only work supported by current repository, CI, Staging, Production, issue, or owner evidence. Recheck all live statuses before acting. `Blocked` means the owner or an external system must supply something; it does not mean the feature is complete.
 
@@ -10,12 +10,14 @@ This tracker records only work supported by current repository, CI, Staging, Pro
 
 | Area | Status | Evidence | Remaining action |
 |---|---|---|---|
-| Hero backdrop removal | Released | PR #403; Staging and Production visuals checked; device mockup and shadows retained | None for requested correction |
-| Landing install and SEO | Released | PR #404 merged as `d03d387`; CI `49063447301` SUCCESS; Landing WebKit `49063447269` SUCCESS; Staging deployment `8e8b13b1-991c-4ee3-bcfe-96bb06ad7d16` and Production deployment `9e20f3ae-0dc9-4cd4-a7cd-8ba8d23339eb` SUCCESS on same SHA | Public Google Play listing remains unconfirmed and explicitly inactive |
-| Public smoke | Verified | Production `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account` returned HTTP 200; APK content type `application/vnd.android.package-archive`, 1,342,044 bytes | Continue broader launch acceptance below |
-| Staging smoke and visual | Verified | `/`, `/app`, APK and `/api/health` returned HTTP 200; live landing showed APK and desktop-install actions below CTAs; card backdrop absent | Test device-specific install paths on native devices before claiming full device QA |
+| Hero backdrop and real app screen | Released | PR #403 removed pale card; PR #405 added real booking/dashboard/queue images; PR #405 CI `49064050684` and WebKit `49064050665` passed. Staging visual confirms screen image and devices blend without the card. | None for landing hero task |
+| Landing install and SEO | Released | PR #404 merged as `d03d387`; CI `49063447301` SUCCESS; Landing WebKit `49063447269` SUCCESS. Latest Staging deployment `a9670602-f4c7-4424-8ede-acb9b212d387` and Production deployment `d83fa94c-d976-45d5-ad38-c890d53dfc78` SUCCESS on `60126cc`. | Public Google Play listing remains unconfirmed and explicitly inactive |
+| Public smoke | Verified | On latest Production deployment, `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, `/delete-account` returned HTTP 200; APK content type `application/vnd.android.package-archive`, 1,342,044 bytes | Continue broader launch acceptance below |
+| Staging smoke and visual | Verified | On latest Staging deployment `/`, `/app`, APK and `/api/health` returned HTTP 200; live landing showed real app screen, APK and desktop-install actions below CTAs; card backdrop absent | Test device-specific install paths on native devices before claiming full device QA |
 | PR #404 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/404` | None |
 | PR #402 | Merged | Product demo and active plan comparison; previously green CI/WebKit | None |
+| PR #405 | Merged | `https://github.com/7amedgaming-dot/ehlaqly/pull/405`; exact-head CI and WebKit passed | Native-device verification remains separate |
+| PR #406 | Merged | Current release evidence and master tracker | None |
 | Staging/Production migrations | No migration in #404 | Landing/install/SEO change only; no schema change | Do not run migrations for this release |
 
 ## Completion work still open
