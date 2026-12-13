@@ -1,0 +1,51 @@
+name: Landing WebKit
+
+on:
+  pull_request:
+    paths:
+      - 'src/components/HeroBookingAnimation.tsx'
+      - 'src/components/Landing.tsx'
+      - 'src/app/globals.css'
+      - 'src/lib/i18n-en.ts'
+      - 'e2e/landing-booking-journey.spec.ts'
+      - 'playwright.webkit.config.ts'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [main]
+    paths:
+      - 'src/components/HeroBookingAnimation.tsx'
+      - 'src/components/Landing.tsx'
+      - 'src/app/globals.css'
+      - 'src/lib/i18n-en.ts'
+      - 'e2e/landing-booking-journey.spec.ts'
+      - 'playwright.webkit.config.ts'
+      - 'playwright.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: landing-webkit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install WebKit for Safari-engine coverage
+        run: npx playwright install --with-deps webkit
+      - name: Run the responsive booking journey checks in WebKit
+        run: npx playwright test -c playwright.webkit.config.ts
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

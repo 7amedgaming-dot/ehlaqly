@@ -5,7 +5,7 @@ import Icon from '@/components/Icon';
 import { SiteFooter } from '@/components/DocPage';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
-import LogoMark from '@/components/Logo';
+import HeroBookingAnimation from '@/components/HeroBookingAnimation';
 import { liveAreaPages, type LiveArea } from '@/lib/area-pages';
 import { call } from '@/lib/sb';
 
@@ -106,15 +106,7 @@ export default function Landing() {
             </div>
             <InstallApp />
           </div>
-          <div className="lp-phone" aria-hidden="true">
-            <div className="lp-phone-brand"><LogoMark size={40} /><b>{t('احلقلي')}</b></div>
-            <div className="lp-ticket">
-              <span className="eyebrow">{t('دورك في صالون الأسطى')}</span>
-              <span className="tk-num num">#67</span>
-              <div className="tk-grid"><div><span>{t('قدامك')}</span><b>1</b></div><div><span>{t('فاضل')}</span><b>{t('12 د')}</b></div><div><span>{t('الكرسي')}</span><b>9:40</b></div></div>
-              <div className="note busy"><Icon name="bell" size={18} /><span><b>{t('اتحرك دلوقتي.')}</b>{' '}{t('المشوار 8 دقايق.')}</span></div>
-            </div>
-          </div>
+          <HeroBookingAnimation />
         </div>
       </section>
 

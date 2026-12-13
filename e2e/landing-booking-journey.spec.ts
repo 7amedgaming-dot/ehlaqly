@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('landing booking journey', () => {
+  test('shows the customer phone and barber laptop in the hero', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    const scene = page.getByTestId('hero-booking-animation');
+    await expect(scene).toBeVisible();
+    await expect(scene.locator('.eh-demo-label')).toBeVisible();
+    await expect(scene.locator('.eh-phone-wrap')).toBeVisible();
+    await expect(scene.locator('.eh-laptop')).toBeVisible();
+    await expect(scene).toHaveAttribute('data-motion', /^(playing|static)$/);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  });
+
+  test('uses the confirmed static scene when reduced motion is enabled', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const scene = page.getByTestId('hero-booking-animation');
+    await expect(scene).toHaveAttribute('data-motion', 'static');
+    await expect(scene.getByRole('link', { name: /ابدأ تجربتك الآن/ })).toBeVisible();
+    await expect(scene.locator('.eh-phone-confirmed')).toBeVisible();
+  });
+
+  test('uses the site light and dark color tokens', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.getByTestId('hero-booking-animation')).toHaveAttribute('data-motion', 'static');
+    const light = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
+    await page.locator('html').evaluate((node) => node.setAttribute('data-theme', 'dark'));
+    const dark = await page.locator('.eh-phone-screen').evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(light).not.toBe(dark);
+  });
+
+  test('keeps the scene within a narrow mobile viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const scene = page.getByTestId('hero-booking-animation');
+    await expect(scene).toBeVisible();
+    const box = await scene.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+    const deviceBoxes = await Promise.all([
+      scene.locator('.eh-phone-wrap').boundingBox(),
+      scene.locator('.eh-laptop').boundingBox(),
+    ]);
+    for (const device of deviceBoxes) {
+      expect(device).not.toBeNull();
+      expect(device!.x).toBeGreaterThanOrEqual(box!.x);
+      expect(device!.x + device!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});

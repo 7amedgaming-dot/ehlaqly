@@ -1,12 +1,14 @@
 # HANDOFF
 
-Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Smart Home A–C are merged and deployed; Smart Home Package D PR #391 is merged (ef8e6ae); database migration and deployment verification remain open. QR PR #393 is merged (d92f62d). The only open GitHub issue is `#368` and it remains blocked by its own prerequisites.
+Last updated 2026-12-13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Start the next session with [docs/NEXT_SESSION_PROMPT.md](docs/NEXT_SESSION_PROMPT.md). Landing booking journey PR #397 is open; wait for Chromium/WebKit CI and review before merge. Smart Home A–C are merged and deployed; Smart Home Package D PR #391 is merged (ef8e6ae); database migration and deployment verification remain open. QR PR #393 is merged (d92f62d). The only open GitHub issue is `#368` and it remains blocked by its own prerequisites.
 
 ## The goal
 
 Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home A–F packages without changing the four approved plans, their prices/limits, historical records or existing customer bookings. Work one phase/part and one PR at a time; a feature is not complete until CI, migration (if any), deployment and runtime verification all pass.
 
 ## Where things stand
+
+- Landing booking journey: PR #397 on `feat/landing-booking-hero` adds a 15-second CSS 3D phone/laptop flow, an illustrative data label, reduced-motion/static and low-resource fallbacks, and responsive geometry checks. Current `main` base is `9b225ce`; latest PR CI is pending. No database changes. WebKit CI was added to cover Safari's rendering engine; native Safari/manual production verification remains pending.
 
 - Canonical `main` at this checkpoint: `7da7d87715c98c6d8a634fa3b17e37d625bc220f`; #394 commercial reference merged, exact-main CI 49051783325 passed. #393 staging deployment f8ce42ec succeeded; production still on 923c015. Both database ledgers lack the merged D migration 20261213005200; use the approved main-only migration workflow, not a direct SQL bypass.
 - D follow-up on this branch: include real confirmed future appointments beyond the day-limited dashboard preview using already-loaded accepted rows; dedupe by ticket, ignore invalid/non-booked entries, preserve permission gates, no new RPC or migration. Unit and E2E coverage added; CI pending.
@@ -62,9 +64,10 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 
 ## Next step
 
-1. Verify merged Package D (#391) migration ledger and staging/production runtime before starting Package E; do not recreate the merged code. Inspect the live `shop_dashboard` function, tickets/chairs assignment fields and existing arrival/start/chat RPCs before changing contracts.
-2. Build a complete, truthful barber booking timeline with correct scheduled date/time in `Africa/Cairo`, actual status, assigned barber when the database knows it, and a reliable countdown. Do not invent a booking, staff assignment or image.
-3. Show arrival/start/chat actions only when both the booking state and current user's server permissions allow them. Prefer existing guarded RPCs; create a migration only if no suitable existing server contract exists. Add state/permission/empty-state tests and Playwright coverage.
-4. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
-5. After merge, apply any new migration from updated `main`, deploy Staging then Production, and verify SHA/health before starting Package E.
-6. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
+1. Finish PR #397: review the exact head, wait for Chromium and WebKit CI, merge only when both pass, then verify deployment and responsive behavior on the live site. Do not claim Safari/manual live verification until performed.
+2. Verify merged Package D (#391) migration ledger and staging/production runtime before starting Package E; do not recreate the merged code. Inspect the live `shop_dashboard` function, tickets/chairs assignment fields and existing arrival/start/chat RPCs before changing contracts.
+3. Build a complete, truthful barber booking timeline with correct scheduled date/time in `Africa/Cairo`, actual status, assigned barber when the database knows it, and a reliable countdown. Do not invent a booking, staff assignment or image.
+4. Show arrival/start/chat actions only when both the booking state and current user's server permissions allow them. Prefer existing guarded RPCs; create a migration only if no suitable existing server contract exists. Add state/permission/empty-state tests and Playwright coverage.
+5. Run TypeScript, Vitest, lint, audit, build, migration-order and E2E; update all plan files and this handoff in the same PR. Merge only after exact-head CI is green.
+6. After merge, apply any new migration from updated `main`, deploy Staging then Production, and verify SHA/health before starting Package E.
+7. Keep Subscription V2 OFF and leave issue #368 deferred until its catalog/checkout and commercial-approval prerequisites are met. Do not change prices or existing subscriptions.
