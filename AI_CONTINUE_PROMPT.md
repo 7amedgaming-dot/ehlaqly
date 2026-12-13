@@ -1,6 +1,6 @@
 # Ehlaqly — Live Execution Handoff for Any AI
 
-Last verified: **2026-12-13 15:07 Africa/Cairo (13:07 UTC)**. This file is the operational handoff; update it after each meaningful milestone and commit it with the corresponding work. Keep facts current and attach evidence. Never put credentials, connection strings, private keys, customer records, or generated secrets in this file. See [docs/MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md) for the current project-wide status matrix.
+Last verified: **2026-12-13 15:13 Africa/Cairo (13:13 UTC)**. This file is the operational handoff; update it after each meaningful milestone and commit it with the corresponding work. Keep facts current and attach evidence. Never put credentials, connection strings, private keys, customer records, or generated secrets in this file. See [docs/MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md) for the current project-wide status matrix.
 
 ## Active assignment
 
@@ -10,7 +10,7 @@ The owner authorized routine code changes, PR creation/merge after exact-head CI
 
 ## Current verified release state
 
-**Current override (2026-12-13 15:07 Cairo; supersedes stale release bullets below):** GitHub `main` and the app SHA are `b2968425ead5d429d320688b54713bdb0e55b865`, PR #410. Exact-head CI `49112591095`, Landing WebKit `49112591098`, main CI `49112990613`, and main WebKit `49112990792` all succeeded. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS on this SHA with healthy application startup; Staging HTTP logs show internal HTTP 200 requests. An authenticated visual walkthrough was not performed. Smart Home E is implemented in #410: deterministic prompts reuse scoped `shop_report` metrics; existing QR/referral, shop-share, marketing and period-report flows remain. No migration, new RPC, payment, price or entitlement changes. Current plan step is Smart Home F. Preserve the Staging-only historical migration ledger row `20261212000357_booking_reminders_chat_arrival.sql`.
+**Current override (2026-12-13 15:13 Cairo; supersedes stale release bullets below):** GitHub `main` and the app SHA are `b2968425ead5d429d320688b54713bdb0e55b865`, PR #410. Exact-head CI `49112591095`, Landing WebKit `49112591098`, main CI `49112990613`, and main WebKit `49112990792` all succeeded. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS on this SHA with healthy application startup; Staging HTTP logs show internal HTTP 200 requests. An authenticated visual walkthrough was not performed. Smart Home E is implemented in #410: deterministic prompts reuse scoped `shop_report` metrics; existing QR/referral, shop-share, marketing and period-report flows remain. No migration, new RPC, payment, price or entitlement changes. Current plan step is Smart Home F. Preserve the Staging-only historical migration ledger row `20261212000357_booking_reminders_chat_arrival.sql`.
 
 - PRs #408 and #410 are merged; #410 adds tested report prompts without a new endpoint or migration. Exact-head/main CI and both WebKit checks passed. Staging and Production run `b2968425`.
 - Exact-head push CI run `49054148585`: **SUCCESS** for static and E2E jobs (audit, TypeScript, lint, Vitest, build, Playwright).
@@ -24,7 +24,7 @@ The owner authorized routine code changes, PR creation/merge after exact-head CI
 - Synthetic Staging Auth lifecycle check: created a new confirmed `example.invalid` test user, soft-deleted it through the same Supabase Admin API used by `retireAuthLogin`, then recreated the same email. Re-registration succeeded with a different Auth user ID. Hard-deleted both synthetic Auth users and verified zero residual synthetic profiles. This proves email-account re-registration only; it does **not** prove a real Google/Facebook/Apple OAuth identity can sign in again.
 - Both environments returned HTTP 200 for `/api/health`, `/`, `/login`, and `/barber` after rollout. Railway environment health reported no current service issues.
 - Production URL: `https://ehlaqly.com`; Staging URL: `https://ehlaqly-staging-staging.up.railway.app`.
-- Desktop clone path: `C:\\Users\\Mohamed\\Desktop\\احلقلي\\Ehlaqly-Complete-2026-12-12`; last verified clean at `adc9933` before PR #410. Sync after the pending documentation checkpoint merges.
+- Desktop clone path: `C:\Users\Mohamed\Desktop\احلقلي\Ehlaqly-Complete-2026-12-12`; last verified clean at `adc9933` before PR #410. Sync after the pending documentation checkpoint merges.
 - Supabase Staging project ref `skqqziqnfvfwjjdbqavc`; Production `gpqklmywdycqwcrxexgv`. Local credentials are available in protected local `.env.local` files. Check project-ref metadata without printing URLs; never reveal or commit values.
 
 ## Immediate release blocker and open issues
