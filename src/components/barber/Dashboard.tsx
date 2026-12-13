@@ -9,7 +9,7 @@ import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
 import { useT } from '@/lib/prefs-context';
 import type { Sales } from './SalesReport';
-import { cairoDay, money, n, type Prefill } from './pos-lib';
+import { money, n, type Prefill } from './pos-lib';
 import { HOME_CARDS, HOME_MODULES, HOME_RANGES, cleanHomeModuleHide, customOk, homeDelta, homeSpan, moveCard, moveHomeModule, orderCards, orderHomeModules, type HomeModuleKey, type HomeNumbers, type HomeRange } from './home-lib';
 import DeskBooking from './DeskBooking';
 import styles from './SmartHome.module.css';
@@ -171,8 +171,16 @@ export default function Dashboard({
       <h2 className="h3" id="smart-home-next"><Icon name="calendar" size={22} /> {t('الزبون القادم')}</h2>
       <div className="between"><b>{next.name || t('زبون')}</b><b className="num">{homeDateTime(next.scheduled_at!, uiLocale())}</b></div>
       <p>{svcList(next.services ?? [])}</p>
+      <div className="row flex-wrap gap-2">
+        <span className="pill app">{t('ميعاد مؤكد')}</span>
+        {next.assigned_barber ? <span className="small">{t('الحلاق')}: {next.assigned_barber}</span> : next.preferred_barber ? <span className="small">{t('الحلاق المختار')}: {next.preferred_barber}</span> : <span className="small muted">{t('لم يتحدد حلاق')}</span>}
+        {next.arrival && next.arrival !== 'none' && <span className="pill">{t(ARRIVAL[next.arrival] ?? next.arrival)}</span>}
+      </div>
       {homeAppointmentCountdown(next.scheduled_at!, now) && <p>{t('فاضل حوالي {m} دقيقة', { m: n(homeAppointmentCountdown(next.scheduled_at!, now)!.minutes) })}</p>}
-      <button type="button" className="btn" onClick={() => onGo('requests')}>{t('الحجوزات المؤكدة')}</button>
+      <div className="row flex-wrap gap-2">
+        {next.can_chat && next.group_id && <BookingChat group={next.group_id} unread={chatBadges[next.group_id] ?? 0} onChange={() => { void onRefresh?.(); }} />}
+        <button type="button" className="btn" onClick={() => onGo('requests')}>{t('الحجوزات المؤكدة')}</button>
+      </div>
     </section> : null,
     quick: <section className={`card grid gap-2 ${visibleNext ? '' : styles.full}`} aria-labelledby="barber-today-title">
       <h2 className="h3" id="barber-today-title">{t('إجراءات سريعة')}</h2>
