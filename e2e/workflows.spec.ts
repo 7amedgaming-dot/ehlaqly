@@ -326,7 +326,7 @@ test('the pro desk home greets the owner and opens «حجز جديد» on a set 
   const acts = page.locator('.quick-acts .quick-act');
   await expect(acts).toHaveText(['إضافة زبون', 'حجز جديد', 'فاتورة جديدة']);
   // decision 52: an empty list offers its first action
-  const empty = page.locator('.empty-ico').filter({ hasText: 'مفيش حجوزات جاية النهارده.' });
+  const empty = page.getByRole('region', { name: 'المواعيد والدور', exact: true }).locator('.empty-ico');
   await expect(empty.getByRole('button', { name: 'حجز جديد' })).toBeVisible();
   await acts.filter({ hasText: 'حجز جديد' }).click();
   const form = page.getByRole('region', { name: 'حجز جديد' });
