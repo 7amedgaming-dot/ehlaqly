@@ -31,5 +31,15 @@ test.describe('landing booking journey', () => {
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+    const deviceBoxes = await Promise.all([
+      scene.locator('.eh-phone-wrap').boundingBox(),
+      scene.locator('.eh-laptop').boundingBox(),
+    ]);
+    for (const device of deviceBoxes) {
+      expect(device).not.toBeNull();
+      expect(device!.x).toBeGreaterThanOrEqual(box!.x);
+      expect(device!.x + device!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });
