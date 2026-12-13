@@ -160,6 +160,58 @@ test('system only hides customer-marketplace features', async ({ context, page }
   await expect(page.getByText('مشاركة المحل')).toHaveCount(0);
 });
 
+test('smart home follows the selected shop plan and staff permissions when switching branches', async ({ context, page }) => {
+  const mainId = ID;
+  const branchId = '00000000-0000-0000-0000-000000000018';
+  const barberId = '00000000-0000-0000-0000-000000000019';
+  const dashboardShopIds: string[] = [];
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'my_shops') return route.fulfill({ json: [
+      { id: mainId, slug: 'business-main', name: 'الرئيسي بيزنس', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'chain', tier: 1, mode: 'system', plan_name: 'chain', used: 2, limit: 0 },
+      { id: branchId, slug: 'business-branch', name: 'فرع بيزنس', is_verified: true, is_open: true, owner: true, state: 'active', main_shop_id: mainId,
+        plan: 'chain', tier: 1, mode: 'system', plan_name: 'chain', used: 1, limit: 0 },
+      { id: barberId, slug: 'staff-basic', name: 'محل أساسي للعامل', is_verified: true, is_open: true, owner: false, state: 'active',
+        plan: 'start', tier: 3, mode: 'simple', plan_name: 'start', used: 3, limit: 30 },
+    ] });
+    if (name === 'shop_entitlements') return route.fulfill({ json: { features: ['requests', 'queue', 'pos', 'reports', 'money', 'staff', 'branches'] } });
+    if (name === 'shop_my_access') {
+      const shopId = route.request().postDataJSON()?.p_shop;
+      return route.fulfill({ json: shopId === barberId
+        ? { role: 'barber', perms: ['requests'] }
+        : { role: 'owner', perms: ['requests', 'queue', 'pos', 'report', 'accounts', 'custom'] } });
+    }
+    if (name === 'shop_dashboard') {
+      const shopId = route.request().postDataJSON()?.p_shop;
+      dashboardShopIds.push(String(shopId));
+      return route.fulfill({ json: { day: '2026-12-13', sales: { invoices: 0, total: 0 }, bookings: 0, served: 0, waiting: 0, requests: 0,
+        free_slots: 0, next_free: null, upcoming: [], low_stock: [] } });
+    }
+    if (['shop_home_numbers', 'shop_home_status', 'shop_setup_get', 'shop_approval_info'].includes(name)) return route.fulfill({ json: null });
+    if (name === 'shop_report') return route.fulfill({ json: { customers: 0, income: 0, app_bookings: 0, no_shows: 0 } });
+    if (['shop_state', 'shop_desk_info', 'shop_requests', 'shop_accepted', 'shop_unbilled_history', 'desk_favorites_get'].includes(name)) {
+      return route.fulfill({ json: name === 'shop_state' ? { chairs: [], queue: [] } : name === 'shop_unbilled_history' ? { rows: [], hasMore: false } : [] });
+    }
+    return undefined;
+  });
+
+  await openFixture(page, '/barber');
+  await expect(page.locator('[data-smart-home]')).toBeVisible();
+  const shopPicker = page.locator('.shop-switch select');
+  await expect(shopPicker).toBeVisible();
+  await expect(shopPicker.locator('option')).toHaveCount(3);
+  await shopPicker.selectOption(branchId);
+  await expect.poll(() => dashboardShopIds.includes(branchId)).toBe(true);
+  await expect(page.locator('[data-smart-home]')).toBeVisible();
+
+  await shopPicker.selectOption(barberId);
+  await expect.poll(() => dashboardShopIds.includes(barberId)).toBe(true);
+  await page.getByRole('button', { name: 'الرئيسية' }).click();
+  await expect(page.locator('[data-smart-home]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'فاتورة جديدة' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'الدور والكراسي' })).toHaveCount(0);
+});
+
 
 test('home shortcuts and modules are personalizable without changing plan access', async ({ context, page }) => {
   await page.setViewportSize({ width: 375, height: 812 });

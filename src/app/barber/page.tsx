@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import { call, sb, sbAvailable, type SignInWays } from '@/lib/sb';
 import { loadBarberStart } from '@/lib/barber-startup';
@@ -7,11 +8,16 @@ import GmailGate, { PhoneGate } from '@/components/GmailGate';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
+import { Loading } from '@/components/ui';
 import './barber.css';
 import { useT } from '@/lib/prefs-context';
 import { type MyShop } from '@/components/barber/desk/types';
 import { JoinOrRegister } from '@/components/barber/desk/register';
-import { Desk } from '@/components/barber/desk/Desk';
+
+// Keep the signed-out shop entry light; the full desk loads only after the account's shops are ready.
+const Desk = dynamic(() => import('@/components/barber/desk/Desk').then((module) => module.Desk), {
+  loading: () => <Loading label="بنفتح لوحة المحل..." />,
+});
 
 /**
  * The barber's screen on the real database. Sign in → register the shop and pick its tier →
