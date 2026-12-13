@@ -69,4 +69,34 @@ test.describe('landing booking journey', () => {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+  test('loads the genuine barber app captures inside the laptop screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const screenshots = page.locator('.eh-real-barber-screens img');
+    await expect(screenshots).toHaveCount(3);
+    for (const screenshot of await screenshots.all()) {
+      await expect.poll(() => screenshot.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    }
+  });
+
+  test('keeps laptop and phone apart on desktop and mobile', async ({ page }) => {
+    for (const width of [1280, 768, 375, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+      const scene = page.getByTestId('hero-booking-animation');
+      const laptop = await scene.locator('.eh-laptop').boundingBox();
+      const phone = await scene.locator('.eh-phone-wrap').boundingBox();
+      expect(laptop).not.toBeNull();
+      expect(phone).not.toBeNull();
+      const overlaps = laptop!.x < phone!.x + phone!.width
+        && laptop!.x + laptop!.width > phone!.x
+        && laptop!.y < phone!.y + phone!.height
+        && laptop!.y + laptop!.height > phone!.y;
+      expect(overlaps, `devices overlap at ${width}px`).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+  });
+
 });
