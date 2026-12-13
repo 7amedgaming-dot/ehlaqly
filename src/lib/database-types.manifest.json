@@ -224,7 +224,8 @@
     "20261212175901_subscription_v2_paid_periods.sql": "226e3b299b02ca91e59f22aea6fe081e9934a37b",
     "20261212175902_subscription_v2_quota_capacity.sql": "1830fcd5f3416a3322b09fac0c7a3ab0d518ee5a",
     "20261212201337_desk_boot_and_batch_saves.sql": "62806b2e74d70aa175a156efad884391308a57aa",
-    "20261212224957_barber_home_modules.sql": "6caacb7b61d12484c7427d49e370905cd408c244"
+    "20261212224957_barber_home_modules.sql": "6caacb7b61d12484c7427d49e370905cd408c244",
+    "20261213000100_home_module_helper_search_path.sql": "29db9c6774c1ca497cffb8b5f33ecf29fdbacd65"
   },
   "migration_count": 221
 }
