@@ -1,6 +1,6 @@
 # HANDOFF
 
-Last verified 2026-12-13 15:13 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Current main/app SHA `b2968425ead5d429d320688b54713bdb0e55b865` includes Smart Home E PR #410. Exact-head CI and WebKit passed; main CI and WebKit passed. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS with healthy startup. No migration was required. Staging HTTP logs include internal 200 responses; an authenticated visual walkthrough was not performed. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF. Full project launch readiness is not certified.
+Last verified 2026-12-13 15:32 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. Current main `a0588eed89a0fdcf920abd0a57b4720999945b93` includes merged PR #412 test/doc coverage; live app SHA remains `b2968425ead5d429d320688b54713bdb0e55b865` from Smart Home E #410. PR #412 exact-head CI and main CI passed. Railway Staging deployment `d809f5a5-9af5-4149-aa11-e8be9e1d541a` and Production deployment `0ad3c931-82c7-4794-8e4e-b0e7a0c1e1b1` are SUCCESS with healthy startup; test/docs-only `a0588` was skipped by Railway. No migration was required. Staging HTTP logs include internal 200 responses; an authenticated visual walkthrough was not performed. #356 remains a P0 launch blocker pending genuine provider OAuth acceptance; #368 remains deferred with Subscription V2 OFF. Full project launch readiness is not certified.
 
 ## The goal
 
@@ -13,7 +13,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 - Ten public Production routes returned HTTP 200: `/`, `/app`, `/ehlaqly.apk`, `/api/health`, `/login`, `/barber`, `/barbers`, `/terms`, `/privacy`, and `/delete-account`. APK response size is 1,342,044 bytes.
 - Railway Staging Supabase credential issue was repaired. Synthetic immediate and scheduled deletion, Auth soft-delete, stale-token rejection and cleanup passed. No real provider OAuth re-registration has been completed; #356 remains a P0 blocker.
 - #368 remains deferred. Subscription V2 is OFF and pricing/entitlements are unchanged.
-- Smart Home A–E and landing hero sequence #397–#410 are merged. Remaining approved work includes Smart Home F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md`.
+- Smart Home A–E and landing hero sequence #397–#410 are merged; Smart Home F began with merged test PR #412. Remaining approved work includes the rest of Smart Home F, documented refactor/security leftovers, Auth provider acceptance, admin requirements and device/accessibility launch checks; see `AI_CONTINUE_PROMPT.md` and `docs/MASTER_EXECUTION_TRACKER.md`.
 ## Waiting on another phase
 
 | Requirement / item | Waits for |
@@ -54,7 +54,7 @@ Complete the approved Ehlaqly 2.0 requirements and the owner-approved Smart Home
 ## Next step
 
 1. Continue with Smart Home F from `docs/BARBER_SMART_HOME_PLAN.md`: verify all plan/role combinations, financial privacy, branch switching, responsive widths, RTL/LTR, themes, accessibility and booking actions.
-2. PR #410 reuses scoped report data and passed exact-head/main CI, E2E, typecheck, lint, audit, build and Landing WebKit. Staging and Production deployments succeeded; no migration was required.
+2. PR #410 reuses scoped report data and passed exact-head/main CI, E2E, typecheck, lint, audit, build and Landing WebKit. PR #412's theme/direction/motion/viewport matrix passed exact-head and main CI. It changed tests/docs only; no new deployment or migration was required.
 3. No authenticated visual walkthrough was performed. Record any owner-assisted Staging acceptance separately.
 4. Do not claim full launch readiness until Smart Home F, issue #356 provider re-registration, refactor/security/admin work and native-device checks are resolved.
 5. Keep Subscription V2 OFF and leave issue #368 deferred until catalog/checkout and commercial approval prerequisites are met.
