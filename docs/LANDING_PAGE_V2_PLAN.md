@@ -1,5 +1,5 @@
 # Ehlaqly Landing Page 2.0 — Signature Premium
-Owner request 2026-12-13. Baseline main `c0798ae2bd911717b07f3c36cd4ed8b4ba7f46fe`. The existing HeroBookingAnimation sequence is preserved and refined: it retains the 180° rear-to-front phone turn and 15-second booking loop, now pairing it with privacy-safe authentic barber app captures. No database changes, pricing activation, production writes or new dependencies. No database changes, pricing activation, production writes or new dependencies.
+Owner request 2026-12-13. Baseline main `c0798ae2bd911717b07f3c36cd4ed8b4ba7f46fe`. The existing HeroBookingAnimation sequence is preserved and refined: it retains the 180° rear-to-front phone turn and 15-second booking loop, now pairing it with privacy-safe authentic barber app captures. No database changes, pricing activation, production writes or new dependencies.
 
 | Phase | Status | Evidence / next acceptance |
 |---|---|---|
