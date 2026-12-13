@@ -11,7 +11,7 @@ export type MyShop = {
 
 export type Req = { request_id: string; booking_no?: number | null; name: string; people: number; requested_at: string; scheduled_at: string | null; price: number; duration_min: number; members: { services: string[]; price: number; style?: string | null; note?: string | null }[]; no_shows: number; visits: number; free_visit?: boolean; proposed_at?: string | null };
 
-export type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: TicketStatus; scheduled_at: string | null; style?: string | null; note?: string | null; free_visit?: boolean; arrival?: string | null; late_min?: number | null; can_chat?: boolean };
+export type Accepted = { id: string; group_id: string | null; booking_no?: number | null; no: number | null; name: string; phone: string; services: string[]; price: number; status: TicketStatus; scheduled_at: string | null; accepted_at?: string | null; style?: string | null; note?: string | null; free_visit?: boolean; arrival?: string | null; late_min?: number | null; can_chat?: boolean; assigned_chair_id?: string | null; assigned_chair_status?: string | null; assigned_barber?: string | null; preferred_barber?: string | null; can_start?: boolean };
 
 export type State = {
   chairs: { id: string; position: number; barber: string; status: string; ends_at?: string | null; started_at?: string | null; customer?: string | null }[];

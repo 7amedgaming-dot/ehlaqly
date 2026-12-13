@@ -170,7 +170,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     try { last = localStorage.getItem(lastKey); } catch { /* private mode */ }
     return deskStart(shop.plan, simple ? 'simple' : 'system', last, (k) => k === 'dash' || show(k as Go)) as Tab;
   });
-  const chatBadges = useBookingChatBadges(tab === 'requests' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
+  const chatBadges = useBookingChatBadges(tab === 'requests' || tab === 'dash' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const [imported, setImported] = useState(0);   // a sheet import finished: reload the lists (R9.16)
   const reloadIdentity = useCallback(() => {
@@ -347,7 +347,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         {(tab === 'dash' || tab === 'requests') && <NotifyPrompt text={t('شغّل الإشعارات عشان كل طلب جديد يرن على موبايلك حتى لو احلقلي مقفول.')} />}
         {!tour && tab === 'requests' && <FirstHint tab={tab} />}
       </div>
-      {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
+      {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain} accepted={accepted} chatBadges={chatBadges} onRefresh={load}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts} favorites={homeFavorites} view={view} onView={(v) => setPrefs({ desk: v })}
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}

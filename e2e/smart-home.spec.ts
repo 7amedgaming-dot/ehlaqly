@@ -18,10 +18,22 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
         { id: 'off', position: 2, barber: 'علي', status: 'off', off_reason: 'out_of_service' },
       ], queue: [] },
       shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
-      shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
+      shop_requests: [], shop_accepted: [
+        { id: 'next', group_id: '11111111-1111-4111-8111-111111111111', booking_no: 201, no: null, name: 'زبون قادم', phone: '01000000001',
+          services: ['hair'], price: 100, status: 'booked', scheduled_at: next, accepted_at: new Date().toISOString(), arrival: 'on_way',
+          can_chat: true, assigned_barber: null, preferred_barber: 'أحمد', assigned_chair_id: null, assigned_chair_status: null, can_start: false },
+        { id: 'later', group_id: '22222222-2222-4222-8222-222222222222', booking_no: 202, no: null, name: 'زبون تالي', phone: '01000000002',
+          services: ['hair'], price: 100, status: 'booked', scheduled_at: later, accepted_at: new Date().toISOString(), arrival: 'none',
+          can_chat: false, assigned_barber: 'محمد', preferred_barber: null, assigned_chair_id: null, assigned_chair_status: null, can_start: false },
+        { id: 'called', group_id: '33333333-3333-4333-8333-333333333333', booking_no: 203, no: 5, name: 'زبون وصل', phone: '01000000003',
+          services: ['hair'], price: 100, status: 'called', scheduled_at: new Date(Date.now() - 5 * 60_000).toISOString(), accepted_at: new Date().toISOString(), arrival: 'arrived',
+          can_chat: true, assigned_barber: 'علي', preferred_barber: null, assigned_chair_id: 'waiting-chair', assigned_chair_status: 'waiting', can_start: true },
+        { id: 'restricted', group_id: '44444444-4444-4444-8444-444444444444', booking_no: 204, no: 6, name: 'حجز غير مسموح', phone: '01000000004',
+          services: ['hair'], price: 100, status: 'called', scheduled_at: null, accepted_at: new Date().toISOString(), arrival: 'none',
+          can_chat: false, assigned_barber: 'محمد', preferred_barber: null, assigned_chair_id: 'other-chair', assigned_chair_status: 'waiting', can_start: false },
+      ], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
       shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 2, served: 1, waiting: 0, requests: 1, free_slots: 3, next_free: null,
-        upcoming: [{ id: 'later', name: 'زبون تالي', at: later, scheduled: true, status: 'booked', no: 0, services: [] },
-          { id: 'next', name: 'زبون قادم', at: next, scheduled: true, status: 'booked', no: 0, services: [] }],
+        upcoming: [],
         low_stock: [{ id: 'item', name: 'شامبو', stock: 1, kind: 'product' }] },
       shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
     };
@@ -32,8 +44,19 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   await expect(home.getByRole('region', { name: 'ملخص النهارده' })).toBeVisible();
   const nextCard = home.getByRole('region', { name: 'الزبون القادم' });
   await expect(nextCard.getByText('زبون قادم', { exact: true })).toBeVisible();
+  await expect(nextCard.getByText(/فاضل حوالي/)).toBeVisible();
   await expect(home.getByRole('region', { name: 'باقي المواعيد' }).getByText('زبون تالي', { exact: true })).toBeVisible();
   await expect(home.getByText('زبون قادم', { exact: true })).toHaveCount(1);
+  const calledRow = home.locator('[data-home-booking="called"]');
+  await expect(calledRow.getByText('علي')).toBeVisible();
+  await expect(calledRow.getByRole('button', { name: 'وصل، ابدأ' })).toBeVisible();
+  await expect(calledRow.getByRole('button', { name: 'رسايل' })).toBeVisible();
+  const restrictedRow = home.locator('[data-home-booking="restricted"]');
+  await expect(restrictedRow.getByRole('button', { name: 'وصل، ابدأ' })).toHaveCount(0);
+  await expect(restrictedRow.getByRole('button', { name: 'رسايل' })).toHaveCount(0);
+  const laterRow = home.locator('[data-home-booking="later"]');
+  await expect(laterRow.getByText('محمد')).toBeVisible();
+  await expect(laterRow.getByRole('button', { name: 'رسايل' })).toHaveCount(0);
   const chairs = home.getByRole('region', { name: 'الكراسي', exact: true });
   await expect(chairs.getByText('استراحة', { exact: true })).toBeVisible();
   await expect(chairs.getByText('خارج الخدمة', { exact: true })).toBeVisible();

@@ -9058,6 +9058,36 @@ describe('booking reminders, live chat and customer arrival', () => {
     try { await fn(); } finally { await db.query('rollback'); }
   };
 
+  it('returns real assigned and preferred barbers, and gates start to the assigned chair', () => inTx(async () => {
+    const group = await appointment(120, chairB);
+    const ticket = (await one<{ id: string }>(`select id from tickets where group_id = $1 order by group_index limit 1`, [group]))!.id;
+    const names = (await db.query<{ id: string; barber_name: string }>(`select id, barber_name from chairs where shop_id = $1`, [shopId])).rows;
+    const assignedName = names.find((x) => x.id === chairA)!.barber_name;
+    const preferredName = names.find((x) => x.id === chairB)!.barber_name;
+    await db.query(`update tickets set status = 'called', chair_id = $2 where id = $1`, [ticket, chairA]);
+    await db.query(`update chairs set status = 'waiting', ticket_id = $1 where id = $2`, [ticket, chairA]);
+
+    await as(owner);
+    const ownerRows = (await one<{ rows: { id: string; assigned_chair_id: string | null; assigned_chair_status: string | null; assigned_barber: string | null; preferred_barber: string | null; can_start: boolean }[] }>(`select shop_accepted($1) as rows`, [shopId]))!.rows;
+    expect(ownerRows.find((x) => x.id === ticket)).toMatchObject({
+      assigned_chair_id: chairA, assigned_chair_status: 'waiting', assigned_barber: assignedName,
+      preferred_barber: preferredName, can_start: true,
+    });
+
+    await db.query(`update chairs set profile_id = $1, role = 'barber' where id = $2`, [worker, chairB]);
+    await as(worker);
+    const workerRows = (await one<{ rows: { id: string; can_start: boolean; can_chat: boolean }[] }>(`select shop_accepted($1) as rows`, [shopId]))!.rows;
+    expect(workerRows.find((x) => x.id === ticket)).toMatchObject({ can_start: false, can_chat: true });
+    expect(await bad(`select shop_arrived($1)`, [chairA])).toMatch(/ده كرسي زميلك/);
+
+    const unassignedGroup = await appointment(120, null, others[0]);
+    await as(owner);
+    const unassignedRows = (await one<{ rows: { group_id: string; assigned_chair_id: string | null; assigned_barber: string | null; preferred_barber: string | null; can_start: boolean }[] }>(`select shop_accepted($1) as rows`, [shopId]))!.rows;
+    expect(unassignedRows.find((x) => x.group_id === unassignedGroup)).toMatchObject({
+      assigned_chair_id: null, assigned_barber: null, preferred_barber: null, can_start: false,
+    });
+  }));
+
   it('schedules 30 and 15 minute reminders for both sides, sends each once with the owner texts', () => inTx(async () => {
     const g = await appointment(120);
     expect(await reminders(g)).toEqual([

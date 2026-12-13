@@ -3,6 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
+import BookingChat, { ARRIVAL } from '@/components/BookingChat';
 import { call } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
@@ -12,13 +13,13 @@ import { cairoDay, money, n, type Prefill } from './pos-lib';
 import { HOME_CARDS, HOME_MODULES, HOME_RANGES, cleanHomeModuleHide, customOk, homeDelta, homeSpan, moveCard, moveHomeModule, orderCards, orderHomeModules, type HomeModuleKey, type HomeNumbers, type HomeRange } from './home-lib';
 import DeskBooking from './DeskBooking';
 import styles from './SmartHome.module.css';
-import { chairPresentation, nextHomeAppointment, type HomeChair } from './smart-home-lib';
+import { chairPresentation, homeAppointmentCountdown, homeDateTime, homeTimeline, nextHomeAppointment, type HomeChair } from './smart-home-lib';
 import type { View } from '@/lib/desk-view';
+import type { Accepted } from './desk/types';
 import SimpleStats from './SimpleStats';
 
 type Dash = {
   day: string; sales: Sales; bookings: number; served: number; waiting: number; requests: number; free_slots: number; next_free: string | null;
-  upcoming: { id: string; name: string; at: string; scheduled: boolean; status: string; no: number; services: string[]; price: number }[];
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
 export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
@@ -39,12 +40,13 @@ const EMPTY_HOME_FAVORITES: HomeFavorites = { items: [], options: [], keys: null
 /** الرئيسية: today in numbers, what is next, and one tap to every permitted section. */
 export default function Dashboard({
   shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense,
-  hide, onHide, order = null, onOrder = () => {}, shortcuts, chairs = null,
+  hide, onHide, order = null, onOrder = () => {}, shortcuts, chairs = null, accepted, chatBadges, onRefresh,
   moduleHide, moduleOrder, onModuleHide = () => {}, onModuleOrder = () => {}, favorites = EMPTY_HOME_FAVORITES, view = 'easy', onView = () => {},
 }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
   owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
   order?: string[] | null; onOrder?: (o: string[]) => void; shortcuts: DeskTile[]; chairs?: HomeChair[] | null;
+  accepted: Accepted[]; chatBadges: Record<string, number>; onRefresh?: () => unknown;
   moduleHide?: string[]; moduleOrder?: string[]; onModuleHide?: (h: string[]) => void; onModuleOrder?: (o: string[]) => void; favorites?: HomeFavorites; view?: View; onView?: (v: View) => void;
 }) {
   const tr = useT();
@@ -81,9 +83,9 @@ export default function Dashboard({
   const s = d?.sales;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
-  const upcoming = (d?.upcoming ?? []).filter(item => show(simple || item.status === 'booked' ? 'requests' : 'queue'));
   const hasTimeline = show('requests') || show('queue');
-  const next = show('requests') ? nextHomeAppointment(upcoming, now) : undefined;
+  const timeline = homeTimeline(accepted).filter(item => show(simple || item.status === 'booked' ? 'requests' : 'queue'));
+  const next = show('requests') ? nextHomeAppointment(accepted, now) : undefined;
   const moduleOrderKeys = orderHomeModules(moduleOrderState);
   const hiddenModules = new Set(cleanHomeModuleHide(moduleHideState));
   const availableModules = HOME_MODULES.filter((m) => {
@@ -100,6 +102,14 @@ export default function Dashboard({
   }).map((m) => m.k);
   const availableSet = new Set<HomeModuleKey>(availableModules);
   const visibleNext = !!next && !hiddenModules.has('next');
+  const nextGroupId = next?.group_id;
+  const timelineRemainder = timeline.filter(item => !visibleNext || (nextGroupId ? item.group_id !== nextGroupId : item.id !== next?.id));
+  const chatGroups = new Set<string>();
+  const timelineRows = timelineRemainder.map(item => {
+    const showChat = !!item.group_id && item.can_chat === true && !chatGroups.has(item.group_id);
+    if (item.group_id) chatGroups.add(item.group_id);
+    return { item, showChat };
+  });
   const saveModules = async (nextHide: string[], nextOrder: HomeModuleKey[]) => {
     if (moduleSave.current) return;
     moduleSave.current = true; setModuleSaving(true); setModuleError(false);
@@ -123,6 +133,20 @@ export default function Dashboard({
     if (moduleSaving) return;
     void saveModules(moduleHideState, moveHomeModule(moduleOrderKeys, key, dir, availableModules));
   };
+  const startService = async (chairId: string) => {
+    try {
+      await call('shop_arrived', { p_chair: chairId });
+      setErr(null); setNote(t('بدأت الخدمة.'));
+      await onRefresh?.(); await load();
+    } catch (e) { setErr((e as Error).message); }
+  };
+  const callSimpleCustomer = async (ticketId: string) => {
+    try {
+      await call('shop_call_simple', { p_ticket: ticketId });
+      setErr(null); setNote(t('الزبون اتنادى عليه.'));
+      await onRefresh?.(); await load();
+    } catch (e) { setErr((e as Error).message); }
+  };
 
   const metrics: { key: string; icon: string; value: number | undefined; label: string; target?: Go; urgent?: boolean }[] = [
     ...(show('requests') ? [{ key: 'bookings', icon: 'calendar', value: d?.bookings, label: 'حجز النهارده', target: 'requests' as Go }, { key: 'requests', icon: 'bell', value: d?.requests, label: 'طلب مستني ردك', target: 'requests' as Go, urgent: (d?.requests ?? 0) > 0 }] : []),
@@ -145,9 +169,9 @@ export default function Dashboard({
     </section>,
     next: next ? <section className={styles.next} aria-labelledby="smart-home-next">
       <h2 className="h3" id="smart-home-next"><Icon name="calendar" size={22} /> {t('الزبون القادم')}</h2>
-      <div className="between"><b>{next.name || t('زبون')}</b><b className="num">{hm(next.at)}</b></div>
+      <div className="between"><b>{next.name || t('زبون')}</b><b className="num">{homeDateTime(next.scheduled_at!, uiLocale())}</b></div>
       <p>{svcList(next.services ?? [])}</p>
-      <p>{t('متبقي {n} دقيقة', { n: n(Math.max(0, Math.ceil((Date.parse(next.at) - now) / 60000))) })}</p>
+      {homeAppointmentCountdown(next.scheduled_at!, now) && <p>{t('فاضل حوالي {m} دقيقة', { m: n(homeAppointmentCountdown(next.scheduled_at!, now)!.minutes) })}</p>}
       <button type="button" className="btn" onClick={() => onGo('requests')}>{t('الحجوزات المؤكدة')}</button>
     </section> : null,
     quick: <section className={`card grid gap-2 ${visibleNext ? '' : styles.full}`} aria-labelledby="barber-today-title">
@@ -181,17 +205,32 @@ export default function Dashboard({
       <div className={styles.chairs}>{chairs.map(c => { const state = chairPresentation(c.status, c.off_reason); return <div key={c.id} className={styles.chair} data-tone={state.tone}><Icon name="chair" size={26} /><b>{c.label || c.barber || n(c.position + 1)}</b><span>{t(state.label)}</span>{c.status === 'busy' && c.ends_at && Number.isFinite(Date.parse(c.ends_at)) && <small className="num">{hm(c.ends_at)}</small>}</div>; })}</div>
     </section> : null,
     unbilled: d && show('pos') ? <UnbilledBookings key={shopId} shopId={shopId} refresh={d} onBill={onBill} /> : null,
-    timeline: d && hasTimeline && (!visibleNext || upcoming.length > 1) ? <section className="card grid gap-2" aria-labelledby="smart-home-timeline">
-      <h2 className="desk-h" id="smart-home-timeline"><Icon name="clock" size={20} />{visibleNext ? t('باقي المواعيد') : t('مواعيد النهارده')}</h2>
-      {!upcoming.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية النهارده.')}</span>
-        {show('queue') && <button type="button" className="btn sm" onClick={() => setBooking('later')}><Icon name="plus" size={16} />{t('حجز جديد')}</button>}</div> : upcoming.filter(item => !visibleNext || item.id !== next?.id).map((item) => (
-        <button key={item.id} className="qitem receipt-row" disabled={!show(simple || item.status === 'booked' ? 'requests' : 'queue')} onClick={() => onGo(simple || item.status === 'booked' ? 'requests' : 'queue')}>
-          <span className="qno num">{item.scheduled ? (cairoDay(new Date(item.at)) === cairoDay() ? hm(item.at) : new Date(item.at).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })) : `#${item.no}`}</span>
-          <div className="qmain"><b>{item.name || tr('زبون')}</b>{svcList(item.services ?? [])}</div>
-          <span className={`pill ${item.status === 'serving' ? 'busy' : item.status === 'booked' ? 'app' : 'ok'}`}>
-            {item.status === 'serving' ? tr('بيحلق') : item.status === 'booked' ? tr('ميعاد') : item.status === 'called' ? tr('اتنادى') : tr('في الدور')}</span>
-        </button>
-      ))}
+    timeline: d && hasTimeline && (!visibleNext || timelineRows.length > 0) ? <section className="card grid gap-2" aria-labelledby="smart-home-timeline">
+      <h2 className="desk-h" id="smart-home-timeline"><Icon name="clock" size={20} />{visibleNext ? t('باقي المواعيد') : t('المواعيد والدور')}</h2>
+      {!timelineRows.length ? <div className="empty-ico"><Icon name="calendar" size={36} /><span>{t('مفيش حجوزات جاية.')}</span>
+        {show('queue') && <button type="button" className="btn sm" onClick={() => setBooking('later')}><Icon name="plus" size={16} />{t('حجز جديد')}</button>}</div> : timelineRows.map(({ item, showChat }) => {
+        const countdown = item.scheduled_at && item.status === 'booked' ? homeAppointmentCountdown(item.scheduled_at, now) : null;
+        const statusLabel = item.status === 'serving' ? t('بيحلق') : item.status === 'booked' ? t('ميعاد مؤكد') : item.status === 'called' ? t('اتنادى عليه') : t('في الدور');
+        const statusTone = item.status === 'serving' ? 'busy' : item.status === 'booked' ? 'app' : item.status === 'called' ? 'warn' : 'ok';
+        const timeLabel = item.scheduled_at ? homeDateTime(item.scheduled_at, uiLocale()) : item.no != null ? `#${n(item.no)}` : item.accepted_at ? hm(item.accepted_at) : t('في انتظار تحديد الدور');
+        return <article key={item.id} data-home-booking={item.id} className="card grid gap-2">
+          <div className="between"><div className="grid gap-1"><b>{item.name || t('زبون')}</b><small className="muted">{svcList(item.services ?? [])}</small></div><span className={`pill ${statusTone}`}>{statusLabel}</span></div>
+          <div className="row flex-wrap gap-2">
+            <span className="small">{timeLabel}</span>
+            {item.booking_no != null && <span className="small muted">{t('رقم الحجز')}: {n(item.booking_no)}</span>}
+            {item.assigned_barber ? <span className="small">{t('الحلاق')}: {item.assigned_barber}</span> : item.preferred_barber ? <span className="small">{t('الحلاق المختار')}: {item.preferred_barber}</span> : <span className="small muted">{t('لم يتحدد حلاق')}</span>}
+            {item.arrival && item.arrival !== 'none' && <span className="pill">{t(ARRIVAL[item.arrival] ?? item.arrival)}</span>}
+            {countdown && <span className="small muted">{t(countdown.kind === 'remaining' ? 'فاضل حوالي {m} دقيقة' : 'ميعاده فات من {m} دقيقة', { m: n(countdown.minutes) })}</span>}
+          </div>
+          <div className="row flex-wrap gap-2">
+            {showChat && item.group_id && <BookingChat group={item.group_id} unread={chatBadges[item.group_id] ?? 0} onChange={() => { void onRefresh?.(); }} />}
+            {item.can_start && item.assigned_chair_id && show('queue') && <button type="button" className="btn sm" onClick={() => void startService(item.assigned_chair_id!)}>{t('وصل، ابدأ')}</button>}
+            {simple && item.status === 'queued' && show('requests') && <button type="button" className="btn sm" onClick={() => void callSimpleCustomer(item.id)}>{t('نادي الزبون')}</button>}
+            {item.status === 'booked' && show('requests') && <button type="button" className="btn sm ghost" onClick={() => onGo('requests')}>{t('الحجوزات المؤكدة')}</button>}
+            {['queued', 'called', 'serving'].includes(item.status) && show('queue') && <button type="button" className="btn sm ghost" onClick={() => onGo('queue')}>{t('الدور والكراسي')}</button>}
+          </div>
+        </article>;
+      })}
     </section> : null,
     favorites: <section className="card grid gap-2" aria-labelledby="smart-home-favorites">
       <div className="between"><h2 className="desk-h" id="smart-home-favorites"><Icon name="star" size={20} />{t('اختصاراتك')}</h2>
