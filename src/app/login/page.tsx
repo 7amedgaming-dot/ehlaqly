@@ -9,7 +9,6 @@ import { useSessionSignIn } from '@/lib/session';
 import Icon from '@/components/Icon';
 import { useSupport } from '@/lib/support-live';
 import EmailReset from '@/components/EmailReset';
-import CustomerEntry from '@/components/CustomerEntry';
 import UnifiedPhoneEntry from '@/components/UnifiedPhoneEntry';
 import HomeLogo from '@/components/HomeLogo';
 import PasswordInput from '@/components/PasswordInput';
@@ -87,7 +86,6 @@ export default function LoginPage() {
   const [checked, setChecked] = useState(false);
   const [srv, setSrv] = useState<ServerAuth>({ otp: false, channel: null, reverse: false, email: false });
   const [via, setVia] = useState<Via>('phone');            // new accounts: phone + password (or Google); signing in: phone or e-mail
-  const [unified, setUnified] = useState(false);
   const [full, setFull] = useState(false);                 // false = «دخول سريع» (name + phone)
   const [email, setEmail] = useState('');
   const [resetWay, setResetWay] = useState<ResetWay | null>(null);   // «نسيت كلمة السر»: e-mail or WhatsApp code
@@ -104,12 +102,11 @@ export default function LoginPage() {
     setNext(safeInternalPath(p.get('next')));
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
-    if (p.get('mode') === 'signin') { setMode('have'); setFull(true); }
-    if (p.get('mode') === 'signup') { setMode('new'); setFull(true); }   // a customer sent here from Google: sign up by phone
+    const legacy = p.get('legacy') === '1' || !!p.get('link');
+    if (legacy) { setMode(p.get('mode') === 'signup' ? 'new' : 'have'); setFull(true); }
     const lk = p.get('link');
     if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook' || lk === 'apple')) setLinkAfter(lk);
     void socialProviders().then(setSocial);
-    void fetch('/api/auth/unified-phone', { cache: 'no-store' }).then(r => r.json()).then((j: { enabled?: boolean }) => setUnified(j.enabled === true)).catch(() => {});
     void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean; channel?: ServerAuth['channel'] }) => {
       setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email);
       setSrv({ otp: !!j.otp, channel: j.channel ?? null, reverse: !!j.reverse, email: !!j.email });
@@ -305,10 +302,10 @@ export default function LoginPage() {
   return (
     <div className="onb auth">
       <div className="onb-in">
-        <div className="auth-top"><HomeLogo size={38} /></div>
+        <div className={`auth-top${!full && !linkAfter ? ' unified-brand' : ''}`}><HomeLogo size={!full && !linkAfter ? 56 : 38} /></div>
 
-        {unified && !full && !linkAfter ? (
-          <UnifiedPhoneEntry initialRole={role} onIn={enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
+        {!full && !linkAfter ? (
+          <UnifiedPhoneEntry key={role ?? 'any'} initialRole={role} onIn={enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
             onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
             guest={role === 'barber' ? '/barbers' : '/explore'} />
         ) : !role ? (
@@ -328,17 +325,6 @@ export default function LoginPage() {
               </button>
             </div>
             <Link href="/explore" className="btn ghost">{t('اتفرج على الحلاقين كضيف')}</Link>
-          </>
-        ) : !full && !linkAfter ? (
-          // «دخول سريع»: name + phone, no password; or a full Gmail account
-          <>
-          <CustomerEntry role={role} next={next ?? (role === 'barber' ? '/barber' : '/explore')} onBack={() => setRole(null)}
-            onFull={() => { setFull(true); switchMode('new'); }} onHave={() => { setFull(true); switchMode('have'); }}
-            onIn={(n, ph) => {
-              if (role === 'barber') { router.replace('/barbers'); return; }   // looks at the plans; a shop needs a Gmail account
-              signIn({ role: 'customer', name: n, phone: ph }); router.replace(next ?? '/explore');
-            }} />
-          {role === 'barber' && <PlansLink />}
           </>
         ) : (
           <>

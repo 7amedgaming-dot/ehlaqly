@@ -14,6 +14,8 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
   initialRole?: Role | null; guest?: string; google: boolean;
 }) {
   const t = useT();
+  const [started, setStarted] = useState(!guest);
+  const phoneInput = useRef<HTMLInputElement>(null);
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [phone, setPhone] = useState('');
   const [sent, setSent] = useState('');
@@ -29,9 +31,9 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
   const [channel, setChannel] = useState<'sms' | 'whatsapp' | 'beon' | null>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
-  const step = proof ? 'name' : sent ? 'code' : 'phone';
+  const step = proof ? 'name' : sent ? 'code' : started ? 'phone' : 'welcome';
   useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(id); }, [wait]);
-  useEffect(() => { if (step === 'code') codeInput.current?.focus(); if (step === 'name') nameInput.current?.focus(); }, [step]);
+  useEffect(() => { if (step === 'phone' && guest) phoneInput.current?.focus(); if (step === 'code') codeInput.current?.focus(); if (step === 'name') nameInput.current?.focus(); }, [step, guest]);
 
   async function run(job: () => Promise<void>) {
     if (lock.current) return;
@@ -42,6 +44,9 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
   async function send() {
     const p = toE164(country, phone);
     if (!p) throw new Error(t('رقم الموبايل مش مظبوط.'));
+    const status = await fetch('/api/auth/unified-phone', { cache: 'no-store' });
+    const config = await status.json().catch(() => ({})) as { enabled?: boolean };
+    if (!status.ok || config.enabled !== true) throw new Error(t('كود التحقق مش متاح دلوقتي. جرّب طريقة دخول تانية.'));
     const r = await sendCode(p, 'signup');
     if (!r.otp) throw new Error(t('تسجيل الدخول مش متاح دلوقتي.'));
     setSent(p); setChannel(r.channel ?? null); setCode(r.devCode ?? ''); setWait(60);
@@ -60,10 +65,27 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
       else { if (name.trim().length < 2 || !agree || !accountRole) return; const role = await registerUnifiedPhone(proof, name.trim(), accountRole); await onIn(role); }
     });
   }
-  return <section className="auth-card grid gap-4 unified-login" aria-busy={busy}>
-    <div className="grid gap-1 text-center">
-      <h1 className="onb-title">{t(step === 'phone' ? 'أهلًا بيك في احلقلي' : step === 'code' ? 'تأكيد الكود' : 'كمّل بيانات حسابك')}</h1>
-      <p className="muted small" style={{ margin: 0 }}>{t(step === 'phone' ? 'رقم واحد للدخول أو إنشاء الحساب.' : step === 'code' ? 'اكتب الكود اللي وصلك.' : 'اكتب اسمك واختار نوع حسابك.')}</p>
+  if (step === 'welcome') return <section className="auth-card unified-login unified-welcome" aria-busy={busy}>
+    <div className="unified-hero">
+      <span className="unified-hero-icon"><Icon name="scissors" size={42} /></span>
+      <h1 className="onb-title">{t('أهلًا بيك!')}</h1>
+      <p>{t(initialRole === 'barber' ? 'سجّل محلك واستقبل حجوزاتك بسهولة' : 'احجز عند أفضل الحلاقين في منطقتك')}</p>
+    </div>
+    <div className="grid gap-2.5">
+      <button type="button" className="btn xl unified-primary" onClick={() => setStarted(true)}><Icon name="phone" size={20} />{t('المتابعة برقم الموبايل')}</button>
+      {guest && <Link className="btn ghost xl" href={guest}>{t('دخول سريع')}</Link>}
+      {google && <button type="button" className="btn ghost xl social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
+      {error && <p className="err-box" role="alert">{t(error)}</p>}
+      <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t('الدخول بكلمة السر أو الإيميل')}</button>
+      <p className="muted small text-center unified-policy"><Link href="/terms">{t('الشروط')}</Link> · <Link href="/privacy">{t('سياسة الخصوصية')}</Link></p>
+    </div>
+  </section>;
+  return <section className="auth-card grid gap-4 unified-login unified-step" aria-busy={busy}>
+    {guest && <button type="button" className="back unified-back" disabled={busy} onClick={() => { if (step === 'phone') { setStarted(false); setError(''); } else reset(); }}><Icon name="arrowBack" size={20} />{t('رجوع')}</button>}
+    <div className="grid gap-2 text-center unified-heading">
+      <span className="who-ico sm"><Icon name={step === 'phone' ? 'phone' : step === 'code' ? 'shield' : 'user'} size={30} /></span>
+      <h1 className="onb-title">{t(step === 'phone' ? 'أدخل رقم الموبايل' : step === 'code' ? 'أدخل كود التحقق' : 'كمّل بيانات حسابك')}</h1>
+      <p className="muted small" style={{ margin: 0 }}>{t(step === 'phone' ? 'هنبعتلك كود عشان نتأكد من رقمك.' : step === 'code' ? 'اكتب الكود اللي وصلك.' : 'اكتب اسمك واختار نوع حسابك.')}</p>
     </div>
     <form className="grid gap-3" onSubmit={submit} noValidate>
       {step === 'phone' ? <div className="field"><label htmlFor="unified-phone">{t('رقم الموبايل')}</label>
@@ -71,15 +93,18 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
           <select className="input country" aria-label={t('الدولة')} value={country.code} disabled={busy} onChange={e => setCountry(COUNTRIES.find(c => c.code === e.target.value) ?? DEFAULT_COUNTRY)}>
             {COUNTRIES.map(c => <option value={c.code} key={c.code}>{c.flag} +{c.dial} {t(c.name)}</option>)}
           </select>
-          <input id="unified-phone" className="input big num" autoComplete="tel-national" inputMode="tel" placeholder="01xxxxxxxxx" value={phone} disabled={busy} onChange={e => setPhone(onlyDigits(e.target.value, 15))} />
+          <input ref={phoneInput} id="unified-phone" className="input big num" autoComplete="tel-national" inputMode="tel" placeholder="01xxxxxxxxx" value={phone} disabled={busy} onChange={e => setPhone(onlyDigits(e.target.value, 15))} />
         </div>
       </div> : step === 'code' ? <>
         <p className="note"><span>{t(channel === 'sms' ? 'في رسالة SMS' : 'على واتساب')} · <b dir="ltr">{sent}</b></span></p>
         <div className="field"><label htmlFor="unified-code">{t('الكود')}</label>
-          <input ref={codeInput} id="unified-code" className="input big num code-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} disabled={busy} value={code} onChange={e => {
-            const c = onlyDigits(e.target.value, 6); setCode(c);
-            if (c.length === 6) void run(() => verify(c));
-          }} placeholder="••••••" />
+          <div className="unified-otp" dir="ltr">
+            <div className="unified-otp-cells" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className={i === code.length ? 'active' : ''}>{code[i] ?? '·'}</span>)}</div>
+            <input ref={codeInput} id="unified-code" className="unified-otp-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} disabled={busy} value={code} onChange={e => {
+              const c = onlyDigits(e.target.value, 6); setCode(c);
+              if (c.length === 6) void run(() => verify(c));
+            }} />
+          </div>
         </div>
         <button type="button" className="btn ghost sm" disabled={busy || wait > 0} onClick={() => void run(send)}>{wait > 0 ? t('ابعت الكود تاني بعد {n} ثانية', { n: wait }) : t('ابعت الكود تاني')}</button>
       </> : <>
@@ -103,13 +128,10 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
         <TermsCheck id="unified-terms" checked={agree} onChange={setAgree} />
       </>}
       {error && <p className="err-box" role="alert">{t(error)}</p>}
-      <button type="submit" className="btn xl" disabled={busy || (step === 'code' && code.length !== 6) || (step === 'name' && (name.trim().length < 2 || !agree || !accountRole))}>{busy ? t('لحظة...') : t(step === 'phone' ? 'كمّل برقم الموبايل' : step === 'code' ? 'تأكيد الكود' : 'ابدأ دلوقتي')}</button>
+      <button type="submit" className="btn xl unified-primary" disabled={busy || (step === 'code' && code.length !== 6) || (step === 'name' && (name.trim().length < 2 || !agree || !accountRole))}>{busy ? t('لحظة...') : t(step === 'phone' ? 'متابعة' : step === 'code' ? 'تأكيد الكود' : 'ابدأ دلوقتي')}</button>
       {step !== 'phone' && <button type="button" className="link-btn" disabled={busy} onClick={reset}>{t('غيّر الرقم أو ابدأ من الأول')}</button>}
     </form>
-    {step === 'phone' && <>
-      {guest && <Link className="btn ghost" href={guest}>{t('دخول سريع')}</Link>}
-      {google && <button type="button" className="btn ghost social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
-    </>}
+    {step === 'phone' && !guest && google && <button type="button" className="btn ghost social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
     <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t('الدخول بكلمة السر أو الإيميل')}</button>
   </section>;
 }
