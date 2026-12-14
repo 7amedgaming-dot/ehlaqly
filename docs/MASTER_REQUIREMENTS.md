@@ -421,7 +421,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 | A3.7 | Renewal, extension, plan change, special prices, discounts, correction, refund | 🟡 Partial; needs the owner's money rules |
 | A3.8 | Shops page, filters, search, Shop Profile 360°, simple confirm for risky actions | 🟡 Partial: 360° panel tabs done 2026-12-14 (`admin_shop_activity`: bookings, reviews, notes, audit, each behind its own permission); shops table, bulk actions and one confirm sheet still open |
 | A3.9 | Admin home periods (today … all time, custom), comparison in Cairo time, grouped charts | 🟡 Implemented on `feat/admin-a3-9-date-ranges`; local tests/build pass; PR, Staging and Production release pending. |
-| A3.10 | Real statistics only; platform revenue apart from shop sales; expected apart from collected; home-visit metric hidden, history kept | 🟡 Partial |
+| A3.10 | Real statistics only; platform revenue apart from shop sales; expected apart from collected; home-visit metric hidden, history kept | 🟡 Partial. Part 1 on `feat/admin-a3-10-revenue-split` (2026-12-15, not released): `admin_stats(date,date)` adds `platform_collected_egp` / `platform_expected_egp` / `platform_waiting_egp` / `shop_sales_egp` for both windows (migration `20261214232416_admin_stats_revenue_split.sql`), home cards «فلوس احلقلي» vs «مبيعات المحلات», home-visit row out of the report (data kept), chart labels fixed (were «Invalid Date»), «كل الوقت» buckets start at the first real record. Left: customer/plan/marketing/verification/area statistics, urgent tasks, system health (§29). |
 | A3.11 | Card customisation, PDF / Excel / CSV reports, full tests, docs, safe release | 🟡 Partial (R25.2) |
 
 ## Conflicts between the plan and the live app

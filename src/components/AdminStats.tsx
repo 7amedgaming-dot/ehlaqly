@@ -6,16 +6,17 @@ import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
-import { adminPeriodDates, cairoToday } from '@/lib/admin-period';
+import { adminBucketLabel, adminPeriodDates, cairoToday, type AdminBucket } from '@/lib/admin-period';
 
 const n = (x: number) => x.toLocaleString(uiLocale());
-const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 /* ============================================================ numbers */
 type Stats = {
   from: string; to: string; previous: Record<string, number>;
   days: number; shops: number; shops_live: number; shops_pending: number; shops_trial: number; shops_paying: number; shops_new: number;
   customers: number; customers_new: number; bookings: number; accepted: number; rejected: number; finished: number; no_shows: number;
-  home_requests: number; revenue_month_egp: number; revenue_period_egp: number; payments_waiting: number;
+  revenue_month_egp: number; revenue_period_egp: number; payments_waiting: number;
+  // A3.10: undefined until the migration is applied, so the money cards hide instead of showing a wrong 0.
+  bucket?: AdminBucket; platform_collected_egp?: number; platform_expected_egp?: number; platform_waiting_egp?: number; shop_sales_egp?: number;
   by_day: { day: string; bookings: number; finished: number }[]; by_area: { area: string; n: number }[];
 };
 export default function AdminStats() {
@@ -60,17 +61,26 @@ export default function AdminStats() {
     return `${change > 0 ? '+' : ''}${n(change)}% ${t('مقارنة بالفترة اللي قبلها')}`;
   };
   const max = Math.max(1, ...s.by_day.map((d) => d.bookings));
+  const bucket: AdminBucket = s.bucket ?? 'day';
+  const chartTitle = t(({ day: 'الحجوزات كل يوم', week: 'الحجوزات كل أسبوع', month: 'الحجوزات كل شهر' } as const)[bucket]);
+  const money = s.platform_collected_egp !== undefined;
+  const moneyRows: [string, number][] = money ? [
+    [t('دخل احلقلي المحصّل في الفترة (جنيه)'), s.platform_collected_egp ?? 0],
+    [t('فواتير اشتراك لسه مدفوعتش (جنيه)'), s.platform_expected_egp ?? 0],
+    [t('منها بعتوا إثبات تحويل (جنيه)'), s.platform_waiting_egp ?? 0],
+    [t('مبيعات المحلات نفسها (مش دخل احلقلي)'), s.shop_sales_egp ?? 0],
+  ] : [];
   const sections: ReportSection[] = [
     { title: t('الملخص'), headers: [t('المؤشر'), t('القيمة')], rows: [
       [t('كل المحلات'), s.shops], [t('محلات ظاهرة للزباين'), s.shops_live], [t('محلات مستنية التفعيل'), s.shops_pending],
       [t('في الشهر المجاني'), s.shops_trial], [t('محل دافع'), s.shops_paying], [t('محل جديد'), s.shops_new],
       [t('كل الزباين'), s.customers], [t('زباين جدد'), s.customers_new], [t('الحجوزات'), s.bookings],
       [t('اتقبل'), s.accepted], [t('اترفض'), s.rejected], [t('حلاقة خلصت'), s.finished], [t('غياب'), s.no_shows],
-      [t('نسبة القبول (%)'), acceptRate], [t('نسبة الغياب (%)'), noShowRate], [t('طلبات الحلاقة في البيت'), s.home_requests],
+      [t('نسبة القبول (%)'), acceptRate], [t('نسبة الغياب (%)'), noShowRate],
       [t('جنيه اشتراكات الشهر ده'), s.revenue_month_egp], [t('دخل الفترة بالجنيه'), s.revenue_period_egp],
-      [t('دفعة مستنية تأكيد'), s.payments_waiting],
+      [t('دفعة مستنية تأكيد'), s.payments_waiting], ...moneyRows,
     ] },
-    { title: t('الحجوزات كل يوم'), headers: [t('اليوم'), t('الحجوزات'), t('حلاقة خلصت')], rows: s.by_day.map((d) => [d.day, d.bookings, d.finished]) },
+    { title: chartTitle, headers: [t('الفترة'), t('الحجوزات'), t('حلاقة خلصت')], rows: s.by_day.map((d) => [d.day, d.bookings, d.finished]) },
     { title: t('المحلات حسب المنطقة'), headers: [t('المنطقة'), t('المحلات')], rows: s.by_area.map((a) => [a.area, a.n]) },
   ];
   return (
@@ -90,15 +100,28 @@ export default function AdminStats() {
         <div className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>
         <div className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>
       </div>
+      {money && (
+        <section className="card grid gap-2" aria-label={t('الفلوس')}>
+          <b>{t('فلوس احلقلي')}</b>
+          <div className="kpi-grid">
+            <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.platform_collected_egp ?? 0)}</b><span>{t('جنيه اتحصّل في الفترة')}</span><small className="muted">{compared('platform_collected_egp', s.platform_collected_egp ?? 0)}</small></div>
+            <div className={`kpi${s.platform_expected_egp ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.platform_expected_egp ?? 0)}</b><span>{t('جنيه فواتير لسه مدفوعتش')}</span><small className="muted">{t('منها {value} بعتوا إثبات', { value: n(s.platform_waiting_egp ?? 0) })}</small></div>
+          </div>
+          <b>{t('مبيعات المحلات')}</b>
+          <div className="kpi-grid">
+            <div className="kpi"><Icon name="store" size={22} /><b className="num">{n(s.shop_sales_egp ?? 0)}</b><span>{t('جنيه باعتها المحلات في الفترة')}</span><small className="muted">{t('فلوس المحلات، مش دخل احلقلي')}</small></div>
+          </div>
+        </section>
+      )}
       {s.by_day.length > 0 && (
         <section className="card grid gap-2">
-          <b>{t('الحجوزات كل يوم')}</b>
+          <b>{chartTitle}</b>
           <div className="day-bars">
             {s.by_day.map((d) => (
               <div key={d.day} className="day-bar" title={t('{bookings} طلب · {finished} خلص', { bookings: d.bookings, finished: d.finished })}>
                 <span className="num small">{n(d.bookings)}</span>
                 <i style={{ height: `${Math.max(6, (d.bookings / max) * 100)}%` }} />
-                <span className="small muted num">{day(d.day + 'T12:00:00')}</span>
+                <span className="small muted num">{adminBucketLabel(d.day, bucket, uiLocale())}</span>
               </div>
             ))}
           </div>

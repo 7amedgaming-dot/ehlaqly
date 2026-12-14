@@ -23,3 +23,14 @@ export function adminPeriodDates(preset: string, today: string): [string, string
   const start = new Date(Date.UTC(new Date(`${today}T00:00:00Z`).getUTCFullYear(), new Date(`${today}T00:00:00Z`).getUTCMonth() - months, 1));
   return [start.toISOString().slice(0, 10), today];
 }
+
+export type AdminBucket = 'day' | 'week' | 'month';
+
+/** Chart label for one bucket of `admin_stats(date,date)`. `iso` is a plain calendar date (YYYY-MM-DD), read in UTC so the
+ * device time zone never moves it a day. */
+export function adminBucketLabel(iso: string, bucket: AdminBucket, locale: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  if (bucket === 'month') return d.toLocaleDateString(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
