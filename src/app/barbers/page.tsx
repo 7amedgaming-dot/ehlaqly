@@ -31,7 +31,8 @@ const POINTS = [
 export default async function BarbersPage() {
   const plans = await getPlans();
   return (
-    <div className="lp">
+    // Arabic-only SEO page (R3.5): stays RTL even when the visitor picked English
+    <div className="lp" dir="rtl" lang="ar">
       <header className="lp-top">
         <div className="lp-wrap lp-top-in">
           <HomeLogo />

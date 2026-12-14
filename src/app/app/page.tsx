@@ -18,7 +18,7 @@ const STEPS = [
 
 export default function AppDownload() {
   return (
-    <main id="main" tabIndex={-1} className="dash-inner" style={{ maxWidth: 560, paddingBlock: 24, display: 'grid', gap: 16 }}>
+    <main id="main" tabIndex={-1} dir="rtl" lang="ar" className="dash-inner" style={{ maxWidth: 560, paddingBlock: 24, display: 'grid', gap: 16 }}>
       <HomeLogo />
       <section className="card grid gap-3" style={{ justifyItems: 'center', textAlign: 'center', padding: 24 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -17,7 +17,7 @@ export default async function TermsPage() {
   const plans = ios ? null : await getPlans();
   const intro = plans?.find((p) => p.month.intro_pct > 0)?.month.intro_pct ?? 0;
   return (
-    <DocPage title="شروط الاستخدام والاشتراك">
+    <DocPage arabicOnly title="شروط الاستخدام والاشتراك">
       <p className="muted">آخر تحديث: نوفمبر 2026</p>
 
       <h2>احلقلي بيعمل إيه</h2>

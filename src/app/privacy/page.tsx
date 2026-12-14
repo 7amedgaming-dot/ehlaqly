@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'سياسة الخصوصية · اح�
 
 export default function PrivacyPage() {
   return (
-    <DocPage title="سياسة الخصوصية">
+    <DocPage arabicOnly title="سياسة الخصوصية">
       <p className="muted">آخر تحديث: ديسمبر 2026</p>
       <p>احلقلي أبليكيشن بيساعدك تحجز دورك عند الحلاق من غير ما تستنى. الصفحة دي بتشرح إحنا بناخد إيه من بياناتك، وليه، وإزاي تمسحها.</p>
 

@@ -3,9 +3,10 @@ import { SupportFooterLinks } from '@/components/SupportLinks';
 import HomeLogo from '@/components/HomeLogo';
 
 /** Simple page frame for the website's text pages (privacy, delete account). */
-export default function DocPage({ title, children }: { title: string; children: React.ReactNode }) {
+export default function DocPage({ title, children, arabicOnly }: { title: string; children: React.ReactNode; arabicOnly?: boolean }) {
   return (
-    <div className="lp">
+    // Arabic-only pages keep RTL even when the visitor picked English (<html dir> is then ltr)
+    <div className="lp" {...(arabicOnly ? { dir: 'rtl', lang: 'ar' } : {})}>
       <header className="lp-top">
         <div className="lp-wrap lp-top-in">
           <HomeLogo />
