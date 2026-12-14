@@ -37,3 +37,25 @@ test('shop gallery dots are easy to tap and a swipe changes the photo', async ({
   await expect(dots.nth(2)).toHaveAttribute('aria-current', 'true');
   await context.close();
 });
+
+/** Found on the live site: at 320 px the three booking steps pushed the shop page 22 px sideways. */
+test('the shop page has no sideways scroll on small phones', async ({ browser }) => {
+  for (const width of [320, 360, 375]) {
+    const context = await browser.newContext({ viewport: { width, height: 740 } });
+    const page = await context.newPage();
+    await useFixture(context, 'customer', (name, route) => {
+      const replies: Record<string, unknown> = {
+        shop_public: { id: ID, slug: 'fixture', name: 'صالون الاختبار', area: 'المعادي', lat: 30, lng: 31, photos: [],
+          hours: '', offer: null, rating_avg: 0, rating_count: 0, is_open: true, bookable: true, chairs: [], queue_len: 0, free_chairs: 1,
+          google_place_id: null, mode: 'system', services: [{ key: 'hair', name: 'قص شعر', price: 90, duration_min: 25 }] },
+        shop_loyalty: null, shop_book_window: { ahead_days: 7 },
+        shop_queue_state: { now_open: true, reason: null, wait_min: 0, limit: null },
+      };
+      return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+    });
+    await openFixture(page, '/s/fixture');
+    await expect(page.locator('.book-steps')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `width ${width}`).toBeLessThanOrEqual(0);
+    await context.close();
+  }
+});
