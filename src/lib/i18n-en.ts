@@ -4178,4 +4178,12 @@ export const EN: Record<string, string> = {
   "مفيش حاجة لسه.": "Nothing yet.",
   "رد المحل": "Shop reply",
   "الملاحظات": "Notes",
+  "اختار الباقة": "Choose a plan",
+  "ادفع وابعت التحويل": "Pay and send the transfer",
+  "المراجعة": "Review",
+  "خطوات الاشتراك": "Subscription steps",
+  "طلبك": "Your order",
+  "السعر قبل الخصم": "Price before discount",
+  "تدفع دلوقتي": "You pay now",
+  "موافق إن رقمي وصورة التحويل يتحفظوا عند احلقلي عشان يراجعوا الدفع ويكلموني بخصوصه.": "I agree that Ehlaqly keeps my number and the transfer screenshot to review the payment and contact me about it.",
 };
