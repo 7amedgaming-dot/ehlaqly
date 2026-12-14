@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public schema unchanged by 20261214211827_subscription_v2_branch_fee_paid_version.sql (branch_fee_lines and shop_branches bodies only).",
+  "schemaVerified": "Merged admin_stats(date,date) overload with main 2637cda schema; local provenance validation pending.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "2d7fc92ad43caa1d146586ec528d9ae0e7735cb8",
+  "generatedBlob": "befe0685ca0d1adca08d8295b9cb2141694cb333",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -239,7 +239,8 @@
     "20261214205326_platform_ledger.sql": "73ed554f9976de9990dc606cd94e47c893a10c66",
     "20261214211626_admin_shop_activity.sql": "69622bc04fee615b28aca63c3ac9c8e8295f5db2",
     "20261214211827_subscription_v2_branch_fee_paid_version.sql": "6eafff811a580c3eab741b3e36e8304e1e000d00",
-    "20261214212419_platform_ledger_posting.sql": "c5125449f492a1bb64607a72ed4969f7462badb3"
+    "20261214212419_platform_ledger_posting.sql": "c5125449f492a1bb64607a72ed4969f7462badb3",
+    "20261214214732_admin_stats_date_ranges.sql": "4782bda74091de096324c3dab0dedd12beaef810"
   },
-  "migration_count": 221
+  "migration_count": 237
 }
