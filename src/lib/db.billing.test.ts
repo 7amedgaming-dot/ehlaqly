@@ -3725,6 +3725,44 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(await fails(`select admin_expense_add('tools', 1.005)`)).toMatch(/اكتب المبلغ/);
     await db.query(`select admin_expense_void($1, 'تنضيف الاختبار')`, [r1]);
   });
+
+  it('platform ledger (A4-04b): balanced, write-once, one entry per source, admin read only', async () => {
+    const post = (lines: object[], extra = '') =>
+      `select platform_ledger_post(${day}, 'revenue', '${JSON.stringify(lines)}'::jsonb${extra}) as id`;
+    const cash = (amount: number) => ({ account: 'treasury', treasury: 'unassigned', amount });
+    // unbalanced, a single line, an unknown treasury or account: nothing is written
+    expect(await fails(post([cash(1000), { account: 'revenue:subscriptions', amount: -900 }]))).toMatch(/مش متوازن/);
+    expect(await fails(post([cash(1000)]))).toMatch(/مش متوازن/);
+    expect(await fails(post([{ account: 'treasury', treasury: 'nope', amount: 5 }, { account: 'revenue:subscriptions', amount: -5 }]))).toMatch(/الخزنة مش موجودة/);
+    expect(await fails(post([cash(5), { account: 'revenue:shop_sales', amount: -5 }]))).toMatch(/check/);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n)).toBe(0);
+    // one entry per source, and per request id
+    const lines = [cash(25000), { account: 'revenue:subscriptions', amount: -25000 }];
+    const a = (await one<{ id: string }>(post(lines, `, 'invoice', 'inv-a4-04b'`)))!.id;
+    expect((await one<{ id: string }>(post(lines, `, 'invoice', 'inv-a4-04b'`)))!.id).toBe(a);
+    const req = 'a4040000-0000-4000-8000-000000000002';
+    const b = (await one<{ id: string }>(post(lines, `, null, null, '${req}'`)))!.id;
+    expect((await one<{ id: string }>(post(lines, `, null, null, '${req}'`)))!.id).toBe(b);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n)).toBe(2);
+    // write-once
+    expect(await fails(`update platform_journal set memo = 'x' where id = $1`, [a])).toMatch(/مبيتعدلش/);
+    expect(await fails(`delete from platform_journal_lines where journal_id = $1`, [a])).toMatch(/مبيتعدلش/);
+    expect(await fails(`truncate platform_journal_lines`)).toMatch(/مبيتمسحش/);
+    // a reversal needs a reason and points at its entry, once
+    expect(await fails(`select platform_ledger_post(${day}, 'reversal', '${JSON.stringify([cash(-25000), { account: 'revenue:subscriptions', amount: 25000 }])}'::jsonb, null, null, null, '', null, '${b}')`)).toMatch(/check/);
+    await db.query(`select platform_ledger_post(${day}, 'reversal', '${JSON.stringify([cash(-25000), { account: 'revenue:subscriptions', amount: 25000 }])}'::jsonb, null, null, null, '', 'اتسجل بالغلط', '${b}')`);
+    // browser roles never post; only books staff read
+    expect((await one<{ ok: boolean }>(`select has_function_privilege('authenticated', 'platform_ledger_post(date, text, jsonb, text, text, uuid, text, text, uuid)', 'execute') as ok`))!.ok).toBe(false);
+    expect((await one<{ ok: boolean }>(`select has_function_privilege('anon', 'admin_ledger(date, date, text)', 'execute') as ok`))!.ok).toBe(false);
+    await as(C1);
+    expect(await fails(`select admin_ledger(${day} - 1, ${day})`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const l = (await one<{ l: { treasuries: { key: string; balance: number }[]; entries: { kind: string; reversed_by: string | null; lines: object[] }[] } }>(`select admin_ledger(${day} - 1, ${day}) as l`))!.l;
+    expect(l.treasuries).toEqual([expect.objectContaining({ key: 'unassigned', balance: 25000 })]);
+    expect(l.entries.map((e) => e.kind).sort()).toEqual(['revenue', 'revenue', 'reversal']);
+    expect(l.entries.filter((e) => e.reversed_by)).toHaveLength(1);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_audit_log where target_table = 'platform_journal'`))!.n)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('no passwords: customers book on an anonymous session, shops need Google', () => {
