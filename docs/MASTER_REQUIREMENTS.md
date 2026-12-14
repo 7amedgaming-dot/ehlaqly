@@ -414,7 +414,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 |---|---|---|
 | A3.1 | Verify the critical fixes (security, RLS, migrations, push retry, offline sales, concurrent bookings, location, session restore) | ⬜ Not verified |
 | A3.2 | Every admin page from 320 px to 1920 px+, RTL / LTR, light / dark | 🟡 Partial (Admin 2.0 §32) |
-| A3.3 | Public numeric Shop ID from 1000, unique, fixed, for old / new shops and branches; UUID kept; never reused | ⬜ To do |
+| A3.3 | Public numeric Shop ID from 1000, unique, fixed, for old / new shops and branches; UUID kept; never reused | ✅ `shops.shop_code` (migration `20261214041803_shop_public_code.sql`): sequence from 1000, backfill by `created_at, id`, unique, set only by an insert trigger, update refused (hint `shop_code_fixed`), never reused after `admin_purge_shop`. A branch is its own `shops` row, so it has its own code. No browser grant yet (A3.4). Test: «public shop code from 1000» in `db.billing.test.ts`. |
 | A3.4 | Shop ID shown and searchable (Arabic and Latin digits) without bypassing visibility or permissions | ⬜ To do (needs A3.3) |
 | A3.5 | Admin adds a shop (data, place, plan, subscription, prices); owner linked after proving the phone | ⬜ To do |
 | A3.6 | Payment state (paid / unpaid / partial / free / awaiting confirmation) apart from subscription, shop state and visibility; external payments in the ledger with invoice, audit and no duplicates | 🟡 Partial; needs the owner's money rules |
