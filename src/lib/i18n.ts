@@ -41,6 +41,8 @@ export function translate(lang: Lang, ar: string | null | undefined, vars?: Vars
  * Read from <html lang>, which PrefsProvider keeps in step with the person's choice (R3.5).
  */
 export const uiLocale = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'ar-EG');
+/** A shop code in the screen's digits, never grouped (١٠٠٥, not ١٬٠٠٥). */
+export const fmtCode = (n: number): string => n.toLocaleString(uiLocale(), { useGrouping: false });
 
 /** Numbers in the person's language (Arabic-Indic digits in Arabic). */
 export const fmtNum = (n: number, lang: Lang) => n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');

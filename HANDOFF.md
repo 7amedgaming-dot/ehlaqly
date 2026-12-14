@@ -6,7 +6,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Where things stand
 
-- 2026-12-14 commercial work: owner approved Plus, annual 10x, staff 2/5/10/15/50/5, extra branch 1500/15000 for new subscriptions while preserving existing terms. Marketing order completion is through WhatsApp, including payment coordination on the approved existing receiving accounts with separate accounting. Candidate updates package/campaign links and commercial reference. Eleven marketing unit tests passed; CI and deployment pending. Subscription V2 activation remains unfinished.
+- **Commercial execution — owner confirmed 2026-12-14:** PR #432 updates marketing order completion through WhatsApp. Six private V2 revision-2 draft prices, annual quotes, staff/booking limits and included shops verified in both databases; V2 remains OFF, zero offers selected. Owner approved Plus, annual 10x, staff 2/5/10/15/50/5 and extra branch 1500/15000 for new subscriptions; existing paid/pending terms remain protected. Continue paid-period lifecycle, quota, branch and cutover acceptance before activation. Marketing tax and higher verification duration remain provisional. Earlier CI 49215074528 green; updated main integration requires new CI. #430 merged; its rollout must be verified before the next release.
 
 - **A3.1 verified (2026-12-14):** read-only catalog check of production and staging found every critical refactor fix live (grants, reminders, race locks, indexes, push retry cron, alias guard, live-session check, deleted-shop guard, Location 2.0, RLS on all tables, V2 gate off). Table and residuals in `docs/ADMIN_3_MASTER_PLAN.md` «تحقق A3.1». Residual with no live effect: `supabase_admin` default ACL in `public` still grants anon/authenticated (all 802 public functions are owned by `postgres`).
 - Other people's unmerged branches exist: `feat/offline-nearby-reopen` (7 ahead), `feat/ehlaqly-unified-account` (10 ahead), `feat/v2-account` (1 ahead, checked out in `D:\ehlaqly` with uncommitted edits). Don't touch them.
@@ -37,6 +37,10 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## What changed (this round)
 
+- **2026-12-14 review round (UI):** PR #427 merged as `476df2f`: `translate()` now writes every number placeholder in the screen's digits (Arabic-Indic in Arabic), and raw prices on the shop page, booking steps, barber requests, receipts and admin booking detail use `uiLocale()`; live explore/shop pages mixed «٥٦ محل» with «1 كرسي فاضي» / «من 30 جنيه». PR #428 merged as `07b89a1`: shop gallery dots are 28 px tap targets (were 10 px), swipe changes the photo, `aria-current` (new `e2e/shop-gallery.spec.ts`). Exact-head CI green on both; local Playwright 74/74. No migration. **Not deployed:** Railway was not signed in from this machine; the owner must press Deploy (staging, then production).
+- For A3.4: a shop code passed to `t()` as a **number** now shows in Arabic digits on Arabic screens; pass it as a string if it must stay Latin.
+- Still mixed: fixed digits written inside Arabic source text («كود من 6 أرقام», «آخر 30 يوم») stay Latin; a separate pass if the owner wants them Arabic.
+- `database-types.test.ts` fails only on a Windows CRLF checkout (git blob differs); CI on Linux passes.
 - PR #422 merged as `90c4062`; added small-screen wrapping for admin account controls and responsive shell/home E2E. Exact-head CI `49177950315`, Landing WebKit `49177950400`, post-merge CI `49178320459`, Landing WebKit `49178320510`, and focused local E2E passed. Typecheck passed; lint had zero errors and 154 existing warnings. No migration/deploy.
 - PR #423 merged as `a110a30`; updated execution tracker and AI continuation notes. Post-merge CI `49179508820` passed.
 - Desktop clone `C:\Users\Mohamed\Desktop\احلقلي\Ehlaqly-Complete-2026-12-12` is clean at `a110a30`.
@@ -49,7 +53,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Next step
 
-- **A3.4 next** (show and search the shop code). Blocked on owner question 3 in `docs/ADMIN_3_MASTER_PLAN.md`: does the customer see the code before booking or only after? The admin side (Ctrl+K search by code, admin shop cards) does not depend on that answer and can go first. Arabic digits `٠١٢٣` must equal `0123`. A hidden or System Only shop must never be found by code on the customer side.
+- **A3.4 part 1** on branch `feat/admin3-a34-shop-code-search` (owner decided 2026-12-14: customers see the code before booking). After merge: staging migration, backup, production migration, then **Railway deploy** (UI shows the code). Part 2 next: code on bookings, invoices/receipts, reports, share and support.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
 2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.

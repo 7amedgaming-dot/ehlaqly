@@ -7995,6 +7995,7 @@ export type Database = {
         Args: { p_keys: string[]; p_shop: string }
         Returns: string[]
       }
+      digits_norm: { Args: { p: string }; Returns: string }
       dispatch_platform_notices: {
         Args: Record<PropertyKey, never>
         Returns: number

@@ -10053,6 +10053,80 @@ describe('public shop code from 1000 (Admin 3.0 A3.3, 20261214041803_shop_public
   });
 });
 
+describe('shop code shown and searched (Admin 3.0 A3.4, 20261214043512_shop_code_show_and_search.sql)', () => {
+  const K_OWNER = '00000000-0000-0000-0000-0000000004b1';
+  const K_STRANGER = '00000000-0000-0000-0000-0000000004b2';
+  const ar = (n: number) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+  let shopId = '';
+  let code = 0;
+  const listed = async (name: string, phone: string) => {
+    await as(K_OWNER);
+    const id = (await one<{ id: string }>(`select register_owner('كود', $1, $2, 'السويس شارع الجيش', 29.9713, 32.5281) as id`, [phone, name]))!.id;
+    await as(ADMIN);
+    await db.query(`select admin_set_verified($1, true)`, [id]);
+    await db.query(`select admin_location_set($1, 'confirm')`, [id]);
+    return id;
+  };
+  const found = async (q: string, where = '') => {
+    await as(null);
+    const r = (await one<{ r: { shops: { id: string; shop_code: number }[] } }>(`select shops_search(p_q => $1${where}, p_limit => 50) as r`, [q]))!.r;
+    return r.shops;
+  };
+
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id) values ($1), ($2)`, [K_OWNER, K_STRANGER]);
+    shopId = await listed('صالون الكود المعروض', '01066200001');
+    code = (await one<{ c: number }>(`select shop_code as c from shops where id = $1`, [shopId]))!.c;
+  });
+  afterAll(async () => { await as(ADMIN); });
+
+  it('the shop page and search cards show the code', async () => {
+    await as(null);
+    const slug = (await one<{ s: string }>(`select slug as s from shops where id = $1`, [shopId]))!.s;
+    expect((await one<{ p: { shop_code: number } }>(`select shop_public($1) as p`, [slug]))!.p.shop_code).toBe(code);
+    expect((await found('صالون الكود المعروض')).find((s) => s.id === shopId)?.shop_code).toBe(code);
+  });
+
+  it('a code in English or Arabic digits finds the shop, even far from the searcher', async () => {
+    for (const q of [String(code), ar(code), ` ${ar(code)} `]) expect((await found(q)).map((s) => s.id)).toContain(shopId);
+    // a searcher in Alexandria with a 1 km radius still finds the Suez shop by its code, not by its name
+    const far = ", p_lat => 31.2163, p_lng => 29.9471, p_radius_km => 1";
+    expect((await found(ar(code), far)).map((s) => s.id)).toContain(shopId);
+    expect((await found('صالون الكود المعروض', far)).map((s) => s.id)).not.toContain(shopId);
+  });
+
+  it('a hidden, suspended or System Only shop is not found by its code', async () => {
+    await as(ADMIN);
+    for (const [set, undo] of [
+      ['update shops set admin_hidden = true where id = $1', 'update shops set admin_hidden = false where id = $1'],
+      ['update shops set admin_suspended = true where id = $1', 'update shops set admin_suspended = false where id = $1'],
+      [`update subscriptions set plan = 'system' where shop_id = $1`, `update subscriptions set plan = 'start' where shop_id = $1`],
+    ]) {
+      const plan = (await one<{ p: string }>(`select plan as p from subscriptions where shop_id = $1`, [shopId]))!.p;
+      await db.query(set, [shopId]);
+      expect((await found(String(code))).map((s) => s.id)).not.toContain(shopId);
+      await db.query(undo, [shopId]);
+      await db.query(`update subscriptions set plan = $2 where shop_id = $1`, [shopId, plan]);
+    }
+    expect((await found(String(code))).map((s) => s.id)).toContain(shopId);
+  });
+
+  it('the admin finds it by code in Ctrl+K and the shops list; others cannot', async () => {
+    await as(ADMIN);
+    const s = (await one<{ r: { shops: { id: string; shop_code: number }[] } }>(`select admin_search($1) as r`, [ar(code)]))!.r.shops;
+    expect(s.find((x) => x.id === shopId)?.shop_code).toBe(code);
+    const list = (await one<{ r: { id: string; shop_code: number }[] }>(`select admin_shops($1) as r`, [String(code)]))!.r;
+    expect(list.map((x) => x.id)).toEqual([shopId]);
+    await as(K_STRANGER);
+    expect(await fails(`select admin_search($1)`, [String(code)])).toMatch(/مش مسموح/);
+  });
+
+  it('digits_norm stays internal', async () => {
+    expect(await one(`select digits_norm('٠١٢٣ ۴۵') as d`)).toEqual({ d: '0123 45' });
+    expect((await one<{ x: boolean }>(`select has_function_privilege('anon', 'digits_norm(text)', 'execute') or has_function_privilege('authenticated', 'digits_norm(text)', 'execute') as x`))!.x).toBe(false);
+  });
+});
+
 describe('generated types match the migrations (refactor part 8)', () => {
   // The CI check that database.types.ts is not stale: every function the migrations leave in public (trigger
   // functions aside) is in the generated file with the same argument names per overload, and nothing else is.
