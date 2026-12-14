@@ -2,6 +2,7 @@
 // One search box in the admin header (Admin 2.0 §5): shops, people, bookings, plan payments, support tickets.
 // The database decides what each staff account may see (admin_search); a result opens its section.
 import { useEffect, useRef, useState } from 'react';
+import { fmtCode } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 import { useT } from '@/lib/prefs-context';
 import Icon from './Icon';
@@ -13,7 +14,7 @@ type T = ReturnType<typeof useT>;
 export type SearchGo = { kind: 'shop' | 'person' | 'booking' | 'payment' | 'ticket'; id: string };
 
 const GROUPS: { k: keyof Found; label: string; icon: string; kind: SearchGo['kind']; text: (h: Hit, tr: T) => string }[] = [
-  { k: 'shops', label: 'المحلات', icon: 'store', kind: 'shop', text: (h, tr) => [h.shop_code != null ? `#${h.shop_code}` : '', h.name, h.area, h.owner, h.deleted ? tr('ممسوح') : ''].filter(Boolean).join(' · ') },
+  { k: 'shops', label: 'المحلات', icon: 'store', kind: 'shop', text: (h, tr) => [h.shop_code != null ? `#${fmtCode(h.shop_code)}` : '', h.name, h.area, h.owner, h.deleted ? tr('ممسوح') : ''].filter(Boolean).join(' · ') },
   { k: 'people', label: 'الناس', icon: 'users', kind: 'person', text: (h, tr) => [h.name || tr('من غير اسم'), h.role === 'barber' ? tr('حلاق') : tr('زبون'), h.phone_last4 ? `…${h.phone_last4}` : ''].filter(Boolean).join(' · ') },
   { k: 'bookings', label: 'الحجوزات', icon: 'calendar', kind: 'booking', text: (h) => [h.booking_no ? `#${h.booking_no}` : '', h.shop, h.status].filter(Boolean).join(' · ') },
   { k: 'payments', label: 'المدفوعات', icon: 'wallet', kind: 'payment', text: (h, tr) => [h.number ? `#${h.number}` : '', h.shop, h.egp != null ? `${h.egp} ${tr('ج')}` : '', h.status].filter(Boolean).join(' · ') },

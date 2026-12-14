@@ -6,7 +6,7 @@ test('the shop name, services and prices are in the page before any script runs'
   const page = await context.newPage();
   await page.goto('/s/fixture-ssr');
   await expect(page.locator('h1')).toHaveText('صالون السيرفر');
-  await expect(page.locator('.customer-services .svc').first()).toContainText('95');
+  await expect(page.locator('.customer-services .svc').first()).toContainText(/95|٩٥/);
   await expect(page.locator('.boot')).toHaveCount(0);
   await context.close();
 });

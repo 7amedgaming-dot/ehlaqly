@@ -1,5 +1,5 @@
 'use client';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -515,7 +515,7 @@ export default function NearbyBarbers({ title, top, hero }: {
               <span><Icon name="pin" size={16} />{[g?.address || sh.area || place(sh) || t('العنوان على الخريطة'), dist(sh)].filter(Boolean).join(' · ')}</span>
               {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: sh.freeChairs }) : t('{queueLen} في الدور', { queueLen: sh.queueLen })}</span>}
               {sh.minPrice != null && <span><Icon name="cash" size={16} />{t('من')} {sh.minPrice} {t('جنيه')}</span>}
-              {sh.code != null && <span className="muted">{t('كود المحل {code}', { code: sh.code })}</span>}
+              {sh.code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(sh.code) })}</span>}
             </div>
             {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
             </Link>

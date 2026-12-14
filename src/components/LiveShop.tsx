@@ -1,5 +1,5 @@
 'use client';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/prefs-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -378,7 +378,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
         <h1 className="title big">{t(shop.name)}{shop.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={16} />{t('موثّق')}</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small flex-wrap">
-          {shop.shop_code != null && <span className="muted">{t('كود المحل {code}', { code: shop.shop_code })}</span>}
+          {shop.shop_code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(shop.shop_code) })}</span>}
           {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{approximate(here?.source) ? t('حوالي') + ' ' : ''}{fmtDist(away)}</span>}
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
           <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>

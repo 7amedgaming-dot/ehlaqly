@@ -84,7 +84,7 @@ test('a quick sale made offline is kept and sent once the internet is back', asy
   const quick = page.locator('.quick-sale');
   await quick.getByLabel('المبلغ').fill('90');
   await quick.getByRole('button', { name: 'تسجيل عملية البيع' }).click();
-  await expect(quick.getByText('مستني النت: 1 بيع على الجهاز ده.')).toBeVisible();
+  await expect(quick.getByText(/مستني النت: (1|١) بيع على الجهاز ده./)).toBeVisible();
   expect(sold).toHaveLength(0);
 
   offline = false;

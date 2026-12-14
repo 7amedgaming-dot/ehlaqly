@@ -17,3 +17,18 @@ describe('English dictionary on demand (refactor PR 9)', () => {
     expect(src).not.toMatch(/^import .*i18n-en/m);
   });
 });
+
+describe('number placeholders follow the screen language', () => {
+  it('uses Arabic-Indic digits on Arabic screens and keeps strings as given', () => {
+    expect(translate('ar', '{n} كرسي فاضي', { n: 1 })).toBe('١ كرسي فاضي');
+    expect(translate('ar', 'من {n} جنيه', { n: 1500 })).toBe('من ١٬٥٠٠ جنيه');
+    expect(translate('ar', 'الكود {code}', { code: '0123' })).toBe('الكود 0123');
+  });
+});
+
+describe('fmtCode', () => {
+  it('shows a shop code without thousands separators', async () => {
+    const { fmtCode } = await import('./i18n');
+    expect(fmtCode(1005)).toBe('١٠٠٥');
+  });
+});

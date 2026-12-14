@@ -33,7 +33,7 @@ export function ArrivalServices({ ticketId, services, act }: { ticketId: string;
             const checked = event.target.checked;
             setSelected((current) => checked ? [...current, service.key] : current.filter((key) => key !== service.key));
           }} />
-          {t(service.name)} · {service.price} {t('جنيه')}
+          {t(service.name)} · {service.price.toLocaleString(uiLocale())} {t('جنيه')}
         </label>
       ))}
       <button type="button" className="btn sm" disabled={saving || !selected.length} onClick={() => void save()}>{t('حفظ الخدمات')}</button>

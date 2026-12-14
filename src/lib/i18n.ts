@@ -23,12 +23,17 @@ export function loadEnglish(): Promise<void> {
 /** Is the English dictionary loaded? */
 export const englishReady = () => EN !== null;
 
-const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? '') : m)) : s);
+// a number placeholder follows the screen's digits (Arabic-Indic in Arabic), so «٥٦ محل» and «1 كرسي فاضي» never mix
+const fill = (s: string, lang: Lang, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => {
+  if (!(k in vars)) return m;
+  const v = vars[k];
+  return typeof v === 'number' ? fmtNum(v, lang) : String(v ?? '');
+}) : s);
 
 export function translate(lang: Lang, ar: string | null | undefined, vars?: Vars): string {
   if (ar == null) return '';
-  if (lang === 'en' && EN) { const en = EN[ar]; if (en !== undefined) return fill(en, vars); }
-  return fill(ar, vars);
+  if (lang === 'en' && EN) { const en = EN[ar]; if (en !== undefined) return fill(en, lang, vars); }
+  return fill(ar, lang === 'en' && EN ? 'en' : 'ar', vars);
 }
 
 /**
@@ -36,6 +41,8 @@ export function translate(lang: Lang, ar: string | null | undefined, vars?: Vars
  * Read from <html lang>, which PrefsProvider keeps in step with the person's choice (R3.5).
  */
 export const uiLocale = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'ar-EG');
+/** A shop code in the screen's digits, never grouped (١٠٠٥, not ١٬٠٠٥). */
+export const fmtCode = (n: number): string => n.toLocaleString(uiLocale(), { useGrouping: false });
 
 /** Numbers in the person's language (Arabic-Indic digits in Arabic). */
 export const fmtNum = (n: number, lang: Lang) => n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
