@@ -5358,6 +5358,7 @@ export type Database = {
           referred_by: string | null
           setup_dismissed: boolean
           share_contact_after_booking: boolean
+          shop_code: number
           slug: string
           shop_approval_issue: string | null
         }
@@ -5438,6 +5439,7 @@ export type Database = {
           referred_by?: string | null
           setup_dismissed?: boolean
           share_contact_after_booking?: boolean
+          shop_code: number
           slug: string
         }
         Update: {
@@ -5516,6 +5518,7 @@ export type Database = {
           referred_by?: string | null
           setup_dismissed?: boolean
           share_contact_after_booking?: boolean
+          shop_code?: number
           slug?: string
         }
         Relationships: [

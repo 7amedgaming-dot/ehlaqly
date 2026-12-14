@@ -170,7 +170,7 @@ Historical staging-only follow-up (pre-existing, not caused by Package B): `acco
 Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.
 
 - [x] A3.1 critical fixes verified on staging and production (2026-12-14: read-only catalog check, 223/223 migrations in both; table in ADMIN_3_MASTER_PLAN.md)
-- [ ] A3.3 public Shop ID from 1000
+- [x] A3.3 public Shop ID from 1000 (`shops.shop_code`, migration `20261214041803_shop_public_code.sql`)
 - [ ] A3.4 Shop ID shown and searchable
 - [ ] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
 - [ ] A3.9 admin home periods and comparison
