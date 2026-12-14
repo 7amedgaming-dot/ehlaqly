@@ -3603,9 +3603,25 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(Number(b.expenses)).toBe(250.5);
     expect(Number(b.profit_egp)).toBe(Number(b.revenue_egp) - 250.5);
     expect(typeof b.mrr_egp).toBe('number');
-    await db.query(`select admin_expense_void($1)`, [e]);
+    // a void needs a reason, keeps the row, and never runs twice; an unknown id fails loudly
+    expect(await fails(`select admin_expense_void($1, ' x ')`, [e])).toMatch(/سبب الإلغاء/);
+    expect(await fails(`select admin_expense_void(gen_random_uuid(), 'مكرر')`)).toMatch(/مش موجود/);
+    expect(await fails(`update platform_expenses set amount = 1 where id = $1`, [e])).toMatch(/مبيتعدلش/);
+    await db.query(`select admin_expense_void($1, '  اتسجل مرتين  ')`, [e]);
+    expect(await fails(`select admin_expense_void($1, 'مكرر')`, [e])).toMatch(/ملغي قبل كده/);
+    expect(await fails(`update platform_expenses set note = 'x' where id = $1`, [e])).toMatch(/مبيتعدلش/);
+    const voided = (await one<{ void_reason: string; amount: string }>(`select void_reason, amount from platform_expenses where id = $1`, [e]))!;
+    expect(voided).toEqual({ void_reason: 'اتسجل مرتين', amount: '250.50' });
     expect(Number((await one<{ b: { expenses: number } }>(`select admin_books(${day} - 30, ${day}) as b`))!.b.expenses)).toBe(0);
     expect(await fails(`delete from platform_expenses where id = $1`, [e])).toMatch(/مبتتمسحش/);
+    // a retried add with the same request id returns the first row instead of a second expense
+    const req = 'a4050000-0000-4000-8000-000000000001';
+    const r1 = (await one<{ id: string }>(`select admin_expense_add('tools', 10, '', null, $1) as id`, [req]))!.id;
+    const r2 = (await one<{ id: string }>(`select admin_expense_add('tools', 10, '', null, $1) as id`, [req]))!.id;
+    expect(r2).toBe(r1);
+    expect(Number((await one<{ c: string }>(`select count(*) c from platform_expenses where request_id = $1`, [req]))!.c)).toBe(1);
+    expect(await fails(`select admin_expense_add('tools', 1.005)`)).toMatch(/اكتب المبلغ/);
+    await db.query(`select admin_expense_void($1, 'تنضيف الاختبار')`, [r1]);
   });
 });
 

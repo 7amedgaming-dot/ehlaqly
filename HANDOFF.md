@@ -55,8 +55,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Next step
 
-- **A3.4 part 2** on branch `feat/admin3-a34-part2` (migration `20261214051224_shop_code_on_bookings_receipts_support.sql`). After merge: staging migration, backup, production migration, Railway production deploy. Next after that: **A3.2** (per-section admin responsive fixtures).
-- Admin OS 4.0: inspect this branch's CI and deploy only after existing migrations and release gates; next implement server-side ledger design and reconciliation under A4-04/05. See `docs/ADMIN_DASHBOARD.md`.
+- **A3.4 part 2** on branch `feat/admin3-a34-part2` (migration `20261214052730_shop_code_on_bookings_receipts_support.sql`). After merge: staging migration, backup, production migration, Railway production deploy. Next after that: **A3.2** (per-section admin responsive fixtures).
+- Admin OS 4.0: A4-01/A4-02 merged (#434 → `89fd675`, no migration, Railway deploy pending). A4-05 part 1 (expense void reason, idempotent add, immutable expense rows; migration `20261214051901_admin_expense_void_reason.sql`) on `feat/admin-os-expense-void-reason`: after merge, staging then production migration, then deploy. Next: ledger/treasury design (A4-04). See `docs/ADMIN_DASHBOARD.md`.
 - From this machine, curl to ehlaqly.com sometimes times out at TCP connect (21 s) while GitHub Actions Uptime passes: a local network issue, not the site.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.

@@ -4172,4 +4172,7 @@ export const EN: Record<string, string> = {
   "اتسجل المصروف.": "Expense recorded.",
   "أمس": "Yesterday",
   "آخر 14 يوم": "Last 14 days",
+  "ليه هتلغي المصروف ده؟ السبب بيتسجل في السجل.": "Why are you voiding this expense? The reason is kept in the log.",
+  "الغي المصروف": "Void expense",
+  "سبب الإلغاء: {v0}": "Void reason: {v0}",
 };

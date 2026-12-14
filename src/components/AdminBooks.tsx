@@ -6,7 +6,7 @@ import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { latinDigits } from '@/lib/format';
-import { askConfirm } from '@/components/Dialogs';
+import { askText } from '@/components/Dialogs';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 
 type Books = {
@@ -20,7 +20,7 @@ type Books = {
   unpaid: { id: string; shop: string; plan: string; egp: number; created_at: string; submitted: boolean; days: number }[];
   overdue: { id: string; shop: string; state: string; plan: string; until: string | null }[];
   expenses_by_category: { category: string; amount: number }[];
-  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null }[];
+  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null }[];
 };
 const CAT: Record<string, string> = { hosting: 'استضافة', messaging: 'واتساب ورسايل', ads: 'إعلانات', domain: 'دومين', tools: 'أدوات', salaries: 'مرتبات', other: 'تاني' };
 const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'Paymob' };
@@ -46,6 +46,8 @@ export default function AdminBooks() {
   const [f, setF] = useState({ category: 'hosting', amount: '', note: '' });
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  // one request id per expense draft: a retry after a lost reply returns the same row instead of a second expense
+  const requestRef = useRef<{ key: string; id: string } | null>(null);
   const [expenseError, setExpenseError] = useState<string | null>(null);
   const [expenseSaved, setExpenseSaved] = useState(false);
   const span = useMemo(() => {
@@ -72,8 +74,11 @@ export default function AdminBooks() {
     setSaving(true);
     setExpenseError(null);
     setExpenseSaved(false);
+    const key = JSON.stringify([f.category, f.amount, f.note]);
+    if (requestRef.current?.key !== key) requestRef.current = { key, id: crypto.randomUUID() };
     try {
-      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note });
+      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note, p_request: requestRef.current.id });
+      requestRef.current = null;
       setF(value => ({ ...value, amount: '', note: '' }));
       setExpenseSaved(true);
       refresh();
@@ -81,8 +86,9 @@ export default function AdminBooks() {
     finally { savingRef.current = false; setSaving(false); }
   };
   const voidIt = async (id: string) => {
-    if (!(await askConfirm(t('تلغي المصروف ده؟')))) return;
-    try { await call('admin_expense_void', { p_id: id }); refresh(); } catch (e) { setErr((e as Error).message); }
+    const reason = await askText(t('ليه هتلغي المصروف ده؟ السبب بيتسجل في السجل.'), { ok: t('الغي المصروف'), required: true });
+    if (reason === null) return;
+    try { await call('admin_expense_void', { p_id: id, p_reason: reason }); refresh(); } catch (e) { setErr((e as Error).message); }
   };
   const title = t('حسابات احلقلي');
   const sections: ReportSection[] = b ? [
@@ -152,7 +158,7 @@ export default function AdminBooks() {
           <button type="button" className="btn sm" disabled={saving || !validExpense(f.amount)} onClick={add}>{t(saving ? 'جاري الحفظ...' : 'سجّل مصروف')}</button>
           {b.expenses_by_category.map((e) => <div key={e.category} className="between small"><span>{CAT[e.category] ?? e.category}</span><b className="num">{n(e.amount)} {t('ج')}</b></div>)}
           {b.expense_list.map((e) => (
-            <div key={e.id} className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}</span>
+            <div key={e.id} className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}{e.voided_at && e.void_reason ? ` · ${t('سبب الإلغاء: {v0}', { v0: e.void_reason })}` : ''}</span>
               <span className="row"><b className="num">{e.voided_at ? t('ملغي') : t('{v0} ج', { v0: n(e.amount) })}</b>{!e.voided_at && <button className="icon-btn" aria-label={t('الغي')} onClick={() => voidIt(e.id)}><Icon name="x" size={14} /></button>}</span></div>
           ))}
         </>

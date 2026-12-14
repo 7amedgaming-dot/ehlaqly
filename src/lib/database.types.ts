@@ -3089,6 +3089,8 @@ export type Database = {
           day: string
           id: string
           note: string
+          request_id: string | null
+          void_reason: string | null
           voided_at: string | null
           voided_by: string | null
         }
@@ -3101,6 +3103,8 @@ export type Database = {
           day: string
           id?: string
           note?: string
+          request_id?: string | null
+          void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
         }
@@ -3112,6 +3116,8 @@ export type Database = {
           day?: string
           id?: string
           note?: string
+          request_id?: string | null
+          void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
         }
@@ -7300,10 +7306,14 @@ export type Database = {
           p_category: string
           p_day?: string
           p_note?: string
+          p_request?: string
         }
         Returns: string
       }
-      admin_expense_void: { Args: { p_id: string }; Returns: undefined }
+      admin_expense_void: {
+        Args: { p_id: string; p_reason: string }
+        Returns: undefined
+      }
       admin_faq_delete: { Args: { p_id: string }; Returns: undefined }
       admin_faq_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_faq_miss_handle: { Args: { p_id: string }; Returns: undefined }
