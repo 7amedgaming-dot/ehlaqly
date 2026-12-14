@@ -173,15 +173,16 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           })}</span>
         </div>
       ) : pending?.submitted_at ? (
-        <div className="note ok"><Icon name="clock" size={20} />
+        <><PaySteps step={3} /><div className="note ok"><Icon name="clock" size={20} />
           <span><b>{tr('بنراجع دفعتك')}</b><br />{pending.kind === 'branches' ? tr('رسوم الفروع') : pending.plan_name} · {n(pending.egp)} {tr('جنيه بـ')}{tr(METHOD[pending.provider])}{pending.plan_change === 'downgrade'
             ? tr('. بعد تأكيد الدفع، الباقة الجديدة هتبدأ عند نهاية الباقة الحالية.')
             : tr('. أول ما نتأكد إن الفلوس وصلت، الباقة هتشتغل ويوصلك إشعار.')}
             <br /><span className="small muted">{tr('اتبعت يوم')} {day(pending.submitted_at)}</span>
             {st.sub?.temp_until && (() => { const l = timeLeft(st.sub.temp_until); return (
-              <><br /><b>{tr('المحل مفتوح مؤقتًا لحد المراجعة: باقي {d} يوم و{h} ساعة', { d: n(l.d), h: n(l.h) })}</b></>); })()}</span></div>
+              <><br /><b>{tr('المحل مفتوح مؤقتًا لحد المراجعة: باقي {d} يوم و{h} ساعة', { d: n(l.d), h: n(l.h) })}</b></>); })()}</span></div></>
       ) : pending && !changing && pending.provider === 'paymob' ? (
         <>
+          <PaySteps step={2} />
           <div className="note warn"><Icon name="clock" size={20} />
             <span><b>{tr('مستنيين تأكيد الدفع أونلاين')}</b><br />{pending.plan_name} · {n(pending.egp)} {tr('جنيه')}.
               {' '}{tr('لو دفعت، الباقة هتشتغل لوحدها خلال دقايق. لو ما كملتش الدفع، ادفع تاني أو اختار طريقة تانية.')}</span></div>
@@ -193,6 +194,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         </>
       ) : pending && !changing ? (
         <>
+          <PaySteps step={2} />
           <PayNow key={pending.id} inv={pending} targets={t} onSent={() => { void load(); onChange?.(); }} onSwitch={() => switchMethod(pending)} />
           <div className="row flex-wrap">
             {pending.kind !== 'branches' && <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />{tr('غيّر الباقة')}</button>}
@@ -201,6 +203,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         </>
       ) : (
         <>
+          <PaySteps step={1} />
           <OfferLine st={st} plan={chosen} />
           <div className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button role="tab" aria-selected={cycle === 'month'} className={cycle === 'month' ? 'on' : ''} onClick={() => { setCycle('month'); setConfirm(null); }}>
@@ -260,8 +263,9 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           ) : chosen && q && confirm ? (
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="check" size={22} />{tr('راجع طلبك')}</h2>
-              <p style={{ margin: 0 }}><b>{tr(chosen.name)}</b> · {cycle === 'month' ? tr('شهري') : tr('سنوي')} · <b className="num">{n(price ?? 0)}</b> {tr('جنيه بـ')}{tr(METHOD[confirm])}</p>
-              {coupon && <span className="small">{tr('كوبون')} <b dir="ltr">{coupon.code}</b>: {couponText(coupon)}</span>}
+              <OrderSummary plan={tr(chosen.name)} cycle={cycle} method={confirm} total={price ?? 0}
+                full={q.egp != null && price != null && q.egp > price ? q.egp : null}
+                coupon={coupon ? `${coupon.code}: ${couponText(coupon)}` : null} />
               <OfferLine st={st} plan={chosen} cycle={cycle} small />
               <div className="row">
                 <button className="btn" disabled={busy || price == null} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? tr('لحظة...') : tr('أكّد')}</button>
@@ -320,12 +324,14 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [agree, setAgree] = useState(false);
   const copy = (x: string) => { void navigator.clipboard?.writeText(x).then(() => { setCopied(x); setTimeout(() => setCopied(null), 2000); }); };
   const vf = inv.provider === 'vodafone_cash';
   // احلقلي's receiving accounts for this method; the barber picks the one they send to
   const accounts = (targets.accounts ?? []).filter((a) => a.vodafone || a.instapay);   // both ways shown: InstaPay, then any wallet
   const [to, setTo] = useState<string>(accounts[0]?.number ?? '');
   const send = async () => {
+    if (!agree) return;
     setBusy(true); setErr(null);
     try {
       const phone = transferPhone(payer);
@@ -351,7 +357,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   return (
     <section className="card grid gap-3">
       <h2 className="desk-h"><Icon name="wallet" size={22} />{t('حوّل')} {n(inv.egp)} {t('جنيه بـ')}{t(METHOD[inv.provider])}</h2>
-      <span className="small muted">{inv.kind === 'branches' ? t('رسوم الفروع') : inv.plan_name} · {inv.cycle === 'month' ? t('شهر') : t('سنة')}</span>
+      <OrderSummary plan={inv.kind === 'branches' ? t('رسوم الفروع') : inv.plan_name} cycle={inv.cycle} method={inv.provider} total={inv.egp} coupon={inv.coupon ?? null} />
       {inv.resubmit_reason && <p className="note warn" role="status"><Icon name="info" size={18} /><span><b>{t('الإدارة طالبة تبعت التحويل تاني:')}</b> {inv.resubmit_reason}</span></p>}
       {targets.instructions && <p className="note" style={{ whiteSpace: 'pre-line' }}><Icon name="info" size={18} /><span>{targets.instructions}</span></p>}
       <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div>
@@ -390,10 +396,47 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
         <input className="input" type="file" accept="image/jpeg,image/png" disabled={busy}
           onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} /></label>
       <p className="small muted">{t('صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.')}</p>
+      <label className="row gap-2 small pay-consent">
+        <input type="checkbox" checked={agree} disabled={busy} onChange={(e) => setAgree(e.target.checked)} />
+        <span>{t('موافق إن رقمي وصورة التحويل يتحفظوا عند احلقلي عشان يراجعوا الدفع ويكلموني بخصوصه.')}{' '}
+          <a className="underline" href="/privacy" target="_blank" rel="noreferrer">{t('سياسة الخصوصية')}</a></span>
+      </label>
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
+      <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt || !agree} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
       <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش أو محفظة')} {t('بدل كده')}</button>
     </section>
+  );
+}
+
+/** The three steps of paying a plan, like a shop checkout: pick, pay and send the transfer, review. */
+function PaySteps({ step }: { step: 1 | 2 | 3 }) {
+  const t = useT();
+  const steps = [t('اختار الباقة'), t('ادفع وابعت التحويل'), t('المراجعة')];
+  return (
+    <ol className="pay-stepper" aria-label={t('خطوات الاشتراك')}>
+      {steps.map((label, i) => (
+        <li key={label} className={i + 1 < step ? 'done' : i + 1 === step ? 'on' : ''} aria-current={i + 1 === step ? 'step' : undefined}>
+          <span className="num">{i + 1 < step ? <Icon name="check" size={14} /> : n(i + 1)}</span>{label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** «طلبك»: what is being paid, in one card (the amounts come from the database quote or the invoice). */
+function OrderSummary({ plan, cycle, method, total, full, coupon }: { plan: string; cycle: 'month' | 'year'; method: keyof typeof METHOD;
+  total: number; full?: number | null; coupon?: string | null }) {
+  const t = useT();
+  return (
+    <div className="order-sum">
+      <b className="small">{t('طلبك')}</b>
+      <div className="order-row"><span className="muted">{t('الباقة')}</span><b>{plan}</b></div>
+      <div className="order-row"><span className="muted">{t('المدة')}</span><span>{cycle === 'month' ? t('شهري') : t('سنوي')}</span></div>
+      <div className="order-row"><span className="muted">{t('طريقة الدفع')}</span><span>{t(METHOD[method])}</span></div>
+      {coupon && <div className="order-row"><span className="muted">{t('كوبون')}</span><span dir="auto">{coupon}</span></div>}
+      {full != null && <div className="order-row"><span className="muted">{t('السعر قبل الخصم')}</span><s className="num muted">{n(full)} {t('جنيه')}</s></div>}
+      <div className="order-row order-total"><span>{t('تدفع دلوقتي')}</span><b className="num">{n(total)} {t('جنيه')}</b></div>
+    </div>
   );
 }
 
