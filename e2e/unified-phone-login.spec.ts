@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+
+test('unified customer entry asks only for phone, OTP, then name and terms; quick entry is a guest link', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const sends: object[] = [], verifies: object[] = [];
+  await page.route('**/api/auth/unified-phone', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } });
+    verifies.push(route.request().postDataJSON());
+    return route.fulfill({ json: { step: 'name', proof: 'fixture-proof-not-a-real-capability' } });
+  });
+  await page.route('**/api/otp/send', async route => {
+    if (route.request().method() === 'POST') sends.push(route.request().postDataJSON());
+    return route.fulfill({ json: { otp: true, channel: 'beon' } });
+  });
+  await page.route('**/auth/v1/settings', route => route.fulfill({ json: { external: { google: true } } }));
+  await page.goto('/login?as=customer');
+  await expect(page.locator('#unified-phone')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
+  await expect(page.locator('#unified-name')).toHaveCount(0);
+  await page.locator('#unified-phone').fill('01001234567');
+  await page.getByRole('button', { name: 'كمّل برقم الموبايل', exact: true }).click();
+  await expect(page.locator('#unified-code')).toBeVisible();
+  await expect(page.locator('#unified-code')).toHaveAttribute('autocomplete', 'one-time-code');
+  await page.locator('#unified-code').fill('123456');
+  await expect(page.locator('#unified-name')).toBeVisible();
+  expect(sends).toEqual([{ phone: '+201001234567', purpose: 'signup' }]);
+  expect(verifies).toEqual([{ action: 'verify', phone: '+201001234567', code: '123456' }]);
+  await page.locator('#unified-name').fill('عميل اختبار');
+  await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeDisabled();
+  await page.locator('#unified-terms').check();
+  await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
