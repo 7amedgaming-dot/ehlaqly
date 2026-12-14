@@ -232,7 +232,7 @@ select.input, select.chip { appearance: auto; }
 .google-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); color: #4285F4; font-weight: 800; font-size: 18px; flex: none; }
 .step-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; font-weight: 700; }
 /* booking in 3 steps (decision 65) */
-.book-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; scroll-margin-top: 72px; }
+.book-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; scroll-margin-top: 72px; }
 .book-step { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
 .book-step .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2); font-size: 13px; }
@@ -240,6 +240,8 @@ select.input, select.chip { appearance: auto; }
 .book-step.on .num, .book-step.done .num { background: var(--accent); color: var(--accent-ink); }
 .book-step.done { color: var(--ink); }
 .book-step:disabled { opacity: .5; cursor: not-allowed; }
+/* 320px phones: the number sits above the word so three steps fit without a sideways scroll */
+@media (max-width: 359px) { .book-step { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 13px; text-align: center; } }
 .step-no { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 14px; font-weight: 700; flex: none; }
 .people-pick { display: grid; grid-template-columns: 60px 1fr 60px; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
 .people-pick .step { height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); display: grid; place-items: center; }

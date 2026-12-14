@@ -107,7 +107,7 @@ export function BookingSteps(p: BookingStepsProps) {
             <li key={x.n}>
               <button type="button" className={`book-step${step === x.n ? ' on' : ''}${step > x.n ? ' done' : ''}`} disabled={!open}
                 aria-current={step === x.n ? 'step' : undefined} onClick={() => goStep(x.n)}>
-                <span className="num">{step > x.n ? '✓' : x.n}</span>{t(x.label)}
+                <span className="num">{step > x.n ? '✓' : x.n.toLocaleString(uiLocale())}</span>{t(x.label)}
               </button>
             </li>
           );
