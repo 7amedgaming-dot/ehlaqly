@@ -106,8 +106,8 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
       <span className="small muted">{tr('{n} محل', { n: n(shown.length) })}</span>
       {shown.slice(0, pageSize).map((s) => (
         <div key={s.id} className="admin-shop">
-          <div className="between">
-            <b className="row"><span>{tr(s.name)}</span>{s.shop_code != null && <span className="muted small">#{fmtCode(s.shop_code)}</span>}{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
+          <div className="between wrap">
+            <b className="row wrap"><span>{tr(s.name)}</span>{s.shop_code != null && <span className="muted small">#{fmtCode(s.shop_code)}</span>}{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
               {!s.deleted_at && <span className={`pill ${s.is_verified ? 'ok' : 'warn'}`}>{tr(s.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}</b>
             {s.deleted_at ? <span className="pill busy">{tr('اتمسح')} {day(s.deleted_at)}</span>
               : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}

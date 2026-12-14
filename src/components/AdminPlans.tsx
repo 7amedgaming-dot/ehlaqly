@@ -114,7 +114,7 @@ export default function AdminPlans() {
               <input className="input num" dir="ltr" inputMode="numeric" value={d.tickets} onChange={(e) => set('tickets', digits(e.target.value, 7))} /></label>
             <label className="field"><span className="small muted">{t('خصم أول شهر مدفوع (٪)')}</span>
               <input className="input num" dir="ltr" inputMode="numeric" value={d.discount} onChange={(e) => set('discount', digits(e.target.value, 2))} /></label>
-            <div className="row">
+            <div className="row wrap">
               <label className="field"><span className="small muted">{t('أقصى عدد عمال (فاضي = من غير حد)')}</span>
                 <input className="input num" dir="ltr" inputMode="numeric" value={d.staff} onChange={(e) => set('staff', digits(e.target.value, 5))} /></label>
               <label className="field"><span className="small muted">{t('أقصى عدد كراسي (فاضي = من غير حد)')}</span>
@@ -157,7 +157,7 @@ function LaunchOffer() {
     <section className="card grid gap-2">
       <b>{t('عرض الافتتاح')}</b>
       <p className="small muted">{t('المحلات اللي تتفعل قبل يوم الافتتاح مجانًا لحد التاريخ ده، وأول شهر مدفوع بنص التمن. بعد الافتتاح: أول شهر مجاني وتاني شهر بنص التمن. التواريخ بتطوّل الشهر المجاني بس، عمرها ما تقصّره.')}</p>
-      <div className="row">
+      <div className="row wrap">
         <label className="field"><span className="small muted">{t('مجاني لحد')}</span>
           <input className="input" type="date" value={v.free_until} onChange={(e) => setV({ ...v, free_until: e.target.value })} /></label>
         <label className="field"><span className="small muted">{t('يوم الافتتاح')}</span>

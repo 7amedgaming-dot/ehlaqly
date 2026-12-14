@@ -10334,3 +10334,54 @@ describe('generated types match the migrations (refactor part 8)', () => {
     expect(stale).toEqual([]);
   });
 });
+
+describe('shop 360 activity (20261214211626_admin_shop_activity.sql)', () => {
+  const A_OWNER = '00000000-0000-0000-0000-0000000004c1';
+  const A_MKT = '00000000-0000-0000-0000-0000000004c2';
+  let aShop = '';
+  type Activity = { bookings: { status: string }[] | null; reviews: unknown[] | null; notes: { body: string }[]; audit: { target_table: string }[] | null };
+  const activity = async () => (await one<{ a: Activity }>(`select admin_shop_activity($1) as a`, [aShop]))!.a;
+
+  beforeAll(async () => {
+    for (const id of [A_OWNER, A_MKT]) await db.query('insert into auth.users values ($1)', [id]);
+    await as(A_OWNER);
+    aShop = (await one<{ id: string }>(
+      `select register_owner('مالك النشاط', '01066000041', 'صالون النشاط', 'الدقي', 30.04, 31.21, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(A_MKT); await one(`select ensure_profile('تسويق النشاط', '01066000042')`);
+    await db.query(`update profiles set role = 'admin' where id = $1`, [A_MKT]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'marketing')`, [A_MKT]);
+  });
+
+  it('only the admin team reads it; a shop that does not exist is refused', async () => {
+    await as(A_OWNER);
+    expect(await fails(`select admin_shop_activity($1)`, [aShop])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_shop_activity(gen_random_uuid())`)).toMatch(/مش موجود/);
+    expect(await one(`select has_function_privilege('anon', 'admin_shop_activity(uuid)', 'execute') as ok`)).toEqual({ ok: false });
+  });
+
+  it('shows the shop own bookings, notes and audit rows to a full admin', async () => {
+    await as(ADMIN);
+    await db.query(`select admin_set_verified($1, false)`, [aShop]);
+    await db.query(`select admin_set_verified($1, true)`, [aShop]);
+    await db.query(`select admin_crm_note_add($1, 'note', null, 'ملاحظة النشاط')`, [aShop]);
+    await db.query(`insert into tickets (shop_id, customer_id, no, name, phone, source, services, duration_min, price, status, queue_pos)
+      values ($1, $2, 1, 'زبون', '01066000043', 'app', '{}', 30, 80, 'requested', 0)`, [aShop, C1]);
+    const a = await activity();
+    expect(a.bookings).toHaveLength(1);
+    expect(a.bookings![0].status).toBe('requested');
+    expect(a.reviews).toEqual([]);
+    expect(a.notes.map((n) => n.body)).toEqual(['ملاحظة النشاط']);
+    expect(a.audit!.some((r) => r.target_table === 'shops')).toBe(true);
+    await db.query(`delete from tickets where shop_id = $1`, [aShop]);
+  });
+
+  it('a role without bookings, moderation or audit rights gets those parts empty (null), notes only', async () => {
+    await as(A_MKT);
+    const a = await activity();
+    expect(a.bookings).toBeNull();
+    expect(a.reviews).toBeNull();
+    expect(a.audit).toBeNull();
+    expect(a.notes).toHaveLength(1);
+  });
+});

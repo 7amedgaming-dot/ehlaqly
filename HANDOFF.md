@@ -71,6 +71,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
 2. GitHub Actions was blocked by billing on 2026-12-14 from ~15:37 UTC; it was fixed the same day (CI, nightly backup and Uptime green again by 20:27 UTC). The owner approved merging #453 without the aggregate `check`; that approval does not carry over.
-3. A3.2 done at section level and deployed (#453 `4cb4ad5`). Still not covered: open detail panels (shop, booking) and dialogs at 320px. Next in order: A3.9.
+3. A3.2 done at section level and deployed (#453 `4cb4ad5`).
+4. A3.8 part 1 (shop 360° tabs, `admin_shop_activity`) is in its own PR; its migration must go staging then production after merge. A3.10 waits for A3.9 (#460, another session) because both change the admin home and `admin_stats`. Still not covered: open detail panels (shop, booking) and dialogs at 320px. Next in order: A3.9.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
 4. Full launch remains blocked by authenticated Staging/device acceptance and owner/external controls; never mark launch-ready without the required backup/restore/rollback gate and owner's release approval.

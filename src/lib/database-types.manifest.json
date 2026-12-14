@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public schema snapshot updated for 20261214205326_platform_ledger.sql: new tables platform_treasuries, platform_journal, platform_journal_lines (no browser grants); internal platform_ledger_post (revoked from browser roles); admin_ledger(p_from, p_to, p_treasury) for books staff; trigger functions platform_ledger_immutable, platform_ledger_no_truncate, platform_journal_balanced.",
+  "schemaVerified": "Public schema adds admin_shop_activity(uuid) in 20261214211626_admin_shop_activity.sql.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "f12631e41d973e326463fb61ffc44f076d8d2a6f",
+  "generatedBlob": "2d7fc92ad43caa1d146586ec528d9ae0e7735cb8",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -236,7 +236,8 @@
     "20261214153533_subscription_v2_paid_version_through_grace.sql": "81b29247b398a546ed75b910a9ca8dff4f30b6fe",
     "20261214202056_subscription_v2_branch_paid_version.sql": "c3f942d4b1bc2aad90a38cbdc8b0ce2c05f2db32",
     "20261214204217_subscription_v2_proration_paid_version.sql": "3e69d814108f497ed04d6ca7631ee76d98b21b39",
-    "20261214205326_platform_ledger.sql": "73ed554f9976de9990dc606cd94e47c893a10c66"
+    "20261214205326_platform_ledger.sql": "73ed554f9976de9990dc606cd94e47c893a10c66",
+    "20261214211626_admin_shop_activity.sql": "69622bc04fee615b28aca63c3ac9c8e8295f5db2"
   },
   "migration_count": 221
 }

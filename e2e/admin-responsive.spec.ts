@@ -19,6 +19,7 @@ for (const tab of tabs) {
     });
     await page.setViewportSize({ width: 320, height: 900 });
     await openFixture(page, `/admin#${tab}`);
+    await page.waitForLoadState('networkidle');
 
     for (const lang of ['ar', 'en'] as const) {
       if (lang === 'en') {
@@ -27,6 +28,7 @@ for (const tab of tabs) {
           localStorage.setItem('ehlaqly:prefs', JSON.stringify({ ...prefs, lang: 'en' }));
         });
         await page.reload();
+        await page.waitForLoadState('networkidle');
         await expect.poll(() => page.locator('html').getAttribute('dir')).toBe('ltr');
       }
       // the admin section nav only: sections like #books carry their own period tablist

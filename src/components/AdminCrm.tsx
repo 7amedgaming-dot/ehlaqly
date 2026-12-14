@@ -10,6 +10,7 @@ import { bookingWhatsApp } from '@/lib/phone';
 import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import Icon from './Icon';
+import { CRM_KINDS, CRM_OUTCOMES } from './admin-labels';
 
 type Row = { id: string; name: string; area: string; owner: string | null; phone: string | null; stage: string; priority: 'low' | 'normal' | 'high';
   owner_staff: string | null; owner_staff_name: string | null; next_follow_up: string | null; lost_reason: string | null;
@@ -20,9 +21,6 @@ type Tpl = { key: string; title: string; text: string };
 const CRM_STAGES: [string, string][] = [['incomplete', 'تسجيل مش مكتمل'], ['needs_review', 'محتاج مراجعة'], ['activated', 'اتفعّل'],
   ['trial_unused', 'تجربة ومش بيستخدم'], ['trial', 'في التجربة'], ['paying', 'مشترك'], ['expiring', 'قرب يخلص'], ['ended', 'خلص اشتراكه'],
   ['inactive', 'مش نشط']];
-const KINDS: Record<string, string> = { call: 'مكالمة', whatsapp: 'واتساب', visit: 'زيارة', note: 'ملاحظة' };
-const OUTCOMES: Record<string, string> = { reached: 'اتكلمنا', no_answer: 'ما ردّش', interested: 'مهتم', not_interested: 'مش مهتم',
-  will_pay: 'هيدفع', paid: 'دفع', needs_help: 'محتاج مساعدة' };
 const PRIORITY: Record<string, string> = { high: 'عالية', normal: 'عادية', low: 'قليلة' };
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const when = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
@@ -49,7 +47,7 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
       <span className="small muted">{[r.area, r.owner].filter(Boolean).join(' · ')}</span>
       {r.next_follow_up && <span className={`small ${r.next_follow_up <= today() ? 'err' : 'muted'}`}><Icon name="clock" size={12} /> {t('متابعة')} {when(r.next_follow_up)}</span>}
       {r.owner_staff_name && <span className="small muted">{t('مع {name}', { name: r.owner_staff_name })}</span>}
-      {r.last_note && <span className="small muted crm-last">{t(KINDS[r.last_note.kind])}{r.last_note.outcome ? ` · ${t(OUTCOMES[r.last_note.outcome])}` : ''}: {r.last_note.body}</span>}
+      {r.last_note && <span className="small muted crm-last">{t(CRM_KINDS[r.last_note.kind])}{r.last_note.outcome ? ` · ${t(CRM_OUTCOMES[r.last_note.outcome])}` : ''}: {r.last_note.body}</span>}
     </button>
   );
   const items = data?.items ?? [];
@@ -84,7 +82,7 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
           <tbody>{items.map((r) => <tr key={r.id} onClick={() => setOpen(r)} style={{ cursor: 'pointer' }}>
             <td><button type="button" className="link-row" onClick={() => setOpen(r)}>{r.name}</button></td><td>{stageName(r.stage)}</td><td>{t(PRIORITY[r.priority])}</td>
             <td>{r.next_follow_up ? when(r.next_follow_up) : '—'}</td><td>{r.owner_staff_name ?? '—'}</td>
-            <td className="small">{r.last_note ? `${t(KINDS[r.last_note.kind])} · ${when(r.last_note.at)}` : '—'}</td></tr>)}</tbody>
+            <td className="small">{r.last_note ? `${t(CRM_KINDS[r.last_note.kind])} · ${when(r.last_note.at)}` : '—'}</td></tr>)}</tbody>
         </table></div>
       )}
       {/* in a portal: a card can be the containing block of a fixed backdrop on some widths */}
@@ -144,9 +142,9 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
           <h3 className="h4">{t('سجّل تواصل')}</h3>
           <div className="row">
             <select className="input" aria-label={t('نوع التواصل')} value={note.kind} onChange={(e) => setNote({ ...note, kind: e.target.value })}>
-              {Object.entries(KINDS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+              {Object.entries(CRM_KINDS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
             <select className="input" aria-label={t('النتيجة')} value={note.outcome} onChange={(e) => setNote({ ...note, outcome: e.target.value })}>
-              <option value="">{t('من غير نتيجة')}</option>{Object.entries(OUTCOMES).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+              <option value="">{t('من غير نتيجة')}</option>{Object.entries(CRM_OUTCOMES).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
           </div>
           <textarea className="input" rows={2} maxLength={1000} placeholder={t('حصل إيه؟')} aria-label={t('حصل إيه؟')} value={note.body} onChange={(e) => setNote({ ...note, body: e.target.value })} />
           <button className="btn sm" disabled={busy || !note.body.trim()} onClick={() => void run(async () => {
@@ -164,7 +162,7 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
 
         <h3 className="h4">{t('سجل التواصل')}</h3>
         {!notes ? <Loading /> : !notes.length ? <p className="small muted">{t('لسه مفيش تواصل متسجّل.')}</p> : <ul className="grid gap-2">
-          {notes.map((n) => <li key={n.id} className="small"><b>{t(KINDS[n.kind])}{n.outcome ? ` · ${t(OUTCOMES[n.outcome])}` : ''}</b>
+          {notes.map((n) => <li key={n.id} className="small"><b>{t(CRM_KINDS[n.kind])}{n.outcome ? ` · ${t(CRM_OUTCOMES[n.outcome])}` : ''}</b>
             <span className="muted"> · {when(n.at)}{n.by ? ` · ${n.by}` : ''}</span><div>{n.body}</div></li>)}</ul>}
       </aside>
     </div>

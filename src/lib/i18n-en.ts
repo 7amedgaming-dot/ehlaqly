@@ -4175,4 +4175,7 @@ export const EN: Record<string, string> = {
   "ليه هتلغي المصروف ده؟ السبب بيتسجل في السجل.": "Why are you voiding this expense? The reason is kept in the log.",
   "الغي المصروف": "Void expense",
   "سبب الإلغاء: {v0}": "Void reason: {v0}",
+  "مفيش حاجة لسه.": "Nothing yet.",
+  "رد المحل": "Shop reply",
+  "الملاحظات": "Notes",
 };
