@@ -504,3 +504,5 @@ The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_
 ## Admin OS 4.0 — 2026-12-14
 
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
+
+A4-01/A4-02 merged: #434 → `89fd675` (no migration). A4-05 part 1 on `feat/admin-os-expense-void-reason`: expense void needs a reason and fails on missing/already voided rows, `p_request` makes a retried add return the first row, `platform_expenses_guard` blocks edits after insert (migration `20261214051901_admin_expense_void_reason.sql`).
