@@ -363,6 +363,34 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({n:1});
     } finally { await db.query('rollback'); }
   });
+  it('prorates an upgrade on the price the shop paid once V2 is on, not today\'s catalog', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',cycle='month',period_end=now()+interval '15 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
+        values($1,'pro','month',20,20,50,now(),1000,'paid','instapay',now()-interval '15 days',now()+interval '15 days') returning id`,[shop]))!.id;
+      await db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
+        select $1,$2,'pro',max(revision),now()-interval '15 days',now()+interval '15 days',now() from subscription_v2.plan_versions where plan_key='pro'`,[inv,shop]);
+      await db.query(`update plans set usd=60 where key='pro'`);
+      // The target plan needs a registered offer once V2 is on (catalog row = that version).
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='chain' and pv.plan_key='chain' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('chain',2)`);
+      const quote=async()=>(await one<{e:number}>(`select (plan_change_quote($1,'chain','month')->>'egp')::int as e`,[shop]))!.e;
+      const off=await quote();
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const on=await quote();
+      // Credit drops from the catalog 3000 EGP to the paid 1000 EGP, so the shop pays about half the gap more.
+      expect(on-off).toBeGreaterThanOrEqual(999);
+      expect(on-off).toBeLessThanOrEqual(1001);
+    } finally { await db.query('rollback'); }
+  });
   it('does not expose paid periods to API roles', async () => {
     for (const role of ['anon','authenticated','service_role']) {
       expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,
@@ -3696,6 +3724,44 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(Number((await one<{ c: string }>(`select count(*) c from platform_expenses where request_id = $1`, [req]))!.c)).toBe(1);
     expect(await fails(`select admin_expense_add('tools', 1.005)`)).toMatch(/اكتب المبلغ/);
     await db.query(`select admin_expense_void($1, 'تنضيف الاختبار')`, [r1]);
+  });
+
+  it('platform ledger (A4-04b): balanced, write-once, one entry per source, admin read only', async () => {
+    const post = (lines: object[], extra = '') =>
+      `select platform_ledger_post(${day}, 'revenue', '${JSON.stringify(lines)}'::jsonb${extra}) as id`;
+    const cash = (amount: number) => ({ account: 'treasury', treasury: 'unassigned', amount });
+    // unbalanced, a single line, an unknown treasury or account: nothing is written
+    expect(await fails(post([cash(1000), { account: 'revenue:subscriptions', amount: -900 }]))).toMatch(/مش متوازن/);
+    expect(await fails(post([cash(1000)]))).toMatch(/مش متوازن/);
+    expect(await fails(post([{ account: 'treasury', treasury: 'nope', amount: 5 }, { account: 'revenue:subscriptions', amount: -5 }]))).toMatch(/الخزنة مش موجودة/);
+    expect(await fails(post([cash(5), { account: 'revenue:shop_sales', amount: -5 }]))).toMatch(/check/);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n)).toBe(0);
+    // one entry per source, and per request id
+    const lines = [cash(25000), { account: 'revenue:subscriptions', amount: -25000 }];
+    const a = (await one<{ id: string }>(post(lines, `, 'invoice', 'inv-a4-04b'`)))!.id;
+    expect((await one<{ id: string }>(post(lines, `, 'invoice', 'inv-a4-04b'`)))!.id).toBe(a);
+    const req = 'a4040000-0000-4000-8000-000000000002';
+    const b = (await one<{ id: string }>(post(lines, `, null, null, '${req}'`)))!.id;
+    expect((await one<{ id: string }>(post(lines, `, null, null, '${req}'`)))!.id).toBe(b);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n)).toBe(2);
+    // write-once
+    expect(await fails(`update platform_journal set memo = 'x' where id = $1`, [a])).toMatch(/مبيتعدلش/);
+    expect(await fails(`delete from platform_journal_lines where journal_id = $1`, [a])).toMatch(/مبيتعدلش/);
+    expect(await fails(`truncate platform_journal_lines`)).toMatch(/مبيتمسحش/);
+    // a reversal needs a reason and points at its entry, once
+    expect(await fails(`select platform_ledger_post(${day}, 'reversal', '${JSON.stringify([cash(-25000), { account: 'revenue:subscriptions', amount: 25000 }])}'::jsonb, null, null, null, '', null, '${b}')`)).toMatch(/check/);
+    await db.query(`select platform_ledger_post(${day}, 'reversal', '${JSON.stringify([cash(-25000), { account: 'revenue:subscriptions', amount: 25000 }])}'::jsonb, null, null, null, '', 'اتسجل بالغلط', '${b}')`);
+    // browser roles never post; only books staff read
+    expect((await one<{ ok: boolean }>(`select has_function_privilege('authenticated', 'platform_ledger_post(date, text, jsonb, text, text, uuid, text, text, uuid)', 'execute') as ok`))!.ok).toBe(false);
+    expect((await one<{ ok: boolean }>(`select has_function_privilege('anon', 'admin_ledger(date, date, text)', 'execute') as ok`))!.ok).toBe(false);
+    await as(C1);
+    expect(await fails(`select admin_ledger(${day} - 1, ${day})`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const l = (await one<{ l: { treasuries: { key: string; balance: number }[]; entries: { kind: string; reversed_by: string | null; lines: object[] }[] } }>(`select admin_ledger(${day} - 1, ${day}) as l`))!.l;
+    expect(l.treasuries).toEqual([expect.objectContaining({ key: 'unassigned', balance: 25000 })]);
+    expect(l.entries.map((e) => e.kind).sort()).toEqual(['revenue', 'revenue', 'reversal']);
+    expect(l.entries.filter((e) => e.reversed_by)).toHaveLength(1);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_audit_log where target_table = 'platform_journal'`))!.n)).toBeGreaterThanOrEqual(3);
   });
 });
 

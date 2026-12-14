@@ -162,3 +162,7 @@
 ## سجل A4-04a — 14 ديسمبر
 
 - تصميم الدفتر المزدوج بالقروش: `docs/ADMIN_LEDGER_DESIGN.md`. Dry run قراءة فقط `scripts/ledger-dry-run.cjs` (+ `src/lib/ledger-dry-run.test.ts`): production فيه 3 فواتير ولا واحدة مدفوعة وصفر مصروفات، staging فاتورة مدفوعة واحدة 250 ج؛ القيود متوازنة ومطابقة لـ`admin_books`. اكتشاف: `invoices` و`plan_refunds` بيتمسحوا cascade مع `admin_purge_shop`، فالدفتر الجديد من غير FK عليهم. قرارات مطلوبة من المالك قبل A4-04b على الإنتاج: قائمة الخزائن وأرصدتها الافتتاحية، خزنة وسيطة لـPaymob، أساس نقدي للتقارير، مين يقفل الشهر.
+
+## سجل A4-04b — 14 ديسمبر
+
+- فرع `feat/admin-os-ledger-schema`، migration `20261214205326_platform_ledger.sql`: جداول `platform_treasuries` و`platform_journal` و`platform_journal_lines` بالقروش، القيد لازم يتوازن عند الـcommit (constraint trigger مؤجل)، القيود والسطور متتعدلش ولا تتمسح ولا truncate، قيد واحد لكل مصدر ولكل `request_id`، القيد العكسي لازم سبب ومرتبط بالأصل مرة واحدة، من غير FK على الفواتير أو المحلات أو `created_by`. دالة داخلية `platform_ledger_post` (مقفولة على المتصفح) وقراءة `admin_ledger` بصلاحية `books`. خزنة واحدة `unassigned` من غير أرصدة. مفيش أي ترحيل لسه (A4-04c). الحالة: Implemented/Tested محليًا.
