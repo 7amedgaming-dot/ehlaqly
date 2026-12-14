@@ -4,14 +4,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { call } from '@/lib/sb';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import { bookingWhatsApp } from '@/lib/phone';
 import { useT } from '@/lib/prefs-context';
 import { STATE } from './AdminDashboard';
 import Icon from './Icon';
 
 type Detail = {
-  id: string; name: string; slug: string; area: string; created_at: string; deleted_at: string | null;
+  id: string; shop_code?: number; name: string; slug: string; area: string; created_at: string; deleted_at: string | null;
   is_verified: boolean; badge: boolean; admin_hidden: boolean; admin_suspended: boolean; main_shop_id: string | null; approval_status: string | null;
   owner: { name: string | null; phone: string | null; created_at: string | null; last_sign_in: string | null };
   subscription: { plan: string | null; state: string; period_end: string | null; trial_ends_at: string | null };
@@ -46,7 +46,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
     <div className="sheet-back drawer-back" onClick={onClose}>
       <aside className="sheet drawer" role="dialog" aria-modal="true" aria-label={d?.name ?? tr('تفاصيل المحل')} onClick={(e) => e.stopPropagation()}>
         <div className="between">
-          <h2 className="h3">{d?.name ?? tr('تفاصيل المحل')}</h2>
+          <h2 className="h3">{d?.name ?? tr('تفاصيل المحل')}{d?.shop_code != null && <span className="muted small"> #{fmtCode(d.shop_code)}</span>}</h2>
           <button ref={closeRef} type="button" className="btn sm ghost" onClick={onClose} aria-label={tr('اقفل')}><Icon name="x" size={18} /></button>
         </div>
         {err && <p className="err">{err}</p>}

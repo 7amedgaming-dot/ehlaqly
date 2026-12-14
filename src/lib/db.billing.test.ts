@@ -8081,7 +8081,7 @@ describe('Ehlaqly 2.0: booking share link (decision 89)', () => {
       await as(null);
       const v = (await one<{ v: Record<string, unknown> }>(`select booking_share_view($1) as v`, [a.token]))!.v;
       expect(v).toMatchObject({ people: 1, state: 'waiting' });
-      expect(Object.keys(v).sort()).toEqual(['area', 'expires_at', 'lat', 'lng', 'people', 'scheduled_at', 'shop', 'slug', 'state']);
+      expect(Object.keys(v).sort()).toEqual(['area', 'expires_at', 'lat', 'lng', 'people', 'scheduled_at', 'shop', 'shop_code', 'slug', 'state']);
       expect(JSON.stringify(v)).not.toMatch(/0109|price|name/);
       expect((await one<{ v: unknown }>(`select booking_share_view('not-a-token') as v`))!.v).toBeNull();
       await db.exec('set role app_user');
@@ -10150,6 +10150,35 @@ describe('shop code shown and searched (Admin 3.0 A3.4, 20261214043512_shop_code
   it('digits_norm stays internal', async () => {
     expect(await one(`select digits_norm('٠١٢٣ ۴۵') as d`)).toEqual({ d: '0123 45' });
     expect((await one<{ x: boolean }>(`select has_function_privilege('anon', 'digits_norm(text)', 'execute') or has_function_privilege('authenticated', 'digits_norm(text)', 'execute') as x`))!.x).toBe(false);
+  });
+});
+
+describe('shop code on bookings, receipts, share and support (Admin 3.0 A3.4 part 2)', () => {
+  it('every view of a booking, a receipt, the desk and the admin views carry the shop code', async () => {
+    await clearQueue(); await setUsed(0);
+    const code = (await one<{ c: number }>(`select shop_code as c from shops where id = $1`, [shop]))!.c;
+    expect(code).toBeGreaterThanOrEqual(1000);
+    const r = await request(C1, '[["hair"]]', 'shop-code-part2-01');
+    try {
+      if (r.status === 'requested') await respond(r.request_id, true);
+      await as(C1);
+      const mine = (await one<{ b: { request_id: string; shop_code: number }[] }>(`select my_bookings() as b`))!.b;
+      expect(mine.find((b) => b.request_id === r.request_id)?.shop_code).toBe(code);
+      expect((await one<{ i: { shop_code: number } }>(`select booking_ticket_info($1) as i`, [r.request_id]))!.i.shop_code).toBe(code);
+      const tok = (await one<{ s: { token: string } }>(`select booking_share_create($1) as s`, [r.request_id]))!.s.token;
+      await as(null);
+      expect((await one<{ v: { shop_code: number } }>(`select booking_share_view($1) as v`, [tok]))!.v.shop_code).toBe(code);
+      await as(OWNER);
+      const rc = (await one<{ r: { id: string } }>(`select shop_receipt_create($1, '[{"key":"hair"}]'::jsonb, 'street') as r`, [shop]))!.r;
+      expect((await one<{ i: { shop_code: number } }>(`select shop_invoice($1) as i`, [rc.id]))!.i.shop_code).toBe(code);
+      expect((await one<{ d: { shop_code: number } }>(`select shop_desk_info($1) as d`, [shop]))!.d.shop_code).toBe(code);
+      await as(ADMIN);
+      expect((await one<{ d: { shop_code: number } }>(`select admin_booking_detail($1) as d`, [r.ticket_ids[0]]))!.d.shop_code).toBe(code);
+      expect((await one<{ d: { shop_code: number } }>(`select admin_shop_detail($1) as d`, [shop]))!.d.shop_code).toBe(code);
+      expect((await one<{ d: { shop_code: number } }>(`select support_requester_shop($1) as d`, [OWNER]))!.d.shop_code).toBe(code);
+    } finally {
+      await clearQueue();
+    }
   });
 });
 

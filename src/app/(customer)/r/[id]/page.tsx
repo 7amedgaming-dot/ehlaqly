@@ -31,7 +31,7 @@ function icsLink(at: string, shop: string) {
 
 type T = { confirmed_at?: string | null; arrival?: 'on_way' | 'arrived' | null; id: string; no: number | null; booking_no?: number | null; status: TicketStatus; services: string[]; price: number; reject_reason: string | null; checkout_managed?: boolean; group_index: number | null; shop_id: string; name: string; scheduled_at: string | null; proposed_at?: string | null; preferred_chair_id: string | null };
 type QueueRow = { id: string; no: number; start_min: number | null; chair_id: string | null; mine: boolean };
-type TicketShop = { name: string; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
+type TicketShop = { name: string; shop_code?: number | null; slug: string; area: string; lat: number | null; lng: number | null; phone: string | null; chat_open: boolean };
 
 const CANCELLABLE = ['requested', 'booked', 'queued', 'called'];
 const ACTIVE = ['queued', 'called', 'serving', 'done'];
@@ -160,7 +160,7 @@ export default function RequestPage() {
       <h1 className="title">{t('تذكرة الحجز')}</h1>
       {err && <p className="note warn" role="alert"><span>{err}</span></p>}
       {(called || near) && <div className="turn-alert" role="status"><Icon name="bell" size={26} />{t(called ? 'دورك جه!' : 'دورك قرّب! اتحرك على المحل دلوقتي.')}</div>}
-      <BookingTicketDetails reference={id} bookingNo={tickets[0].booking_no} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'}
+      <BookingTicketDetails reference={id} bookingNo={tickets[0].booking_no} customer={tickets[0].name} people={tickets.length} shop={ticketShop?.name ?? shop?.name ?? '…'} shopCode={ticketShop?.shop_code}
         area={ticketShop?.area} lat={ticketShop?.lat ?? null} lng={ticketShop?.lng ?? null} appointment={tickets[0].scheduled_at} turn={tickets.length === 1 ? tickets[0].no : null} />
       <section className="card grid gap-2" aria-label={t('الخدمات')}>
         {tickets.map((row) => <div key={row.id} className="grid gap-1">

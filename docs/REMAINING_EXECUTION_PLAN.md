@@ -171,7 +171,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 
 - [x] A3.1 critical fixes verified on staging and production (2026-12-14: read-only catalog check, 223/223 migrations in both; table in ADMIN_3_MASTER_PLAN.md)
 - [x] A3.3 public Shop ID from 1000 (`shops.shop_code`, migration `20261214041803_shop_public_code.sql`)
-- [ ] A3.4 Shop ID shown and searchable (part 1 done 2026-12-14: shop page, search, admin; part 2: bookings, invoices, reports, share, support)
+- [x] A3.4 Shop ID shown and searchable (part 1: shop page, search, admin; part 2: bookings, ticket, share, receipts, admin details, support; 2026-12-14)
 - [ ] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
 - [ ] A3.9 admin home periods and comparison
 - [ ] A3.10 real statistics and revenue separation

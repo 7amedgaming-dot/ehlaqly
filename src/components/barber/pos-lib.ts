@@ -40,7 +40,7 @@ export type InvoiceLine = { kind?: Kind; key?: string | null; item_id?: string; 
 export type Invoice = {
   id: string; no: number; barber: string; customer_name: string; customer_phone: string | null; customer_id: string | null;
   source: string; source_kind?: ReceiptSourceKind | null; items: InvoiceLine[]; discount: number; total: number; pay_method: string; note: string; created_at: string;
-  ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_area?: string; repeat?: boolean;
+  ticket_id: string | null; voided_at: string | null; void_reason: string; shop_name?: string; shop_code?: number; shop_area?: string; repeat?: boolean;
   payments?: { method: string; amount: number }[] | null; credit_paid_at?: string | null;
   kind?: 'sale' | 'return'; return_of?: string | null; replaces?: string | null;
   tip?: number; pay_label?: string; promo?: string | null;

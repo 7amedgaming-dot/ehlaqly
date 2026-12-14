@@ -5,7 +5,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import type { TicketStatus } from '@/lib/types';
@@ -14,7 +14,7 @@ type Booking = {
   id: string; group_id: string | null; booking_no?: number | null; no: number | null; shop: string; source: string;
   status: TicketStatus; created_at: string; scheduled_at: string | null; barber?: string | null; services?: string[]; wait_min?: number; late?: boolean;
 };
-type Detail = Booking & { shop_id: string; customer: string | null; phone_last4: string | null; duration_min: number; price: number;
+type Detail = Booking & { shop_id: string; shop_code?: number; customer: string | null; phone_last4: string | null; duration_min: number; price: number;
   reason: string | null; people: { id: string; no: number; status: string }[]; timeline: { step: string; at: string }[];
   admin_actions: { at: string; by: string; reason: string | null }[] };
 type Report = { total: number; by_status: Record<string, number>; by_source: Record<string, number>; cancel_pct: number | null;
@@ -184,7 +184,7 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
         {err && <p className="err" role="alert">{err}</p>}
         {!d ? !err && <Loading /> : <>
           <div className="chips"><span className="pill">{t(STATUS[d.status] ?? d.status)}</span>{d.late && <span className="pill busy">{t('متأخر')}</span>}
-            <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop_id }))}><Icon name="info" size={14} />{d.shop}</button></div>
+            <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop_id }))}><Icon name="info" size={14} />{d.shop}{d.shop_code != null && ` #${fmtCode(d.shop_code)}`}</button></div>
           <dl className="kv">
             {d.booking_no != null && <><dt>{t('رقم الحجز')}</dt><dd className="num">{d.booking_no}</dd></>}
             {d.no != null && <><dt>{t('رقم الدور')}</dt><dd className="num">#{d.no}</dd></>}
