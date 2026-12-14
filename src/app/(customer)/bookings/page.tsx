@@ -1,5 +1,5 @@
 'use client';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -14,7 +14,7 @@ import type { TicketStatus } from '@/lib/types';
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
 type Booking = {
-  request_id: string; booking_no?: number | null; shop: string; slug: string; area: string; people: number; status: TicketStatus;
+  request_id: string; booking_no?: number | null; shop: string; shop_code?: number | null; slug: string; area: string; people: number; status: TicketStatus;
   tab: 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
   numbers: number[]; services: string[][]; styles: (string | null)[]; barber: string | null; price: number;
   scheduled_at: string | null; requested_at: string; finished_at: string | null; reject_reason: string | null;
@@ -103,7 +103,7 @@ function Head({ b }: { b: Booking }) {
   const st = STATUS[b.status] ?? { t: b.status, c: 'off' };
   return (
     <div className="between">
-      <b className="row"><Icon name="store" size={18} />{b.shop}</b>
+      <b className="row"><Icon name="store" size={18} />{b.shop}{b.shop_code != null && <span className="muted small">{t('كود المحل {code}', { code: fmtCode(b.shop_code) })}</span>}</b>
       <span className={`pill ${st.c}`}>{t(st.t)}</span>
     </div>
   );

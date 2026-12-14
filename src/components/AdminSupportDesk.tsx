@@ -5,15 +5,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import Icon from './Icon';
 
 type Row = { id: string; no: number; subject: string; stage: string; priority: string; category: string; assignee: string | null; assignee_name: string | null;
-  requester: string; requester_role: string; shop: { id: string; name: string } | null; created_at: string; updated_at: string; last_from_staff: boolean | null };
+  requester: string; requester_role: string; shop: { id: string; shop_code?: number; name: string } | null; created_at: string; updated_at: string; last_from_staff: boolean | null };
 type Detail = { id: string; no: number; subject: string; stage: string; priority: string; category: string; assignee: string | null; requester_id: string;
-  requester: { name: string; role: string }; shop: { id: string; name: string } | null; created_at: string; first_response_at: string | null; resolved_at: string | null;
+  requester: { name: string; role: string }; shop: { id: string; shop_code?: number; name: string } | null; created_at: string; first_response_at: string | null; resolved_at: string | null;
   messages: { id: string; body: string; from_staff: boolean; at: string; by: string | null }[]; notes: { id: string; body: string; at: string; by: string }[] };
 type Canned = { key: string; title: string; text: string };
 type Report = { opened: number; resolved: number; first_response_min: number | null; resolution_hours: number | null; waiting_first_reply: number; by_category: Record<string, number> };
@@ -69,7 +69,7 @@ export default function AdminSupportDesk() {
       {!data ? !err && <Loading /> : !data.items.length ? <p className="muted small">{t('مفيش طلبات بالشروط دي.')}</p> : data.items.map((r) => (
         <button key={r.id} type="button" className="crm-card" onClick={() => setOpen(r.id)}>
           <span className="between"><b>#{r.no} · {r.subject}</b><span className={`pill${r.priority === 'urgent' || r.priority === 'high' ? ' busy' : ''}`}>{t(PRIORITY[r.priority])}</span></span>
-          <span className="small muted">{r.requester}{r.shop ? ` · ${r.shop.name}` : ''} · {t(CATEGORY[r.category])} · {t(STAGES.find(([k]) => k === r.stage)?.[1] ?? r.stage)}</span>
+          <span className="small muted">{r.requester}{r.shop ? ` · ${r.shop.name}${r.shop.shop_code != null ? ` #${fmtCode(r.shop.shop_code)}` : ''}` : ''} · {t(CATEGORY[r.category])} · {t(STAGES.find(([k]) => k === r.stage)?.[1] ?? r.stage)}</span>
           <span className="small muted">{t('آخر تحديث')} {when(r.updated_at)}{r.assignee_name ? ` · ${t('مع {name}', { name: r.assignee_name })}` : ''}{r.last_from_staff === false ? ` · ${t('مستني رد مننا')}` : ''}</span>
         </button>
       ))}
@@ -104,7 +104,7 @@ function TicketPanel({ id, staff, onClose, onChanged }: { id: string; staff: { i
         {!d ? <Loading /> : <>
           <div className="chips">
             <span className="chip">{d.requester.name}</span>
-            {d.shop && <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop!.id }))}><Icon name="store" size={14} />{d.shop.name}</button>}
+            {d.shop && <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop!.id }))}><Icon name="store" size={14} />{d.shop.name}{d.shop.shop_code != null && ` #${fmtCode(d.shop.shop_code)}`}</button>}
             <span className="chip small">{t('اتفتح')} {when(d.created_at)}</span>
             {d.first_response_at && <span className="chip small">{t('أول رد')} {when(d.first_response_at)}</span>}
           </div>

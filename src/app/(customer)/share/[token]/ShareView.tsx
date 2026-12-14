@@ -4,10 +4,10 @@ import { directionsUrl } from '@/lib/maps';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 
-type Shared = { shop: string; slug: string; area: string; lat: number | null; lng: number | null; scheduled_at: string | null;
+type Shared = { shop: string; shop_code?: number | null; slug: string; area: string; lat: number | null; lng: number | null; scheduled_at: string | null;
   people: number; state: 'waiting' | 'confirmed' | 'called' | 'serving' | 'done' | 'ended'; expires_at: string };
 
 const STATE: Record<Shared['state'], string> = {
@@ -32,6 +32,7 @@ export default function ShareView({ token }: { token: string }) {
       <section className="card grid gap-2">
         <span className="small muted">{t('حجز على احلقلي')}</span>
         <h1 className="h3">{s.shop}</h1>
+        {s.shop_code != null && <span className="small muted">{t('كود المحل {code}', { code: fmtCode(s.shop_code) })}</span>}
         {s.area && <span className="muted">{s.area}</span>}
         <b className="row"><Icon name="clock" size={20} />{s.scheduled_at
           ? new Date(s.scheduled_at).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })

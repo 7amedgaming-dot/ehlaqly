@@ -1,5 +1,6 @@
 'use client';
 import { useT } from '@/lib/prefs-context';
+import { fmtCode } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Loading, UNDO_MS } from '@/components/ui';
 import Icon from '@/components/Icon';
@@ -61,7 +62,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
       {cur.voided_at && <p className="note busy"><Icon name="x" size={18} /><span>{tr('الفاتورة دي اتلغت')}{cur.void_reason ? `: ${cur.void_reason}` : ''}.</span></p>}
       <article className={`receipt paper-${look.paper}${cur.voided_at ? ' voided' : ''}`} id="print-receipt">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <header>{logo && <img src={logo} alt="" className="receipt-logo" />}<b>{cur.shop_name ?? tr('فاتورة')}</b>{(look.address || cur.shop_area) && <span className="small muted">{look.address || cur.shop_area}</span>}{head && <span className="small">{head}</span>}</header>
+        <header>{logo && <img src={logo} alt="" className="receipt-logo" />}<b>{cur.shop_name ?? tr('فاتورة')}</b>{cur.shop_code != null && <span className="small">{tr('كود المحل {code}', { code: fmtCode(cur.shop_code) })}</span>}{(look.address || cur.shop_area) && <span className="small muted">{look.address || cur.shop_area}</span>}{head && <span className="small">{head}</span>}</header>
         <div className="between small"><span>{cur.kind === 'return' ? tr('مرتجع رقم') : tr('فاتورة رقم')} <b className="num">#{cur.no}</b></span><span className="muted">{fmtTime(cur.created_at)}</span></div>
         {(cur.kind === 'return' || cur.replaces) && cur.note && <div className="small">{tr(cur.note)}</div>}
         {(cur.customer_name || cur.customer_phone) && <div className="small">{tr('الزبون:')} {cur.customer_name || '—'} {cur.customer_phone && <span className="num" dir="ltr">{cur.customer_phone}</span>}</div>}
@@ -262,7 +263,7 @@ function BatchPrint({ list, onDone }: { list: Invoice[]; onDone: () => void }) {
     <div id="print-batch" aria-hidden="true">
       {list.map((r) => (
         <article key={r.id} className={`receipt paper-${look.paper}${r.voided_at ? ' voided' : ''}`}>
-          <header><b>{r.shop_name ?? tr('فاتورة')}</b>{look.address && <span className="small">{look.address}</span>}</header>
+          <header><b>{r.shop_name ?? tr('فاتورة')}</b>{r.shop_code != null && <span className="small">{tr('كود المحل {code}', { code: fmtCode(r.shop_code) })}</span>}{look.address && <span className="small">{look.address}</span>}</header>
           <div className="between small"><span>{r.kind === 'return' ? tr('مرتجع') : tr('فاتورة')} #{r.no}</span><span>{fmtTime(r.created_at)}</span></div>
           <div className="small muted">{tr(sourceLabel(r.source, r.source_kind))}</div>
           {r.items.map((i, k) => <div key={k} className="inv-line"><span>{tr(i.name)}{(i.qty ?? 1) !== 1 ? ` × ${i.qty}` : ''}</span><span className="num">{money(i.total ?? i.price)}</span></div>)}
