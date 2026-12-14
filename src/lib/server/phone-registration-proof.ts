@@ -28,5 +28,5 @@ export function readRegistrationProof(token: string, secret: string, now = Date.
 }
 
 export function canPhoneLogin(p: { role?: string | null; phone?: string | null; phone_verified?: boolean | null; deleted_at?: string | null; suspended_at?: string | null } | null, phone: string): boolean {
-  return !!p && p.role === 'customer' && p.phone === phone && p.phone_verified === true && !p.deleted_at && !p.suspended_at;
+  return !!p && (p.role === 'customer' || p.role === 'barber') && p.phone === phone && p.phone_verified === true && !p.deleted_at && !p.suspended_at;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('unified customer entry asks only for phone, OTP, then name and terms; quick entry is a guest link', async ({ page }) => {
+test('unified customer entry asks only for phone, OTP, then name, account type and terms; quick entry is a guest link', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   const sends: object[] = [], verifies: object[] = [];
   await page.route('**/api/auth/unified-phone', async route => {
@@ -28,6 +28,15 @@ test('unified customer entry asks only for phone, OTP, then name and terms; quic
   await page.locator('#unified-name').fill('عميل اختبار');
   await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeDisabled();
   await page.locator('#unified-terms').check();
+  const customer = page.getByRole('button', { name: /حساب عادي \(زبون\)/ });
+  const barber = page.getByRole('button', { name: /حساب حلاق/ });
+  await expect(customer).toBeVisible();
+  await expect(barber).toBeVisible();
+  await barber.click();
+  await expect(barber).toHaveAttribute('aria-pressed', 'true');
+  await customer.click();
+  await expect(customer).toHaveAttribute('aria-pressed', 'true');
+  await expect(barber).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

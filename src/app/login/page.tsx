@@ -307,10 +307,10 @@ export default function LoginPage() {
       <div className="onb-in">
         <div className="auth-top"><HomeLogo size={38} /></div>
 
-        {unified && !full && !linkAfter && role !== 'barber' ? (
-          <UnifiedPhoneEntry onIn={() => enter('customer')} onLegacy={() => { setRole('customer'); setFull(true); switchMode('have'); }}
+        {unified && !full && !linkAfter ? (
+          <UnifiedPhoneEntry initialRole={role} onIn={enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
             onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
-            guest="/explore" onBarber={() => setRole('barber')} />
+            guest={role === 'barber' ? '/barbers' : '/explore'} />
         ) : !role ? (
           <>
             <div className="grid gap-1 text-center">
