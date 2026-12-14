@@ -2657,6 +2657,40 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(all.by_period.length).toBeLessThanOrEqual(24);
   });
 
+  it('gives the admin plan states, urgent tasks and push health from real rows only (A3.10 part 2)', async () => {
+    type Ops = { by_plan: { plan: string; trial: number; active: number; grace: number; ended: number; total: number }[];
+      tasks: Record<string, number>; health: { push_backlog: number; push_failed_24h: number; push_sent_24h: number } };
+    await as(OWNER);
+    expect(await fails(`select admin_ops_summary()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const read = async () => (await one<{ s: Ops }>(`select admin_ops_summary() as s`))!.s;
+    const base = await read();
+    const shops = (await one<{ n: number }>(`select count(*)::int as n from shops s where deleted_at is null and not is_test_shop(s.id)`))!.n;
+    expect(base.by_plan.reduce((a, p) => a + p.total, 0)).toBe(shops);
+    for (const p of base.by_plan) expect(p.trial + p.active + p.grace + p.ended).toBe(p.total);
+    await db.query('begin');
+    try {
+      await db.query(`update invoices set status = 'void' where shop_id = $1 and status = 'pending'`, [shop]);
+      const zero = (await read()).tasks.payments_waiting;
+      await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status, submitted_at) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending', now())`, [shop]);
+      const owner = (await one<{ id: string }>(`select owner_id as id from shops where id = $1`, [shop]))!.id;
+      await db.query(`insert into notifications (user_id, kind, title, body, created_at) values ($1, 'info', 'x', 'y', now() - interval '10 minutes')`, [owner]);
+      await db.query(`insert into notifications (user_id, kind, title, body, created_at, failed_at) values ($1, 'info', 'x', 'y', now() - interval '1 hour', now())`, [owner]);
+      const s = await read();
+      expect(s.tasks.payments_waiting - zero).toBe(1);
+      expect(s.health.push_backlog - base.health.push_backlog).toBe(1);
+      expect(s.health.push_failed_24h - base.health.push_failed_24h).toBe(1);
+    } finally { await db.query('rollback'); }
+    // Test shops never count.
+    await db.query('begin');
+    try {
+      const owned = (await one<{ n: number }>(`select count(*)::int as n from shops o where o.deleted_at is null and o.owner_id = (select owner_id from shops where id = $1)`, [shop]))!.n;
+      await db.query(`update profiles set phone = '01599990098' where id = (select owner_id from shops where id = $1)`, [shop]);
+      const s = await read();
+      expect(s.by_plan.reduce((a, p) => a + p.total, 0)).toBe(shops - owned);
+    } finally { await db.query('rollback'); }
+  });
+
   it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
     await as(ADMIN);
     const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
