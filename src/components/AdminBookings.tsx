@@ -193,7 +193,7 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
             <dt>{t('الخدمة')}</dt><dd>{d.services?.join('، ') || '—'}</dd>
             <dt>{t('نوع الحجز')}</dt><dd>{t(SOURCE[d.source] ?? d.source)}</dd>
             {d.scheduled_at && <><dt>{t('ميعاد الحجز')}</dt><dd>{date(d.scheduled_at)}</dd></>}
-            {!!d.wait_min && <><dt>{t('انتظار متوقع')}</dt><dd className="num">{d.wait_min} {t('دقيقة')}</dd></>}
+            {!!d.wait_min && <><dt>{t('انتظار متوقع')}</dt><dd className="num">{d.wait_min.toLocaleString(uiLocale())} {t('دقيقة')}</dd></>}
             {d.reason && <><dt>{t('السبب')}</dt><dd>{d.reason}</dd></>}
           </dl>
           {d.people.length > 1 && <p className="small">{t('مجموعة من {n} أشخاص', { n: d.people.length })}: {d.people.map((p) => `#${p.no} ${t(STATUS[p.status] ?? p.status)}`).join(' · ')}</p>}

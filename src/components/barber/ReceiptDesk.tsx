@@ -113,7 +113,7 @@ export default function ReceiptDesk({ shopId, info, prefill, onSaved }: {
             {offered.map((s) => (
               <button key={s.key} type="button" className={`svc-tile${picked.includes(s.key) ? ' on' : ''}`} onClick={() => toggle(s.key)} aria-pressed={picked.includes(s.key)}>
                 <Icon name={SERVICE_ICON[s.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={28} />
-                <b>{t(s.name)}</b><span className="num">{s.price} {t('ج')}</span>
+                <b>{t(s.name)}</b><span className="num">{s.price.toLocaleString(uiLocale())} {t('ج')}</span>
                 {picked.includes(s.key) && <span className="tick"><Icon name="check" size={14} /></span>}
               </button>
             ))}
@@ -179,7 +179,7 @@ function ReceiptRow({ r, onOpen }: { r: Receipt; onOpen: () => void }) {
     <button className="qitem receipt-row" onClick={onOpen}>
       <span className="qno num">#{r.no}</span>
       <div className="qmain"><b>{r.customer_name || t('زبون')}</b>{r.items.map((i) => i.name).join(' + ')} · {t(sourceLabel(r.source, r.source_kind))}</div>
-      <b className="num">{r.total} {t('ج')}</b>
+      <b className="num">{r.total.toLocaleString(uiLocale())} {t('ج')}</b>
     </button>
   );
 }
@@ -201,10 +201,10 @@ function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void }) {
         {(r.customer_name || r.customer_phone) && <div className="small">{t('الزبون:')} {r.customer_name || '—'} {r.customer_phone && <span className="num" dir="ltr">{r.customer_phone}</span>}</div>}
         <div className="small muted">{t(sourceLabel(r.source, r.source_kind))}{r.barber ? t(' · الحلاق: {barber}', { barber: r.barber }) : ''} · {payLabel(r.pay_method)}</div>
         <hr />
-        {r.items.map((i, k) => <div key={k} className="between"><span>{t(i.name)}</span><span className="num">{i.price} {t('ج')}</span></div>)}
+        {r.items.map((i, k) => <div key={k} className="between"><span>{t(i.name)}</span><span className="num">{i.price.toLocaleString(uiLocale())} {t('ج')}</span></div>)}
         {r.discount > 0 && <div className="between muted"><span>{t('خصم')}</span><span className="num">- {r.discount} {t('ج')}</span></div>}
         <hr />
-        <div className="between receipt-total"><b>{t('الإجمالي')}</b><b className="num">{r.total} {t('جنيه')}</b></div>
+        <div className="between receipt-total"><b>{t('الإجمالي')}</b><b className="num">{r.total.toLocaleString(uiLocale())} {t('جنيه')}</b></div>
         <footer className="small muted">{t('شكرًا لزيارتك · احلقلي')}</footer>
       </article>
       <div className="actions two">
