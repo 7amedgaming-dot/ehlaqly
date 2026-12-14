@@ -326,14 +326,14 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
   const [q, setQ] = useState('');
   const mine = useMemo(() => (items ?? []).filter((i) => i.kind === kind && (!q || i.name.includes(q) || i.category.includes(q))), [items, kind, q]);
   const low = mine.filter((i) => i.active && i.low);
-  const word = kind === 'product' ? 'منتج' : 'مشروب';
+  const addLabel = kind === 'product' ? t('منتج جديد') : t('مشروب جديد');
   if (!items) return <Loading />;
   return (
     <div className="grid gap-3">
-      <div className="between"><h2 className="desk-h"><Icon name={kind === 'product' ? 'store' : 'drop'} size={22} />{kind === 'product' ? t('المنتجات') : t('المشروبات')} ({n(mine.length)})</h2>
-        {owner && <span className="row gap-1">
+      <div className="between wrap"><h2 className="desk-h"><Icon name={kind === 'product' ? 'store' : 'drop'} size={22} />{kind === 'product' ? t('المنتجات') : t('المشروبات')} ({n(mine.length)})</h2>
+        {owner && <span className="row gap-1 wrap">
           <button className="btn sm ghost" onClick={() => setEdit(edit === 'presets' ? null : 'presets')}><Icon name="check" size={16} />{t('من قايمة جاهزة')}</button>
-          <button className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} {t('جديد')}</button></span>}</div>
+          <button className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{addLabel}</button></span>}</div>
       {edit === 'presets' && owner && <PresetPicker shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} />}
       {!owner && <p className="note"><Icon name="alert" size={18} /><span>{t('صاحب المحل بس اللي يضيف ويغيّر الأسعار والمخزون.')}</span></p>}
       {low.length > 0 && <p className="note warn"><Icon name="alert" size={18} /><span>{t('قرب يخلص:')} {low.map((i) => `${i.name} (${n(i.stock)})`).join('، ')}</span></p>}
@@ -344,7 +344,7 @@ export function ItemsManager({ shopId, owner, kind }: { shopId: string; owner: b
       {edit === 'new' && <ItemForm shopId={shopId} kind={kind} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />}
       {(items.filter((i) => i.kind === kind).length > 6) && <input className="input" placeholder={t('دوّر بالاسم أو التصنيف')} aria-label={t('دوّر بالاسم أو التصنيف')} value={q} onChange={(e) => setQ(e.target.value)} />}
       {!mine.length && edit !== 'new' && <div className="empty-ico"><Icon name={kind === 'product' ? 'store' : 'drop'} size={40} /><span>{kind === 'product' ? t('ضيف المنتجات اللي بتبيعها (جل، شمع، زيت...) وتابع مخزونها.') : t('ضيف المشروبات (شاي، قهوة، مياه...) عشان تتحسب في الفاتورة.')}</span>
-        {owner && <button type="button" className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{word} {t('جديد')}</button>}</div>}
+        {owner && <button type="button" className="btn sm" onClick={() => setEdit('new')}><Icon name="plus" size={16} />{addLabel}</button>}</div>}
       {mine.map((i) => edit === i.id
         ? <ItemForm key={i.id} shopId={shopId} kind={kind} item={i} onDone={() => { setEdit(null); void reload(); }} onCancel={() => setEdit(null)} />
         : (
