@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public schema snapshot updated for 20261214043512_shop_code_show_and_search.sql: new internal digits_norm(p text) (no browser grant); shop_public, shops_search, admin_search and admin_shops return shop_code and find a shop by code (same signatures).",
+  "schemaVerified": "Public schema snapshot updated for 20261214051901_admin_expense_void_reason.sql: platform_expenses gains void_reason and request_id; admin_expense_add takes p_request (a retry returns the first row); admin_expense_void now takes p_reason and fails on a missing or already voided expense; new internal platform_expenses_guard trigger (no browser grant).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "56cde244322bfcfdc389193997a10dbe8855ff43",
+  "generatedBlob": "dd599e50ace533cd4910b4938538c89e44e6966d",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -228,7 +228,8 @@
     "20261213000100_home_module_helper_search_path.sql": "87cba7b2b705e95a2dccc21fd8acc5220b131106",
     "20261213005200_barber_home_timeline.sql": "492a4ef14f01b11480655e9e6648a4fe91094f90",
     "20261214041803_shop_public_code.sql": "5d1188fb1e226fc8fca33358e7e9de137c3dbc7a",
-    "20261214043512_shop_code_show_and_search.sql": "21c5afcf243ec5facd35e9535a149c7d1df28531"
+    "20261214043512_shop_code_show_and_search.sql": "21c5afcf243ec5facd35e9535a149c7d1df28531",
+    "20261214051901_admin_expense_void_reason.sql": "239cbdd9421046a48902ff5001965af902c6c9ff"
   },
   "migration_count": 221
 }
