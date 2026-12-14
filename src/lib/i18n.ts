@@ -42,7 +42,8 @@ export function translate(lang: Lang, ar: string | null | undefined, vars?: Vars
  */
 export const uiLocale = (): string => (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en-GB' : 'ar-EG');
 /** A shop code in the screen's digits, never grouped (١٠٠٥, not ١٬٠٠٥). */
-export const fmtCode = (n: number): string => n.toLocaleString(uiLocale(), { useGrouping: false });
+// pass lang in server-rendered screens: <html lang> can already be 'en' while React hydrates in Arabic
+export const fmtCode = (n: number, lang?: Lang): string => n.toLocaleString(lang ? (lang === 'en' ? 'en-GB' : 'ar-EG') : uiLocale(), { useGrouping: false });
 
 /** Numbers in the person's language (Arabic-Indic digits in Arabic). */
 export const fmtNum = (n: number, lang: Lang) => n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');

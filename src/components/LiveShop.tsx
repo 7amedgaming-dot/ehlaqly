@@ -389,7 +389,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
         <h1 className="title big">{t(shop.name)}{shop.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={16} />{t('موثّق')}</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small flex-wrap">
-          {shop.shop_code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(shop.shop_code) })}</span>}
+          {shop.shop_code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(shop.shop_code, prefs.lang) })}</span>}
           {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{approximate(here?.source) ? t('حوالي') + ' ' : ''}{fmtDist(away)}</span>}
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
           <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>
@@ -424,7 +424,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
       ) : shop.bookings_paused_until ? (
         <p className="note warn" role="status"><Icon name="clock" size={18} /><span>{shop.bookings_paused_until === 'infinity'
           ? t('المحل موقف الحجز من احلقلي شوية. تقدر تروح المحل على طول.')
-          : t('المحل موقف الحجز من احلقلي لحد {v0}. تقدر تروح المحل على طول.', { v0: new Date(shop.bookings_paused_until).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) })}</span></p>
+          : t('المحل موقف الحجز من احلقلي لحد {v0}. تقدر تروح المحل على طول.', { v0: new Date(shop.bookings_paused_until).toLocaleTimeString(prefs.lang === 'en' ? 'en-GB' : 'ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }) })}</span></p>
       ) : (
         <div id="book" ref={bookRef} className="grid gap-3">
           <BookingSteps
