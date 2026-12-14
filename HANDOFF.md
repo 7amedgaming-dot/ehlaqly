@@ -6,6 +6,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Where things stand
 
+- 2026-12-14 commercial work: owner approved Plus, annual 10x, staff 2/5/10/15/50/5, extra branch 1500/15000 for new subscriptions while preserving existing terms. Marketing order completion is through WhatsApp, including payment coordination on the approved existing receiving accounts with separate accounting. Candidate updates package/campaign links and commercial reference. Eleven marketing unit tests passed; CI and deployment pending. Subscription V2 activation remains unfinished.
+
 - **A3.1 verified (2026-12-14):** read-only catalog check of production and staging found every critical refactor fix live (grants, reminders, race locks, indexes, push retry cron, alias guard, live-session check, deleted-shop guard, Location 2.0, RLS on all tables, V2 gate off). Table and residuals in `docs/ADMIN_3_MASTER_PLAN.md` «تحقق A3.1». Residual with no live effect: `supabase_admin` default ACL in `public` still grants anon/authenticated (all 802 public functions are owned by `postgres`).
 - Other people's unmerged branches exist: `feat/offline-nearby-reopen` (7 ahead), `feat/ehlaqly-unified-account` (10 ahead), `feat/v2-account` (1 ahead, checked out in `D:\ehlaqly` with uncommitted edits). Don't touch them.
 - Smart Home A–E are merged and deployed. F remains open pending authenticated/device acceptance. PR #418 is live on `554bb89`; it defers barber desk JS and covers Business branch/Startup barber-role behavior, with about 16% less signed-out `/barber` gzip JS. Staging/Production public route smoke passed; authenticated visual review did not.
