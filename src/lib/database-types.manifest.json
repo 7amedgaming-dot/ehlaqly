@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public schema unchanged by 20261214202056_subscription_v2_branch_paid_version.sql (private subscription_v2 functions only).",
+  "schemaVerified": "Public schema unchanged by 20261214204217_subscription_v2_proration_paid_version.sql (plan_change_quote body only, same arguments).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
   "generatedBlob": "dd599e50ace533cd4910b4938538c89e44e6966d",
   "migrations": {
@@ -234,7 +234,8 @@
     "20261214052730_shop_code_on_bookings_receipts_support.sql": "f636fff914d6c98f1f94f8d1bab248e562b1ba16",
     "20261214054128_subscription_v2_anniversary_quota_cycle.sql": "0f02968d036079565d607dc57826d6bae2f7a88f",
     "20261214153533_subscription_v2_paid_version_through_grace.sql": "81b29247b398a546ed75b910a9ca8dff4f30b6fe",
-    "20261214202056_subscription_v2_branch_paid_version.sql": "c3f942d4b1bc2aad90a38cbdc8b0ce2c05f2db32"
+    "20261214202056_subscription_v2_branch_paid_version.sql": "c3f942d4b1bc2aad90a38cbdc8b0ce2c05f2db32",
+    "20261214204217_subscription_v2_proration_paid_version.sql": "3e69d814108f497ed04d6ca7631ee76d98b21b39"
   },
   "migration_count": 221
 }

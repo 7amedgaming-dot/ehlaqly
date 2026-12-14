@@ -363,6 +363,34 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({n:1});
     } finally { await db.query('rollback'); }
   });
+  it('prorates an upgrade on the price the shop paid once V2 is on, not today\'s catalog', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',cycle='month',period_end=now()+interval '15 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
+        values($1,'pro','month',20,20,50,now(),1000,'paid','instapay',now()-interval '15 days',now()+interval '15 days') returning id`,[shop]))!.id;
+      await db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
+        select $1,$2,'pro',max(revision),now()-interval '15 days',now()+interval '15 days',now() from subscription_v2.plan_versions where plan_key='pro'`,[inv,shop]);
+      await db.query(`update plans set usd=60 where key='pro'`);
+      // The target plan needs a registered offer once V2 is on (catalog row = that version).
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='chain' and pv.plan_key='chain' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('chain',2)`);
+      const quote=async()=>(await one<{e:number}>(`select (plan_change_quote($1,'chain','month')->>'egp')::int as e`,[shop]))!.e;
+      const off=await quote();
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const on=await quote();
+      // Credit drops from the catalog 3000 EGP to the paid 1000 EGP, so the shop pays about half the gap more.
+      expect(on-off).toBeGreaterThanOrEqual(999);
+      expect(on-off).toBeLessThanOrEqual(1001);
+    } finally { await db.query('rollback'); }
+  });
   it('does not expose paid periods to API roles', async () => {
     for (const role of ['anon','authenticated','service_role']) {
       expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,
