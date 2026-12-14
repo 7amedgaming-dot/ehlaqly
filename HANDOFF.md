@@ -35,6 +35,10 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## What changed (this round)
 
+- **2026-12-14 review round (UI):** PR #427 merged as `476df2f`: `translate()` now writes every number placeholder in the screen's digits (Arabic-Indic in Arabic), and raw prices on the shop page, booking steps, barber requests, receipts and admin booking detail use `uiLocale()`; live explore/shop pages mixed «٥٦ محل» with «1 كرسي فاضي» / «من 30 جنيه». PR #428 merged as `07b89a1`: shop gallery dots are 28 px tap targets (were 10 px), swipe changes the photo, `aria-current` (new `e2e/shop-gallery.spec.ts`). Exact-head CI green on both; local Playwright 74/74. No migration. **Not deployed:** Railway was not signed in from this machine; the owner must press Deploy (staging, then production).
+- For A3.4: a shop code passed to `t()` as a **number** now shows in Arabic digits on Arabic screens; pass it as a string if it must stay Latin.
+- Still mixed: fixed digits written inside Arabic source text («كود من 6 أرقام», «آخر 30 يوم») stay Latin; a separate pass if the owner wants them Arabic.
+- `database-types.test.ts` fails only on a Windows CRLF checkout (git blob differs); CI on Linux passes.
 - PR #422 merged as `90c4062`; added small-screen wrapping for admin account controls and responsive shell/home E2E. Exact-head CI `49177950315`, Landing WebKit `49177950400`, post-merge CI `49178320459`, Landing WebKit `49178320510`, and focused local E2E passed. Typecheck passed; lint had zero errors and 154 existing warnings. No migration/deploy.
 - PR #423 merged as `a110a30`; updated execution tracker and AI continuation notes. Post-merge CI `49179508820` passed.
 - Desktop clone `C:\Users\Mohamed\Desktop\احلقلي\Ehlaqly-Complete-2026-12-12` is clean at `a110a30`.
