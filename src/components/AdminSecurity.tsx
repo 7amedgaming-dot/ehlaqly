@@ -7,6 +7,7 @@ import { uiLocale } from '@/lib/i18n';
 import AdminFlags from '@/components/AdminFlags';
 import { askText } from '@/components/Dialogs';
 import { can, ROLE_LABEL, type BuiltinPlatformRole, type PlatformMe, type PlatformPerm, type PlatformRole } from '@/lib/platform';
+import { AUDIT_ACTIONS, AUDIT_TABLES } from './admin-labels';
 
 /**
  * Admin security (phase 15): two-step sign-in (Supabase MFA, an authenticator app code), the platform team
@@ -224,11 +225,6 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
   </>;
 }
 
-const AUDIT_TABLES: [string, string][] = [['', 'كل الحاجات'], ['shops', 'المحلات'], ['profiles', 'الحسابات'], ['invoices', 'المدفوعات'],
-  ['subscriptions', 'الاشتراكات'], ['plans', 'الباقات'], ['coupons', 'الكوبونات'], ['coupon_campaigns', 'حملات الكوبونات'],
-  ['platform_roles', 'الصلاحيات'], ['app_settings', 'الإعدادات'], ['reviews', 'التقييمات'], ['platform_expenses', 'المصاريف'],
-  ['subscription_transfer_receipts', 'صور التحويل'], ['listings', 'الخريطة'], ['safety_reports', 'البلاغات']];
-const AUDIT_ACTIONS: Record<string, string> = { insert: 'إضافة', update: 'تعديل', delete: 'مسح', purge: 'مسح نهائي' };
 
 /** Admin 2.0 §25: the audit log with filters (what, which action, who, dates, one row) and «load more». Read only. */
 function AuditLog({ roleName }: { roleName: (role: string) => string }) {

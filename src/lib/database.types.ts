@@ -7735,6 +7735,7 @@ export type Database = {
         Args: { p_shop: string; p_verified: boolean }
         Returns: undefined
       }
+      admin_shop_activity: { Args: { p_shop: string }; Returns: Json }
       admin_shop_detail: { Args: { p_shop: string }; Returns: Json }
       admin_shop_edit_identity: {
         Args: { p_area: string; p_name: string; p_shop: string }

@@ -9,6 +9,7 @@ import { fmtCode, uiLocale } from '@/lib/i18n';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import type { TicketStatus } from '@/lib/types';
+import { BOOKING_STATUS } from './admin-labels';
 
 type Booking = {
   id: string; group_id: string | null; booking_no?: number | null; no: number | null; shop: string; source: string;
@@ -25,11 +26,6 @@ const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo
 type Page = { items: Booking[]; hasMore: boolean };
 type Query = { status: string; reference: string; shop?: string; source?: string; from?: string; to?: string; late?: boolean; before?: Booking };
 const INITIAL: Query = { status: '', reference: '' };
-const STATUS: Record<string, string> = {
-  requested: 'في انتظار الرد', booked: 'ميعاد متأكد', queued: 'في الدور', called: 'اتنادى عليه',
-  serving: 'بيحلق', done: 'خلص', paid: 'اتدفع', cancelled: 'اتلغى', rejected: 'اترفض',
-  expired: 'ما اتردش عليه', no_show: 'مجاش',
-};
 const SOURCE: Record<string, string> = { app: 'حجز احلقلي', walk_in: 'زيارة المحل', qr: 'QR' };
 const date = (value: string) => new Date(value).toLocaleString(uiLocale(), {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
@@ -82,7 +78,7 @@ export default function AdminBookings({ canCancel = false }: { canCancel?: boole
           <label className="field"><span>{t('حالة الحجز')}</span>
             <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">{t('كل الحالات')}</option>
-              {Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
+              {Object.entries(BOOKING_STATUS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
             </select>
           </label>
         </div>
@@ -102,7 +98,7 @@ export default function AdminBookings({ canCancel = false }: { canCancel?: boole
       {current?.page?.items.length === 0 && <p className="muted">{t('مفيش حجوزات مطابقة.')}</p>}
       {current?.page?.items.map((row) => (
         <article key={row.id} className="card grid gap-1">
-          <div className="between"><b>{row.shop}{row.booking_no != null ? ` · ${t('رقم الحجز')} ${row.booking_no.toLocaleString(uiLocale())}` : row.no != null ? ` · #${row.no}` : ''}</b><span className="pill">{t(STATUS[row.status] ?? row.status)}</span></div>
+          <div className="between"><b>{row.shop}{row.booking_no != null ? ` · ${t('رقم الحجز')} ${row.booking_no.toLocaleString(uiLocale())}` : row.no != null ? ` · #${row.no}` : ''}</b><span className="pill">{t(BOOKING_STATUS[row.status] ?? row.status)}</span></div>
           <span className="small muted">{t(SOURCE[row.source] ?? row.source)} · {date(row.created_at)}</span>
           {row.scheduled_at && <span className="small">{t('ميعاد الحجز')} · {date(row.scheduled_at)}{row.late ? <b className="err"> · {t('متأخر')}</b> : null}</span>}
           {(row.barber || row.services?.length) && <span className="small muted">{[row.barber, row.services?.join('، ')].filter(Boolean).join(' · ')}{row.wait_min ? ` · ${t('انتظار متوقع {n} دقيقة', { n: row.wait_min })}` : ''}</span>}
@@ -183,7 +179,7 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
           <button type="button" className="btn sm ghost" onClick={onClose} aria-label={t('اقفل')}><Icon name="x" size={18} /></button></div>
         {err && <p className="err" role="alert">{err}</p>}
         {!d ? !err && <Loading /> : <>
-          <div className="chips"><span className="pill">{t(STATUS[d.status] ?? d.status)}</span>{d.late && <span className="pill busy">{t('متأخر')}</span>}
+          <div className="chips"><span className="pill">{t(BOOKING_STATUS[d.status] ?? d.status)}</span>{d.late && <span className="pill busy">{t('متأخر')}</span>}
             <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: d.shop_id }))}><Icon name="info" size={14} />{d.shop}{d.shop_code != null && ` #${fmtCode(d.shop_code)}`}</button></div>
           <dl className="kv">
             {d.booking_no != null && <><dt>{t('رقم الحجز')}</dt><dd className="num">{d.booking_no}</dd></>}
@@ -196,7 +192,7 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
             {!!d.wait_min && <><dt>{t('انتظار متوقع')}</dt><dd className="num">{d.wait_min.toLocaleString(uiLocale())} {t('دقيقة')}</dd></>}
             {d.reason && <><dt>{t('السبب')}</dt><dd>{d.reason}</dd></>}
           </dl>
-          {d.people.length > 1 && <p className="small">{t('مجموعة من {n} أشخاص', { n: d.people.length })}: {d.people.map((p) => `#${p.no} ${t(STATUS[p.status] ?? p.status)}`).join(' · ')}</p>}
+          {d.people.length > 1 && <p className="small">{t('مجموعة من {n} أشخاص', { n: d.people.length })}: {d.people.map((p) => `#${p.no} ${t(BOOKING_STATUS[p.status] ?? p.status)}`).join(' · ')}</p>}
           <h3 className="h4">{t('اللي حصل')}</h3>
           <ol className="grid gap-1 small">{d.timeline.map((x) => <li key={x.step} className="between"><span>{t(STEP[x.step] ?? x.step)}</span><time className="muted">{date(x.at)}</time></li>)}</ol>
           {d.admin_actions.length > 0 && <><h3 className="h4">{t('إجراءات الإدارة')}</h3>

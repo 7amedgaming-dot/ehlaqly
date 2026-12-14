@@ -1,6 +1,7 @@
 'use client';
 // The shop's side panel (Admin 2.0 §8): who owns it, how active it is, what is missing from its setup,
-// its subscription and its last plan invoices. Read only; the actions stay in the shop card's «⋯» menu.
+// its subscription and its last plan invoices; tabs with its latest bookings, reviews, follow-up notes and audit trail (A3.8).
+// Read only; the actions stay in the shop card's «⋯» menu.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { call } from '@/lib/sb';
@@ -8,6 +9,7 @@ import { fmtCode, uiLocale } from '@/lib/i18n';
 import { bookingWhatsApp } from '@/lib/phone';
 import { useT } from '@/lib/prefs-context';
 import { STATE } from './AdminDashboard';
+import { AUDIT_ACTIONS, AUDIT_TABLES, BOOKING_STATUS, CRM_KINDS, CRM_OUTCOMES } from './admin-labels';
 import Icon from './Icon';
 
 type Detail = {
@@ -21,6 +23,16 @@ type Detail = {
   invoices?: { id: string; number: number | null; plan: string; cycle: string; egp: number; status: string; created_at: string }[];
 };
 
+// Parts the signed-in role may not read come back null and their tab is hidden.
+type Activity = {
+  bookings: { id: string; booking_no: number | null; no: number | null; source: string; status: string; created_at: string; scheduled_at: string | null; barber: string | null }[] | null;
+  reviews: { ticket_id: string; stars: number; comment: string; reply: string | null; hidden: boolean; at: string; name: string }[] | null;
+  notes: { id: string; kind: string; outcome: string | null; body: string; at: string; by: string }[];
+  audit: { id: number; at: string; action: string; target_table: string; actor_name: string }[] | null;
+};
+type Tab = 'overview' | 'bookings' | 'reviews' | 'notes' | 'audit';
+const TABS: [Tab, string][] = [['overview', 'نظرة عامة'], ['bookings', 'الحجوزات'], ['reviews', 'التقييمات'], ['notes', 'الملاحظات'], ['audit', 'السجل']];
+
 const num = (x: number | null | undefined) => (x ?? 0).toLocaleString(uiLocale());
 const when = (iso: string | null | undefined) => iso
   ? new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' }) : '—';
@@ -29,10 +41,15 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
   const tr = useT();
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [act, setAct] = useState<Activity | null>(null);
+  const [actErr, setActErr] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('overview');
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setD(null); setErr(null);
     void call<Detail>('admin_shop_detail', { p_shop: shop }).then(setD).catch((e) => setErr((e as Error).message));
+    setAct(null); setActErr(null); setTab('overview');
+    void call<Activity>('admin_shop_activity', { p_shop: shop }).then(setAct).catch((e) => setActErr((e as Error).message));
   }, [shop]);
   useEffect(() => {
     closeRef.current?.focus();
@@ -51,7 +68,12 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
         </div>
         {err && <p className="err">{err}</p>}
         {!d && !err && <p className="muted small">{tr('بيحمّل…')}</p>}
-        {d && <>
+        {d && <div className="range-seg shop-360-tabs" role="tablist" aria-label={tr('أقسام المحل')}>
+          {TABS.filter(([k]) => k === 'overview' || act?.[k] != null).map(([k, l]) =>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{tr(l)}</button>)}
+        </div>}
+        {d && tab !== 'overview' && <ShopActivity tab={tab} act={act} err={actErr} />}
+        {d && tab === 'overview' && <>
           <div className="chips">
             {d.deleted_at ? <span className="pill busy">{tr('ممسوح')}</span> : <span className={`pill ${d.is_verified ? 'ok' : 'warn'}`}>{tr(d.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}
             {d.badge && <span className="pill app"><Icon name="shield" size={13} />{tr('موثّق')}</span>}
@@ -111,4 +133,39 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
       </aside>
     </div>
   );
+}
+
+function ShopActivity({ tab, act, err }: { tab: Exclude<Tab, 'overview'>; act: Activity | null; err: string | null }) {
+  const tr = useT();
+  const at = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+  if (err) return <p className="err">{err}</p>;
+  if (!act) return <p className="muted small">{tr('بيحمّل…')}</p>;
+  const empty = <p className="small muted">{tr('مفيش حاجة لسه.')}</p>;
+  if (tab === 'bookings') return !act.bookings?.length ? empty : <ul className="grid gap-2">
+    {act.bookings.map((b) => <li key={b.id} className="between small">
+      <span>{b.booking_no != null ? `${tr('رقم الحجز')} ${fmtCode(b.booking_no)} · ` : ''}{at(b.scheduled_at ?? b.created_at)}{b.barber ? ` · ${b.barber}` : ''}</span>
+      <span className="pill">{tr(BOOKING_STATUS[b.status] ?? b.status)}</span>
+    </li>)}
+  </ul>;
+  if (tab === 'reviews') return !act.reviews?.length ? empty : <ul className="grid gap-2">
+    {act.reviews.map((r) => <li key={r.ticket_id} className="grid gap-1 small">
+      <span className="between"><b>{'★'.repeat(r.stars)} · {r.name}</b><span className="muted">{at(r.at)}</span></span>
+      {r.comment && <span dir="auto">{r.comment}</span>}
+      {r.reply && <span className="muted" dir="auto">{tr('رد المحل')}: {r.reply}</span>}
+      {r.hidden && <span className="pill warn">{tr('مخفي')}</span>}
+    </li>)}
+  </ul>;
+  if (tab === 'notes') return !act.notes.length ? empty : <ul className="grid gap-2">
+    {act.notes.map((n) => <li key={n.id} className="grid gap-1 small">
+      <span className="between"><b>{tr(CRM_KINDS[n.kind] ?? n.kind)}{n.outcome ? ` · ${tr(CRM_OUTCOMES[n.outcome] ?? n.outcome)}` : ''}</b><span className="muted">{at(n.at)}</span></span>
+      <span dir="auto">{n.body}</span>
+      {n.by && <span className="muted">{n.by}</span>}
+    </li>)}
+  </ul>;
+  return !act.audit?.length ? empty : <ul className="grid gap-2">
+    {act.audit.map((a) => <li key={a.id} className="between small">
+      <span>{tr(AUDIT_ACTIONS[a.action] ?? a.action)} · {tr(AUDIT_TABLES.find(([k]) => k === a.target_table)?.[1] ?? a.target_table)}{a.actor_name ? ` · ${a.actor_name}` : ''}</span>
+      <span className="muted">{at(a.at)}</span>
+    </li>)}
+  </ul>;
 }
