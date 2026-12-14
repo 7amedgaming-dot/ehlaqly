@@ -341,6 +341,16 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(await one(`select ticket_limit($1) as n`,[shop])).toEqual({n:old});
       expect(await one(`select ticket_limit($1,now()+interval '20 days') as n`,[shop])).toEqual({n:1000});
       expect(await one(`select (subscription_v2.paid_plan_at($1,'start',now()+interval '20 days')).key as k`,[shop])).toEqual({k:null});
+      // Grace after the paid end keeps the paid version, not the live catalog.
+      await db.query(`update plans set monthly_tickets=1234 where key='pro'`);
+      const end=(await one<{t:string}>(`select valid_until::text as t from subscription_v2.paid_periods where invoice_id=$1`,[inv]))!.t;
+      expect(await one(`select sub_state($1,$2::timestamptz+interval '3 days') as st,ticket_limit($1,$2::timestamptz+interval '3 days') as n,
+        (subscription_v2.paid_plan_at($1,'pro',$2::timestamptz+interval '3 days')).monthly_tickets as paid`,[shop,end])).toEqual({st:'grace',n:1000,paid:1000});
+      expect(await one(`select ticket_limit($1,$2::timestamptz+interval '8 days') as n`,[shop,end])).toEqual({n:0});
+      // Grace days count in the next cycle on the paid anniversary (anchor = paid start).
+      expect(await one(`select subscription_v2.quota_cycle_start($1,$2::timestamptz+interval '3 days')=subscription_v2.cycle_day(($2::timestamptz at time zone 'Africa/Cairo')::date,
+        extract(day from (select valid_from from subscription_v2.paid_periods where invoice_id=$3) at time zone 'Africa/Cairo')::int) as same`,[shop,end,inv])).toEqual({same:true});
+      await db.query(`update plans set monthly_tickets=1000 where key='pro'`);
       await db.query(`select settle_invoice($1,true,null)`,[inv]);
       expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({n:1});
     } finally { await db.query('rollback'); }
