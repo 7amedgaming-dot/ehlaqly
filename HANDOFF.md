@@ -68,7 +68,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 - From this machine, curl to ehlaqly.com sometimes times out at TCP connect (21 s) while GitHub Actions Uptime passes: a local network issue, not the site.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
-2. **GitHub Actions is blocked by billing** (since 2026-12-14 ~15:37 UTC: "recent account payments have failed or your spending limit needs to be increased"). Every job, including the nightly backup, Uptime and staging migrations, stops until the owner fixes billing. The owner approved merging #453 without `check`; that approval does not carry over to other PRs.
+2. GitHub Actions was blocked by billing on 2026-12-14 from ~15:37 UTC; it was fixed the same day (CI, nightly backup and Uptime green again by 20:27 UTC). The owner approved merging #453 without the aggregate `check`; that approval does not carry over.
 3. A3.2 done at section level and deployed (#453 `4cb4ad5`). Still not covered: open detail panels (shop, booking) and dialogs at 320px. Next in order: A3.9.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
 4. Full launch remains blocked by authenticated Staging/device acceptance and owner/external controls; never mark launch-ready without the required backup/restore/rollback gate and owner's release approval.
