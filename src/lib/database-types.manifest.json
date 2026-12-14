@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public schema snapshot updated for 20261214051901_admin_expense_void_reason.sql: platform_expenses gains void_reason and request_id; admin_expense_add takes p_request (a retry returns the first row); admin_expense_void now takes p_reason and fails on a missing or already voided expense; new internal platform_expenses_guard trigger (no browser grant).",
+  "schemaVerified": "Public schema unchanged by 20261214054128_subscription_v2_anniversary_quota_cycle.sql (private subscription_v2 quota cycle only).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
   "generatedBlob": "dd599e50ace533cd4910b4938538c89e44e6966d",
   "migrations": {
@@ -231,7 +231,8 @@
     "20261214043512_shop_code_show_and_search.sql": "21c5afcf243ec5facd35e9535a149c7d1df28531",
     "20261214051901_admin_expense_void_reason.sql": "239cbdd9421046a48902ff5001965af902c6c9ff",
     "20261214052723_subscription_v2_system_only_staff_20.sql": "82f41889a63943974a024c3dc9ae91e2e194c8c8",
-    "20261214052730_shop_code_on_bookings_receipts_support.sql": "f636fff914d6c98f1f94f8d1bab248e562b1ba16"
+    "20261214052730_shop_code_on_bookings_receipts_support.sql": "f636fff914d6c98f1f94f8d1bab248e562b1ba16",
+    "20261214054128_subscription_v2_anniversary_quota_cycle.sql": "0f02968d036079565d607dc57826d6bae2f7a88f"
   },
   "migration_count": 221
 }
