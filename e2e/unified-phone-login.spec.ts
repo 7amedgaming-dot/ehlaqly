@@ -55,7 +55,7 @@ test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
   await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
   await page.locator('#unified-phone').fill('01001234567');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('كود التحقق مش متاح دلوقتي');
+  await expect(page.getByRole('alert').filter({ hasText: 'كود التحقق مش متاح دلوقتي' })).toBeVisible();
   expect(sent).toBe(0);
   await expect(page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true })).toBeVisible();
 });
