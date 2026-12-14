@@ -54,7 +54,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
     itemListElement: shops.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/s/${s.slug}`, name: s.name })),
   };
   return (
-    <main id="main" tabIndex={-1} className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
+    <main id="main" tabIndex={-1} dir="rtl" lang="ar" className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
       {/* shop names are typed by barbers: escape «<» so a name like «</script>…» can't close the tag and run code */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <nav className="between"><HomeLogo /><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>

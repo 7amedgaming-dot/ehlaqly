@@ -1,6 +1,6 @@
 'use client';
 import { usePrefs, useT } from '@/lib/prefs-context';
-import { uiLocale } from '@/lib/i18n';
+import { fmtNum } from '@/lib/i18n';
 import { SERVICE_ICON } from '@/lib/catalog';
 import Icon from '@/components/Icon';
 import { hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
@@ -13,7 +13,7 @@ const CHAIR_LABEL: Record<string, string> = { free: 'فاضي', busy: 'بيحل�
 
 /** «الخدمات والأسعار»: one tile per service. */
 export function ShopPrices({ services }: { services: PublicShop['services'] }) {
-  const t = useT();
+  const { t, prefs } = usePrefs();
   if (!services.length) return null;
   return (
     <section className="grid gap-2" aria-labelledby="svc-prices">
@@ -23,7 +23,7 @@ export function ShopPrices({ services }: { services: PublicShop['services'] }) {
           <div key={sv.key} className="price-tile">
             <Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />
             <b>{t(sv.name)}</b>
-            <span className="num">{sv.price.toLocaleString(uiLocale())} {t('جنيه')}</span>
+            <span className="num">{fmtNum(sv.price, prefs.lang)} {t('جنيه')}</span>
             <span className="muted small">{t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
           </div>
         ))}

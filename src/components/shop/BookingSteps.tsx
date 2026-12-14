@@ -1,7 +1,7 @@
 'use client';
 import type { Dispatch, SetStateAction } from 'react';
-import { uiLocale } from '@/lib/i18n';
-import { useT } from '@/lib/prefs-context';
+import { fmtNum, uiLocale } from '@/lib/i18n';
+import { usePrefs } from '@/lib/prefs-context';
 import { BOOK_STEPS, canReach, type BookStep } from '@/lib/booking-steps';
 import { MAX_PEOPLE, SERVICE_ICON, STYLES, styleName } from '@/lib/catalog';
 import { onlyDigits } from '@/lib/format';
@@ -87,7 +87,9 @@ export type BookingStepsProps = {
 };
 
 export function BookingSteps(p: BookingStepsProps) {
-  const t = useT();
+  // numbers follow prefs.lang (not <html lang>) so the server-rendered page hydrates in English too
+  const { t, prefs } = usePrefs();
+  const n = (x: number) => fmtNum(x, prefs.lang);
   const {
     step, goStep, when, setWhen, chosenSlotAvailable, people, resize, active, setActive,
     orders, setMembers, looks, setLooks, extras, bySvc, bundleFor, svcGroups, toggle,
@@ -107,7 +109,7 @@ export function BookingSteps(p: BookingStepsProps) {
             <li key={x.n}>
               <button type="button" className={`book-step${step === x.n ? ' on' : ''}${step > x.n ? ' done' : ''}`} disabled={!open}
                 aria-current={step === x.n ? 'step' : undefined} onClick={() => goStep(x.n)}>
-                <span className="num">{step > x.n ? '✓' : x.n.toLocaleString(uiLocale())}</span>{t(x.label)}
+                <span className="num">{step > x.n ? '✓' : n(x.n)}</span>{t(x.label)}
               </button>
             </li>
           );
@@ -151,7 +153,7 @@ export function BookingSteps(p: BookingStepsProps) {
                   <span className="svc-ico" aria-hidden="true"><Icon name="ticket" size={24} /></span>
                   <b>{b.name}</b>
                   <span className="small muted">{b.services.map((k) => t(bySvc.get(k)?.name ?? k)).join(' + ')}</span>
-                  <span className="num">{b.price.toLocaleString(uiLocale())} {t('جنيه')}{b.regular > b.price ? <s className="muted"> {b.regular.toLocaleString(uiLocale())}</s> : null}</span>
+                  <span className="num">{n(b.price)} {t('جنيه')}{b.regular > b.price ? <s className="muted"> {n(b.regular)}</s> : null}</span>
                 </button>
               );
             })}
@@ -169,7 +171,7 @@ export function BookingSteps(p: BookingStepsProps) {
                   {on && <span className="svc-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
                   <span className="svc-ico" aria-hidden="true"><Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={24} /></span>
                   <b>{t(sv.name)}</b>
-                  <span className="num">{sv.price.toLocaleString(uiLocale())} {t('جنيه')} · {t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
+                  <span className="num">{n(sv.price)} {t('جنيه')} · {t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
                   {extras.options.some((o) => o.key === sv.key) && (
                     <span className="small muted">{t('إضافات في المحل:')} {extras.options.filter((o) => o.key === sv.key).map((o) => `${o.name} +${o.price}`).join('، ')}</span>
                   )}
@@ -296,13 +298,13 @@ export function BookingSteps(p: BookingStepsProps) {
             {m.length ? m.map((k) => <span key={k}>{t(bySvc.get(k)?.name)}</span>) : <span className="muted">{t('الخدمة تتحدد في المحل')}</span>}
             {choices[i]?.barber && <span className="pill">{choices[i].barber?.barber}</span>}
             {looks[i]?.style && <span className="pill app">{styleName(looks[i].style)}</span>}
-            <b className="num">{m.length ? `${prices[i].toLocaleString(uiLocale())} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</b>
+            <b className="num">{m.length ? `${n(prices[i])} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</b>
           </div>
         ))}
         <div className="sum-row"><span>{t('المدة')}</span><b className="num">{visitMin
           ? (endsAt && at ? t('{min} دقيقة · من {from} لحد {to}', { min: visitMin, from: hm(at), to: hm(endsAt) }) : t('حوالي {min} دقيقة', { min: visitMin }))
           : t('بتتحدد مع الحلاق')}</b></div>
-        <div className="sum-row"><span>{t('الإجمالي')}</span><b className="num">{orders.every((m) => m.length > 0) ? `${total.toLocaleString(uiLocale())} ${t('جنيه')}` : total ? `${total.toLocaleString(uiLocale())} ${t('جنيه')} + ${t('السعر يتحدد في المحل')}` : t('السعر يتحدد في المحل')}</b></div>
+        <div className="sum-row"><span>{t('الإجمالي')}</span><b className="num">{orders.every((m) => m.length > 0) ? `${n(total)} ${t('جنيه')}` : total ? `${n(total)} ${t('جنيه')} + ${t('السعر يتحدد في المحل')}` : t('السعر يتحدد في المحل')}</b></div>
         {(!signedIn || needPhone) && (
           <div className="grid gap-2">
             <span className="small">{t('من غير كلمة سر. المحل بيكلمك على الرقم ده.')}</span>
