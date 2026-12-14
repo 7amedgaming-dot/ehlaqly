@@ -52,7 +52,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## What failed and why
 
-- An exploratory attempt to navigate every admin tab with the generic E2E fixture reached the app error boundary because generic `[]` RPC replies do not satisfy all lazy sections. The committed smoke is intentionally limited to admin shell/home; build proper per-RPC fixtures before broadening A3.2 claims. This was a test-fixture limitation, not evidence of a production crash.
+- An exploratory attempt to navigate every admin tab with the generic E2E fixture reached the app error boundary because generic `[]` RPC replies do not satisfy all lazy sections. Fixed in A3.2 (2026-12-14): `e2e/admin-fixtures.ts` gives each section realistic replies, and `e2e/admin-responsive.spec.ts` now covers all 13 tabs.
 - A Staging authenticated browser review timed out before submitting credentials; no authenticated session was created. Do not claim authenticated or native-device review passed.
 - No application failure or migration issue was found in PRs #422/#423.
 
@@ -64,6 +64,6 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 - From this machine, curl to ehlaqly.com sometimes times out at TCP connect (21 s) while GitHub Actions Uptime passes: a local network issue, not the site.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
-2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.
+2. A3.2 done at section level. Still not covered: open detail panels (shop, booking) and dialogs at 320px. Next in order: A3.9.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
 4. Full launch remains blocked by authenticated Staging/device acceptance and owner/external controls; never mark launch-ready without the required backup/restore/rollback gate and owner's release approval.
