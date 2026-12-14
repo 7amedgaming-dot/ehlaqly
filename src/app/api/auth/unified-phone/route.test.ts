@@ -55,13 +55,13 @@ describe('unified phone route', () => {
   it('issues a session only for the verified existing customer, without changing password', async () => {
     const res = await request({ action: 'verify', phone, code: '123456' });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ step: 'signed-in', access_token: 'access', refresh_token: 'refresh' });
+    expect(await res.json()).toEqual({ step: 'signed-in', role: 'customer', access_token: 'access', refresh_token: 'refresh' });
     expect(f.check).toHaveBeenCalledWith(phone, 'signup', '123456', 'test');
     expect(f.create).not.toHaveBeenCalled();
     expect(f.grant).not.toHaveBeenCalled();
   });
   it('never creates a new account or generates a link for deleted, suspended, unverified, privileged or MFA accounts', async () => {
-    for (const change of [{ deleted_at: 'today' }, { suspended_at: 'today' }, { phone_verified: false }, { role: 'admin' }, { role: 'barber' }]) {
+    for (const change of [{ deleted_at: 'today' }, { suspended_at: 'today' }, { phone_verified: false }, { role: 'admin' }, { role: 'unknown' }]) {
       f.profile.mockResolvedValue({ data: { ...good, ...change }, error: null });
       expect((await request({ action: 'verify', phone, code: '123456' })).status).toBe(409);
     }
@@ -83,6 +83,27 @@ describe('unified phone route', () => {
     expect((await request({ action: 'register', proof: step.proof, name: 'Test', accept: true })).status).toBe(429);
     expect(f.create).not.toHaveBeenCalled();
   });
+  it('routes an existing verified barber without creating another account', async () => {
+    f.profile.mockResolvedValue({ data: { ...good, role: 'barber' }, error: null });
+    const res = await request({ action: 'verify', phone, code: '123456' });
+    expect(await res.json()).toMatchObject({ step: 'signed-in', role: 'barber' });
+    expect(f.create).not.toHaveBeenCalled();
+  });
+  it('allows new barber registration but refuses admin or arbitrary role injection', async () => {
+    const proof = makeRegistrationProof(phone, secret);
+    for (const role of ['admin', 'owner', 'worker']) {
+      expect((await request({ action: 'register', proof, name: 'Test', role, accept: true })).status).toBe(400);
+    }
+    expect(f.create).not.toHaveBeenCalled();
+    f.owner.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValue({ data: id, error: null });
+    f.profile.mockResolvedValue({ data: { ...good, role: 'barber' }, error: null });
+    f.create.mockResolvedValue({ data: { user: { id } }, error: null });
+    f.insert.mockResolvedValue({ error: null });
+    f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
+    const res = await request({ action: 'register', proof, name: 'Test Barber', role: 'barber', accept: true });
+    expect(await res.json()).toMatchObject({ step: 'signed-in', role: 'barber' });
+    expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ role: 'barber', phone_verified: true }));
+  });
   it('does not overwrite an account that appeared after OTP verification', async () => {
     const proof = makeRegistrationProof(phone, secret);
     expect((await request({ action: 'register', proof, name: 'Test', accept: true })).status).toBe(409);
@@ -95,7 +116,7 @@ describe('unified phone route', () => {
     f.insert.mockResolvedValue({ error: null });
     f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
     const res = await request({ action: 'register', proof, name: 'Test', accept: true });
-    expect(await res.json()).toEqual({ step: 'signed-in', access_token: 'new-access', refresh_token: 'new-refresh' });
+    expect(await res.json()).toEqual({ step: 'signed-in', role: 'customer', access_token: 'new-access', refresh_token: 'new-refresh' });
     expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ id, phone: good.phone, phone_verified: true, role: 'customer', full_name: 'Test' }));
   });
 });

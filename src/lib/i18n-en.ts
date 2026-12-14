@@ -4214,4 +4214,10 @@ export const EN: Record<string, string> = {
   "ابدأ دلوقتي": "Get started",
   "الدخول بكلمة السر أو الإيميل": "Sign in with password or email",
   "كمّل بطريقة الدخول الحالية لحسابك.": "Continue using your existing sign-in method.",
+  "حساب عادي (زبون)": "Regular account (Customer)",
+  "حساب حلاق": "Barber account",
+  "اكتشف المحلات واحجز دورك": "Discover shops and book your turn",
+  "سجّل محلك وأدِر شغلك": "Register your shop and manage your work",
+  "اكتب اسمك واختار نوع حسابك.": "Enter your name and choose your account type.",
+  "اختار نوع الحساب.": "Choose your account type.",
 };
