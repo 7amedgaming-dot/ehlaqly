@@ -1,11 +1,11 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
-import { onlyNumber } from '@/lib/format';
+import { latinDigits } from '@/lib/format';
 import { askConfirm } from '@/components/Dialogs';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 
@@ -27,17 +27,32 @@ const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش',
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 const n = (x: number | string) => Number(x).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
 const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const shiftDay = (day: string, offset: number) => {
+  const d = new Date(day + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d.toISOString().slice(0, 10);
+};
+type Range = 'today' | 'yesterday' | '7d' | '14d' | '30d' | 'month' | '3m' | 'year';
+// Mirror the existing server's positive amount bounds without rounding or silently stripping a minus sign.
+const validExpense = (value: string) => /^\d{1,9}(?:\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 100000000;
 
 /** احلقلي's own books: plan revenue, MRR, discounts, unpaid and overdue shops, platform expenses and profit. */
 export default function AdminBooks() {
   const t = useT();
-  const [range, setRange] = useState<'month' | '3m' | 'year'>('month');
+  const [range, setRange] = useState<Range>('month');
   const [report, setReport] = useState<{ from: string; to: string; books: Books } | null>(null);
   const [revision, setRevision] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [f, setF] = useState({ category: 'hosting', amount: '', note: '' });
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [expenseError, setExpenseError] = useState<string | null>(null);
+  const [expenseSaved, setExpenseSaved] = useState(false);
   const span = useMemo(() => {
     const to = iso(new Date());
+    if (range === 'today') return { from: to, to };
+    if (range === 'yesterday') { const day = shiftDay(to, -1); return { from: day, to: day }; }
+    if (range === '7d' || range === '14d' || range === '30d') return { from: shiftDay(to, -Number(range.slice(0, -1)) + 1), to };
     const [year, month] = to.split('-').map(Number);
     const firstMonth = range === 'year' ? 0 : month - (range === '3m' ? 3 : 1);
     return { from: new Date(Date.UTC(year, firstMonth, 1)).toISOString().slice(0, 10), to };
@@ -52,8 +67,18 @@ export default function AdminBooks() {
   }, [span, revision]);
   const b = report?.from === span.from && report.to === span.to ? report.books : null;
   const add = async () => {
-    try { await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note }); setF({ ...f, amount: '', note: '' }); refresh(); }
-    catch (e) { setErr((e as Error).message); }
+    if (savingRef.current || !validExpense(f.amount)) return;
+    savingRef.current = true;
+    setSaving(true);
+    setExpenseError(null);
+    setExpenseSaved(false);
+    try {
+      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note });
+      setF(value => ({ ...value, amount: '', note: '' }));
+      setExpenseSaved(true);
+      refresh();
+    } catch (e) { setExpenseError((e as Error).message); }
+    finally { savingRef.current = false; setSaving(false); }
   };
   const voidIt = async (id: string) => {
     if (!(await askConfirm(t('تلغي المصروف ده؟')))) return;
@@ -76,9 +101,10 @@ export default function AdminBooks() {
   ] : [];
   return (
     <section className="card grid gap-3">
-      <h2 className="h3 row"><Icon name="wallet" size={22} />{title}</h2>
-      <div className="range-seg" role="tablist">
-        {([['month', 'الشهر ده'], ['3m', 'آخر 3 شهور'], ['year', 'السنة دي']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} className={range === k ? 'on' : ''} onClick={() => { setRange(k); setErr(null); }}>{t(l)}</button>)}
+      <h2 className="h3 row"><Icon name="wallet" size={22} />{t('السيستم المالي لإحلقلي')}</h2>
+      <p className="small muted">{t('حسابات المنصة فقط، منفصلة عن حسابات المحلات.')}</p>
+      <div className="chips flex-wrap" role="tablist" aria-label={t('الفترة المالية')}>
+        {([['today', 'النهارده'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['14d', 'آخر 14 يوم'], ['30d', 'آخر 30 يوم'], ['month', 'الشهر ده'], ['3m', 'آخر 3 شهور'], ['year', 'السنة دي']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} className={`chip${range === k ? ' on' : ''}`} disabled={saving} onClick={() => { setRange(k); setErr(null); }}>{t(l)}</button>)}
       </div>
       {err && <p className="err">{err}</p>}
       {!b ? !err && <div className="empty">{t('بنحسب...')}</div> : (
@@ -114,12 +140,16 @@ export default function AdminBooks() {
             {b.overdue.map((o) => <div key={o.id} className="between small"><span>{o.shop} · {o.plan}</span><span className="pill warn">{STATE[o.state] ?? o.state}</span></div>)}</div>}
           <hr />
           <b className="row"><Icon name="receipt" size={18} />{t('مصاريف المنصة')}</b>
-          <div className="chips">{Object.entries(CAT).map(([k, v]) => <button key={k} className={`chip${f.category === k ? ' on' : ''}`} onClick={() => setF({ ...f, category: k })}>{v}</button>)}</div>
+          <p className="small muted">{t('المصروف الجديد بيتسجل بتاريخ النهارده بتوقيت القاهرة.')}</p>
+          <div className="chips">{Object.entries(CAT).map(([k, v]) => <button key={k} className={`chip${f.category === k ? ' on' : ''}`} disabled={saving} aria-pressed={f.category === k} onClick={() => setF({ ...f, category: k })}>{t(v)}</button>)}</div>
           <div className="two-inputs">
-            <input className="input num" dir="ltr" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: onlyNumber(e.target.value) })} placeholder={t('المبلغ بالجنيه')} aria-label={t('المبلغ بالجنيه')} />
-            <input className="input" maxLength={160} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t('ملاحظة (مثلاً: Railway نوفمبر)')} aria-label={t('ملاحظة (مثلاً: Railway نوفمبر)')} />
+            <input className="input num" dir="ltr" inputMode="decimal" maxLength={16} disabled={saving} value={f.amount} onChange={(e) => { setExpenseSaved(false); setF({ ...f, amount: latinDigits(e.target.value).replace(/٫/g, '.') }); }} placeholder={t('المبلغ بالجنيه')} aria-label={t('المبلغ بالجنيه')} />
+            <input className="input" maxLength={160} disabled={saving} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t('ملاحظة (مثلاً: Railway نوفمبر)')} aria-label={t('ملاحظة (مثلاً: Railway نوفمبر)')} />
           </div>
-          <button className="btn sm" disabled={!f.amount} onClick={add}>{t('سجّل مصروف')}</button>
+          {f.amount !== '' && !validExpense(f.amount) && <p className="err" role="alert">{t('اكتب مبلغ صحيح أكبر من صفر، بحد أقصى 100 مليون جنيه ورقمين بعد العلامة العشرية.')}</p>}
+          {expenseError && <p className="err" role="alert">{expenseError}</p>}
+          {expenseSaved && <p className="note ok" role="status">{t('اتسجل المصروف.')}</p>}
+          <button type="button" className="btn sm" disabled={saving || !validExpense(f.amount)} onClick={add}>{t(saving ? 'جاري الحفظ...' : 'سجّل مصروف')}</button>
           {b.expenses_by_category.map((e) => <div key={e.category} className="between small"><span>{CAT[e.category] ?? e.category}</span><b className="num">{n(e.amount)} {t('ج')}</b></div>)}
           {b.expense_list.map((e) => (
             <div key={e.id} className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}</span>

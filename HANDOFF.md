@@ -6,6 +6,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Where things stand
 
+- Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
+
 - **Commercial execution — owner confirmed 2026-12-14:** PR #432 updates marketing order completion through WhatsApp. Six private V2 revision-2 draft prices, annual quotes, staff/booking limits and included shops verified in both databases; V2 remains OFF, zero offers selected. Owner approved Plus, annual 10x, staff 2/5/10/15/50/5 and extra branch 1500/15000 for new subscriptions; existing paid/pending terms remain protected. Continue paid-period lifecycle, quota, branch and cutover acceptance before activation. Marketing tax and higher verification duration remain provisional. Earlier CI 49215074528 green; updated main integration requires new CI. #430 merged; its rollout must be verified before the next release.
 
 - **A3.1 verified (2026-12-14):** read-only catalog check of production and staging found every critical refactor fix live (grants, reminders, race locks, indexes, push retry cron, alias guard, live-session check, deleted-shop guard, Location 2.0, RLS on all tables, V2 gate off). Table and residuals in `docs/ADMIN_3_MASTER_PLAN.md` «تحقق A3.1». Residual with no live effect: `supabase_admin` default ACL in `public` still grants anon/authenticated (all 802 public functions are owned by `postgres`).
@@ -52,6 +54,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 - No application failure or migration issue was found in PRs #422/#423.
 
 ## Next step
+
+- Admin OS 4.0: inspect this branch's CI and deploy only after existing migrations and release gates; next implement server-side ledger design and reconciliation under A4-04/05. See `docs/ADMIN_DASHBOARD.md`.
 
 - **A3.4 part 1** on branch `feat/admin3-a34-shop-code-search` (owner decided 2026-12-14: customers see the code before booking). After merge: staging migration, backup, production migration, then **Railway deploy** (UI shows the code). Part 2 next: code on bookings, invoices/receipts, reports, share and support.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
