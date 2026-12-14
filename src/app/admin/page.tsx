@@ -61,7 +61,7 @@ const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm
   ] },
   { label: 'الإدارة المالية', tabs: [
     { k: 'payments', label: 'المدفوعات والباقات', icon: 'wallet', perm: ['payments', 'plans.read', 'coupons'] },
-    { k: 'books', label: 'الحسابات', icon: 'receipt', perm: ['books'] },
+    { k: 'books', label: 'السيستم', icon: 'receipt', perm: ['books'] },
   ] },
   { label: 'التسويق والنمو', tabs: [
     { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },

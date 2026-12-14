@@ -78,3 +78,7 @@ Only these two GitHub issues were open at last verification; query again.
 
 ## Owner decision 2026-12-13 — support chatbot cancelled
 H101 / R24.1–R24.2 is no longer in scope. PR #417 (`2bd6271`) removed the bot from customer/barber Help and admin; direct contact, tickets, videos, guides, landing FAQ and real barber/customer booking chat remain. The first CI run `49167287135` found a Cairo-midnight fixture boundary in an existing test; it was fixed to schedule at Cairo noon. Rerun exact-head and main CI/WebKit passed, and both Railway environments are deployed SUCCESS/Online. No historical FAQ/data deletion or migration. Do not reimplement the chatbot from an older plan.
+
+## Admin OS 4.0 — 2026-12-14
+
+Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.

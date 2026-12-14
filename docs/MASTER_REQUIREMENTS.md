@@ -500,3 +500,7 @@ The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_
 | MD-02 | Shared account navigation | Integrated on the review branch; fresh CI and merge pending. Customer and barber menus reuse `AccountMenu.tsx`; browser coverage in `e2e/unified-account.spec.ts`. Native verification and release pending. |
 | MD-03–11 | Marketing, packages, pricing, orders, verification, in-app ads, About, help and admin | Open. See the [implementation plan](IMPLEMENTATION_PLAN.md#marketing-and-account-development). |
 | MD-12–15 | Security, performance, full regression, visual review and release | Open. Account checks are scoped evidence for MD-02. |
+
+## Admin OS 4.0 — 2026-12-14
+
+Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
