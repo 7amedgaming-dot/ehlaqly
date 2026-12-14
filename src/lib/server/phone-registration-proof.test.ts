@@ -15,11 +15,12 @@ describe('unified customer phone registration', () => {
     expect(readRegistrationProof(forged + '.' + sig, secret, now)).toBeNull();
     expect(readRegistrationProof(a, '', now)).toBeNull();
   });
-  it('permits only a live verified customer owning the same phone', () => {
+  it('permits live verified customer or barber accounts owning the same phone', () => {
     const p = { role: 'customer', phone: '01001234567', phone_verified: true, deleted_at: null, suspended_at: null };
     expect(canPhoneLogin(p, p.phone)).toBe(true);
     expect(canPhoneLogin(null, p.phone)).toBe(false);
-    for (const changed of [{ role: 'admin' }, { role: 'barber' }, { phone_verified: false }, { phone: '01111111111' }, { deleted_at: 'yesterday' }, { suspended_at: 'today' }]) {
+    expect(canPhoneLogin({ ...p, role: 'barber' }, p.phone)).toBe(true);
+    for (const changed of [{ role: 'admin' }, { role: 'unknown' }, { phone_verified: false }, { phone: '01111111111' }, { deleted_at: 'yesterday' }, { suspended_at: 'today' }]) {
       expect(canPhoneLogin({ ...p, ...changed }, p.phone)).toBe(false);
     }
   });
