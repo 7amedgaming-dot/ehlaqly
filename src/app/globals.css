@@ -54,6 +54,7 @@ a { color: inherit; text-decoration: none; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .row { display: flex; gap: 8px; align-items: center; }
+.wrap { flex-wrap: wrap; }
 .between { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .pill:has(input:focus-visible) { outline: 2px solid var(--accent, #0B5BD3); outline-offset: 2px; }
 .skip-link { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: var(--r-md); font-weight: 700; transform: translateY(-200%); }
@@ -1085,6 +1086,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
    (the right in Arabic) that can shrink to icons (Admin 2.0 §4) */
 .admin-group { display: contents; }
 .admin-group-h, .admin-mini-btn { display: none; }
+.admin-main { grid-template-columns: minmax(0, 1fr); }
 .admin-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--busy); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 @media (min-width: 64rem) {
   .admin-main, .admin-wide { max-width: 1280px; }
