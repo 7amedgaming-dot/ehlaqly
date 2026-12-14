@@ -39,8 +39,8 @@ test('shop gallery dots are easy to tap and a swipe changes the photo', async ({
 });
 
 /** Found on the live site: at 320 px the three booking steps pushed the shop page 22 px sideways. */
-test('the shop page has no sideways scroll on small phones', async ({ browser }) => {
-  for (const width of [320, 360, 375]) {
+for (const width of [320, 360, 375]) {
+  test(`the shop page has no sideways scroll at ${width} px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height: 740 } });
     const page = await context.newPage();
     await useFixture(context, 'customer', (name, route) => {
@@ -57,5 +57,5 @@ test('the shop page has no sideways scroll on small phones', async ({ browser })
     await expect(page.locator('.book-steps')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `width ${width}`).toBeLessThanOrEqual(0);
     await context.close();
-  }
-});
+  });
+}
