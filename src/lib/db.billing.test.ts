@@ -123,6 +123,16 @@ describe('Subscription V2 private draft catalog (R19/R20)', () => {
       from subscription_v2.plan_versions where plan_key='system' and revision=2
     `);
     expect(system).toEqual({ listed: false, requests: false });
+    // Owner 2026-12-14: System Only draft revision 3 = 20 staff, 20 chairs; the rest of revision 2 kept.
+    const system3 = await one<{ staff: number; chairs: number; same: boolean; state: string; live_staff: number }>(`
+      select (v3.snapshot->>'max_staff')::int as staff, (v3.snapshot->>'max_chairs')::int as chairs,
+        v3.snapshot - 'max_staff' - 'max_chairs' = v2.snapshot - 'max_staff' - 'max_chairs' as same, v3.state,
+        (select max_staff from public.plans where key='system') as live_staff
+      from subscription_v2.plan_versions v3
+      join subscription_v2.plan_versions v2 on v2.plan_key='system' and v2.revision=2
+      where v3.plan_key='system' and v3.revision=3
+    `);
+    expect(system3).toEqual({ staff: 20, chairs: 20, same: true, state: 'draft', live_staff: 5 });
   });
 
   it('denies direct API-role access and rejects in-place revision edits', async () => {
