@@ -45,22 +45,16 @@ jobs:
           node-version: 22
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
       - run: npm ci
-      - name: Next build cache
-        uses: actions/cache@v4
-        with:
-          path: .next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
-          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - run: npm audit --audit-level=high
       - run: npx tsc --noEmit -p .
       - run: npm run lint
       - run: npx vitest run
-      - run: npx next build
-        env:
-          NEXT_TELEMETRY_DISABLED: '1'
+      # No build here: e2e runs the same `npm run build` (next build) before its tests,
+      # so a build failure still fails `check`. One build per CI run instead of two.
 
   e2e:
-    # Same runner choice as static. Playwright builds and starts the app itself (playwright.config webServer).
+    # Same runner choice as static. Playwright builds and starts the app itself (playwright.config webServer);
+    # this is CI's only production build.
     runs-on: ${{ fromJSON(vars.EHLAQLY_CI_RUNNER == 'isolated-linux' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'ci:isolated-runner'))) && '["self-hosted","Linux","X64","ehlaqly-ci-isolated"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
     steps:
