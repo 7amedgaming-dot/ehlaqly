@@ -9987,6 +9987,72 @@ describe('desk_boot and batch saves (refactor part 9)', () => {
   });
 });
 
+describe('public shop code from 1000 (Admin 3.0 A3.3, 20261214041803_shop_public_code.sql)', () => {
+  const C_OWNER1 = '00000000-0000-0000-0000-0000000004a1';
+  const C_OWNER2 = '00000000-0000-0000-0000-0000000004a2';
+  const C_OWNER3 = '00000000-0000-0000-0000-0000000004a3';
+  const code = async (id: string) => (await one<{ c: number }>(`select shop_code as c from shops where id = $1`, [id]))!.c;
+  const open = async (owner: string, phone: string, name: string) => {
+    await as(owner);
+    return (await one<{ id: string }>(
+      `select register_owner('مالك', $1, $2, 'المعادي', 29.96, 31.25, '', array['مالك'], '{"hair":80}'::jsonb) as id`, [phone, name]))!.id;
+  };
+
+  beforeAll(async () => {
+    for (const id of [C_OWNER1, C_OWNER2, C_OWNER3]) await db.query('insert into auth.users values ($1)', [id]);
+  });
+
+  it('every shop has a unique code from 1000, old ones numbered by creation order', async () => {
+    const r = (await one<{ n: number; nulls: number; low: number; dup: number; unordered: number }>(`
+      select count(*)::int as n, count(*) filter (where shop_code is null)::int as nulls,
+             coalesce(min(shop_code), 1000)::int as low, (count(*) - count(distinct shop_code))::int as dup,
+             (select count(*)::int from (select shop_code, created_at,
+                 lag(shop_code) over (order by created_at, shop_code) as prev, lag(created_at) over (order by created_at, shop_code) as prev_at
+               from shops) x where x.prev_at < x.created_at and x.prev > x.shop_code) as unordered
+      from shops`))!;
+    expect(r.n).toBeGreaterThan(0);
+    expect(r).toMatchObject({ nulls: 0, dup: 0, unordered: 0 });
+    expect(r.low).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('a new shop gets the next code; a code chosen by hand is ignored', async () => {
+    const before = (await one<{ m: number }>(`select max(shop_code)::int as m from shops`))!.m;
+    const a = await open(C_OWNER1, '01066100001', 'صالون الكود الأول');
+    expect(await code(a)).toBeGreaterThan(before);
+    await db.query(`insert into shops (owner_id, name, slug, lat, lng, invite_code, shop_code)
+      values ($1, 'صالون يدوي', 'code-hand-pick', 29.9, 31.2, 'code-hand-pick', 1000)`, [C_OWNER1]);
+    const hand = (await one<{ c: number }>(`select shop_code as c from shops where slug = 'code-hand-pick'`))!.c;
+    expect(hand).toBeGreaterThan(await code(a));
+    await db.query(`delete from shops where slug = 'code-hand-pick'`);
+  });
+
+  it('the code never changes', async () => {
+    const a = await open(C_OWNER2, '01066100002', 'صالون الكود الثابت');
+    const c = await code(a);
+    expect(await fails(`update shops set shop_code = shop_code + 1 where id = $1`, [a])).toMatch(/ثابت/);
+    await db.query(`update shops set name = 'صالون الكود الثابت ٢', shop_code = shop_code where id = $1`, [a]);
+    expect(await code(a)).toBe(c);
+  });
+
+  it('a purged shop code is never handed out again', async () => {
+    const a = await open(C_OWNER3, '01066100003', 'صالون الكود الممسوح');
+    const c = await code(a);
+    await as(ADMIN);
+    await one(`select admin_purge_shop($1) as r`, [a]);
+    expect(await one(`select 1 from shops where id = $1`, [a])).toBeUndefined();
+    const b = await open(C_OWNER3, '01066100004', 'صالون بعد المسح');
+    expect(await code(b)).toBeGreaterThan(c);
+  });
+
+  it('the browser cannot read or use the code sequence yet (A3.4 decides where it shows)', async () => {
+    const r = (await one<{ anon: boolean; auth: boolean; seq: boolean }>(`
+      select has_column_privilege('anon', 'public.shops', 'shop_code', 'select') as anon,
+             has_column_privilege('authenticated', 'public.shops', 'shop_code', 'select') as auth,
+             has_sequence_privilege('authenticated', 'public.shop_code_seq', 'usage') as seq`))!;
+    expect(r).toEqual({ anon: false, auth: false, seq: false });
+  });
+});
+
 describe('generated types match the migrations (refactor part 8)', () => {
   // The CI check that database.types.ts is not stale: every function the migrations leave in public (trigger
   // functions aside) is in the generated file with the same argument names per overload, and nothing else is.
