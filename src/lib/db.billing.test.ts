@@ -391,6 +391,31 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(on-off).toBeLessThanOrEqual(1001);
     } finally { await db.query('rollback'); }
   });
+  it('prices a branch on the paid version once V2 is on, not today\'s catalog', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd,features=v.features
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='chain' and pv.plan_key='chain' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('chain',2)`);
+      await db.query(`update subscriptions set plan='chain',status='active',cycle='month',period_end=now()+interval '15 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
+        values($1,'chain','month',1,1,50,now(),50,'paid','instapay',now()-interval '15 days',now()+interval '15 days') returning id`,[shop]))!.id;
+      await db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
+        values($1,$2,'chain',2,now()-interval '15 days',now()+interval '15 days',now())`,[inv,shop]);
+      const paid=(await one<{n:number}>(`select ((snapshot->>'branch_usd')::numeric*50)::int as n from subscription_v2.plan_versions where plan_key='chain' and revision=2`))!.n;
+      await db.query(`update plans set branch_usd=branch_usd+7 where key='chain'`);
+      const per=async()=>(await one<{n:number}>(`select (shop_branches($1)->>'per_branch')::int as n`,[shop]))!.n;
+      expect(await per()).toBe(paid);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=false`);
+      expect(await per()).toBe(paid+350);
+    } finally { await db.query('rollback'); }
+  });
   it('does not expose paid periods to API roles', async () => {
     for (const role of ['anon','authenticated','service_role']) {
       expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,

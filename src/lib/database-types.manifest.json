@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Public schema adds admin_shop_activity(uuid) in 20261214211626_admin_shop_activity.sql.",
+  "schemaVerified": "Public schema unchanged by 20261214211827_subscription_v2_branch_fee_paid_version.sql (branch_fee_lines and shop_branches bodies only).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
   "generatedBlob": "2d7fc92ad43caa1d146586ec528d9ae0e7735cb8",
   "migrations": {
@@ -237,7 +237,8 @@
     "20261214202056_subscription_v2_branch_paid_version.sql": "c3f942d4b1bc2aad90a38cbdc8b0ce2c05f2db32",
     "20261214204217_subscription_v2_proration_paid_version.sql": "3e69d814108f497ed04d6ca7631ee76d98b21b39",
     "20261214205326_platform_ledger.sql": "73ed554f9976de9990dc606cd94e47c893a10c66",
-    "20261214211626_admin_shop_activity.sql": "69622bc04fee615b28aca63c3ac9c8e8295f5db2"
+    "20261214211626_admin_shop_activity.sql": "69622bc04fee615b28aca63c3ac9c8e8295f5db2",
+    "20261214211827_subscription_v2_branch_fee_paid_version.sql": "6eafff811a580c3eab741b3e36e8304e1e000d00"
   },
   "migration_count": 221
 }
