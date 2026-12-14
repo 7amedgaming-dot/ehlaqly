@@ -391,6 +391,31 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(on-off).toBeLessThanOrEqual(1001);
     } finally { await db.query('rollback'); }
   });
+  it('prices a branch on the paid version once V2 is on, not today\'s catalog', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd,features=v.features
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='chain' and pv.plan_key='chain' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('chain',2)`);
+      await db.query(`update subscriptions set plan='chain',status='active',cycle='month',period_end=now()+interval '15 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
+        values($1,'chain','month',1,1,50,now(),50,'paid','instapay',now()-interval '15 days',now()+interval '15 days') returning id`,[shop]))!.id;
+      await db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
+        values($1,$2,'chain',2,now()-interval '15 days',now()+interval '15 days',now())`,[inv,shop]);
+      const paid=(await one<{n:number}>(`select ((snapshot->>'branch_usd')::numeric*50)::int as n from subscription_v2.plan_versions where plan_key='chain' and revision=2`))!.n;
+      await db.query(`update plans set branch_usd=branch_usd+7 where key='chain'`);
+      const per=async()=>(await one<{n:number}>(`select (shop_branches($1)->>'per_branch')::int as n`,[shop]))!.n;
+      expect(await per()).toBe(paid);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=false`);
+      expect(await per()).toBe(paid+350);
+    } finally { await db.query('rollback'); }
+  });
   it('does not expose paid periods to API roles', async () => {
     for (const role of ['anon','authenticated','service_role']) {
       expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,
@@ -2571,7 +2596,7 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
 describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
   it('only the admin sees the numbers, the shop list, reviews and payment history', async () => {
     await as(OWNER);
-    for (const sql of [`select admin_stats()`, `select admin_shops('')`, `select admin_reviews()`, `select admin_payment_history()`]) {
+    for (const sql of [`select admin_stats()`, `select admin_stats((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date)`, `select admin_shops('')`, `select admin_reviews()`, `select admin_payment_history()`]) {
       expect(await fails(sql)).toMatch(/مش مسموح/);
     }
     await as(ADMIN);
@@ -2579,6 +2604,14 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(s.days).toBe(7);
     expect(s.shops).toBeGreaterThanOrEqual(1);
     expect(s.customers).toBeGreaterThanOrEqual(1);
+    const ranged = (await one<{ s: { from: string; to: string; previous: Record<string, number>; by_period: { day: string; bookings: number }[] } }>(
+      `select admin_stats((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date) as s`))!.s;
+    expect(ranged.from).toBe(ranged.to);
+    expect(ranged.previous).toHaveProperty('bookings');
+    expect(Array.isArray(ranged.by_period)).toBe(true);
+    expect(ranged.by_period).toHaveLength(1);
+    expect(ranged.by_period[0].day).toBe(ranged.from);
+    expect(await fails(`select admin_stats((now() at time zone 'Africa/Cairo')::date, ((now() at time zone 'Africa/Cairo')::date - 1))`)).toMatch(/غير صالحة/);
     const list = (await one<{ l: { id: string; name: string; phone: string }[] }>(`select admin_shops('التجربة') as l`))!.l;
     expect(list.some((x) => x.id === shop)).toBe(true);
     expect((await one<{ l: unknown[] }>(`select admin_shops('01055555555') as l`))!.l.length).toBeGreaterThanOrEqual(1);
@@ -3735,7 +3768,11 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(await fails(post([cash(1000)]))).toMatch(/مش متوازن/);
     expect(await fails(post([{ account: 'treasury', treasury: 'nope', amount: 5 }, { account: 'revenue:subscriptions', amount: -5 }]))).toMatch(/الخزنة مش موجودة/);
     expect(await fails(post([cash(5), { account: 'revenue:shop_sales', amount: -5 }]))).toMatch(/check/);
-    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n)).toBe(0);
+    // earlier tests already posted through the A4-04c triggers: count from here
+    const count = async () => Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n);
+    const before = await count();
+    const unassigned = async () => Number((await one<{ b: string }>(`select coalesce(sum(l.amount), 0) b from platform_journal_lines l join platform_treasuries t on t.id = l.treasury_id where t.key = 'unassigned'`))!.b);
+    const bal0 = await unassigned();
     // one entry per source, and per request id
     const lines = [cash(25000), { account: 'revenue:subscriptions', amount: -25000 }];
     const a = (await one<{ id: string }>(post(lines, `, 'invoice', 'inv-a4-04b'`)))!.id;
@@ -3743,7 +3780,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     const req = 'a4040000-0000-4000-8000-000000000002';
     const b = (await one<{ id: string }>(post(lines, `, null, null, '${req}'`)))!.id;
     expect((await one<{ id: string }>(post(lines, `, null, null, '${req}'`)))!.id).toBe(b);
-    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal`))!.n)).toBe(2);
+    expect(await count()).toBe(before + 2);
     // write-once
     expect(await fails(`update platform_journal set memo = 'x' where id = $1`, [a])).toMatch(/مبيتعدلش/);
     expect(await fails(`delete from platform_journal_lines where journal_id = $1`, [a])).toMatch(/مبيتعدلش/);
@@ -3757,11 +3794,54 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     await as(C1);
     expect(await fails(`select admin_ledger(${day} - 1, ${day})`)).toMatch(/مش مسموح/);
     await as(ADMIN);
-    const l = (await one<{ l: { treasuries: { key: string; balance: number }[]; entries: { kind: string; reversed_by: string | null; lines: object[] }[] } }>(`select admin_ledger(${day} - 1, ${day}) as l`))!.l;
-    expect(l.treasuries).toEqual([expect.objectContaining({ key: 'unassigned', balance: 25000 })]);
-    expect(l.entries.map((e) => e.kind).sort()).toEqual(['revenue', 'revenue', 'reversal']);
-    expect(l.entries.filter((e) => e.reversed_by)).toHaveLength(1);
+    const l = (await one<{ l: { treasuries: { key: string; balance: number }[]; entries: { id: string; kind: string; reversed_by: string | null }[] } }>(`select admin_ledger(${day} - 1, ${day}) as l`))!.l;
+    expect(l.treasuries.map((t) => t.key)).toEqual(['unassigned']);
+    expect(Number(l.treasuries[0].balance)).toBe(bal0 + 25000);   // +25000 twice, -25000 reversed
+    expect(await unassigned()).toBe(bal0 + 25000);
+    expect(l.entries.find((e) => e.id === b)?.reversed_by).toBeTruthy();
+    expect(l.entries.find((e) => e.id === a)?.reversed_by).toBeNull();
     expect(Number((await one<{ n: string }>(`select count(*) n from platform_audit_log where target_table = 'platform_journal'`))!.n)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('platform ledger posts by itself (A4-04c): paid money, refunds, expenses and voids; never free or pending', async () => {
+    await as(ADMIN);
+    const entry = (type: string, id: string) =>
+      one<{ kind: string; reverses: string | null; reason: string | null; lines: { account: string; amount: string }[] }>(
+        `select j.kind, j.reverses, j.reason, (select jsonb_agg(jsonb_build_object('account', l.account, 'amount', l.amount) order by l.id)
+           from platform_journal_lines l where l.journal_id = j.id) lines
+         from platform_journal j where j.source_type = $1 and j.source_id = $2`, [type, id]);
+    // every paid invoice with money has exactly one revenue entry for its amount; free, coupon and unpaid ones have none
+    const paid = (await db.query<{ id: string; egp: number; kind: string }>(`select id, egp, kind from invoices where status = 'paid' and egp > 0 and provider <> 'coupon'`)).rows;
+    expect(paid.length).toBeGreaterThan(0);
+    for (const i of paid) {
+      const e = (await entry('invoice', i.id))!;
+      expect(e.kind).toBe('revenue');
+      expect(e.lines.map((x) => [x.account, Number(x.amount)])).toEqual([['treasury', i.egp * 100], [i.kind === 'branches' ? 'revenue:branches' : 'revenue:subscriptions', -i.egp * 100]]);
+    }
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal j where j.source_type = 'invoice'
+      and exists (select 1 from invoices i where i.id::text = j.source_id and not (i.status = 'paid' and i.egp > 0 and i.provider <> 'coupon'))`))!.n)).toBe(0);
+    // ledger revenue and refunds equal what admin_books counts over all time
+    const sums = (await one<{ rev: string; inv: string; ref: string; refl: string; exp: string; expl: string }>(`select
+      -- entries of invoices that still exist (a purged shop's history stays in the ledger on purpose)
+      (select -coalesce(sum(l.amount), 0) from platform_journal_lines l join platform_journal j on j.id = l.journal_id
+         where l.account like 'revenue:%' and j.source_type = 'invoice' and exists (select 1 from invoices i where i.id::text = j.source_id)) rev,
+      (select coalesce(sum(egp), 0) * 100 from invoices where status = 'paid' and provider <> 'coupon') inv,
+      (select coalesce(sum(egp), 0) * 100 from plan_refunds) ref,
+      (select coalesce(sum(l.amount), 0) from platform_journal_lines l join platform_journal j on j.id = l.journal_id
+         where l.account = 'contra_revenue:refunds' and exists (select 1 from plan_refunds r where r.id::text = j.source_id)) refl,
+      (select coalesce(round(sum(amount) * 100), 0) from platform_expenses where voided_at is null) exp,
+      (select coalesce(sum(amount), 0) from platform_journal_lines where account like 'expense:%') expl`))!;
+    expect(Number(sums.rev)).toBe(Number(sums.inv));
+    expect(Number(sums.refl)).toBe(Number(sums.ref));
+    expect(Number(sums.expl)).toBe(Number(sums.exp));
+    // a new expense posts, its void posts the reversal with the reason, once
+    const x = (await one<{ id: string }>(`select admin_expense_add('ads', 12.34, 'حملة') as id`))!.id;
+    expect((await entry('expense', x))!.lines.map((l) => Number(l.amount))).toEqual([1234, -1234]);
+    await db.query(`select admin_expense_void($1, 'اتكررت')`, [x]);
+    const v = (await entry('expense_void', x))!;
+    expect(v).toMatchObject({ kind: 'reversal', reason: 'اتكررت' });
+    expect(v.lines.map((l) => Number(l.amount))).toEqual([-1234, 1234]);
+    expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal where source_id = $1`, [x]))!.n)).toBe(2);
   });
 });
 

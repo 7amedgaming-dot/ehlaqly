@@ -331,6 +331,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   const accounts = (targets.accounts ?? []).filter((a) => a.vodafone || a.instapay);   // both ways shown: InstaPay, then any wallet
   const [to, setTo] = useState<string>(accounts[0]?.number ?? '');
   const send = async () => {
+    if (!agree) return;
     setBusy(true); setErr(null);
     try {
       const phone = transferPhone(payer);

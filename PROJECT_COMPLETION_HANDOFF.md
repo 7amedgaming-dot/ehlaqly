@@ -1,3 +1,13 @@
+# Current review checkpoint — 2026-12-14
+
+Reviewed canonical main 2637cda and open PRs #460/#468 plus issues #356/#368. #432 merged as 50ad21a. Fresh Railway read: staging 2637cda SUCCESS; production bc67c06 SUCCESS. No claim that later changes are on production.
+
+PR #460 integration: merged main locally, preserved both sets of documentation/translations, updated schema manifest, renamed unapplied migration to 20261214214732_admin_stats_date_ranges.sql so it sorts after current main. Focused provenance/calendar tests 4/4 passed; migration order passed. Full Vitest suite passed: 90 files / 860 tests. Typecheck passed after regenerating stale Next route types with next typegen. Production build and updated-head GitHub CI remain in progress. Do not merge or deploy until exact updated head CI passes and staging/backup/migration gates are verified.
+
+Next: inspect completion-vitest.log and completion-build.log in the parent work directory; finish PR #460 checks and review, push its branch, then verify exact-head CI before merge. Review #468 checkout behavior and add appropriate acceptance coverage. Keep #356 open until real provider retirement/re-registration is verified; keep #368 open until full new-plan readiness and all UX acceptance criteria pass. Overall completion percentage remains unverified; historical register counts are not launch readiness.
+
+---
+
 # Commercial execution checkpoint
 
 Updated 2026-12-14, Africa/Cairo. Current branch feat/commercial-pricing-marketing started from main 476df2f.

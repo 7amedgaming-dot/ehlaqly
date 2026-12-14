@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import manifest from './database-types.manifest.json';
 
 function gitBlob(path: string) {
-  const data = readFileSync(path);
+  // Hash canonical Git text bytes so snapshots match on Windows checkouts with CRLF too.
+  const data = Buffer.from(readFileSync(path, 'utf8').replace(/\r\n/g, '\n'));
   return createHash('sha1').update(`blob ${data.length}\0`).update(data).digest('hex');
 }
 
