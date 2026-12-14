@@ -29,7 +29,8 @@ for (const tab of tabs) {
         await page.reload();
         await expect.poll(() => page.locator('html').getAttribute('dir')).toBe('ltr');
       }
-      await expect(page.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
+      // the admin section nav only: sections like #books carry their own period tablist
+      await expect(page.locator('.admin-tabs [role="tab"][aria-selected="true"]')).toHaveCount(1);
       await expect(page.getByRole('button', { name: /جرّب تاني|Try again/ })).toHaveCount(0);
 
       for (const theme of ['light', 'dark'] as const) {
