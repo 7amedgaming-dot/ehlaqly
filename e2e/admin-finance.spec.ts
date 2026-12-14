@@ -54,7 +54,7 @@ test('admin finance preserves books route, dates and guards the expense form', a
     await expect(saving).toBeDisabled();
     await expect(amount).toBeDisabled();
     await saving.evaluate((el: HTMLButtonElement) => el.click());
-    expect(writes).toEqual([{ p_category: 'hosting', p_amount: 12.5, p_note: '' }]);
+    expect(writes).toEqual([{ p_category: 'hosting', p_amount: 12.5, p_note: '', p_request: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
   } finally { release(); }
   await expect(page.getByRole('status').filter({ hasText: 'اتسجل المصروف.' })).toBeVisible();
   await expect(amount).toHaveValue('');
