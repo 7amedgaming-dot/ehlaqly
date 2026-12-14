@@ -14,11 +14,12 @@ test('unified customer entry asks only for phone, OTP, then name, account type a
   });
   await page.route('**/auth/v1/settings', route => route.fulfill({ json: { external: { google: true } } }));
   await page.goto('/login?as=customer');
-  await expect(page.locator('#unified-phone')).toBeVisible();
   await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
+  await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
+  await expect(page.locator('#unified-phone')).toBeVisible();
   await expect(page.locator('#unified-name')).toHaveCount(0);
   await page.locator('#unified-phone').fill('01001234567');
-  await page.getByRole('button', { name: 'كمّل برقم الموبايل', exact: true }).click();
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
   await expect(page.locator('#unified-code')).toBeVisible();
   await expect(page.locator('#unified-code')).toHaveAttribute('autocomplete', 'one-time-code');
   await page.locator('#unified-code').fill('123456');
@@ -39,4 +40,22 @@ test('unified customer entry asks only for phone, OTP, then name, account type a
   await expect(barber).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
+  let sent = 0;
+  await page.route('**/api/auth/unified-phone', route => route.fulfill({ json: { enabled: false } }));
+  await page.route('**/api/otp/send', route => {
+    if (route.request().method() === 'POST') sent++;
+    return route.fulfill({ json: { otp: false } });
+  });
+  await page.goto('/login?as=barber&mode=signin');
+  await expect(page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/barbers');
+  await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
+  await page.locator('#unified-phone').fill('01001234567');
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('كود التحقق مش متاح دلوقتي');
+  expect(sent).toBe(0);
+  await expect(page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true })).toBeVisible();
 });

@@ -15,14 +15,13 @@ import { signInPhone, signInSocial, socialProviders } from '@/lib/sb';
  */
 export default function SignInSheet({ onIn, onClose }: { onIn: () => void; onClose: () => void }) {
   const t = useT();
-  const [unified, setUnified] = useState(false);
+  const [unified, setUnified] = useState(true);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [google, setGoogle] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { void socialProviders().then((p) => setGoogle(p.google)).catch(() => {}); }, []);
-  useEffect(() => { void fetch('/api/auth/unified-phone', { cache: 'no-store' }).then(r => r.json()).then((j: { enabled?: boolean }) => setUnified(j.enabled === true)).catch(() => {}); }, []);
   const here = typeof location === 'undefined' ? '/' : location.pathname + location.search;
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null);
@@ -55,7 +54,7 @@ export default function SignInSheet({ onIn, onClose }: { onIn: () => void; onClo
         <button type="submit" className="btn lg" disabled={busy}>{busy ? t('لحظة...') : t('ادخل')}</button>
         {google && <button type="button" className="btn ghost" disabled={busy} onClick={() => void signInSocial('google', 'customer', here).catch((x) => setErr((x as Error).message))}>
           <GoogleMark />{t('كمّل بحساب Google')}</button>}
-        <Link href={`/login?as=customer&mode=signin&next=${encodeURIComponent(here)}`} className="link-btn small" style={{ justifySelf: 'center' }}>{t('نسيت كلمة السر؟')}</Link>
+        <Link href={`/login?as=customer&mode=signin&legacy=1&next=${encodeURIComponent(here)}`} className="link-btn small" style={{ justifySelf: 'center' }}>{t('نسيت كلمة السر؟')}</Link>
       </form>
     </div>
   );
