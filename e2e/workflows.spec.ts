@@ -50,7 +50,7 @@ test('a booking-only platform role can filter bookings without opening payments'
   await page.getByLabel('مرجع الحجز').fill(ref);
   await page.getByLabel('حالة الحجز').selectOption('booked');
   await page.getByRole('button', { name: 'دوّر', exact: true }).click();
-  await expect(page.getByText('صالون الاختبار · #25', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^صالون الاختبار · #(25|٢٥)$/)).toBeVisible();
   await expect(page.getByText(/فرع الاختبار · رقم الحجز [7٧]/)).toBeVisible();
   expect(seen.at(-1)).toMatchObject({ p_reference: ref, p_status: 'booked' });
 });
@@ -176,7 +176,7 @@ for (const plan of ['basic', 'pro'] as const) {
       await card.getByText('حدد الخدمات عند الوصول', { exact: true }).click();
       await card.getByRole('checkbox', { name: /قص شعر/ }).check();
       await card.getByRole('button', { name: 'حفظ الخدمات', exact: true }).click();
-      await expect(card.getByText('120 جنيه', { exact: true })).toBeVisible();
+      await expect(card.getByText(/^(120|١٢٠) جنيه$/)).toBeVisible();
       expect(arrival).toEqual({ p_ticket: ID, p_services: ['hair'] });
       return;
     }

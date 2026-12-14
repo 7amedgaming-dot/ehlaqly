@@ -155,7 +155,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
   const progress = (
     <div className="grid gap-1">
       <div className="onb-progress" aria-hidden="true">{steps.map((_, i) => <i key={i} className={i < at ? 'on' : undefined} />)}</div>
-      <span className="small muted" role="status">{t('خطوة {v0} من 3: {v1}', { v0: at, v1: steps[at - 1] })}</span>
+      <span className="small muted" role="status">{t('خطوة {v0} من {v2}: {v1}', { v0: at, v1: steps[at - 1], v2: 3 })}</span>
     </div>
   );
 

@@ -32,7 +32,7 @@ export default function DebtsPanel({ shopId, owner }: { shopId: string; owner: b
   /** amount null = all that is left on the invoice. */
   const collect = async (i: Inv, amount: number | null) => {
     if (amount !== null && (!Number.isInteger(amount) || amount < 1 || amount > i.left)) {
-      setMsg({ ok: false, t: t('المبلغ من 1 لـ {v0}.', { v0: money(i.left) }) }); return;
+      setMsg({ ok: false, t: t('المبلغ من {v1} لـ {v0}.', { v0: money(i.left), v1: 1 }) }); return;
     }
     setBusy(true); setMsg(null);
     try {
