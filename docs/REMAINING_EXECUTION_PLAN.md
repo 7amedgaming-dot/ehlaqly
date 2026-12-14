@@ -172,7 +172,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.1 critical fixes verified on staging and production (2026-12-14: read-only catalog check, 223/223 migrations in both; table in ADMIN_3_MASTER_PLAN.md)
 - [x] A3.3 public Shop ID from 1000 (`shops.shop_code`, migration `20261214041803_shop_public_code.sql`)
 - [x] A3.4 Shop ID shown and searchable (part 1: shop page, search, admin; part 2: bookings, ticket, share, receipts, admin details, support; 2026-12-14)
-- [ ] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
+- [x] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
 - [ ] A3.9 admin home periods and comparison
 - [ ] A3.10 real statistics and revenue separation
 - [ ] A3.8 shops page and Shop Profile 360°
@@ -190,3 +190,5 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 ## Admin OS 4.0 — 2026-12-14
 
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
+
+- [ ] Landing 3.0 (owner 2026-12-14): LP3-01 … LP3-11 in [`LANDING_PAGE_V3_PLAN.md`](LANDING_PAGE_V3_PLAN.md); 7 owner decisions in §6 first.

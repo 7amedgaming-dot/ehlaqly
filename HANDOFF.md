@@ -6,6 +6,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Where things stand
 
+- **GitHub Actions + visibility (2026-12-14):** included Actions minutes ($12) ran out and the owner's card was declined, so every job refused to start. Owner approved making `7amedgaming-dot/ehlaqly` **public** (history scanned first: no real secrets; test emails and the support/WhatsApp numbers are visible). Done from the owner's browser; Actions now free. #455 (`6b0b11a`): CI skips docs-only changes, no re-run on labels, one build per run (inside e2e), `.next/cache` + Playwright cache, Landing WebKit PRs only, uptime every 3 h. Main CI `49332439384` green; backup `49333327683` green. #451 (`aaf724d`, V2 paid version through grace) applied staging then production (rollback SQL kept at `D:\ehlaqly-rollback\20261214153533_rollback.sql`; production had 0 V2 paid periods). Note: #451 merged with `check` blocked by billing (static + e2e had passed on its head). `gh` here is `mediazone2025-web` (push only); visibility/admin changes need the owner account.
+
 - **Subscription V2 commercial round (2026-12-14):** #438 System Only draft revision 3 = 20 staff / 20 chairs (migration `20261214052723`; production got it from another session's run 3 s before staging, no backup before it; draft-only row). #441 owner decisions recorded (add-ons, anniversary cycle, 70/90/100% alerts, features follow source plan). #446 anniversary quota cycle (`20261214054128`): staging rollback-only run of migration + `scripts/subscription-v2-quota-checks.sql` PASS, then staging, backup `49222460541`, production. Both DBs: gate off, 0 offers, 0 `quota_usage` rows, no `quota_month` columns, no API read. No app code changed since production `c2c00af`, so no Railway deploy needed. Next V2 step: paid-period lifecycle (grace/rewards, scheduled downgrade, branch inheritance, proration), add-on purchase flow, UI/admin, cutover plan for current subscribers' calendar-month usage.
 
 - Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
@@ -54,7 +56,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## What failed and why
 
-- An exploratory attempt to navigate every admin tab with the generic E2E fixture reached the app error boundary because generic `[]` RPC replies do not satisfy all lazy sections. The committed smoke is intentionally limited to admin shell/home; build proper per-RPC fixtures before broadening A3.2 claims. This was a test-fixture limitation, not evidence of a production crash.
+- An exploratory attempt to navigate every admin tab with the generic E2E fixture reached the app error boundary because generic `[]` RPC replies do not satisfy all lazy sections. Fixed in A3.2 (2026-12-14): `e2e/admin-fixtures.ts` gives each section realistic replies, and `e2e/admin-responsive.spec.ts` now covers all 13 tabs.
 - A Staging authenticated browser review timed out before submitting credentials; no authenticated session was created. Do not claim authenticated or native-device review passed.
 - No application failure or migration issue was found in PRs #422/#423.
 
@@ -62,10 +64,10 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 - **A3.4 done (2026-12-14):** part 1 #430, part 2 #437 (`dee8b92`, migration `20261214052730_shop_code_on_bookings_receipts_support.sql`, applied staging then production after backup `49220879848`; Railway production on `c2c00af`). **Next: A3.2** (per-section admin responsive fixtures), per the order in `docs/ADMIN_3_MASTER_PLAN.md`.
 - Several sessions merge to `main` at the same time: before applying migrations re-pull `D:\ehlaqly-main`, and expect to rename a migration (`new-migration.cjs`) if another one lands first.
-- Admin OS 4.0: A4-01/A4-02 merged (#434 → `89fd675`, no migration). A4-05 part 1 (expense void reason, idempotent add, immutable expense rows) merged #439, migrated staging + production, deployed `ad052a5`. Next: ledger/treasury design (A4-04). See `docs/ADMIN_DASHBOARD.md`.
+- Admin OS 4.0: A4-01/A4-02 merged (#434 → `89fd675`, no migration). A4-05 part 1 (expense void reason, idempotent add, immutable expense rows) merged #439, migrated staging + production, deployed `ad052a5`. A4-04a ledger design + read-only dry run: `docs/ADMIN_LEDGER_DESIGN.md`, `scripts/ledger-dry-run.cjs`. Next: A4-04b ledger schema (needs owner answers in §5 of the design before production). See `docs/ADMIN_DASHBOARD.md`.
 - From this machine, curl to ehlaqly.com sometimes times out at TCP connect (21 s) while GitHub Actions Uptime passes: a local network issue, not the site.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
-2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.
+2. A3.2 done at section level. Still not covered: open detail panels (shop, booking) and dialogs at 320px. Next in order: A3.9.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
 4. Full launch remains blocked by authenticated Staging/device acceptance and owner/external controls; never mark launch-ready without the required backup/restore/rollback gate and owner's release approval.

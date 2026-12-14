@@ -4,7 +4,7 @@ name: Uptime
 
 on:
   schedule:
-    - cron: '17 * * * *' # 24/day rather than 144/day; slower detection
+    - cron: '17 */3 * * *' # 8/day (each run bills at least 1 minute); slower detection
   workflow_dispatch:
 
 permissions:

@@ -12,18 +12,8 @@ on:
       - 'playwright.config.ts'
       - 'package.json'
       - 'package-lock.json'
-  push:
-    branches: [main]
-    paths:
-      - 'src/components/HeroBookingAnimation.tsx'
-      - 'src/components/Landing.tsx'
-      - 'src/app/globals.css'
-      - 'src/lib/i18n-en.ts'
-      - 'e2e/landing-booking-journey.spec.ts'
-      - 'playwright.webkit.config.ts'
-      - 'playwright.config.ts'
-      - 'package.json'
-      - 'package-lock.json'
+  # No push to main: the PR run already tested the same files. Run by hand when needed.
+  workflow_dispatch:
 
 permissions:
   contents: read
