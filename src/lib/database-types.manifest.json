@@ -238,7 +238,8 @@
     "20261214204217_subscription_v2_proration_paid_version.sql": "3e69d814108f497ed04d6ca7631ee76d98b21b39",
     "20261214205326_platform_ledger.sql": "73ed554f9976de9990dc606cd94e47c893a10c66",
     "20261214211626_admin_shop_activity.sql": "69622bc04fee615b28aca63c3ac9c8e8295f5db2",
-    "20261214211827_subscription_v2_branch_fee_paid_version.sql": "6eafff811a580c3eab741b3e36e8304e1e000d00"
+    "20261214211827_subscription_v2_branch_fee_paid_version.sql": "6eafff811a580c3eab741b3e36e8304e1e000d00",
+    "20261214212419_platform_ledger_posting.sql": "c5125449f492a1bb64607a72ed4969f7462badb3"
   },
   "migration_count": 221
 }
