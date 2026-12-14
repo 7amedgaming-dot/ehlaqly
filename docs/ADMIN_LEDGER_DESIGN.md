@@ -59,7 +59,7 @@ Rules:
 ## 4. Rollout (one PR each)
 
 1. **A4-04a (this PR):** design + `scripts/ledger-dry-run.cjs` + unit test. No schema.
-2. **A4-04b:** migration: tables, balance + immutability triggers, `platform_ledger_post` (internal, revoked from browser roles), read RPC `admin_ledger(p_from, p_to, p_treasury)`. DB tests: balanced only, unique source, request id retry, no update/delete, closed period, permission denied, purge of a shop keeps entries.
+2. **A4-04b (implemented 2026-12-14, `20261214205326_platform_ledger.sql`; period close moved to A4-07):** migration: tables, balance + immutability triggers, `platform_ledger_post` (internal, revoked from browser roles), read RPC `admin_ledger(p_from, p_to, p_treasury)`. DB tests: balanced only, unique source, request id retry, no update/delete, closed period, permission denied, purge of a shop keeps entries.
 3. **A4-04c:** hook posting into `settle_invoice`, `admin_refund_payment`, `admin_expense_add/void` (copy each live version via `db-map.cjs`); idempotent backfill by source id; dry run again → ledger totals = `admin_books` totals before and after.
 4. **A4-05 part 2:** treasuries UI, transfers, manual revenue, expense treasury + method + private receipt.
 5. **A4-07 close:** period close/reopen UI and report.
