@@ -25,3 +25,10 @@ describe('number placeholders follow the screen language', () => {
     expect(translate('ar', 'الكود {code}', { code: '0123' })).toBe('الكود 0123');
   });
 });
+
+describe('fmtCode', () => {
+  it('shows a shop code without thousands separators', async () => {
+    const { fmtCode } = await import('./i18n');
+    expect(fmtCode(1005)).toBe('١٠٠٥');
+  });
+});

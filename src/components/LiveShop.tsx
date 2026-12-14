@@ -1,5 +1,5 @@
 'use client';
-import { uiLocale } from '@/lib/i18n';
+import { fmtCode, uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/prefs-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -33,7 +33,7 @@ const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 export type PublicShop = {
-  id: string; slug: string; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
+  id: string; slug: string; shop_code?: number; name: string; area: string; lat: number; lng: number; hours: string; offer: string | null;
   photos: string[]; rating_avg: number; rating_count: number; is_open: boolean; bookable: boolean; bookings_paused_until?: string | null;
   services: Svc[]; chairs: { id: string; barber: string; status: string; label?: string | null; off_reason?: string | null }[]; queue_len: number; free_chairs: number;
   preview?: boolean;   // the owner looking at a shop customers can't see yet
@@ -389,6 +389,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
         <h1 className="title big">{t(shop.name)}{shop.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={16} />{t('موثّق')}</span>}</h1>
         {shop.featured && <span className="featured-mark"><Icon name="star" size={14} />{t('مميّز من احلقلي')}</span>}
         <span className="row small flex-wrap">
+          {shop.shop_code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(shop.shop_code) })}</span>}
           {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{approximate(here?.source) ? t('حوالي') + ' ' : ''}{fmtDist(away)}</span>}
           <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
           <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>

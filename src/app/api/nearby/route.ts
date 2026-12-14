@@ -14,7 +14,7 @@ import { allow, clientIp } from '@/lib/server/otp';
  */
 
 type DbShop = {
-  id: string; slug: string; name: string; area: string; lat: number; lng: number; distance_km: number | null;
+  id: string; slug: string; shop_code?: number; name: string; area: string; lat: number; lng: number; distance_km: number | null;
   gov_name?: string | null; city_name?: string | null;
   rating_avg: number; rating_count: number; is_open: boolean; queue_len: number; free_chairs: number; chairs: number;
   photo: string | null; offer: string | null; hours: string; min_price: number | null; google_place_id: string | null; everywhere: boolean; badge?: boolean;
@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
       const g = details.get(s.id);
       const photo = g?.photos?.[0];
       return {
-        id: s.id, slug: s.slug, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km ?? null,
+        id: s.id, slug: s.slug, code: s.shop_code ?? null, name: s.name, area: s.area, lat: s.lat, lng: s.lng, distanceKm: s.distance_km ?? null,
         govName: s.gov_name ?? null, cityName: s.city_name ?? null,
         placeId: s.google_place_id, isOpen: s.is_open, queueLen: s.queue_len, freeChairs: s.free_chairs, chairs: s.chairs,
         offer: s.offer, hours: s.hours, minPrice: s.min_price, photo: s.photo, everywhere: !!s.everywhere, badge: !!s.badge,
