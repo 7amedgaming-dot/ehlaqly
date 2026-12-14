@@ -229,7 +229,8 @@
     "20261213005200_barber_home_timeline.sql": "492a4ef14f01b11480655e9e6648a4fe91094f90",
     "20261214041803_shop_public_code.sql": "5d1188fb1e226fc8fca33358e7e9de137c3dbc7a",
     "20261214043512_shop_code_show_and_search.sql": "21c5afcf243ec5facd35e9535a149c7d1df28531",
-    "20261214051901_admin_expense_void_reason.sql": "239cbdd9421046a48902ff5001965af902c6c9ff"
+    "20261214051901_admin_expense_void_reason.sql": "239cbdd9421046a48902ff5001965af902c6c9ff",
+    "20261214052723_subscription_v2_system_only_staff_20.sql": "82f41889a63943974a024c3dc9ae91e2e194c8c8"
   },
   "migration_count": 221
 }
