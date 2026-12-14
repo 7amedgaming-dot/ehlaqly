@@ -26,7 +26,7 @@ type GoogleInfo = {
   photoName: string | null; photoAuthor: { name: string; uri: string | null } | null;
 };
 type NearbyShop = {
-  id: string; slug: string; name: string; area: string; lat: number; lng: number; distanceKm: number | null; everywhere?: boolean; badge?: boolean;
+  id: string; slug: string; code?: number | null; name: string; area: string; lat: number; lng: number; distanceKm: number | null; everywhere?: boolean; badge?: boolean;
   govName?: string | null; cityName?: string | null;
   placeId?: string | null; isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
   minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
@@ -515,6 +515,7 @@ export default function NearbyBarbers({ title, top, hero }: {
               <span><Icon name="pin" size={16} />{[g?.address || sh.area || place(sh) || t('العنوان على الخريطة'), dist(sh)].filter(Boolean).join(' · ')}</span>
               {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: sh.freeChairs }) : t('{queueLen} في الدور', { queueLen: sh.queueLen })}</span>}
               {sh.minPrice != null && <span><Icon name="cash" size={16} />{t('من')} {sh.minPrice} {t('جنيه')}</span>}
+              {sh.code != null && <span className="muted">{t('كود المحل {code}', { code: sh.code })}</span>}
             </div>
             {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
             </Link>

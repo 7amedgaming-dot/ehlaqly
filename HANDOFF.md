@@ -47,7 +47,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Next step
 
-- **A3.4 next** (show and search the shop code). Blocked on owner question 3 in `docs/ADMIN_3_MASTER_PLAN.md`: does the customer see the code before booking or only after? The admin side (Ctrl+K search by code, admin shop cards) does not depend on that answer and can go first. Arabic digits `٠١٢٣` must equal `0123`. A hidden or System Only shop must never be found by code on the customer side.
+- **A3.4 part 1** on branch `feat/admin3-a34-shop-code-search` (owner decided 2026-12-14: customers see the code before booking). After merge: staging migration, backup, production migration, then **Railway deploy** (UI shows the code). Part 2 next: code on bookings, invoices/receipts, reports, share and support.
 - Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
 2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.

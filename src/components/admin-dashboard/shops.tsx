@@ -13,7 +13,7 @@ import { bookingWhatsApp } from '@/lib/phone';
 import { useAdmin, n, day } from './shared';
 
 /* ============================================================ all shops */
-type Shop = { id: string; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
+type Shop = { id: string; shop_code?: number; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
   state: string; plan: string | null; owner: string | null; phone: string | null; email?: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
   used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
   plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
@@ -85,7 +85,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
-      <input className="input" placeholder={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل')} aria-label={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل')} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input" placeholder={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل أو كوده')} aria-label={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل أو كوده')} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />{tr('استهلكوا 70% أو أكتر (')}{n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
       {msg && <p className="err">{msg}</p>}
       {done && <p className="note ok" role="status"><span>{done}</span></p>}
@@ -106,7 +106,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
       {shown.slice(0, pageSize).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between">
-            <b className="row"><span>{tr(s.name)}</span>{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
+            <b className="row"><span>{tr(s.name)}</span>{s.shop_code != null && <span className="muted small">#{s.shop_code}</span>}{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
               {!s.deleted_at && <span className={`pill ${s.is_verified ? 'ok' : 'warn'}`}>{tr(s.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}</b>
             {s.deleted_at ? <span className="pill busy">{tr('اتمسح')} {day(s.deleted_at)}</span>
               : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}
