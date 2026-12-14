@@ -35,7 +35,7 @@ function RoleSwitch() {
  * sign-out live in «المزيد» (barber) and «حسابي» (customer), not in the header (owner's master plan R3.3).
  */
 /** Light ↔ dark in one tap (the full choice, incl. «زي الموبايل», is in the settings). */
-function ThemeToggle() {
+export function ThemeToggle() {
   const t = useT();
   const { prefs, setPrefs } = usePrefs();
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);

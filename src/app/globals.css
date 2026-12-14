@@ -1955,3 +1955,8 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
   .unified-step, .unified-welcome { animation: unified-appear .24s ease-out both; }
   @keyframes unified-appear { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+/* Theme choice is available before sign-in, without moving the centered brand. */
+.login-theme-top { position: relative; }
+.unified-brand .login-theme-toggle { position: absolute; inset-inline-end: 0; top: 12px; }
+.login-theme-toggle .icon-link { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; border-radius: 50%; }

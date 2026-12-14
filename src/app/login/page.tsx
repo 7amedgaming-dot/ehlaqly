@@ -11,6 +11,7 @@ import { useSupport } from '@/lib/support-live';
 import EmailReset from '@/components/EmailReset';
 import UnifiedPhoneEntry from '@/components/UnifiedPhoneEntry';
 import HomeLogo from '@/components/HomeLogo';
+import { ThemeToggle } from '@/components/HeaderTools';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
 import { PW_MIN, newPasswordError } from '@/lib/password';
@@ -302,7 +303,7 @@ export default function LoginPage() {
   return (
     <div className="onb auth">
       <div className="onb-in">
-        <div className={`auth-top${!full && !linkAfter ? ' unified-brand' : ''}`}><HomeLogo size={!full && !linkAfter ? 56 : 38} /></div>
+        <div className={`auth-top login-theme-top${!full && !linkAfter ? ' unified-brand' : ''}`}><HomeLogo size={!full && !linkAfter ? 56 : 38} /><span className="login-theme-toggle"><ThemeToggle /></span></div>
 
         {!full && !linkAfter ? (
           <UnifiedPhoneEntry key={role ?? 'any'} initialRole={role} onIn={enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
