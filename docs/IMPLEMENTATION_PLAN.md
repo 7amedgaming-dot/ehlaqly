@@ -204,3 +204,8 @@ R8.9/R24.1–R24.3: the owner cancelled the support chatbot (H101) for customers
 ## Admin OS 4.0 — 2026-12-14
 
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
+
+
+## Unified Smart Login 2.0 — 2026-12-15
+**Unified Smart Login 2.0 (owner approved 2026-12-15; candidate, not released):** Customer mobile-first entry, one existing signup OTP, verified existing customer sign-in without changing password, new verified registration after name/terms, guest browsing without credentials, existing Google and legacy fallback. Shared booking sheet preserves its existing onIn and return path. Runtime flag `UNIFIED_PHONE_LOGIN=1` is OFF unless explicitly set; require OTP_SECRET and outbound OTP enabled. Admin/barber, unverified phones, enrolled MFA and retired/suspended accounts remain on existing paths; never recreate or merge old identities. No SQL migrations. New proof HMAC, expiry, nonce/one-use rate limit and role/phone eligibility tests included. Full CI, real staging OTP/MFA/session/registration/concurrency and booking draft acceptance pending; do not enable production or mark #356 resolved. No OTP messages sent by this coding session.
+

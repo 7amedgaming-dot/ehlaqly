@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { GoogleMark } from '@/components/SocialMarks';
+import UnifiedPhoneEntry from '@/components/UnifiedPhoneEntry';
 import { useT } from '@/lib/prefs-context';
 import { DEFAULT_COUNTRY, toE164 } from '@/lib/phone';
 import { onlyDigits } from '@/lib/format';
@@ -14,12 +15,14 @@ import { signInPhone, signInSocial, socialProviders } from '@/lib/sb';
  */
 export default function SignInSheet({ onIn, onClose }: { onIn: () => void; onClose: () => void }) {
   const t = useT();
+  const [unified, setUnified] = useState(false);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [google, setGoogle] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { void socialProviders().then((p) => setGoogle(p.google)).catch(() => {}); }, []);
+  useEffect(() => { void fetch('/api/auth/unified-phone', { cache: 'no-store' }).then(r => r.json()).then((j: { enabled?: boolean }) => setUnified(j.enabled === true)).catch(() => {}); }, []);
   const here = typeof location === 'undefined' ? '/' : location.pathname + location.search;
   const go = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(null);
@@ -30,6 +33,11 @@ export default function SignInSheet({ onIn, onClose }: { onIn: () => void; onClo
     try { await signInPhone(p, password); onIn(); }
     catch (e2) { setErr((e2 as Error).message); setBusy(false); }
   };
+  if (unified) return <div className="sheet-back"><section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sis-title">
+    <div className="between"><b id="sis-title">{t('ادخل بحسابك')}</b><button type="button" className="icon-btn" aria-label={t('اقفل')} onClick={onClose}><Icon name="x" size={18} /></button></div>
+    <span className="small muted">{t('حجزك هيفضل زي ما هو.')}</span>
+    <UnifiedPhoneEntry onIn={onIn} onLegacy={() => setUnified(false)} google={google} onGoogle={() => signInSocial('google', 'customer', here)} />
+  </section></div>;
   return (
     <div className="sheet-back" onClick={() => !busy && onClose()}>
       <form className="sheet" role="dialog" aria-modal="true" aria-labelledby="sis-title" onClick={(e) => e.stopPropagation()} onSubmit={go} noValidate>
