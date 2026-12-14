@@ -36,7 +36,7 @@ test('signing in from the booking sheet keeps the chosen services and the step',
   await expect(sheet).toHaveCount(0);
   expect(signins).toEqual([{ phone: '+201012345678', password: 'secret-123' }]);
   // still on the confirm step, same service, no guest form any more
-  await expect(page.locator('.summary')).toContainText('90');
+  await expect(page.locator('.summary')).toContainText(/90|٩٠/);
   await expect(page.getByRole('button', { name: 'تأكيد الحجز', exact: true })).toBeVisible();
   await expect(page.getByLabel('اسمك')).toHaveCount(0);
 });

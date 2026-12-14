@@ -23,12 +23,17 @@ export function loadEnglish(): Promise<void> {
 /** Is the English dictionary loaded? */
 export const englishReady = () => EN !== null;
 
-const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? '') : m)) : s);
+// a number placeholder follows the screen's digits (Arabic-Indic in Arabic), so «٥٦ محل» and «1 كرسي فاضي» never mix
+const fill = (s: string, lang: Lang, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => {
+  if (!(k in vars)) return m;
+  const v = vars[k];
+  return typeof v === 'number' ? fmtNum(v, lang) : String(v ?? '');
+}) : s);
 
 export function translate(lang: Lang, ar: string | null | undefined, vars?: Vars): string {
   if (ar == null) return '';
-  if (lang === 'en' && EN) { const en = EN[ar]; if (en !== undefined) return fill(en, vars); }
-  return fill(ar, vars);
+  if (lang === 'en' && EN) { const en = EN[ar]; if (en !== undefined) return fill(en, lang, vars); }
+  return fill(ar, lang === 'en' && EN ? 'en' : 'ar', vars);
 }
 
 /**

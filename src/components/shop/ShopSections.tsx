@@ -1,5 +1,6 @@
 'use client';
 import { usePrefs, useT } from '@/lib/prefs-context';
+import { uiLocale } from '@/lib/i18n';
 import { SERVICE_ICON } from '@/lib/catalog';
 import Icon from '@/components/Icon';
 import { hoursSummary, type DayHours } from '@/components/barber/HoursEditor';
@@ -22,7 +23,7 @@ export function ShopPrices({ services }: { services: PublicShop['services'] }) {
           <div key={sv.key} className="price-tile">
             <Icon name={SERVICE_ICON[sv.key as keyof typeof SERVICE_ICON] ?? 'scissors'} size={20} />
             <b>{t(sv.name)}</b>
-            <span className="num">{sv.price} {t('جنيه')}</span>
+            <span className="num">{sv.price.toLocaleString(uiLocale())} {t('جنيه')}</span>
             <span className="muted small">{t('حوالي {min} دقيقة', { min: sv.duration_min })}</span>
           </div>
         ))}
