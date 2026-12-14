@@ -7636,7 +7636,7 @@ export type Database = {
         Args: { p_session: string }
         Returns: undefined
       }
-      admin_stats: { Args: { p_days?: number }; Returns: Json }
+      admin_stats: { Args: { p_days?: number } | { p_from: string; p_to: string }; Returns: Json }
       admin_subscription_receipt: { Args: { p_invoice: string }; Returns: Json }
       admin_support_canned: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_support_canned_save: { Args: { p_items: Json }; Returns: undefined }

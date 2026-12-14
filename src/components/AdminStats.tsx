@@ -6,12 +6,13 @@ import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
+import { adminPeriodDates, cairoToday } from '@/lib/admin-period';
 
 const n = (x: number) => x.toLocaleString(uiLocale());
-const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
-
+const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 /* ============================================================ numbers */
 type Stats = {
+  from: string; to: string; previous: Record<string, number>;
   days: number; shops: number; shops_live: number; shops_pending: number; shops_trial: number; shops_paying: number; shops_new: number;
   customers: number; customers_new: number; bookings: number; accepted: number; rejected: number; finished: number; no_shows: number;
   home_requests: number; revenue_month_egp: number; revenue_period_egp: number; payments_waiting: number;
@@ -19,33 +20,45 @@ type Stats = {
 };
 export default function AdminStats() {
   const t = useT();
-  const [days, setDays] = useState(14);
+  const [preset, setPreset] = useState('14');
+  const [range, setRange] = useState<[string, string]>(() => adminPeriodDates('14', cairoToday()));
   const [s, setS] = useState<Stats | null>(null);
-  const [failedDays, setFailedDays] = useState<number | null>(null);
+  const rangeKey = `${range[0]}:${range[1]}`;
+  const [failedRange, setFailedRange] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    void call<Stats>('admin_stats', { p_days: days }).then((stats) => {
-      if (active) { setS(stats); setFailedDays(null); }
-    }).catch(() => { if (active) setFailedDays(days); });
+    setFailedRange(null);
+    void call<Stats>('admin_stats', { p_from: range[0], p_to: range[1] }).then((stats) => {
+      if (active) { setS(stats); setFailedRange(null); }
+    }).catch(() => { if (active) setFailedRange(rangeKey); });
     return () => { active = false; };
-  }, [days]);
+  }, [range, rangeKey]);
   const title = t('الأرقام');
   const header = (
     <div className="between">
       <h2 className="h3 row"><Icon name="chart" size={22} />{title}</h2>
-      <div className="range-seg" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
-        {[7, 14, 30].map((d) => <button key={d} aria-pressed={days === d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{n(d)} {t('يوم')}</button>)}
+      <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <select aria-label={t('الفترة')} value={preset} onChange={(e) => { setPreset(e.target.value); if (e.target.value !== 'custom') setRange(adminPeriodDates(e.target.value, cairoToday())); }}>
+          {(['today','yesterday','7','14','30','3m','6m','year','all','custom'] as const).map((key) => <option key={key} value={key}>{t(({today:'النهارده',yesterday:'أمس','7':'آخر 7 أيام','14':'آخر 14 يوم','30':'آخر 30 يوم', '3m':'آخر 3 شهور','6m':'آخر 6 شهور',year:'السنة دي',all:'كل الوقت',custom:'فترة مخصصة'} as Record<string,string>)[key])}</option>)}
+        </select>
+        {preset === 'custom' && <><input aria-label={t('من تاريخ')} type="date" value={range[0]} max={range[1]} onChange={(e) => { if (e.target.value) setRange([e.target.value, range[1]]); }} /><input aria-label={t('لحد تاريخ')} type="date" value={range[1]} min={range[0]} max={cairoToday()} onChange={(e) => { if (e.target.value) setRange([range[0], e.target.value]); }} /></>}
       </div>
     </div>
   );
-  if (s?.days !== days || failedDays === days) return (
+  if (s?.from !== range[0] || s?.to !== range[1] || failedRange === rangeKey) return (
     <section className="grid gap-3">
       {header}
-      <div className="empty" role="status">{failedDays === days ? t('الأرقام مش متاحة دلوقتي.') : t('بنحسب الأرقام...')}</div>
+      <div className="empty" role="status">{failedRange === rangeKey ? t('الأرقام مش متاحة دلوقتي.') : t('بنحسب الأرقام...')}</div>
     </section>
   );
   const acceptRate = s.bookings ? Math.round((s.accepted / s.bookings) * 100) : 0;
   const noShowRate = s.finished + s.no_shows ? Math.round((s.no_shows / (s.finished + s.no_shows)) * 100) : 0;
+  const compared = (key: string, current: number) => {
+    const previous = s.previous?.[key] ?? 0;
+    if (previous === 0) return t('الفترة السابقة: {value}', { value: n(previous) });
+    const change = Math.round(((current - previous) / previous) * 100);
+    return `${change > 0 ? '+' : ''}${n(change)}% ${t('مقارنة بالفترة اللي قبلها')}`;
+  };
   const max = Math.max(1, ...s.by_day.map((d) => d.bookings));
   const sections: ReportSection[] = [
     { title: t('الملخص'), headers: [t('المؤشر'), t('القيمة')], rows: [
@@ -63,7 +76,7 @@ export default function AdminStats() {
   return (
     <section className="grid gap-3">
       {header}
-      <AdminReportExport title={title} period={t('آخر {days} يوم', { days: n(days) })} file={`ehlaqly-stats-${days}d`} sections={sections} />
+      <AdminReportExport title={title} period={`${range[0]} – ${range[1]}`} file={`ehlaqly-stats-${range[0]}-${range[1]}`} sections={sections} />
       <div className="kpi-grid">
         <div className="kpi"><Icon name="store" size={22} /><b className="num">{n(s.shops_live)}</b><span>{t('محل ظاهر للزباين (من')} {n(s.shops)})</span></div>
         <div className={`kpi${s.shops_pending ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.shops_pending)}</b><span>{t('محل مستني التفعيل')}</span></div>
@@ -71,11 +84,11 @@ export default function AdminStats() {
         <div className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(s.shops_paying)}</b><span>{t('محل دافع')}</span></div>
         <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.revenue_month_egp)}</b><span>{t('جنيه اشتراكات الشهر ده')}</span></div>
         <div className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></div>
-        <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(s.customers)}</b><span>{t('زبون (+')}{n(s.customers_new)} {t('جديد)')}</span></div>
-        <div className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(s.bookings)}</b><span>{t('طلب حجز · اتقبل')} {n(acceptRate)}%</span></div>
+        <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(s.customers)}</b><span>{t('زبون (+')}{n(s.customers_new)} {t('جديد)')}</span><small className="muted">{compared('customers_new', s.customers_new)}</small></div>
+        <div className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(s.bookings)}</b><span>{t('طلب حجز · اتقبل')} {n(acceptRate)}%</span><small className="muted">{compared('bookings', s.bookings)}</small></div>
         <div className="kpi"><Icon name="check" size={22} /><b className="num">{n(s.finished)}</b><span>{t('حلاقة خلصت')}</span></div>
         <div className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>
-        <div className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span></div>
+        <div className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>
       </div>
       {s.by_day.length > 0 && (
         <section className="card grid gap-2">

@@ -2543,7 +2543,7 @@ describe('growth tools: offers, expenses, team, rebook, no-show pause, review re
 describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
   it('only the admin sees the numbers, the shop list, reviews and payment history', async () => {
     await as(OWNER);
-    for (const sql of [`select admin_stats()`, `select admin_shops('')`, `select admin_reviews()`, `select admin_payment_history()`]) {
+    for (const sql of [`select admin_stats()`, `select admin_stats((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date)`, `select admin_shops('')`, `select admin_reviews()`, `select admin_payment_history()`]) {
       expect(await fails(sql)).toMatch(/مش مسموح/);
     }
     await as(ADMIN);
@@ -2551,6 +2551,14 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(s.days).toBe(7);
     expect(s.shops).toBeGreaterThanOrEqual(1);
     expect(s.customers).toBeGreaterThanOrEqual(1);
+    const ranged = (await one<{ s: { from: string; to: string; previous: Record<string, number>; by_period: { day: string; bookings: number }[] } }>(
+      `select admin_stats((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date) as s`))!.s;
+    expect(ranged.from).toBe(ranged.to);
+    expect(ranged.previous).toHaveProperty('bookings');
+    expect(Array.isArray(ranged.by_period)).toBe(true);
+    expect(ranged.by_period).toHaveLength(1);
+    expect(ranged.by_period[0].day).toBe(ranged.from);
+    expect(await fails(`select admin_stats((now() at time zone 'Africa/Cairo')::date, ((now() at time zone 'Africa/Cairo')::date - 1))`)).toMatch(/غير صالحة/);
     const list = (await one<{ l: { id: string; name: string; phone: string }[] }>(`select admin_shops('التجربة') as l`))!.l;
     expect(list.some((x) => x.id === shop)).toBe(true);
     expect((await one<{ l: unknown[] }>(`select admin_shops('01055555555') as l`))!.l.length).toBeGreaterThanOrEqual(1);

@@ -3720,7 +3720,6 @@ export const EN: Record<string, string> = {
   "متأخر": "Late",
   "انتظار متوقع {n} دقيقة": "Expected wait {n} min",
   "أداء الحجوزات": "Booking performance",
-  "آخر 30 يوم": "Last 30 days",
   "حجز": "Bookings",
   "خلصوا": "Finished",
   "اتلغت أو اترفضت": "Cancelled or refused",
@@ -4175,4 +4174,9 @@ export const EN: Record<string, string> = {
   "ليه هتلغي المصروف ده؟ السبب بيتسجل في السجل.": "Why are you voiding this expense? The reason is kept in the log.",
   "الغي المصروف": "Void expense",
   "سبب الإلغاء: {v0}": "Void reason: {v0}",
+  "كل الوقت": "All time",
+  "فترة مخصصة": "Custom range",
+  "من تاريخ": "From date",
+  "لحد تاريخ": "To date",
+  "الفترة السابقة: {value}": "Previous period: {value}",
 };

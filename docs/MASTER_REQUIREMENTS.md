@@ -420,7 +420,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 | A3.6 | Payment state (paid / unpaid / partial / free / awaiting confirmation) apart from subscription, shop state and visibility; external payments in the ledger with invoice, audit and no duplicates | 🟡 Partial; needs the owner's money rules |
 | A3.7 | Renewal, extension, plan change, special prices, discounts, correction, refund | 🟡 Partial; needs the owner's money rules |
 | A3.8 | Shops page, filters, search, Shop Profile 360°, simple confirm for risky actions | 🟡 Partial (Admin 2.0 §7–§9) |
-| A3.9 | Admin home periods (today … all time, custom), comparison in Cairo time, grouped charts | 🟡 Partial (7/14/30 only) |
+| A3.9 | Admin home periods (today … all time, custom), comparison in Cairo time, grouped charts | 🟡 Implemented on `feat/admin-a3-9-date-ranges`; local tests/build pass; PR, Staging and Production release pending. |
 | A3.10 | Real statistics only; platform revenue apart from shop sales; expected apart from collected; home-visit metric hidden, history kept | 🟡 Partial |
 | A3.11 | Card customisation, PDF / Excel / CSV reports, full tests, docs, safe release | 🟡 Partial (R25.2) |
 

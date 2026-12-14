@@ -173,7 +173,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.3 public Shop ID from 1000 (`shops.shop_code`, migration `20261214041803_shop_public_code.sql`)
 - [x] A3.4 Shop ID shown and searchable (part 1: shop page, search, admin; part 2: bookings, ticket, share, receipts, admin details, support; 2026-12-14)
 - [x] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
-- [ ] A3.9 admin home periods and comparison
+- [ ] A3.9 admin home periods and comparison (implemented on `feat/admin-a3-9-date-ranges`; release evidence pending)
 - [ ] A3.10 real statistics and revenue separation
 - [ ] A3.8 shops page and Shop Profile 360°
 - [ ] A3.5 admin adds a shop, owner linked by phone proof
