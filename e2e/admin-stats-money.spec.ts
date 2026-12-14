@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+import { adminReplies } from './admin-fixtures';
+import { openFixture, useFixture } from './fixtures';
+
+// A3.10 part 1: the admin home shows Ehlaqly's own money apart from shop sales, expected apart from collected,
+// readable chart labels (no «Invalid Date») and no home-visit metric.
+const perms = ['stats', 'shops.read', 'shops.edit', 'accounts.read', 'moderation', 'payments', 'books', 'plans.read', 'audit.read', 'platform', 'support.tickets', 'bookings.read'];
+
+test('admin home splits platform money from shop sales and labels the chart', async ({ context, page }) => {
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms, aal: 'aal2', mfa_enrolled: true, mfa_required: false, aal_ok: true, recent_mfa: true } });
+    if (name === 'admin_stats') {
+      const args = (route.request().postDataJSON() ?? {}) as { p_from?: string; p_to?: string };
+      const from = args.p_from ?? '2026-12-01';
+      const to = args.p_to ?? '2026-12-14';
+      return route.fulfill({ json: {
+        from, to, days: 14, bucket: 'day',
+        shops: 60, shops_live: 50, shops_pending: 2, shops_trial: 30, shops_paying: 18, shops_new: 3,
+        customers: 1200, customers_new: 40, bookings: 300, accepted: 250, rejected: 20, finished: 220, no_shows: 9,
+        home_requests: 7, revenue_month_egp: 9000, revenue_period_egp: 4321, payments_waiting: 2,
+        platform_collected_egp: 4321, platform_expected_egp: 1500, platform_waiting_egp: 500, shop_sales_egp: 98765,
+        previous: { bookings: 280, customers_new: 35, shops_new: 2, platform_collected_egp: 4000 },
+        by_day: [{ day: '2026-12-12', bookings: 20, finished: 15 }, { day: '2026-12-13', bookings: 25, finished: 20 }, { day: '2026-12-14', bookings: 30, finished: 22 }],
+        by_period: [],
+        by_area: [{ area: 'المعادي', n: 12 }],
+      } });
+    }
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('ehlaqly:prefs')) localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', lang: 'ar' }));
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#home');
+
+  const money = page.getByRole('region', { name: 'الفلوس' });
+  await expect(money).toBeVisible();
+  await expect(money.getByText('فلوس احلقلي')).toBeVisible();
+  await expect(money.getByText('جنيه فواتير لسه مدفوعتش')).toBeVisible();
+  await expect(money.getByText('فلوس المحلات، مش دخل احلقلي')).toBeVisible();
+  await expect(page.getByText('الحجوزات كل يوم')).toBeVisible();
+  await expect(page.getByText(/Invalid Date/)).toHaveCount(0);
+  await expect(page.getByText(/الحلاقة في البيت/)).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
