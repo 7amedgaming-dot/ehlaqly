@@ -512,3 +512,5 @@ A4-01/A4-02 (#434 → `89fd675`) and A4-05 part 1 (#439 → `99798ab`, exact-hea
 A4-04a (2026-12-14): ledger design `docs/ADMIN_LEDGER_DESIGN.md` + read-only `scripts/ledger-dry-run.cjs`; production has 0 paid invoices and 0 expenses (nothing to backfill), staging 1 balanced entry matching `admin_books`. Finding: `invoices`/`plan_refunds` cascade-delete on `admin_purge_shop`; the ledger keeps text source ids, no FK. Owner decisions pending: treasuries + opening balances, Paymob clearing, cash basis, who closes a month.
 
 A4-04b (2026-12-14): ledger schema `20261214205326_platform_ledger.sql` (write-once balanced journal in piasters, `platform_ledger_post` internal, `admin_ledger` read for `books`); only the `unassigned` treasury, no postings until A4-04c.
+
+A4-04c (2026-12-14): ledger posts by itself from paid invoices (money only), plan refunds, platform expenses and voids (`20261214212419_platform_ledger_posting.sql`); A4-04b live in production (#462).
