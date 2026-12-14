@@ -186,3 +186,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [ ] MD-01. Finish staging database backup/restore verification.
 - [ ] MD-02. Review the shared account implementation, native validation, and release gate.
 - [ ] MD-03–15. Follow the [implementation order](IMPLEMENTATION_PLAN.md#marketing-and-account-development).
+
+## Admin OS 4.0 — 2026-12-14
+
+Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.

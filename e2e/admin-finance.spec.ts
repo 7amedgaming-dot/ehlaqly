@@ -1,0 +1,75 @@
+import { expect, test } from '@playwright/test';
+import { ID, openFixture, useFixture } from './fixtures';
+
+const books = {
+  revenue_egp: 1000, revenue_usd: 20, invoices: 1, discounts_egp: 0,
+  mrr_egp: 1000, expenses: 0, profit_egp: 1000,
+  by_month: [], by_plan: [], by_method: [], shops: {}, unpaid: [],
+  overdue: [], expenses_by_category: [], expense_list: [],
+};
+
+test('admin finance preserves books route, dates and guards the expense form', async ({ context, page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const writes: object[] = [];
+  const ranges: { p_from: string; p_to: string }[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') {
+      ranges.push(route.request().postDataJSON());
+      return route.fulfill({ json: books });
+    }
+    if (name === 'admin_expense_add') {
+      writes.push(route.request().postDataJSON());
+      return pending.then(() => route.fulfill({ json: ID }));
+    }
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openFixture(page, '/admin#books');
+  await expect(page.getByRole('tab', { name: 'السيستم', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'السيستم المالي لإحلقلي' })).toBeVisible();
+  await page.getByRole('tab', { name: 'أمس', exact: true }).click();
+  await expect.poll(() => ranges.at(-1)?.p_from === ranges.at(-1)?.p_to).toBe(true);
+  await page.getByRole('tab', { name: 'آخر 7 أيام', exact: true }).click();
+  await expect.poll(() => {
+    const r = ranges.at(-1);
+    return r ? (Date.parse(r.p_to) - Date.parse(r.p_from)) / 86400000 : -1;
+  }).toBe(6);
+  await page.getByRole('tab', { name: 'الشهر ده', exact: true }).click();
+  const amount = page.getByRole('textbox', { name: 'المبلغ بالجنيه', exact: true });
+  const add = page.getByRole('button', { name: 'سجّل مصروف', exact: true });
+  await expect(amount).toBeVisible();
+  await amount.fill('-15');
+  await expect(add).toBeDisabled();
+  await amount.fill('0');
+  await expect(add).toBeDisabled();
+  await amount.fill('1.001');
+  await expect(add).toBeDisabled();
+  await amount.fill('١٢٫٥٠');
+  await expect(add).toBeEnabled();
+  try {
+    await add.click();
+    await expect.poll(() => writes.length).toBe(1);
+    const saving = page.getByRole('button', { name: 'جاري الحفظ...', exact: true });
+    await expect(saving).toBeDisabled();
+    await expect(amount).toBeDisabled();
+    await saving.evaluate((el: HTMLButtonElement) => el.click());
+    expect(writes).toEqual([{ p_category: 'hosting', p_amount: 12.5, p_note: '' }]);
+  } finally { release(); }
+  await expect(page.getByRole('status').filter({ hasText: 'اتسجل المصروف.' })).toBeVisible();
+  await expect(amount).toHaveValue('');
+  expect(writes).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test('non-finance admin never loads platform books', async ({ context, page }) => {
+  let reads = 0;
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: `custom:${ID}`, perms: ['stats'], aal_ok: true } });
+    if (name === 'admin_books') { reads++; return route.fulfill({ json: books }); }
+  });
+  await openFixture(page, '/admin#books');
+  await expect(page.getByRole('tab', { name: 'لوحة المعلومات' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'السيستم', exact: true })).toHaveCount(0);
+  expect(reads).toBe(0);
+});

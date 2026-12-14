@@ -63,3 +63,7 @@ Fetch the latest `origin/main`, inspect `AGENTS.md`, `AI_CONTINUE_PROMPT.md`, `H
 
 ## Owner scope update — 2026-12-13
 H101 / R24.1–R24.2: support chatbot cancellation released in PR #417 on `2bd6271`; exact-head CI `49168259945`, WebKit `49168259910`, main CI `49168684669` and Landing WebKit `49168684812` passed. Railway Staging `81750572` and Production `06cf32d9` are SUCCESS/Online. The original static failure was a Cairo-midnight-boundary fixture in an existing dashboard test; Cairo-noon fixture fix passed. Retain WhatsApp, email, support tickets, guides/videos, landing FAQ and barber–customer booking chat. Preserve historical FAQ data and existing migration/API contracts; do not recreate the bot. Existing cached app versions may need refresh. #416 docs-only PR merged after CI.
+
+## Admin OS 4.0 — 2026-12-14
+
+Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.

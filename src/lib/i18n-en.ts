@@ -4164,4 +4164,12 @@ export const EN: Record<string, string> = {
   "8 حروف أو أرقام على الأقل": "At least 8 characters",
   "8 حروف أو أرقام على الأقل.": "At least 8 characters.",
   "كلمة السر الجديدة 8 حروف أو أرقام على الأقل.": "The new password needs at least 8 characters.",
+  "السيستم المالي لإحلقلي": "Ehlaqly finance system",
+  "حسابات المنصة فقط، منفصلة عن حسابات المحلات.": "Platform accounts only, separate from shop accounts.",
+  "الفترة المالية": "Financial period",
+  "المصروف الجديد بيتسجل بتاريخ النهارده بتوقيت القاهرة.": "New expenses are recorded on today's date in Cairo time.",
+  "اكتب مبلغ صحيح أكبر من صفر، بحد أقصى 100 مليون جنيه ورقمين بعد العلامة العشرية.": "Enter a valid positive amount, up to EGP 100 million with at most two decimal places.",
+  "اتسجل المصروف.": "Expense recorded.",
+  "أمس": "Yesterday",
+  "آخر 14 يوم": "Last 14 days",
 };
