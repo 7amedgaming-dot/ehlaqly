@@ -16,7 +16,7 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'amount_too_high' | 'booking_number_full' | 'branch_busy' | 'branch_plan' | 'break_order' | 'coupon_invalid' | 'credit_limit' | 'gmail_required'
   | 'last_signup_plan' | 'location_bad' | 'location_unverified' | 'minutes_range' | 'no_order' | 'payment_sent' | 'period_closed' | 'plan_feature'
   | 'price_range' | 'price_too_high' | 'ref_invalid' | 'ref_used' | 'refund_too_much' | 'request_changed' | 'service_needed' | 'service_unpriced'
-  | 'shop_break' | 'stock_short' | 'invoice_version_review';
+  | 'shop_break' | 'stock_short' | 'invoice_version_review' | 'shop_code_fixed';
 
 export class AppError extends Error {
   /** `pg` is the Postgres error code when the database raised it (P0001 = a business rule refused). */

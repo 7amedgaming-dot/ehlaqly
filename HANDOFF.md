@@ -47,7 +47,7 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Next step
 
-0. Merge the A3.1 docs PR, then start **A3.3** (public Shop ID from 1000: sequence, stable backfill, unique, immutable trigger, never reused after deletion; each branch is its own `shops` row so it gets its own ID). Visibility to customers is A3.4 and still needs owner question 3 in `ADMIN_3_MASTER_PLAN.md`.
+- A3.3 is on branch `feat/admin3-a33-shop-code` (migration `20261214041803_shop_public_code.sql`). After its merge: apply on staging (`db-migrate.cjs --staging` from up-to-date `main`), check every shop has a code from 1000 in `created_at` order, then a fresh backup and production. No app deploy needed (no code reads the column yet).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
 2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
