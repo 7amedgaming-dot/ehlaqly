@@ -1,0 +1,76 @@
+# Admin OS 4.0 — A4-04 Platform Ledger Design
+
+**Status:** Approved plan (`docs/ADMIN_DASHBOARD.md` §02, A4-04) → design + read-only dry run. **No schema, no writes yet.**
+**Scope:** احلقلي's own company money only. Shop receipts, POS and shop accounts (`receipts`, `acc_*`) never enter this ledger.
+
+## 1. What exists today (audited 2026-12-14)
+
+| Source | Table / function | What it records | Gap for a ledger |
+|---|---|---|---|
+| Plan revenue | `invoices` (`status = 'paid'`, `egp`, `provider`, `settled_at`, `pay_to`) via `settle_invoice` / `admin_confirm_payment` | One paid invoice per collected transfer | No treasury link (only `provider` + `pay_to` snapshot); **cascades from `shops`**: `admin_purge_shop` deletes the financial history |
+| Refunds | `plan_refunds` via `admin_refund_payment` (sum ≤ invoice, reason, method) | Money sent back | `on delete cascade` from `invoices` (same purge risk) |
+| Expenses | `platform_expenses` via `admin_expense_add` / `admin_expense_void` | Category, amount, day, note; void with reason (A4-05 part 1, #439) | No treasury, payment method, supplier, attachment or recurring schedule |
+| Report | `admin_books(p_from, p_to)` | Revenue, refunds, expenses, profit, MRR/ARR, renewals (expected, kept apart) | Computes on the fly from the three sources; no balances per treasury, no transfers, no period close |
+| Audit | `platform_audit_row` trigger on `invoices`, `platform_expenses`, … → `platform_audit_log` (write-once) | Every change | Already enough; the ledger tables get the same trigger |
+
+**Dry run 2026-12-14** (`scripts/ledger-dry-run.cjs`, read-only transaction, counts and sums only):
+- Production: 3 invoices, **0 paid**, 0 refunds, 0 expenses → nothing to backfill; all checks pass.
+- Staging: 1 paid invoice (250 EGP, Vodafone Cash) → 1 balanced entry; ledger totals = `admin_books` all-time totals.
+- So the ledger can start empty on production with no data migration risk. Backfill code still ships (idempotent, by source id) for staging and for any payment confirmed before the switch.
+
+## 2. Model
+
+Double entry in **piasters (`bigint`)**. Each journal entry has ≥ 2 lines; the lines of one entry sum to 0 (debit +, credit −), checked by a deferred constraint trigger at commit.
+
+```
+platform_treasuries   id, key unique, name, kind (cash|vodafone_cash|instapay|bank|paymob_clearing|unassigned),
+                      currency 'EGP', active, opening_day, created_by
+platform_journal      id, ref bigint identity (shown as J-000123), day date (Cairo), kind
+                      (revenue|refund|expense|transfer|fee|adjustment|opening|reversal),
+                      source_type + source_id text  → unique: one entry per source (no double posting),
+                      request_id uuid unique         → retried call returns the same entry,
+                      reverses uuid unique → platform_journal (one reversal per entry),
+                      memo, reason (required for adjustment/reversal), created_by, created_at
+platform_journal_lines journal_id, account text, treasury_id (for treasury lines), category, amount_piasters bigint <> 0
+platform_periods      month (date, first day), closed_at, closed_by, reopened_at, reopened_by, reason
+```
+
+Accounts (text keys, closed list in a check): `treasury`, `revenue:subscriptions`, `revenue:branches`, `revenue:other:<category>`, `contra_revenue:refunds`, `expense:<category>`, `fee`, `equity:opening`, `equity:partner`, `suspense`.
+
+Rules:
+- **Immutable.** No update or delete on journal or lines (trigger, like `platform_expenses_no_delete`). Corrections = a `reversal` entry linked by `reverses` + a new entry, both with a reason.
+- **No FK to `invoices` / `shops`.** `source_id` is a text snapshot, so a shop purge never removes company money history.
+- **Posting happens in the same transaction as the source event:** `settle_invoice` (paid, `egp > 0`, not `coupon`) posts revenue; `admin_refund_payment` posts the refund; `admin_expense_add` posts the expense; `admin_expense_void` posts its reversal. A failure rolls back both.
+- **Transfers** between treasuries: one entry, two treasury lines, never revenue or expense. A real fee is its own `fee` line.
+- **Closed month:** posting with `day` inside a closed period fails (hint `period_closed`); reopening needs `books.close` permission, a reason, and is audited.
+- **Balances** are sums of lines, never a stored number that can drift.
+- Free / coupon / unpaid / temporary activation = no entry (plan rule F02). Campaign money held for clients (MEDIA ZONE) goes to a separate `liability:client_funds` account later, never revenue.
+
+## 3. Permissions (existing `platform_can`)
+
+| Action | Permission |
+|---|---|
+| Read ledger, balances | `books` |
+| Add expense / manual revenue / transfer | `books` |
+| Adjustment, reversal | `books` + reason (later `books.adjust`) |
+| Close / reopen month | `books.close` (new, granted to super admin only at first) |
+| Export | `books` (+ CSV formula-injection guard: `toCsv(..., { literalText: true })` in `acc-lib`) |
+
+## 4. Rollout (one PR each)
+
+1. **A4-04a (this PR):** design + `scripts/ledger-dry-run.cjs` + unit test. No schema.
+2. **A4-04b:** migration: tables, balance + immutability triggers, `platform_ledger_post` (internal, revoked from browser roles), read RPC `admin_ledger(p_from, p_to, p_treasury)`. DB tests: balanced only, unique source, request id retry, no update/delete, closed period, permission denied, purge of a shop keeps entries.
+3. **A4-04c:** hook posting into `settle_invoice`, `admin_refund_payment`, `admin_expense_add/void` (copy each live version via `db-map.cjs`); idempotent backfill by source id; dry run again → ledger totals = `admin_books` totals before and after.
+4. **A4-05 part 2:** treasuries UI, transfers, manual revenue, expense treasury + method + private receipt.
+5. **A4-07 close:** period close/reopen UI and report.
+
+Each: staging migration first, backup, production, `ledger-dry-run.cjs` on both, then deploy.
+
+## 5. Owner decisions needed before A4-04b ships to production
+
+1. **Treasury list and opening balances**: which real accounts (Vodafone Cash numbers in `pay_targets`, InstaPay, bank, cash box) and their balance on the start day. Until given, all lines go to `unassigned` and the UI says so; no invented balances.
+2. **Paymob**: when switched on, money lands in a `paymob_clearing` treasury until the payout arrives (recommended).
+3. **Basis**: operating reports stay **cash basis** (collected / paid); accrual, tax and depreciation wait for a written policy (plan §F07).
+4. **Who may close a month** (recommended: super admin only).
+
+None of these changes prices, subscriptions or any shop's money.
