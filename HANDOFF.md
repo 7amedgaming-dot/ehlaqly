@@ -1,4 +1,4 @@
-Last verified 2026-12-14 01:51 Africa/Cairo. Canonical repository: `7amedgaming-dot/ehlaqly`. `main` is `a110a30b00fb25a3cf31cb97bc406e9e083187dd` after PR #423; its post-merge CI `49179508820` passed. PR #422's exact-head CI `49177950315`, WebKit `49177950400`, post-merge CI `49178320459`, and Landing WebKit `49178320510` passed. Runtime app SHA remains `554bb8988e81c2011b847432f6230429c630d0ed` from PR #418; Railway Staging `a3c68b1f-6092-469d-b324-0e2952466ce2` and Production `37174b93-eb23-40c1-8275-03d6d486083a` are SUCCESS/Online on `554bb89`. PRs #422–#423 only change CSS, tests, and docs, so no migration or Railway deploy was needed. Desktop clone is clean at `a110a30`.
+Last verified 2026-12-14 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. `main` is `3a02127` after PR #424; main CI `49181828753` and nightly backup `49197388042` passed. Runtime app SHA remains `554bb89` (PR #418) on Railway Staging and Production; `/api/health` returned `{"ok":true}` on both today. Both migration ledgers show 223/223 applied. Admin 3.0 A3.1 is verified (branch `docs/admin3-a31-verification`).
 
 ## The goal
 
@@ -6,6 +6,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Where things stand
 
+- **A3.1 verified (2026-12-14):** read-only catalog check of production and staging found every critical refactor fix live (grants, reminders, race locks, indexes, push retry cron, alias guard, live-session check, deleted-shop guard, Location 2.0, RLS on all tables, V2 gate off). Table and residuals in `docs/ADMIN_3_MASTER_PLAN.md` «تحقق A3.1». Residual with no live effect: `supabase_admin` default ACL in `public` still grants anon/authenticated (all 802 public functions are owned by `postgres`).
+- Other people's unmerged branches exist: `feat/offline-nearby-reopen` (7 ahead), `feat/ehlaqly-unified-account` (10 ahead), `feat/v2-account` (1 ahead, checked out in `D:\ehlaqly` with uncommitted edits). Don't touch them.
 - Smart Home A–E are merged and deployed. F remains open pending authenticated/device acceptance. PR #418 is live on `554bb89`; it defers barber desk JS and covers Business branch/Startup barber-role behavior, with about 16% less signed-out `/barber` gzip JS. Staging/Production public route smoke passed; authenticated visual review did not.
 - PR #422 fixed 20px horizontal overflow in the admin header at 320px. Local responsive shell/home E2E passed at 320/375/768/1024/1440/1920 across RTL/LTR and light/dark. Exact-head CI/WebKit and post-merge CI/landing WebKit all passed. It is not full A3.2 coverage of lazy admin sections.
 - PR #423 refreshed the AI handoff and tracker; post-merge CI passed. Main `a110a30`; Desktop clone is clean and synced.
