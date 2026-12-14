@@ -350,6 +350,14 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       // Grace days count in the next cycle on the paid anniversary (anchor = paid start).
       expect(await one(`select subscription_v2.quota_cycle_start($1,$2::timestamptz+interval '3 days')=subscription_v2.cycle_day(($2::timestamptz at time zone 'Africa/Cairo')::date,
         extract(day from (select valid_from from subscription_v2.paid_periods where invoice_id=$3) at time zone 'Africa/Cairo')::int) as same`,[shop,end,inv])).toEqual({same:true});
+      // A branch follows the main shop's paid version and anniversary (it has no plan invoices).
+      const br=(await one<{id:string}>(`insert into shops(owner_id,name,slug,lat,lng,invite_code,main_shop_id)
+        select owner_id,'فرع V2','v2-branch-inherit',lat,lng,'v2-branch-inherit',id from shops where id=$1 returning id`,[shop]))!.id;
+      expect(await one(`select (subscription_v2.paid_plan_at($1,'pro',$2::timestamptz+interval '3 days')).monthly_tickets as paid,
+        subscription_v2.quota_cycle_start($1,$2::timestamptz+interval '3 days')=subscription_v2.quota_cycle_start($3,$2::timestamptz+interval '3 days') as same_cycle`,
+        [br,end,shop])).toEqual({paid:1000,same_cycle:true});
+      await db.query(`update shops set deleted_at=now() where id=$1`,[br]);
+      expect(await one(`select (subscription_v2.paid_plan_at($1,'pro',$2::timestamptz+interval '3 days')).key as k`,[br,end])).toEqual({k:null});
       await db.query(`update plans set monthly_tickets=1000 where key='pro'`);
       await db.query(`select settle_invoice($1,true,null)`,[inv]);
       expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`,[inv])).toEqual({n:1});
