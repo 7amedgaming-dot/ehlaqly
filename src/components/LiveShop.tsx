@@ -74,6 +74,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
   const [g, setG] = useState<Google | null>(null);
   const [week, setWeek] = useState<DayHours[]>([]);
   const [photo, setPhoto] = useState(0);
+  const swipeX = useRef<number | null>(null);
   const [people, setPeople] = useState(1);
   const [members, setMembers] = useState<string[][]>([[]]);
   const [looks, setLooks] = useState<Look[]>([{ style: '', note: '' }]);
@@ -361,10 +362,20 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
         {shown ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shown.src} alt={t('صورة {name}', { name: shop.name })} />
+            <img src={shown.src} alt={t('صورة {name}', { name: shop.name })}
+              onTouchStart={(e) => { swipeX.current = e.touches[0].clientX; }}
+              onTouchEnd={(e) => {
+                const start = swipeX.current; swipeX.current = null;
+                if (start == null || gallery.length < 2) return;
+                const dx = e.changedTouches[0].clientX - start;
+                if (Math.abs(dx) < 40) return;
+                // the next photo comes from the reading side: swipe right in Arabic, left in English
+                const step = (dx > 0) === (document.documentElement.dir === 'rtl') ? 1 : -1;
+                setPhoto((i) => (i + step + gallery.length) % gallery.length);
+              }} />
             {gallery.length > 1 && (
-              <div className="gallery-dots" role="tablist" aria-label={t('صور المحل')}>
-                {gallery.map((_, i) => <button key={i} className={i === photo ? 'on' : ''} onClick={() => setPhoto(i)} aria-label={t('صورة {v0}', { v0: i + 1 })} />)}
+              <div className="gallery-dots" role="group" aria-label={t('صور المحل')}>
+                {gallery.map((_, i) => <button key={i} type="button" className={i === photo ? 'on' : ''} aria-current={i === photo ? 'true' : undefined} onClick={() => setPhoto(i)} aria-label={t('صورة {v0}', { v0: i + 1 })} />)}
               </div>
             )}
             {shown.credit && <small className="gallery-credit">Google Maps{shown.credit.author ? ` · ${shown.credit.author}` : ''}</small>}
