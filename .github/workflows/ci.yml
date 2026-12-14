@@ -4,8 +4,15 @@ name: CI
 on:
   push:
     branches: [main]
+    # Docs-only changes need no build or tests (saves Actions minutes on a private repo).
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    # No labeled/unlabeled: label changes re-ran the whole suite. To move a PR to the
+    # isolated runner, add the label and then push (synchronize carries current labels).
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Docs-only changes need no build or tests (saves Actions minutes on a private repo).
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,6 +45,12 @@ jobs:
           node-version: 22
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
       - run: npm ci
+      - name: Next build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - run: npm audit --audit-level=high
       - run: npx tsc --noEmit -p .
       - run: npm run lint
@@ -57,6 +70,18 @@ jobs:
           node-version: 22
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
       - run: npm ci
+      - name: Next build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Playwright browser cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install browser for isolated workflow tests (hosted)
         if: runner.environment == 'github-hosted'
         run: npx playwright install --with-deps --only-shell chromium
