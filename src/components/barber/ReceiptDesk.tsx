@@ -202,7 +202,7 @@ function ReceiptView({ r, onClose }: { r: Receipt; onClose: () => void }) {
         <div className="small muted">{t(sourceLabel(r.source, r.source_kind))}{r.barber ? t(' · الحلاق: {barber}', { barber: r.barber }) : ''} · {payLabel(r.pay_method)}</div>
         <hr />
         {r.items.map((i, k) => <div key={k} className="between"><span>{t(i.name)}</span><span className="num">{i.price.toLocaleString(uiLocale())} {t('ج')}</span></div>)}
-        {r.discount > 0 && <div className="between muted"><span>{t('خصم')}</span><span className="num">- {r.discount} {t('ج')}</span></div>}
+        {r.discount > 0 && <div className="between muted"><span>{t('خصم')}</span><span className="num">- {r.discount.toLocaleString(uiLocale())} {t('ج')}</span></div>}
         <hr />
         <div className="between receipt-total"><b>{t('الإجمالي')}</b><b className="num">{r.total.toLocaleString(uiLocale())} {t('جنيه')}</b></div>
         <footer className="small muted">{t('شكرًا لزيارتك · احلقلي')}</footer>

@@ -55,7 +55,7 @@ export function RequestCard({ r, act, big, shopId, preview = false }: { r: Req; 
   const [proposing, setProposing] = useState(false);
   return (
     <div className={`card grid gap-2 req-card${big ? ' big' : ''}`}>
-      <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price} {t('جنيه')}</span></div>
+      <div className="between"><b style={{ fontSize: big ? 20 : 17 }}>{t(r.name)}{r.people > 1 ? t(' · {people} أفراد', { people: r.people }) : ''}</b><span className="num" style={{ fontSize: big ? 20 : 16 }}>{r.price.toLocaleString(uiLocale())} {t('جنيه')}</span></div>
       {r.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{r.booking_no.toLocaleString(uiLocale())}</strong></span>}
       <div className="row flex-wrap"><History r={r} />
         {r.scheduled_at ? <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(r.scheduled_at)}</span> : <span className="appt now"><Icon name="walk" size={16} />{t('جاي دلوقتي')}</span>}
