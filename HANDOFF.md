@@ -1,4 +1,4 @@
-Last verified 2026-12-14 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. `main` is `3a02127` after PR #424; main CI `49181828753` and nightly backup `49197388042` passed. Runtime app SHA remains `554bb89` (PR #418) on Railway Staging and Production; `/api/health` returned `{"ok":true}` on both today. Both migration ledgers show 223/223 applied. Admin 3.0 A3.1 is verified (branch `docs/admin3-a31-verification`).
+Last verified 2026-12-14 (Africa/Cairo). Canonical repository: `7amedgaming-dot/ehlaqly`. `main` is `73e41eb` after PR #426 (A3.3); exact-head CI `49211758808` passed. A3.1 verified (#425). Migration `20261214041803_shop_public_code.sql` applied on Staging (7 shops → codes 1000–1006) and, after fresh encrypted backup `49212325613`, on Production (60 shops → 1000–1059, no gaps/duplicates, creation order kept); 0 pending in both. Runtime app SHA stays `554bb89` on Railway (no code reads `shop_code` yet, so no deploy). `/api/health` `{"ok":true}` on both.
 
 ## The goal
 
@@ -47,7 +47,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## Next step
 
-- A3.3 is on branch `feat/admin3-a33-shop-code` (migration `20261214041803_shop_public_code.sql`). After its merge: apply on staging (`db-migrate.cjs --staging` from up-to-date `main`), check every shop has a code from 1000 in `created_at` order, then a fresh backup and production. No app deploy needed (no code reads the column yet).
+- **A3.4 next** (show and search the shop code). Blocked on owner question 3 in `docs/ADMIN_3_MASTER_PLAN.md`: does the customer see the code before booking or only after? The admin side (Ctrl+K search by code, admin shop cards) does not depend on that answer and can go first. Arabic digits `٠١٢٣` must equal `0123`. A hidden or System Only shop must never be found by code on the customer side.
+- Migrations are applied from the clean `main` worktree `D:\ehlaqly-main` (the `D:\ehlaqly` checkout is someone's `feat/v2-account` with uncommitted edits).
 1. Continue the approved remaining execution plan from current `origin/main`; check README Before launch and phase gates. Keep changes to one phase/PR at a time and update the handoff on that PR.
 2. For A3.2, build component-specific isolated RPC fixtures before testing each lazy admin tab at the six widths × RTL/LTR × light/dark. Keep this shell/home result partial.
 3. Keep #356 open until a genuine owner-controlled Staging provider identity proves retirement/re-registration. Never use customer identities or request passwords/OTP in chat.
