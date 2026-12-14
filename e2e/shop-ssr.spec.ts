@@ -49,5 +49,6 @@ test('the server-rendered shop hydrates cleanly for an English visitor', async (
   await page.goto('/s/fixture-ssr', { waitUntil: 'networkidle' });
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('.customer-services .svc').first()).toContainText('95');
+  await expect(page.getByText('Shop code 1024')).toBeVisible();
   expect(errors.filter((e) => /418|hydrat|did not match/i.test(e))).toEqual([]);
 });

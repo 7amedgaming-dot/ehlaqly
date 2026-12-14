@@ -4,7 +4,7 @@ const { createServer } = require('node:http');
 const SSR_SHOP = {
   id: '00000000-0000-0000-0000-000000000018', slug: 'fixture-ssr', name: 'صالون السيرفر', area: 'المعادي', lat: 30, lng: 31,
   photos: [], hours: '', offer: null, rating_avg: 0, rating_count: 0, is_open: true, bookable: true, chairs: [], queue_len: 0,
-  free_chairs: 1, google_place_id: null, mode: 'system', services: [{ key: 'hair', name: 'قص شعر', price: 95, duration_min: 25 }],
+  free_chairs: 1, google_place_id: null, mode: 'system', services: [{ key: 'hair', name: 'قص شعر', price: 95, duration_min: 25 }], shop_code: 1024,
 };
 
 createServer((req, res) => {
