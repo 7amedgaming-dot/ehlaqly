@@ -192,3 +192,8 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
 
 - [ ] Landing 3.0 (owner 2026-12-14): LP3-01 … LP3-11 in [`LANDING_PAGE_V3_PLAN.md`](LANDING_PAGE_V3_PLAN.md); 7 owner decisions in §6 first.
+
+
+## Unified Smart Login 2.0
+- [ ] Candidate mobile-first customer entry: CI and staging real-flow acceptance, then approved rollout. **Unified Smart Login 2.0 (owner approved 2026-12-15; candidate, not released):** Customer mobile-first entry, one existing signup OTP, verified existing customer sign-in without changing password, new verified registration after name/terms, guest browsing without credentials, existing Google and legacy fallback. Shared booking sheet preserves its existing onIn and return path. Runtime flag `UNIFIED_PHONE_LOGIN=1` is OFF unless explicitly set; require OTP_SECRET and outbound OTP enabled. Admin/barber, unverified phones, enrolled MFA and retired/suspended accounts remain on existing paths; never recreate or merge old identities. No SQL migrations. New proof HMAC, expiry, nonce/one-use rate limit and role/phone eligibility tests included. Full CI, real staging OTP/MFA/session/registration/concurrency and booking draft acceptance pending; do not enable production or mark #356 resolved. No OTP messages sent by this coding session.
+

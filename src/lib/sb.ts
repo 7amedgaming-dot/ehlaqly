@@ -92,6 +92,18 @@ async function applySession(s: { access_token?: string; refresh_token?: string }
   if (error) throw new Error('مقدرناش نكمل دلوقتي. جرّب تاني.');
 }
 
+/** New OTP customer flow. Registration proof lives only in component memory; it is never a URL or storage value. */
+export async function verifyUnifiedPhone(phone: string, code: string): Promise<{ step: 'name'; proof: string } | { step: 'signed-in' }> {
+  const r = await post<{ step: 'name' | 'signed-in'; proof?: string; access_token?: string; refresh_token?: string }>('/api/auth/unified-phone', { action: 'verify', phone, code });
+  if (r.step === 'name' && r.proof) return { step: 'name', proof: r.proof };
+  if (r.step !== 'signed-in') throw new Error('مقدرناش نكمل دلوقتي. جرّب تاني.');
+  await applySession(r);
+  return { step: 'signed-in' };
+}
+export async function registerUnifiedPhone(proof: string, name: string) {
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/auth/unified-phone', { action: 'register', proof, name, accept: true }));
+}
+
 /** Sends a 6-digit code on WhatsApp. `otp: false` = codes aren't connected yet (sign-up goes on without one). */
 export const sendCode = (phone: string, purpose: 'signup' | 'reset') =>
   post<{ otp: boolean; sent?: boolean; devCode?: string; channel?: 'sms' | 'whatsapp' | 'beon' | null }>('/api/otp/send', { phone, purpose });
