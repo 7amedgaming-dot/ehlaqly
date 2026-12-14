@@ -240,7 +240,8 @@
     "20261214211626_admin_shop_activity.sql": "69622bc04fee615b28aca63c3ac9c8e8295f5db2",
     "20261214211827_subscription_v2_branch_fee_paid_version.sql": "6eafff811a580c3eab741b3e36e8304e1e000d00",
     "20261214212419_platform_ledger_posting.sql": "c5125449f492a1bb64607a72ed4969f7462badb3",
-    "20261214214732_admin_stats_date_ranges.sql": "4782bda74091de096324c3dab0dedd12beaef810"
+    "20261214214732_admin_stats_date_ranges.sql": "4782bda74091de096324c3dab0dedd12beaef810",
+    "20261214232416_admin_stats_revenue_split.sql": "bf32449563531b2c6184d37b5cb33ce28a889e35"
   },
   "migration_count": 237
 }
