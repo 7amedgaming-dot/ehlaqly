@@ -1,5 +1,7 @@
 # Marketing handoff
 
+2026-12-14 owner direction supersedes the proposed in-app checkout. Marketing customers complete order details and payment on WhatsApp. Package buttons now include the package, displayed EGP price and 30-day duration in Arabic/English messages. Campaign messages preserve estimated pricing. Existing optional saved enquiries remain available. Owner approved using current Vodafone Cash/InstaPay receiving accounts with separate marketing accounting. Application does not mark payments received from opening WhatsApp.
+
 - Existing account screens already share AccountMenu and have a unified-account E2E suite; retain current controls and permissions.
 - Added typed social packages (1500/3000/5000), fixed bundles (3000/6000/15000), daily ad budgets and integer-piastre quote function with unit tests.
 - Quote rules are proposed: 30% commission discount, 14% catalog tax, minimum 150/day and 3 days. Confirm minimum campaign exception and tax before live orders. Safety caps 100000 EGP/day and 365 days are provisional.

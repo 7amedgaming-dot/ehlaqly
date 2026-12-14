@@ -3,14 +3,14 @@ Registered 2026-12-12. Source: owner's Ehlaqly_Subscription_V2_ChatGPT.md and ch
 
 | Plan | Monthly EGP | Monthly people accepted | Staff | Included shops |
 |---|---:|---:|---:|---:|
-| Startup | 300 | 30 | 2* | 1 |
-| Basic | 500 | 100 | 5* | 1 |
-| Plus* | 1000 | 300 | 10* | 1 |
+| Startup | 300 | 30 | 2 | 1 |
+| Basic | 500 | 100 | 5 | 1 |
+| Plus | 1000 | 300 | 10 | 1 |
 | Pro | 2000 | 1000 | 15 | 1 |
 | Business | 5000 | 1000 per shop | 50 per shop | 3 total (main + 2) |
 | System Only | 150 | no online bookings | 5 | 1 |
 
-* Proposed, not activated: name Plus, new staff limits, advanced feature split, annual price = 10 monthly payments (3000/5000/10000/20000/50000; System Only remains 1500), extra branch 1500/month or 15000/year, add-ons 10/100 EGP, 25/200, 50/350, 100/600, 250/1000, 500/1500, expiry at monthly boundary and 70/90/100% notices. Confirm pricing, transition rules, and month boundary before activation. Existing implementation uses Cairo calendar months, not subscription anniversaries. Decide explicitly before changing that behavior; annual plans must still have monthly resets. Preserve existing launch offer, coupons, referrals, 7-day grace and payment proof flow, manual payments only. Verified 200 EGP/month and Verified Pro 1000/month with two-week labelled advertisement remain separate marketing items; paid placement is not evidence of verification. Do not change the existing Business queue entitlement: the new brief says no main queue tab, while the previous repo decision retains Pro/Business queue; resolve UI scope separately without removing access.
+**Owner approval 2026-12-14:** Plus, staff limits in the table, annual price = 10 monthly payments (3000/5000/10000/20000/50000; System Only remains 1500), and extra branch 1500/month or 15000/year approved for new subscriptions only, not activated. Verified actual draft quotes on Staging and Production. Remaining proposals: advanced feature split, add-ons 10/100 EGP, 25/200, 50/350, 100/600, 250/1000, 500/1500, expiry at monthly boundary and 70/90/100% notices. Confirm pricing, transition rules, and month boundary before activation. Existing implementation uses Cairo calendar months, not subscription anniversaries. Decide explicitly before changing that behavior; annual plans must still have monthly resets. Preserve existing launch offer, coupons, referrals, 7-day grace and payment proof flow, manual payments only. Verified 200 EGP/month and Verified Pro 1000/month with two-week labelled advertisement remain separate marketing items; paid placement is not evidence of verification. Do not change the existing Business queue entitlement: the new brief says no main queue tab, while the previous repo decision retains Pro/Business queue; resolve UI scope separately without removing access.
 
 ## Reuse and architecture
 - Existing plans, plans_public, plan_quote, plan_for_shop, shop_entitlements, shop_plan_overrides, subscriptions and invoices are the integration surface. Do not introduce a parallel pricing system. Preserve legacy keys and historical invoices; design versioned entitlement snapshots with one catalog for new quotes and explicit effective version for existing subscriptions/branches. Distinguish public offer from a legacy plan still usable by current holders. Never patch live plans in place to roll out lower limits.
