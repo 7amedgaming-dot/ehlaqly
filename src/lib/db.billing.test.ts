@@ -356,33 +356,78 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
 
 
 describe('Subscription V2 booking capacity (R19/R20)', () => {
-  it('uses the same usage counter, applies monthly extras and deduplicates thresholds', async () => {
+  const setCycleUsed = (n: number) => db.query(`insert into subscription_v2.quota_usage(shop_id,cycle_start,tickets)
+    values($1,subscription_v2.quota_cycle_start($1,now()),$2)
+    on conflict(shop_id,cycle_start) do update set tickets=$2`,[shop,n]);
+  const cycleUsed = async () => (await one<{ n: number }>(`select coalesce((select tickets from subscription_v2.quota_usage
+    where shop_id=$1 and cycle_start=subscription_v2.quota_cycle_start($1,now())),0)::int as n`,[shop]))!.n;
+  it('counts per anniversary cycle, keeps the report counter in step, applies extras and deduplicates thresholds', async () => {
     await db.query('begin');
     try {
       await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '40 days',
         next_plan_invoice=null where shop_id=$1`,[shop]);
       await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
         values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
-      await setUsed(20);
+      await setUsed(20); await setCycleUsed(20);
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
       expect(await one(`select subscription_v2.quota_available($1,10,now()) as fits,
         subscription_v2.quota_available($1,11,now()) as too_many`,[shop])).toEqual({fits:true,too_many:false});
       for (const n of [1,6,3]) expect(await one(`select take_tickets($1,$2) as msg`,[shop,n])).toEqual({msg:null});
       expect(await used()).toBe(30);
+      expect(await cycleUsed()).toBe(30);
       expect(await one(`select array_agg(threshold order by threshold) as thresholds from subscription_v2.quota_alerts where shop_id=$1`,[shop]))
         .toEqual({thresholds:[70,90,100]});
       expect(await one<{msg:string}>(`select take_tickets($1,1) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
       expect(await used()).toBe(30);
-      await db.query(`insert into subscription_v2.quota_credit_grants(purchase_id,shop_id,quota_month,quantity,granted_at)
-        values(gen_random_uuid(),$1,month_key(now()),10,now())`,[shop]);
+      await db.query(`insert into subscription_v2.quota_credit_grants(purchase_id,shop_id,cycle_start,quantity,granted_at)
+        values(gen_random_uuid(),$1,subscription_v2.quota_cycle_start($1,now()),10,now())`,[shop]);
       expect(await one(`select subscription_v2.quota_capacity($1,now())::int as n,
         subscription_v2.quota_capacity($1,now()+interval '1 month')::int as next`,[shop])).toEqual({n:40,next:30});
       expect(await one<{msg:string}>(`select take_tickets($1,11) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
       expect(await one(`select take_tickets($1,10) as msg`,[shop])).toEqual({msg:null});
       expect(await used()).toBe(40);
+      expect(await cycleUsed()).toBe(40);
       expect(await one(`select count(*)::int as n from subscription_v2.quota_alerts where shop_id=$1`,[shop])).toEqual({n:3});
+      // Next anniversary cycle: a fresh counter, no carried extras, alerts again.
+      const later = `now()+interval '1 month'`;
+      expect(await one(`select subscription_v2.quota_cycle_start($1,now())<>subscription_v2.quota_cycle_start($1,${later}) as moved`,[shop])).toEqual({moved:true});
+      expect(await one(`select take_tickets($1,21,${later}) as msg`,[shop])).toEqual({msg:null});
+      expect(await one(`select tickets from subscription_v2.quota_usage where shop_id=$1
+        and cycle_start=subscription_v2.quota_cycle_start($1,${later})`,[shop])).toEqual({tickets:21});
+      expect(await one<{msg:string}>(`select take_tickets($1,10,${later}) as msg`,[shop])).toMatchObject({msg:expect.stringContaining('رصيد')});
+      expect(await one(`select count(*)::int as n from subscription_v2.quota_alerts where shop_id=$1`,[shop])).toEqual({n:4});
     } finally { await db.query('rollback'); }
+  });
+  it('starts each cycle on the subscription day in Cairo, clamped to short months', async () => {
+    await db.query('begin');
+    try {
+      const at = async (when: string) => (await one<{ d: string }>(`select subscription_v2.quota_cycle_start($1,$2::timestamptz)::text as d`,
+        [shop, when]))!.d;
+      await db.query(`update subscriptions set period_end=$2::timestamptz,trial_ends_at=null where shop_id=$1`,[shop,'2027-01-31 10:00+02']);
+      expect(await at('2027-02-27 12:00+02')).toBe('2027-01-31');
+      expect(await at('2027-02-28 00:30+02')).toBe('2027-02-28');
+      expect(await at('2027-03-30 23:00+02')).toBe('2027-02-28');
+      expect(await at('2027-03-31 00:00+02')).toBe('2027-03-31');
+      expect(await at('2028-02-29 09:00+02')).toBe('2028-02-29');
+      await db.query(`update subscriptions set period_end=$2::timestamptz where shop_id=$1`,[shop,'2027-01-10 15:00+02']);
+      expect(await at('2027-03-09 21:59Z')).toBe('2027-02-10');
+      expect(await at('2027-03-09 22:30Z')).toBe('2027-03-10');
+      expect(await at('2027-01-05 12:00+02')).toBe('2026-12-10');
+      // Annual plans reset monthly on the same day.
+      await db.query(`update subscriptions set cycle='year',period_end=$2::timestamptz where shop_id=$1`,[shop,'2028-01-10 15:00+02']);
+      expect(await at('2027-06-20 12:00+02')).toBe('2027-06-10');
+    } finally { await db.query('rollback'); }
+  });
+  it('re-keys V2 quota tables by cycle and keeps them away from API roles', async () => {
+    expect(await one(`select count(*)::int as n from information_schema.columns where table_schema='subscription_v2'
+      and table_name in ('quota_credit_grants','quota_alerts') and column_name='quota_month'`)).toEqual({n:0});
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.quota_usage','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.quota_cycle_start(uuid,timestamptz)','EXECUTE') as cyc,
+        has_function_privilege($1,'subscription_v2.take_quota(uuid,int,timestamptz)','EXECUTE') as take`,[role]))
+        .toEqual({tbl:false,cyc:false,take:false});
+    }
   });
   it('refuses a new online group at capacity but keeps legacy behavior while gate is OFF', async () => {
     await db.query('begin');
@@ -390,6 +435,7 @@ describe('Subscription V2 booking capacity (R19/R20)', () => {
       await clearQueue(); await setUsed(30);
       await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days',
         next_plan_invoice=null where shop_id=$1`,[shop]);
+      await setCycleUsed(30);
       await db.query(`update shops set is_open=true,auto_accept=false where id=$1`,[shop]);
       await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
         values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
