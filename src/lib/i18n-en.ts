@@ -4179,4 +4179,7 @@ export const EN: Record<string, string> = {
   "من تاريخ": "From date",
   "لحد تاريخ": "To date",
   "الفترة السابقة: {value}": "Previous period: {value}",
+  "مفيش حاجة لسه.": "Nothing yet.",
+  "رد المحل": "Shop reply",
+  "الملاحظات": "Notes",
 };

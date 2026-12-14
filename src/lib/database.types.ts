@@ -3138,6 +3138,100 @@ export type Database = {
           },
         ]
       }
+      platform_journal: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: string
+          id: string
+          kind: string
+          memo: string
+          reason: string | null
+          ref: number
+          request_id: string | null
+          reverses: string | null
+          source_id: string | null
+          source_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: string
+          id?: string
+          kind: string
+          memo?: string
+          reason?: string | null
+          ref?: never
+          request_id?: string | null
+          reverses?: string | null
+          source_id?: string | null
+          source_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          id?: string
+          kind?: string
+          memo?: string
+          reason?: string | null
+          ref?: never
+          request_id?: string | null
+          reverses?: string | null
+          source_id?: string | null
+          source_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_journal_reverses_fkey"
+            columns: ["reverses"]
+            isOneToOne: true
+            referencedRelation: "platform_journal"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_journal_lines: {
+        Row: {
+          account: string
+          amount: number
+          id: number
+          journal_id: string
+          treasury_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          amount: number
+          id?: never
+          journal_id: string
+          treasury_id?: string | null
+        }
+        Update: {
+          account?: string
+          amount?: number
+          id?: never
+          journal_id?: string
+          treasury_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_journal_lines_journal_id_fkey"
+            columns: ["journal_id"]
+            isOneToOne: false
+            referencedRelation: "platform_journal"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_journal_lines_treasury_id_fkey"
+            columns: ["treasury_id"]
+            isOneToOne: false
+            referencedRelation: "platform_treasuries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_notice_schedule: {
         Row: {
           audience: string
@@ -3272,6 +3366,48 @@ export type Database = {
             foreignKeyName: "platform_roles_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_treasuries: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          key: string
+          kind: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          key: string
+          kind: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          key?: string
+          kind?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_treasuries_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -7340,6 +7476,10 @@ export type Database = {
       admin_help_bot: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_help_bot_set: { Args: { p_enabled: boolean }; Returns: undefined }
       admin_launch_offer: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_ledger: {
+        Args: { p_from: string; p_to: string; p_treasury?: string }
+        Returns: Json
+      }
       admin_listing: {
         Args: { p_claimed_shop?: string; p_hidden: boolean; p_listing: string }
         Returns: undefined
@@ -7595,6 +7735,7 @@ export type Database = {
         Args: { p_shop: string; p_verified: boolean }
         Returns: undefined
       }
+      admin_shop_activity: { Args: { p_shop: string }; Returns: Json }
       admin_shop_detail: { Args: { p_shop: string }; Returns: Json }
       admin_shop_edit_identity: {
         Args: { p_area: string; p_name: string; p_shop: string }
@@ -8787,6 +8928,20 @@ export type Database = {
       platform_custom_permissions: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      platform_ledger_post: {
+        Args: {
+          p_day: string
+          p_kind: string
+          p_lines: Json
+          p_memo?: string
+          p_reason?: string
+          p_request?: string
+          p_reverses?: string
+          p_source_id?: string
+          p_source_type?: string
+        }
+        Returns: string
       }
       platform_me: { Args: Record<PropertyKey, never>; Returns: Json }
       platform_recent_mfa: { Args: { p_minutes?: number }; Returns: boolean }

@@ -24,7 +24,7 @@ export default function SimpleStats({ shopId, refresh = 0 }: { shopId: string; r
   }, [shopId, refresh]);
   const block = (title: string, r: R | null) => (
     <section className="grid gap-2">
-      <h2 className="desk-h"><Icon name="chart" size={22} />{title}</h2>
+      <h2 className="desk-h"><Icon name="chart" size={22} />{t(title)}</h2>
       {!r ? <div className="empty">{t('بنحسب...')}</div> : (
         <div className="simple-stats">
           <div className="kpi"><Icon name="users" size={24} /><b className="num">{n(r.customers)}</b><span>{t('زبون')}</span></div>

@@ -419,7 +419,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 | A3.5 | Admin adds a shop (data, place, plan, subscription, prices); owner linked after proving the phone | ⬜ To do |
 | A3.6 | Payment state (paid / unpaid / partial / free / awaiting confirmation) apart from subscription, shop state and visibility; external payments in the ledger with invoice, audit and no duplicates | 🟡 Partial; needs the owner's money rules |
 | A3.7 | Renewal, extension, plan change, special prices, discounts, correction, refund | 🟡 Partial; needs the owner's money rules |
-| A3.8 | Shops page, filters, search, Shop Profile 360°, simple confirm for risky actions | 🟡 Partial (Admin 2.0 §7–§9) |
+| A3.8 | Shops page, filters, search, Shop Profile 360°, simple confirm for risky actions | 🟡 Partial: 360° panel tabs done 2026-12-14 (`admin_shop_activity`: bookings, reviews, notes, audit, each behind its own permission); shops table, bulk actions and one confirm sheet still open |
 | A3.9 | Admin home periods (today … all time, custom), comparison in Cairo time, grouped charts | 🟡 Implemented on `feat/admin-a3-9-date-ranges`; local tests/build pass; PR, Staging and Production release pending. |
 | A3.10 | Real statistics only; platform revenue apart from shop sales; expected apart from collected; home-visit metric hidden, history kept | 🟡 Partial |
 | A3.11 | Card customisation, PDF / Excel / CSV reports, full tests, docs, safe release | 🟡 Partial (R25.2) |
@@ -510,3 +510,7 @@ A4-01/A4-02 merged: #434 → `89fd675` (no migration). A4-05 part 1 on `feat/adm
 A4-01/A4-02 (#434 → `89fd675`) and A4-05 part 1 (#439 → `99798ab`, exact-head CI green) released 2026-12-14: migration `20261214051901_admin_expense_void_reason.sql` applied to staging (verified: new signatures only, authenticated-only grants, `platform_expenses_guard` blocks edits, rolled-back test left no rows), backup run `49219544789`, then production (same checks; the run also applied #438's `20261214052723_subscription_v2_system_only_staff_20.sql`, already on staging). Railway production deploy of `ad052a5` (main CI green) ACTIVE; `/api/health` ok.
 
 A4-04a (2026-12-14): ledger design `docs/ADMIN_LEDGER_DESIGN.md` + read-only `scripts/ledger-dry-run.cjs`; production has 0 paid invoices and 0 expenses (nothing to backfill), staging 1 balanced entry matching `admin_books`. Finding: `invoices`/`plan_refunds` cascade-delete on `admin_purge_shop`; the ledger keeps text source ids, no FK. Owner decisions pending: treasuries + opening balances, Paymob clearing, cash basis, who closes a month.
+
+A4-04b (2026-12-14): ledger schema `20261214205326_platform_ledger.sql` (write-once balanced journal in piasters, `platform_ledger_post` internal, `admin_ledger` read for `books`); only the `unassigned` treasury, no postings until A4-04c.
+
+A4-04c (2026-12-14): ledger posts by itself from paid invoices (money only), plan refunds, platform expenses and voids (`20261214212419_platform_ledger_posting.sql`); A4-04b live in production (#462).

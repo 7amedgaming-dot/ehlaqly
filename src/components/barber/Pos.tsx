@@ -349,13 +349,13 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
         <div className="pos-tabs" role="tablist">
           {([['service', 'خدمات', 'scissors'], ['product', 'منتجات', 'store'], ['drink', 'مشروبات', 'drop']] as const).map(([k, l, i]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setQ(''); }}>
-              <Icon name={i} size={20} />{l}<span className="num small">{n(counts[k])}</span></button>
+              <Icon name={i} size={20} />{tr(l)}<span className="num small">{n(counts[k])}</span></button>
           ))}
         </div>
         {list.length > 8 || q ? <input className="input" placeholder={tr('دوّر بالاسم')} aria-label={tr('دوّر بالاسم')} value={q} onChange={(e) => setQ(e.target.value)} /> : null}
         {(!info || (tab !== 'service' && !items)) ? <Loading /> : !list.length ? (
           <div className="empty-ico"><Icon name={tab === 'drink' ? 'drop' : 'store'} size={36} />
-            <span>{tab === 'service' ? tr('مفيش خدمات شغالة.') : tr('مفيش {v0} لسه. ضيفها من «المزيد».', { v0: tab === 'product' ? 'منتجات' : 'مشروبات' })}</span></div>
+            <span>{tab === 'service' ? tr('مفيش خدمات شغالة.') : tr('مفيش {v0} لسه. ضيفها من «المزيد».', { v0: tr(tab === 'product' ? 'منتجات' : 'مشروبات') })}</span></div>
         ) : (
           <div className="pos-tiles">
             {list.map((x) => {

@@ -175,7 +175,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.2 admin responsive 320 – 1920 px, RTL / LTR, light / dark
 - [ ] A3.9 admin home periods and comparison (implemented on `feat/admin-a3-9-date-ranges`; release evidence pending)
 - [ ] A3.10 real statistics and revenue separation
-- [ ] A3.8 shops page and Shop Profile 360°
+- [ ] A3.8 shops page and Shop Profile 360° (360° tabs done 2026-12-14; table, bulk actions, confirm sheet left)
 - [ ] A3.5 admin adds a shop, owner linked by phone proof
 - [ ] A3.6 payment state and external payments ledger (owner's rules first)
 - [ ] A3.7 renewal, extension, special prices, correction, refund (owner's rules first)
