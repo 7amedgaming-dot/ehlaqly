@@ -4220,4 +4220,11 @@ export const EN: Record<string, string> = {
   "سجّل محلك وأدِر شغلك": "Register your shop and manage your work",
   "اكتب اسمك واختار نوع حسابك.": "Enter your name and choose your account type.",
   "اختار نوع الحساب.": "Choose your account type.",
+  "المتابعة برقم الموبايل": "Continue with mobile number",
+  "احجز عند أفضل الحلاقين في منطقتك": "Book the best barbers near you",
+  "سجّل محلك واستقبل حجوزاتك بسهولة": "Register your shop and receive bookings easily",
+  "أدخل رقم الموبايل": "Enter your mobile number",
+  "أدخل كود التحقق": "Enter verification code",
+  "هنبعتلك كود عشان نتأكد من رقمك.": "We'll send a code to verify your number.",
+  "كود التحقق مش متاح دلوقتي. جرّب طريقة دخول تانية.": "Verification codes are unavailable right now. Try another sign-in method.",
 };
