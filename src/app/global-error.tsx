@@ -1,10 +1,13 @@
 'use client';
 import { appFont } from './font';
 import { useT } from '@/lib/prefs-context';
+import { useEffect } from 'react';
+import * as Sentry from '@sentry/nextjs';
 
 /** Last-resort screen when the whole app fails to load (outside the normal layout). */
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error; reset: () => void }) {
   const t = useT();
+  useEffect(() => { Sentry.captureException(error); }, [error]);
   return (
     <html lang="ar" dir="rtl">
       <body className={appFont.className} style={{ margin: 0, minHeight: '100dvh', display: 'grid', placeContent: 'center', gap: 14, textAlign: 'center', fontSynthesis: 'none', background: '#F5F1EA', color: '#1D1B18', padding: 16 }}>

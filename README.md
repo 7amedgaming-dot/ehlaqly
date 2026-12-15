@@ -277,7 +277,7 @@ Example: "a shop can close bookings on a given day".
 - [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
 - [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
 - [ ] **WhatsApp phone check:** switched on with BeOn (`PHONE_CHECK=beon`; the live site asks for a code). Left open until a real code is confirmed arriving on a phone and `docs/auth-methods.md` matches. Without it, anyone can sign up with a number that isn't theirs.
-- [ ] **Error monitoring:** a Sentry account, and an alert if the every-minute jobs stop.
+- [ ] **Error monitoring:** Sentry is live (R27.9, org `ehlaqly`, project `ehlaqly-web`). Still open: an alert if the every-minute jobs stop.
 - [x] **Deploy only after CI passes:** Railway Wait for CI is enabled. The #197 release waited on main CI before building.
 - [ ] **Protect `main`:** no direct pushes, merges through green PRs only (needs the repo owner).
 

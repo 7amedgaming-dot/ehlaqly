@@ -11070,3 +11070,206 @@ describe('free days, a shop\'s own discount, and stopping a refunded plan (20261
     }
   });
 });
+
+describe('marketing orders (20261215212633_marketing_orders.sql, commercial V2 phase 6)', () => {
+  const M_OWNER = '00000000-0000-0000-0000-0000000005e1';
+  const M_OTHER = '00000000-0000-0000-0000-0000000005e2';
+  const M_MKT = '00000000-0000-0000-0000-0000000005e3';
+  let mShop = '';
+  const tx = (name: string, run: () => Promise<void>) => it(name, async () => {
+    await db.query('begin');
+    try { await run(); } finally { await db.query('rollback'); }
+  });
+  const refused = async (sql: string, args: unknown[] = []) => {
+    await db.query('savepoint refused');
+    const message = await fails(sql, args);
+    await db.query('rollback to savepoint refused');
+    return message;
+  };
+  type O = { id: string; ref: string; price_egp: number; status: string; payment_status: string; duration_days: number };
+  const create = async (key: string, offer = 'bundle:PRO') => (await one<{ o: O }>(
+    `select marketing_order_create($1, $2::uuid, $3, 'ملاحظة') as o`, [mShop, key, offer]))!.o;
+  const K1 = 'aaaaaaaa-0000-0000-0000-0000000005e1';
+
+  beforeAll(async () => {
+    for (const id of [M_OWNER, M_OTHER, M_MKT]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(M_OWNER);
+    mShop = (await one<{ id: string }>(
+      `select register_owner('مالك التسويق', '01066000091', 'صالون التسويق', 'الهرم', 30.0, 31.2, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(M_OTHER); await one(`select ensure_profile('غريب', '01066000092')`);
+    await as(M_MKT); await one(`select ensure_profile('فريق التسويق', '01066000093')`);
+    await db.query(`update profiles set role = 'admin' where id = $1`, [M_MKT]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'marketing')`, [M_MKT]);
+  });
+
+  it('seeds the owner-approved final prices and keeps the tables closed to the browser', async () => {
+    await as(M_OWNER);
+    const offers = (await one<{ l: { key: string; price_egp: number; duration_days: number }[] }>('select marketing_offers_list() as l'))!.l;
+    expect(offers.map((o) => [o.key, o.price_egp, o.duration_days])).toEqual([
+      ['social:START', 1500, 30], ['social:GROWTH', 3000, 30], ['social:PRO', 5000, 30],
+      ['bundle:START', 3000, 30], ['bundle:GROWTH', 6000, 30], ['bundle:PRO', 15000, 30]]);
+    expect(await one(`select has_table_privilege('authenticated', 'marketing_orders', 'select') as a,
+      has_table_privilege('anon', 'marketing_offers', 'select') as b,
+      has_function_privilege('anon', 'marketing_order_create(uuid,uuid,text,text)', 'execute') as c,
+      has_function_privilege('authenticated', 'marketing_order_json(marketing_orders)', 'execute') as d,
+      has_function_privilege('authenticated', 'marketing_order_create(uuid,uuid,text,text)', 'execute') as e`))
+      .toEqual({ a: false, b: false, c: false, d: false, e: true });
+  });
+
+  tx('only the owner orders, at the server price, once per request key', async () => {
+    await as(M_OTHER);
+    expect(await refused(`select marketing_order_create($1, $2::uuid, 'bundle:PRO')`, [mShop, K1])).toMatch(/صاحب المحل/);
+    await as(M_OWNER);
+    expect(await refused(`select marketing_order_create($1, $2::uuid, 'meta:x')`, [mShop, K1])).toMatch(/مش متاحة/);
+    const a = await create(K1);
+    expect(a).toMatchObject({ price_egp: 15000, duration_days: 30, status: 'new', payment_status: 'unpaid' });
+    expect(a.ref).toMatch(/^MZ-\d+$/);
+    expect((await create(K1)).id).toBe(a.id);
+    expect(await one('select count(*)::int as n from marketing_orders where shop_id = $1', [mShop])).toEqual({ n: 1 });
+    expect((await one<{ l: O[] }>('select my_marketing_orders($1) as l', [mShop]))!.l.map((x) => x.id)).toEqual([a.id]);
+    await as(M_OTHER);
+    expect(await refused('select my_marketing_orders($1)', [mShop])).toMatch(/صاحب المحل/);
+  });
+
+  tx('a price edit applies to new orders only, and a hidden package cannot be ordered', async () => {
+    await as(M_OWNER);
+    const old = await create(K1, 'social:START');
+    expect(await refused(`select admin_set_marketing_offer('social:START', 1800, true)`)).toMatch(/مش مسموح/);
+    await as(M_MKT);
+    expect(await refused(`select admin_set_marketing_offer('social:START', 1800, true)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    await db.query(`select admin_set_marketing_offer('social:START', 1800, true)`);
+    await as(M_OWNER);
+    expect((await create('aaaaaaaa-0000-0000-0000-0000000005e2', 'social:START')).price_egp).toBe(1800);
+    expect((await one<{ p: number }>('select price_egp as p from marketing_orders where id = $1', [old.id]))!.p).toBe(1500);
+    await as(ADMIN);
+    await db.query(`select admin_set_marketing_offer('social:START', 1800, false)`);
+    await as(M_OWNER);
+    expect(await refused(`select marketing_order_create($1, 'aaaaaaaa-0000-0000-0000-0000000005e3'::uuid, 'social:START')`, [mShop])).toMatch(/مش متاحة/);
+  });
+
+  tx('the team records payment before work starts, the owner hears about it, and the owner cancels only an unpaid new order', async () => {
+    await as(M_OWNER);
+    const o = await create(K1);
+    await as(M_OTHER);
+    expect(await refused(`select admin_marketing_orders()`)).toMatch(/مش مسموح/);
+    await as(M_MKT);
+    expect((await one<{ l: { id: string; shop_name: string }[] }>(`select admin_marketing_orders('new') as l`))!.l.find((x) => x.id === o.id))
+      .toMatchObject({ shop_name: 'صالون التسويق' });
+    expect(await refused(`select admin_marketing_order_update($1, 'in_progress', 'unpaid')`, [o.id])).toMatch(/الدفع الأول/);
+    await db.query(`select admin_marketing_order_update($1, 'in_progress', 'paid', 'تم التحويل', current_date, current_date + 30)`, [o.id]);
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title like 'تحديث طلب التسويق%'`, [M_OWNER])).toEqual({ n: 1 });
+    await as(M_OWNER);
+    expect(await refused('select marketing_order_cancel($1)', [o.id])).toMatch(/مينفعش يتلغي/);
+    const b = await create('aaaaaaaa-0000-0000-0000-0000000005e4', 'social:PRO');
+    expect((await one<{ o: O }>('select marketing_order_cancel($1) as o', [b.id]))!.o.status).toBe('cancelled');
+    await as(M_MKT);
+    expect(await refused(`select admin_marketing_order_update($1, 'new', 'unpaid')`, [b.id])).toMatch(/اتقفل/);
+    expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'marketing_orders' and target_id = $1`, [o.id])).toEqual({ n: 2 });
+  });
+
+  tx('a shop keeps at most five open orders', async () => {
+    await as(M_OWNER);
+    for (let i = 0; i < 5; i++) await create(`aaaaaaaa-0000-0000-0001-00000000000${i}`, 'social:GROWTH');
+    expect(await refused(`select marketing_order_create($1, 'aaaaaaaa-0000-0000-0001-000000000009'::uuid, 'social:GROWTH')`, [mShop])).toMatch(/كتير/);
+  });
+});
+
+describe('Subscription V2 booking add-on orders and settlement (#501, 20261215213815_subscription_v2_addon_orders.sql)', () => {
+  const STRANGER = '00000000-0000-0000-0000-0000000006a1';
+  const tryIt = async (sql: string, params: unknown[] = []) => {
+    await db.query('savepoint addon_try');
+    const msg = await fails(sql, params);
+    await db.query(msg ? 'rollback to savepoint addon_try' : 'release savepoint addon_try');
+    return msg;
+  };
+  const paidPro = async () => {
+    await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '40 days',trial_ends_at=null,
+      next_plan_invoice=null where shop_id=$1`, [shop]);
+    await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+      values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`, [shop, ADMIN]);
+    await db.query(`insert into app_settings(key,value) values('pay_targets','{"instapay":"addon@instapay"}')
+      on conflict(key) do update set value=app_settings.value||'{"instapay":"addon@instapay"}'`);
+  };
+  // Simulate a future approved release in these rolled-back tests only.
+  const gateOn = async () => {
+    await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+    await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+  };
+  const order = async (quantity: number) => (await one<{ o: { id: string; egp: number; kind: string; status: string } }>(
+    `select quota_addon_order($1,$2,'instapay') as o`, [shop, quantity]))!.o;
+  const grants = async (inv: string) => (await one<{ n: number; q: number | null }>(
+    `select count(*)::int as n, max(quantity) as q from subscription_v2.quota_credit_grants where purchase_id=$1`, [inv]))!;
+
+  it('is private, owner-only, refused while the gate is off and during the free trial', async () => {
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.quota_addon_orders','SELECT,INSERT,UPDATE,DELETE') as t`, [role]))
+        .toEqual({ t: false });
+    }
+    expect(await one(`select has_function_privilege('anon','quota_addon_order(uuid,integer,text)','EXECUTE') as anon,
+      has_function_privilege('authenticated','quota_addon_order(uuid,integer,text)','EXECUTE') as auth`)).toEqual({ anon: false, auth: true });
+    await db.query('begin');
+    try {
+      await paidPro();
+      await as(OWNER);
+      expect(await tryIt(`select quota_addon_order($1,10,'instapay')`, [shop])).toMatch(/لسه مش متاحة/);
+      await gateOn();
+      await as(STRANGER);
+      expect(await tryIt(`select quota_addon_order($1,10,'instapay')`, [shop])).not.toBeNull();
+      await as(OWNER);
+      expect(await tryIt(`select quota_addon_order($1,11,'instapay')`, [shop])).toMatch(/مش متاحة/);
+      expect(await tryIt(`select quota_addon_order($1,10,'cash')`, [shop])).toMatch(/فودافون كاش أو إنستاباي/);
+      await db.query(`update subscriptions set status='trial',trial_ends_at=now()+interval '10 days' where shop_id=$1`, [shop]);
+      expect(await tryIt(`select quota_addon_order($1,10,'instapay')`, [shop])).toMatch(/بعد ما تدفع/);
+    } finally { await db.query('rollback'); await as(null); }
+  });
+
+  it('settles once into this cycle only: no plan change, no temporary days, no invoice version', async () => {
+    await db.query('begin');
+    try {
+      await paidPro();
+      await gateOn();
+      await as(OWNER);
+      const first = await order(25);
+      expect(first).toMatchObject({ egp: 200, kind: 'quota_addon', status: 'pending' });
+      const o = await order(10);
+      expect(o).toMatchObject({ egp: 100, kind: 'quota_addon' });
+      expect(await one(`select status from invoices where id=$1`, [first.id])).toEqual({ status: 'void' });
+      expect(await one(`select count(*)::int as n from subscription_v2.invoice_versions where invoice_id=$1`, [o.id])).toEqual({ n: 0 });
+      expect(await one(`select quantity, egp, cycle_start=subscription_v2.quota_cycle_start($1,now()) as this_cycle
+        from subscription_v2.quota_addon_orders where invoice_id=$2`, [shop, o.id])).toEqual({ quantity: 10, egp: 100, this_cycle: true });
+      expect(await tryIt(`update subscription_v2.quota_addon_orders set egp=1 where invoice_id=$1`, [o.id])).toContain('immutable');
+      const before = await one(`select plan, cycle, status, period_end, temp_used_at, temp_until from subscriptions where shop_id=$1`, [shop]);
+      await db.query(`select submit_subscription_transfer($1,'01099998891','','image/png','iVBORw0KGgoAAAD1')`, [o.id]);
+      await as(ADMIN);
+      await db.query(`select admin_confirm_payment($1,true)`, [o.id]);
+      expect(await one(`select status, kind from invoices where id=$1`, [o.id])).toEqual({ status: 'paid', kind: 'quota_addon' });
+      expect(await grants(o.id)).toEqual({ n: 1, q: 10 });
+      expect(await one(`select subscription_v2.quota_capacity($1,now())::int as now_cap,
+        subscription_v2.quota_capacity($1,now()+interval '1 month')::int as next_cap`, [shop])).toEqual({ now_cap: 40, next_cap: 30 });
+      expect(await one(`select plan, cycle, status, period_end, temp_used_at, temp_until from subscriptions where shop_id=$1`, [shop])).toEqual(before);
+      expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`, [o.id])).toEqual({ n: 0 });
+      await db.query(`select settle_invoice($1,true,'again')`, [o.id]);
+      expect(await grants(o.id)).toEqual({ n: 1, q: 10 });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+
+  it('refuses to confirm after the ordered cycle ended, and grants nothing', async () => {
+    await db.query('begin');
+    try {
+      await paidPro();
+      await gateOn();
+      await as(OWNER);
+      const o = await order(50);
+      await db.query(`select submit_subscription_transfer($1,'01099998892','','image/png','iVBORw0KGgoAAAD2')`, [o.id]);
+      // Test only: move the snapshot one cycle back, as if the team confirmed a month late.
+      await db.query(`alter table subscription_v2.quota_addon_orders disable trigger quota_addon_orders_immutable`);
+      await db.query(`update subscription_v2.quota_addon_orders set cycle_start=(cycle_start-interval '1 month')::date,
+        cycle_end_exclusive=cycle_start where invoice_id=$1`, [o.id]);
+      await as(ADMIN);
+      expect(await tryIt(`select admin_confirm_payment($1,true)`, [o.id])).toMatch(/خلصت/);
+      expect(await one(`select status from invoices where id=$1`, [o.id])).toEqual({ status: 'pending' });
+      expect(await grants(o.id)).toEqual({ n: 0, q: null });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+});

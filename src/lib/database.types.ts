@@ -2697,6 +2697,127 @@ export type Database = {
           },
         ]
       }
+      marketing_offers: {
+        Row: {
+          duration_days: number
+          key: string
+          kind: string
+          orderable: boolean
+          price_egp: number
+          sort: number
+          tier: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          duration_days?: number
+          key: string
+          kind: string
+          orderable?: boolean
+          price_egp: number
+          sort?: number
+          tier: string
+          updated_at?: string
+        }
+        Update: {
+          duration_days?: number
+          key?: string
+          kind?: string
+          orderable?: boolean
+          price_egp?: number
+          sort?: number
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: [
+        ]
+      }
+      marketing_orders: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          created_by: string
+          duration_days: number
+          ends_on: string | null
+          id: string
+          kind: string
+          note: string | null
+          offer_key: string
+          payment_status: string
+          price_egp: number
+          ref: number
+          request_key: string
+          shop_id: string
+          starts_on: string | null
+          status: string
+          tier: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          created_by: string
+          duration_days: number
+          ends_on?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          offer_key: string
+          payment_status?: string
+          price_egp: number
+          ref?: number
+          request_key: string
+          shop_id: string
+          starts_on?: string | null
+          status?: string
+          tier: string
+          updated_at?: string
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          created_by?: string
+          duration_days?: number
+          ends_on?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          offer_key?: string
+          payment_status?: string
+          price_egp?: number
+          ref?: number
+          request_key?: string
+          shop_id?: string
+          starts_on?: string | null
+          status?: string
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_orders_offer_key_fkey"
+            columns: ["offer_key"]
+            isOneToOne: false
+            referencedRelation: "marketing_offers"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "marketing_orders_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           attempts: number
@@ -7678,6 +7799,19 @@ export type Database = {
         Returns: string
       }
       admin_manual_pay: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_marketing_offers: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_marketing_order_update: {
+        Args: {
+          p_admin_note?: string
+          p_ends_on?: string
+          p_order: string
+          p_payment_status: string
+          p_starts_on?: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      admin_marketing_orders: { Args: { p_status?: string }; Returns: Json }
       admin_mfa_require: { Args: { p_on: boolean }; Returns: boolean }
       admin_mfa_required: { Args: Record<PropertyKey, never>; Returns: boolean }
       admin_notice_cancel: { Args: { p_id: string }; Returns: undefined }
@@ -7839,6 +7973,10 @@ export type Database = {
         Returns: number
       }
       admin_set_manual_pay: { Args: { p: Json }; Returns: Json }
+      admin_set_marketing_offer: {
+        Args: { p_key: string; p_orderable: boolean; p_price_egp: number }
+        Returns: Json
+      }
       admin_set_pay_accounts: { Args: { p_accounts: Json }; Returns: Json }
       admin_set_pay_targets: {
         Args: {
@@ -8772,6 +8910,21 @@ export type Database = {
         Args: { p_default: string; p_key: string; p_provider: string }
         Returns: string
       }
+      marketing_offers_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      marketing_order_cancel: { Args: { p_order: string }; Returns: Json }
+      marketing_order_create: {
+        Args: { p_key: string; p_note?: string; p_offer: string; p_shop: string }
+        Returns: Json
+      }
+      marketing_order_json: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["marketing_orders"]["Row"],
+            Database["public"]["Tables"]["marketing_orders"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
       merge_guest_account: {
         Args: { p_guest: string; p_into: string }
         Returns: Json
@@ -8815,6 +8968,7 @@ export type Database = {
       my_haircut_reminder_set: { Args: { p_days: number }; Returns: number }
       my_has_gmail: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_loyalty: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_marketing_orders: { Args: { p_shop: string }; Returns: Json }
       my_owned_shop_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_recovery_email: { Args: Record<PropertyKey, never>; Returns: string }
       my_review: { Args: { p_ticket: string }; Returns: Json }
@@ -9253,6 +9407,10 @@ export type Database = {
         Returns: undefined
       }
       push_unsubscribe: { Args: { p_endpoint: string }; Returns: undefined }
+      quota_addon_order: {
+        Args: { p_method: string; p_quantity: number; p_shop: string }
+        Returns: Json
+      }
       rate_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined }
       rate_take: {
         Args: { p_key: string; p_max: number; p_window_sec: number }
