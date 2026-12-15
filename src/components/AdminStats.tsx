@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { cleanAdminKpiLayout, moveAdminKpi, toggleAdminKpi, type AdminKpiKey, type AdminKpiLayout } from '@/lib/admin-kpi-layout';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
@@ -10,6 +11,7 @@ import { call } from '@/lib/sb';
 import { adminBucketLabel, adminPeriodDates, cairoToday, type AdminBucket } from '@/lib/admin-period';
 
 const n = (x: number) => x.toLocaleString(uiLocale());
+const KPI_LAYOUT_KEY = 'ehlaqly:admin-kpi-layout';
 /* ============================================================ numbers */
 type Stats = {
   from: string; to: string; previous: Record<string, number>;
@@ -22,6 +24,14 @@ type Stats = {
 };
 export default function AdminStats() {
   const t = useT();
+  const [layout, setLayout] = useState(() => cleanAdminKpiLayout(null));
+  useEffect(() => {
+    try { setLayout(cleanAdminKpiLayout(JSON.parse(localStorage.getItem(KPI_LAYOUT_KEY) ?? 'null'))); } catch { /* use defaults */ }
+  }, []);
+  const saveLayout = (next: AdminKpiLayout) => {
+    setLayout(next);
+    try { localStorage.setItem(KPI_LAYOUT_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  };
   const [preset, setPreset] = useState('14');
   const [range, setRange] = useState<[string, string]>(() => adminPeriodDates('14', cairoToday()));
   const [s, setS] = useState<Stats | null>(null);
@@ -84,23 +94,44 @@ export default function AdminStats() {
     { title: chartTitle, headers: [t('الفترة'), t('الحجوزات'), t('حلاقة خلصت')], rows: s.by_day.map((d) => [d.day, d.bookings, d.finished]) },
     { title: t('المحلات حسب المنطقة'), headers: [t('المنطقة'), t('المحلات')], rows: s.by_area.map((a) => [a.area, a.n]) },
   ];
+  const cards: Record<AdminKpiKey, { label: string; node: ReactNode }> = {
+    live: { label: t('محلات ظاهرة للزباين'), node: (<div key="live" data-kpi="live" className="kpi"><Icon name="store" size={22} /><b className="num">{n(s.shops_live)}</b><span>{t('محل ظاهر للزباين (من')} {n(s.shops)})</span></div>) },
+    pending: { label: t('محل مستني التفعيل'), node: (<div key="pending" data-kpi="pending" className={`kpi${s.shops_pending ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.shops_pending)}</b><span>{t('محل مستني التفعيل')}</span></div>) },
+    trial: { label: t('في الشهر المجاني'), node: (<div key="trial" data-kpi="trial" className="kpi"><Icon name="gift" size={22} /><b className="num">{n(s.shops_trial)}</b><span>{t('في الشهر المجاني')}</span></div>) },
+    paying: { label: t('محل دافع'), node: (<div key="paying" data-kpi="paying" className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(s.shops_paying)}</b><span>{t('محل دافع')}</span></div>) },
+    monthRevenue: { label: t('جنيه اشتراكات الشهر ده'), node: (<div key="monthRevenue" data-kpi="monthRevenue" className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.revenue_month_egp)}</b><span>{t('جنيه اشتراكات الشهر ده')}</span></div>) },
+    payments: { label: t('دفعة مستنية تأكيد'), node: (<div key="payments" data-kpi="payments" className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></div>) },
+    customers: { label: t('كل الزباين'), node: (<div key="customers" data-kpi="customers" className="kpi"><Icon name="users" size={22} /><b className="num">{n(s.customers)}</b><span>{t('زبون (+')}{n(s.customers_new)} {t('جديد)')}</span><small className="muted">{compared('customers_new', s.customers_new)}</small></div>) },
+    bookings: { label: t('الحجوزات'), node: (<div key="bookings" data-kpi="bookings" className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(s.bookings)}</b><span>{t('طلب حجز · اتقبل')} {n(acceptRate)}%</span><small className="muted">{compared('bookings', s.bookings)}</small></div>) },
+    finished: { label: t('حلاقة خلصت'), node: (<div key="finished" data-kpi="finished" className="kpi"><Icon name="check" size={22} /><b className="num">{n(s.finished)}</b><span>{t('حلاقة خلصت')}</span></div>) },
+    noShow: { label: t('نسبة الغياب'), node: (<div key="noShow" data-kpi="noShow" className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>) },
+    newShops: { label: t('محل جديد'), node: (<div key="newShops" data-kpi="newShops" className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>) },
+  };
   return (
     <section className="grid gap-3">
       {header}
       <AdminReportExport title={title} period={`${range[0]} – ${range[1]}`} file={`ehlaqly-stats-${range[0]}-${range[1]}`} sections={sections} />
-      <div className="kpi-grid">
-        <div className="kpi"><Icon name="store" size={22} /><b className="num">{n(s.shops_live)}</b><span>{t('محل ظاهر للزباين (من')} {n(s.shops)})</span></div>
-        <div className={`kpi${s.shops_pending ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.shops_pending)}</b><span>{t('محل مستني التفعيل')}</span></div>
-        <div className="kpi"><Icon name="gift" size={22} /><b className="num">{n(s.shops_trial)}</b><span>{t('في الشهر المجاني')}</span></div>
-        <div className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(s.shops_paying)}</b><span>{t('محل دافع')}</span></div>
-        <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.revenue_month_egp)}</b><span>{t('جنيه اشتراكات الشهر ده')}</span></div>
-        <div className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></div>
-        <div className="kpi"><Icon name="users" size={22} /><b className="num">{n(s.customers)}</b><span>{t('زبون (+')}{n(s.customers_new)} {t('جديد)')}</span><small className="muted">{compared('customers_new', s.customers_new)}</small></div>
-        <div className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(s.bookings)}</b><span>{t('طلب حجز · اتقبل')} {n(acceptRate)}%</span><small className="muted">{compared('bookings', s.bookings)}</small></div>
-        <div className="kpi"><Icon name="check" size={22} /><b className="num">{n(s.finished)}</b><span>{t('حلاقة خلصت')}</span></div>
-        <div className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>
-        <div className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>
-      </div>
+      <details className="card grid gap-2">
+        <summary className="row" style={{ cursor: 'pointer', minHeight: 44 }}><Icon name="sliders" size={20} /><b>{t('تخصيص الكروت')}</b></summary>
+        <small className="muted">{t('التخصيص على الجهاز ده؛ التقارير بتفضل كاملة.')}</small>
+        <div className="grid gap-1">
+          {layout.order.map((key, index) => (
+            <div key={key} className="between wrap" style={{ gap: 8 }}>
+              <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={!layout.hidden.includes(key)} onChange={() => saveLayout(toggleAdminKpi(layout, key))} />{cards[key].label}</label>
+              <span className="row">
+                <button type="button" className="btn sm ghost" style={{ minHeight: 44, minWidth: 44 }} aria-label={t('طلّع {name} لفوق', { name: cards[key].label })} disabled={index === 0} onClick={() => saveLayout(moveAdminKpi(layout, key, -1))}><Icon name="chevronUp" size={18} /></button>
+                <button type="button" className="btn sm ghost" style={{ minHeight: 44, minWidth: 44 }} aria-label={t('نزّل {name} لتحت', { name: cards[key].label })} disabled={index === layout.order.length - 1} onClick={() => saveLayout(moveAdminKpi(layout, key, 1))}><Icon name="chevronDown" size={18} /></button>
+              </span>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn ghost" onClick={() => saveLayout(cleanAdminKpiLayout(null))}>{t('رجّع الترتيب الأصلي')}</button>
+      </details>
+      {layout.hidden.length < layout.order.length ? (
+        <div className="kpi-grid" data-admin-kpis>
+          {layout.order.filter(key => !layout.hidden.includes(key)).map(key => cards[key].node)}
+        </div>
+      ) : <p className="muted small" role="status">{t('كل الكروت مخفية. افتح التخصيص عشان ترجعها.')}</p>}
       <AdminOps />
       {money && (
         <section className="card grid gap-2" aria-label={t('الفلوس')}>
