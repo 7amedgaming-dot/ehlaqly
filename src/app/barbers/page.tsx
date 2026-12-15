@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
-import { formatPlanEgp, PLAN_BASICS, PLAN_COPY } from '@/lib/catalog';
-import { cheapestMonthly, launchOffer, planLabel, staffText, ticketsText } from '@/lib/plans';
+import { formatPlanEgp, PLAN_COPY } from '@/lib/catalog';
+import { launchOffer, planLabel, type PublicPlan } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
 import { SiteFooter } from '@/components/DocPage';
 import HomeLogo from '@/components/HomeLogo';
@@ -11,9 +11,8 @@ import HomeLogo from '@/components/HomeLogo';
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const from = cheapestMonthly((await getPlans()) ?? []);
   const title = 'احلقلي للحلاقين · سيستم دور وكراسي وحسابات لمحلك';
-  const description = `نظّم دور محلك، واعرف كل كرسي بيعمل كام، وخلّي الزباين يحجزوا من بيوتهم.${from ? ` من ${formatPlanEgp(from)} في الشهر.` : ''}`;
+  const description = 'نظّم دور محلك وحساباته، واستقبل حجوزات الزباين حسب الباقة المناسبة لمحلك.';
   return {
     title, description,
     openGraph: { title, description, url: '/barbers', siteName: 'احلقلي', locale: 'ar_EG', type: 'website', images: ['/brand/logo.png'] },
@@ -28,8 +27,35 @@ const POINTS = [
   { icon: 'star', t: 'تقييمات حقيقية', d: 'محدش يقيّمك غير زبون حلق عندك فعلًا.' },
 ];
 
+const internalOnly = (p: PublicPlan) => p.public_listing === false || p.key === 'system';
+
+function PlanCard({ p }: { p: PublicPlan }) {
+  const internal = internalOnly(p);
+  const offer = internal ? '' : launchOffer(p);
+  const copy = internal ? PLAN_COPY.system : PLAN_COPY[p.key];
+  return (
+    <article className="plan">
+      <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
+      <h4 className="plan-name">{p.name}</h4>
+      <span className="muted small">{internal ? 'سيستم داخلي لمحلك من غير ظهور أو حجوزات أونلاين.' : p.description || copy?.blurb || 'ظهور على إحلقلي واستقبال الحجوزات حسب الباقة.'}</span>
+      <div className="plan-price"><b className="num">{formatPlanEgp(p.month.egp)}</b><span>/ شهر</span></div>
+      <span className="small plan-save">أو {formatPlanEgp(p.year.egp)} في السنة{p.year.egp === p.month.egp * 10 ? ' (شهرين ببلاش)' : ''}</span>
+      {offer && <span className="pill ok">{offer}</span>}
+      <ul>
+        <li><Icon name="users" size={16} />{internal ? 'مش بيظهر للزباين ولا بياخد حجوزات أونلاين' : p.monthly_tickets == null ? 'حجوزات من غير حد شهري' : `لحد ${p.monthly_tickets.toLocaleString('ar-EG')} فرد في الحجوزات شهريًا`}</li>
+        {p.max_staff != null && <li><Icon name="check" size={16} />{p.max_staff.toLocaleString('ar-EG')} عامل</li>}
+        {p.max_chairs != null && <li><Icon name="chair" size={16} />{p.max_chairs.toLocaleString('ar-EG')} كرسي</li>}
+        {(copy?.extras ?? []).map(x => <li key={x}><Icon name="check" size={16} />{x}</li>)}
+      </ul>
+      <Link href="/barber" className="btn ghost">سجّل محلك</Link>
+    </article>
+  );
+}
+
 export default async function BarbersPage() {
-  const plans = await getPlans();
+  const plans = (await getPlans())?.filter(p => !p.signup_hidden && Number.isFinite(p.month?.egp) && Number.isFinite(p.year?.egp)) ?? [];
+  const bookingPlans = plans.filter(p => !internalOnly(p));
+  const systemPlans = plans.filter(internalOnly);
   return (
     // Arabic-only SEO page (R3.5): stays RTL even when the visitor picked English
     <div className="lp" dir="rtl" lang="ar">
@@ -43,7 +69,7 @@ export default async function BarbersPage() {
         <div className="lp-wrap" style={{ maxWidth: 760 }}>
           <div className="lp-hero-text">
             <h1>محلك منظّم، <em>والزباين جاية على دورها.</em></h1>
-            <p>سيستم دور وكراسي وحسابات لمحلك، والزباين يحجزوا من بيوتهم.{plans ? ` من ${formatPlanEgp(cheapestMonthly(plans)!)} بس في الشهر.` : ''}</p>
+            <p>سيستم متكامل لإدارة محلك والدور والكراسي والحسابات، وإمكانية استقبال حجوزات الزباين حسب الباقة اللي تناسبك.</p>
             <div className="lp-cta">
               <Link href="/barber" className="btn lg">سجّل محلك</Link>
               <a href="#prices" className="btn lg ghost">شوف الأسعار</a>
@@ -64,39 +90,32 @@ export default async function BarbersPage() {
       <section className="lp-sec" id="prices">
         <div className="lp-wrap">
           <h2 className="lp-h2">الأسعار</h2>
-          <p className="muted" style={{ marginTop: -12 }}>الأبليكيشن ببلاش للزباين دايمًا. الاشتراك للمحل بس، على حسب نوع المحل وعدد العملاء في الشهر. <b>السنة بتمن 10 شهور بس.</b></p>
-          {!plans ? (
+          <p className="muted" style={{ marginTop: -12 }}>التطبيق مجاني للزباين. اختار باقة الظهور والحجز، أو سيستم إدارة داخلي فقط.</p>
+          {!plans.length ? (
             <p className="note warn"><span>الأسعار مش متاحة دلوقتي. جرّب كمان شوية، أو كلّمنا على واتساب.</span></p>
           ) : (
-          <div className="plans">
-            {plans.map((p) => (
-              <div key={p.key} className={`plan${p.key === 'pro' ? ' pop' : ''}`}>
-                {p.key === 'pro' && <span className="plan-tag">الأكتر طلبًا</span>}
-                <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
-                <b className="plan-name">{p.name}</b>
-                <span className="muted small">{PLAN_COPY[p.key]?.blurb}</span>
-                <div className="plan-price"><b className="num">{formatPlanEgp(p.month.egp)}</b><span>/ شهر</span></div>
-                {launchOffer(p) ? <span className="pill ok">{launchOffer(p)}</span> : <span className="pill">عروض خاصة من الإدارة</span>}
-                <span className="small plan-save">أو {formatPlanEgp(p.year.egp)} في السنة (شهرين ببلاش)</span>
-                <ul>
-                  <li><Icon name="users" size={16} />{p.public_listing === false ? 'مش بيظهر للزباين ولا بياخد طلبات المنصة' : ticketsText(p)}</li>
-                  {staffText(p) && <li><Icon name="chair" size={16} />{staffText(p)}</li>}
-                  {(PLAN_COPY[p.key]?.extras ?? []).map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
+            <>
+              {!!bookingPlans.length && <section aria-label="باقات الظهور والحجز" style={{ marginTop: 24 }}>
+                <h3>باقات الظهور والحجز</h3>
+                <p className="muted small">محلك يظهر للزباين وتستقبل طلبات الحجز حسب حدود الباقة.</p>
+                <div className="plans">{bookingPlans.map(p => <PlanCard key={p.key} p={p} />)}</div>
+              </section>}
+              {!!systemPlans.length && <section aria-label="باقة الإدارة الداخلية" style={{ marginTop: 28 }}>
+                <h3>سيستم إدارة المحل فقط</h3>
+                <p className="muted small">بدون ظهور في تطبيق الزباين وبدون حجوزات أونلاين.</p>
+                <div className="plans">{systemPlans.map(p => <PlanCard key={p.key} p={p} />)}</div>
+              </section>}
+            </>
           )}
-          <ul className="plan-basics" style={{ marginTop: 16 }}>{PLAN_BASICS.map((x) => <li key={x}><Icon name="check" size={16} />كل الباقات: {x}</li>)}</ul>
         </div>
       </section>
       <section className="lp-sec alt">
         <div className="lp-wrap" style={{ maxWidth: 760 }}>
           <h2 className="lp-h2">بتبدأ إزاي؟</h2>
           <ol className="lp-steps">
-            <li><span className="lp-step-no">1</span><b>سجّل المحل</b><p>الاسم والمكان والأسعار، في دقيقتين.</p></li>
-            <li><span className="lp-step-no">2</span><b>ضيف الصنايعية</b><p>كل واحد يدخل بكود المحل ويشوف كرسيه وحسابه.</p></li>
-            <li><span className="lp-step-no">3</span><b>علّق الـ QR</b><p>اطبع البوستر وحطه على الباب، والزباين تبدأ تحجز.</p></li>
+            <li><span className="lp-step-no">1</span><b>سجّل المحل</b><p>الاسم والمكان، واختار الباقة المناسبة.</p></li>
+            <li><span className="lp-step-no">2</span><b>ضيف الصنايعية</b><p>ضيف فريقك حسب المزايا المتاحة في باقتك.</p></li>
+            <li><span className="lp-step-no">3</span><b>ابدأ شغلك</b><p>نظّم محلك، ولو باقتك بتدعم الحجز الأونلاين شارك رابط المحل مع زباينك.</p></li>
           </ol>
           <div className="lp-cta"><Link href="/barber" className="btn lg">سجّل محلك دلوقتي</Link></div>
         </div>
