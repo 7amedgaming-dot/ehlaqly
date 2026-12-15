@@ -43,3 +43,4 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 
 - 2026-12-15: full review session. Local checks all green, both DBs current, public production smoke + mobile walkthrough OK. Added this file, `TESTING_REPORT.md`, `BUG_REPORT.md`. No code change; no deploy (no Railway access).
 - 2026-12-15: Railway Production confirmed ACTIVE on `6181f82` (#500); B-05 closed.
+- 2026-12-15: B-02 released (#504, `cd0a8b1`): shop page 11 → 4 requests on open; migration on Staging + Production, deployed.
