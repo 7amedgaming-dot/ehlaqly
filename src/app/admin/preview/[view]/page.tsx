@@ -48,12 +48,17 @@ export default function AdminPreview() {
     const verify = async () => {
       try {
         const [identity, platform] = await Promise.all([whoami(), sb().rpc('platform_me')]);
-        if (active) setAuthorized(!!identity?.is_admin && !platform.error && platform.data?.aal_ok === true);
+        if (active) {
+          const ok = !!identity?.is_admin && !platform.error && platform.data?.aal_ok === true;
+          if (ok) setView('admin');
+          setAuthorized(ok);
+        }
       } catch { if (active) setAuthorized(false); }
     };
     void verify();
     const { data: listener } = sb().auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT' || event === 'USER_UPDATED') setAuthorized(false);
+      if (event === 'SIGNED_OUT') setAuthorized(false);
+      if (event === 'USER_UPDATED') { setAuthorized(null); setRetry(n => n + 1); }
     });
     window.addEventListener('focus', verify);
     return () => { active = false; listener.subscription.unsubscribe(); window.removeEventListener('focus', verify); };
@@ -115,10 +120,13 @@ function BarberScreens({plan}: {plan:PublicPlan}) {
   const en=prefs.lang==='en';
   const say=(ar:string,english:string)=>en?english:ar;
   const sample=say('زبون تجريبي','Demo customer'), worker=say('حلاق تجريبي','Demo barber');
-  const allowed=(k:PreviewSection)=>previewSections(plan).some(s=>s.k===k);
-  const items=deskNav(plan.key,plan.mode,deskAllows(plan.mode,plan.tier,'queue',plan.features));
   const sections=previewSections(plan);
-  const [tab,setTab]=useState<Tab>(()=>deskStart(plan.key,plan.mode,null,()=>true) as Tab);
+  const allowed=(k:PreviewSection)=>sections.some(s=>s.k===k);
+  const items=deskNav(plan.key,plan.mode,deskAllows(plan.mode,plan.tier,'queue',plan.features)).filter(i=>i.k==='more'||sections.some(s=>s.k===i.k));
+  const [tab,setTab]=useState<Tab>(()=>{
+    const start=deskStart(plan.key,plan.mode,null,k=>sections.some(s=>s.k===k));
+    return sections.some(s=>s.k===start)?start as Tab:'dash';
+  });
   const section=sections.find(s=>s.k===tab);
   const visible=tab==='more'||!!section;
   const go=(k:Tab)=>{if(k==='more'||sections.some(s=>s.k===k))setTab(k);};
