@@ -87,6 +87,9 @@ function AdminPage() {
   const { signOut } = useSession();
   const router = useRouter();
   const [tab, setTabRaw] = useState<Tab>('home');
+  const [view, setView] = useState('');
+  const [revision, setRevision] = useState(0);
+  const refreshCounts = useCallback(() => setRevision(n => n + 1), []);
   // my platform role and the 2FA state of this session (undefined = loading)
   const [me, setMe] = useState<PlatformMe | null | undefined>(undefined);
   const reload = useCallback(() => { if (sbAvailable) void platformMe().then(setMe).catch(() => setMe(null)); else setMe(null); }, []);
@@ -100,17 +103,26 @@ function AdminPage() {
     void call<{ shops_pending: number; payments_waiting: number }>('admin_stats', { p_days: 1 })
       .then((x) => setWaiting({ shops: x.shops_pending, payments: x.payments_waiting }))
       .catch(() => setWaiting({ shops: -1, payments: -1 }));   // shown as «!»: the counts did not load
-  }, [me, tab]);
+  }, [me, tab, revision]);
   // the sidebar can shrink to icons; the choice stays on this device
   const [mini, setMini] = useState(false);
   useEffect(() => { setMini(localStorage.getItem('admin-nav-mini') === '1'); }, []);
   const toggleMini = () => setMini((m) => { localStorage.setItem('admin-nav-mini', m ? '0' : '1'); return !m; });
   // the tab follows the address: on open, and when #shops etc. changes (back button, a link)
   useEffect(() => {
-    const read = () => { const h = location.hash.slice(1) as Tab; if (TABS.some((t) => t.k === h)) setTabRaw(h); };
+    const read = () => {
+      const [raw, query] = location.hash.slice(1).split('?');
+      const h = (raw || 'home') as Tab;
+      if (TABS.some((t) => t.k === h)) {
+        setTabRaw(h);
+        setView(new URLSearchParams(query).get('view') ?? '');
+        window.scrollTo({ top: 0 });
+      }
+    };
     read();
     window.addEventListener('hashchange', read);
-    return () => window.removeEventListener('hashchange', read);
+    window.addEventListener('popstate', read);
+    return () => { window.removeEventListener('hashchange', read); window.removeEventListener('popstate', read); };
   }, []);
   useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
   // the shop side panel opens from the search box or from a shop card («التفاصيل»), over any section
@@ -122,9 +134,9 @@ function AdminPage() {
   }, []);
   const SEARCH_TAB: Record<SearchGo['kind'], Tab> = { shop: 'shops', person: 'accounts', booking: 'bookings', payment: 'payments', ticket: 'help' };
   const onSearch = (to: SearchGo) => { if (to.kind === 'shop') setDetailShop(to.id); else setTab(SEARCH_TAB[to.kind]); };
-  const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
+  const setTab = (t: Tab) => { setTabRaw(t); setView(''); if (location.hash !== `#${t}`) history.pushState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
-    <div className="dash">
+    <div className="dash admin-dash">
       <header className="dash-top">
         <div className="dash-inner admin-wide">
           <div className="dash-head">
@@ -155,11 +167,14 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
-          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
-          {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /><AdminShops canFeature={can(me, 'listings')}
+          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats canPayments={can(me, 'payments')} canShops={can(me, 'shops.read')} canAccounts={can(me, 'accounts.read')} canBookings={can(me, 'bookings.read')} />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
+          {tab === 'shops' && can(me, 'shops.read') && (view === 'pending' ? <><a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a><AdminPendingShops /></> : <><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /><AdminShops canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canMoney={can(me, 'payments')} canPurge={can(me, 'accounts.delete')} /></>)}
-          {tab === 'payments' && (<>
-            {can(me, 'payments') && <><AdminPayments /><AdminPaymentHistory /></>}
+          {tab === 'payments' && (view === 'waiting' && can(me, 'payments') ? <>
+            <div className="row wrap"><a className="btn sm ghost" href="#home">{t('لوحة المعلومات')}</a><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a></div>
+            <AdminPayments key="review" reviewOnly onChanged={refreshCounts} />
+          </> : <>
+            {can(me, 'payments') && (view === 'month-paid' ? <><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a><AdminPaymentHistory key="month-paid" monthPaid /></> : <><AdminPayments onChanged={refreshCounts} /><AdminPaymentHistory /></>)}
             {can(me, 'plans.read') && <AdminPlans />}
             {can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
