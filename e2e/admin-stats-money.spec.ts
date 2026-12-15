@@ -33,6 +33,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
       tasks: { shops_pending: 2, shops_held: 1, payments_waiting: 3, support_open: 5, support_unanswered: 4, location_review: 0, shops_grace: 2 },
       health: { push_backlog: 0, push_failed_24h: 1, push_sent_24h: 120, checked_at: '2026-12-14T10:00:00Z' },
     } });
+    if (name === 'admin_pending_payments') return route.fulfill({ json: [{ id: '00000000-0000-4000-8000-000000000001', shop_id: '00000000-0000-4000-8000-000000000002', shop: 'صالون المراجعة', owner_phone: null, plan: 'الأساسي', cycle: 'month', egp: 2900, method: 'instapay', payer: '01000000000', ref: null, submitted_at: '2026-12-14T10:00:00Z', has_receipt: false }] });
     if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
   });
   await context.addInitScript(() => {
@@ -74,6 +75,15 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.locator('[data-kpi="trial"]')).toBeVisible();
   await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'live');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('[data-kpi="waiting-amount"]').click();
+  await expect(page).toHaveURL(/#payments\?view=waiting$/);
+  await expect(page.getByText('صالون المراجعة', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'الفلوس وصلت · فعّل' })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('[data-kpi="payments"]')).toBeVisible();
+  await page.locator('[data-kpi="payments"]').click();
+  await expect(page).toHaveURL(/#payments\?view=waiting$/);
+  await page.getByRole('tab', { name: 'لوحة المعلومات' }).click();
   await tasks.locator('[data-task="payments_waiting"]').click();
   await expect(page).toHaveURL(/#payments$/);
 });
