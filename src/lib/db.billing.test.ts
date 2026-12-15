@@ -2620,6 +2620,77 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     expect(Array.isArray((await one<{ l: unknown[] }>(`select admin_payment_history() as l`))!.l)).toBe(true);
   });
 
+  it('keeps platform money apart from shop sales and expected apart from collected (A3.10)', async () => {
+    await as(ADMIN);
+    type Money = { shop_sales_egp: number; platform_collected_egp: number; platform_expected_egp: number; platform_waiting_egp: number;
+      revenue_period_egp: number; bucket: string; by_period: unknown[] };
+    const today = `admin_stats(${CAIRO_TODAY}, ${CAIRO_TODAY})`;
+    const read = async () => (await one<{ s: Money }>(`select ${today} as s`))!.s;
+    await db.query('begin');
+    try {
+      await db.query(`update invoices set status = 'void' where shop_id = $1 and status = 'pending'`, [shop]);
+      const base = await read();
+      expect(base.bucket).toBe('day');
+      // A shop's own cashier sale is shop money, never احلقلي revenue.
+      await db.query(`insert into receipts (shop_id, no, source, items, total) values ($1, 990, 'street', '[{"name":"x","price":120}]', 120)`, [shop]);
+      let s = await read();
+      expect(s.shop_sales_egp - base.shop_sales_egp).toBe(120);
+      expect(s.platform_collected_egp).toBe(base.platform_collected_egp);
+      expect(s.revenue_period_egp).toBe(base.revenue_period_egp);
+      // An issued plan invoice is expected, not collected; sending proof marks it waiting.
+      await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending')`, [shop]);
+      s = await read();
+      expect(s.platform_expected_egp - base.platform_expected_egp).toBe(500);
+      expect(s.platform_waiting_egp).toBe(base.platform_waiting_egp);
+      expect(s.platform_collected_egp).toBe(base.platform_collected_egp);
+      await db.query(`update invoices set submitted_at = now() where shop_id = $1 and status = 'pending'`, [shop]);
+      expect((await read()).platform_waiting_egp - base.platform_waiting_egp).toBe(500);
+      await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status, settled_at) values ($1, 'pro', 'month', 6, 50, now(), 300, 'paid', now())`, [shop]);
+      s = await read();
+      expect(s.platform_collected_egp - base.platform_collected_egp).toBe(300);
+      expect(s.revenue_period_egp - base.revenue_period_egp).toBe(300);
+      expect(s.shop_sales_egp - base.shop_sales_egp).toBe(120);
+    } finally { await db.query('rollback'); }
+    // «كل الوقت» starts in 1900 but draws only from the first real record, not ~1,500 empty months.
+    const all = (await one<{ s: Money }>(`select admin_stats('1900-01-01', ${CAIRO_TODAY}) as s`))!.s;
+    expect(all.bucket).toBe('month');
+    expect(all.by_period.length).toBeLessThanOrEqual(24);
+  });
+
+  it('gives the admin plan states, urgent tasks and push health from real rows only (A3.10 part 2)', async () => {
+    type Ops = { by_plan: { plan: string; trial: number; active: number; grace: number; ended: number; total: number }[];
+      tasks: Record<string, number>; health: { push_backlog: number; push_failed_24h: number; push_sent_24h: number } };
+    await as(OWNER);
+    expect(await fails(`select admin_ops_summary()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const read = async () => (await one<{ s: Ops }>(`select admin_ops_summary() as s`))!.s;
+    const base = await read();
+    const shops = (await one<{ n: number }>(`select count(*)::int as n from shops s where deleted_at is null and not is_test_shop(s.id)`))!.n;
+    expect(base.by_plan.reduce((a, p) => a + p.total, 0)).toBe(shops);
+    for (const p of base.by_plan) expect(p.trial + p.active + p.grace + p.ended).toBe(p.total);
+    await db.query('begin');
+    try {
+      await db.query(`update invoices set status = 'void' where shop_id = $1 and status = 'pending'`, [shop]);
+      const zero = (await read()).tasks.payments_waiting;
+      await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status, submitted_at) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending', now())`, [shop]);
+      const owner = (await one<{ id: string }>(`select owner_id as id from shops where id = $1`, [shop]))!.id;
+      await db.query(`insert into notifications (user_id, kind, title, body, created_at) values ($1, 'info', 'x', 'y', now() - interval '10 minutes')`, [owner]);
+      await db.query(`insert into notifications (user_id, kind, title, body, created_at, failed_at) values ($1, 'info', 'x', 'y', now() - interval '1 hour', now())`, [owner]);
+      const s = await read();
+      expect(s.tasks.payments_waiting - zero).toBe(1);
+      expect(s.health.push_backlog - base.health.push_backlog).toBe(1);
+      expect(s.health.push_failed_24h - base.health.push_failed_24h).toBe(1);
+    } finally { await db.query('rollback'); }
+    // Test shops never count.
+    await db.query('begin');
+    try {
+      const owned = (await one<{ n: number }>(`select count(*)::int as n from shops o where o.deleted_at is null and o.owner_id = (select owner_id from shops where id = $1)`, [shop]))!.n;
+      await db.query(`update profiles set phone = '01599990098' where id = (select owner_id from shops where id = $1)`, [shop]);
+      const s = await read();
+      expect(s.by_plan.reduce((a, p) => a + p.total, 0)).toBe(shops - owned);
+    } finally { await db.query('rollback'); }
+  });
+
   it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
     await as(ADMIN);
     const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
