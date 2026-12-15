@@ -1,3 +1,5 @@
+**B-06 released — 2026-12-15:** #518 merged `1897390` (exact-head CI `49616998143` green). No migration. Checked on Staging with seed accounts: c2 booked at «Maher (test)», maher accepted and pressed «تم تقديم الخدمة»; «زبون خلص» went 1 → 2 without a reload. Production is ACTIVE on `1229891` (#528, deployed by another session), which includes #518; `db-migrate --check` clean on Production.
+
 **Q-05 decided — 2026-12-15 (owner):** keep the social-management packages (1500/3000/5000) next to the full-marketing bundles; the ad calculator and daily-budget options stay removed. No code change needed. Phase 5 at 95% (signed-in check of «التسويق» left).
 
 **Phase 5 released — 2026-12-15:** #521 merged `4eb7027` (exact-head CI green). Railway Production ACTIVE on `1229891` (#528), which includes #521; `/api/health` ok. Not done: signed-in check of «التسويق». Open owner question Q-05 (keep or drop the social-management packages). Status file: `docs/EHLAQLY_COMMERCIAL_V2.md`. Phase 1 cutover is being worked in #530 by another session: don't start a competing PR.
