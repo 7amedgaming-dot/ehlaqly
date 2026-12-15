@@ -1,3 +1,5 @@
+**Q-02 executable same-price preflight — 2026-12-15:** `scripts/subscription-v2-same-price-preflight.sql` matches full server monthly AND annual quotes to the unique latest private draft, checks source plan family and flags potentially reduced booking/staff/chair/feature entitlements. Executed read-only in both Supabase environments: Production 65 eligible (54 start→start rev2, 10 pro→plus rev2, 1 chain→chain rev2); Staging 13 (1 system→system rev3, 6 start→start, 3 pro→plus, 3 chain→chain including one branch). Zero unmatched/invalid or source mismatches. Rights review flags 65 Production and 12 Staging; these are potential terms reductions, not measured usage conflicts. Gate false both. Still need version-aware migration and atomic preservation/validation, real usage, branch/coupon/invoice regression, cutover tests and backup/restore. No rows changed, no activation. Local git cannot resolve github.com; CI required. #524/#501.
+
 # EHLAQLY_COMMERCIAL_V2 — المرجع الموحد لإنهاء النظام التجاري
 
 أُنشئ 2026-12-15 بطلب المالك. هذا الملف هو **المرجع الموحد** لترتيب وحالة المراحل العشر. التفاصيل تبقى في مصادرها ولا تُكرَّر هنا:
