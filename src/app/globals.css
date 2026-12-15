@@ -1101,6 +1101,18 @@ a.kpi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .admin-group { display: contents; }
 .admin-group-h, .admin-mini-btn { display: none; }
 .admin-main { grid-template-columns: minmax(0, 1fr); }
+/* Admin only: keep the wrapping mobile header in document flow so it cannot cover tabs or controls. */
+@media (max-width: 63.999rem) {
+  .admin-dash > .dash-top { position: relative; top: auto; padding-top: env(safe-area-inset-top, 0px); }
+  .admin-dash .dash-head { gap: 8px; padding-block: 8px; }
+  .admin-dash .dash-head > .admin-search { order: 3; flex: 1 1 100%; max-width: none; min-width: 0; }
+  .admin-dash .dash-head > .row { flex-wrap: wrap; max-width: 100%; }
+  .admin-dash .dash-head .role-switch a, .admin-dash .dash-head .btn, .admin-dash .admin-tabs .tool-tab { min-height: 44px; }
+  .admin-dash .dash-head .icon-link { width: 44px; height: 44px; }
+  .admin-dash .admin-search .input { min-height: 44px; }
+  .admin-dash .admin-tabs { min-width: 0; max-width: 100%; padding-block: 3px; }
+}
+.admin-dash a.kpi:hover { border-color: var(--accent); }
 .admin-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--busy); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 @media (min-width: 64rem) {
   .admin-main, .admin-wide { max-width: 1280px; }
