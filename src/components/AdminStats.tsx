@@ -151,7 +151,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
           <b>{t('فلوس احلقلي')}</b>
           <div className="kpi-grid">
             {canPayments ? <a className="kpi" href={'#payments?view=period-paid' + interval}><Icon name="cash" size={22} /><b className="num">{n(s.platform_collected_egp ?? 0)}</b><span>{t('جنيه اتحصّل في الفترة')}</span><small className="muted">{compared('platform_collected_egp', s.platform_collected_egp ?? 0)}</small></a> : <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.platform_collected_egp ?? 0)}</b><span>{t('جنيه اتحصّل في الفترة')}</span><small className="muted">{compared('platform_collected_egp', s.platform_collected_egp ?? 0)}</small></div>}
-            <div className={`kpi${s.platform_expected_egp ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.platform_expected_egp ?? 0)}</b><span>{t('جنيه فواتير لسه مدفوعتش')}</span><small className="muted">{t('منها {value} بعتوا إثبات', { value: n(s.platform_waiting_egp ?? 0) })}</small></div>
+            <div className={`kpi${s.platform_expected_egp ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.platform_expected_egp ?? 0)}</b><span>{t('جنيه فواتير لسه مدفوعتش')}</span><small className="muted">{t('منها {value} بعتوا إثبات', { value: n(s.platform_waiting_egp ?? 0) })}</small>{canPayments && <a className="small underline" href="#payments?view=waiting">{t('مراجعة المدفوعات')} · {t('كل الوقت')}</a>}</div>
           </div>
           <b>{t('مبيعات المحلات')}</b>
           <div className="kpi-grid">
