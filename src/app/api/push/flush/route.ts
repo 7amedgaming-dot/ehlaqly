@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import webpush from 'web-push';
 import { admin } from '@/lib/server/otp';
 import { fcmOn, fcmSend } from '@/lib/server/fcm';
@@ -19,11 +20,17 @@ import { cronSecretOk, flushNotifications, type Device, type PushRow, type WebSu
 export const dynamic = 'force-dynamic';
 
 let last = 0;
+const CRON_MONITOR = {
+  schedule: { type: 'crontab' as const, value: '* * * * *' },
+  checkinMargin: 5, maxRuntime: 1, timezone: 'Africa/Cairo', failureIssueThreshold: 1, recoveryThreshold: 1,
+};
 
 export async function POST(req: Request) {
   if (!cronSecretOk(req.headers.get('x-cron-secret'), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
+  // pg_cron calls this every minute: Sentry opens an issue (and e-mails) when the calls stop for 5 minutes
+  Sentry.captureCheckIn({ monitorSlug: 'database-cron', status: 'ok' }, CRON_MONITOR);
   // the whole run goes at most every 2 seconds per server; whatever waits is picked up by the next run
   if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
   last = Date.now();
