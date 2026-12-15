@@ -2,7 +2,7 @@
   "source": "Supabase Management API type generation, public schema",
   "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "f0ee57e76507acc938e456c4b55d5bd33b17a381",
+  "generatedBlob": "cff7eae9142583f35c88452503e83d1c76bff9da",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -251,7 +251,8 @@
     "20261215163750_shop_page_boot.sql": "e1c3e27974e048a67c003f1b9c1acdf1fa50e2bb",
     "20261215171232_admin_free_days_shop_discount.sql": "8ca2ac3fa47025b318c174f02119277c87796f44",
     "20261215174112_payment_proof_required.sql": "9e44bed2f4ea080453d7f2bf7fada03254d1a992",
-    "20261215182708_retire_paymob.sql": "51225eb316b7298224487541751cbe4ac8328a9f"
+    "20261215182708_retire_paymob.sql": "51225eb316b7298224487541751cbe4ac8328a9f",
+    "20261215185023_fixed_monthly_expenses.sql": "83094a062fb333a5da59016dd6bc3a4b5cee634f"
   },
-  "migration_count": 248
+  "migration_count": 249
 }

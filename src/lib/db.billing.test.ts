@@ -4126,6 +4126,102 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect((await one<{ ok: boolean }>(`select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) as ok
       from pg_proc p where proname in ('admin_expense_add', 'admin_treasury_add', 'admin_treasury_opening', 'admin_treasury_set', 'admin_ledger_transfer', 'admin_ledger_revenue', 'admin_ledger_reverse')`))!.ok).toBe(true);
   });
+
+  it('fixed monthly vs one-off expenses (A4-05c, #510): schedule, pay once per month, skip, edit, stop, ledger', async () => {
+    const uuid = (n: number) => `a405c000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    type Month = { period: string; due: string; status: string; expense_id: string | null; paid_amount: number | null };
+    type Fixed = { monthly_total: number; fixed_paid: number; oneoff_paid: number; unpaid: { overdue: number; due_soon: number };
+      schedules: { id: string; name: string; amount: number; active: boolean; months: Month[] }[] };
+    const today = (await one<{ d: string }>(`select (now() at time zone 'Africa/Cairo')::date::text as d`))!.d;
+    const thisMonth = today.slice(0, 8) + '01';
+    // the first of the month k months ago (negative: ahead)
+    const ago = (k: number) => new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 - k, 1)).toISOString().slice(0, 10);
+    const view = async () => (await one<{ v: Fixed }>(`select admin_expense_schedules(${day} - 400, ${day}) as v`))!.v;
+    const failsIn = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint fx'); const e = await fails(sql, params); await db.query('rollback to savepoint fx'); return e;
+    };
+    await db.query('begin');
+    try {
+      await as(C1);
+      expect(await failsIn(`select admin_expense_schedules(${day}, ${day})`)).toMatch(/مش مسموح/);
+      expect(await failsIn(`select admin_expense_schedule_save(null, 'Railway', 'hosting', 500, null, 5, '${ago(2)}', 3, '${uuid(1)}')`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      // the 31st on a short month falls on its last day
+      expect(await one(`select platform_expense_due('2027-02-01', 31)::text as d`)).toEqual({ d: '2027-02-28' });
+      expect(await one(`select platform_expense_due('2028-02-01', 30)::text as d`)).toEqual({ d: '2028-02-29' });
+      expect(await one(`select platform_expense_due('2027-04-01', 31)::text as d`)).toEqual({ d: '2027-04-30' });
+      // bad input is refused
+      expect(await failsIn(`select admin_expense_schedule_save(null, 'x', 'hosting', 500, null, 5, '${ago(2)}')`)).toMatch(/اسم/);
+      expect(await failsIn(`select admin_expense_schedule_save(null, 'Railway', 'hosting', 0, null, 5, '${ago(2)}')`)).toMatch(/المبلغ/);
+      expect(await failsIn(`select admin_expense_schedule_save(null, 'Railway', 'hosting', 500, null, 32, '${ago(2)}')`)).toMatch(/يوم الاستحقاق/);
+      // the same request makes one schedule
+      const sid = (await one<{ id: string }>(`select admin_expense_schedule_save(null, 'Railway', 'hosting', 500, null, 31, '${ago(2)}', 3, '${uuid(1)}') as id`))!.id;
+      expect((await one<{ id: string }>(`select admin_expense_schedule_save(null, 'Railway', 'hosting', 500, null, 31, '${ago(2)}', 3, '${uuid(1)}') as id`))!.id).toBe(sid);
+      expect(await one(`select count(*)::int as n from platform_expense_schedules where name = 'Railway'`)).toEqual({ n: 1 });
+      const exp0 = (await one<{ n: number }>(`select count(*)::int as n from platform_expenses`))!.n;
+      const lines0 = (await one<{ n: number }>(`select count(*)::int as n from platform_journal_lines`))!.n;
+      const lines0Max = (await one<{ m: number }>(`select coalesce(max(id), 0)::int as m from platform_journal_lines`))!.m;
+      // a due month is a commitment, not money: nothing is written by itself
+      let v = await view();
+      let s = v.schedules.find((x) => x.id === sid)!;
+      expect(v.monthly_total).toBe(500);
+      expect(s.months.map((m) => m.period)).toEqual([ago(-1), thisMonth, ago(1), ago(2)]);
+      expect(s.months.find((m) => m.period === ago(2))!.status).toBe('overdue');
+      expect(await one(`select count(*)::int as n from platform_expenses`)).toEqual({ n: exp0 });
+      // paying a month: one expense row and one balanced ledger entry, once per month and per request
+      const pay = (period: string, req: number, extra = '') => `select admin_expense_schedule_pay('${sid}', '${period}', '${uuid(req)}'${extra}) as id`;
+      const e1 = (await one<{ id: string }>(pay(ago(2), 10)))!.id;
+      expect((await one<{ id: string }>(pay(ago(2), 10)))!.id).toBe(e1);
+      expect(await failsIn(pay(ago(2), 11))).toMatch(/اتدفع قبل كده/);
+      expect(await failsIn(pay(ago(-1), 12))).toMatch(/مش من شهور/);
+      expect(await failsIn(pay(ago(3), 13))).toMatch(/مش من شهور/);
+      expect(await one(`select category, amount::numeric::text as amount, schedule_id, period::text as period from platform_expenses where id = $1`, [e1]))
+        .toEqual({ category: 'hosting', amount: '500.00', schedule_id: sid, period: ago(2) });
+      expect(await one(`select sum(l.amount)::int as total, count(*)::int as n from platform_journal_lines l join platform_journal j on j.id = l.journal_id
+        where j.source_type = 'expense' and j.source_id = $1`, [e1])).toEqual({ total: 0, n: 2 });
+      // a schedule change applies to months still unpaid; the paid month keeps its amount
+      await db.query(`select admin_expense_schedule_save($1, 'Railway Pro', 'hosting', 650, null, 31, '${ago(2)}', 5)`, [sid]);
+      const e2 = (await one<{ id: string }>(pay(ago(1), 14)))!.id;
+      expect(await one(`select amount::numeric::text as a from platform_expenses where id = $1`, [e2])).toEqual({ a: '650.00' });
+      expect(await one(`select amount::numeric::text as a from platform_expenses where id = $1`, [e1])).toEqual({ a: '500.00' });
+      // a skipped month owes nothing and can't be paid until the skip is undone; a paid month can't be skipped
+      expect(await failsIn(`select admin_expense_schedule_skip($1, '${ago(1)}', true, 'اتقفل')`, [sid])).toMatch(/اتدفع/);
+      await db.query(`select admin_expense_schedule_skip($1, '${thisMonth}', true, 'الخدمة كانت واقفة')`, [sid]);
+      expect(await failsIn(pay(thisMonth, 15))).toMatch(/اتعدّى/);
+      v = await view(); s = v.schedules.find((x) => x.id === sid)!;
+      expect(Object.fromEntries(s.months.map((m) => [m.period, m.status]))).toMatchObject({ [ago(2)]: 'paid', [ago(1)]: 'paid', [thisMonth]: 'skipped' });
+      await db.query(`select admin_expense_schedule_skip($1, '${thisMonth}', false)`, [sid]);
+      // voiding a payment frees its month; the ledger gets the reversal
+      await db.query(`select admin_expense_void($1, 'اتسجلت غلط')`, [e2]);
+      const e3 = (await one<{ id: string }>(pay(ago(1), 16)))!.id;
+      expect(e3).not.toBe(e2);
+      // fixed vs one-off paid in the period, apart from what is still owed
+      await db.query(`select admin_expense_add('tools', 40, 'Figma', null, '${uuid(20)}')`);
+      v = await view();
+      expect(v.fixed_paid).toBeGreaterThanOrEqual(1150);
+      expect(v.oneoff_paid).toBeGreaterThanOrEqual(40);
+      expect(v.monthly_total).toBe(650);
+      // stopping keeps the payments and owes nothing more
+      await db.query(`select admin_expense_schedule_active($1, false)`, [sid]);
+      v = await view(); s = v.schedules.find((x) => x.id === sid)!;
+      expect(v.monthly_total).toBe(0);
+      expect(s.months.every((m) => m.status === 'paid')).toBe(true);
+      expect(await one(`select count(*)::int as n from platform_expenses where schedule_id = $1 and voided_at is null`, [sid])).toEqual({ n: 2 });
+      // a paid row is as fixed as any expense
+      expect(await failsIn(`update platform_expenses set period = '${thisMonth}' where id = $1`, [e1])).toMatch(/مبيتعدلش/);
+      expect(await failsIn(`delete from platform_expenses where id = $1`, [e1])).toMatch(/.+/);
+      // every new line in the ledger still balances
+      expect(Number((await one<{ t: string }>(`select coalesce(sum(amount), 0) as t from platform_journal_lines where id > ${lines0Max}`))!.t)).toBe(0);
+      expect((await one<{ n: number }>(`select count(*)::int as n from platform_journal_lines`))!.n).toBeGreaterThan(lines0);
+      // browser roles: books staff only, and never the internal helper
+      expect((await one<{ ok: boolean }>(`select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) as ok
+        from pg_proc p where proname in ('admin_expense_schedule_save', 'admin_expense_schedule_active', 'admin_expense_schedule_pay', 'admin_expense_schedule_skip', 'admin_expense_schedules')`))!.ok).toBe(true);
+      expect((await one<{ ok: boolean }>(`select has_function_privilege('authenticated', 'platform_expense_due(date, int)', 'execute') as ok`))!.ok).toBe(false);
+      expect((await one<{ ok: boolean }>(`select has_table_privilege('authenticated', 'platform_expense_schedules', 'select') as ok`))!.ok).toBe(false);
+    } finally {
+      await db.query('rollback');
+    }
+  });
 });
 
 describe('no passwords: customers book on an anonymous session, shops need Google', () => {

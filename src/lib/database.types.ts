@@ -9008,6 +9008,47 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_expense_schedule_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      admin_expense_schedule_pay: {
+        Args: {
+          p_amount?: number
+          p_day?: string
+          p_id: string
+          p_period: string
+          p_request: string
+          p_treasury?: string
+        }
+        Returns: string
+      }
+      admin_expense_schedule_save: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_due_day: number
+          p_id: string
+          p_name: string
+          p_remind_days?: number
+          p_request?: string
+          p_starts_on: string
+          p_treasury: string
+        }
+        Returns: string
+      }
+      admin_expense_schedule_skip: {
+        Args: { p_id: string; p_period: string; p_reason?: string; p_skip: boolean }
+        Returns: undefined
+      }
+      admin_expense_schedules: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      platform_expense_due: {
+        Args: { p_due_day: number; p_period: string }
+        Returns: string
+      }
       pay_accounts: { Args: Record<PropertyKey, never>; Returns: Json }
       pay_targets: { Args: Record<PropertyKey, never>; Returns: Json }
       phone_e164: { Args: { p: string }; Returns: string }
