@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
@@ -22,6 +22,9 @@ export default function HomeSummary({ shopId, ...props }: HomeSummaryProps) {
   const [d, setD] = useState<Today | null>(null);
   const load = useCallback(() => call<Today>('shop_dashboard', { p_shop: shopId }).then(setD).catch(() => setD(null)), [shopId]);
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shopId}` }], 60000);
+  // B-06: the desk's own lists change right after accept/finish; reload then too, not only on a realtime event.
+  const seen = useRef(false);
+  useEffect(() => { if (seen.current) void load(); seen.current = true; }, [load, props.requests, props.confirmed, props.queue]);
   return <HomeSummaryView {...props} d={d} />;
 }
 
