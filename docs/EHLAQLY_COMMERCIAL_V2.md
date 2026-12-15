@@ -58,3 +58,6 @@
 - 2026-12-15: PR #521 CI `49620982634` failed 1/122 E2E from ambiguous `getByRole('alert')` matching Next.js route announcer; static passed and WebKit `49620982762` passed. Targeted test locator corrected (`963b7c5`), without changing application behavior. Await fresh exact-head CI/WebKit before merge or deploy; V2 gate remains OFF.
 
 - 2026-12-15: Q-02 locked staging same-price rehearsal passed with intentional rollback and unchanged subscriptions/invoices/private snapshots; no activation. Reconciled main 39c21a8. CI on prior abcfc6b green; new head requires CI. Actual version-bound transition still outstanding.
+
+
+- 2026-12-15 — Owner correction to public barber landing pricing: `/barbers` no longer derives a misleading starting price from System Only (hero and SEO metadata); booking plans and internal-only plans separated, hidden plans excluded, false all-plan booking benefits removed, monthly/yearly prices still read only from `plans_public`. Regression coverage `e2e/barbers-pricing.spec.ts` uses SSR fixture. Candidate on `fix/barbers-accurate-plan-cards`; CI, merge and Railway deployment not verified. Approved six-plan V2 catalog must replace active public prices only after the tested cutover and release gate; do not publish drafts as purchasable or alter existing invoices/subscriptions. No database writes.
