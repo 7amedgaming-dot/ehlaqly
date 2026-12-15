@@ -68,4 +68,4 @@
 
 - 2026-12-15: مرحلة 6 (+ جزء 9 و8) على `feat/marketing-orders`: جدولا `marketing_offers` و`marketing_orders`، 8 دوال، واجهة الحلاق ولوحة الأدمن. الأسعار المزروعة = المعتمدة بالضبط (1500/3000/5000، 3000/6000/15000). محليًا: tsc 0، lint 0 أخطاء، Vitest 886/886، واختبارات DB الجديدة 5. لم يُطبَّق على أي قاعدة بيانات بعد.
 
-- 2026-12-15: #540 مدمج `f9b44c8` (CI أخضر على `ef75f4d`). `20261215212633_marketing_orders.sql`: rehearsal على Staging مع rollback، ثم Staging، ثم backup `ehlaqly-20261215-2149` (run 49655808799)، ثم Production؛ `--check` نظيف في البيئتين. فحص Production للقراءة: 6 أسعار مطابقة، 0 طلبات، الجدول مقفول على المتصفح، anon ممنوع. Railway Production deploy لـ `#542` (بعد #540).
+- 2026-12-15: #540 مدمج `f9b44c8` (CI أخضر على `ef75f4d`). `20261215212633_marketing_orders.sql`: rehearsal على Staging مع rollback، ثم Staging، ثم backup `ehlaqly-20261215-2149` (run 49655808799)، ثم Production؛ `--check` نظيف في البيئتين. فحص Production للقراءة: 6 أسعار مطابقة، 0 طلبات، الجدول مقفول على المتصفح، anon ممنوع. Railway Production ACTIVE على `#542` (يشمل #540)، المسارات الرئيسية 200.
