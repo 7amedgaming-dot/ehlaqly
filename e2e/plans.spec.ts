@@ -45,7 +45,13 @@ for (const current of ['pro', 'chain'] as const) {
       };
       return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
     });
+    const gatewayRequests: string[] = [];
+    page.on('request', request => { if (request.url().includes('/api/paymob/')) gatewayRequests.push(request.url()); });
+    await page.route('**/api/paymob/checkout', route => route.fulfill({ json: { available: true } }));
     await openFixture(page, '/barber');
+    await expect(page.locator('.pay-methods .pay-method')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'كارت أو محفظة', exact: true })).toHaveCount(0);
+    expect(gatewayRequests).toEqual([]);
     const cards = page.locator('.plan-card');
     await expect(cards).toHaveCount(4);
     for (const p of PLANS) {

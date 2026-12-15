@@ -22,7 +22,7 @@ const money = (value: string) => latinDigits(value).replace(/٫/g, '.');
 const valid = (value: string, zero = false) => /^\d{1,8}(?:\.\d{1,2})?$/.test(value) && (zero || Number(value) > 0) && Number(value) <= 50000000;
 /** The system's own two are translated; the owner's names are shown as typed. */
 export const treasuryName = (tr: Treasury, t: (s: string) => string) =>
-  tr.kind === 'unassigned' ? t('غير محددة') : tr.kind === 'paymob_clearing' ? t('Paymob (فلوس لسه ما وصلتش)') : tr.name;
+  tr.kind === 'unassigned' ? t('غير محددة') : tr.kind === 'paymob_clearing' ? t('خزنة دفع قديمة') : tr.name;
 
 type Mode = 'add' | 'opening' | 'transfer' | 'income';
 const EMPTY = { name: '', kind: 'vodafone_cash', from: '', to: '', amount: '', fee: '', memo: '', category: 'marketing', day: '' };
@@ -41,7 +41,9 @@ export default function AdminTreasuries({ ledger, to, onChange }: { ledger: Ledg
   const request = useRef<{ key: string; id: string } | null>(null);
   const all = ledger.treasuries ?? [];
   const entries = ledger.entries ?? [];
-  const open = all.filter((x) => x.active);
+  const open = all.filter((x) => x.active && x.kind !== 'paymob_clearing');
+  // A retired clearing account is never a new payment target. Historical movements remain readable.
+  const visible = all.filter(x => x.kind !== 'paymob_clearing' || x.balance !== 0 || entries.some(e => e.lines.some(l => l.treasury === x.key)));
   const nameOf = (key: string | null) => { const x = all.find((y) => y.key === key); return x ? treasuryName(x, t) : ''; };
 
   const start = (next: Mode, from = '') => { setMode(mode === next && !from ? null : next); setF({ ...EMPTY, from }); setErr(null); setSaved(false); };
@@ -99,7 +101,7 @@ export default function AdminTreasuries({ ledger, to, onChange }: { ledger: Ledg
     <section className="card grid gap-3" aria-label={t('الخزائن')}>
       <h2 className="h3 row"><Icon name="cash" size={22} />{t('الخزائن')}</h2>
       <p className="small muted">{t('الأرصدة لحد {v0}. فلوس الاشتراك بتنزل لوحدها في خزنة طريقة الدفع لو ليها خزنة واحدة مفتوحة، وإلا بتنزل في «غير محددة».', { v0: to })}</p>
-      {all.map((x) => {
+      {visible.map((x) => {
         const own = x.kind !== 'unassigned' && x.kind !== 'paymob_clearing';
         return (
           <div key={x.key} className="between small">

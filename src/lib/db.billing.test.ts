@@ -2777,6 +2777,8 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
       expect(s.platform_expected_egp - base.platform_expected_egp).toBe(500);
       expect(s.platform_waiting_egp).toBe(base.platform_waiting_egp);
       expect(s.platform_collected_egp).toBe(base.platform_collected_egp);
+      // a manual report always carries its transfer picture (20261215174112_payment_proof_required.sql)
+      await db.query(`insert into subscription_transfer_receipts (invoice_id, mime, image) select id, 'image/png', decode('89504e470d0a1a0a', 'hex') from invoices where shop_id = $1 and status = 'pending'`, [shop]);
       await db.query(`update invoices set submitted_at = now() where shop_id = $1 and status = 'pending'`, [shop]);
       expect((await read()).platform_waiting_egp - base.platform_waiting_egp).toBe(500);
       await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status, settled_at) values ($1, 'pro', 'month', 6, 50, now(), 300, 'paid', now())`, [shop]);
@@ -2806,7 +2808,9 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     try {
       await db.query(`update invoices set status = 'void' where shop_id = $1 and status = 'pending'`, [shop]);
       const zero = (await read()).tasks.payments_waiting;
-      await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status, submitted_at) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending', now())`, [shop]);
+      const waiting = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status) values ($1, 'pro', 'month', 10, 50, now(), 500, 'pending') returning id`, [shop]))!.id;
+      await db.query(`insert into subscription_transfer_receipts (invoice_id, mime, image) values ($1, 'image/png', decode('89504e470d0a1a0a', 'hex'))`, [waiting]);
+      await db.query(`update invoices set submitted_at = now() where id = $1`, [waiting]);
       const owner = (await one<{ id: string }>(`select owner_id as id from shops where id = $1`, [shop]))!.id;
       await db.query(`insert into notifications (user_id, kind, title, body, created_at) values ($1, 'info', 'x', 'y', now() - interval '10 minutes')`, [owner]);
       await db.query(`insert into notifications (user_id, kind, title, body, created_at, failed_at) values ($1, 'info', 'x', 'y', now() - interval '1 hour', now())`, [owner]);
@@ -4104,7 +4108,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect((await tr(bank)).balance).toBe(30000);
     // money routes by method only while one active treasury has that kind
     const route = async (m: string) => (await one<{ r: string }>(`select platform_treasury_route('${m}') r`))!.r;
-    expect([await route('vodafone_cash'), await route('paymob'), await route('instapay'), await route('unassigned')]).toEqual([voda, 'paymob_clearing', 'unassigned', 'unassigned']);
+    expect([await route('vodafone_cash'), await route('paymob'), await route('instapay'), await route('unassigned')]).toEqual([voda, 'unassigned', 'unassigned', 'unassigned']);
     const voda2 = await id(`admin_treasury_add('فودافون 2', 'vodafone_cash', '${uuid(9)}')`);
     expect(await route('vodafone_cash')).toBe('unassigned');
     // closing: never with money in it, and a closed one takes nothing
@@ -8599,8 +8603,8 @@ describe('Ehlaqly 2.0: booking share link (decision 89)', () => {
   });
 });
 
-describe('integrations: Paymob plan payments (server only, signed webhook)', () => {
-  it('the server orders for the owner; the webhook settles once with the right amount; anything else is flagged', async () => {
+describe('Paymob retired (20261215182708_retire_paymob.sql, R19)', () => {
+  it('no gateway functions, no new Paymob invoice, renewals default to a manual method, empty treasury closed', async () => {
     const owner = '00000000-0000-0000-0000-0000000324a1';
     // inside the transaction an error must not abort the rest
     const failsIn = async (sql: string, params: unknown[] = []) => {
@@ -8608,6 +8612,9 @@ describe('integrations: Paymob plan payments (server only, signed webhook)', () 
     };
     await db.query('begin');
     try {
+      for (const f of ['paymob_create_order(uuid,uuid,text,text,text)', 'paymob_bind_order(uuid,uuid,bigint)', 'paymob_confirm_order(bigint,bigint,bigint)']) {
+        expect(await one(`select to_regprocedure('public.${f}') is null as gone`)).toEqual({ gone: true });
+      }
       await as(ADMIN);
       await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`);
       await db.query('insert into auth.users values ($1)', [owner]);
@@ -8615,34 +8622,17 @@ describe('integrations: Paymob plan payments (server only, signed webhook)', () 
       const sid = (await one<{ id: string }>(`select register_owner('مالك بايموب', '01099932401', 'صالون بايموب', 'المعادي', 29.96, 31.25, '', array['أ'], '{"hair":80}'::jsonb) as id`))!.id;
       await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [sid]);
       await as(owner);
-      // the browser can't pick Paymob or call the server functions
       expect(await failsIn(`select plan_order($1, 'pro', 'month', 'paymob')`, [sid])).toMatch(/فودافون كاش أو إنستاباي/);
-      for (const f of ['paymob_create_order(uuid,uuid,text,text,text)', 'paymob_bind_order(uuid,uuid,bigint)', 'paymob_confirm_order(bigint,bigint,bigint)']) {
-        expect(await one(`select has_function_privilege('authenticated', 'public.${f}', 'execute') as x`)).toEqual({ x: false });
-      }
+      // the old server path (p_online) is closed too
+      expect(await failsIn(`select plan_order_with_provider($1, 'pro', 'month', 'paymob', null, true)`, [sid])).toMatch(/فودافون كاش أو إنستاباي/);
       await as(null);
-      expect(await failsIn(`select paymob_create_order($1, $2, 'pro', 'month', null)`, [C1, sid])).toMatch(/مش متاح/);   // not the owner
-      const o = (await one<{ o: { id: string; egp: number; provider: string; idempotency_key: string } }>(
-        `select paymob_create_order($1, $2, 'pro', 'month', null) as o`, [owner, sid]))!.o;
-      expect(o.provider).toBe('paymob');
-      expect(o.idempotency_key).toMatch(/^paymob-/);
-      expect((await one<{ b: boolean }>(`select paymob_bind_order($1, $2, 880001) as b`, [o.id, sid]))!.b).toBe(true);
-      expect((await one<{ b: boolean }>(`select paymob_bind_order($1, $2, 880002) as b`, [o.id, sid]))!.b).toBe(false);   // bound once
-      // a wrong amount does not settle; it is flagged for the admins
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880001, $1, 990001) as r`, [o.egp * 100 - 100]))!.r).toBe('unmatched');
-      expect(await one(`select status from invoices where id = $1`, [o.id])).toEqual({ status: 'pending' });
-      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where title = 'دفعة Paymob محتاجة مراجعة'`))!.n).toBeGreaterThan(0);
-      // the right amount settles; the same transaction again changes nothing
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880001, $1, 990002) as r`, [o.egp * 100]))!.r).toBe('settled');
-      expect(await one(`select status, provider_ref from invoices where id = $1`, [o.id])).toEqual({ status: 'paid', provider_ref: 'paymob:990002' });
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880001, $1, 990002) as r`, [o.egp * 100]))!.r).toBe('repeat');
-      // an unknown order is flagged, never settles anything
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880999, 50000, 990003) as r`))!.r).toBe('unmatched');
-      expect(await one(`select plan from subscriptions where shop_id = $1`, [sid])).toEqual({ plan: 'pro' });
-      // the events table is private
-      await db.exec('set role app_user');
-      try { expect((await db.query(`select transaction_id from paymob_events`)).rows.length).toBe(0); }
-      finally { await db.exec('reset role'); }
+      const inv = await one<{ provider: string }>(
+        `insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp) values ($1, 'pro', 'month', 10, 50, now(), 500) returning provider`, [sid]);
+      expect(inv).toEqual({ provider: 'vodafone_cash' });
+      expect(await failsIn(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider) values ($1, 'pro', 'month', 10, 50, now(), 500, 'paymob')`, [sid]))
+        .toMatch(/invoices_provider_not_paymob/);
+      expect(await one(`select active from platform_treasuries where key = 'paymob_clearing'`)).toEqual({ active: false });
+      expect(await one(`select platform_treasury_route('paymob') as r`)).toEqual({ r: 'unassigned' });
     } finally {
       await db.query('rollback');
     }
@@ -10944,8 +10934,10 @@ describe('free days, a shop\'s own discount, and stopping a refunded plan (20261
 
   tx('free days wait while an upgrade priced to the current end date is under review', async () => {
     await running(20);
-    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp, egp_per_usd, rate_date, idempotency_key, plan_change, change_from_plan, change_from_end, submitted_at)
-      select $1, 'chain', 'month', 5, 250, 50, now(), 'deal-upgrade', 'upgrade', 'pro', period_end, now() from subscriptions where shop_id = $1`, [dShop]);
+    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp, egp_per_usd, rate_date, idempotency_key, plan_change, change_from_plan, change_from_end)
+      select $1, 'chain', 'month', 5, 250, 50, now(), 'deal-upgrade', 'upgrade', 'pro', period_end from subscriptions where shop_id = $1`, [dShop]);
+    await db.query(`insert into subscription_transfer_receipts (invoice_id, mime, image) select id, 'image/png', decode('89504e470d0a1a0a', 'hex') from invoices where idempotency_key = 'deal-upgrade'`);
+    await db.query(`update invoices set submitted_at = now() where idempotency_key = 'deal-upgrade'`);
     await as(D_ADMIN);
     expect(await refused(`select admin_shop_free_days($1, 5, 'تعويض عن عطل')`, [dShop])).toMatch(/بتتراجع/);
   });
