@@ -104,6 +104,17 @@ describe('unified phone route', () => {
     expect(await res.json()).toMatchObject({ step: 'signed-in', role: 'barber' });
     expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ role: 'barber', phone_verified: true }));
   });
+  it('creates the account with the chosen password and refuses a short one', async () => {
+    const proof = makeRegistrationProof(phone, secret);
+    expect((await request({ action: 'register', proof, name: 'Test', password: 'short', accept: true })).status).toBe(400);
+    expect(f.create).not.toHaveBeenCalled();
+    f.owner.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValue({ data: id, error: null });
+    f.create.mockResolvedValue({ data: { user: { id } }, error: null });
+    f.insert.mockResolvedValue({ error: null });
+    f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
+    expect((await request({ action: 'register', proof, name: 'Test', password: 'fixture-pass', accept: true })).status).toBe(200);
+    expect(f.create).toHaveBeenCalledWith(expect.objectContaining({ password: 'fixture-pass' }));
+  });
   it('does not overwrite an account that appeared after OTP verification', async () => {
     const proof = makeRegistrationProof(phone, secret);
     expect((await request({ action: 'register', proof, name: 'Test', accept: true })).status).toBe(409);

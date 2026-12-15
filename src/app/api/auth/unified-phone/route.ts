@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { reverseOn } from '@/lib/server/wa-verify';
@@ -12,7 +13,7 @@ const enabled = () => process.env.UNIFIED_PHONE_LOGIN === '1' && !!process.env.O
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const unavailable = () => reply({ error: 'مقدرناش نكمل دلوقتي. جرّب تاني.' }, 503);
 const legacy = () => reply({ error: 'كمّل بطريقة الدخول الحالية لحسابك.', legacy: true }, 409);
-type Body = { action?: string; phone?: string; code?: string; proof?: string; name?: string; role?: string; accept?: boolean };
+type Body = { action?: string; phone?: string; code?: string; proof?: string; name?: string; role?: string; password?: string; accept?: boolean };
 
 export async function GET() { return reply({ enabled: enabled() }); }
 
@@ -80,10 +81,12 @@ export async function POST(req: Request) {
       if (role !== 'customer' && role !== 'barber') return reply({ error: 'اختار نوع الحساب.' }, 400);
       if (!proof) return reply({ error: 'الكود خلص. اطلب كود جديد.' }, 400);
       if (name.length < 2) return reply({ error: 'اكتب اسمك.' }, 400);
+      // Older open pages send no password: they keep the random one and can set theirs with «نسيت كلمة السر».
+      const password = body.password === undefined ? randomBytes(32).toString('base64url') : String(body.password);
+      if (password.length < PW_MIN || password.length > PW_MAX) return reply({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, 400);
       if (!acceptedTerms(body)) return reply({ error: NEED_TERMS }, 400);
       if (!(await allow('unified-register:' + proof.nonce, 600, 1))) return reply({ error: 'اطلب كود جديد.' }, 429);
       if (await ownerOf(proof.phone)) return legacy();
-      const password = randomBytes(32).toString('base64url');
       const email = phoneLogin(proof.phone);
       const { data: created, error: createError } = await db.auth.admin.createUser({
         email, password, email_confirm: true,

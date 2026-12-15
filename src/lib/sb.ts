@@ -102,8 +102,8 @@ export async function verifyUnifiedPhone(phone: string, code: string): Promise<{
   if (!me || me.is_admin || (me.role !== 'customer' && me.role !== 'barber')) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
   return { step: 'signed-in', role: me.role };
 }
-export async function registerUnifiedPhone(proof: string, name: string, role: Role): Promise<Role> {
-  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/auth/unified-phone', { action: 'register', proof, name, role, accept: true }));
+export async function registerUnifiedPhone(proof: string, name: string, role: Role, password: string): Promise<Role> {
+  await applySession(await post<{ access_token?: string; refresh_token?: string }>('/api/auth/unified-phone', { action: 'register', proof, name, role, password, accept: true }));
   const me = await whoami();
   if (!me || me.is_admin || me.role !== role) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
   return role;

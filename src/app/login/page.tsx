@@ -294,6 +294,9 @@ export default function LoginPage() {
   }
 
   const codeStep = !!codeSent && mode !== 'have';
+  const entry = !full && !linkAfter;
+  // a new account uses the same form everywhere; the older one below stays for when codes are off or reversed
+  const signup = !entry && mode === 'new' && !codeSent && !check && otp !== false && !reverse;
   const label = busy ? <><span className="spin" aria-hidden="true" />{t('لحظة...')}</>
     : mode === 'have' ? t('ادخل')
     : mode === 'new' ? (codeSent ? t('تأكيد واعمل الحساب') : reverse ? t('كمّل وأكّد رقمك بواتساب') : otp ? t('ابعتلي كود على الرقم') : t('اعمل الحساب'))
@@ -310,8 +313,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {!full && !linkAfter ? (
-          <UnifiedPhoneEntry key={role ?? 'any'} initialRole={role} onIn={enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
+        {entry || signup ? (
+          <UnifiedPhoneEntry key={`${role ?? 'any'}-${signup}`} startSignup={signup} initialRole={role} onIn={linkAfter ? afterSignIn : enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
             onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
             guest={role === 'barber' ? '/barbers' : '/explore'} />
         ) : !role ? (
