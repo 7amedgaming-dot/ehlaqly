@@ -351,3 +351,6 @@ A4-01/A4-02 (#434 → `89fd675`) and A4-05 part 1 (#439 → `99798ab`, exact-hea
 | 2026-12-15 | 15 Admin Dashboard 3.0 | A3.10 release | Live | Owner-account checkpoint on #481: `20261214232416` and `20261214234210` applied and verified on Staging and Production, both on `33a0fff`, ledger 239/239. A3.10 checked. |
 
 2026-12-15: #481 merged and deployed SUCCESS on `abc7f6a`, CI/WebKit subsequently green. V2 scheduled staff/boundary candidate in 20261215003700_subscription_v2_scheduled_staff.sql; no activation, CI pending.
+
+
+**2026-12-15 — A3.11 admin KPI layout:** Integrated the prepared 11-card show/hide/reorder/reset candidate on latest main (`c3e7288`, #482 merged after CI `49430746022` SUCCESS). Local-device presentation preferences only; financial data, complete reports, urgent tasks and permission checks unchanged. No new migration for A3.11. Unit/browser regression tests added, exact-head CI and release verification still pending. #482 migration `20261215003700_subscription_v2_scheduled_staff.sql` is separate and its live application has not been verified by this session; V2 remains OFF. Do not deploy a runtime including unverified database changes. A3.10 marketing analytics and full A3.11 acceptance remain open.
