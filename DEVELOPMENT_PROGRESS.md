@@ -20,7 +20,7 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 
 | Stream | State | Left |
 | --- | --- | --- |
-| Customer app (explore, shop page, booking, queue, chat, reviews) | Done, live | Signed-in Staging walkthrough |
+| Customer app (explore, shop page, booking, queue, chat, reviews) | Done, live | Signed-in Staging walkthrough done 2026-12-15 (booking → accept → serve → receipt → review) |
 | Barber desk + Smart Home A–E | Done, live | F: plan/role matrix, branch switching, signed-in visual review |
 | Admin 3.0 A3.1–A3.11 | Most merged | A3.7 money rules live (#499, `86f8ec0`); A3.10 analytics snapshot live (#497, `a7f80ac`); A3.6 needs the owner's money definitions |
 | Admin OS 4.0 (treasuries, follow-ups) | A4-01…A4-06 merged | Live on production `6181f82`; partial settlements, reconciliation, month close |
@@ -46,3 +46,4 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 - 2026-12-15: B-02 released (#504, `cd0a8b1`): shop page 11 → 4 requests on open; migration on Staging + Production, deployed.
 - 2026-12-15: #497 (A3.10) refreshed from main, merged `a7f80ac`, deployed.
 - 2026-12-15: #499 (A3.7) taken over, migration renamed to sort last, merged `86f8ec0`, migrations Staging + Production after backup, deployed.
+- 2026-12-15: signed-in Staging walkthrough (customer, owner, admin) with seed accounts: full booking cycle and the A3.7 / A3.10 admin screens work; no errors, no new bugs.

@@ -52,8 +52,28 @@ Security headers on `/login`: CSP (`frame-ancestors 'none'; base-uri 'self'; obj
 | `/explore` heading + location sheet, Pixel 7 | ✅ 1.1 s; 2.1 s with 4G-like network and CPU ×4 (B-03) |
 | Shop page after #504 | ✅ 4 RPCs on open (was 11), page renders, no console errors |
 
+### Signed-in walkthrough on Staging (Playwright Chromium, 2026-12-15, app `86f8ec0`)
+
+Seed test accounts only (`scripts/seed-dev.cjs`), on https://ehlaqly-staging-staging.up.railway.app. No console errors and no failed RPC/API calls in any step.
+
+| Journey | Account | Result |
+| --- | --- | --- |
+| Sign in with phone + password | customer c1 (Pixel 7) | ✅ lands on `/explore`; location sheet shows |
+| Updated terms prompt | c1, hamed | ✅ «الشروط اتحدّثت» sheet shows once; accepting it continues |
+| Book «قص شعر», «أقرب دور» | c1 | ✅ 3 steps (services, time, confirm), ticket `/r/…` «قيد التأكيد», booking ref 1, 100 EGP |
+| Accept the request | owner hamed (desktop) | ✅ «الطلبات» shows it with the 10-minute timer; «اقبل» works; plan counter 4 → 5 of 2,000 |
+| Queue: «وصل، ابدأ» → «خلص» | hamed | ✅ chair moves to serving then free; customer appears under «خلصوا ومحتاجين فاتورة» |
+| Checkout | hamed | ✅ «احسب» opens the sale with the service filled; «ادفع ١٠٠ جنيه» saves receipt #5 (cash, «حجز إحلقلي») |
+| Ticket after service | c1 | ✅ «خلصت. نعيمًا!», queue number 3; review form; 5-star review sent, «عدّل تقييمك» shows; booking listed under «السابقة» |
+| Admin sign-in `/admin/login` (email + password) | admin@ehlaqly.test | ✅ dashboard; numbers exclude test shops by design |
+| Marketing summary (A3.10) | admin | ✅ «ملخص التسويق والدعوات» loads all cards, CSV/Excel/PDF buttons |
+| Free days + shop discount forms (A3.7) | admin | ✅ «أيام مجانية وخصم» opens both forms with their rules text; not submitted (would change a team shop's plan) |
+| Payments review | admin | ✅ summary cards, pay accounts, coupon tabs |
+
+Not covered here: saving free days / a deal / a refund-stop (covered by DB tests and the Staging rollback rehearsal), the start-plan owner (maher), the worker account, the new #508 finance workspace screens.
+
 ### Not tested this round (needs the owner or a device)
 
-- Signed-in journeys (customer booking end to end, barber desk, admin): no test credentials used against production by rule; Staging walkthrough still an open launch gate.
+- Signed-in journeys on production: no test credentials used there by rule (done on Staging, above).
 - Real WhatsApp OTP, Google OAuth, payments (manual transfer confirmation), push on a real Android device, Play closed test.
 - Railway deployed SHA: Railway dashboard needs the owner's sign-in from this machine.
