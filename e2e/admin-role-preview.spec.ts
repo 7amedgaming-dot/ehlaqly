@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { adminReplies } from './admin-fixtures';
-import { openFixture, useFixture as installFixture } from './fixtures';
+import { openFixture, useFixture as setupTestRoutes } from './fixtures';
 
 const platform = { role:'super_admin', perms:['stats'], aal:'aal2', mfa_enrolled:true, mfa_required:true, aal_ok:true, recent_mfa:true };
 const plans = [
@@ -10,7 +10,7 @@ const plans = [
 ];
 test('admin header opens isolated previews, switches plan, and returns without changing session', async ({context,page})=>{
   const calls:string[]=[];
-  await installFixture(context,'admin',(name,route)=>{
+  await setupTestRoutes(context,'admin',(name,route)=>{
     calls.push(name);
     if(name==='platform_me')return route.fulfill({json:platform});
     if(name==='plans_public')return route.fulfill({json:plans});
@@ -40,7 +40,7 @@ test('admin header opens isolated previews, switches plan, and returns without c
 test('non-admin and an admin without MFA cannot see preview', async ({browser})=>{
   for(const role of ['customer','admin'] as const){
     const context=await browser.newContext({baseURL:'http://localhost:3179',serviceWorkers:'block'});
-    await installFixture(context,role,(name,route)=>{
+    await setupTestRoutes(context,role,(name,route)=>{
       if(name==='platform_me')return route.fulfill({json:{...platform,aal_ok:false}});
     });
     const page=await context.newPage();
