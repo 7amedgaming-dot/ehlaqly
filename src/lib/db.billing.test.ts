@@ -4129,8 +4129,8 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
 
   it('fixed monthly vs one-off expenses (A4-05c, #510): schedule, pay once per month, skip, edit, stop, ledger', async () => {
     const uuid = (n: number) => `a405c000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-    type Month = { period: string; due: string; status: string; expense_id: string | null; paid_amount: number | null };
-    type Fixed = { monthly_total: number; fixed_paid: number; oneoff_paid: number; unpaid: { overdue: number; due_soon: number };
+    type Month = { period: string; due: string; status: string; amount: number; expense_id: string | null; paid_amount: number | null; skip_reason: string | null };
+    type Fixed = { monthly_total: number; fixed_paid: number; oneoff_paid: number; unpaid: { overdue: number; overdue_amount: number; due_soon: number };
       schedules: { id: string; name: string; amount: number; active: boolean; months: Month[] }[] };
     const today = (await one<{ d: string }>(`select (now() at time zone 'Africa/Cairo')::date::text as d`))!.d;
     const thisMonth = today.slice(0, 8) + '01';
@@ -4179,10 +4179,12 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
         .toEqual({ category: 'hosting', amount: '500.00', schedule_id: sid, period: ago(2) });
       expect(await one(`select sum(l.amount)::int as total, count(*)::int as n from platform_journal_lines l join platform_journal j on j.id = l.journal_id
         where j.source_type = 'expense' and j.source_id = $1`, [e1])).toEqual({ total: 0, n: 2 });
-      // a schedule change applies to months still unpaid; the paid month keeps its amount
+      // a schedule change applies to coming dues only: months already past due, paid or not, keep their amount
       await db.query(`select admin_expense_schedule_save($1, 'Railway Pro', 'hosting', 650, null, 31, '${ago(2)}', 5)`, [sid]);
       const e2 = (await one<{ id: string }>(pay(ago(1), 14)))!.id;
-      expect(await one(`select amount::numeric::text as a from platform_expenses where id = $1`, [e2])).toEqual({ a: '650.00' });
+      expect(await one(`select amount::numeric::text as a from platform_expenses where id = $1`, [e2])).toEqual({ a: '500.00' });
+      expect(Object.fromEntries((await view()).schedules.find((x) => x.id === sid)!.months.map((m) => [m.period, Number(m.amount)])))
+        .toMatchObject({ [ago(1)]: 500, [thisMonth]: 650, [ago(-1)]: 650 });
       expect(await one(`select amount::numeric::text as a from platform_expenses where id = $1`, [e1])).toEqual({ a: '500.00' });
       // a skipped month owes nothing and can't be paid until the skip is undone; a paid month can't be skipped
       expect(await failsIn(`select admin_expense_schedule_skip($1, '${ago(1)}', true, 'اتقفل')`, [sid])).toMatch(/اتدفع/);
@@ -4198,7 +4200,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
       // fixed vs one-off paid in the period, apart from what is still owed
       await db.query(`select admin_expense_add('tools', 40, 'Figma', null, '${uuid(20)}')`);
       v = await view();
-      expect(v.fixed_paid).toBeGreaterThanOrEqual(1150);
+      expect(v.fixed_paid).toBeGreaterThanOrEqual(1000);
       expect(v.oneoff_paid).toBeGreaterThanOrEqual(40);
       expect(v.monthly_total).toBe(650);
       // stopping keeps the payments and owes nothing more
@@ -4207,6 +4209,28 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
       expect(v.monthly_total).toBe(0);
       expect(s.months.every((m) => m.status === 'paid')).toBe(true);
       expect(await one(`select count(*)::int as n from platform_expenses where schedule_id = $1 and voided_at is null`, [sid])).toEqual({ n: 2 });
+      // two changes in a row never reach back to a month that was already due
+      const sid2 = (await one<{ id: string }>(`select admin_expense_schedule_save(null, 'Figma team', 'tools', 100, null, 1, '${ago(4)}', 3, '${uuid(2)}') as id`))!.id;
+      await db.query(`select admin_expense_schedule_save($1, 'Figma team', 'tools', 200, null, 28, '${ago(4)}', 3)`, [sid2]);
+      await db.query(`select admin_expense_schedule_save($1, 'Figma team', 'tools', 300, null, 28, '${ago(4)}', 3)`, [sid2]);
+      const months2 = async () => Object.fromEntries((await view()).schedules.find((x) => x.id === sid2)!.months.map((m) => [m.period, m]));
+      let m2 = await months2();
+      for (const k of [4, 3, 2, 1]) expect(m2[ago(k)]).toMatchObject({ status: 'overdue', amount: 100 });
+      expect(m2[ago(-1)]).toMatchObject({ amount: 300 });
+      // on the 1st this month is due today, not past due yet, so the change reaches it
+      expect(Number(m2[thisMonth].amount)).toBe(today === thisMonth ? 300 : 100);
+      expect((await view()).unpaid.overdue_amount).toBeGreaterThanOrEqual(400);
+      // stopped two months ago: what fell due while it was stopped comes back skipped, what was owed before stays overdue
+      await db.query(`select admin_expense_schedule_active($1, false)`, [sid2]);
+      await db.query(`update platform_expense_schedules set stopped_on = '${ago(2)}'::date + 4 where id = $1`, [sid2]);
+      await db.query(`select admin_expense_schedule_active($1, false)`, [sid2]);   // pressed twice: the day stays
+      await db.query(`select admin_expense_schedule_active($1, true)`, [sid2]);
+      m2 = await months2();
+      expect(m2[ago(2)].status).toBe('overdue');
+      expect(m2[ago(1)]).toMatchObject({ status: 'skipped', skip_reason: 'المصروف كان متوقف' });
+      await db.query(`select admin_expense_schedule_skip($1, '${ago(1)}', false)`, [sid2]);
+      expect((await months2())[ago(1)].status).toBe('overdue');
+      expect((await one<{ ok: boolean }>(`select has_table_privilege('authenticated', 'platform_expense_terms', 'select') as ok`))!.ok).toBe(false);
       // a paid row is as fixed as any expense
       expect(await failsIn(`update platform_expenses set period = '${thisMonth}' where id = $1`, [e1])).toMatch(/مبيتعدلش/);
       expect(await failsIn(`delete from platform_expenses where id = $1`, [e1])).toMatch(/.+/);

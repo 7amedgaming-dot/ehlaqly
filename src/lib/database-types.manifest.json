@@ -254,7 +254,7 @@
     "20261215182708_retire_paymob.sql": "51225eb316b7298224487541751cbe4ac8328a9f",
     "20261215212633_marketing_orders.sql": "219ad0e3f078223c6bcbaf3b889fab6d117649ba",
     "20261215213815_subscription_v2_addon_orders.sql": "8471eea1c30a8f7c94b561deeda87a7cffa0ef66",
-    "20261215214947_fixed_monthly_expenses.sql": "83094a062fb333a5da59016dd6bc3a4b5cee634f"
+    "20261215214947_fixed_monthly_expenses.sql": "4c2bbc4e820a85eda86bcc8183c373253e7563e0"
   },
   "migration_count": 251
 }

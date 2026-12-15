@@ -12,7 +12,8 @@ export const CAT: Record<string, string> = { hosting: 'استضافة', messagin
 // Mirror the server's positive amount bounds without rounding or silently stripping a minus sign.
 export const validExpense = (value: string) => /^\d{1,9}(?:\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 100000000;
 
-type Month = { period: string; due: string; status: 'paid' | 'skipped' | 'overdue' | 'due_soon' | 'upcoming'; expense_id: string | null;
+// amount: what that month owes; it differs from the schedule's when the schedule changed after the month was due
+type Month = { period: string; due: string; status: 'paid' | 'skipped' | 'overdue' | 'due_soon' | 'upcoming'; amount?: number; expense_id: string | null;
   paid_amount: number | null; paid_day: string | null; skip_reason: string | null };
 type Schedule = { id: string; name: string; category: string; amount: number; treasury: string | null; due_day: number;
   starts_on: string; remind_days: number; active: boolean; months: Month[] };
@@ -74,7 +75,7 @@ export default function AdminFixedExpenses({ from, to, revision, treasuries, onC
     const ok = await run(() => call('admin_expense_schedule_save', {
       p_id: f.id || null, p_name: f.name.trim(), p_category: f.category, p_amount: Number(f.amount), p_treasury: f.treasury || null,
       p_due_day: day, p_starts_on: f.starts_on + '-01', p_remind_days: remind, p_request: f.id ? null : requestFor(key),
-    }), f.id ? 'اتعدّل المصروف الثابت. التعديل على الشهور اللي لسه ما اتدفعتش بس.' : 'اتضاف المصروف الثابت.');
+    }), f.id ? 'اتعدّل المصروف الثابت. التعديل على المستحق الجاي بس، والشهور اللي ميعادها عدّى زي ما هي.' : 'اتضاف المصروف الثابت.');
     if (ok) { requests.current.delete(key); setF({ ...EMPTY, starts_on: thisMonth() }); setOpen(false); }
   };
   const edit = (s: Schedule) => {
@@ -93,7 +94,7 @@ export default function AdminFixedExpenses({ from, to, revision, treasuries, onC
     void run(() => call('admin_expense_schedule_skip', { p_id: s.id, p_period: m.period, p_skip: on, p_reason: reason || null }), on ? 'الشهر اتعلّم إنه اتعدّى.' : 'رجع الشهر مستحق.');
   };
   const toggle = (s: Schedule) => void run(() => call('admin_expense_schedule_active', { p_id: s.id, p_active: !s.active }),
-    s.active ? 'المصروف الثابت اتوقف. الدفعات القديمة زي ما هي.' : 'المصروف الثابت رجع يشتغل.');
+    s.active ? 'المصروف الثابت اتوقف. الدفعات القديمة زي ما هي.' : 'المصروف الثابت رجع يشتغل. الشهور اللي كان متوقف فيها اتعلّمت إنها اتعدّت.');
 
   if (data === null) return null;
   const month = (m: string) => new Date(m + 'T00:00:00Z').toLocaleDateString(uiLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -149,6 +150,7 @@ export default function AdminFixedExpenses({ from, to, revision, treasuries, onC
             <div key={m.period} className="between small">
               <span>{month(m.period)} · <span className="num" dir="ltr">{m.due}</span>
                 {m.status === 'paid' && m.paid_amount != null ? ` · ${t('{v0} ج', { v0: n(m.paid_amount) })}` : ''}
+                {m.status !== 'paid' && m.status !== 'skipped' && m.amount != null && Number(m.amount) !== Number(s.amount) ? ` · ${t('{v0} ج', { v0: n(m.amount) })}` : ''}
                 {m.status === 'skipped' && m.skip_reason ? ` · ${m.skip_reason}` : ''}</span>
               <span className="row flex-wrap">
                 <span className={`pill ${STATUS[m.status].tone}`}>{t(STATUS[m.status].label)}</span>
