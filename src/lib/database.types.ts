@@ -9448,6 +9448,10 @@ export type Database = {
         Returns: undefined
       }
       push_unsubscribe: { Args: { p_endpoint: string }; Returns: undefined }
+      quota_addon_order: {
+        Args: { p_method: string; p_quantity: number; p_shop: string }
+        Returns: Json
+      }
       rate_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined }
       rate_take: {
         Args: { p_key: string; p_max: number; p_window_sec: number }
