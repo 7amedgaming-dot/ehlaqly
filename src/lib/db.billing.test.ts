@@ -4104,7 +4104,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect((await tr(bank)).balance).toBe(30000);
     // money routes by method only while one active treasury has that kind
     const route = async (m: string) => (await one<{ r: string }>(`select platform_treasury_route('${m}') r`))!.r;
-    expect([await route('vodafone_cash'), await route('paymob'), await route('instapay'), await route('unassigned')]).toEqual([voda, 'paymob_clearing', 'unassigned', 'unassigned']);
+    expect([await route('vodafone_cash'), await route('paymob'), await route('instapay'), await route('unassigned')]).toEqual([voda, 'unassigned', 'unassigned', 'unassigned']);
     const voda2 = await id(`admin_treasury_add('فودافون 2', 'vodafone_cash', '${uuid(9)}')`);
     expect(await route('vodafone_cash')).toBe('unassigned');
     // closing: never with money in it, and a closed one takes nothing
@@ -8588,8 +8588,8 @@ describe('Ehlaqly 2.0: booking share link (decision 89)', () => {
   });
 });
 
-describe('integrations: Paymob plan payments (server only, signed webhook)', () => {
-  it('the server orders for the owner; the webhook settles once with the right amount; anything else is flagged', async () => {
+describe('Paymob retired (20261215182708_retire_paymob.sql, R19)', () => {
+  it('no gateway functions, no new Paymob invoice, renewals default to a manual method, empty treasury closed', async () => {
     const owner = '00000000-0000-0000-0000-0000000324a1';
     // inside the transaction an error must not abort the rest
     const failsIn = async (sql: string, params: unknown[] = []) => {
@@ -8597,6 +8597,9 @@ describe('integrations: Paymob plan payments (server only, signed webhook)', () 
     };
     await db.query('begin');
     try {
+      for (const f of ['paymob_create_order(uuid,uuid,text,text,text)', 'paymob_bind_order(uuid,uuid,bigint)', 'paymob_confirm_order(bigint,bigint,bigint)']) {
+        expect(await one(`select to_regprocedure('public.${f}') is null as gone`)).toEqual({ gone: true });
+      }
       await as(ADMIN);
       await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`);
       await db.query('insert into auth.users values ($1)', [owner]);
@@ -8604,34 +8607,17 @@ describe('integrations: Paymob plan payments (server only, signed webhook)', () 
       const sid = (await one<{ id: string }>(`select register_owner('مالك بايموب', '01099932401', 'صالون بايموب', 'المعادي', 29.96, 31.25, '', array['أ'], '{"hair":80}'::jsonb) as id`))!.id;
       await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [sid]);
       await as(owner);
-      // the browser can't pick Paymob or call the server functions
       expect(await failsIn(`select plan_order($1, 'pro', 'month', 'paymob')`, [sid])).toMatch(/فودافون كاش أو إنستاباي/);
-      for (const f of ['paymob_create_order(uuid,uuid,text,text,text)', 'paymob_bind_order(uuid,uuid,bigint)', 'paymob_confirm_order(bigint,bigint,bigint)']) {
-        expect(await one(`select has_function_privilege('authenticated', 'public.${f}', 'execute') as x`)).toEqual({ x: false });
-      }
+      // the old server path (p_online) is closed too
+      expect(await failsIn(`select plan_order_with_provider($1, 'pro', 'month', 'paymob', null, true)`, [sid])).toMatch(/فودافون كاش أو إنستاباي/);
       await as(null);
-      expect(await failsIn(`select paymob_create_order($1, $2, 'pro', 'month', null)`, [C1, sid])).toMatch(/مش متاح/);   // not the owner
-      const o = (await one<{ o: { id: string; egp: number; provider: string; idempotency_key: string } }>(
-        `select paymob_create_order($1, $2, 'pro', 'month', null) as o`, [owner, sid]))!.o;
-      expect(o.provider).toBe('paymob');
-      expect(o.idempotency_key).toMatch(/^paymob-/);
-      expect((await one<{ b: boolean }>(`select paymob_bind_order($1, $2, 880001) as b`, [o.id, sid]))!.b).toBe(true);
-      expect((await one<{ b: boolean }>(`select paymob_bind_order($1, $2, 880002) as b`, [o.id, sid]))!.b).toBe(false);   // bound once
-      // a wrong amount does not settle; it is flagged for the admins
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880001, $1, 990001) as r`, [o.egp * 100 - 100]))!.r).toBe('unmatched');
-      expect(await one(`select status from invoices where id = $1`, [o.id])).toEqual({ status: 'pending' });
-      expect((await one<{ n: number }>(`select count(*)::int as n from notifications where title = 'دفعة Paymob محتاجة مراجعة'`))!.n).toBeGreaterThan(0);
-      // the right amount settles; the same transaction again changes nothing
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880001, $1, 990002) as r`, [o.egp * 100]))!.r).toBe('settled');
-      expect(await one(`select status, provider_ref from invoices where id = $1`, [o.id])).toEqual({ status: 'paid', provider_ref: 'paymob:990002' });
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880001, $1, 990002) as r`, [o.egp * 100]))!.r).toBe('repeat');
-      // an unknown order is flagged, never settles anything
-      expect((await one<{ r: string }>(`select paymob_confirm_order(880999, 50000, 990003) as r`))!.r).toBe('unmatched');
-      expect(await one(`select plan from subscriptions where shop_id = $1`, [sid])).toEqual({ plan: 'pro' });
-      // the events table is private
-      await db.exec('set role app_user');
-      try { expect((await db.query(`select transaction_id from paymob_events`)).rows.length).toBe(0); }
-      finally { await db.exec('reset role'); }
+      const inv = await one<{ provider: string }>(
+        `insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp) values ($1, 'pro', 'month', 10, 50, now(), 500) returning provider`, [sid]);
+      expect(inv).toEqual({ provider: 'vodafone_cash' });
+      expect(await failsIn(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider) values ($1, 'pro', 'month', 10, 50, now(), 500, 'paymob')`, [sid]))
+        .toMatch(/invoices_provider_not_paymob/);
+      expect(await one(`select active from platform_treasuries where key = 'paymob_clearing'`)).toEqual({ active: false });
+      expect(await one(`select platform_treasury_route('paymob') as r`)).toEqual({ r: 'unassigned' });
     } finally {
       await db.query('rollback');
     }

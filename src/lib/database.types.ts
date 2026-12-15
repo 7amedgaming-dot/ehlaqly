@@ -9010,24 +9010,6 @@ export type Database = {
       }
       pay_accounts: { Args: Record<PropertyKey, never>; Returns: Json }
       pay_targets: { Args: Record<PropertyKey, never>; Returns: Json }
-      paymob_bind_order: {
-        Args: { p_invoice: string; p_order: number; p_shop: string }
-        Returns: boolean
-      }
-      paymob_confirm_order: {
-        Args: { p_amount: number; p_order: number; p_transaction: number }
-        Returns: string
-      }
-      paymob_create_order: {
-        Args: {
-          p_coupon: string
-          p_cycle: string
-          p_plan: string
-          p_shop: string
-          p_user: string
-        }
-        Returns: Json
-      }
       phone_e164: { Args: { p: string }; Returns: string }
       phone_owner: {
         Args: { p_local: string; p_login: string }
