@@ -11,14 +11,13 @@ import { useSupport } from '@/lib/support-live';
 import EmailReset from '@/components/EmailReset';
 import UnifiedPhoneEntry from '@/components/UnifiedPhoneEntry';
 import HomeLogo from '@/components/HomeLogo';
-import { ThemeToggle } from '@/components/HeaderTools';
 import PasswordInput from '@/components/PasswordInput';
 import { COUNTRIES, DEFAULT_COUNTRY, profilePhone, toE164, type Country } from '@/lib/phone';
 import { PW_MIN, newPasswordError } from '@/lib/password';
 import { FacebookMark, GoogleMark, AppleMark } from '@/components/SocialMarks';
 import TermsCheck from '@/components/TermsCheck';
 
-import { useT } from '@/lib/prefs-context';
+import { usePrefs, useT } from '@/lib/prefs-context';
 import {
   checkStatus, emailConfirm, emailResend, emailSignUp, myProfile, signInEmail, resetPassword, sbAvailable, sendCode, startCheck,
   signInPhone, signInSocial, signUpPhone, socialProviders, whoami,
@@ -59,6 +58,7 @@ function PhoneField({ country, setCountry, phone, setPhone, id }: {
 export default function LoginPage() {
   const ios = useIosApp();
   const t = useT();
+  const { prefs, setPrefs } = usePrefs();
   const SUPPORT = useSupport();
   const router = useRouter();
   const signIn = useSessionSignIn();
@@ -301,9 +301,14 @@ export default function LoginPage() {
     : (codeSent ? t('غيّر كلمة السر وادخل') : t('ابعتلي كود على الرقم'));
 
   return (
-    <div className="onb auth">
+    <div className="onb auth login-screen">
       <div className="onb-in">
-        <div className={`auth-top login-theme-top${!full && !linkAfter ? ' unified-brand' : ''}`}><HomeLogo size={!full && !linkAfter ? 56 : 38} /><span className="login-theme-toggle"><ThemeToggle /></span></div>
+        <div className="auth-top login-top">
+          <HomeLogo size={38} />
+          <div className="login-theme" role="group" aria-label={t('المظهر')}>
+            {(['light', 'dark'] as const).map(theme => <button key={theme} type="button" aria-pressed={prefs.theme === theme} onClick={() => setPrefs({ theme })}>{t(theme === 'light' ? 'فاتح' : 'غامق')}</button>)}
+          </div>
+        </div>
 
         {!full && !linkAfter ? (
           <UnifiedPhoneEntry key={role ?? 'any'} initialRole={role} onIn={enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
@@ -331,7 +336,7 @@ export default function LoginPage() {
           <>
             <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else if (full && !linkAfter) { setFull(false); } else { setRole(null); } setErr(null); }}>
               <Icon name="arrowBack" size={20} />{t('رجوع')}</button>
-            <section className="auth-card grid gap-4">
+            <section key={`${role}-${mode}-${codeStep ? 'code' : 'form'}`} className="auth-card grid gap-4 login-legacy-card">
             <div className="who-head">
               <span className="who-ico sm"><Icon name={role === 'barber' ? 'scissors' : 'user'} size={28} /></span>
               <h1 className="onb-title">{mode === 'forgot' ? t('نسيت كلمة السر') : role === 'barber' ? t('حساب الحلاق') : t('حساب الزبون')}</h1>

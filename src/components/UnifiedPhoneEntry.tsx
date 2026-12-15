@@ -1,5 +1,8 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
+import LogoMark from '@/components/Logo';
+import './login-logo.css';
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164 } from '@/lib/phone';
 import { onlyDigits } from '@/lib/format';
@@ -67,11 +70,18 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
   }
   if (step === 'welcome') return <section className="auth-card unified-login unified-welcome" aria-busy={busy}>
     <div className="unified-hero">
-      <span className="unified-hero-icon"><Icon name="scissors" size={42} /></span>
+      <div className="unified-hero-brand">
+        <span className="login-logo-scene" aria-hidden="true">
+          <Image className="unified-hero-logo" src="/brand/logo.png" alt="" width={112} height={112} priority />
+          <span className="login-logo-vector"><LogoMark size={112} stemId="login-logo-stem" /></span>
+          <span className="login-logo-pole"><i /><b /><i /></span>
+        </span>
+        <span className="unified-hero-name">{t('احلقلي')}</span>
+      </div>
       <h1 className="onb-title">{t('أهلًا بيك!')}</h1>
       <p>{t(initialRole === 'barber' ? 'سجّل محلك واستقبل حجوزاتك بسهولة' : 'احجز عند أفضل الحلاقين في منطقتك')}</p>
     </div>
-    <div className="grid gap-2.5">
+    <div className="grid gap-2.5 unified-actions">
       <button type="button" className="btn xl unified-primary" onClick={() => setStarted(true)}><Icon name="phone" size={20} />{t('المتابعة برقم الموبايل')}</button>
       {guest && <Link className="btn ghost xl" href={guest}>{t('دخول سريع')}</Link>}
       {google && <button type="button" className="btn ghost xl social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
@@ -80,7 +90,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
       <p className="muted small text-center unified-policy"><Link href="/terms">{t('الشروط')}</Link> · <Link href="/privacy">{t('سياسة الخصوصية')}</Link></p>
     </div>
   </section>;
-  return <section className="auth-card grid gap-4 unified-login unified-step" aria-busy={busy}>
+  return <section key={step} className="auth-card grid gap-4 unified-login unified-step" aria-busy={busy}>
     {guest && <button type="button" className="back unified-back" disabled={busy} onClick={() => { if (step === 'phone') { setStarted(false); setError(''); } else reset(); }}><Icon name="arrowBack" size={20} />{t('رجوع')}</button>}
     <div className="grid gap-2 text-center unified-heading">
       <span className="who-ico sm"><Icon name={step === 'phone' ? 'phone' : step === 'code' ? 'shield' : 'user'} size={30} /></span>

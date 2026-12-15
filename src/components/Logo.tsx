@@ -2,11 +2,11 @@
  * احلقلي logo mark: a location pin with a barber chair inside, the chair's stem is a barber pole,
  * and a red dot for "your turn". Every part has a class so the opening screen can animate it.
  */
-export default function LogoMark({ size = 200, className }: { size?: number; className?: string }) {
+export default function LogoMark({ size = 200, className, stemId = 'lm-stem' }: { size?: number; className?: string; stemId?: string }) {
   return (
     <svg viewBox="0 0 200 200" width={size} height={size} className={className} role="img" aria-label="احلقلي">
       <defs>
-        <clipPath id="lm-stem"><rect x="94" y="121" width="12" height="19" /></clipPath>
+        <clipPath id={stemId}><rect x="94" y="121" width="12" height="19" /></clipPath>
       </defs>
       <circle className="lm-tile" cx="100" cy="100" r="100" fill="#023FCC" />
       {/* pin outline, drawn around the chair */}
@@ -24,7 +24,7 @@ export default function LogoMark({ size = 200, className }: { size?: number; cla
         <rect x="78" y="106" width="44" height="14" rx="6" />
       </g>
       {/* the stem is a little barber pole */}
-      <g className="lm-stem" clipPath="url(#lm-stem)">
+      <g className="lm-stem" clipPath={`url(#${stemId})`}>
         <rect x="94" y="121" width="12" height="19" fill="#fff" />
         <g transform="rotate(-35 100 130)">
           <rect x="80" y="119" width="40" height="4" fill="#FC2420" />
