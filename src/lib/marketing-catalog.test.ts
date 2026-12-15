@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as catalog from './marketing-catalog';
-import { SOCIAL_PACKAGES, MARKETING_PACKAGES } from './marketing-catalog';
 
 describe('marketing catalog', () => {
-  it('preserves the approved monthly prices and inclusive advertising values', () => {
-    expect(SOCIAL_PACKAGES.map(p => p.monthlyPrice)).toEqual([1500, 3000, 5000]);
-    expect(MARKETING_PACKAGES.map(p => p.monthlyPrice)).toEqual([3000, 6000, 15000]);
-    expect(MARKETING_PACKAGES.map(p => p.advertisingValue)).toEqual([1500, 3000, 10000]);
+  it('holds package contents only: prices come from the server', () => {
+    expect(catalog.SOCIAL_PACKAGES.map(p => p.tier)).toEqual(['START', 'GROWTH', 'PRO']);
+    expect(catalog.SOCIAL_PACKAGES.some(p => 'monthlyPrice' in p)).toBe(false);
+    expect(Object.keys(catalog)).not.toContain('quoteAdvertising');
   });
-  it('has no ad budget calculator (owner 2026-12-15: final inclusive package prices only)', () => {
-    expect(Object.keys(catalog).sort()).toEqual(['MARKETING_PACKAGES', 'SOCIAL_PACKAGES']);
+  it('builds a WhatsApp message with the order reference and final price', () => {
+    const o = { ref: 'MZ-7', kind: 'bundle' as const, tier: 'PRO', price_egp: 15000, duration_days: 30 };
+    expect(catalog.orderMessage(o, false)).toBe('أهلاً بفريق MEDIA ZONE، عملت طلب تسويق من إحلقلي رقم MZ-7: تسويق شامل PRO — 15000 جنيه — 30 يوم.');
+    expect(catalog.orderMessage(o, true)).toContain('MZ-7: Full marketing PRO — 15000 EGP — 30 days.');
   });
 });

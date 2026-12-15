@@ -32,6 +32,7 @@ const AdminPlans = lazy(() => import('@/components/AdminPlans'));
 const AdminCoupons = lazy(() => import('@/components/AdminCoupons'));
 const AdminNotices = lazy(() => import('@/components/AdminNotices'));
 const AdminMarketingSummary = lazy(() => import('@/components/AdminMarketingSummary'));
+const AdminMarketingOrders = lazy(() => import('@/components/AdminMarketingOrders'));
 const AdminCampaigns = lazy(() => import('@/components/AdminCampaigns'));
 const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
 const AdminBooks = lazy(() => import('@/components/AdminBooks'));
@@ -49,7 +50,7 @@ export default function AdminPageGate() {
   return <RoleGate role="admin"><AdminPage /></RoleGate>;
 }
 
-type Tab = 'home' | 'shops' | 'crm' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'notices' | 'content' | 'security';
+type Tab = 'home' | 'shops' | 'crm' | 'payments' | 'books' | 'accounts' | 'bookings' | 'reviews' | 'help' | 'map' | 'marketing' | 'notices' | 'content' | 'security';
 // The sidebar groups (Admin 2.0 §4). A section shows only with one of its permissions; a group with none left is hidden.
 const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm?: PlatformPerm[] }[] }[] = [
   { label: 'نظرة عامة', tabs: [{ k: 'home', label: 'لوحة المعلومات', icon: 'chart', perm: ['stats'] }] },
@@ -66,6 +67,7 @@ const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm
     { k: 'books', label: 'السيستم', icon: 'receipt', perm: ['books'] },
   ] },
   { label: 'التسويق والنمو', tabs: [
+    { k: 'marketing', label: 'طلبات التسويق', icon: 'star', perm: ['coupons'] },
     { k: 'notices', label: 'الإشعارات', icon: 'bell', perm: ['platform'] },
     { k: 'content', label: 'المحتوى', icon: 'image', perm: ['shops.read', 'listings', 'platform'] },
   ] },
@@ -192,6 +194,7 @@ function AdminPage() {
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /></>}
           </>}
           {tab === 'map' && <>{can(me, 'shops.read') && <><AdminGeo /><AdminShopLocations canEdit={can(me, 'shops.edit')} /></>}{can(me, 'listings') && <AdminListings />}</>}
+          {tab === 'marketing' && can(me, 'coupons') && <AdminMarketingOrders canPrices={can(me, 'plans.edit')} />}
           {tab === 'notices' && can(me, 'platform') && <AdminNotices />}
           {tab === 'content' && <>
             {can(me, 'listings') && <AdminBanners />}
