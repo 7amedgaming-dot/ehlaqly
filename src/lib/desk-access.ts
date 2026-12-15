@@ -93,5 +93,5 @@ export function hasMarketplace(plan: string, features?: readonly string[] | null
 export function deskStart(plan: string, mode: string, last: string | null, allowed: (k: string) => boolean): string {
   if (plan === 'system') return 'dash';
   if (last && last !== 'more' && allowed(last)) return last;
-  return mode === 'simple' || plan === 'pro' ? 'requests' : 'dash';
+  return mode === 'simple' || plan === 'pro' || plan === 'plus' ? 'requests' : 'dash';
 }
