@@ -24,9 +24,8 @@ export async function POST(req: Request) {
     'Marketing enquiry — not an order or payment confirmation.',
     'Shop ID: ' + x.shopId,
     'Service: ' + quote.kind + ' / ' + quote.packageKey,
-    'Estimated total: ' + (quote.amountPiastres / 100).toFixed(2) + ' EGP',
+    'Final price: ' + (quote.amountPiastres / 100).toFixed(2) + ' EGP',
     'Duration: ' + quote.durationDays + ' days',
-    ...(quote.kind === 'meta' ? ['Daily ad budget: ' + (x.request as {dailyEgp: number}).dailyEgp + ' EGP'] : []),
   ].join('\n');
   // The existing RPC independently enforces authentication, idempotency, private access and rate limits.
   const result = await me.db.rpc('support_ticket_create', {
