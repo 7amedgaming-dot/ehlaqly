@@ -44,6 +44,14 @@ Security headers on `/login`: CSP (`frame-ancestors 'none'; base-uri 'self'; obj
 | `/explore` | ✅ location sheet («تفعيل الموقع / اختيار المنطقة يدويًا / مش دلوقتي»); after «مش دلوقتي» 59 shops listed, filters, cards with «احجز دورك» |
 | Shop page `/s/s-0e9390f67c` | ✅ photos, rating, code, hours, services and prices, sticky «احجز دورك دلوقتي»; no console errors; 11 RPCs on open, all < 300 ms (BUG_REPORT B-02) |
 
+### Real Chromium checks (Playwright, headless, production)
+
+| Check | Result |
+| --- | --- |
+| Service worker on `/explore`, desktop + Pixel 7 | ✅ registered, scope `/`, controls page after reload, no errors (B-04) |
+| `/explore` heading + location sheet, Pixel 7 | ✅ 1.1 s; 2.1 s with 4G-like network and CPU ×4 (B-03) |
+| Shop page after #504 | ✅ 4 RPCs on open (was 11), page renders, no console errors |
+
 ### Not tested this round (needs the owner or a device)
 
 - Signed-in journeys (customer booking end to end, barber desk, admin): no test credentials used against production by rule; Staging walkthrough still an open launch gate.
