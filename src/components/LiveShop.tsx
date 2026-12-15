@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePoll } from '@/lib/poll';
 import { canReach, cleanStep, type BookStep } from '@/lib/booking-steps';
 import { useRouter } from 'next/navigation';
-import { call, guestSignIn, hasSession, myProfile } from '@/lib/sb';
+import { call, callOr, guestSignIn, hasSession, myProfile, type RpcName } from '@/lib/sb';
 import { errorCode } from '@/lib/errors';
 import { MAX_PEOPLE } from '@/lib/catalog';
 import { PHONE_RE } from '@/lib/format';
@@ -133,22 +133,25 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
     (initial ? Promise.resolve(initial) : call<PublicShop | null>('shop_public', { p_slug: slug })).then((s) => {
       if (s !== initial) setShop(s);
       if (s) { try { rememberRef(localStorage, s.id, window.location.search); } catch { /* ignore */ } }   // came from the barber's QR / link
-      if (s) call<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>('shop_loyalty', { p_shop: s.id }).then(setLoyalty).catch(() => {});
-      if (s) call<{ ahead_days: number } | null>('shop_book_window', { p_shop: s.id }).catch(() => null).then((w) => {
+      // B-02: one shop_page_boot request gives every part below; a part it lacks (old server, failed part) is read on its own
+      const boot = s ? callOr<Record<string, unknown> | null>('shop_page_boot', { p_shop: s.id }, async () => null).catch(() => null) : null;
+      const read = <T,>(key: string, fn: RpcName): Promise<T> => boot!.then((b) => (b && key in b ? (b[key] as T) : (call(fn, { p_shop: s!.id }) as Promise<T>)));
+      if (s) read<({ stamps: number; free_next: boolean } & LoyaltyRule) | null>('loyalty', 'shop_loyalty').then(setLoyalty).catch(() => {});
+      if (s) read<{ ahead_days: number } | null>('book_window', 'shop_book_window').catch(() => null).then((w) => {
         const window = Math.min(Math.max(w?.ahead_days ?? 14, 1), 60);
         setAhead(window);
         setDay((current) => Math.min(current, window));
       });
       if (s && !s.is_open) setWhen('later');
-      if (s) call<typeof qs>('shop_queue_state', { p_shop: s.id }).then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
-      if (s) call<DayHours[]>('shop_hours_get', { p_shop: s.id }).then(setWeek).catch(() => {});
-      if (s) call<Barber[]>('shop_barbers', { p_shop: s.id }).then(setBarbers).catch(() => {});
+      if (s) read<typeof qs>('queue', 'shop_queue_state').then((q) => { setQs(q); if (q && !q.now_open) setWhen('later'); }).catch(() => {});
+      if (s) read<DayHours[]>('hours', 'shop_hours_get').then(setWeek).catch(() => {});
+      if (s) read<Barber[]>('barbers', 'shop_barbers').then(setBarbers).catch(() => {});
       // a reply of another shape (an older server, a cache) must never break the shop page
-      if (s) call<Partial<typeof extras> | null>('shop_extras', { p_shop: s.id })
+      if (s) read<Partial<typeof extras> | null>('extras', 'shop_extras')
         .then((x) => setExtras({ bundles: Array.isArray(x?.bundles) ? x.bundles : [], options: Array.isArray(x?.options) ? x.options : [] })).catch(() => {});
-      if (s) call<{ chair_id: string; key: string; price: number }[]>('shop_worker_prices', { p_shop: s.id })
+      if (s) read<{ chair_id: string; key: string; price: number }[]>('worker_prices', 'shop_worker_prices')
         .then((l) => setWorkerPrices(Object.fromEntries((Array.isArray(l) ? l : []).map((w) => [`${w.chair_id}:${w.key}`, w.price])))).catch(() => {});
-      if (s) call<{ key: string; chair_id: string | null }[]>('shop_custom_services', { p_shop: s.id })
+      if (s) read<{ key: string; chair_id: string | null }[]>('custom_services', 'shop_custom_services')
         .then((l) => setOwn(Object.fromEntries(l.filter((c) => c.chair_id).map((c) => [c.key, c.chair_id!])))).catch(() => {});
       if (s?.google_place_id) fetch(`/api/place?id=${encodeURIComponent(s.google_place_id)}`).then((r) => r.json()).then(setG).catch(() => {});
     }).catch(() => setShop(null));

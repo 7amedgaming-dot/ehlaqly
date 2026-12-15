@@ -14,7 +14,7 @@ import ShopRecordArchive from './ShopRecordArchive';
 import PlanPayments from './PlanPayments';
 import Branches, { BranchNote, BranchesOverview, type BranchInfo } from './Branches';
 import { PLAN_QUESTIONS, planLabel } from '@/lib/plans';
-import { latinDigits, onlyPhone } from '@/lib/format';
+import { onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number;
@@ -325,7 +325,6 @@ function StateLine({ st, plans }: { st: Status; plans: Plan[] }) {
 function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Targets; onSent: () => void; onSwitch: () => Promise<void> }) {
   const t = useT();
   const [payer, setPayer] = useState('');
-  const [ref, setRef] = useState('');
   const [receipt, setReceipt] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -351,7 +350,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
         reader.readAsDataURL(image);
       });
       await call('submit_subscription_transfer_to', {
-        p_invoice: inv.id, p_payer: phone, p_ref: ref, p_mime: image.type, p_image: base64, p_to: to || null,
+        p_invoice: inv.id, p_payer: phone, p_ref: '', p_mime: image.type, p_image: base64, p_to: to || null,
       });
       onSent();
     }
@@ -389,13 +388,11 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
             ))}
           </div>
         </li>
-        <li>{t('بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.')}</li>
+        <li>{t('بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل.')}</li>
       </ol>
       <label className="field"><span className="small muted">{t('رقم الموبايل اللي حوّلت منه')}</span>
         <input className="input num" dir="ltr" type="tel" inputMode="tel" value={payer} maxLength={16}
           onChange={(e) => setPayer(onlyPhone(e.target.value, 16))} placeholder="01xxxxxxxxx" /></label>
-      <label className="field"><span className="small muted">{t('رقم العملية (اختياري)')}</span>
-        <input className="input num" dir="ltr" inputMode="numeric" value={ref} maxLength={80} onChange={(e) => setRef(latinDigits(e.target.value))} /></label>
       <label className="field"><span className="small muted">{t('صورة التحويل (مطلوبة)')}</span>
         <input className="input" type="file" accept="image/jpeg,image/png" disabled={busy}
           onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} /></label>

@@ -94,6 +94,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 
 ### Phase 12 — 14/14 marked Done
 - [x] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
+- [ ] **R19.1 follow-up (2026-12-15)** — Sender phone and screenshot only; remove manual reference input. Candidate branch prepared; CI and release pending.
 - [x] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
 - [x] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
 - [x] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings

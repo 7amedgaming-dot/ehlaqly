@@ -31,6 +31,7 @@ const AdminListings = lazy(() => import('@/components/AdminListings'));
 const AdminPlans = lazy(() => import('@/components/AdminPlans'));
 const AdminCoupons = lazy(() => import('@/components/AdminCoupons'));
 const AdminNotices = lazy(() => import('@/components/AdminNotices'));
+const AdminMarketingSummary = lazy(() => import('@/components/AdminMarketingSummary'));
 const AdminCampaigns = lazy(() => import('@/components/AdminCampaigns'));
 const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
 const AdminBooks = lazy(() => import('@/components/AdminBooks'));
@@ -154,7 +155,7 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
-          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats /></>)}
+          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
           {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /><AdminShops canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canMoney={can(me, 'payments')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (<>
