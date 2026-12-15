@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { cleanAdminKpiLayout, moveAdminKpi, toggleAdminKpi, type AdminKpiKey, type AdminKpiLayout } from '@/lib/admin-kpi-layout';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
@@ -22,7 +22,7 @@ type Stats = {
   bucket?: AdminBucket; platform_collected_egp?: number; platform_expected_egp?: number; platform_waiting_egp?: number; shop_sales_egp?: number;
   by_day: { day: string; bookings: number; finished: number }[]; by_area: { area: string; n: number }[];
 };
-export default function AdminStats() {
+export default function AdminStats({ canPayments = false, canShops = false, canAccounts = false, canBookings = false }: { canPayments?: boolean; canShops?: boolean; canAccounts?: boolean; canBookings?: boolean }) {
   const t = useT();
   const [layout, setLayout] = useState(() => cleanAdminKpiLayout(null));
   useEffect(() => {
@@ -107,6 +107,19 @@ export default function AdminStats() {
     noShow: { label: t('نسبة الغياب'), node: (<div key="noShow" data-kpi="noShow" className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>) },
     newShops: { label: t('محل جديد'), node: (<div key="newShops" data-kpi="newShops" className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>) },
   };
+  const interval = `&from=${range[0]}&to=${range[1]}`;
+  const targets: Partial<Record<AdminKpiKey, string>> = {
+    ...(canPayments ? { payments: '#payments?view=waiting', monthRevenue: '#payments?view=month-paid' } : {}),
+    ...(canShops ? { pending: '#shops?view=pending', live: '#shops?view=live', trial: '#shops?view=trial', paying: '#shops?view=paying', newShops: '#shops?view=new' + interval } : {}),
+    ...(canAccounts ? { customers: '#accounts' } : {}),
+    ...(canBookings ? { bookings: '#bookings?view=app' + interval, finished: '#bookings?view=finished' + interval, noShow: '#bookings?view=no-show' + interval } : {}),
+  };
+  const cardNode = (key: AdminKpiKey) => {
+    const node = cards[key].node;
+    const href = targets[key];
+    if (!href || !isValidElement<{ className: string; children: ReactNode }>(node)) return node;
+    return <a key={key} data-kpi={key} href={href} className={node.props.className}>{node.props.children}</a>;
+  };
   return (
     <section className="grid gap-3">
       {header}
@@ -129,7 +142,7 @@ export default function AdminStats() {
       </details>
       {layout.hidden.length < layout.order.length ? (
         <div className="kpi-grid" data-admin-kpis>
-          {layout.order.filter(key => !layout.hidden.includes(key)).map(key => cards[key].node)}
+          {layout.order.filter(key => !layout.hidden.includes(key)).map(cardNode)}
         </div>
       ) : <p className="muted small" role="status">{t('كل الكروت مخفية. افتح التخصيص عشان ترجعها.')}</p>}
       <AdminOps />
@@ -137,8 +150,8 @@ export default function AdminStats() {
         <section className="card grid gap-2" aria-label={t('الفلوس')}>
           <b>{t('فلوس احلقلي')}</b>
           <div className="kpi-grid">
-            <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.platform_collected_egp ?? 0)}</b><span>{t('جنيه اتحصّل في الفترة')}</span><small className="muted">{compared('platform_collected_egp', s.platform_collected_egp ?? 0)}</small></div>
-            <div className={`kpi${s.platform_expected_egp ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.platform_expected_egp ?? 0)}</b><span>{t('جنيه فواتير لسه مدفوعتش')}</span><small className="muted">{t('منها {value} بعتوا إثبات', { value: n(s.platform_waiting_egp ?? 0) })}</small></div>
+            {canPayments ? <a className="kpi" href={'#payments?view=period-paid' + interval}><Icon name="cash" size={22} /><b className="num">{n(s.platform_collected_egp ?? 0)}</b><span>{t('جنيه اتحصّل في الفترة')}</span><small className="muted">{compared('platform_collected_egp', s.platform_collected_egp ?? 0)}</small></a> : <div className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.platform_collected_egp ?? 0)}</b><span>{t('جنيه اتحصّل في الفترة')}</span><small className="muted">{compared('platform_collected_egp', s.platform_collected_egp ?? 0)}</small></div>}
+            <div className={`kpi${s.platform_expected_egp ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.platform_expected_egp ?? 0)}</b><span>{t('جنيه فواتير لسه مدفوعتش')}</span><small className="muted">{t('منها {value} بعتوا إثبات', { value: n(s.platform_waiting_egp ?? 0) })}</small>{canPayments && <a className="small underline" href="#payments?view=waiting">{t('مراجعة المدفوعات')} · {t('كل الوقت')}</a>}</div>
           </div>
           <b>{t('مبيعات المحلات')}</b>
           <div className="kpi-grid">

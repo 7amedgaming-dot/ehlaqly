@@ -8,6 +8,7 @@ import { call } from '@/lib/sb';
 import { latinDigits } from '@/lib/format';
 import { useAdmin, n, day } from './shared';
 import { askConfirm } from '@/components/Dialogs';
+import { cairoToday } from '@/lib/admin-period';
 
 /* ============================================================ payment history */
 type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean;
@@ -18,14 +19,14 @@ const PAY_STATES = [['', 'الكل'], ['waiting', 'مستنية مراجعة'], 
 const PAY_PILL: Record<string, string> = { paid: 'ok', waiting: 'warn', proof_needed: 'warn', failed: 'busy', void: 'busy' };
 
 /** The payments review centre (Admin 2.0 §13): every Vodafone Cash / InstaPay payment, by status, dates and search, with CSV export. */
-export function AdminPaymentHistory() {
+export function AdminPaymentHistory({ monthPaid = false, paidFrom = '', paidTo = '' }: { monthPaid?: boolean; paidFrom?: string; paidTo?: string }) {
   const t = useT();
   const ok = useAdmin();
   const [list, setList] = useState<Pay[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [status, setStatus] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [status, setStatus] = useState(monthPaid || paidFrom || paidTo ? 'paid' : '');
+  const [from, setFrom] = useState(() => monthPaid ? cairoToday().slice(0, 8) + '01' : paidFrom);
+  const [to, setTo] = useState(() => monthPaid ? cairoToday() : paidTo);
   const [q, setQ] = useState('');
   const [refunding, setRefunding] = useState<string | null>(null);
   const load = useCallback(() => {

@@ -90,7 +90,6 @@ export const EN: Record<string, string> = {
   "عرض تعريفي للباقات فقط. الطلب والدفع غير متاحين بعد.": "Catalog preview only. Ordering and payment are not available yet.",
   "باقات إدارة الصفحات": "Social media packages",
   "باقات التسويق الشامل": "Full marketing packages",
-  "حاسبة الإعلانات الممولة": "Paid advertising calculator",
   "تقدير مبدئي وفق قواعد التسعير المقترحة، وليس عرض دفع نهائي.": "Estimate based on proposed pricing rules, not a final payment quote.",
   "الميزانية اليومية": "Daily budget",
   "المدة بالأيام": "Duration in days",

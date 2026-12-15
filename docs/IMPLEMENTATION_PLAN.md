@@ -219,3 +219,6 @@ Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`
 
 
 **2026-12-15 — A4-02/A4-03 simple finance workspace (candidate):** split `#books` into summary, expenses, treasuries, pending invoices and reports; preserve server RPCs, financial definitions, permission checks and export scope. Expense drafts survive section switching; treasury report uses the exact selected dates. Mobile E2E fixtures updated for navigation and existing financial safeguards. No migration. CI, merge and live acceptance pending; no live financial data changed.
+
+
+**Owner decision 2026-12-15 — OTP cost reduction:** existing customer/barber sign-in uses country + mobile → password → authenticated server role; no signup OTP sent for ordinary login. New account still verifies by OTP; password recovery uses existing reset methods. Old unified verification cannot grant a session to an existing account. Preserve MFA and other security/ownership verification, signup, Google, booking return path and existing accounts. Candidate only; CI, integration and release pending.

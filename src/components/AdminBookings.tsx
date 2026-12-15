@@ -31,24 +31,31 @@ const date = (value: string) => new Date(value).toLocaleString(uiLocale(), {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
 });
 
-export default function AdminBookings({ canCancel = false }: { canCancel?: boolean }) {
+export default function AdminBookings({ canCancel = false, initialView = '', from = '', to = '' }: { canCancel?: boolean; initialView?: string; from?: string; to?: string }) {
   const t = useT();
   const [reference, setReference] = useState('');
-  const [status, setStatus] = useState('');
-  const [more, setMore] = useState({ shop: '', source: '', from: '', to: '', late: false });
+  const [status, setStatus] = useState(initialView === 'no-show' ? 'no_show' : initialView === 'finished' ? 'finished' : '');
+  const [more, setMore] = useState({ shop: '', source: initialView === 'app' ? 'app' : '', from, to, late: false });
   const [open, setOpen] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [query, setQuery] = useState(INITIAL);
+  const [query, setQuery] = useState<Query>(() => initialView ? { status, reference: '', ...more } : INITIAL);
   const [result, setResult] = useState<{ query: Query; page?: Page; error?: string }>();
   const [invalid, setInvalid] = useState(false);
   useEffect(() => {
     let active = true;
-    void call<Page>('admin_bookings', {
-      p_status: query.status || null, p_reference: query.reference || null,
+    const loadPage = (status: string) => call<Page>('admin_bookings', {
+      p_status: status || null, p_reference: query.reference || null,
       p_before_at: query.before?.created_at ?? null, p_before_id: query.before?.id ?? null,
       ...(query.shop || query.source || query.from || query.to || query.late ? { p_shop: query.shop || null, p_source: query.source || null,
         p_from: query.from || null, p_to: query.to || null, p_late: !!query.late } : {}),
-    }).then((page) => { if (active) setResult({ query, page }); })
+    });
+    // The overview's completed count includes both paid and done. Merge the two ordered pages
+    // using the same global cursor rather than silently dropping paid rows.
+    const request = query.status === 'finished' ? Promise.all([loadPage('done'), loadPage('paid')]).then(([done, paid]) => {
+      const items = [...done.items, ...paid.items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
+      return { items: items.slice(0, 50), hasMore: done.hasMore || paid.hasMore || items.length > 50 };
+    }) : loadPage(query.status);
+    void request.then((page) => { if (active) setResult({ query, page }); })
       .catch((error: Error) => { if (active) setResult({ query, error: error.message }); });
     return () => { active = false; };
   }, [query, revision]);
@@ -57,7 +64,7 @@ export default function AdminBookings({ canCancel = false }: { canCancel?: boole
 
   return (
     <>
-    <BookingReport />
+    {!initialView && <BookingReport />}
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="calendar" size={22} />{t('سجل الحجوزات')}</h2>
       <form className="grid gap-2" onSubmit={(event) => {
@@ -77,7 +84,7 @@ export default function AdminBookings({ canCancel = false }: { canCancel?: boole
           </label>
           <label className="field"><span>{t('حالة الحجز')}</span>
             <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">{t('كل الحالات')}</option>
+              <option value="">{t('كل الحالات')}</option><option value="finished">{t('حلاقة خلصت')}</option>
               {Object.entries(BOOKING_STATUS).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
             </select>
           </label>
@@ -107,7 +114,7 @@ export default function AdminBookings({ canCancel = false }: { canCancel?: boole
         </article>
       ))}
       <div className="chips">
-        {query.before && <button className="btn sm ghost" onClick={() => setQuery({ status: query.status, reference: query.reference })}>{t('أول صفحة')}</button>}
+        {query.before && <button className="btn sm ghost" onClick={() => setQuery({ ...query, before: undefined })}>{t('أول صفحة')}</button>}
         {current?.page?.hasMore && last && <button className="btn sm ghost" onClick={() => setQuery({ ...query, before: last })}>{t('عرض حجوزات أقدم')}</button>}
       </div>
       {/* in a portal: a card can be the containing block of a fixed backdrop on some widths */}
