@@ -24,13 +24,15 @@ type Shop = { id: string; shop_code?: number; name: string; slug: string; area: 
 
 export const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 
-export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canMoney = false, canPurge = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canMoney?: boolean; canPurge?: boolean }) {
+export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canMoney = false, canPurge = false, initialFilter = '', from = '', to = '' }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canMoney?: boolean; canPurge?: boolean; initialFilter?: string; from?: string; to?: string }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
   const [hot, setHot] = useState(false);
   // filter, order and page the list on this screen (admin_shops already returns every match)
   const [show, setShow] = useState<'all' | 'live' | 'off' | 'suspended' | 'hidden' | 'deleted'>('all');
+  const [kpiFilter, setKpiFilter] = useState(['live', 'trial', 'paying', 'new'].includes(initialFilter) ? initialFilter : '');
+  const dateInCairo = (value: string) => new Date(value).toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' });
   const [order, setOrder] = useState<'new' | 'bookings' | 'rating' | 'name'>('new');
   const [pageSize, setPageSize] = useState(30);
   const [list, setList] = useState<Shop[] | null>(null);
@@ -46,7 +48,12 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const [view, setView] = useState<'cards' | 'table'>('cards');
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
-  const shown = (list ?? []).filter((s) => (!hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at))
+  const shown = (list ?? []).filter((s) => (!kpiFilter || (!s.deleted_at && (
+      kpiFilter === 'live' ? s.is_verified && ['trial', 'active', 'grace'].includes(s.state) :
+      kpiFilter === 'trial' ? s.state === 'trial' :
+      kpiFilter === 'paying' ? s.state === 'active' :
+      (!from || dateInCairo(s.created_at) >= from) && (!to || dateInCairo(s.created_at) <= to))))
+    && (!hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at))
     && (show === 'all' ? true : show === 'deleted' ? !!s.deleted_at : !s.deleted_at && (
       show === 'live' ? s.is_verified : show === 'off' ? !s.is_verified : show === 'suspended' ? !!s.admin_suspended : !!s.admin_hidden)))
     .sort((a, b) => order === 'bookings' ? b.bookings_30d - a.bookings_30d : order === 'rating' ? Number(b.rating_avg) - Number(a.rating_avg)
@@ -149,6 +156,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
+      {kpiFilter && <div className="row wrap"><span className="pill">{tr(kpiFilter === 'live' ? 'محلات ظاهرة للزباين' : kpiFilter === 'trial' ? 'في الشهر المجاني' : kpiFilter === 'paying' ? 'محل دافع' : 'محل جديد')}{kpiFilter === 'new' && from && to ? ` · ${from} – ${to}` : ''}</span><button type="button" className="btn sm ghost" onClick={() => { setKpiFilter(''); setPageSize(30); }}>{tr('كل المحلات')}</button></div>}
       <input className="input" placeholder={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل أو كوده')} aria-label={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل أو كوده')} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />{tr('استهلكوا 70% أو أكتر (')}{n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
       {msg && <p className="err">{msg}</p>}
