@@ -47,3 +47,4 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 - 2026-12-15: #497 (A3.10) refreshed from main, merged `a7f80ac`, deployed.
 - 2026-12-15: #499 (A3.7) taken over, migration renamed to sort last, merged `86f8ec0`, migrations Staging + Production after backup, deployed.
 - 2026-12-15: signed-in Staging walkthrough (customer, owner, admin) with seed accounts: full booking cycle and the A3.7 / A3.10 admin screens work; no errors, no new bugs.
+- 2026-12-15: Staging second pass: Basic-plan owner, worker role and the #508 finance workspace checked; one small open item (B-06 stale counter).
