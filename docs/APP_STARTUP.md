@@ -1,6 +1,6 @@
 # Smart startup V2
 
-The introductory animation plays on the first landing visit and dismisses itself. Subsequent visits reuse the existing device preference. The root waits for a confirmed account role before opening a staff page. Supabase keeps the session and handles refresh. A temporary request failure keeps the local display state. Installed clients can open the customer home as a guest.
+The introductory animation plays in full on each fresh root launch (3.1 seconds plus exit transition), regardless of previous visits. Tapping anywhere or Skip dismisses it early; internal navigation does not replay it. Reduced-motion settings show the static mark. Direct links and the native iOS exception remain unchanged. The root waits for a confirmed account role before opening a staff page. Supabase keeps the session and handles refresh. A temporary request failure keeps the local display state. Installed clients can open the customer home as a guest.
 
 The desk starts on requests for Basic and Pro, on the management screen for System, and restores the last allowed page where the plan permits it. Existing shop and branch selection continues through the server-scoped desk.
 
