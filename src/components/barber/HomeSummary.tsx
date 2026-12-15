@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
@@ -16,20 +16,21 @@ type Today = { bookings: number; served: number; sales: { total: number } };
 type HomeSummaryProps = {
   shopId: string; requests: number; queue: number | null; free: number; chairs: number; confirmed: number;
   showMoney: boolean; show: (k: Go) => boolean; onGo: (k: Go) => void;
+  /** Count of the desk's own successful actions (accept, finish…): each one reloads the numbers (B-06). */
+  acted?: number;
 };
 
-export default function HomeSummary({ shopId, ...props }: HomeSummaryProps) {
+export default function HomeSummary({ shopId, acted = 0, ...props }: HomeSummaryProps) {
   const [d, setD] = useState<Today | null>(null);
   const load = useCallback(() => call<Today>('shop_dashboard', { p_shop: shopId }).then(setD).catch(() => setD(null)), [shopId]);
   useLive(load, [{ table: 'tickets', filter: `shop_id=eq.${shopId}` }], 60000);
-  // B-06: the desk's own lists change right after accept/finish; reload then too, not only on a realtime event.
-  const seen = useRef(false);
-  useEffect(() => { if (seen.current) void load(); seen.current = true; }, [load, props.requests, props.confirmed, props.queue]);
+  // B-06: reload after the desk's own action too, not only on a realtime event (0 = just opened: useLive loads)
+  useEffect(() => { if (acted) void load(); }, [acted, load]);
   return <HomeSummaryView {...props} d={d} />;
 }
 
 /** Actual desk summary, without a live query. */
-export function HomeSummaryView({ requests, queue, free, chairs, confirmed, showMoney, show, onGo, d }: Omit<HomeSummaryProps, 'shopId'> & { d: Today | null }) {
+export function HomeSummaryView({ requests, queue, free, chairs, confirmed, showMoney, show, onGo, d }: Omit<HomeSummaryProps, 'shopId' | 'acted'> & { d: Today | null }) {
   const t = useT();
   const tile = (k: Go | null, icon: string, value: string, label: string, warn = false) => {
     const body = <><Icon name={icon} size={22} /><b className="num">{value}</b><span>{label}</span></>;
