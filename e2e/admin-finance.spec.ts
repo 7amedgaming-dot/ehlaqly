@@ -20,6 +20,7 @@ test('admin finance preserves books route, dates and guards the expense form', a
       ranges.push(route.request().postDataJSON());
       return route.fulfill({ json: books });
     }
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
     if (name === 'admin_expense_add') {
       writes.push(route.request().postDataJSON());
       return pending.then(() => route.fulfill({ json: ID }));
@@ -118,7 +119,7 @@ test('treasuries: a failed transfer is retried with the same request id, and an 
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
   const box = page.getByRole('region', { name: 'الخزائن' });
-  await expect(box.getByText('1,000.5').first()).toBeVisible();
+  await expect(box.getByText('١٬٠٠٠٫٥').first()).toBeVisible();
   await box.getByRole('button', { name: 'تحويل بين الخزائن' }).click();
   const save = box.getByRole('button', { name: 'احفظ', exact: true });
   await box.getByLabel('من خزنة', { exact: true }).selectOption('unassigned');
@@ -133,7 +134,7 @@ test('treasuries: a failed transfer is retried with the same request id, and an 
   expect(transfers).toHaveLength(2);
   expect(transfers[0]).toMatchObject({ p_from: 'unassigned', p_to: 't_1', p_amount: 250, p_fee: 0 });
   expect(transfers[1].p_request).toBe(transfers[0].p_request);
-  await box.getByRole('button', { name: 'اعكس القيد 7' }).click();
+  await box.getByRole('button', { name: 'اعكس القيد ٧' }).click();
   const dialog = page.getByRole('alertdialog');
   await dialog.getByRole('textbox').fill('رقم غلط');
   await dialog.getByRole('button', { name: 'اعكس القيد', exact: true }).click();
