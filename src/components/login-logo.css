@@ -1,0 +1,70 @@
+/* A compact version of the app's opening scene. The official raster is always the final frame. */
+.login-logo-scene {
+  position: relative;
+  display: block;
+  width: clamp(78px, 22vw, 112px);
+  aspect-ratio: 1;
+  isolation: isolate;
+  pointer-events: none;
+}
+.login-logo-scene .unified-hero-logo { width: 100%; height: 100%; }
+.login-logo-vector {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.login-logo-vector svg { display: block; width: 100%; height: 100%; }
+.login-logo-vector svg > * { transform-box: fill-box; transform-origin: center; }
+.login-logo-vector .lm-pin { stroke-dasharray: 100; stroke-dashoffset: 0; }
+.login-logo-pole {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  justify-items: center;
+  opacity: 0;
+  translate: -50% -50%;
+}
+.login-logo-pole i { width: 30px; height: 7px; border-radius: 4px; background: var(--ink); }
+.login-logo-pole b {
+  position: relative;
+  overflow: hidden;
+  width: 23px;
+  height: 65px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: white;
+}
+.login-logo-pole b::before {
+  content: "";
+  position: absolute;
+  inset: -44px 0 0;
+  background: repeating-linear-gradient(135deg, #FC2420 0 9px, #fff 9px 14px, #023FCC 14px 23px, #fff 23px 28px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .login-logo-scene .unified-hero-logo { animation: login-logo-final 1.55s ease both; }
+  html:not([data-motion="reduce"]) .login-logo-vector { animation: login-logo-vector 1.55s ease both; }
+  html:not([data-motion="reduce"]) .login-logo-pole { animation: login-logo-pole .68s cubic-bezier(.5,0,.3,1) both; }
+  html:not([data-motion="reduce"]) .login-logo-pole b::before { animation: login-logo-spin .65s linear both; }
+  .login-logo-vector :is(.lm-tile, .lm-gap) { animation: login-logo-tile .28s ease-out .32s both; }
+  .login-logo-vector :is(.lm-stem, .lm-base) { animation: login-logo-fade .20s ease-out .48s both; }
+  .login-logo-vector .lm-seat { animation: login-logo-rise .28s ease-out .55s both; }
+  .login-logo-vector .lm-back { animation: login-logo-rise .28s ease-out .62s both; }
+  .login-logo-vector .lm-pin { animation: login-logo-draw .38s ease-in-out .66s both; }
+  .login-logo-vector .lm-arc { animation: login-logo-fade .20s ease-out .90s both; }
+  .login-logo-vector .lm-dot { animation: login-logo-pop .28s cubic-bezier(.2,1.4,.4,1) .99s both; }
+}
+@keyframes login-logo-final { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes login-logo-vector { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes login-logo-pole {
+  0% { opacity: 0; transform: scale(.65); }
+  18%, 48% { opacity: 1; transform: scale(1); }
+  85% { opacity: 1; transform: translateY(16px) scale(.15); }
+  100% { opacity: 0; transform: translateY(16px) scale(.15); }
+}
+@keyframes login-logo-spin { to { transform: translateY(39.6px); } }
+@keyframes login-logo-tile { from { opacity: 0; transform: scale(.5); } }
+@keyframes login-logo-fade { from { opacity: 0; } }
+@keyframes login-logo-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes login-logo-draw { from { stroke-dashoffset: 100; } }
+@keyframes login-logo-pop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
