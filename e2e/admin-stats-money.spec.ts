@@ -75,6 +75,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.locator('[data-kpi="trial"]')).toBeVisible();
   await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'live');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.locator('[data-kpi="waiting-amount"]')).toContainText('٢٬٩٠٠');
   await page.locator('[data-kpi="waiting-amount"]').click();
   await expect(page).toHaveURL(/#payments\?view=waiting$/);
   await expect(page.getByText('صالون المراجعة', { exact: true })).toBeVisible();
