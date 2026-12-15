@@ -2,7 +2,7 @@
   "source": "Supabase Management API type generation, public schema",
   "schemaVerified": "Merged admin_stats(date,date) overload with main 2637cda schema; local provenance validation pending.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "8208e12c915e0a66a19961855459ae6df26b9228",
+  "generatedBlob": "7007fa7daaa5adc40d91d1ad555e21410a800c39",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -242,7 +242,8 @@
     "20261214212419_platform_ledger_posting.sql": "c5125449f492a1bb64607a72ed4969f7462badb3",
     "20261214214732_admin_stats_date_ranges.sql": "4782bda74091de096324c3dab0dedd12beaef810",
     "20261214232416_admin_stats_revenue_split.sql": "bf32449563531b2c6184d37b5cb33ce28a889e35",
-    "20261214234210_admin_ops_summary.sql": "cb346932adaee5b16be18a18a547a5d4153a02fd"
+    "20261214234210_admin_ops_summary.sql": "cb346932adaee5b16be18a18a547a5d4153a02fd",
+    "20261215001651_admin_shop_drafts.sql": "0296a26151c1ee1a89d064da5d1957ad8df96c96"
   },
   "migration_count": 237
 }
