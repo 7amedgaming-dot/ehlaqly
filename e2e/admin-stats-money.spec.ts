@@ -74,6 +74,21 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.locator('[data-kpi="trial"]')).toBeVisible();
   await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'live');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  // On a small phone, tap the real payment KPI and verify its destination and browser back.
+  await page.locator('[data-kpi="payments"]').click();
+  await expect(page).toHaveURL(/#payments$/);
+  await expect(page.getByRole('tab', { name: /المدفوعات والباقات/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'مراجعة المدفوعات' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator('[data-kpi="payments"]')).toBeVisible();
+  for (const width of [320, 360, 375, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole('tab', { name: /المدفوعات والباقات/ }).click();
+    await expect(page.getByRole('heading', { name: 'مراجعة المدفوعات' })).toBeVisible();
+    await page.getByRole('tab', { name: 'لوحة المعلومات' }).click();
+    await expect(page.locator('[data-kpi="payments"]')).toBeVisible();
+  }
   await tasks.locator('[data-task="payments_waiting"]').click();
   await expect(page).toHaveURL(/#payments$/);
 });
