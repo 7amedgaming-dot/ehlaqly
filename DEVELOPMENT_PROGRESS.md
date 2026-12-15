@@ -22,7 +22,7 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 | --- | --- | --- |
 | Customer app (explore, shop page, booking, queue, chat, reviews) | Done, live | Signed-in Staging walkthrough |
 | Barber desk + Smart Home A–E | Done, live | F: plan/role matrix, branch switching, signed-in visual review |
-| Admin 3.0 A3.1–A3.11 | Most merged | A3.7 money rules in PR #499; A3.10 analytics snapshot in PR #497; A3.6 needs the owner's money definitions |
+| Admin 3.0 A3.1–A3.11 | Most merged | A3.7 money rules in PR #499; A3.10 analytics snapshot live (#497, `a7f80ac`); A3.6 needs the owner's money definitions |
 | Admin OS 4.0 (treasuries, follow-ups) | A4-01…A4-06 merged | Live on production `6181f82`; partial settlements, reconciliation, month close |
 | Subscription V2 | Private schema, gate **OFF**; catalog, pins, paid periods, quota, add-on quote | Phase 12 (#501): protected checkout, add-on orders, cutover; then #368 UX |
 | Manual payment (Vodafone Cash / InstaPay) | Live; proof = phone + screenshot (#500) | — |
@@ -44,3 +44,4 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 - 2026-12-15: full review session. Local checks all green, both DBs current, public production smoke + mobile walkthrough OK. Added this file, `TESTING_REPORT.md`, `BUG_REPORT.md`. No code change; no deploy (no Railway access).
 - 2026-12-15: Railway Production confirmed ACTIVE on `6181f82` (#500); B-05 closed.
 - 2026-12-15: B-02 released (#504, `cd0a8b1`): shop page 11 → 4 requests on open; migration on Staging + Production, deployed.
+- 2026-12-15: #497 (A3.10) refreshed from main, merged `a7f80ac`, deployed.
