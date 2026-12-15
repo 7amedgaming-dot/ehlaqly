@@ -22,7 +22,7 @@ type Stats = {
   bucket?: AdminBucket; platform_collected_egp?: number; platform_expected_egp?: number; platform_waiting_egp?: number; shop_sales_egp?: number;
   by_day: { day: string; bookings: number; finished: number }[]; by_area: { area: string; n: number }[];
 };
-export default function AdminStats() {
+export default function AdminStats({ canReviewPayments = false }: { canReviewPayments?: boolean }) {
   const t = useT();
   const [layout, setLayout] = useState(() => cleanAdminKpiLayout(null));
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function AdminStats() {
     trial: { label: t('في الشهر المجاني'), node: (<div key="trial" data-kpi="trial" className="kpi"><Icon name="gift" size={22} /><b className="num">{n(s.shops_trial)}</b><span>{t('في الشهر المجاني')}</span></div>) },
     paying: { label: t('محل دافع'), node: (<div key="paying" data-kpi="paying" className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(s.shops_paying)}</b><span>{t('محل دافع')}</span></div>) },
     monthRevenue: { label: t('جنيه اشتراكات الشهر ده'), node: (<div key="monthRevenue" data-kpi="monthRevenue" className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.revenue_month_egp)}</b><span>{t('جنيه اشتراكات الشهر ده')}</span></div>) },
-    payments: { label: t('دفعة مستنية تأكيد'), node: (<div key="payments" data-kpi="payments" className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></div>) },
+    payments: { label: t('دفعة مستنية تأكيد'), node: (canReviewPayments ? <a key="payments" href="#payments" data-kpi="payments" className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></a> : <div key="payments" data-kpi="payments" className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></div>) },
     customers: { label: t('كل الزباين'), node: (<div key="customers" data-kpi="customers" className="kpi"><Icon name="users" size={22} /><b className="num">{n(s.customers)}</b><span>{t('زبون (+')}{n(s.customers_new)} {t('جديد)')}</span><small className="muted">{compared('customers_new', s.customers_new)}</small></div>) },
     bookings: { label: t('الحجوزات'), node: (<div key="bookings" data-kpi="bookings" className="kpi"><Icon name="ticket" size={22} /><b className="num">{n(s.bookings)}</b><span>{t('طلب حجز · اتقبل')} {n(acceptRate)}%</span><small className="muted">{compared('bookings', s.bookings)}</small></div>) },
     finished: { label: t('حلاقة خلصت'), node: (<div key="finished" data-kpi="finished" className="kpi"><Icon name="check" size={22} /><b className="num">{n(s.finished)}</b><span>{t('حلاقة خلصت')}</span></div>) },
