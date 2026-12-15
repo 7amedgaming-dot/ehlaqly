@@ -1,6 +1,6 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Private-only add-on quote candidate; public schema unchanged from preceding treasury migration. Full CI pending.",
+  "schemaVerified": "Private-only V2 add-on order terms, public schema unchanged; full CI pending.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
   "generatedBlob": "8788585bd3f2e0ab7310b10b11dbbf7441206a4b",
   "migrations": {
@@ -247,7 +247,8 @@
     "20261215003700_subscription_v2_scheduled_staff.sql": "707f12fd7c72d7cabd666586d943dd1413550fbd",
     "20261215045941_subscription_v2_plan_change_paid_version.sql": "eddd768ecc2f7f0af4136d4fabf98326922d7f22",
     "20261215050134_platform_treasuries_ui.sql": "56ccb12f7d7459aaf06beea7181d8ff545706479",
-    "20261215054641_subscription_v2_addon_quote.sql": "65436f2edf286f044d700b791031203a3916e954"
+    "20261215054641_subscription_v2_addon_quote.sql": "65436f2edf286f044d700b791031203a3916e954",
+    "20261215054642_subscription_v2_addon_order_terms.sql": "17368b9e3e80f42c75451c8b5d2b1dba97049b5c"
   },
-  "migration_count": 244
+  "migration_count": 245
 }

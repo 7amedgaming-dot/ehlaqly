@@ -560,6 +560,47 @@ describe('Subscription V2 private add-on quotes (R19/R20)', () => {
   });
 });
 
+describe('Subscription V2 immutable add-on order terms (R19/R20)', () => {
+  const request = '00000000-0000-0000-0000-00000000ad05';
+  it('keeps order terms private and refuses checkout while release is OFF', async () => {
+    await as(OWNER);
+    expect(await fails(`select subscription_v2.prepare_quota_addon_order($1,10,'instapay',$2)`,[shop,request])).toContain('لسه مش متاح');
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_table_privilege($1,'subscription_v2.quota_addon_orders','SELECT,INSERT,UPDATE,DELETE') as tbl,
+        has_function_privilege($1,'subscription_v2.prepare_quota_addon_order(uuid,integer,text,uuid)','EXECUTE') as fn`,[role])).toEqual({tbl:false,fn:false});
+    }
+    expect(await one(`select count(*)::int as n from subscription_v2.quota_addon_orders`)).toEqual({n:0});
+  });
+  it('freezes exact shop, quantity, price, provider and cycle; replays once without credit or invoice', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '40 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      const before = await one(`select (select count(*)::int from invoices) as invoices,
+        (select count(*)::int from subscription_v2.quota_credit_grants) as grants`);
+      // Simulated release in isolated PGlite transaction only.
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      const row = await one<Record<string,unknown>>(`select * from subscription_v2.prepare_quota_addon_order($1,25,'instapay',$2)`,[shop,request]);
+      expect(row).toMatchObject({shop_id:shop,request_id:request,quantity:25,egp:200,provider:'instapay'});
+      expect(await one(`select * from subscription_v2.prepare_quota_addon_order($1,25,'instapay',$2)`,[shop,request])).toEqual(row);
+      expect(await one(`select count(*)::int as n from subscription_v2.quota_addon_orders`)).toEqual({n:1});
+      expect(await one(`select (select count(*)::int from invoices) as invoices,
+        (select count(*)::int from subscription_v2.quota_credit_grants) as grants`)).toEqual(before);
+      await db.query('savepoint rejected');
+      expect(await fails(`select subscription_v2.prepare_quota_addon_order($1,50,'instapay',$2)`,[shop,request])).not.toBeNull();
+      await db.query('rollback to savepoint rejected');
+      expect(await fails(`update subscription_v2.quota_addon_orders set egp=1 where shop_id=$1`,[shop])).toContain('immutable');
+      await db.query('rollback to savepoint rejected');
+      await as(C1);
+      expect(await fails(`select subscription_v2.prepare_quota_addon_order($1,25,'instapay',$2)`,[shop,request])).not.toBeNull();
+    } finally { await db.query('rollback'); await as(OWNER); }
+  });
+});
+
 describe('Subscription V2 booking capacity (R19/R20)', () => {
   const setCycleUsed = (n: number) => db.query(`insert into subscription_v2.quota_usage(shop_id,cycle_start,tickets)
     values($1,subscription_v2.quota_cycle_start($1,now()),$2)
