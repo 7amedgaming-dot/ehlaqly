@@ -250,7 +250,8 @@
     "20261215054641_subscription_v2_addon_quote.sql": "65436f2edf286f044d700b791031203a3916e954",
     "20261215163750_shop_page_boot.sql": "e1c3e27974e048a67c003f1b9c1acdf1fa50e2bb",
     "20261215171232_admin_free_days_shop_discount.sql": "8ca2ac3fa47025b318c174f02119277c87796f44",
+    "20261215174112_payment_proof_required.sql": "9e44bed2f4ea080453d7f2bf7fada03254d1a992",
     "20261215182708_retire_paymob.sql": "51225eb316b7298224487541751cbe4ac8328a9f"
   },
-  "migration_count": 246
+  "migration_count": 248
 }
