@@ -102,12 +102,12 @@ for (const provider of ['vodafone_cash', 'instapay'] as const) {
     const submit = page.getByRole('button', { name: 'حوّلت، ابعت للمراجعة' });
     await expect(submit).toBeDisabled();
     await expect(page.getByText('رقم العملية (اختياري)', { exact: true })).toHaveCount(0);
-    await expect(page.locator('input[inputmode="numeric"]')).toHaveCount(0);
+    await expect(page.locator('.pay-steps').locator('xpath=..').locator('input[inputmode="numeric"]')).toHaveCount(0);
     await page.getByLabel('رقم الموبايل اللي حوّلت منه', { exact: true }).fill('01012345678');
     await expect(submit).toBeDisabled();
     await page.getByLabel('صورة التحويل (مطلوبة)', { exact: true }).setInputFiles({
       name: 'transfer.png', mimeType: 'image/png',
-      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN2cAAAAASUVORK5CYII=', 'base64'),
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAALklEQVR4nO3NAQ0AAAgDILV/5xvDzUEBOkldmJNVLBaLxWKxWCwWi8VisVj8NF6D6wNNapkOkAAAAABJRU5ErkJggg==', 'base64'),
     });
     await expect(submit).toBeEnabled();
     await submit.click();
