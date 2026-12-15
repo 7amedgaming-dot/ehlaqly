@@ -88,6 +88,8 @@ function AdminPage() {
   const router = useRouter();
   const [tab, setTabRaw] = useState<Tab>('home');
   const [view, setView] = useState('');
+  const [dates, setDates] = useState({ from: '', to: '' });
+  const validDate = (v: string | null) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   const [revision, setRevision] = useState(0);
   const refreshCounts = useCallback(() => setRevision(n => n + 1), []);
   // my platform role and the 2FA state of this session (undefined = loading)
@@ -115,7 +117,9 @@ function AdminPage() {
       const h = (raw || 'home') as Tab;
       if (TABS.some((t) => t.k === h)) {
         setTabRaw(h);
-        setView(new URLSearchParams(query).get('view') ?? '');
+        const params = new URLSearchParams(query);
+        setView(params.get('view') ?? '');
+        setDates({ from: validDate(params.get('from')), to: validDate(params.get('to')) });
         window.scrollTo({ top: 0 });
       }
     };
@@ -134,7 +138,7 @@ function AdminPage() {
   }, []);
   const SEARCH_TAB: Record<SearchGo['kind'], Tab> = { shop: 'shops', person: 'accounts', booking: 'bookings', payment: 'payments', ticket: 'help' };
   const onSearch = (to: SearchGo) => { if (to.kind === 'shop') setDetailShop(to.id); else setTab(SEARCH_TAB[to.kind]); };
-  const setTab = (t: Tab) => { setTabRaw(t); setView(''); if (location.hash !== `#${t}`) history.pushState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
+  const setTab = (t: Tab) => { setTabRaw(t); setView(''); setDates({ from: '', to: '' }); if (location.hash !== `#${t}`) history.pushState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
     <div className="dash admin-dash">
       <header className="dash-top">
@@ -168,20 +172,20 @@ function AdminPage() {
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
           {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats canPayments={can(me, 'payments')} canShops={can(me, 'shops.read')} canAccounts={can(me, 'accounts.read')} canBookings={can(me, 'bookings.read')} />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
-          {tab === 'shops' && can(me, 'shops.read') && (view === 'pending' ? <><a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a><AdminPendingShops /></> : <><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /><AdminShops canFeature={can(me, 'listings')}
+          {tab === 'shops' && can(me, 'shops.read') && (view === 'pending' ? <><a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a><AdminPendingShops /></> : <>{!view && <><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /></>}{view && <a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a>}<AdminShops key={view + dates.from + dates.to} initialFilter={view} from={dates.from} to={dates.to} canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canMoney={can(me, 'payments')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (view === 'waiting' && can(me, 'payments') ? <>
             <div className="row wrap"><a className="btn sm ghost" href="#home">{t('لوحة المعلومات')}</a><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a></div>
             <AdminPayments key="review" reviewOnly onChanged={refreshCounts} />
           </> : <>
-            {can(me, 'payments') && (view === 'month-paid' ? <><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a><AdminPaymentHistory key="month-paid" monthPaid /></> : <><AdminPayments onChanged={refreshCounts} /><AdminPaymentHistory /></>)}
-            {can(me, 'plans.read') && <AdminPlans />}
-            {can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
+            {can(me, 'payments') && (view === 'month-paid' || view === 'period-paid' ? <><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a><AdminPaymentHistory key={view + dates.from + dates.to} monthPaid={view === 'month-paid'} paidFrom={view === 'period-paid' ? dates.from : ''} paidTo={view === 'period-paid' ? dates.to : ''} /></> : <><AdminPayments onChanged={refreshCounts} /><AdminPaymentHistory /></>)}
+            {!view && can(me, 'plans.read') && <AdminPlans />}
+            {!view && can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
           {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} />}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers canSuspend={can(me, 'accounts.delete')} /><AdminAccounts canSuspend={can(me, 'accounts.delete')} /></>}
-          {tab === 'bookings' && can(me, 'bookings.read') && <><AdminBookings canCancel={can(me, 'shops.edit')} /><AdminBookingComms canEdit={can(me, 'shops.edit')} /></>}
+          {tab === 'bookings' && can(me, 'bookings.read') && <>{view && <a className="btn sm ghost" href="#bookings">{t('الحجوزات')}</a>}<AdminBookings key={view + dates.from + dates.to} initialView={view} from={dates.from} to={dates.to} canCancel={can(me, 'shops.edit')} />{!view && <AdminBookingComms canEdit={can(me, 'shops.edit')} />}</>}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
             {can(me, 'support.tickets') && <AdminSupportDesk />}
