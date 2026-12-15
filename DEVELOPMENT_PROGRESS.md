@@ -50,3 +50,4 @@ Honest estimate: the product (customer booking, barber desk, POS, admin, plans w
 - 2026-12-15: Staging second pass: Basic-plan owner, worker role and the #508 finance workspace checked; one small open item (B-06 stale counter).
 - 2026-12-15: B-06 fixed (#518), checked on Staging, live on Production with #528.
 - 2026-12-15: #356 verified on Staging (SQL checks + live delete and phone re-registration); Google re-registration and the Production tombstone decision remain.
+- 2026-12-15: Smart Home F: desk open requests cut (Pro 33 → 26, worker 30 → 22) in #539; live.
