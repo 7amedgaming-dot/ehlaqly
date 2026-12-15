@@ -10389,6 +10389,12 @@ describe('push delivery retries (refactor PR 4)', () => {
       await db.query('select public.push_flush_call()');
       expect((await db.query("select target, payload->>'x-cron-secret' as secret from push_schedule_fixture")).rows)
         .toEqual([{ target: stagingUrl, secret: 'fixture-value' }]);
+      // only the cron job's own call is marked, so the stopped-cron alert can't be hidden by notifications (R27.9)
+      await db.exec(`insert into vault.decrypted_secrets values ('cron_secret', 'fixture-value');
+        select set_config('ehlaqly.push_source', 'cron', true);
+        select public.push_flush_call();`);
+      expect((await db.query("select payload->>'x-push-source' as source, payload->>'x-cron-secret' as secret from push_schedule_fixture")).rows)
+        .toEqual([{ source: null, secret: 'fixture-value' }, { source: 'cron', secret: 'fixture-value' }]);
     } finally { await db.query('rollback'); }
   });
 
