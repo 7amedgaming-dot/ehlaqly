@@ -80,6 +80,8 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page).toHaveURL(/#payments\?view=waiting$/);
   await expect(page.getByText('صالون المراجعة', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'الفلوس وصلت · فعّل' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('صالون المراجعة', { exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.locator('[data-kpi="payments"]')).toBeVisible();
   await page.locator('[data-kpi="payments"]').click();
