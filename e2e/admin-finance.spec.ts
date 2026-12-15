@@ -205,3 +205,65 @@ test('free days and a shop discount ask first, then write once each', async ({ c
   await expect.poll(() => writes.length).toBe(2);
   expect(writes[1]).toMatchObject({ p_pct: 20, p_months: 3, p_reason: 'اتفاق خاص' });
 });
+
+test('fixed monthly expenses: a due month is paid once with one request id, a new schedule starts on the 1st', async ({ context, page }) => {
+  const month = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 8) + '01';
+  const fixed = {
+    today: month, monthly_total: 500, fixed_paid: 0, oneoff_paid: 40,
+    unpaid: { overdue: 1, overdue_amount: 500, due_soon: 0, due_soon_amount: 0 },
+    schedules: [{ id: ID, name: 'Railway', category: 'hosting', amount: 500, treasury: null, due_day: 31, starts_on: month, remind_days: 3, active: true,
+      months: [{ period: month, due: month, status: 'overdue', expense_id: null, paid_amount: null, paid_day: null, skip_reason: null }] }],
+  };
+  const pays: { p_request: string; p_period: string }[] = [];
+  const saves: Record<string, unknown>[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: { ...books, expense_list: [
+      { id: 'a', day: month, category: 'hosting', amount: 500, note: 'Railway', voided_at: null, schedule_id: ID },
+      { id: 'b', day: month, category: 'tools', amount: 40, note: 'Figma', voided_at: null, schedule_id: null }] } });
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
+    if (name === 'admin_expense_schedules') return route.fulfill({ json: fixed });
+    if (name === 'admin_expense_schedule_pay') {
+      pays.push(route.request().postDataJSON());
+      // the first reply is lost: the retry must carry the same request id
+      return pays.length === 1 ? route.fulfill({ status: 503, json: { message: 'الشبكة وقعت' } }) : route.fulfill({ json: ID });
+    }
+    if (name === 'admin_expense_schedule_save') { saves.push(route.request().postDataJSON()); return route.fulfill({ json: ID }); }
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openFixture(page, '/admin#books');
+  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'المصاريف', exact: true }).click();
+  // one-off by default; the list filters each kind
+  const kind = page.getByRole('group', { name: 'نوع المصروف' });
+  await expect(kind.getByRole('button', { name: 'لمرة واحدة', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const list = page.getByRole('group', { name: 'عرض المصاريف' });
+  await list.getByRole('button', { name: 'ثابت شهريًا', exact: true }).click();
+  await expect(page.getByText('Figma')).toBeHidden();
+  await list.getByRole('button', { name: 'لمرة واحدة', exact: true }).click();
+  await expect(page.getByText('Figma')).toBeVisible();
+  await kind.getByRole('button', { name: 'ثابت شهريًا', exact: true }).click();
+  await expect(page.getByText('متأخر', { exact: true })).toBeVisible();
+  const pay = page.getByRole('button', { name: 'سجّل الدفع', exact: true });
+  await pay.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'الشبكة وقعت' })).toBeVisible();
+  await pay.click();
+  await expect(page.getByRole('status').filter({ hasText: 'اتسجلت الدفعة' })).toBeVisible();
+  expect(pays).toHaveLength(2);
+  expect(pays[0].p_request).toMatch(/^[0-9a-f-]{36}$/);
+  expect(pays[1].p_request).toBe(pays[0].p_request);
+  expect(pays[0].p_period).toBe(month);
+  // a new schedule: name, amount, due day; the month is sent as its 1st
+  await page.getByRole('button', { name: 'مصروف ثابت جديد', exact: true }).click();
+  const add = page.getByRole('button', { name: 'ضيف المصروف الثابت', exact: true });
+  await page.getByRole('textbox', { name: 'اسم المصروف', exact: true }).fill('Claude');
+  await page.getByRole('textbox', { name: 'المبلغ الشهري بالجنيه', exact: true }).fill('0');
+  await expect(add).toBeDisabled();
+  await page.getByRole('textbox', { name: 'المبلغ الشهري بالجنيه', exact: true }).fill('1000');
+  await page.getByRole('textbox', { name: 'يوم الاستحقاق في الشهر (1–31)', exact: true }).fill('32');
+  await expect(add).toBeDisabled();
+  await page.getByRole('textbox', { name: 'يوم الاستحقاق في الشهر (1–31)', exact: true }).fill('30');
+  await add.click();
+  await expect.poll(() => saves.length).toBe(1);
+  expect(saves[0]).toMatchObject({ p_id: null, p_name: 'Claude', p_category: 'hosting', p_amount: 1000, p_due_day: 30, p_starts_on: month, p_remind_days: 3 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});

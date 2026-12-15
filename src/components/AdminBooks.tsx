@@ -10,6 +10,7 @@ import { askText } from '@/components/Dialogs';
 import AdminTreasuries, { treasuryName, type Ledger } from '@/components/AdminTreasuries';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminOutstandingInvoices, { type OutstandingInvoice } from '@/components/AdminOutstandingInvoices';
+import AdminFixedExpenses, { CAT, validExpense } from '@/components/AdminFixedExpenses';
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
@@ -23,9 +24,8 @@ type Books = {
   unpaid: OutstandingInvoice[];
   overdue: { id: string; shop: string; state: string; plan: string; until: string | null }[];
   expenses_by_category: { category: string; amount: number }[];
-  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null }[];
+  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null; schedule_id?: string | null }[];
 };
-const CAT: Record<string, string> = { hosting: 'استضافة', messaging: 'واتساب ورسايل', ads: 'إعلانات', domain: 'دومين', tools: 'أدوات', salaries: 'مرتبات', other: 'تاني' };
 const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'طريقة دفع قديمة' };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 const n = (x: number | string) => Number(x).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
@@ -44,8 +44,6 @@ const FINANCE_VIEWS: { key: FinanceView; label: string; icon: string }[] = [
   { key: 'reports', label: 'التقارير', icon: 'chart' },
 ];
 type Range = 'today' | 'yesterday' | '7d' | '14d' | '30d' | 'month' | '3m' | 'year';
-// Mirror the existing server's positive amount bounds without rounding or silently stripping a minus sign.
-const validExpense = (value: string) => /^\d{1,9}(?:\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 100000000;
 
 /** احلقلي's own books: plan revenue, MRR, discounts, unpaid and overdue shops, platform expenses and profit. */
 export default function AdminBooks() {
@@ -64,6 +62,9 @@ export default function AdminBooks() {
   const requestRef = useRef<{ key: string; id: string } | null>(null);
   const [expenseError, setExpenseError] = useState<string | null>(null);
   const [expenseSaved, setExpenseSaved] = useState(false);
+  // A4-05c: a new expense is one-off unless chosen otherwise; the list filters both kinds
+  const [kind, setKind] = useState<'oneoff' | 'fixed'>('oneoff');
+  const [listKind, setListKind] = useState<'all' | 'fixed' | 'oneoff'>('all');
   const span = useMemo(() => {
     const to = iso(new Date());
     if (range === 'today') return { from: to, to };
@@ -193,6 +194,13 @@ export default function AdminBooks() {
           <div hidden={view !== 'expenses'}>
           <div className="grid gap-3">
           <b className="row"><Icon name="receipt" size={18} />{t('مصاريف المنصة')}</b>
+          <div className="chips" role="group" aria-label={t('نوع المصروف')}>
+            {([['oneoff', 'لمرة واحدة'], ['fixed', 'ثابت شهريًا']] as const).map(([k, l]) => <button key={k} type="button" className={`chip${kind === k ? ' on' : ''}`} aria-pressed={kind === k} disabled={saving} onClick={() => setKind(k)}>{t(l)}</button>)}
+          </div>
+          <div hidden={kind !== 'fixed'}>
+            <AdminFixedExpenses from={span.from} to={span.to} revision={revision} treasuries={currentLedger?.data.treasuries ?? []} onChange={refresh} />
+          </div>
+          <div hidden={kind !== 'oneoff'} className="grid gap-3">
           <p className="small muted">{t('المصروف الجديد بيتسجل بتاريخ النهارده بتوقيت القاهرة.')}</p>
           <div className="chips">{Object.entries(CAT).map(([k, v]) => <button key={k} className={`chip${f.category === k ? ' on' : ''}`} disabled={saving} aria-pressed={f.category === k} onClick={() => setF({ ...f, category: k })}>{t(v)}</button>)}</div>
           <div className="two-inputs">
@@ -207,8 +215,12 @@ export default function AdminBooks() {
           {expenseError && <p className="err" role="alert">{expenseError}</p>}
           {expenseSaved && <p className="note ok" role="status">{t('اتسجل المصروف.')}</p>}
           <button type="button" className="btn sm" disabled={saving || !validExpense(f.amount)} onClick={add}>{t(saving ? 'جاري الحفظ...' : 'سجّل مصروف')}</button>
+          </div>
           {b.expenses_by_category.map((e) => <div key={e.category} className="between small"><span>{CAT[e.category] ?? e.category}</span><b className="num">{n(e.amount)} {t('ج')}</b></div>)}
-          {b.expense_list.map((e) => (
+          <div className="chips" role="group" aria-label={t('عرض المصاريف')}>
+            {([['all', 'الكل'], ['fixed', 'ثابت شهريًا'], ['oneoff', 'لمرة واحدة']] as const).map(([k, l]) => <button key={k} type="button" className={`chip${listKind === k ? ' on' : ''}`} aria-pressed={listKind === k} onClick={() => setListKind(k)}>{t(l)}</button>)}
+          </div>
+          {b.expense_list.filter((e) => listKind === 'all' || (listKind === 'fixed') === !!e.schedule_id).map((e) => (
             <div key={e.id} className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}{e.voided_at && e.void_reason ? ` · ${t('سبب الإلغاء: {v0}', { v0: e.void_reason })}` : ''}</span>
               <span className="row"><b className="num">{e.voided_at ? t('ملغي') : t('{v0} ج', { v0: n(e.amount) })}</b>{!e.voided_at && <button className="icon-btn" aria-label={t('الغي')} onClick={() => voidIt(e.id)}><Icon name="x" size={14} /></button>}</span></div>
           ))}
