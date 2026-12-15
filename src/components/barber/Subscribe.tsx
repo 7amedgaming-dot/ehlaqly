@@ -324,14 +324,12 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const [agree, setAgree] = useState(false);
   const copy = (x: string) => { void navigator.clipboard?.writeText(x).then(() => { setCopied(x); setTimeout(() => setCopied(null), 2000); }); };
   const vf = inv.provider === 'vodafone_cash';
   // احلقلي's receiving accounts for this method; the barber picks the one they send to
   const accounts = (targets.accounts ?? []).filter((a) => a.vodafone || a.instapay);   // both ways shown: InstaPay, then any wallet
   const [to, setTo] = useState<string>(accounts[0]?.number ?? '');
   const send = async () => {
-    if (!agree) return;
     setBusy(true); setErr(null);
     try {
       const phone = transferPhone(payer);
@@ -396,13 +394,8 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
         <input className="input" type="file" accept="image/jpeg,image/png" disabled={busy}
           onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} /></label>
       <p className="small muted">{t('صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.')}</p>
-      <label className="row gap-2 small pay-consent">
-        <input type="checkbox" checked={agree} disabled={busy} onChange={(e) => setAgree(e.target.checked)} />
-        <span>{t('موافق إن رقمي وصورة التحويل يتحفظوا عند احلقلي عشان يراجعوا الدفع ويكلموني بخصوصه.')}{' '}
-          <a className="underline" href="/privacy" target="_blank" rel="noreferrer">{t('سياسة الخصوصية')}</a></span>
-      </label>
       {err && <p className="err" role="alert">{err}</p>}
-      <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt || !agree} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
+      <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
       <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش أو محفظة')} {t('بدل كده')}</button>
     </section>
   );

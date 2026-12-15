@@ -4271,7 +4271,6 @@ export const EN: Record<string, string> = {
   "طلبك": "Your order",
   "السعر قبل الخصم": "Price before discount",
   "تدفع دلوقتي": "You pay now",
-  "موافق إن رقمي وصورة التحويل يتحفظوا عند احلقلي عشان يراجعوا الدفع ويكلموني بخصوصه.": "I agree that Ehlaqly keeps my number and the transfer screenshot to review the payment and contact me about it.",
   "أهلًا بيك في احلقلي": "Welcome to Ehlaqly",
   "كمّل بيانات حسابك": "Complete your account",
   "رقم واحد للدخول أو إنشاء الحساب.": "One number to sign in or create an account.",
