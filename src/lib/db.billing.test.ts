@@ -239,6 +239,37 @@ describe('Subscription V2 period-bounded entitlement pins (R19/R20)', () => {
 });
 
 
+describe('Subscription V2 same-price destination resolver (R19/R20)', () => {
+  it('resolves the existing Pro price to Plus without changing the subscription', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days'
+        where shop_id=$1`, [shop]);
+      const original=await one(`select to_jsonb(s) as value from subscriptions s where shop_id=$1`,[shop]);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      const result=await one(`select legacy_key,target_key,target_revision,monthly_egp::int monthly,
+        annual_egp::int annual, (target_terms->>'monthly_tickets')::int target_quota
+        from subscription_v2.same_price_destinations(statement_timestamp()) where shop_id=$1`,[shop]);
+      expect(result).toMatchObject({legacy_key:'pro',target_key:'plus',target_revision:2,monthly:1000,annual:10000,target_quota:300});
+      expect(await one(`select to_jsonb(s) as value from subscriptions s where shop_id=$1`,[shop])).toEqual(original);
+      expect(await one(`select count(*)::int as n from subscription_v2.same_price_destinations(null)`)).toEqual({n:0});
+    } finally { await db.query('rollback'); }
+  });
+  it('rejects stale legacy terms and hides the resolver from API roles', async () => {
+    for (const role of ['anon','authenticated','service_role']) {
+      expect(await one(`select has_function_privilege($1,'subscription_v2.same_price_destinations(timestamptz)','EXECUTE') as allowed`,[role])).toEqual({allowed:false});
+    }
+    await db.query('begin');
+    try {
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days'
+        where shop_id=$1`,[shop]);
+      await one(`select subscription_v2.prepare_legacy_pins()`);
+      await db.query(`update plans set monthly_tickets=monthly_tickets+1 where key='pro'`);
+      expect(await one(`select count(*)::int as n from subscription_v2.same_price_destinations(statement_timestamp()) where shop_id=$1`,[shop])).toEqual({n:0});
+    } finally { await db.query('rollback'); }
+  });
+});
+
 describe('Subscription V2 invoice version observations (R19/R20)', () => {
   it('captures quote and plan on insert, retains original quote, and blocks drift only with simulated V2 release', async () => {
     await db.query('begin');
