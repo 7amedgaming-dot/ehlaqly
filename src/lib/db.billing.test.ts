@@ -10131,6 +10131,7 @@ const ANON_FUNCTIONS = [
   'shop_offer_send(uuid,text,text)',
   'shop_offers(uuid)',
   'shop_open_at(uuid,timestamp with time zone)',
+  'shop_page_boot(uuid)',
   'shop_public(text)',
   'shop_queue_state(uuid)',
   'shop_receipt_create(uuid,jsonb,text,text,text,integer,text,text,text,uuid)',
@@ -10488,6 +10489,27 @@ describe('deleted account startup and token isolation (#356)', () => {
       await db.query('rollback');
       await as(null);
     }
+  });
+});
+
+describe('shop_page_boot (B-02)', () => {
+  it('gives every public shop part in one call, each equal to its own call, for a visitor and a customer', async () => {
+    const single: Record<string, string> = {
+      barbers: 'shop_barbers', book_window: 'shop_book_window', custom_services: 'shop_custom_services', extras: 'shop_extras',
+      hours: 'shop_hours_get', loyalty: 'shop_loyalty', queue: 'shop_queue_state', worker_prices: 'shop_worker_prices',
+    };
+    for (const who of [null, C3]) {
+      await as(who);
+      const boot = (await one<{ b: Record<string, unknown> }>(`select shop_page_boot($1) as b`, [shop]))!.b;
+      expect(Object.keys(boot).sort()).toEqual(Object.keys(single).sort());
+      for (const [k, fn] of Object.entries(single)) {
+        const own = (await one<{ v: unknown }>(`select ${fn}($1) as v`, [shop]))!.v;
+        expect([k, boot[k]]).toEqual([k, own]);
+      }
+    }
+    const grants = await one<{ anon: boolean; auth: boolean }>(
+      `select has_function_privilege('anon', 'shop_page_boot(uuid)', 'execute') as anon, has_function_privilege('authenticated', 'shop_page_boot(uuid)', 'execute') as auth`);
+    expect(grants).toEqual({ anon: true, auth: true });
   });
 });
 
