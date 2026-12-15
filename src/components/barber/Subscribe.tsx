@@ -396,6 +396,7 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       <label className="field"><span className="small muted">{t('صورة التحويل (مطلوبة)')}</span>
         <input className="input" type="file" accept="image/jpeg,image/png" disabled={busy}
           onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} /></label>
+      {!receipt && <p className="note warn"><Icon name="info" size={18} /><span>{t('مفيش إرسال من غير سكرين شوت التحويل. ارفع الصورة الأول.')}</span></p>}
       <p className="small muted">{t('صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.')}</p>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
