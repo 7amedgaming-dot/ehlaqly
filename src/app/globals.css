@@ -1980,3 +1980,20 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
   @keyframes auth-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes auth-brand { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
 }
+
+/* #522: the tall mobile admin header must not cover the tappable section row. */
+@media (max-width: 63.999rem) {
+  .admin-dash > .dash-top { position: relative; top: auto; z-index: 20; }
+  .admin-dash .dash-head { gap: 8px; padding-block: 8px; }
+  .admin-dash .dash-head > .admin-search { order: 3; flex: 1 0 100%; min-width: 0; }
+  .admin-dash .dash-head > .row { flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .admin-dash .admin-tabs { position: relative; min-width: 0; width: 100%; animation: none; padding-block: 4px; overflow-x: auto; }
+  .admin-dash .admin-tabs .tool-tab { min-height: 44px; white-space: nowrap; }
+  .admin-dash .dash-head button, .admin-dash .role-switch a { min-height: 44px; }
+  .admin-dash .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .admin-dash .kpi { min-width: 0; padding: 10px; overflow-wrap: anywhere; }
+  .admin-dash .kpi b { font-size: 22px; }
+}
+.admin-dash a.kpi { cursor: pointer; }
+.admin-dash a.kpi:hover { border-color: var(--accent); }
+.admin-dash a.kpi:active { transform: scale(.99); }
