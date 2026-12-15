@@ -526,6 +526,40 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
 });
 
 
+describe('Subscription V2 private add-on quotes (R19/R20)', () => {
+  it('quotes approved quantities from the private catalog for one shop and cycle; never creates credit', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '40 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      const before = await one(`select count(*)::int as n from subscription_v2.quota_credit_grants`);
+      for (const [quantity,egp] of [[10,100],[25,200],[50,350],[100,600],[250,1000],[500,1500]]) {
+        const row = await one<{ q: Record<string, unknown>; cycle: string }>(`select subscription_v2.quote_quota_addon($1,$2,now()) as q,
+          subscription_v2.quota_cycle_start($1,now())::text as cycle`,[shop,quantity]);
+        expect(row?.q).toMatchObject({shop_id:shop,quantity,egp,currency:'EGP',cycle_start:row?.cycle,orderable:false,status:'draft'});
+      }
+      expect(await one(`select count(*)::int as n from subscription_v2.quota_credit_grants`)).toEqual(before);
+      expect(await one(`select v2_enabled from subscription_v2.release_gate`)).toEqual({v2_enabled:false});
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_function_privilege($1,'subscription_v2.quote_quota_addon(uuid,integer,timestamptz)','EXECUTE') as allowed`,[role])).toEqual({allowed:false});
+      }
+      expect(await fails(`select subscription_v2.quote_quota_addon($1,11,now())`,[shop])).not.toBeNull();
+    } finally { await db.query('rollback'); }
+  });
+  it('rejects System Only even when a manual ticket override exists', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`update subscriptions set plan='system',status='active',period_end=now()+interval '40 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`insert into shop_plan_overrides(shop_id,monthly_tickets,reason,set_by)
+        values($1,30,'test',$2) on conflict(shop_id) do update set monthly_tickets=30`,[shop,ADMIN]);
+      expect(await fails(`select subscription_v2.quote_quota_addon($1,10,now())`,[shop])).not.toBeNull();
+    } finally { await db.query('rollback'); }
+  });
+});
+
 describe('Subscription V2 booking capacity (R19/R20)', () => {
   const setCycleUsed = (n: number) => db.query(`insert into subscription_v2.quota_usage(shop_id,cycle_start,tickets)
     values($1,subscription_v2.quota_cycle_start($1,now()),$2)
