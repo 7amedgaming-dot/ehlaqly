@@ -9796,6 +9796,7 @@ export type Database = {
         }
         Returns: string
       }
+      shop_page_boot: { Args: { p_shop: string }; Returns: Json }
       shop_plan: {
         Args: { p_shop: string }
         Returns: {
