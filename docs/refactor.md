@@ -137,7 +137,7 @@ Rollout evidence and the current restart point are in [the continuation prompt](
 
 ## Not in this plan
 
-- Error monitoring (Sentry / `onRequestError`): added 2026-12-15 (R27.9), off until the owner sets `NEXT_PUBLIC_SENTRY_DSN`.
+- Error monitoring (Sentry / `onRequestError`): added and live 2026-12-15 (R27.9).
 - Checks that need a run: load test for the booking and queue races, Railway's `X-Real-IP` behaviour (PR 6 checks it), live storage bucket policies, Supabase Auth rate limits in the dashboard.
 
 ## Photo memory follow-up — 2026-12-12
