@@ -124,7 +124,7 @@ function AdminPage() {
   const onSearch = (to: SearchGo) => { if (to.kind === 'shop') setDetailShop(to.id); else setTab(SEARCH_TAB[to.kind]); };
   const setTab = (t: Tab) => { setTabRaw(t); history.replaceState(null, '', `#${t}`); window.scrollTo({ top: 0 }); };
   return (
-    <div className="dash">
+    <div className="dash admin-dash">
       <header className="dash-top">
         <div className="dash-inner admin-wide">
           <div className="dash-head">
@@ -155,7 +155,7 @@ function AdminPage() {
         {me === null && <p className="muted">{t('الحساب ده مالوش دور في الإدارة.')}</p>}
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
-          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
+          {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats canReviewPayments={can(me, 'payments')} />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
           {tab === 'shops' && can(me, 'shops.read') && (<><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /><AdminShops canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canMoney={can(me, 'payments')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (<>
