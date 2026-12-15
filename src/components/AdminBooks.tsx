@@ -26,7 +26,7 @@ type Books = {
   expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null }[];
 };
 const CAT: Record<string, string> = { hosting: 'استضافة', messaging: 'واتساب ورسايل', ads: 'إعلانات', domain: 'دومين', tools: 'أدوات', salaries: 'مرتبات', other: 'تاني' };
-const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'Paymob' };
+const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'طريقة دفع قديمة' };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 const n = (x: number | string) => Number(x).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
 const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -164,7 +164,7 @@ export default function AdminBooks() {
           </div>
           {ledger?.data.treasuries && <select className="input" disabled={saving} value={f.treasury} aria-label={t('المصروف خرج من')} onChange={(e) => setF({ ...f, treasury: e.target.value })}>
             <option value="">{t('المصروف خرج من: غير محددة')}</option>
-            {ledger.data.treasuries.filter((x) => x.active && x.kind !== 'unassigned').map((x) => <option key={x.key} value={x.key}>{treasuryName(x, t)}</option>)}
+            {ledger.data.treasuries.filter((x) => x.active && x.kind !== 'unassigned' && x.kind !== 'paymob_clearing').map((x) => <option key={x.key} value={x.key}>{treasuryName(x, t)}</option>)}
           </select>}
           {f.amount !== '' && !validExpense(f.amount) && <p className="err" role="alert">{t('اكتب مبلغ صحيح أكبر من صفر، بحد أقصى 100 مليون جنيه ورقمين بعد العلامة العشرية.')}</p>}
           {expenseError && <p className="err" role="alert">{expenseError}</p>}
