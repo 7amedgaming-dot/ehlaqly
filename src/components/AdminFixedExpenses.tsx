@@ -53,7 +53,8 @@ export default function AdminFixedExpenses({ from, to, revision, treasuries, onC
     let active = true;
     // null: the server has no schedules yet (before the migration); the one-off form still works
     void callOr<Fixed | null>('admin_expense_schedules', { p_from: from, p_to: to }, async () => null)
-      .then((value) => { if (active) { setData(value); setErr(null); } })
+      // anything but the expected object (an old server, a stub) hides the panel instead of breaking the books page
+      .then((value) => { if (active) { setData(value && Array.isArray(value.schedules) && value.unpaid ? value : null); setErr(null); } })
       .catch((e) => { if (active) setErr((e as Error).message); });
     return () => { active = false; };
   }, [from, to, revision]);
