@@ -11241,4 +11241,30 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
       expect(await grants(o.id)).toEqual({ n: 0, q: null });
     } finally { await db.query('rollback'); await as(null); }
   });
+
+  it('a full refund with stop takes the extra bookings back and never touches the plan; add-on money has its own revenue line (20261215214954)', async () => {
+    await db.query('begin');
+    try {
+      await paidPro();
+      await gateOn();
+      await as(OWNER);
+      const o = await order(25);
+      await db.query(`select submit_subscription_transfer($1,'01099998893','','image/png','iVBORw0KGgoAAAD3')`, [o.id]);
+      await as(ADMIN);
+      await db.query(`select admin_confirm_payment($1,true)`, [o.id]);
+      expect(await one(`select l.account from platform_journal j join platform_journal_lines l on l.journal_id=j.id
+        where j.source_type='invoice' and j.source_id=$1 and l.account like 'revenue:%'`, [o.id])).toEqual({ account: 'revenue:other:quota_addons' });
+      expect(await one(`select subscription_v2.quota_capacity($1,now())::int as n`, [shop])).toEqual({ n: 55 });
+      const before = await one(`select plan, cycle, status, period_end from subscriptions where shop_id=$1`, [shop]);
+      const refund = `select admin_refund_payment($1,$2,'instapay','','طلب صاحب المحل',$3)`;
+      expect(await tryIt(refund, [o.id, 199, true])).toMatch(/المبلغ كله/);
+      await db.query(refund, [o.id, 50, false]);
+      expect(await one(`select subscription_v2.quota_capacity($1,now())::int as n`, [shop])).toEqual({ n: 55 });
+      await db.query(refund, [o.id, 150, true]);
+      expect(await one(`select reversed_by=$2::uuid as by_admin, reversal_reason from subscription_v2.quota_credit_grants where purchase_id=$1`, [o.id, ADMIN]))
+        .toEqual({ by_admin: true, reversal_reason: 'طلب صاحب المحل' });
+      expect(await one(`select subscription_v2.quota_capacity($1,now())::int as n`, [shop])).toEqual({ n: 30 });
+      expect(await one(`select plan, cycle, status, period_end from subscriptions where shop_id=$1`, [shop])).toEqual(before);
+    } finally { await db.query('rollback'); await as(null); }
+  });
 });
