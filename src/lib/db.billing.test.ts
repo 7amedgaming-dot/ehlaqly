@@ -3966,8 +3966,8 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(await fails(`select admin_ledger(${day} - 1, ${day})`)).toMatch(/مش مسموح/);
     await as(ADMIN);
     const l = (await one<{ l: { treasuries: { key: string; balance: number }[]; entries: { id: string; kind: string; reversed_by: string | null }[] } }>(`select admin_ledger(${day} - 1, ${day}) as l`))!.l;
-    expect(l.treasuries.map((t) => t.key)).toEqual(['unassigned']);
-    expect(Number(l.treasuries[0].balance)).toBe(bal0 + 25000);   // +25000 twice, -25000 reversed
+    expect(l.treasuries.map((t) => t.key).sort()).toEqual(['paymob_clearing', 'unassigned']);
+    expect(Number(l.treasuries.find((t) => t.key === 'unassigned')!.balance)).toBe(bal0 + 25000);   // +25000 twice, -25000 reversed
     expect(await unassigned()).toBe(bal0 + 25000);
     expect(l.entries.find((e) => e.id === b)?.reversed_by).toBeTruthy();
     expect(l.entries.find((e) => e.id === a)?.reversed_by).toBeNull();
@@ -4013,6 +4013,80 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect(v).toMatchObject({ kind: 'reversal', reason: 'اتكررت' });
     expect(v.lines.map((l) => Number(l.amount))).toEqual([-1234, 1234]);
     expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal where source_id = $1`, [x]))!.n)).toBe(2);
+  });
+
+  it('treasuries (A4-05 part 2): opening, transfer with a fee, other income, reversal, routing and expenses', async () => {
+    const uuid = (n: number) => `a4050000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    const id = async (sql: string) => (await one<{ id: string }>(`select ${sql} as id`))!.id;
+    type T = { key: string; balance: number; active: boolean; opened: boolean };
+    const tr = async (key: string) => (await one<{ l: { treasuries: T[] } }>(`select admin_ledger(${day} - 1, ${day}) as l`))!.l.treasuries.find((x) => x.key === key)!;
+    const books = async () => (await one<{ b: { other_revenue_egp: number; fees_egp: number; profit_egp: number } }>(`select admin_books(${day}, ${day}) as b`))!.b;
+    await as(C1);
+    for (const sql of [`admin_treasury_add('كاش', 'cash', '${uuid(1)}')`, `admin_treasury_opening('unassigned', 1, '${uuid(1)}')`, `admin_treasury_set('unassigned', 'xx', true)`,
+      `admin_ledger_transfer('unassigned', 'paymob_clearing', 1, '${uuid(1)}')`, `admin_ledger_revenue('unassigned', 'misc', 1, 'abc', '${uuid(1)}')`, `admin_ledger_reverse('${uuid(1)}', 'abc')`])
+      expect(await fails(`select ${sql}`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    // a retried call returns the same treasury; names are not repeated
+    const voda = await id(`admin_treasury_add('فودافون 1', 'vodafone_cash', '${uuid(1)}')`);
+    expect(await id(`admin_treasury_add('فودافون 1', 'vodafone_cash', '${uuid(1)}')`)).toBe(voda);
+    expect(await fails(`select admin_treasury_add('فودافون 1', 'cash', '${uuid(2)}')`)).toMatch(/بنفس الاسم/);
+    expect(await fails(`select admin_treasury_add('Paymob 2', 'paymob_clearing', '${uuid(2)}')`)).toMatch(/اختار النوع/);
+    const bank = await id(`admin_treasury_add('البنك', 'bank', '${uuid(2)}')`);
+    // opening: once, again only after a reversal
+    const open = await id(`admin_treasury_opening('${voda}', 1000.5, '${uuid(3)}')`);
+    expect(await id(`admin_treasury_opening('${voda}', 1000.5, '${uuid(3)}')`)).toBe(open);
+    expect(await tr(voda)).toMatchObject({ balance: 100050, opened: true });
+    expect(await fails(`select admin_treasury_opening('${voda}', 5, '${uuid(4)}')`)).toMatch(/متسجل قبل كده/);
+    await id(`admin_ledger_reverse('${open}', 'رقم غلط')`);
+    expect(await tr(voda)).toMatchObject({ balance: 0, opened: false });
+    expect(await fails(`select admin_ledger_reverse('${open}', 'رقم غلط')`)).toMatch(/معكوس قبل كده/);
+    await id(`admin_treasury_opening('${voda}', 1000, '${uuid(4)}')`);
+    // a transfer is not income or expense; only its fee touches the profit
+    const b0 = await books();
+    const move = await id(`admin_ledger_transfer('${voda}', '${bank}', 300, '${uuid(5)}', 1.5)`);
+    expect(await id(`admin_ledger_transfer('${voda}', '${bank}', 300, '${uuid(5)}', 1.5)`)).toBe(move);
+    expect([(await tr(voda)).balance, (await tr(bank)).balance]).toEqual([69850, 30000]);
+    const b1 = await books();
+    expect(Number(b1.fees_egp) - Number(b0.fees_egp)).toBe(1.5);
+    expect(Number(b1.profit_egp) - Number(b0.profit_egp)).toBe(-1.5);
+    // other income counts, and its reversal takes it back
+    const inc = await id(`admin_ledger_revenue('${bank}', 'marketing', 200.25, 'تصميم بوستات', '${uuid(6)}')`);
+    expect(Number((await books()).profit_egp) - Number(b1.profit_egp)).toBe(200.25);
+    await id(`admin_ledger_reverse('${inc}', 'العميل رجع')`);
+    expect(await books()).toMatchObject({ profit_egp: b1.profit_egp, other_revenue_egp: b0.other_revenue_egp });
+    // refused: same treasury, future day, three decimals, no memo, no request id
+    expect(await fails(`select admin_ledger_transfer('${bank}', '${bank}', 1, '${uuid(7)}')`)).toMatch(/مختلفتين/);
+    expect(await fails(`select admin_ledger_transfer('${voda}', '${bank}', 1, '${uuid(7)}', 0, ${day} + 1)`)).toMatch(/لسه ما جاش/);
+    expect(await fails(`select admin_ledger_transfer('${voda}', '${bank}', 1.005, '${uuid(7)}')`)).toMatch(/اكتب المبلغ/);
+    expect(await fails(`select admin_ledger_revenue('${bank}', 'misc', 1, '', '${uuid(7)}')`)).toMatch(/من إيه/);
+    expect(await fails(`select admin_ledger_transfer('${voda}', '${bank}', 1, null)`)).toMatch(/حدّث الصفحة/);
+    // an expense leaves its treasury and its void brings it back; the entry is corrected there, not in the ledger
+    const e = await id(`admin_expense_add('ads', 50, '', null, '${uuid(8)}', '${bank}')`);
+    expect((await tr(bank)).balance).toBe(25000);
+    expect(await fails(`update platform_expenses set treasury = null where id = $1`, [e])).toMatch(/مبيتعدلش/);
+    const ej = (await one<{ id: string }>(`select id from platform_journal where source_type = 'expense' and source_id = $1`, [e]))!.id;
+    expect(await fails(`select admin_ledger_reverse('${ej}', 'غلط')`)).toMatch(/مبيتعكسش من هنا/);
+    await db.query(`select admin_expense_void($1, 'اتكررت')`, [e]);
+    expect((await tr(bank)).balance).toBe(30000);
+    // money routes by method only while one active treasury has that kind
+    const route = async (m: string) => (await one<{ r: string }>(`select platform_treasury_route('${m}') r`))!.r;
+    expect([await route('vodafone_cash'), await route('paymob'), await route('instapay'), await route('unassigned')]).toEqual([voda, 'paymob_clearing', 'unassigned', 'unassigned']);
+    const voda2 = await id(`admin_treasury_add('فودافون 2', 'vodafone_cash', '${uuid(9)}')`);
+    expect(await route('vodafone_cash')).toBe('unassigned');
+    // closing: never with money in it, and a closed one takes nothing
+    expect(await fails(`select admin_treasury_set('${voda}', 'فودافون 1', false)`)).toMatch(/فيها رصيد/);
+    expect(await fails(`select admin_treasury_set('paymob_clearing', 'xx', false)`)).toMatch(/مش موجودة/);
+    await id(`admin_treasury_set('${voda2}', 'فودافون قديم', false)`);
+    expect(await fails(`select admin_ledger_transfer('${bank}', '${voda2}', 1, '${uuid(10)}')`)).toMatch(/مقفولة/);
+    // leave the shared database routing to «unassigned» again
+    await id(`admin_ledger_reverse('${move}', 'نهاية الاختبار')`);
+    await id(`admin_ledger_transfer('${voda}', 'unassigned', 1000, '${uuid(11)}')`);
+    await id(`admin_treasury_set('${voda}', 'فودافون 1', false)`);
+    await id(`admin_treasury_set('${bank}', 'البنك', false)`);
+    expect((await one<{ ok: boolean }>(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) as ok from pg_proc p
+      where proname in ('platform_treasury_route', 'platform_treasury_usable', 'platform_piasters', 'platform_ledger_day')`))!.ok).toBe(false);
+    expect((await one<{ ok: boolean }>(`select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) as ok
+      from pg_proc p where proname in ('admin_expense_add', 'admin_treasury_add', 'admin_treasury_opening', 'admin_treasury_set', 'admin_ledger_transfer', 'admin_ledger_revenue', 'admin_ledger_reverse')`))!.ok).toBe(true);
   });
 });
 

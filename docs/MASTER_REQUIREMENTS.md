@@ -514,3 +514,5 @@ A4-04a (2026-12-14): ledger design `docs/ADMIN_LEDGER_DESIGN.md` + read-only `sc
 A4-04b (2026-12-14): ledger schema `20261214205326_platform_ledger.sql` (write-once balanced journal in piasters, `platform_ledger_post` internal, `admin_ledger` read for `books`); only the `unassigned` treasury, no postings until A4-04c.
 
 A4-04c (2026-12-14): ledger posts by itself from paid invoices (money only), plan refunds, platform expenses and voids (`20261214212419_platform_ledger_posting.sql`); A4-04b live in production (#462).
+
+A4-05 part 2 (2026-12-15): treasuries, opening balances, transfers, other income and reversals in admin «السيستم» (`20261215050134_platform_treasuries_ui.sql`); expense receipt image still open.

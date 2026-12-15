@@ -7,12 +7,14 @@ import { call } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { latinDigits } from '@/lib/format';
 import { askText } from '@/components/Dialogs';
+import AdminTreasuries, { treasuryName, type Ledger } from '@/components/AdminTreasuries';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
   refunds_egp?: number; net_revenue_egp?: number; arr_egp?: number; branches_egp?: number; renewals_30d?: { shops: number; egp: number };
-  previous?: { from: string; to: string; revenue_egp: number; refunds_egp: number; expenses: number };
+  other_revenue_egp?: number; fees_egp?: number;
+  previous?: { from: string; to: string; revenue_egp: number; refunds_egp: number; expenses: number; other_revenue_egp?: number; fees_egp?: number };
   by_month: { month: string; egp: number; usd: number; n: number }[];
   by_plan: { plan: string; egp: number; n: number }[];
   by_method: { method: string; egp: number; n: number }[];
@@ -43,7 +45,9 @@ export default function AdminBooks() {
   const [report, setReport] = useState<{ from: string; to: string; books: Books } | null>(null);
   const [revision, setRevision] = useState(0);
   const [err, setErr] = useState<string | null>(null);
-  const [f, setF] = useState({ category: 'hosting', amount: '', note: '' });
+  const [ledger, setLedger] = useState<{ to: string; data: Ledger } | null>(null);
+  const [ledgerErr, setLedgerErr] = useState<string | null>(null);
+  const [f, setF] = useState({ category: 'hosting', amount: '', note: '', treasury: '' });
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   // one request id per expense draft: a retry after a lost reply returns the same row instead of a second expense
@@ -65,6 +69,9 @@ export default function AdminBooks() {
     void call<Books>('admin_books', { p_from: span.from, p_to: span.to })
       .then((books) => { if (active) { setReport({ ...span, books }); setErr(null); } })
       .catch((e) => { if (active) setErr((e as Error).message); });
+    void call<Ledger>('admin_ledger', { p_from: span.from, p_to: span.to })
+      .then((data) => { if (active) { setLedger({ to: span.to, data }); setLedgerErr(null); } })
+      .catch((e) => { if (active) setLedgerErr((e as Error).message); });
     return () => { active = false; };
   }, [span, revision]);
   const b = report?.from === span.from && report.to === span.to ? report.books : null;
@@ -74,10 +81,10 @@ export default function AdminBooks() {
     setSaving(true);
     setExpenseError(null);
     setExpenseSaved(false);
-    const key = JSON.stringify([f.category, f.amount, f.note]);
+    const key = JSON.stringify([f.category, f.amount, f.note, f.treasury]);
     if (requestRef.current?.key !== key) requestRef.current = { key, id: crypto.randomUUID() };
     try {
-      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note, p_request: requestRef.current.id });
+      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note, p_request: requestRef.current.id, ...(f.treasury ? { p_treasury: f.treasury } : {}) });
       requestRef.current = null;
       setF(value => ({ ...value, amount: '', note: '' }));
       setExpenseSaved(true);
@@ -96,6 +103,7 @@ export default function AdminBooks() {
       [t('الدخل بالجنيه'), b.revenue_egp], [t('الدخل بالدولار'), b.revenue_usd], [t('فواتير'), b.invoices],
       [t('جنيه خصومات'), b.discounts_egp], [t('جنيه مرتجعات'), b.refunds_egp ?? 0], [t('صافي الدخل'), b.net_revenue_egp ?? b.revenue_egp],
       [t('دخل شهري ثابت (MRR)'), b.mrr_egp], [t('دخل سنوي ثابت (ARR)'), b.arr_egp ?? 0], [t('دخل الفروع'), b.branches_egp ?? 0],
+      [t('إيراد تاني'), b.other_revenue_egp ?? 0], [t('رسوم التحويل'), b.fees_egp ?? 0],
       [t('جنيه مصاريف'), b.expenses], [t('جنيه ربح'), b.profit_egp],
       [t('تجديدات متوقعة في 30 يوم (مش متحصّلة)'), b.renewals_30d?.egp ?? 0],
     ] },
@@ -105,7 +113,7 @@ export default function AdminBooks() {
     { title: t('مصاريف المنصة'), headers: [t('الفئة'), t('جنيه')], rows: b.expenses_by_category.map((e) => [t(CAT[e.category] ?? e.category), e.amount]) },
     { title: t('حالة الاشتراكات'), headers: [t('الحالة'), t('المحلات')], rows: Object.entries(b.shops ?? {}).map(([state, count]) => [t(STATE[state] ?? state), count]) },
   ] : [];
-  return (
+  return (<>
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="wallet" size={22} />{t('السيستم المالي لإحلقلي')}</h2>
       <p className="small muted">{t('حسابات المنصة فقط، منفصلة عن حسابات المحلات.')}</p>
@@ -128,12 +136,14 @@ export default function AdminBooks() {
             <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.refunds_egp ?? 0)}</b><span>{t('جنيه مرتجعات')}</span></div>
             <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.net_revenue_egp ?? b.revenue_egp)}</b><span>{t('صافي الدخل (بعد المرتجعات)')}</span></div>
             <div className="kpi"><Icon name="chart" size={20} /><b className="num">{n(b.arr_egp ?? 0)}</b><span>{t('دخل سنوي ثابت (ARR)')}</span></div>
+            {!!b.other_revenue_egp && <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.other_revenue_egp)}</b><span>{t('إيراد تاني')}</span></div>}
+            {!!b.fees_egp && <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.fees_egp)}</b><span>{t('رسوم التحويل')}</span></div>}
           </div>
           {b.renewals_30d && <p className="note"><span>{t('متوقع يتجدد في الـ 30 يوم الجايين: {n} محل بحوالي {egp} ج. ده توقع، مش فلوس اتحصّلت.', { n: n(b.renewals_30d.shops), egp: n(b.renewals_30d.egp) })}</span></p>}
           {b.previous && <div className="chips" aria-label={t('مقارنة بالفترة اللي قبلها')}>
             <span className="small muted">{t('مقارنة بالفترة اللي قبلها ({from} – {to}):', { from: b.previous.from, to: b.previous.to })}</span>
             <Delta label={t('الدخل')} now={b.revenue_egp} before={b.previous.revenue_egp} />
-            <Delta label={t('الربح')} now={b.profit_egp} before={b.previous.revenue_egp - b.previous.refunds_egp - b.previous.expenses} />
+            <Delta label={t('الربح')} now={b.profit_egp} before={b.previous.revenue_egp + Number(b.previous.other_revenue_egp ?? 0) - b.previous.refunds_egp - b.previous.expenses - Number(b.previous.fees_egp ?? 0)} />
             <Delta label={t('المصاريف')} now={b.expenses} before={b.previous.expenses} lowerIsBetter />
           </div>}
           {b.shops && <div className="chips">{Object.entries(b.shops).map(([k, v]) => <span key={k} className="chip">{STATE[k] ?? k}: <b className="num">{n(v)}</b></span>)}</div>}
@@ -152,6 +162,10 @@ export default function AdminBooks() {
             <input className="input num" dir="ltr" inputMode="decimal" maxLength={16} disabled={saving} value={f.amount} onChange={(e) => { setExpenseSaved(false); setF({ ...f, amount: latinDigits(e.target.value).replace(/٫/g, '.') }); }} placeholder={t('المبلغ بالجنيه')} aria-label={t('المبلغ بالجنيه')} />
             <input className="input" maxLength={160} disabled={saving} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t('ملاحظة (مثلاً: Railway نوفمبر)')} aria-label={t('ملاحظة (مثلاً: Railway نوفمبر)')} />
           </div>
+          {ledger?.data.treasuries && <select className="input" disabled={saving} value={f.treasury} aria-label={t('المصروف خرج من')} onChange={(e) => setF({ ...f, treasury: e.target.value })}>
+            <option value="">{t('المصروف خرج من: غير محددة')}</option>
+            {ledger.data.treasuries.filter((x) => x.active && x.kind !== 'unassigned').map((x) => <option key={x.key} value={x.key}>{treasuryName(x, t)}</option>)}
+          </select>}
           {f.amount !== '' && !validExpense(f.amount) && <p className="err" role="alert">{t('اكتب مبلغ صحيح أكبر من صفر، بحد أقصى 100 مليون جنيه ورقمين بعد العلامة العشرية.')}</p>}
           {expenseError && <p className="err" role="alert">{expenseError}</p>}
           {expenseSaved && <p className="note ok" role="status">{t('اتسجل المصروف.')}</p>}
@@ -164,7 +178,9 @@ export default function AdminBooks() {
         </>
       )}
     </section>
-  );
+    {ledgerErr && <p className="err" role="alert">{ledgerErr}</p>}
+    {ledger && <AdminTreasuries ledger={ledger.data} to={ledger.to} onChange={refresh} />}
+  </>);
 }
 
 /** «الدخل ١٬٢٠٠ ج (+20%)»: this period against the one before; green when it went the good way. */
