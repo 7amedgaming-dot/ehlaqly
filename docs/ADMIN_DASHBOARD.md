@@ -177,3 +177,8 @@
 
 - قرار المالك 15 ديسمبر: فلوس Paymob في خزنة وسيطة، التقارير بالمقبوض والمدفوع فعلًا، وقفل الشهر للسوبر أدمن بس. الخزائن وأرصدتها المالك بيضيفها بنفسه من الشاشة.
 - فرع `feat/admin-os-treasuries`، migration `20261215050134_platform_treasuries_ui.sql`: خزنة جديدة/تغيير اسم/قفل (ممنوع وفيها رصيد)، رصيد بداية مرة واحدة، تحويل برسوم، إيراد تاني، عكس القيد اليدوي بسبب، وخزنة للمصروف. فلوس الاشتراك والمرتجع بتروح للخزنة الوحيدة المفتوحة لطريقة الدفع، وإلا `unassigned`. `admin_books` بيحسب الإيراد التاني ورسوم التحويل في الربح. الحالة: Implemented/Tested. متبقي من A4-05: صورة إيصال المصروف.
+
+
+## سجل تنفيذ A4-06 (جزء 1) — 15 ديسمبر
+
+**2026-12-15 — A4-06 part 1 candidate:** `feat/admin-a4-06-outstanding-invoices` introduces a read-only pending invoice follow-up panel in `#books` using existing `admin_books.unpaid` data. Search by shop/plan/reference, filter proof submitted/missing, sort by creation date, and export the filtered view with the snapshot scope. It explicitly distinguishes pending invoices from confirmed receivables and submitted proof from collected cash; no payment, entitlement, RPC, migration, ledger posting or live data change. Added Arabic/English labels and synthetic E2E, not yet run. Full partial settlements, supplier invoices, confirmed receivables, reconciliation and month closing remain open. #493 static and WebKit passed; E2E running at last check. #487 treasury migration remains pending in the canonical ledger in both environments; guarded runner and fresh backup/restore verification required before production rollout. Do not open a second feature PR until #493 closes and this branch is reconciled.
