@@ -177,3 +177,8 @@
 
 - قرار المالك 15 ديسمبر: فلوس Paymob في خزنة وسيطة، التقارير بالمقبوض والمدفوع فعلًا، وقفل الشهر للسوبر أدمن بس. الخزائن وأرصدتها المالك بيضيفها بنفسه من الشاشة.
 - فرع `feat/admin-os-treasuries`، migration `20261215050134_platform_treasuries_ui.sql`: خزنة جديدة/تغيير اسم/قفل (ممنوع وفيها رصيد)، رصيد بداية مرة واحدة، تحويل برسوم، إيراد تاني، عكس القيد اليدوي بسبب، وخزنة للمصروف. فلوس الاشتراك والمرتجع بتروح للخزنة الوحيدة المفتوحة لطريقة الدفع، وإلا `unassigned`. `admin_books` بيحسب الإيراد التاني ورسوم التحويل في الربح. الحالة: Implemented/Tested. متبقي من A4-05: صورة إيصال المصروف.
+
+
+## سجل التقدم — 15 ديسمبر 2026
+
+**2026-12-15 — Admin release reconciliation:** #487 (A4-05 part 2, treasuries/transfers/other income) merged as `a4f5b74` after exact-head CI `49470393984` and WebKit `49470393970` passed. #491 (guest phone signup) merged as `5859014` after exact-head CI passed. The new treasury migration `20261215050134_platform_treasuries_ui.sql` has not been verified applied in either environment; use the project's guarded migration/backup sequence from green current main, then deploy. #483's tested 11-card customization was reconciled on current main, preserving newer translations and finance changes; fresh CI required. No treasury balance, real payment, or live data changed by this session. A3.10 marketing snapshot remains on its separate branch; A4-06 onward not complete.
