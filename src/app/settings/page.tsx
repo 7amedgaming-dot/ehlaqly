@@ -14,9 +14,9 @@ import FollowUs from '@/components/FollowUs';
 import { playTone } from '@/lib/sound';
 
 const THEMES = [
-  { v: 'system', label: 'زي الموبايل', icon: 'phone' },
   { v: 'light', label: 'فاتح', icon: 'sun' },
   { v: 'dark', label: 'غامق', icon: 'moon' },
+  { v: 'system', label: 'زي الموبايل', icon: 'phone' },
 ] as const;
 const STYLES = [
   { v: 'current', label: 'الحالي', sw: ['#F5F1EA', '#FFFFFF', '#0B5BD3'] },
