@@ -70,7 +70,19 @@ Seed test accounts only (`scripts/seed-dev.cjs`), on https://ehlaqly-staging-sta
 | Free days + shop discount forms (A3.7) | admin | ✅ «أيام مجانية وخصم» opens both forms with their rules text; not submitted (would change a team shop's plan) |
 | Payments review | admin | ✅ summary cards, pay accounts, coupon tabs |
 
-Not covered here: saving free days / a deal / a refund-stop (covered by DB tests and the Staging rollback rehearsal), the start-plan owner (maher), the worker account, the new #508 finance workspace screens.
+Second pass (same day, Staging on `3710cd2`, which includes #508 and #514):
+
+| Journey | Account | Result |
+| --- | --- | --- |
+| Basic-plan desk | owner maher (Pixel 7) | ✅ bar «الطلبات / سجل الطلبات / المزيد»; no queue, sale or money screens (R5.5); counter «من ٥٠٠» |
+| Basic booking cycle | c2 → maher | ✅ «اقبل», then «تم تقديم الخدمة» (Basic finishes from the request card, no queue); c2 sees «خلصت»; today's numbers 1 customer / 80 EGP after reload |
+| Second live booking | c2 | ✅ refused with «عندك حجز شغال بالفعل.» (`booking_active`) |
+| Worker with role `barber` | worker (Pixel 7) | ✅ shop switcher (Hamed / Maher); no «الحسابات» or «التقارير»; «إعدادات المحل» shows only «ملفي» (own profile, leave, advance) and read-only shop data («صاحب المحل بس اللي يعدّل») |
+| Admin finance workspace (#508) | admin, desktop + Pixel 7 | ✅ «الملخص / المصاريف / الخزائن / الفواتير / التقارير» all open; no horizontal scroll on mobile |
+
+Seen on Staging only: a request from 8 Dec was still «طلب جديد» with the 10-minute timer, because Staging has no cron to expire requests (expected there). Right after «تم تقديم الخدمة» the requests view still showed «٠ زبون خلص» until a reload (B-06).
+
+Not covered: saving free days / a deal / a refund-stop from the screen (covered by DB tests and the Staging rollback rehearsal).
 
 ### Not tested this round (needs the owner or a device)
 
