@@ -35,19 +35,19 @@ export default function AdminOutstandingInvoices({ invoices }: { invoices: Outst
       <div className="kpi"><b className="num">{n(invoices.filter(x => !x.submitted).length)}</b><span>{t('بدون إثبات تحويل')}</span></div>
     </div>
     <input className="input" type="search" aria-label={t('ابحث في الفواتير المعلقة')} placeholder={t('ابحث في الفواتير المعلقة')} value={search} onChange={e => setSearch(e.target.value)} />
-    <div className="row wrap">
-      <select aria-label={t('حالة إثبات التحويل')} value={proof} onChange={e => setProof(e.target.value as Proof)}>
+    <div className="two-inputs">
+      <select className="input" aria-label={t('حالة إثبات التحويل')} value={proof} onChange={e => setProof(e.target.value as Proof)}>
         <option value="all">{t('الكل')}</option><option value="submitted">{t('إثبات تحويل مرسل')}</option><option value="missing">{t('بدون إثبات تحويل')}</option>
       </select>
-      <select aria-label={t('الترتيب')} value={sort} onChange={e => setSort(e.target.value as 'oldest' | 'newest')}>
+      <select className="input" aria-label={t('الترتيب')} value={sort} onChange={e => setSort(e.target.value as 'oldest' | 'newest')}>
         <option value="oldest">{t('الأقدم أولًا')}</option><option value="newest">{t('الأحدث أولًا')}</option>
       </select>
     </div>
     <small className="muted" role="status">{t('نتائج الفلتر: {value}', { value: n(rows.length) })}</small>
     {rows.length ? <>
       <AdminReportExport title={title} period={scope} file="ehlaqly-pending-invoices" sections={[{
-        title, headers: [t('المحل'), t('الباقة'), t('جنيه'), t('تاريخ إنشاء الفاتورة'), t('حالة إثبات التحويل'), t('المرجع')],
-        rows: rows.map(x => [x.shop, x.plan, x.egp, day(x.created_at), status(x), x.id]),
+        title, headers: [t('المرجع'), t('المحل'), t('الباقة'), t('جنيه'), t('تاريخ إنشاء الفاتورة'), t('حالة إثبات التحويل')],
+        rows: rows.map(x => [x.id, x.shop, x.plan, x.egp, day(x.created_at), status(x)]),
       }]} />
       {rows.map(x => <article key={x.id} className="admin-shop grid gap-1" data-pending-invoice={x.id}>
         <div className="between wrap"><b>{x.shop}</b><b className="num">{n(x.egp)} {t('ج')}</b></div>
