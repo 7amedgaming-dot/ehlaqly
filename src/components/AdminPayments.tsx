@@ -61,8 +61,8 @@ export default function AdminPayments({ home = false, reviewOnly = false, onChan
     <a href="#payments?view=waiting" data-kpi="waiting-amount" className={`kpi${rows.length ? ' warn' : ''}`}>
       <Icon name="wallet" size={22} />
       <b className="num">{rows.reduce((total, row) => total + Number(row.egp), 0).toLocaleString(uiLocale())} {tr('جنيه')}</b>
-      <span>{tr('دفعات مستنية تأكيد')} · {rows.length.toLocaleString(uiLocale())}</span>
-      <small className="muted">{tr('مراجعة المدفوعات')}</small>
+      <span>{tr('دفعة مستنية تأكيد')} · {rows.length.toLocaleString(uiLocale())}</span>
+      <small className="muted">{tr('مراجعة المدفوعات')} · {tr('كل الوقت')}</small>
     </a>
   );
 
@@ -87,7 +87,7 @@ export default function AdminPayments({ home = false, reviewOnly = false, onChan
       )}
 
       <section className="grid gap-2">
-        {<b>{tr('دفعات مستنية تأكيد (')}{rows.length})</b>}
+        <b>{tr('دفعات مستنية تأكيد (')}{rows.length})</b>
         {rows.length ? rows.map((r) => (
           <div key={r.id} className="card grid gap-1.5">
             <div className="between"><b>{r.shop}</b><b className="num">{r.egp.toLocaleString(uiLocale())} {tr('جنيه')}</b></div>
