@@ -13,6 +13,6 @@ One row per finding. Status: 🔴 open · 🟡 open, low impact · ✅ fixed (wi
 
 ## Known open issues (GitHub)
 
-- #356 **P0**: real provider identity retirement and same-provider OAuth re-registration after account deletion. Synthetic checks passed; real provider check not done.
+- #356 (Staging lifecycle + phone re-registration verified 2026-12-15; Google re-registration and Production tombstone repair still open) **P0**: real provider identity retirement and same-provider OAuth re-registration after account deletion. Synthetic checks passed; real provider check not done.
 - #368: Subscription V2 UX, deferred until the new plans are ready.
 - #501: Subscription V2 phase 12, protected checkout, add-on orders and cutover.
