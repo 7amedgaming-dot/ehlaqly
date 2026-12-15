@@ -68,3 +68,50 @@ for (const current of ['pro', 'chain'] as const) {
     expect(ordered).toEqual([]);
   });
 }
+
+// Owner decision 2026-12-15: the reference is no longer a field, for either transfer method.
+for (const provider of ['vodafone_cash', 'instapay'] as const) {
+  test(`manual transfer proof with ${provider} needs only a sender phone and screenshot`, async ({ context, page }) => {
+    const current: string = 'pro';
+    const sent: unknown[] = [];
+    await context.addInitScript(({ id }) => {
+      localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
+      sessionStorage.setItem('ehlaqly:shop-section', 'plan');
+    }, { id: ID });
+    await useFixture(context, 'barber', (name, route) => {
+      if (name === 'submit_subscription_transfer_to') { sent.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+      const replies: Record<string, unknown> = {
+        my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+          plan: current, tier: current === 'chain' ? 1 : 2, mode: 'system', plan_name: current, used: 1, limit: null }],
+        shop_entitlements: { features: ['pos', 'queue', 'requests', 'stats'] },
+        shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+        plans_public: PLANS,
+        plan_status: { state: 'active', sub: { plan: current, cycle: 'month', status: 'active', trial_ends_at: null, period_end: '2027-01-05T00:00:00Z' },
+          pending: { id: ID, plan: current, plan_name: 'الاحترافي', cycle: 'month', egp: 1000, provider, submitted_at: null, status: 'pending', created_at: '2026-12-15T00:00:00Z' }, last: [], targets: { accounts: [{ number: '01012345678', vodafone: true, instapay: true }] } },
+        shop_branches: null, shop_referrals: { code: 'FIXTURE', rewards_on: true, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] }, plan_payment_history: { items: [], more: false },
+        shop_invite_info: { code: 'FIXTURE', rewards_on: true, invitee_months: 1, referred_by: null, my_months: null, rewarded: false, invited: 2, invited_paid: 1 },
+        shop_state: { chairs: [], queue: [] }, shop_requests: [], shop_accepted: [],
+        shop_desk_info: { name: 'صالون الاختبار', services: [], barbers: [] },
+        shop_dashboard: { day: '2026-12-05', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+          bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+        shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null, desk_favorites_get: [],
+      };
+      return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+    });
+    await openFixture(page, '/barber');
+    const submit = page.getByRole('button', { name: 'حوّلت، ابعت للمراجعة' });
+    await expect(submit).toBeDisabled();
+    await expect(page.getByText('رقم العملية (اختياري)', { exact: true })).toHaveCount(0);
+    await expect(page.locator('input[inputmode="numeric"]')).toHaveCount(0);
+    await page.getByLabel('رقم الموبايل اللي حوّلت منه', { exact: true }).fill('01012345678');
+    await expect(submit).toBeDisabled();
+    await page.getByLabel('صورة التحويل (مطلوبة)', { exact: true }).setInputFiles({
+      name: 'transfer.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN2cAAAAASUVORK5CYII=', 'base64'),
+    });
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ p_invoice: ID, p_payer: '01012345678', p_ref: '', p_to: '01012345678', p_image: expect.any(String) });
+  });
+}
