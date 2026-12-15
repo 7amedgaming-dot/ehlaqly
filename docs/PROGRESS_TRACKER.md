@@ -355,3 +355,4 @@ A4-01/A4-02 (#434 → `89fd675`) and A4-05 part 1 (#439 → `99798ab`, exact-hea
 
 2026-12-15: #481 merged and deployed SUCCESS on `abc7f6a`, CI/WebKit subsequently green. V2 scheduled staff/boundary candidate in 20261215003700_subscription_v2_scheduled_staff.sql; no activation, CI pending.
 | 2026-12-15 | 15 Admin Dashboard 3.0 | A3.8 follow-up | Confirm on every risky action | `askConfirm` now comes before: delete area, cancel scheduled notice, refuse payment, end temporary days, remove a team role, record a refund (each was one tap). No migration. |
+| 2026-12-15 | 15 Admin Dashboard 3.0 | A3.8 release | Live | Production ACTIVE on `3ce5204` (includes #488); ledger 242/242 on Staging and Production; public pages 200. |
