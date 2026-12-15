@@ -2706,6 +2706,8 @@ export const EN: Record<string, string> = {
   "مكان المحل على الخريطة": "Shop on the map",
   "كمّل بحساب Apple": "Continue with Apple",
   "كارت أو محفظة": "Card or wallet",
+  "طريقة دفع قديمة": "Legacy payment method",
+  "خزنة دفع قديمة": "Legacy payment clearing account",
   "Apple Pay والكروت والمحافظ · بيتفعل على طول": "Apple Pay, cards and wallets · active right away",
   "مستنيين تأكيد الدفع أونلاين": "Waiting for the online payment",
   "لو دفعت، الباقة هتشتغل لوحدها خلال دقايق. لو ما كملتش الدفع، ادفع تاني أو اختار طريقة تانية.": "If you paid, the plan starts by itself within minutes. If you didn't finish, pay again or pick another way.",
