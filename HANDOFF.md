@@ -82,6 +82,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## What changed (this round)
 
+**2026-12-15 owner decision — phase 12 payment proof simplification (candidate branch `fix/phase-12-transfer-proof-two-fields`):** `Subscribe.tsx` now asks only for sender mobile and screenshot for both manual payment methods; sends an empty legacy `p_ref` argument to preserve the existing RPC contract. English translation, manual payment documentation and browser fixture tests updated. Existing receipt uniqueness, admin review, historic references, invoice amounts and V2 gate unchanged. Candidate not tested, merged or deployed; defer PR until open phase work clears and run exact-head CI. No database migration.
+
 - **Transfer consent checkbox removed (owner's decision, 2026-12-15):** the «موافق إن رقمي وصورة التحويل…» box added by #468 is gone from «الاشتراك»; don't bring it back unless asked. The steps, «طلبك» card and the line that says who sees the transfer image stay. UI only, no migration.
 
 - **2026-12-15 checkpoint:** #460 merged at `e0c4598`; exact-head CI and WebKit and main CI `49404973648` passed. Staging Railway deployment `5ffbf548-3864-4d49-a9b7-b73d210714e4` is SUCCESS. Staging migration `20261214214732_admin_stats_date_ranges.sql` recorded; both admin_stats overloads present, authenticated grant true and anon false. Full authenticated acceptance, pending ledger migration audit and Production backup/migrations/deploy still required. Production runtime remains `bc67c06`. #468 integrates current main without losing A3.9 notes/translations; checkout UI only, new CI and synthetic payment acceptance pending. Keep #356 and #368 open; V2 activation not authorized. CRLF hash normalization already included in #460.
