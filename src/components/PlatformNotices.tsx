@@ -60,13 +60,16 @@ export function TermsReconsent() {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     if (!sbAvailable) return;
-    const check = async () => {
-      const { data } = await sb().auth.getSession();
-      if (!data.session) { setSt(null); return; }
+    // once per signed-in account: auth events (initial session, token refresh…) repeat for the same person
+    let last: string | null | undefined;
+    const check = async (uid: string | null) => {
+      if (uid === last) return;
+      last = uid;
+      if (!uid) { setSt(null); return; }
       setSt(await call<TermsStatus>('my_terms_status').catch(() => null));
     };
-    void check();
-    const { data: sub } = sb().auth.onAuthStateChange(() => { void check(); });
+    void sb().auth.getSession().then(({ data }) => check(data.session?.user.id ?? null));
+    const { data: sub } = sb().auth.onAuthStateChange((_e, session) => { void check(session?.user.id ?? null); });
     return () => sub.subscription.unsubscribe();
   }, []);
   if (!st?.needs) return null;

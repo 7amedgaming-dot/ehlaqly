@@ -61,10 +61,10 @@ function AcceptedCard({ a, act, info, access, unread, simple, pos, finish, onCha
 }
 
 /** The desk's «الطلبات» tab: today's summary, new requests, and the confirmed bookings. */
-export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, accepted, st, act, info, access, chatBadges, onGo, finish, reload }: {
+export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, accepted, st, act, info, access, chatBadges, onGo, finish, reload, acted }: {
   shop: MyShop; simple: boolean; has: (f: string) => boolean; show: (k: Go) => boolean; canAutoAccept: boolean;
   reqs: Req[]; accepted: Accepted[]; st: State | null; act: Act; info: DeskInfo | null; access: ShopAccess | null;
-  chatBadges: Record<string, number>; onGo: (k: Tab) => void; finish: Finish; reload: () => unknown;
+  chatBadges: Record<string, number>; onGo: (k: Tab) => void; finish: Finish; reload: () => unknown; acted: number;
 }) {
   const t = useT();
   return (
@@ -76,7 +76,7 @@ export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, acce
       )}
       <HomeSummary shopId={shop.id} requests={reqs.length} queue={st ? st.queue.length : null} chairs={st?.chairs.length ?? 0}
         free={st?.chairs.filter((c) => c.status === 'free').length ?? 0} confirmed={accepted.length}
-        showMoney={has('money') && show('report')} show={show} onGo={onGo} />
+        showMoney={has('money') && show('report')} show={show} onGo={onGo} acted={acted} />
       <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
       {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} shopId={shop.id} />)
         : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
