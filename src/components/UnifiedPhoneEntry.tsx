@@ -60,9 +60,6 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
   async function send() {
     const p = toE164(country, phone);
     if (!p) throw new Error(t('رقم الموبايل مش مظبوط.'));
-    const status = await fetch('/api/auth/unified-phone', { cache: 'no-store' });
-    const config = await status.json().catch(() => ({})) as { enabled?: boolean };
-    if (!status.ok || config.enabled !== true) throw new Error(t('كود التحقق مش متاح دلوقتي. جرّب طريقة دخول تانية.'));
     const r = await sendCode(p, 'signup');
     if (!r.otp) throw new Error(t('تسجيل الدخول مش متاح دلوقتي.'));
     setSent(p); setChannel(r.channel ?? null); setCode(r.devCode ?? ''); setWait(60);
