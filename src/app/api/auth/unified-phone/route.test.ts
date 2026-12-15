@@ -4,18 +4,19 @@ import { makeRegistrationProof } from '@/lib/server/phone-registration-proof';
 const f = vi.hoisted(() => ({
   owner: vi.fn(), profile: vi.fn(), check: vi.fn(), allow: vi.fn(), getUser: vi.fn(),
   factors: vi.fn(), generate: vi.fn(), verify: vi.fn(), create: vi.fn(), insert: vi.fn(),
-  grant: vi.fn(), signOut: vi.fn(),
+  grant: vi.fn(), signOut: vi.fn(), merge: vi.fn(), update: vi.fn(),
 }));
 vi.mock('@/lib/server/otp', () => ({
   otpOn: () => true, clientIp: () => 'test', checkCode: f.check, allow: f.allow,
   admin: () => ({
     rpc: f.owner,
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: f.profile }) }), insert: f.insert }),
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: f.profile }) }), insert: f.insert, update: (x: object) => ({ eq: (_: string, v: string) => f.update(x, v) }) }),
     auth: { admin: { getUserById: f.getUser, mfa: { listFactors: f.factors }, generateLink: f.generate, createUser: f.create } },
   }),
 }));
 vi.mock('@/lib/server/wa-verify', () => ({ reverseOn: () => false }));
-vi.mock('@/lib/server/accounts', () => ({ passwordGrant: f.grant }));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/accounts', async (actual) => ({ ...(await actual<typeof import('@/lib/server/accounts')>()), passwordGrant: f.grant, mergeGuests: f.merge }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { verifyOtp: f.verify, signOut: f.signOut } }) }));
 
 import { GET, POST } from './route';
@@ -31,6 +32,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.invalid');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'fixture');
   f.allow.mockResolvedValue(true);
+  f.update.mockResolvedValue({ error: null });
   f.check.mockResolvedValue(null);
   f.owner.mockResolvedValue({ data: id, error: null });
   f.profile.mockResolvedValue({ data: good, error: null });
@@ -102,7 +104,7 @@ describe('unified phone route', () => {
     f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
     const res = await request({ action: 'register', proof, name: 'Test Barber', role: 'barber', accept: true });
     expect(await res.json()).toMatchObject({ step: 'signed-in', role: 'barber' });
-    expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ role: 'barber', phone_verified: true }));
+    expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ role: 'barber' }));
   });
   it('creates the account with the chosen password and refuses a short one', async () => {
     const proof = makeRegistrationProof(phone, secret);
@@ -114,6 +116,29 @@ describe('unified phone route', () => {
     f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
     expect((await request({ action: 'register', proof, name: 'Test', password: 'fixture-pass', accept: true })).status).toBe(200);
     expect(f.create).toHaveBeenCalledWith(expect.objectContaining({ password: 'fixture-pass' }));
+  });
+  it('lets a guest that proved the number make an account, and merges the guest before marking the number', async () => {
+    f.owner.mockResolvedValue({ data: 'guest-id', error: null });
+    f.getUser.mockResolvedValue({ data: { user: { id: 'guest-id', is_anonymous: true } }, error: null });
+    const step = await (await request({ action: 'verify', phone, code: '123456' })).json();
+    expect(step.step).toBe('name');
+    expect(f.generate).not.toHaveBeenCalled();   // never a session for the guest itself
+    f.owner.mockResolvedValueOnce({ data: 'guest-id', error: null }).mockResolvedValue({ data: id, error: null });
+    f.getUser.mockResolvedValueOnce({ data: { user: { id: 'guest-id', is_anonymous: true } }, error: null })
+      .mockResolvedValue({ data: { user: { id } }, error: null });
+    f.create.mockResolvedValue({ data: { user: { id } }, error: null });
+    f.insert.mockResolvedValue({ error: null });
+    f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
+    expect((await request({ action: 'register', proof: step.proof, name: 'Test', password: 'fixture-pass', accept: true })).status).toBe(200);
+    expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ phone_verified: false }));
+    expect(f.merge).toHaveBeenCalledWith(good.phone, id);
+    expect(f.merge.mock.invocationCallOrder[0]).toBeLessThan(f.update.mock.invocationCallOrder[0]);
+  });
+  it('never treats a failed lookup as a free number', async () => {
+    f.getUser.mockResolvedValue({ data: { user: null }, error: { message: 'down' } });
+    expect((await request({ action: 'verify', phone, code: '123456' })).status).toBe(409);
+    f.owner.mockResolvedValue({ data: null, error: { message: 'down' } });
+    expect((await request({ action: 'verify', phone, code: '123456' })).status).toBe(503);
   });
   it('does not overwrite an account that appeared after OTP verification', async () => {
     const proof = makeRegistrationProof(phone, secret);
@@ -128,6 +153,7 @@ describe('unified phone route', () => {
     f.grant.mockResolvedValue({ access_token: 'new-access', refresh_token: 'new-refresh' });
     const res = await request({ action: 'register', proof, name: 'Test', accept: true });
     expect(await res.json()).toEqual({ step: 'signed-in', role: 'customer', access_token: 'new-access', refresh_token: 'new-refresh' });
-    expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ id, phone: good.phone, phone_verified: true, role: 'customer', full_name: 'Test' }));
+    expect(f.insert).toHaveBeenCalledWith(expect.objectContaining({ id, phone: good.phone, role: 'customer', full_name: 'Test' }));
+    expect(f.update).toHaveBeenCalledWith({ phone_verified: true }, id);
   });
 });
