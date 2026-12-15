@@ -1570,6 +1570,9 @@ html[dir="ltr"] .dir-icon { transform: scaleX(-1); }
 .admin-shops-table { max-height: 70vh; }
 .admin-shops-table td .pill { margin-inline-start: 4px; }
 .bulk-bar { position: sticky; top: 0; z-index: 2; }
+.draft-map { position: relative; }
+.draft-pin { position: absolute; inset-inline-start: 50%; top: 50%; transform: translate(-50%, -100%); color: var(--accent); pointer-events: none; }
+[dir='rtl'] .draft-pin { transform: translate(50%, -100%); }
 /* «جولة سريعة» (R9.17): a card fixed above the bottom bar; the desk stays visible behind it */
 .tour-card { position: fixed; inset-inline: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 60;
   max-width: 460px; margin-inline: auto; box-shadow: var(--sh-2, 0 8px 30px rgba(0,0,0,.18)); border: 2px solid var(--brand); }

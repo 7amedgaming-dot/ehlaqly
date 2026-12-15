@@ -13,6 +13,7 @@ import './barber.css';
 import { useT } from '@/lib/prefs-context';
 import { type MyShop } from '@/components/barber/desk/types';
 import { JoinOrRegister } from '@/components/barber/desk/register';
+import ShopDraftClaim from '@/components/barber/ShopDraftClaim';
 
 // Keep the signed-out shop entry light; the full desk loads only after the account's shops are ready.
 const Desk = dynamic(() => import('@/components/barber/desk/Desk').then((module) => module.Desk), {
@@ -77,7 +78,7 @@ export default function BarberPage() {
   }
   if (!shops!.length && !gmail) return <Frame signedIn><GmailGate onDone={load} /></Frame>;
   if (!shops!.length && !phoneOk) return <Frame signedIn><PhoneGate onDone={load} /></Frame>;
-  if (!shops!.length) return <Frame signedIn><JoinOrRegister onDone={load} /></Frame>;
+  if (!shops!.length) return <Frame signedIn><ShopDraftClaim onDone={load} /><JoinOrRegister onDone={load} /></Frame>;
   const shop = shops!.find((s) => s.id === pickId) ?? shops![0];
   return (
     <Frame signedIn inDesk>

@@ -4497,6 +4497,109 @@ export type Database = {
           },
         ]
       }
+      shop_drafts: {
+        Row: {
+          area: string
+          cancelled_at: string | null
+          cancelled_by: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          claimed_shop_id: string | null
+          city_id: number
+          created_at: string
+          created_by: string
+          id: string
+          lat: number
+          lng: number
+          note: string
+          owner_name: string
+          owner_phone: string
+          plan: string | null
+          shop_name: string
+        }
+        Insert: {
+          area: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          claimed_shop_id?: string | null
+          city_id: number
+          created_at?: string
+          created_by: string
+          id?: string
+          lat: number
+          lng: number
+          note?: string
+          owner_name: string
+          owner_phone: string
+          plan?: string | null
+          shop_name: string
+        }
+        Update: {
+          area?: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          claimed_shop_id?: string | null
+          city_id?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          lat?: number
+          lng?: number
+          note?: string
+          owner_name?: string
+          owner_phone?: string
+          plan?: string | null
+          shop_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_drafts_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_drafts_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_drafts_claimed_shop_id_fkey"
+            columns: ["claimed_shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_drafts_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "eg_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_drafts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_drafts_plan_fkey"
+            columns: ["plan"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       shop_expenses: {
         Row: {
           account_id: string | null
@@ -7738,6 +7841,22 @@ export type Database = {
       }
       admin_shop_activity: { Args: { p_shop: string }; Returns: Json }
       admin_shop_detail: { Args: { p_shop: string }; Returns: Json }
+      admin_shop_draft_cancel: { Args: { p_draft: string }; Returns: undefined }
+      admin_shop_draft_create: {
+        Args: {
+          p_area: string
+          p_city: number
+          p_lat: number
+          p_lng: number
+          p_note: string
+          p_owner_name: string
+          p_owner_phone: string
+          p_plan: string
+          p_shop_name: string
+        }
+        Returns: string
+      }
+      admin_shop_drafts: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_shop_edit_identity: {
         Args: { p_area: string; p_name: string; p_shop: string }
         Returns: undefined
@@ -8018,6 +8137,7 @@ export type Database = {
       can_edit_custom: { Args: { p_key: string }; Returns: boolean }
       cancel: { Args: { p_ticket: string }; Returns: undefined }
       check_in: { Args: { p_ticket: string }; Returns: undefined }
+      claim_shop_draft: { Args: { p_draft: string }; Returns: string }
       claim_subscription_payment_emails: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -8609,6 +8729,7 @@ export type Database = {
       my_review: { Args: { p_ticket: string }; Returns: Json }
       my_sessions: { Args: Record<PropertyKey, never>; Returns: Json }
       my_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_shop_drafts: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_join_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shops: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sign_in_ways: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -8685,6 +8806,7 @@ export type Database = {
         }
       }
       my_unrated: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_verified_phone: { Args: Record<PropertyKey, never>; Returns: string }
       nearby_listings: {
         Args: {
           p_lat: number
@@ -8815,6 +8937,7 @@ export type Database = {
         }
         Returns: Json
       }
+      phone_e164: { Args: { p: string }; Returns: string }
       phone_owner: {
         Args: { p_local: string; p_login: string }
         Returns: string

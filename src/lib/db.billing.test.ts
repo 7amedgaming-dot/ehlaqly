@@ -9702,6 +9702,84 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
 
 // Every function the anon role (a visitor with no sign-in) can run. A new function that opens to visitors fails here:
 // if it really is public, add it to this list in the same PR (refactor plan PR 1).
+describe('A3.5: the admin adds a shop in the barber\'s name; the barber links it after proving the phone (20261215001651)', () => {
+  const BARBER = '00000000-0000-0000-0000-0000000e3a51', STRANGER = '00000000-0000-0000-0000-0000000e3a52', LATE = '00000000-0000-0000-0000-0000000e3a53';
+  const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  const create = (phone: string, plan: string | null = 'pro') => one<{ id: string }>(
+    `select admin_shop_draft_create('عم سيد', $1, 'صالون سيد', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع شبرا قدام المحطة', 30.07, 31.24, $2, 'اتكلمنا معاه') as id`, [phone, plan]);
+  beforeAll(async () => {
+    await db.query(`insert into auth.users (id) values ($1), ($2), ($3)`, [BARBER, STRANGER, LATE]);
+    await db.query(`insert into profiles (id, full_name, phone, phone_verified) values
+      ($1, 'سيد الحلاق', '01035511111', true), ($2, 'غريب', '01035522222', true), ($3, 'متأخر', '01035533333', false)`, [BARBER, STRANGER, LATE]);
+  });
+  afterAll(async () => { await as(ADMIN); });
+
+  it('only the admin team creates and lists drafts; a draft is not a shop', async () => {
+    await asReal(BARBER);
+    expect(await fails(`select admin_shop_draft_create('x y', '01035511111', 'صالون', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع', 30.07, 31.24, null, '')`)).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_shop_drafts()`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const shops = (await one<{ n: number }>(`select count(*)::int as n from shops`))!.n;
+    const id = (await create('01035511111'))!.id;
+    expect(await one(`select owner_phone, plan from shop_drafts where id = $1`, [id])).toEqual({ owner_phone: '+201035511111', plan: 'pro' });
+    expect((await one<{ n: number }>(`select count(*)::int as n from shops`))!.n).toBe(shops);
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '+201035511111', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, null, '')`)).toMatch(/بالفعل/);
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '123', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, null, '')`)).toMatch(/مش مظبوط/);
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '01035599999', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, 'nope', '')`)).toMatch(/مش موجودة/);
+    // The map's untouched default pin and a pin outside Egypt are refused, like a barber opening his own shop.
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '01035599999', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.0444, 31.2357, null, '')`)).toMatch(/بالظبط/);
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '01035599999', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 48.8, 2.3, null, '')`)).toMatch(/جوه مصر/);
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '01035599999', 'تاني', null, 'شارع تاني', 30.07, 31.24, null, '')`)).toMatch(/المحافظة/);
+    const list = (await one<{ l: { id: string; state: string }[] }>(`select admin_shop_drafts() as l`))!.l;
+    expect(list.find((d) => d.id === id)?.state).toBe('open');
+    expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'shop_drafts' and target_id = $1`, [id]))!.n).toBe(1);
+  });
+
+  it('only the account with that verified phone sees and claims it; the plan follows; a second tap is safe', async () => {
+    const id = (await one<{ id: string }>(`select id from shop_drafts where owner_phone = '+201035511111' and claimed_at is null`))!.id;
+    await asReal(STRANGER);
+    expect((await one<{ l: unknown[] }>(`select my_shop_drafts() as l`))!.l).toEqual([]);
+    expect(await fails(`select claim_shop_draft($1)`, [id])).toMatch(/مفيش محل مستنيك/);
+    // Same number but not verified yet: nothing shows and nothing links.
+    await db.query(`update profiles set phone = '01035511111' where id = $1`, [LATE]);
+    await asReal(LATE);
+    expect((await one<{ l: unknown[] }>(`select my_shop_drafts() as l`))!.l).toEqual([]);
+    expect(await fails(`select claim_shop_draft($1)`, [id])).toMatch(/أكد رقم موبايلك/);
+    await db.query(`update profiles set phone = '01035533333' where id = $1`, [LATE]);
+    await asReal(BARBER);
+    const mine = (await one<{ l: { id: string; shop_name: string }[] }>(`select my_shop_drafts() as l`))!.l;
+    expect(mine.map((d) => [d.id, d.shop_name])).toEqual([[id, 'صالون سيد']]);
+    const sid = (await one<{ s: string }>(`select claim_shop_draft($1) as s`, [id]))!.s;
+    expect(await one(`select owner_id, name, contact_phone, governorate, area, location_status from shops where id = $1`, [sid]))
+      .toEqual({ owner_id: BARBER, name: 'صالون سيد', contact_phone: '+201035511111', governorate: 'cairo', area: 'شارع شبرا قدام المحطة', location_status: 'ok' });
+    expect(await one(`select plan from subscriptions where shop_id = $1`, [sid])).toEqual({ plan: 'pro' });
+    expect(await one(`select full_name, role from profiles where id = $1`, [BARBER])).toEqual({ full_name: 'سيد الحلاق', role: 'barber' });
+    expect(await one(`select kind, to_plan, reason from shop_plan_admin_changes where shop_id = $1`, [sid]))
+      .toEqual({ kind: 'plan', to_plan: 'pro', reason: 'محل أضافه فريق احلقلي' });
+    expect((await one<{ s: string }>(`select claim_shop_draft($1) as s`, [id]))!.s).toBe(sid);
+    expect((await one<{ l: unknown[] }>(`select my_shop_drafts() as l`))!.l).toEqual([]);
+    await as(ADMIN);
+    expect(await fails(`select admin_shop_draft_cancel($1)`, [id])).toMatch(/بالفعل/);
+  });
+
+  it('a cancelled draft can no longer be claimed', async () => {
+    await as(ADMIN);
+    const id = (await create('01035522222', null))!.id;
+    await db.query(`select admin_shop_draft_cancel($1)`, [id]);
+    await asReal(STRANGER);
+    expect((await one<{ l: unknown[] }>(`select my_shop_drafts() as l`))!.l).toEqual([]);
+    expect(await fails(`select claim_shop_draft($1)`, [id])).toMatch(/مفيش محل مستنيك/);
+    for (const fn of ['admin_shop_draft_create(text,text,text,int,text,double precision,double precision,text,text)', 'admin_shop_drafts()',
+      'admin_shop_draft_cancel(uuid)', 'my_shop_drafts()', 'claim_shop_draft(uuid)']) {
+      expect(await one(`select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b`, [fn]))
+        .toEqual({ a: false, b: true });
+    }
+    for (const fn of ['phone_e164(text)', 'my_verified_phone()']) {
+      expect(await one(`select has_function_privilege('authenticated', $1, 'execute') as b`, [fn])).toEqual({ b: false });
+    }
+  });
+});
+
 const ANON_FUNCTIONS = [
   'acc_account_save(uuid,uuid,text,text,boolean,numeric)',
   'acc_category_save(uuid,text,text,boolean)',
