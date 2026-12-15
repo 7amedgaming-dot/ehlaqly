@@ -73,6 +73,7 @@ const GROUPS: { label: string; tabs: { k: Tab; label: string; icon: string; perm
   { label: 'إدارة النظام', tabs: [{ k: 'security', label: 'الأمان والفريق', icon: 'lock' }] },
 ];
 const TABS = GROUPS.flatMap((g) => g.tabs);
+const validDate = (v: string | null) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
 
 /**
  * The admin panel, on the real database, in tabs:
@@ -89,7 +90,6 @@ function AdminPage() {
   const [tab, setTabRaw] = useState<Tab>('home');
   const [view, setView] = useState('');
   const [dates, setDates] = useState({ from: '', to: '' });
-  const validDate = (v: string | null) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   const [revision, setRevision] = useState(0);
   const refreshCounts = useCallback(() => setRevision(n => n + 1), []);
   // my platform role and the 2FA state of this session (undefined = loading)
