@@ -19,7 +19,7 @@ test('returning customer enters phone then password without sending an OTP', asy
   await expect(page.locator('#unified-code')).toHaveCount(0);
   await page.locator('#unified-pass').fill('fixture-pass');
   await page.getByRole('button', { name: 'ادخل', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('الرقم أو كلمة السر مش مظبوطين.');
+  await expect(page.getByRole('alert').filter({ hasText: 'الرقم أو كلمة السر مش مظبوطين.' })).toBeVisible();
   expect(signins).toEqual([{ phone: '+201001234567', password: 'fixture-pass' }]);
   expect(sends).toEqual([]);
   await page.getByRole('button', { name: 'نسيت كلمة السر؟', exact: true }).click();
