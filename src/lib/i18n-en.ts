@@ -4293,4 +4293,13 @@ export const EN: Record<string, string> = {
   "أدخل كود التحقق": "Enter verification code",
   "هنبعتلك كود عشان نتأكد من رقمك.": "We'll send a code to verify your number.",
   "كود التحقق مش متاح دلوقتي. جرّب طريقة دخول تانية.": "Verification codes are unavailable right now. Try another sign-in method.",
+  "تسجّل استرداد {egp} جنيه لـ«{shop}»؟ ده بيتسجل في الحسابات ومش بيتلغي.": "Record a refund of {egp} EGP for «{shop}»? It goes into the books and cannot be undone.",
+  "تمسح منطقة «{name}» من القايمة؟": "Delete the area «{name}» from the list?",
+  "امسح المنطقة": "Delete area",
+  "تلغي جدولة الإشعار ده؟ مش هيتبعت.": "Cancel this scheduled notice? It will not be sent.",
+  "ترفض دفعة «{shop}»؟ صاحب المحل هيتبلغ بالسبب.": "Refuse the payment from «{shop}»? The owner is told the reason.",
+  "ارفض الدفعة": "Refuse payment",
+  "تقفل الأيام المؤقتة لـ«{shop}»؟ المحل هيختفي من البحث لحد ما الدفعة تتأكد.": "End the temporary days for «{shop}»? The shop leaves search until the payment is confirmed.",
+  "تشيل دور «{name}» من فريق الإدارة؟ هيخرج من لوحة الإدارة فورًا.": "Remove «{name}» from the admin team? They lose admin access at once.",
+  "شيل من الفريق": "Remove from team",
 };

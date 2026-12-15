@@ -4,6 +4,7 @@ import { useT } from '@/lib/prefs-context';
 import Icon from '@/components/Icon';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
+import { askConfirm } from '@/components/Dialogs';
 
 type Area = { id: string; name: string; name_en: string; sort: number; active: boolean; shops: number };
 type Banner = { id: string; text_ar: string; text_en: string; link: string | null; audience: 'customers' | 'barbers' | 'everyone';
@@ -43,7 +44,9 @@ export function AdminAreas({ canEdit }: { canEdit: boolean }) {
           <div className="actions two">
             <button className="btn sm" disabled={f.name.trim().length < 2}
               onClick={() => void run(() => call('admin_area_save', { p_id: f.id, p_name: f.name, p_name_en: f.name_en, p_sort: Number(f.sort) || 0, p_active: f.active }))}>{t('احفظ')}</button>
-            {f.id ? <button className="btn sm ghost danger" onClick={() => void run(() => call('admin_area_delete', { p_id: f.id }))}>{t('امسح')}</button>
+            {f.id ? <button className="btn sm ghost danger" onClick={() => void (async () => {
+              if (await askConfirm(t('تمسح منطقة «{name}» من القايمة؟', { name: f.name }), { title: t('امسح المنطقة'), ok: t('امسح'), cancel: t('إلغاء') })) await run(() => call('admin_area_delete', { p_id: f.id }));
+            })()}>{t('امسح')}</button>
               : <button className="btn sm ghost" onClick={() => setF(null)}>{t('إلغاء')}</button>}
           </div>
         </div>
