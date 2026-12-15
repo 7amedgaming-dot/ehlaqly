@@ -50,8 +50,11 @@ function open(spec: string, client: Client): Shared {
     }
     if (!alive) return;
     channel = client.channel(`live:${spec}:${++seq}`).on('postgres_changes', filter, fire);
-    // after a reconnect, catch up on anything missed while offline
-    channel.subscribe((status) => { if (status === 'SUBSCRIBED') fire(); });
+    // after a reconnect, catch up on anything missed while offline. Not on the first connect: every screen has
+    // just loaded, so that would reload it twice on open. shortcut: a change in the ~0.5 s before the first
+    // connect waits for the slow poll; fire on the first connect too if that ever matters.
+    let connected = false;
+    channel.subscribe((status) => { if (status === 'SUBSCRIBED') { if (connected) fire(); connected = true; } });
   })();
   return { listeners, stop: () => { alive = false; if (channel) void client.removeChannel(channel); } };
 }

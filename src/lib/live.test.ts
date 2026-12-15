@@ -41,6 +41,20 @@ describe('shared realtime channels', () => {
     expect(channels[0].removed).toBe(true);
   });
 
+  it('no reload on the first connect, one after a reconnect', async () => {
+    let status: ((s: string) => void) | undefined;
+    const { client } = fakeClient();
+    const sub = client.channel;
+    client.channel = (name: string) => { const api = sub(name); api.subscribe = (cb?: (s: string) => void) => { status = cb; cb?.('SUBSCRIBED'); return api; }; return api; };
+    const l = vi.fn();
+    const stop = listen({ table: 'tickets', filter: 'shop_id=eq.9' }, l, client as never);
+    await tick();
+    expect(l).not.toHaveBeenCalled();
+    status!('CLOSED'); status!('SUBSCRIBED');
+    expect(l).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('different filters get their own channel', async () => {
     const { client, channels } = fakeClient();
     const s1 = listen({ table: 'tickets', filter: 'shop_id=eq.1' }, vi.fn(), client as never);

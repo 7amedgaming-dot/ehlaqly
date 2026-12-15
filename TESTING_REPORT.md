@@ -80,7 +80,7 @@ Second pass (same day, Staging on `3710cd2`, which includes #508 and #514):
 | Worker with role `barber` | worker (Pixel 7) | ✅ shop switcher (Hamed / Maher); no «الحسابات» or «التقارير»; «إعدادات المحل» shows only «ملفي» (own profile, leave, advance) and read-only shop data («صاحب المحل بس اللي يعدّل») |
 | Admin finance workspace (#508) | admin, desktop + Pixel 7 | ✅ «الملخص / المصاريف / الخزائن / الفواتير / التقارير» all open; no horizontal scroll on mobile |
 
-Seen on Staging only: a request from 8 Dec was still «طلب جديد» with the 10-minute timer, because Staging has no cron to expire requests (expected there). Right after «تم تقديم الخدمة» the requests view still showed «٠ زبون خلص» until a reload (B-06).
+Seen on Staging only: a request from 8 Dec was still «طلب جديد» with the 10-minute timer, because Staging has no cron to expire requests (expected there). Right after «تم تقديم الخدمة» the requests view still showed «٠ زبون خلص» until a reload (B-06, fixed in #518: rechecked on Staging, the counter went 1 → 2 right after «تم تقديم الخدمة» without a reload).
 
 Not covered: saving free days / a deal / a refund-stop from the screen (covered by DB tests and the Staging rollback rehearsal).
 
