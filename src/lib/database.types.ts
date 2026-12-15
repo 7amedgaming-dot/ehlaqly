@@ -3090,6 +3090,7 @@ export type Database = {
           id: string
           note: string
           request_id: string | null
+          treasury: string | null
           void_reason: string | null
           voided_at: string | null
           voided_by: string | null
@@ -3104,6 +3105,7 @@ export type Database = {
           id?: string
           note?: string
           request_id?: string | null
+          treasury?: string | null
           void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
@@ -3117,6 +3119,7 @@ export type Database = {
           id?: string
           note?: string
           request_id?: string | null
+          treasury?: string | null
           void_reason?: string | null
           voided_at?: string | null
           voided_by?: string | null
@@ -3128,6 +3131,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_expenses_treasury_fkey"
+            columns: ["treasury"]
+            isOneToOne: false
+            referencedRelation: "platform_treasuries"
+            referencedColumns: ["key"]
           },
           {
             foreignKeyName: "platform_expenses_voided_by_fkey"
@@ -7546,6 +7556,7 @@ export type Database = {
           p_day?: string
           p_note?: string
           p_request?: string
+          p_treasury?: string
         }
         Returns: string
       }
@@ -7582,6 +7593,33 @@ export type Database = {
       admin_ledger: {
         Args: { p_from: string; p_to: string; p_treasury?: string }
         Returns: Json
+      }
+      admin_ledger_revenue: {
+        Args: {
+          p_amount: number
+          p_category: string
+          p_day?: string
+          p_memo: string
+          p_request: string
+          p_treasury: string
+        }
+        Returns: string
+      }
+      admin_ledger_reverse: {
+        Args: { p_entry: string; p_reason: string }
+        Returns: string
+      }
+      admin_ledger_transfer: {
+        Args: {
+          p_amount: number
+          p_day?: string
+          p_fee?: number
+          p_from: string
+          p_memo?: string
+          p_request: string
+          p_to: string
+        }
+        Returns: string
       }
       admin_listing: {
         Args: { p_claimed_shop?: string; p_hidden: boolean; p_listing: string }
@@ -7931,6 +7969,23 @@ export type Database = {
           p_unassigned?: boolean
         }
         Returns: Json
+      }
+      admin_treasury_add: {
+        Args: { p_kind: string; p_name: string; p_request: string }
+        Returns: string
+      }
+      admin_treasury_opening: {
+        Args: {
+          p_amount: number
+          p_day?: string
+          p_request: string
+          p_treasury: string
+        }
+        Returns: string
+      }
+      admin_treasury_set: {
+        Args: { p_active: boolean; p_name: string; p_treasury: string }
+        Returns: undefined
       }
       app_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       apply_scheduled_plan: { Args: { p_shop: string }; Returns: undefined }
@@ -9053,6 +9108,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      platform_ledger_day: {
+        Args: { p_day: string; p_request: string }
+        Returns: string
+      }
       platform_ledger_post: {
         Args: {
           p_day: string
@@ -9068,9 +9127,15 @@ export type Database = {
         Returns: string
       }
       platform_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_piasters: {
+        Args: { p_amount: number; p_zero?: boolean }
+        Returns: number
+      }
       platform_recent_mfa: { Args: { p_minutes?: number }; Returns: boolean }
       platform_role: { Args: { p_user: string }; Returns: string }
       platform_role_perms: { Args: { p_role: string }; Returns: string[] }
+      platform_treasury_route: { Args: { p_method: string }; Returns: string }
+      platform_treasury_usable: { Args: { p_key: string }; Returns: string }
       pos_accounts: { Args: { p_shop: string }; Returns: Json }
       pos_collect: {
         Args: { p_amount?: number; p_pay?: string; p_receipt: string }

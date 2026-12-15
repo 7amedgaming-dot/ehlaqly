@@ -20,6 +20,7 @@ test('admin finance preserves books route, dates and guards the expense form', a
       ranges.push(route.request().postDataJSON());
       return route.fulfill({ json: books });
     }
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
     if (name === 'admin_expense_add') {
       writes.push(route.request().postDataJSON());
       return pending.then(() => route.fulfill({ json: ID }));
@@ -95,4 +96,48 @@ test('refusing a plan payment asks first; cancelling writes nothing', async ({ c
   await refuse.click();
   await sheet.getByRole('button', { name: 'ارفض', exact: true }).click();
   await expect.poll(() => writes).toEqual([{ p_invoice: ID, p_ok: false, p_reason: '' }]);
+});
+
+test('treasuries: a failed transfer is retried with the same request id, and an entry is reversed with a reason', async ({ context, page }) => {
+  const transfers: { p_request: string }[] = [];
+  const reversals: object[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: books });
+    if (name === 'admin_ledger') return route.fulfill({ json: {
+      treasuries: [{ key: 'unassigned', name: 'غير محددة', kind: 'unassigned', active: true, opened: false, balance: 25000 },
+        { key: 't_1', name: 'البنك الأهلي', kind: 'bank', active: true, opened: true, balance: 100050 }],
+      entries: [{ id: ID, ref: 7, day: '2026-12-15', kind: 'opening', source_type: null, memo: 'رصيد البداية', reason: null, reversed_by: null,
+        lines: [{ account: 'treasury', treasury: 't_1', amount: 100050 }, { account: 'equity:opening', treasury: null, amount: -100050 }] }],
+    } });
+    if (name === 'admin_ledger_transfer') {
+      transfers.push(route.request().postDataJSON());
+      return transfers.length === 1 ? route.fulfill({ status: 400, json: { code: 'P0001', message: 'الخزنة مش موجودة أو مقفولة.' } }) : route.fulfill({ json: ID });
+    }
+    if (name === 'admin_ledger_reverse') { reversals.push(route.request().postDataJSON()); return route.fulfill({ json: ID }); }
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openFixture(page, '/admin#books');
+  const box = page.getByRole('region', { name: 'الخزائن' });
+  await expect(box.getByText('١٬٠٠٠٫٥').first()).toBeVisible();
+  await box.getByRole('button', { name: 'تحويل بين الخزائن' }).click();
+  const save = box.getByRole('button', { name: 'احفظ', exact: true });
+  await box.getByLabel('من خزنة', { exact: true }).selectOption('unassigned');
+  await box.getByLabel('إلى خزنة', { exact: true }).selectOption('unassigned');
+  await box.getByLabel('مبلغ التحويل').fill('٢٥٠');
+  await expect(save).toBeDisabled();
+  await box.getByLabel('إلى خزنة', { exact: true }).selectOption('t_1');
+  await save.click();
+  await expect(box.getByRole('alert')).toContainText('مقفولة');
+  await save.click();
+  await expect(box.getByRole('status')).toContainText('اتسجل في الدفتر.');
+  expect(transfers).toHaveLength(2);
+  expect(transfers[0]).toMatchObject({ p_from: 'unassigned', p_to: 't_1', p_amount: 250, p_fee: 0 });
+  expect(transfers[1].p_request).toBe(transfers[0].p_request);
+  await box.getByRole('button', { name: 'اعكس القيد ٧' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('textbox').fill('رقم غلط');
+  await dialog.getByRole('button', { name: 'اعكس القيد', exact: true }).click();
+  await expect.poll(() => reversals).toEqual([{ p_entry: ID, p_reason: 'رقم غلط' }]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

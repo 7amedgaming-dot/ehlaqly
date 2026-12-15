@@ -4,7 +4,7 @@ import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
 import { reverseOn } from '@/lib/server/wa-verify';
-import { passwordGrant } from '@/lib/server/accounts';
+import { mergeGuests, passwordGrant, phoneOwner } from '@/lib/server/accounts';
 import { acceptedTerms, NEED_TERMS, TERMS_VERSION } from '@/lib/terms';
 import { canPhoneLogin, makeRegistrationProof, readRegistrationProof } from '@/lib/server/phone-registration-proof';
 
@@ -17,14 +17,9 @@ type Body = { action?: string; phone?: string; code?: string; proof?: string; na
 
 export async function GET() { return reply({ enabled: enabled() }); }
 
-// A strict owner lookup: do not treat DB/Auth lookup failures, tombstones, anonymous users,
-// or an unverified alias as a free phone. No account existence is returned before OTP verification.
-async function ownerOf(phone: string) {
-  const db = admin();
-  const { data, error } = await db.rpc('phone_owner', { p_login: phoneLogin(phone), p_local: profilePhone(phone) });
-  if (error) throw new Error('owner lookup failed');
-  return (data as string | null) ?? null;
-}
+// phoneOwner: a lookup failure, a tombstone or an unverified alias is never a free phone. A guest («دخول سريع») that
+// proved the number doesn't own it: the person makes the account and the guest's bookings move to it (mergeGuests).
+// No account existence is returned before OTP verification.
 async function eligibleRole(id: string, phone: string): Promise<'customer' | 'barber' | null> {
   const db = admin();
   const { data: p, error } = await db.from('profiles').select('role,phone,phone_verified,deleted_at,suspended_at').eq('id', id).maybeSingle();
@@ -47,7 +42,7 @@ export async function POST(req: Request) {
       // Same existing signup phone-ownership code, same expiry, CAS, replay and paid-message limits.
       const bad = await checkCode(phone, 'signup', String(body.code ?? ''), ip);
       if (bad) return reply({ error: bad }, 400);
-      const id = await ownerOf(phone);
+      const id = await phoneOwner(phone);
       if (!id) return reply({ step: 'name', proof: makeRegistrationProof(phone, secret) });
       const role = await eligibleRole(id, phone);
       if (!role) return legacy();
@@ -59,7 +54,7 @@ export async function POST(req: Request) {
       const { data: factors, error: factorError } = await db.auth.admin.mfa.listFactors({ userId: id });
       if (factorError) return unavailable();
       if (factors.factors.some(f => f.status === 'verified')) return legacy();
-      if ((await ownerOf(phone)) !== id || (await eligibleRole(id, phone)) !== role) return legacy();
+      if ((await phoneOwner(phone)) !== id || (await eligibleRole(id, phone)) !== role) return legacy();
       const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'magiclink', email: u.email });
       if (linkError || link.user.id !== id || !link.properties.hashed_token) return unavailable();
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -67,7 +62,7 @@ export async function POST(req: Request) {
       const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
       const { data: signed, error: signError } = await client.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: 'magiclink' });
       if (signError || !signed.session || signed.user?.id !== id) return unavailable();
-      if ((await ownerOf(phone)) !== id || (await eligibleRole(id, phone)) !== role) {
+      if ((await phoneOwner(phone)) !== id || (await eligibleRole(id, phone)) !== role) {
         await client.auth.signOut({ scope: 'local' }).catch(() => null);
         return legacy();
       }
@@ -86,7 +81,7 @@ export async function POST(req: Request) {
       if (password.length < PW_MIN || password.length > PW_MAX) return reply({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, 400);
       if (!acceptedTerms(body)) return reply({ error: NEED_TERMS }, 400);
       if (!(await allow('unified-register:' + proof.nonce, 600, 1))) return reply({ error: 'اطلب كود جديد.' }, 429);
-      if (await ownerOf(proof.phone)) return legacy();
+      if (await phoneOwner(proof.phone)) return legacy();
       const email = phoneLogin(proof.phone);
       const { data: created, error: createError } = await db.auth.admin.createUser({
         email, password, email_confirm: true,
@@ -98,10 +93,14 @@ export async function POST(req: Request) {
       // constraint protects against simultaneous linking; no session is returned if creation fails.
       const { error: profileError } = await db.from('profiles').insert({
         id: created.user.id, role, full_name: name, phone: profilePhone(proof.phone),
-        phone_verified: true, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(),
+        phone_verified: false, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(),
       });
       if (profileError) return unavailable();
-      if ((await ownerOf(proof.phone)) !== created.user.id || (await eligibleRole(created.user.id, proof.phone)) !== role) return unavailable();
+      // one verified holder per number: a guest's mark goes first, then the account gets its own
+      await mergeGuests(profilePhone(proof.phone), created.user.id);
+      const { error: markError } = await db.from('profiles').update({ phone_verified: true }).eq('id', created.user.id);
+      if (markError) return unavailable();
+      if ((await phoneOwner(proof.phone)) !== created.user.id || (await eligibleRole(created.user.id, proof.phone)) !== role) return unavailable();
       const session = await passwordGrant(email, password);
       if (typeof session === 'string') return unavailable();
       return reply({ step: 'signed-in', role, ...session });

@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "require_downgrade_staff_limit gained an optional p_invoice in 20261215045941_subscription_v2_plan_change_paid_version.sql; types line updated by hand, checked by the DB test.",
+  "schemaVerified": "Hand-merged for 20261215050134_platform_treasuries_ui.sql (treasury functions, platform_expenses.treasury); names and arguments checked by the DB test «has every public function with the same argument names».",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "e0a122d397e6b73a8facfa28d5a25cded7d27a5e",
+  "generatedBlob": "8788585bd3f2e0ab7310b10b11dbbf7441206a4b",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -245,7 +245,8 @@
     "20261214234210_admin_ops_summary.sql": "cb346932adaee5b16be18a18a547a5d4153a02fd",
     "20261215001651_admin_shop_drafts.sql": "0296a26151c1ee1a89d064da5d1957ad8df96c96",
     "20261215003700_subscription_v2_scheduled_staff.sql": "707f12fd7c72d7cabd666586d943dd1413550fbd",
-    "20261215045941_subscription_v2_plan_change_paid_version.sql": "eddd768ecc2f7f0af4136d4fabf98326922d7f22"
+    "20261215045941_subscription_v2_plan_change_paid_version.sql": "eddd768ecc2f7f0af4136d4fabf98326922d7f22",
+    "20261215050134_platform_treasuries_ui.sql": "56ccb12f7d7459aaf06beea7181d8ff545706479"
   },
   "migration_count": 241
 }
