@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ID, openFixture, useFixture } from './fixtures';
 
 /** Ehlaqly 2.0 decision 79: a guest with an account signs in from a sheet over the shop page; the booking stays. */
-for (const method of ['password', 'otp'] as const) {
+for (const method of ['legacy-password', 'password'] as const) {
 test(`signing in from the booking sheet with ${method} keeps the chosen services and the step`, async ({ context, page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   const signins: unknown[] = [];
@@ -43,7 +43,7 @@ test(`signing in from the booking sheet with ${method} keeps the chosen services
   await page.getByRole('button', { name: 'عندك حساب؟ ادخل' }).click();
   const sheet = page.getByRole('dialog', { name: 'ادخل بحسابك' });
   await expect(sheet).toBeVisible();
-  if (method === 'password') {
+  if (method === 'legacy-password') {
     await sheet.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();
     await sheet.getByLabel('رقم موبايلك').fill('01012345678');
     await sheet.getByLabel('كلمة السر').fill('secret-123');
@@ -53,11 +53,12 @@ test(`signing in from the booking sheet with ${method} keeps the chosen services
   } else {
     await sheet.locator('#unified-phone').fill('01012345678');
     await sheet.getByRole('button', { name: 'متابعة', exact: true }).click();
-    await sheet.locator('#unified-code').fill('123456');
+    await sheet.locator('#unified-pass').fill('secret-123');
+    await sheet.getByRole('button', { name: 'ادخل', exact: true }).click();
     await expect(sheet).toHaveCount(0);
-    expect(sends).toEqual([{ phone: '+201012345678', purpose: 'signup' }]);
-    expect(verifies).toEqual([{ action: 'verify', phone: '+201012345678', code: '123456' }]);
-    expect(signins).toEqual([]);
+    expect(sends).toEqual([]);
+    expect(verifies).toEqual([]);
+    expect(signins).toEqual([{ phone: '+201012345678', password: 'secret-123' }]);
   }
   await expect(sheet).toHaveCount(0);
   // still on the confirm step, same service, no guest form any more
