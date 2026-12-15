@@ -463,6 +463,59 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(await per()).toBe(paid+350);
     } finally { await db.query('rollback'); }
   });
+  it('keeps the counter on upgrade, the ordered staff cap at settlement and the paid branches feature', async () => {
+    await db.query('begin');
+    try {
+      const owner = '00000000-0000-0000-0000-0000000e1911';
+      await db.query('insert into auth.users (id) values ($1)', [owner]);
+      await as(owner);
+      const id = (await one<{id:string}>(`select register_owner('مالك الاختبار','01097181911','محل ترقية V2','الدقي',30.05,31.23,'',array['مالك'],jsonb_build_object('hair',80)) as id`))!.id;
+      for (const key of ['start','chain']) {
+        await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+          max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd,features=v.features
+          from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+          where p.key=$1 and pv.plan_key=$1 and pv.revision=2`, [key]);
+        await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values($1,2)`, [key]);
+      }
+      await db.query('alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check');
+      await db.query('update subscription_v2.release_gate set v2_enabled=true');
+      const order=async(plan:string,status:string,change:string|null,from:string)=>(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,
+          plan_change,change_from_plan,change_from_end,period_start,period_end)
+        select $1,$2,'month',10,10,50,now(),500,$3,'instapay',$4,case when $4::text is not null then s.plan end,
+          case when $4::text is not null then s.period_end end,now()-$5::interval,now()+interval '20 days'
+        from subscriptions s where s.shop_id=$1 returning id`,[id,plan,status,change,from]))!.id;
+      const period=(inv:string,plan:string,from:string)=>db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
+        values($1,$2,$3,2,now()-$4::interval,now()+interval '20 days',now())`,[inv,id,plan,from]);
+      await db.query(`update subscriptions set plan='start',status='active',cycle='month',period_end=now()+interval '20 days',next_plan_invoice=null where shop_id=$1`,[id]);
+      await period(await order('start','paid',null,'10 days'),'start','10 days');
+      const cycle=async()=>(await one<{c:string}>('select subscription_v2.quota_cycle_start($1,now())::text as c',[id]))!.c;
+      const before=await cycle();
+      await period(await order('chain','paid','upgrade','0 days'),'chain','0 days');
+      await db.query("update subscriptions set plan='chain' where shop_id=$1",[id]);
+      expect(await cycle()).toBe(before);
+
+      // Today's catalog drops branches; the version the main shop paid for still has them.
+      const br=(await one<{id:string}>(`insert into shops(owner_id,name,slug,lat,lng,invite_code,main_shop_id,branch_paid_until)
+        select owner_id,'فرع ترقية V2','v2-branch-feature',lat,lng,'v2-branch-feature',id,now()+interval '20 days' from shops where id=$1 returning id`,[id]))!.id;
+      await db.query("update plans set features=array_remove(features,'branches') where key='chain'");
+      const state=async()=>(await one<{s:string}>('select (effective_subscription($1,now())).status as s',[br]))!.s;
+      expect(await state()).toBe('active');
+
+      // The order froze a cap of 5; a later catalog cut to 0 must not block its confirmation.
+      const chair=(await one<{id:string}>(`select shop_team_add($1,'عامل ترقية V2') as id`,[id]))!.id;
+      await db.query('insert into acc_staff(chair_id,shop_id) values($1,$2)',[chair,id]);
+      const down=await order('start','pending','downgrade','0 days');
+      await db.query("update plans set max_staff=0 where key='start'");
+      await db.query('savepoint settled');
+      await db.query('select settle_invoice($1,true,null)',[down]);
+      expect(await one('select next_plan_invoice as n from subscriptions where shop_id=$1',[id])).toEqual({n:down});
+      await db.query('rollback to savepoint settled');
+
+      await db.query('update subscription_v2.release_gate set v2_enabled=false');
+      expect(await state()).toBe('paused');
+      await expect(db.query('select settle_invoice($1,true,null)',[down])).rejects.toThrow(/عدد العمال/);
+    } finally { await db.query('rollback'); }
+  });
   it('does not expose paid periods to API roles', async () => {
     for (const role of ['anon','authenticated','service_role']) {
       expect(await one(`select has_table_privilege($1,'subscription_v2.paid_periods','SELECT,INSERT,UPDATE,DELETE') as tbl,

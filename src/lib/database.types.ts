@@ -9246,7 +9246,7 @@ export type Database = {
       }
       requests_tick: { Args: Record<PropertyKey, never>; Returns: number }
       require_downgrade_staff_limit: {
-        Args: { p_plan: string; p_shop: string }
+        Args: { p_invoice?: string; p_plan: string; p_shop: string }
         Returns: undefined
       }
       require_feature: {
