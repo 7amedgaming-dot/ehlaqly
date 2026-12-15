@@ -2340,6 +2340,7 @@ export type Database = {
           resubmit_reason: string | null
           settled_at: string | null
           shop_id: string
+          shop_pct: number | null
           status: string
           submitted_at: string | null
           usd: number
@@ -2383,6 +2384,7 @@ export type Database = {
           resubmit_reason?: string | null
           settled_at?: string | null
           shop_id: string
+          shop_pct?: number | null
           status?: string
           submitted_at?: string | null
           usd: number
@@ -2424,6 +2426,7 @@ export type Database = {
           resubmit_reason?: string | null
           settled_at?: string | null
           shop_id?: string
+          shop_pct?: number | null
           status?: string
           submitted_at?: string | null
           usd?: number
@@ -5016,12 +5019,15 @@ export type Database = {
         Row: {
           actor: string
           created_at: string
+          days: number | null
           from_plan: string | null
           id: string
           kind: string
           max_chairs: number | null
           max_staff: number | null
+          months: number | null
           monthly_tickets: number | null
+          pct: number | null
           reason: string
           shop_id: string
           to_plan: string | null
@@ -5030,12 +5036,15 @@ export type Database = {
         Insert: {
           actor: string
           created_at?: string
+          days?: number | null
           from_plan?: string | null
           id?: string
           kind: string
           max_chairs?: number | null
           max_staff?: number | null
+          months?: number | null
           monthly_tickets?: number | null
+          pct?: number | null
           reason: string
           shop_id: string
           to_plan?: string | null
@@ -5043,12 +5052,15 @@ export type Database = {
         Update: {
           actor?: string
           created_at?: string
+          days?: number | null
           from_plan?: string | null
           id?: string
           kind?: string
           max_chairs?: number | null
           max_staff?: number | null
+          months?: number | null
           monthly_tickets?: number | null
+          pct?: number | null
           reason?: string
           shop_id?: string
           to_plan?: string | null
@@ -6460,6 +6472,8 @@ export type Database = {
         Row: {
           auto_renew: boolean
           cycle: string
+          deal_months_left: number
+          deal_pct: number | null
           next_plan_invoice: string | null
           period_end: string | null
           plan: string
@@ -6476,6 +6490,8 @@ export type Database = {
         Insert: {
           auto_renew?: boolean
           cycle?: string
+          deal_months_left?: number
+          deal_pct?: number | null
           next_plan_invoice?: string | null
           period_end?: string | null
           plan: string
@@ -6491,6 +6507,8 @@ export type Database = {
         Update: {
           auto_renew?: boolean
           cycle?: string
+          deal_months_left?: number
+          deal_pct?: number | null
           next_plan_invoice?: string | null
           period_end?: string | null
           plan?: string
@@ -7734,6 +7752,7 @@ export type Database = {
           p_method: string
           p_reason: string
           p_ref: string
+          p_stop?: boolean
         }
         Returns: Json
       }
@@ -7900,9 +7919,26 @@ export type Database = {
         Returns: undefined
       }
       admin_shop_locations: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_money_shop: {
+        Args: { p_reason: string; p_shop: string }
+        Returns: Database["public"]["Tables"]["subscriptions"]["Row"]
+      }
+      admin_shop_free_days: {
+        Args: { p_days: number; p_reason: string; p_shop: string }
+        Returns: string
+      }
       admin_shop_plan_changes: { Args: { p_shop: string }; Returns: Json }
       admin_shop_set_control: {
         Args: { p_action: string; p_reason?: string; p_shop: string }
+        Returns: undefined
+      }
+      admin_shop_set_deal: {
+        Args: {
+          p_months: number
+          p_pct: number
+          p_reason: string
+          p_shop: string
+        }
         Returns: undefined
       }
       admin_shop_set_limits: {

@@ -91,21 +91,25 @@ function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
   const [method, setMethod] = useState('vodafone_cash');
   const [ref, setRef] = useState('');
   const [reason, setReason] = useState('');
+  const [stop, setStop] = useState<boolean | null>(null);   // a full refund: the admin must choose, nothing is preset
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const amount = Number(latinDigits(egp)) || 0;
+  const isFull = amount === left;
   const save = async () => {
-    const amount = Number(latinDigits(egp)) || 0;
-    if (!await askConfirm(t('تسجّل استرداد {egp} جنيه لـ«{shop}»؟ ده بيتسجل في الحسابات ومش بيتلغي.', { egp: n(amount), shop: pay.shop }),
+    if (isFull && stop === null) { setErr(t('اختار الاشتراك يكمل ولا يقف.')); return; }
+    if (!await askConfirm(t('تسجّل استرداد {egp} جنيه لـ«{shop}»؟ ده بيتسجل في الحسابات ومش بيتلغي.', { egp: n(amount), shop: pay.shop })
+      + (isFull && stop ? ` ${t('واشتراك المحل هيقف دلوقتي. الحجوزات المقبولة هتكمل.')}` : ''),
       { title: t('سجّل الاسترداد'), ok: t('سجّل الاسترداد'), cancel: t('إلغاء') })) return;
     setBusy(true); setErr(null);
     try {
-      await call('admin_refund_payment', { p_invoice: pay.id, p_egp: Number(latinDigits(egp)) || 0, p_method: method, p_ref: ref, p_reason: reason });
+      await call('admin_refund_payment', { p_invoice: pay.id, p_egp: amount, p_method: method, p_ref: ref, p_reason: reason, p_stop: isFull && !!stop });
       onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <div className="card grid gap-2">
-      <span className="small">{t('سجّل فلوس رجعت لصاحب المحل بالفعل. الاسترداد مبيتعدلش بعد ما يتسجل، ومش بيوقف الباقة لوحده.')}</span>
+      <span className="small">{t('سجّل فلوس رجعت لصاحب المحل بالفعل. الاسترداد مبيتعدلش بعد ما يتسجل.')}</span>
       <label className="field"><span className="small muted">{t('المبلغ (فاضل {n} ج)', { n: n(left) })}</span>
         <input className="input num" dir="ltr" inputMode="numeric" value={egp} onChange={(e) => setEgp(e.target.value)} /></label>
       <label className="field"><span className="small muted">{t('رجعت إزاي')}</span>
@@ -119,6 +123,11 @@ function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
         <input className="input" dir="ltr" value={ref} maxLength={80} onChange={(e) => setRef(e.target.value)} /></label>
       <label className="field"><span className="small muted">{t('السبب')}</span>
         <input className="input" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} /></label>
+      {isFull && <fieldset className="grid gap-1">
+        <legend className="small muted">{t('المبلغ كله راجع. الاشتراك يحصل فيه إيه؟')}</legend>
+        <label className="row"><input type="radio" name={`stop-${pay.id}`} checked={stop === false} onChange={() => setStop(false)} />{t('يكمل لآخر المدة')}</label>
+        <label className="row"><input type="radio" name={`stop-${pay.id}`} checked={stop === true} onChange={() => setStop(true)} />{t('يقف دلوقتي')}</label>
+      </fieldset>}
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions two">
         <button className="btn sm danger" disabled={busy} onClick={() => void save()}>{busy ? t('لحظة...') : t('سجّل الاسترداد')}</button>

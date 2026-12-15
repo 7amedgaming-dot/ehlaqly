@@ -18,6 +18,7 @@ const PLANS = [
 for (const current of ['pro', 'chain'] as const) {
   test(`the ${current} owner sees every plan's month, first-month and year price`, async ({ context, page }) => {
     const ordered: unknown[] = [];
+    let deal = false;
     await context.addInitScript(({ id }) => {
       localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
       sessionStorage.setItem('ehlaqly:shop-section', 'plan');
@@ -29,7 +30,9 @@ for (const current of ['pro', 'chain'] as const) {
           plan: current, tier: current === 'chain' ? 1 : 2, mode: 'system', plan_name: current, used: 1, limit: null }],
         shop_entitlements: { features: ['pos', 'queue', 'requests', 'stats'] },
         shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
-        plans_public: PLANS,
+        // the shop's own 20% on a month (plan_quote_for): base_egp is the price without it
+        plans_public: deal ? PLANS.map((p) => ({ ...p, month: { ...p.month, egp: p.month.egp * 0.8, base_egp: p.month.egp, shop_pct: 20, discount_pct: 20, intro_egp: null } })) : PLANS,
+        coupon_check: { code: route.request().postDataJSON()?.p_code, kind: 'pct', pct: route.request().postDataJSON()?.p_code === 'BIG40' ? 40 : 10, amount: null, months: null },
         plan_status: { state: 'active', sub: { plan: current, cycle: 'month', status: 'active', trial_ends_at: null, period_end: '2027-01-05T00:00:00Z' },
           pending: null, last: [], targets: { vodafone: '01012345678', instapay: 'ehlaqly@instapay' } },
         shop_branches: null, shop_referrals: { code: 'FIXTURE', rewards_on: true, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] }, plan_payment_history: { items: [], more: false },
@@ -66,5 +69,19 @@ for (const current of ['pro', 'chain'] as const) {
     await compare.locator('summary').click();
     await expect(compare.locator('table')).toBeVisible();
     expect(ordered).toEqual([]);
+
+    // the shop's own discount never adds to a coupon: the bigger one counts alone
+    deal = true;
+    await page.reload();
+    const full = PLANS.find((p) => p.key === current)!.month.egp;
+    const pays = (egp: number) => expect(page.locator('.desk-h', { hasText: `ادفع ${egp.toLocaleString('ar-EG')} جنيه` })).toBeVisible();
+    const code = async (value: string) => { await page.getByRole('textbox', { name: 'كوبون كود' }).fill(value); await page.getByRole('button', { name: 'طبّق', exact: true }).click(); };
+    await pays(full * 0.8);
+    await code('SMALL10');
+    await expect(page.getByText('أكبر من الكوبون')).toBeVisible();
+    await pays(full * 0.8);
+    await code('BIG40');
+    await pays(full * 0.6);
+    await expect(page.getByText('خصم خاص لمحلك')).toHaveCount(0);
   });
 }

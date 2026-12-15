@@ -141,3 +141,58 @@ test('treasuries: a failed transfer is retried with the same request id, and an 
   await expect.poll(() => reversals).toEqual([{ p_entry: ID, p_reason: 'رقم غلط' }]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('a full refund makes the admin choose: the plan continues or stops now', async ({ context, page }) => {
+  const writes: object[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['payments'], aal_ok: true } });
+    if (name === 'admin_payments_search') return route.fulfill({ json: { counts: {}, items: [{ id: ID, shop: 'صالون أ', plan: 'الأساسي', cycle: 'month',
+      egp: 500, refunded: 0, number: 7, status: 'paid', method: 'instapay', payer: null, ref: null, has_receipt: false, at: '2026-12-10T10:00:00Z' }] } });
+    if (name === 'admin_refund_payment') { writes.push(route.request().postDataJSON()); return route.fulfill({ json: {} }); }
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#payments');
+  await page.getByRole('button', { name: 'سجّل استرداد', exact: true }).click();
+  await page.getByLabel('السبب', { exact: true }).fill('طلب صاحب المحل');
+  const save = page.getByRole('button', { name: 'سجّل الاسترداد', exact: true });
+  await save.click();
+  await expect(page.getByText('اختار الاشتراك يكمل ولا يقف.')).toBeVisible();
+  await page.getByLabel('يقف دلوقتي').check();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await save.click();
+  const sheet = page.getByRole('alertdialog');
+  await expect(sheet).toContainText('هيقف دلوقتي');
+  expect(writes).toEqual([]);
+  await sheet.getByRole('button', { name: 'سجّل الاسترداد', exact: true }).click();
+  await expect.poll(() => writes).toEqual([{ p_invoice: ID, p_egp: 500, p_method: 'vodafone_cash', p_ref: '', p_reason: 'طلب صاحب المحل', p_stop: true }]);
+});
+
+test('free days and a shop discount ask first, then write once each', async ({ context, page }) => {
+  const writes: object[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'accountant', perms: ['shops.read', 'payments'], aal_ok: true } });
+    if (name === 'admin_shop_free_days' || name === 'admin_shop_set_deal') { writes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+    if (name === 'admin_shops') return route.fulfill({ json: [(adminReplies.admin_shops as object[])[0]] });
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#shops');
+  await page.getByText('إجراءات', { exact: true }).click();
+  await page.getByRole('button', { name: 'أيام مجانية وخصم' }).click();
+  await page.getByLabel('أيام مجانية', { exact: true }).fill('٧');
+  await page.getByLabel('السبب', { exact: true }).first().fill('تعويض عن عطل');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('button', { name: 'ضيف الأيام' }).click();
+  expect(writes).toEqual([]);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'ضيف الأيام' }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({ p_days: 7, p_reason: 'تعويض عن عطل' });
+  await page.getByLabel('الخصم ٪').fill('20');
+  await page.getByLabel('كام دفعة شهرية').fill('3');
+  await page.getByLabel('السبب', { exact: true }).last().fill('اتفاق خاص');
+  await page.getByRole('button', { name: 'احفظ الخصم' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'احفظ الخصم' }).click();
+  await expect.poll(() => writes.length).toBe(2);
+  expect(writes[1]).toMatchObject({ p_pct: 20, p_months: 3, p_reason: 'اتفاق خاص' });
+});

@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Private-only add-on quote candidate; public schema unchanged from preceding treasury migration. Full CI pending.",
+  "schemaVerified": "Hand-edited for 20261215160652_admin_free_days_shop_discount.sql; the DB test compares every function and argument name.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "8788585bd3f2e0ab7310b10b11dbbf7441206a4b",
+  "generatedBlob": "e585ef11db375dce3ee8672a55485107731a7a4a",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -247,7 +247,8 @@
     "20261215003700_subscription_v2_scheduled_staff.sql": "707f12fd7c72d7cabd666586d943dd1413550fbd",
     "20261215045941_subscription_v2_plan_change_paid_version.sql": "eddd768ecc2f7f0af4136d4fabf98326922d7f22",
     "20261215050134_platform_treasuries_ui.sql": "56ccb12f7d7459aaf06beea7181d8ff545706479",
-    "20261215054641_subscription_v2_addon_quote.sql": "65436f2edf286f044d700b791031203a3916e954"
+    "20261215054641_subscription_v2_addon_quote.sql": "65436f2edf286f044d700b791031203a3916e954",
+    "20261215160652_admin_free_days_shop_discount.sql": "8ca2ac3fa47025b318c174f02119277c87796f44"
   },
   "migration_count": 244
 }
