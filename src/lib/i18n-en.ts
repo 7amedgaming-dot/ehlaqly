@@ -3024,6 +3024,7 @@ export const EN: Record<string, string> = {
   "رقم الموبايل اللي حوّلت منه": "Mobile number you sent from",
   "رقم العملية (اختياري)": "Reference (optional)",
   "صورة التحويل (مطلوبة)": "Transfer picture (required)",
+  "مفيش إرسال من غير سكرين شوت التحويل. ارفع الصورة الأول.": "You can't send without the transfer screenshot. Upload it first.",
   "صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.": "The transfer picture is shown to the Ehlaqly admins during the review. Cover your balance and anything not about the transfer.",
   "حوّلت، ابعت للمراجعة": "I transferred, send for review",
   "عايز أدفع بـ": "I want to pay with",

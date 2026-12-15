@@ -2291,7 +2291,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect((await one<{ status: string }>(`select status from invoices where id = $1`, [o.id]))!.status).toBe('void');
     expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/مفيش طلب/);
     const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay') as o`, [shop]))!.o;
-    await db.query(`select plan_payment_sent($1, 'Ahmed', '')`, [o2.id]);
+    await db.query(`select submit_subscription_transfer($1, '01099998881', '', 'image/png', 'iVBORw0KGgoAAPR1')`, [o2.id]);
     expect(await fails(`select plan_order_cancel($1)`, [shop])).toMatch(/بتتراجع/);
     expect((await one<{ status: string }>(`select status from invoices where id = $1`, [o2.id]))!.status).toBe('pending');
     await as(ADMIN); await db.query(`select admin_confirm_payment($1, false, 'تجربة')`, [o2.id]);
@@ -2300,7 +2300,7 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
   it('a rejected payment tells the owner and leaves the plan as it was', async () => {
     await as(OWNER);
     const o = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'year', 'instapay') as o`, [shop]))!.o;
-    await db.query(`select plan_payment_sent($1, 'Ahmed', '')`, [o.id]);
+    await db.query(`select submit_subscription_transfer($1, '01099998882', '', 'image/png', 'iVBORw0KGgoAAPR2')`, [o.id]);
     await as(ADMIN);
     await db.query(`select admin_confirm_payment($1, false, 'المبلغ ما وصلش')`, [o.id]);
     expect((await one<{ status: string; reject_reason: string }>(`select status, reject_reason from invoices where id = $1`, [o.id]))!).toEqual({ status: 'failed', reject_reason: 'المبلغ ما وصلش' });
@@ -6643,7 +6643,18 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await as(PT);
     const o1 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
     expect(await state()).toBe('ended');                                       // ordering alone opens nothing
-    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o1.id]);
+    // no picture, no report: neither the RPC nor a direct update marks it sent, so no temporary days
+    const hint = async (sql: string, params: unknown[] = []) => {
+      try { await db.query(sql, params); } catch (e) { return (e as { hint?: string }).hint ?? null; }
+      return 'no error';
+    };
+    expect(await hint(`select submit_subscription_transfer($1, '01099990000', '', 'image/png', null)`, [o1.id])).toBe('proof_required');
+    expect(await hint(`select submit_subscription_transfer_to($1, '01099990000', '', 'image/png', '', null)`, [o1.id])).toBe('proof_required');
+    expect(await hint(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o1.id])).toBe('proof_required');
+    expect(await hint(`select plan_payment_sent($1, '01099990000', 'TX')`, [o1.id])).toBe('proof_required');
+    expect(await one(`select submitted_at is null as open from invoices where id = $1`, [o1.id])).toEqual({ open: true });
+    expect(await state()).toBe('ended');
+    await db.query(`select submit_subscription_transfer($1, '01099990000', '', 'image/png', 'iVBORw0KGgoAATP1')`, [o1.id]);
     expect(await state()).toBe('grace');
     const t = (await one<{ days: number; used: boolean }>(`select extract(epoch from temp_until - now()) / 86400 as days, temp_used_at is not null as used from subscriptions where shop_id = $1`, [shopT]))!;
     expect(Number(t.days)).toBeGreaterThan(6.9);
@@ -6655,7 +6666,7 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     // a second proof: no second temporary activation
     await as(PT);
     const o2 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
-    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o2.id]);
+    await db.query(`select submit_subscription_transfer($1, '01099990000', '', 'image/png', 'iVBORw0KGgoAATP2')`, [o2.id]);
     expect(await state()).toBe('ended');
     // confirmed → the paid period, not the temporary days
     await as(ADMIN);
@@ -6665,7 +6676,7 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     await db.query(`update subscriptions set temp_used_at = null, temp_until = null, temp_invoice = null where shop_id = $1`, [shopT]);
     await as(PT);
     const o3 = (await one<{ o: { id: string } }>(`select plan_order($1, 'pro', 'month', 'instapay', '') as o`, [shopT]))!.o;
-    await db.query(`update invoices set payer = '01099990000', submitted_at = now() where id = $1`, [o3.id]);
+    await db.query(`select submit_subscription_transfer($1, '01099990000', '', 'image/png', 'iVBORw0KGgoAATP3')`, [o3.id]);
     expect(await one(`select temp_used_at is null as unused from subscriptions where shop_id = $1`, [shopT])).toEqual({ unused: true });
     await as(ADMIN);
     await db.query(`select admin_confirm_payment($1, false, 'تجربة')`, [o3.id]);
@@ -8767,8 +8778,11 @@ describe('payments review centre (20261212000336_admin_payments_center.sql)', ()
     expect(paid.items[0].same_ref_other).toBe(false);
     expect(paid.counts.paid).toBeGreaterThanOrEqual(1);
     // a second order sent with the same transfer reference
-    const dup = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider, payer, payer_ref, submitted_at)
-      select shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider, payer, 'tx123', now() from invoices where payer_ref = 'TX123' limit 1 returning id`))!.id;
+    const dup = (await one<{ id: string }>(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider, payer, payer_ref)
+      select shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, provider, payer, 'tx123' from invoices where payer_ref = 'TX123' limit 1 returning id`))!.id;
+    // sent means a transfer picture is stored (20261215174112_payment_proof_required.sql)
+    await db.query(`insert into subscription_transfer_receipts (invoice_id, mime, image) values ($1, 'image/png', decode('89504e470d0a1a0a01', 'hex'))`, [dup]);
+    await db.query(`update invoices set submitted_at = now() where id = $1`, [dup]);
     const both = (await one<{ r: Res }>(`select admin_payments_search(null, null, null, 'TX123') as r`))!.r;
     expect(both.items.find((x) => x.id === dup)).toMatchObject({ status: 'waiting', same_ref_other: true });
     const pend = (await one<{ p: { id: string; same_ref_other: boolean }[] }>(`select admin_pending_payments() as p`))!.p;
