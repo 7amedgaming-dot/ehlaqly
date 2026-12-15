@@ -139,9 +139,10 @@ export default function AdminNotices() {
             t(x.cancelled_at ? 'اتلغى' : x.dispatched_at ? 'اتضاف لطابور الإرسال' : x.processing ? 'جاري التجهيز' : 'متجدول')
           }{x.queued > 0 && ` · ${x.queued.toLocaleString(uiLocale())}`}</span>
           {!x.cancelled_at && !x.dispatched_at && +new Date(x.scheduled_at) > Date.now() &&
-            <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void update(async () => {
-              await call('admin_notice_cancel', { p_id: x.id });
-            }, t('الإشعار اتلغى.'))}>{t('الغي الجدولة')}</button>}
+            <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void (async () => {
+              if (!await askConfirm(t('تلغي جدولة الإشعار ده؟ مش هيتبعت.'), { title: t('الغي الجدولة'), ok: t('الغي الجدولة'), cancel: t('إلغاء') })) return;
+              await update(async () => { await call('admin_notice_cancel', { p_id: x.id }); }, t('الإشعار اتلغى.'));
+            })()}>{t('الغي الجدولة')}</button>}
         </li>)}
       </ul>}
     </>}

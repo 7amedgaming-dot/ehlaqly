@@ -7,6 +7,7 @@ import AdminTransferReceipt from '@/components/AdminTransferReceipt';
 import { call } from '@/lib/sb';
 import { latinDigits } from '@/lib/format';
 import { useAdmin, n, day } from './shared';
+import { askConfirm } from '@/components/Dialogs';
 
 /* ============================================================ payment history */
 type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean;
@@ -93,6 +94,9 @@ function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
+    const amount = Number(latinDigits(egp)) || 0;
+    if (!await askConfirm(t('تسجّل استرداد {egp} جنيه لـ«{shop}»؟ ده بيتسجل في الحسابات ومش بيتلغي.', { egp: n(amount), shop: pay.shop }),
+      { title: t('سجّل الاسترداد'), ok: t('سجّل الاسترداد'), cancel: t('إلغاء') })) return;
     setBusy(true); setErr(null);
     try {
       await call('admin_refund_payment', { p_invoice: pay.id, p_egp: Number(latinDigits(egp)) || 0, p_method: method, p_ref: ref, p_reason: reason });

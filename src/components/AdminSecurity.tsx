@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { call, sb } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
 import AdminFlags from '@/components/AdminFlags';
-import { askText } from '@/components/Dialogs';
+import { askConfirm, askText } from '@/components/Dialogs';
 import { can, ROLE_LABEL, type BuiltinPlatformRole, type PlatformMe, type PlatformPerm, type PlatformRole } from '@/lib/platform';
 import { AUDIT_ACTIONS, AUDIT_TABLES } from './admin-labels';
 
@@ -151,7 +151,9 @@ export default function AdminSecurity({ me, reload }: { me: PlatformMe; reload: 
             {s.suspended_at && <span className="pill busy small" style={{ marginInlineStart: 6 }}>{t('موقوف')}</span>}</span>
           <span className="row">
             <button className="btn sm ghost" onClick={() => setOpenStaff(openStaff === s.user_id ? null : s.user_id)} aria-expanded={openStaff === s.user_id}>{t('التفاصيل')}</button>
-            {s.phone && s.role !== 'super_admin' && <button className="btn sm ghost" disabled={busy} onClick={() => void act(() => call('admin_set_role', { p_phone: s.phone, p_role: null }))}>{t('شيل')}</button>}
+            {s.phone && s.role !== 'super_admin' && <button className="btn sm ghost" disabled={busy} onClick={() => void (async () => {
+              if (await askConfirm(t('تشيل دور «{name}» من فريق الإدارة؟ هيخرج من لوحة الإدارة فورًا.', { name: s.name || s.phone }), { title: t('شيل من الفريق'), ok: t('شيل'), cancel: t('إلغاء') })) await act(() => call('admin_set_role', { p_phone: s.phone, p_role: null }));
+            })()}>{t('شيل')}</button>}
           </span>
         </div>
         {openStaff === s.user_id && <div className="grid gap-1 small">

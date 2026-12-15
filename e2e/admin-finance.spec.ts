@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { adminReplies } from './admin-fixtures';
 import { ID, openFixture, useFixture } from './fixtures';
 
 const books = {
@@ -72,4 +73,26 @@ test('non-finance admin never loads platform books', async ({ context, page }) =
   await expect(page.getByRole('tab', { name: 'لوحة المعلومات' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'السيستم', exact: true })).toHaveCount(0);
   expect(reads).toBe(0);
+});
+
+test('refusing a plan payment asks first; cancelling writes nothing', async ({ context, page }) => {
+  const writes: object[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (Object.hasOwn(adminReplies, name) && name !== 'admin_pending_payments') return route.fulfill({ json: adminReplies[name] });
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['payments'], aal_ok: true } });
+    if (name === 'admin_pending_payments') return route.fulfill({ json: [{ id: ID, shop_id: ID, shop: 'صالون أ', owner_phone: null, plan: 'الأساسي', cycle: 'month',
+      egp: 500, method: 'instapay', payer: 'أحمد', ref: '1', submitted_at: '2026-12-10T10:00:00Z', has_receipt: false }] });
+    if (name === 'admin_confirm_payment') { writes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+  });
+  await openFixture(page, '/admin#payments');
+  const refuse = page.getByRole('button', { name: 'ما وصلتش · ارفض' });
+  const sheet = page.getByRole('alertdialog');
+  await refuse.click();
+  await expect(sheet).toContainText('صالون أ');
+  await sheet.getByRole('button', { name: 'إلغاء' }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(writes).toEqual([]);
+  await refuse.click();
+  await sheet.getByRole('button', { name: 'ارفض', exact: true }).click();
+  await expect.poll(() => writes).toEqual([{ p_invoice: ID, p_ok: false, p_reason: '' }]);
 });

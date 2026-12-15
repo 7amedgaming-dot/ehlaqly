@@ -36,6 +36,7 @@ test('a platform operator can preview both languages, schedule for one group and
   await expect(page.getByText('الإشعار اتجدول.', { exact: true })).toBeVisible();
   expect(scheduled).toMatchObject({ audience: 'barbers' });
   await page.getByRole('button', { name: 'الغي الجدولة' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'الغي الجدولة', exact: true }).click();
   await expect(page.getByText('الإشعار اتلغى.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'الغي الجدولة' })).toHaveCount(0);
 });
