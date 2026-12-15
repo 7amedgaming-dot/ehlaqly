@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
+import LogoMark from '@/components/Logo';
+import './login-logo.css';
 import { useEffect, useRef, useState } from 'react';
 import { COUNTRIES, DEFAULT_COUNTRY, toE164 } from '@/lib/phone';
 import { onlyDigits } from '@/lib/format';
@@ -69,7 +71,11 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, initialRol
   if (step === 'welcome') return <section className="auth-card unified-login unified-welcome" aria-busy={busy}>
     <div className="unified-hero">
       <div className="unified-hero-brand">
-        <Image className="unified-hero-logo" src="/brand/logo.png" alt="" width={112} height={112} priority />
+        <span className="login-logo-scene" aria-hidden="true">
+          <Image className="unified-hero-logo" src="/brand/logo.png" alt="" width={112} height={112} priority />
+          <span className="login-logo-vector"><LogoMark size={112} stemId="login-logo-stem" /></span>
+          <span className="login-logo-pole"><i /><b /><i /></span>
+        </span>
         <span className="unified-hero-name">{t('احلقلي')}</span>
       </div>
       <h1 className="onb-title">{t('أهلًا بيك!')}</h1>
