@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { ID, openFixture, useFixture } from './fixtures';
 
 /** Ehlaqly 2.0 decision 79: a guest with an account signs in from a sheet over the shop page; the booking stays. */
-test('signing in from the booking sheet keeps the chosen services and the step', async ({ context, page }) => {
+for (const method of ['password', 'otp'] as const) {
+test(`signing in from the booking sheet with ${method} keeps the chosen services and the step`, async ({ context, page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   const signins: unknown[] = [];
   await useFixture(context, 'customer', (name, route) => {
@@ -22,6 +23,18 @@ test('signing in from the booking sheet keeps the chosen services and the step',
     const enc = (x: object) => Buffer.from(JSON.stringify(x)).toString('base64url');
     await route.fulfill({ json: { access_token: `${enc({ alg: 'HS256' })}.${enc({ sub: ID, exp })}.fixture`, refresh_token: 'fixture' } });
   });
+  const sends: unknown[] = [], verifies: unknown[] = [];
+  await page.route('**/api/otp/send', async route => {
+    if (route.request().method() === 'POST') sends.push(route.request().postDataJSON());
+    await route.fulfill({ json: { otp: true, channel: 'beon' } });
+  });
+  await page.route('**/api/auth/unified-phone', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } });
+    verifies.push(route.request().postDataJSON());
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const enc = (x: object) => Buffer.from(JSON.stringify(x)).toString('base64url');
+    await route.fulfill({ json: { step: 'signed-in', role: 'customer', access_token: `${enc({ alg: 'HS256' })}.${enc({ sub: ID, exp })}.fixture`, refresh_token: 'fixture' } });
+  });
   await openFixture(page, '/s/fixture');
   const hair = page.locator('.customer-services .svc').first();
   await hair.click();
@@ -30,15 +43,27 @@ test('signing in from the booking sheet keeps the chosen services and the step',
   await page.getByRole('button', { name: 'عندك حساب؟ ادخل' }).click();
   const sheet = page.getByRole('dialog', { name: 'ادخل بحسابك' });
   await expect(sheet).toBeVisible();
-  // Phase 05 (#474): the sheet opens on the unified phone entry; password sign-in is one tap away.
-  await sheet.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();
-  await sheet.getByLabel('رقم موبايلك').fill('01012345678');
-  await sheet.getByLabel('كلمة السر').fill('secret-123');
-  await sheet.getByRole('button', { name: 'ادخل', exact: true }).click();
+  if (method === 'password') {
+    await sheet.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();
+    await sheet.getByLabel('رقم موبايلك').fill('01012345678');
+    await sheet.getByLabel('كلمة السر').fill('secret-123');
+    await sheet.getByRole('button', { name: 'ادخل', exact: true }).click();
+    expect(signins).toEqual([{ phone: '+201012345678', password: 'secret-123' }]);
+    expect(sends).toEqual([]);
+  } else {
+    await sheet.locator('#unified-phone').fill('01012345678');
+    await sheet.getByRole('button', { name: 'متابعة', exact: true }).click();
+    await sheet.locator('#unified-code').fill('123456');
+    await expect(sheet).toHaveCount(0);
+    expect(sends).toEqual([{ phone: '+201012345678', purpose: 'signup' }]);
+    expect(verifies).toEqual([{ action: 'verify', phone: '+201012345678', code: '123456' }]);
+    expect(signins).toEqual([]);
+  }
   await expect(sheet).toHaveCount(0);
-  expect(signins).toEqual([{ phone: '+201012345678', password: 'secret-123' }]);
   // still on the confirm step, same service, no guest form any more
   await expect(page.locator('.summary')).toContainText(/90|٩٠/);
   await expect(page.getByRole('button', { name: 'تأكيد الحجز', exact: true })).toBeVisible();
   await expect(page.getByLabel('اسمك')).toHaveCount(0);
 });
+
+}
