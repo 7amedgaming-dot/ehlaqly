@@ -11,6 +11,7 @@ import AdminShopSupport from '@/components/AdminShopSupport';
 import { call, sb, type RpcName } from '@/lib/sb';
 import { latinDigits } from '@/lib/format';
 import { bookingWhatsApp } from '@/lib/phone';
+import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { useAdmin, n, day } from './shared';
 
 /* ============================================================ all shops */
@@ -39,6 +40,10 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const [planShop, setPlanShop] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [purging, setPurging] = useState<string | null>(null);
+  // A3.8: table view, bulk actions on the ticked shops, CSV export of what the filter shows.
+  const [view, setView] = useState<'cards' | 'table'>('cards');
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
   const shown = (list ?? []).filter((s) => (!hot || ((s.usage_pct ?? 0) >= 70 && !s.deleted_at))
     && (show === 'all' ? true : show === 'deleted' ? !!s.deleted_at : !s.deleted_at && (
       show === 'live' ? s.is_verified : show === 'off' ? !s.is_verified : show === 'suspended' ? !!s.admin_suspended : !!s.admin_hidden)))
@@ -83,6 +88,62 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
     } catch (e) { setMsg((e as Error).message); }
     finally { setPurging(null); }
   };
+  const pickable = shown.slice(0, pageSize).filter((s) => !s.deleted_at);
+  const chosen = (list ?? []).filter((s) => picked.has(s.id) && !s.deleted_at);
+  const toggle = (id: string) => setPicked((x) => { const y = new Set(x); if (y.has(id)) y.delete(id); else y.add(id); return y; });
+  const allPicked = pickable.length > 0 && pickable.every((s) => picked.has(s.id));
+  type Bulk = 'verify' | 'hide' | 'show' | 'badge_on' | 'badge_off' | 'suspend' | 'restore';
+  const BULK: Record<Bulk, { label: string; danger: boolean; skip: (s: Shop) => boolean }> = {
+    verify: { label: 'فعّل المحلات', danger: false, skip: (s) => s.is_verified },
+    badge_on: { label: 'وثّق المحلات', danger: false, skip: (s) => s.badge },
+    badge_off: { label: 'شيل التوثيق', danger: true, skip: (s) => !s.badge },
+    show: { label: 'اظهر المحلات للزبائن', danger: false, skip: (s) => !s.admin_hidden },
+    hide: { label: 'اخفي المحلات عن الزبائن', danger: true, skip: (s) => !!s.admin_hidden },
+    restore: { label: 'رجّع المحلات', danger: false, skip: (s) => !s.admin_suspended },
+    suspend: { label: 'علّق المحلات', danger: true, skip: (s) => !!s.admin_suspended },
+  };
+  const bulk = async (action: Bulk) => {
+    if (bulkBusy) return;
+    const meta = BULK[action];
+    const targets = chosen.filter((s) => !meta.skip(s));
+    if (!targets.length) { setMsg(tr('كل المحلات المختارة كده بالفعل.')); return; }
+    const reason = action === 'suspend' || action === 'restore'
+      ? await askText(tr(action === 'suspend' ? 'سبب تعليق المحل' : 'سبب إعادة تفعيل المحل'), { required: true }) : null;
+    if ((action === 'suspend' || action === 'restore') && reason === null) return;
+    // One confirm sheet for every bulk action (Admin 2.0 §9), with the count and the first names.
+    const names = targets.slice(0, 3).map((s) => `«${s.name}»`).join('، ') + (targets.length > 3 ? ' …' : '');
+    if (!await askConfirm(tr('{action} لـ {n} محل: {names}', { action: tr(meta.label), n: n(targets.length), names }), {
+      title: tr('إجراء على أكتر من محل'), ok: tr(meta.label), cancel: tr('إلغاء'), danger: meta.danger })) return;
+    setBulkBusy(true); setMsg(null); setDone(null);
+    let okCount = 0; const failed: string[] = [];
+    for (const s of targets) {
+      try {
+        if (action === 'verify') await call('admin_set_verified', { p_shop: s.id, p_verified: true });
+        else if (action === 'badge_on' || action === 'badge_off') await call('admin_set_badge', { p_shop: s.id, p_on: action === 'badge_on' });
+        else await call('admin_shop_set_control', { p_shop: s.id, p_action: action, p_reason: reason });
+        okCount++;
+      } catch (e) { failed.push(`${s.name}: ${(e as Error).message}`); }
+    }
+    setBulkBusy(false);
+    setDone(tr('اتعمل على {n} محل.', { n: n(okCount) }));
+    if (failed.length) setMsg(tr('ما اتعملش على {n}:', { n: n(failed.length) }) + ' ' + failed.join(' · '));
+    setPicked(new Set());
+    await load();
+  };
+  const exportCsv = () => {
+    const cols = [
+      { key: 'code', label: tr('الكود') }, { key: 'name', label: tr('اسم المحل') }, { key: 'area', label: tr('المنطقة') },
+      { key: 'owner', label: tr('صاحب المحل') }, { key: 'phone', label: tr('الموبايل') }, { key: 'state', label: tr('الاشتراك') },
+      { key: 'plan', label: tr('الباقة') }, { key: 'verified', label: tr('مفعّل') }, { key: 'bookings', label: tr('حجز آخر 30 يوم') },
+      { key: 'rating', label: tr('التقييم') }, { key: 'usage', label: tr('الاستهلاك %') }, { key: 'created', label: tr('اتسجّل') },
+    ];
+    const rows = shown.map((s) => ({
+      code: s.shop_code ?? '', name: s.name, area: s.area, owner: s.owner ?? '', phone: s.phone ?? '',
+      state: s.deleted_at ? tr('اتمسح') : tr(STATE[s.state] ?? s.state), plan: s.plan ?? '', verified: tr(s.is_verified ? 'أيوه' : 'لأ'),
+      bookings: s.bookings_30d, rating: Number(s.rating_avg).toFixed(1), usage: s.usage_pct ?? '', created: s.created_at.slice(0, 10),
+    }));
+    downloadCsv(`ehlaqly-shops-${new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Cairo' })}.csv`, toCsv(rows, cols, { literalText: true }));
+  };
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
@@ -101,13 +162,55 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
             <option value="new">{tr('الأحدث')}</option><option value="bookings">{tr('الأكتر حجوزات')}</option>
             <option value="rating">{tr('الأعلى تقييم')}</option><option value="name">{tr('بالاسم')}</option>
           </select></label>
+        <div className="chips" role="group" aria-label={tr('شكل العرض')}>
+          <button type="button" className={`chip${view === 'cards' ? ' on' : ''}`} aria-pressed={view === 'cards'} onClick={() => setView('cards')}>{tr('كروت')}</button>
+          <button type="button" className={`chip${view === 'table' ? ' on' : ''}`} aria-pressed={view === 'table'} onClick={() => setView('table')}>{tr('جدول')}</button>
+          <button type="button" className="chip" disabled={!shown.length} onClick={exportCsv}><Icon name="download" size={14} />{tr('صدّر CSV')}</button>
+        </div>
       </div>
+      {canEdit && chosen.length > 0 && (
+        <div className="card grid gap-2 bulk-bar" role="region" aria-label={tr('إجراء على المحلات المختارة')}>
+          <div className="between wrap"><b>{tr('{n} محل مختار', { n: n(chosen.length) })}</b>
+            <button type="button" className="chip" onClick={() => setPicked(new Set())}>{tr('الغي الاختيار')}</button></div>
+          <div className="chips">
+            {(Object.keys(BULK) as Bulk[]).map((k) => <button key={k} type="button" disabled={bulkBusy} aria-busy={bulkBusy}
+              className={`chip${BULK[k].danger ? ' danger' : ''}`} data-bulk={k} onClick={() => void bulk(k)}>{tr(BULK[k].label)}</button>)}
+          </div>
+        </div>
+      )}
       {!list ? <Loading /> : !shown.length ? <span className="muted small">{tr('مفيش نتايج.')}</span> : <>
       <span className="small muted">{tr('{n} محل', { n: n(shown.length) })}</span>
-      {shown.slice(0, pageSize).map((s) => (
+      {view === 'table' ? (
+        <div className="table-wrap admin-shops-table">
+          <table>
+            <thead><tr>
+              {canEdit && <th><input type="checkbox" aria-label={tr('اختار كل المحلات اللي ظاهرة')} checked={allPicked}
+                onChange={() => setPicked(allPicked ? new Set() : new Set(pickable.map((s) => s.id)))} /></th>}
+              <th>{tr('الكود')}</th><th>{tr('اسم المحل')}</th><th>{tr('المنطقة')}</th><th>{tr('الاشتراك')}</th>
+              <th>{tr('حجز آخر 30 يوم')}</th><th>{tr('التقييم')}</th><th>{tr('الاستهلاك %')}</th><th></th>
+            </tr></thead>
+            <tbody>
+              {shown.slice(0, pageSize).map((s) => (
+                <tr key={s.id} data-shop={s.id}>
+                  {canEdit && <td>{!s.deleted_at && <input type="checkbox" aria-label={tr('اختار {name}', { name: s.name })} checked={picked.has(s.id)} onChange={() => toggle(s.id)} />}</td>}
+                  <td className="num">{s.shop_code != null ? `#${fmtCode(s.shop_code)}` : '—'}</td>
+                  <td><b>{tr(s.name)}</b>{!s.deleted_at && !s.is_verified && <span className="pill warn">{tr('مش مفعّل')}</span>}
+                    {s.admin_suspended && <span className="pill busy">{tr('معلّق')}</span>}{s.admin_hidden && <span className="pill warn">{tr('مخفي')}</span>}</td>
+                  <td>{s.area || '—'}</td>
+                  <td>{s.deleted_at ? tr('اتمسح') : `${tr(STATE[s.state] ?? s.state)}${s.plan ? ` · ${s.plan}` : ''}`}</td>
+                  <td className="num">{n(s.bookings_30d)}</td>
+                  <td className="num">{Number(s.rating_avg).toFixed(1)} ({n(s.rating_count)})</td>
+                  <td className="num">{s.usage_pct != null ? `${n(s.usage_pct)}%` : '—'}</td>
+                  <td><button className="chip" type="button" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: s.id }))}>{tr('التفاصيل')}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : shown.slice(0, pageSize).map((s) => (
         <div key={s.id} className="admin-shop">
           <div className="between wrap">
-            <b className="row wrap"><span>{tr(s.name)}</span>{s.shop_code != null && <span className="muted small">#{fmtCode(s.shop_code)}</span>}{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
+            <b className="row wrap">{canEdit && !s.deleted_at && <input type="checkbox" aria-label={tr('اختار {name}', { name: s.name })} checked={picked.has(s.id)} onChange={() => toggle(s.id)} />}<span>{tr(s.name)}</span>{s.shop_code != null && <span className="muted small">#{fmtCode(s.shop_code)}</span>}{s.badge && <span className="pill app" title={tr('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={13} />{tr('موثّق')}</span>}
               {!s.deleted_at && <span className={`pill ${s.is_verified ? 'ok' : 'warn'}`}>{tr(s.is_verified ? 'مفعّل' : 'مش مفعّل')}</span>}</b>
             {s.deleted_at ? <span className="pill busy">{tr('اتمسح')} {day(s.deleted_at)}</span>
               : <span className={`pill ${s.state === 'active' ? 'ok' : s.state === 'trial' ? 'app' : 'warn'}`}>{STATE[s.state] ?? s.state}{s.plan ? ` · ${s.plan}` : ''}</span>}

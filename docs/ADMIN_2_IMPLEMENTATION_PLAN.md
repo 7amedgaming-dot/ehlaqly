@@ -9,14 +9,14 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | # | Task | Priority | Status | Files | Tests | Live |
 |---|------|----------|--------|-------|-------|------|
 | §9 | One confirm sheet, no word to type (shop delete; FAQ delete moved off the browser `confirm()`; deactivate now asks) | P0 | ✅ | `Dialogs.tsx` (title / note / cancel), `AdminDashboard.tsx`, `AdminHelp.tsx`, migration `admin_purge_one_confirm`, `/api/admin/purge-shop` | DB test «admin deletes a shop for good»; e2e shop-controls; checked in Chrome (cancel keeps the shop) | after merge + migration |
-| §9 | Same sheet for every other risky admin action (bulk actions, booking cancel, subscription cancel) | P0 | 🟡 | hide / suspend / deactivate / delete / FAQ use it; payments keep their two buttons with a reason field | — | — |
+| §9 | Same sheet for every other risky admin action (bulk actions, booking cancel, subscription cancel) | P0 | ✅ | bulk shop actions: one sheet with the count and names (A3.8, 2026-12-15); booking cancel already asks (`AdminBookings.tsx`); the admin has no subscription-cancel action; payments keep their two buttons with a reason field | e2e `admin-shops-bulk`, `shop-controls` | after merge |
 | §4 | Sidebar in groups, shrink to icons (saved per device), counts of shops and payments waiting, sections hidden without permission | P0 | ✅ | `src/app/admin/page.tsx`, `globals.css` | type-check, build, Chrome | after merge |
 | §7 | Shop card: call / WhatsApp / e-mail on the card, every other action in one «⋯ إجراءات» menu, risky ones in red | P0 | ✅ | `AdminDashboard.tsx`, `AdminReviewShop.tsx`, `Icon.tsx` | e2e shop-controls, Chrome | after merge |
 | §6 | Dashboard: what waits first, then the numbers (done earlier, #256) | P1 | 🟡 | period presets beyond 7/14/30, card ordering, growth charts per metric still to do | | |
 | §5 | Header search (Ctrl+K): shops, people, bookings by id, plan payments, support tickets, each by permission | P1 | ✅ | `AdminSearch.tsx`, migration `admin_search_and_shop_detail` | DB tests «admin search and shop detail» | after merge + migration |
 | §5 | Notification centre, quick actions, breadcrumbs | P2 | ⬜ | | | |
 | §7 | Shops: filter by state, sort (newest / bookings / rating / name), 30 at a time, count | P1 | ✅ | `AdminDashboard.tsx` | type-check, build | after merge |
-| §7 | Shops: table view, bulk actions, export | P2 | ⬜ | | | |
+| §7 | Shops: table view, bulk actions, export | P2 | ✅ | `admin-dashboard/shops.tsx` (cards/table toggle, tick + «اختار الكل», bulk activate / verify / hide / show / suspend / restore through the existing per-shop RPCs, CSV of the filtered list) | e2e `admin-shops-bulk` | after merge (no migration) |
 | §8 | Shop details panel: owner + last sign-in, activity, team, branches, setup checklist, subscription, last plan invoices (payments permission) | P1 | ✅ | `AdminShopDetail.tsx`, `admin_shop_detail` | DB tests | after merge + migration |
 | §8 | Detail tabs for bookings, reviews, notes, audit of that shop | P2 | ⬜ | | | |
 | §3 | Design system pass (skeletons, toasts, drawers, bottom sheets) | P1 | ⬜ | | | |
