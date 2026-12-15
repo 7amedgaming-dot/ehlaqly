@@ -6,7 +6,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { useCallback, useEffect, useState } from 'react';
 import { ErrorNote, Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
-import { call, paymobCheckout } from '@/lib/sb';
+import { call } from '@/lib/sb';
 import { timeLeft } from '@/lib/time-left';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
 import { shrink } from '@/lib/shrink-photo';
@@ -33,7 +33,7 @@ type Status = { state: string; sub: { plan: string; cycle: string; status: strin
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString(uiLocale());
-const METHOD = { vodafone_cash: 'فودافون كاش أو محفظة', instapay: 'إنستاباي', coupon: 'كوبون', paymob: 'كارت أو محفظة' } as const;
+const METHOD = { vodafone_cash: 'فودافون كاش أو محفظة', instapay: 'إنستاباي', coupon: 'كوبون', paymob: 'طريقة دفع قديمة' } as const;
 type Coupon = { code: string; kind: 'pct' | 'amount' | 'period'; pct: number | null; amount: number | null; months: number | null };
 const couponText = (c: Coupon) =>
   c.kind === 'pct' ? `خصم ${n(c.pct ?? 0)}٪` : c.kind === 'amount' ? `خصم ${n(c.amount ?? 0)} جنيه` : `${n(c.months ?? 0)} شهر ببلاش`;
@@ -68,9 +68,6 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     } catch (e) { setErr((e as Error).message); }
   }, [shopId, tr]);
   useEffect(() => { void load(); }, [load]);
-  // integrations: is online payment (Paymob) switched on on the server?
-  const [online, setOnline] = useState(false);
-  useEffect(() => { void fetch('/api/paymob/checkout').then((r) => r.json()).then((j: { available?: boolean }) => setOnline(!!j.available)).catch(() => setOnline(false)); }, []);
   // a code is for chosen plans and cycles: check it again when the choice changes
   const couponCode = coupon?.code;
   useEffect(() => {
@@ -106,17 +103,6 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
-  };
-  // online through Paymob (cards, wallets, Apple Pay): the server makes the order, then Paymob's own page
-  const payOnline = async (again?: Invoice) => {
-    const plan = again?.plan ?? pick;
-    if (!plan) return;
-    setBusy(true); setErr(null);
-    try {
-      const r = await paymobCheckout({ shop: shopId, plan, cycle: again?.cycle ?? cycle, coupon: again ? again.coupon ?? null : coupon?.code ?? null });
-      if (r.url) { location.assign(r.url); return; }
-      setChanging(false); await load(); onChange?.();
-    } catch (e) { setErr((e as Error).message); setBusy(false); }
   };
   const cancelOrder = async () => {
     if (!(await askConfirm(tr('تلغي طلب الباقة؟ لو حوّلت فلوس متلغيش، كلّم الدعم الأول.'), { danger: true, ok: tr('إلغي الطلب') }))) return;
@@ -189,10 +175,9 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         <>
           <PaySteps step={2} />
           <div className="note warn"><Icon name="clock" size={20} />
-            <span><b>{tr('مستنيين تأكيد الدفع أونلاين')}</b><br />{pending.plan_name} · {n(pending.egp)} {tr('جنيه')}.
-              {' '}{tr('لو دفعت، الباقة هتشتغل لوحدها خلال دقايق. لو ما كملتش الدفع، ادفع تاني أو اختار طريقة تانية.')}</span></div>
+            <span><b>{tr('طريقة دفع قديمة')}</b><br />{pending.plan_name} · {n(pending.egp)} {tr('جنيه')}.
+              {' '}{tr('لو حوّلت فلوس متلغيش، كلّم الدعم الأول.')}</span></div>
           <div className="row flex-wrap">
-            <button className="btn sm" disabled={busy || !online} onClick={() => void payOnline(pending)}><Icon name="card" size={16} />{tr('ادفع تاني')}</button>
             <button className="btn sm ghost" disabled={busy} onClick={() => { setPick(pending.plan); setCycle(pending.cycle); setChanging(true); }}><Icon name="edit" size={16} />{tr('اختار طريقة تانية')}</button>
             <button className="btn sm danger" disabled={busy} onClick={cancelOrder}><Icon name="x" size={16} />{tr('إلغي الطلب')}</button>
           </div>
@@ -292,7 +277,6 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
                 <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? tr('لحظة...') : tr('فعّل الباقة ببلاش')}</button>
               ) : (
               <div className="pay-methods">
-                {online && <button className="pay-method" disabled={busy || q.egp == null} onClick={() => void payOnline()}><Icon name="card" size={22} /><b>{tr('كارت أو محفظة')}</b><span className="small muted">{tr('Apple Pay والكروت والمحافظ · بيتفعل على طول')}</span></button>}
                 <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
                 <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
               </div>
