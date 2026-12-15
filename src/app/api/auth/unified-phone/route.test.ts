@@ -54,10 +54,11 @@ describe('unified phone route', () => {
     expect((await request({ action: 'verify', phone, code: '123456' })).status).toBe(400);
     expect(f.owner).not.toHaveBeenCalled();
   });
-  it('issues a session only for the verified existing customer, without changing password', async () => {
+  it('refuses OTP sign-in for existing customers without changing password', async () => {
     const res = await request({ action: 'verify', phone, code: '123456' });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ step: 'signed-in', role: 'customer', access_token: 'access', refresh_token: 'refresh' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ legacy: true });
+    expect(f.generate).not.toHaveBeenCalled();
     expect(f.check).toHaveBeenCalledWith(phone, 'signup', '123456', 'test');
     expect(f.create).not.toHaveBeenCalled();
     expect(f.grant).not.toHaveBeenCalled();
@@ -85,10 +86,12 @@ describe('unified phone route', () => {
     expect((await request({ action: 'register', proof: step.proof, name: 'Test', accept: true })).status).toBe(429);
     expect(f.create).not.toHaveBeenCalled();
   });
-  it('routes an existing verified barber without creating another account', async () => {
+  it('refuses OTP sign-in for existing barbers without creating another account', async () => {
     f.profile.mockResolvedValue({ data: { ...good, role: 'barber' }, error: null });
     const res = await request({ action: 'verify', phone, code: '123456' });
-    expect(await res.json()).toMatchObject({ step: 'signed-in', role: 'barber' });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ legacy: true });
+    expect(f.generate).not.toHaveBeenCalled();
     expect(f.create).not.toHaveBeenCalled();
   });
   it('allows new barber registration but refuses admin or arbitrary role injection', async () => {
