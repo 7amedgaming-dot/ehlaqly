@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { openFixture, useFixture } from './fixtures';
 
 test('pending invoice follow-up is filtered, ordered and clearly separate from received income', async ({ context, page }) => {
@@ -26,6 +27,14 @@ test('pending invoice follow-up is filtered, ordered and clearly separate from r
   await box.getByLabel('حالة إثبات التحويل', { exact: true }).selectOption('submitted');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute('data-pending-invoice', 'invoice-b');
+  const download = page.waitForEvent('download');
+  await box.getByRole('button', { name: 'CSV', exact: true }).click();
+  const file = await (await download).path();
+  const csv = await readFile(file, 'utf8');
+  expect(csv).toContain('invoice-b');
+  expect(csv).toContain('صالون باء');
+  expect(csv).not.toContain('invoice-a');
+  expect(csv).not.toContain('صالون ألف');
   await box.getByRole('searchbox').fill('invoice-a');
   await expect(rows).toHaveCount(0);
   await expect(box.getByText('مفيش فواتير معلقة مطابقة.')).toBeVisible();
