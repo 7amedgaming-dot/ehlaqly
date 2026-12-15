@@ -222,3 +222,6 @@ Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`
 
 
 **Owner decision 2026-12-15 — OTP cost reduction:** existing customer/barber sign-in uses country + mobile → password → authenticated server role; no signup OTP sent for ordinary login. New account still verifies by OTP; password recovery uses existing reset methods. Old unified verification cannot grant a session to an existing account. Preserve MFA and other security/ownership verification, signup, Google, booking return path and existing accounts. Candidate only; CI, integration and release pending.
+
+
+**2026-12-15 — #522 admin mobile / payment navigation, first slice (candidate):** admin-only mobile header is in normal document flow below 1024px, search uses its own row, header controls and section tabs have 44px touch targets. Pending-payment count KPI is a native link to `#payments` only with payments permission; existing payment review and server ACL unchanged. Synthetic E2E exercises KPI, back, and actual section taps at 320/360/375/390/430/768px. Period-filtered waiting EGP and other KPIs still need precise record filters, actual Android/RTL/LTR/permission testing and fresh CI; not yet deployed. No SQL, prices, or financial writes. V2 cutover #501 stays OFF and is separate work.
