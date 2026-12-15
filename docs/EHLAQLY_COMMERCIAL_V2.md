@@ -1,7 +1,11 @@
+**Q-02 executable same-price preflight — 2026-12-15:** `scripts/subscription-v2-same-price-preflight.sql` matches full server monthly AND annual quotes to the unique latest private draft, checks source plan family and flags potentially reduced booking/staff/chair/feature entitlements. Executed read-only in both Supabase environments: Production 65 eligible (54 start→start rev2, 10 pro→plus rev2, 1 chain→chain rev2); Staging 13 (1 system→system rev3, 6 start→start, 3 pro→plus, 3 chain→chain including one branch). Zero unmatched/invalid or source mismatches. Rights review flags 65 Production and 12 Staging; these are potential terms reductions, not measured usage conflicts. Gate false both. Still need version-aware migration and atomic preservation/validation, real usage, branch/coupon/invoice regression, cutover tests and backup/restore. No rows changed, no activation. Local git cannot resolve github.com; CI required. #524/#501.
+
 # EHLAQLY_COMMERCIAL_V2 — المرجع الموحد لإنهاء النظام التجاري
 
 أُنشئ 2026-12-15 بطلب المالك. هذا الملف هو **المرجع الموحد** لترتيب وحالة المراحل العشر. التفاصيل تبقى في مصادرها ولا تُكرَّر هنا:
 [SUBSCRIPTION_V2_PLAN](SUBSCRIPTION_V2_PLAN.md) · [SUBSCRIPTION_V2_HANDOFF](SUBSCRIPTION_V2_HANDOFF.md) · [EHLAQLY_COMMERCIAL_RULES](EHLAQLY_COMMERCIAL_RULES.md) · [MARKETING_HANDOFF](MARKETING_HANDOFF.md) · [ADMIN_DASHBOARD](ADMIN_DASHBOARD.md) · [ADMIN_3_MASTER_PLAN](ADMIN_3_MASTER_PLAN.md) · [MANUAL_PAYMENT_SYSTEM](MANUAL_PAYMENT_SYSTEM.md) · Issues #501 و#368.
+
+**قرار المالك 15 ديسمبر 2026 — انتقال المحلات الحالية بنفس سعر الباقة:** عند إطلاق V2 ينتقل كل محل قائم إلى الباقة الجديدة المطابقة لسعر اشتراكه الأساسي المتكرر (وليس الاسم القديم أو مبلغ العرض المؤقت): `system` → System Only (150/1500)، `start` → Basic (500/5000)، `pro` → Plus (1000/10000)، `chain` → Business (5000/50000)، جنيه شهري/سنوي. لا نقل تلقائي إلى Startup أو Pro الجديد. لا تغيير للدورة أو تاريخ الانتهاء أو الفواتير المعلقة أو الخصومات والعروض أو الرصيد؛ احفظ الاستحقاقات المدفوعة والحجوزات المؤكدة، وافحص تجاوز الحدود/العمال والفروع والاشتراكات الخاصة بلا تطابق قبل النقل، دون حذف أو رسوم أو تخفيض صامت. سياسة الوجهة السعرية Q-02 معتمدة؛ تاريخ وحدّ الانتقال الفني واختبارات الأمان والنسخ والاسترجاع لازمة قبل التفعيل. الفحص المباشر للإنتاج: 53 start، 10 pro، 1 chain، كلها trial (64 سجل اشتراك)، صفر system حاليًا؛ هذه أعداد معاينة وليست قائمة نقل ثابتة. السعر الأساسي من عرض السيرفر، لا من مبلغ فاتورة مخفضة. #501. لا تعديل مباشر للبيانات أو فتح البوابة.
 
 ## ثوابت لا تتغير بدون موافقة المالك
 - لا تغيير لأي سعر أو حد. الأسعار المعتمدة (14 ديسمبر) في EHLAQLY_COMMERCIAL_RULES §1 و§2 و§3 و§5.
@@ -31,7 +35,7 @@
 | رقم | القرار | يوقف |
 |---|---|---|
 | Q-01 | مصفوفة المزايا التفصيلية Startup/Basic/Plus/Pro/Business/System Only (حاليًا مؤقتًا مثل الباقة المصدر) | تفعيل V2 (مرحلة 1، 10) |
-| Q-02 | سياسة الانتقال: تاريخ التفعيل، هل يبقى المشترك الحالي على باقته القديمة حتى التجديد أم يُعرض عليه الانتقال | مرحلة 10 |
+| Q-02 | **معتمد: النقل إلى الباقة المطابقة للسعر الأساسي الحالي**؛ توقيت الانتقال الفني والاستثناءات واختبارات الحماية ما زالت مطلوبة | مرحلة 10 |
 | Q-03 | احتساب حجوزات QR، ورد الرصيد عند الإلغاء/عدم الحضور بعد القبول | مرحلة 2 |
 | Q-04 | انتهاء رصيد الإضافة بنهاية الدورة (مقترح) أم ترحيله | مرحلة 2 |
 | Q-05 | معنى «الخدمات الفردية»: نُفِّذ حذف الحاسبة؛ باقات «إدارة الصفحات» (1500/3000/5000) باقية لأنها باقات بسعر نهائي معتمد. هل تُحذف أيضًا ويبقى «التسويق الشامل» فقط؟ وكذلك هل تبقى خيارات الإعلانات اليومية الثابتة 150/200/250/500 كعروض نهائية دون حاسبة؟ لا تغيّر السعر المعتمد. | مرحلة 5 |
@@ -52,3 +56,5 @@
 - 2026-12-15: إعادة دمج أحدث main `05e82f9` في فرع #521 مع الحفاظ على تعديل تسجيل الدخول والسجلين. فحوصات Supabase المباشرة 8/8 في البيئتين، وصفر دوال وفواتير Paymob، ووجود proof guard. Staging: 13 محلًا مؤهلًا و6 pins ناقصة؛ Production: 63 و21 ناقصة؛ 3 فواتير معلقة بكل بيئة دون اختلاف السعر أو نسخة غير محسومة. نجح اختبار capture تحت القفل مع rollback على Staging فقط، دون تغيير البوابة أو البيانات المحفوظة (7 pins / 7 candidates / 2 snapshots). ليس تفعيلًا أو اختبار تنافس اتصالين. لا تعديل للأسعار. CI القديم لم يُعد دليلًا للـhead الجديد؛ الدمج والنشر ما زالا معلقين. نسبة 38% تقدير متساوي الأوزان وليست قياسًا للاختبارات.
 
 - 2026-12-15: PR #521 CI `49620982634` failed 1/122 E2E from ambiguous `getByRole('alert')` matching Next.js route announcer; static passed and WebKit `49620982762` passed. Targeted test locator corrected (`963b7c5`), without changing application behavior. Await fresh exact-head CI/WebKit before merge or deploy; V2 gate remains OFF.
+
+- 2026-12-15: Q-02 locked staging same-price rehearsal passed with intentional rollback and unchanged subscriptions/invoices/private snapshots; no activation. Reconciled main 39c21a8. CI on prior abcfc6b green; new head requires CI. Actual version-bound transition still outstanding.
