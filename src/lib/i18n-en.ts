@@ -1236,6 +1236,7 @@ export const EN: Record<string, string> = {
   'المزيد': "More",
   'الحسابات': "Accounts",
   'الفواتير': "Invoices",
+  'المرجع': 'Reference',
   "مفيش فواتير معلقة مطابقة.": "No matching pending invoices.",
   "تاريخ إنشاء الفاتورة": "Invoice creation date",
   "نتائج الفلتر: {value}": "Filtered results: {value}",
