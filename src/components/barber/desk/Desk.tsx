@@ -162,7 +162,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       setSavingFavorites(false);
     }
   };
-  const { reqs, accepted, st, msg, setMsg, act, load } = useDesk(shop, !simple);
+  const { reqs, accepted, st, msg, setMsg, act, load, acted } = useDesk(shop, !simple);
   const { info, reload: reloadInfo } = useDeskInfo(shop.id);
   const lastKey = `ehlaqly:desk-tab:${shop.id}`;
   const [tab, setTabRaw] = useState<Tab>(() => {
@@ -382,7 +382,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {msg && <p className="note toast-note" role="status"><span>{msg}</span></p>}
 
       {tab === 'requests' && <RequestsTab shop={shop} simple={simple} has={has} show={show} canAutoAccept={canAutoAccept} reqs={reqs} accepted={accepted}
-        st={st} act={act} info={info} access={access} chatBadges={chatBadges} onGo={setTab} finish={finish} reload={load} />}
+        st={st} act={act} info={info} access={access} chatBadges={chatBadges} onGo={setTab} finish={finish} reload={load} acted={acted} />}
 
       <GuidedTour shopId={shop.id} open={tour} steps={tourSteps} onGo={(k) => void setTab(k as Tab)} onClose={() => setTour(false)} />
       {tab === 'queue' && st && <QueueTab st={st} act={act} />}
