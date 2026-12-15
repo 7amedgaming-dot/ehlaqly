@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -55,4 +56,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps go to Sentry (readable stack traces) only when SENTRY_AUTH_TOKEN is set on the build host;
+// they are deleted after the upload, so the site never serves them.
+export default withSentryConfig(nextConfig, {
+  org: 'ehlaqly',
+  project: 'ehlaqly-web',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  release: { name: process.env.RAILWAY_GIT_COMMIT_SHA },
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, deleteSourcemapsAfterUpload: true },
+  silent: true,
+  telemetry: false,
+});
