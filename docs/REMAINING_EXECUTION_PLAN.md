@@ -176,7 +176,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.9 admin home periods and comparison (#460 `e0c4598`; migration on Staging + Production 2026-12-15)
 - [ ] A3.10 real statistics and revenue separation (part 1 merged #473; part 2 plans/tasks/push health in PR; both migrations wait for Staging → backup → Production + Railway deploy; marketing stats left)
 - [x] A3.8 shops page and Shop Profile 360° (360° tabs 2026-12-14; table, bulk actions, export, confirm sheet 2026-12-15; no migration)
-- [ ] A3.5 admin adds a shop, owner linked by phone proof
+- [x] A3.5 admin adds a shop, owner linked by phone proof (2026-12-15, migration `20261215001651_admin_shop_drafts.sql`; release pending)
 - [ ] A3.6 payment state and external payments ledger (owner's rules first)
 - [ ] A3.7 renewal, extension, special prices, correction, refund (owner's rules first)
 - [ ] A3.11 cards, reports, tests, docs, release
