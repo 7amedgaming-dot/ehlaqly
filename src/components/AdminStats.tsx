@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useState, type ReactNode } from 'react';
 import { cleanAdminKpiLayout, moveAdminKpi, toggleAdminKpi, type AdminKpiKey, type AdminKpiLayout } from '@/lib/admin-kpi-layout';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
@@ -22,7 +22,7 @@ type Stats = {
   bucket?: AdminBucket; platform_collected_egp?: number; platform_expected_egp?: number; platform_waiting_egp?: number; shop_sales_egp?: number;
   by_day: { day: string; bookings: number; finished: number }[]; by_area: { area: string; n: number }[];
 };
-export default function AdminStats() {
+export default function AdminStats({ canPayments = false, canShops = false, canAccounts = false, canBookings = false }: { canPayments?: boolean; canShops?: boolean; canAccounts?: boolean; canBookings?: boolean }) {
   const t = useT();
   const [layout, setLayout] = useState(() => cleanAdminKpiLayout(null));
   useEffect(() => {
@@ -107,6 +107,18 @@ export default function AdminStats() {
     noShow: { label: t('نسبة الغياب'), node: (<div key="noShow" data-kpi="noShow" className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>) },
     newShops: { label: t('محل جديد'), node: (<div key="newShops" data-kpi="newShops" className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>) },
   };
+  const targets: Partial<Record<AdminKpiKey, string>> = {
+    ...(canPayments ? { payments: '#payments?view=waiting', monthRevenue: '#payments?view=month-paid' } : {}),
+    ...(canShops ? { pending: '#shops?view=pending' } : {}),
+    ...(canAccounts ? { customers: '#accounts' } : {}),
+    ...(canBookings ? { bookings: '#bookings' } : {}),
+  };
+  const cardNode = (key: AdminKpiKey) => {
+    const node = cards[key].node;
+    const href = targets[key];
+    if (!href || !isValidElement<{ className: string; children: ReactNode }>(node)) return node;
+    return <a key={key} data-kpi={key} href={href} className={node.props.className}>{node.props.children}</a>;
+  };
   return (
     <section className="grid gap-3">
       {header}
@@ -129,7 +141,7 @@ export default function AdminStats() {
       </details>
       {layout.hidden.length < layout.order.length ? (
         <div className="kpi-grid" data-admin-kpis>
-          {layout.order.filter(key => !layout.hidden.includes(key)).map(key => cards[key].node)}
+          {layout.order.filter(key => !layout.hidden.includes(key)).map(cardNode)}
         </div>
       ) : <p className="muted small" role="status">{t('كل الكروت مخفية. افتح التخصيص عشان ترجعها.')}</p>}
       <AdminOps />
