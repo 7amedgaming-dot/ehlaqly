@@ -59,6 +59,21 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(plans.locator('[data-plan="none"]')).toContainText('من غير باقة');
   await expect(page.getByRole('region', { name: 'صحة النظام' })).toContainText('١٢٠');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  // A3.11: hide, reorder, reload and reset overview cards without removing the finance section.
+  await page.getByText('تخصيص الكروت', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'في الشهر المجاني', exact: true }).uncheck();
+  await expect(page.locator('[data-kpi="trial"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'طلّع محل مستني التفعيل لفوق', exact: true }).click();
+  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'pending');
+  await expect(money).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'pending');
+  await expect(page.locator('[data-kpi="trial"]')).toHaveCount(0);
+  await page.getByText('تخصيص الكروت', { exact: true }).click();
+  await page.getByRole('button', { name: 'رجّع الترتيب الأصلي', exact: true }).click();
+  await expect(page.locator('[data-kpi="trial"]')).toBeVisible();
+  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'live');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await tasks.locator('[data-task="payments_waiting"]').click();
   await expect(page).toHaveURL(/#payments$/);
 });
