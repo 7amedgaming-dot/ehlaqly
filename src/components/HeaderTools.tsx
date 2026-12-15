@@ -8,21 +8,21 @@ import Icon from '@/components/Icon';
 
 const VIEWS: { v: Area; href: string; label: string; icon: string }[] = [
   { v: 'admin', href: '/admin', label: 'أدمن', icon: 'shield' },
-  { v: 'barber', href: '/barber', label: 'حلاق', icon: 'scissors' },
-  { v: 'customer', href: '/', label: 'زبون', icon: 'user' },
+  { v: 'barber', href: '/admin/preview/barber', label: 'حلاق', icon: 'scissors' },
+  { v: 'customer', href: '/admin/preview/customer', label: 'زبون', icon: 'user' },
 ];
 
-/** The owner's admin account: switch between the admin, barber and customer screens. */
+/** The owner's admin account: switch between admin and isolated barber/customer previews. */
 function RoleSwitch() {
   const me = useOptionalSession()?.me;
   const t = useT();
   const path = usePathname();
   if (!me?.loggedIn || me.role !== 'admin') return null;
-  const on: Area = path.startsWith('/admin') ? 'admin' : path.startsWith('/barber') ? 'barber' : 'customer';
+  const on: Area = path.startsWith('/admin/preview/barber') ? 'barber' : path.startsWith('/admin/preview/customer') ? 'customer' : path.startsWith('/admin') ? 'admin' : path.startsWith('/barber') ? 'barber' : 'customer';
   return (
     <nav className="role-switch" aria-label={t('عرض كـ')}>
       {VIEWS.map((x) => (
-        <Link key={x.v} href={x.href} className={on === x.v ? 'on' : ''} aria-current={on === x.v ? 'page' : undefined} onClick={() => setView(x.v)}>
+        <Link key={x.v} href={x.href} className={on === x.v ? 'on' : ''} aria-current={on === x.v ? 'page' : undefined} onClick={() => setView('admin')}>
           <Icon name={x.icon} size={14} />{t(x.label)}
         </Link>
       ))}
