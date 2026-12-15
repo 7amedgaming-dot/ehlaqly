@@ -1,6 +1,6 @@
 # Admin OS 4.0 — A4-04 Platform Ledger Design
 
-**Status:** Approved plan (`docs/ADMIN_DASHBOARD.md` §02, A4-04) → design + read-only dry run. **No schema, no writes yet.**
+**Status:** schema and automatic posting live (A4-04b/c); treasuries, transfers and other income in A4-05 part 2.
 **Scope:** احلقلي's own company money only. Shop receipts, POS and shop accounts (`receipts`, `acc_*`) never enter this ledger.
 
 ## 1. What exists today (audited 2026-12-14)
@@ -61,16 +61,16 @@ Rules:
 1. **A4-04a (this PR):** design + `scripts/ledger-dry-run.cjs` + unit test. No schema.
 2. **A4-04b (implemented 2026-12-14, `20261214205326_platform_ledger.sql`; period close moved to A4-07):** migration: tables, balance + immutability triggers, `platform_ledger_post` (internal, revoked from browser roles), read RPC `admin_ledger(p_from, p_to, p_treasury)`. DB tests: balanced only, unique source, request id retry, no update/delete, closed period, permission denied, purge of a shop keeps entries.
 3. **A4-04c (implemented 2026-12-14 as AFTER triggers on `invoices`, `plan_refunds`, `platform_expenses` instead of copying each function, `20261214212419_platform_ledger_posting.sql`):** hook posting into `settle_invoice`, `admin_refund_payment`, `admin_expense_add/void` (copy each live version via `db-map.cjs`); idempotent backfill by source id; dry run again → ledger totals = `admin_books` totals before and after.
-4. **A4-05 part 2:** treasuries UI, transfers, manual revenue, expense treasury + method + private receipt.
+4. **A4-05 part 2 (`20261215050134_platform_treasuries_ui.sql`):** treasuries UI, opening balances, transfers with a fee, other income, reversal of hand-written entries, expense treasury. Plan payments and refunds go to the one active treasury of their payment method; none or several → `unassigned`. Still open: private receipt image on an expense.
 5. **A4-07 close:** period close/reopen UI and report.
 
 Each: staging migration first, backup, production, `ledger-dry-run.cjs` on both, then deploy.
 
-## 5. Owner decisions needed before A4-04b ships to production
+## 5. Owner decisions (2, 3 and 4 approved as recommended on 2026-12-15)
 
-1. **Treasury list and opening balances**: which real accounts (Vodafone Cash numbers in `pay_targets`, InstaPay, bank, cash box) and their balance on the start day. Until given, all lines go to `unassigned` and the UI says so; no invented balances.
-2. **Paymob**: when switched on, money lands in a `paymob_clearing` treasury until the payout arrives (recommended).
-3. **Basis**: operating reports stay **cash basis** (collected / paid); accrual, tax and depreciation wait for a written policy (plan §F07).
-4. **Who may close a month** (recommended: super admin only).
+1. **Treasury list and opening balances**: which real accounts (Vodafone Cash numbers in `pay_targets`, InstaPay, bank, cash box) and their balance on the start day. The owner adds them himself in admin «السيستم» → «الخزائن»; until then lines go to `unassigned`. No invented balances.
+2. **Paymob**: when switched on, money lands in a `paymob_clearing` treasury until the payout arrives. **Approved.**
+3. **Basis**: operating reports stay **cash basis** (collected / paid); accrual, tax and depreciation wait for a written policy (plan §F07). **Approved.**
+4. **Who may close a month** super admin only. **Approved** (built in A4-07).
 
 None of these changes prices, subscriptions or any shop's money.

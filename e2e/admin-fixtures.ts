@@ -46,6 +46,12 @@ export const adminReplies: Record<string, unknown> = {
   admin_manual_pay: { temp_days: 7, receipt_keep_days: 90 },
   admin_books: { revenue_egp: 1000, revenue_usd: 20, invoices: 1, discounts_egp: 0, mrr_egp: 1000, expenses: 0, profit_egp: 1000,
     by_month: [], by_plan: [], by_method: [], shops: {}, unpaid: [], overdue: [], expenses_by_category: [], expense_list: [] },
+  admin_ledger: {
+    treasuries: [{ key: 'unassigned', name: 'غير محددة', kind: 'unassigned', active: true, opened: false, balance: -125050 },
+      { key: 't_1', name: 'فودافون كاش الرئيسي بتاع الشركة', kind: 'vodafone_cash', active: true, opened: false, balance: 1234567890 }],
+    entries: [{ id: 'j1', ref: 12, day: '2026-12-15', kind: 'transfer', source_type: null, memo: 'تحويل فلوس الاشتراكات لحساب الشركة', reason: null, reversed_by: null,
+      lines: [{ account: 'treasury', treasury: 't_1', amount: 1234567890 }, { account: 'treasury', treasury: 'unassigned', amount: -1234567890 }] }],
+  },
   admin_platform_notices: { templates: [{ id: 't1', name: 'تذكير التجديد', title_ar: 'باقتك قربت تخلص', title_en: 'Your plan ends soon',
     body_ar: 'جدد باقتك عشان المحل يفضل ظاهر للزباين', body_en: 'Renew to stay visible' }], schedule: [] },
   admin_shop_detail: { ...shopRow, deleted_at: null, approval_status: 'approved',
