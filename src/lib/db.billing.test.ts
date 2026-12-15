@@ -11039,3 +11039,107 @@ describe('free days, a shop\'s own discount, and stopping a refunded plan (20261
     }
   });
 });
+
+describe('marketing orders (20261215212633_marketing_orders.sql, commercial V2 phase 6)', () => {
+  const M_OWNER = '00000000-0000-0000-0000-0000000005e1';
+  const M_OTHER = '00000000-0000-0000-0000-0000000005e2';
+  const M_MKT = '00000000-0000-0000-0000-0000000005e3';
+  let mShop = '';
+  const tx = (name: string, run: () => Promise<void>) => it(name, async () => {
+    await db.query('begin');
+    try { await run(); } finally { await db.query('rollback'); }
+  });
+  const refused = async (sql: string, args: unknown[] = []) => {
+    await db.query('savepoint refused');
+    const message = await fails(sql, args);
+    await db.query('rollback to savepoint refused');
+    return message;
+  };
+  type O = { id: string; ref: string; price_egp: number; status: string; payment_status: string; duration_days: number };
+  const create = async (key: string, offer = 'bundle:PRO') => (await one<{ o: O }>(
+    `select marketing_order_create($1, $2::uuid, $3, 'ملاحظة') as o`, [mShop, key, offer]))!.o;
+  const K1 = 'aaaaaaaa-0000-0000-0000-0000000005e1';
+
+  beforeAll(async () => {
+    for (const id of [M_OWNER, M_OTHER, M_MKT]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(M_OWNER);
+    mShop = (await one<{ id: string }>(
+      `select register_owner('مالك التسويق', '01066000091', 'صالون التسويق', 'الهرم', 30.0, 31.2, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(M_OTHER); await one(`select ensure_profile('غريب', '01066000092')`);
+    await as(M_MKT); await one(`select ensure_profile('فريق التسويق', '01066000093')`);
+    await db.query(`update profiles set role = 'admin' where id = $1`, [M_MKT]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'marketing')`, [M_MKT]);
+  });
+
+  it('seeds the owner-approved final prices and keeps the tables closed to the browser', async () => {
+    await as(M_OWNER);
+    const offers = (await one<{ l: { key: string; price_egp: number; duration_days: number }[] }>('select marketing_offers_list() as l'))!.l;
+    expect(offers.map((o) => [o.key, o.price_egp, o.duration_days])).toEqual([
+      ['social:START', 1500, 30], ['social:GROWTH', 3000, 30], ['social:PRO', 5000, 30],
+      ['bundle:START', 3000, 30], ['bundle:GROWTH', 6000, 30], ['bundle:PRO', 15000, 30]]);
+    expect(await one(`select has_table_privilege('authenticated', 'marketing_orders', 'select') as a,
+      has_table_privilege('anon', 'marketing_offers', 'select') as b,
+      has_function_privilege('anon', 'marketing_order_create(uuid,uuid,text,text)', 'execute') as c,
+      has_function_privilege('authenticated', 'marketing_order_json(marketing_orders)', 'execute') as d,
+      has_function_privilege('authenticated', 'marketing_order_create(uuid,uuid,text,text)', 'execute') as e`))
+      .toEqual({ a: false, b: false, c: false, d: false, e: true });
+  });
+
+  tx('only the owner orders, at the server price, once per request key', async () => {
+    await as(M_OTHER);
+    expect(await refused(`select marketing_order_create($1, $2::uuid, 'bundle:PRO')`, [mShop, K1])).toMatch(/صاحب المحل/);
+    await as(M_OWNER);
+    expect(await refused(`select marketing_order_create($1, $2::uuid, 'meta:x')`, [mShop, K1])).toMatch(/مش متاحة/);
+    const a = await create(K1);
+    expect(a).toMatchObject({ price_egp: 15000, duration_days: 30, status: 'new', payment_status: 'unpaid' });
+    expect(a.ref).toMatch(/^MZ-\d+$/);
+    expect((await create(K1)).id).toBe(a.id);
+    expect(await one('select count(*)::int as n from marketing_orders where shop_id = $1', [mShop])).toEqual({ n: 1 });
+    expect((await one<{ l: O[] }>('select my_marketing_orders($1) as l', [mShop]))!.l.map((x) => x.id)).toEqual([a.id]);
+    await as(M_OTHER);
+    expect(await refused('select my_marketing_orders($1)', [mShop])).toMatch(/صاحب المحل/);
+  });
+
+  tx('a price edit applies to new orders only, and a hidden package cannot be ordered', async () => {
+    await as(M_OWNER);
+    const old = await create(K1, 'social:START');
+    expect(await refused(`select admin_set_marketing_offer('social:START', 1800, true)`)).toMatch(/مش مسموح/);
+    await as(M_MKT);
+    expect(await refused(`select admin_set_marketing_offer('social:START', 1800, true)`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    await db.query(`select admin_set_marketing_offer('social:START', 1800, true)`);
+    await as(M_OWNER);
+    expect((await create('aaaaaaaa-0000-0000-0000-0000000005e2', 'social:START')).price_egp).toBe(1800);
+    expect((await one<{ p: number }>('select price_egp as p from marketing_orders where id = $1', [old.id]))!.p).toBe(1500);
+    await as(ADMIN);
+    await db.query(`select admin_set_marketing_offer('social:START', 1800, false)`);
+    await as(M_OWNER);
+    expect(await refused(`select marketing_order_create($1, 'aaaaaaaa-0000-0000-0000-0000000005e3'::uuid, 'social:START')`, [mShop])).toMatch(/مش متاحة/);
+  });
+
+  tx('the team records payment before work starts, the owner hears about it, and the owner cancels only an unpaid new order', async () => {
+    await as(M_OWNER);
+    const o = await create(K1);
+    await as(M_OTHER);
+    expect(await refused(`select admin_marketing_orders()`)).toMatch(/مش مسموح/);
+    await as(M_MKT);
+    expect((await one<{ l: { id: string; shop_name: string }[] }>(`select admin_marketing_orders('new') as l`))!.l.find((x) => x.id === o.id))
+      .toMatchObject({ shop_name: 'صالون التسويق' });
+    expect(await refused(`select admin_marketing_order_update($1, 'in_progress', 'unpaid')`, [o.id])).toMatch(/الدفع الأول/);
+    await db.query(`select admin_marketing_order_update($1, 'in_progress', 'paid', 'تم التحويل', current_date, current_date + 30)`, [o.id]);
+    expect(await one(`select count(*)::int as n from notifications where user_id = $1 and title like 'تحديث طلب التسويق%'`, [M_OWNER])).toEqual({ n: 1 });
+    await as(M_OWNER);
+    expect(await refused('select marketing_order_cancel($1)', [o.id])).toMatch(/مينفعش يتلغي/);
+    const b = await create('aaaaaaaa-0000-0000-0000-0000000005e4', 'social:PRO');
+    expect((await one<{ o: O }>('select marketing_order_cancel($1) as o', [b.id]))!.o.status).toBe('cancelled');
+    await as(M_MKT);
+    expect(await refused(`select admin_marketing_order_update($1, 'new', 'unpaid')`, [b.id])).toMatch(/اتقفل/);
+    expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'marketing_orders' and target_id = $1`, [o.id])).toEqual({ n: 2 });
+  });
+
+  tx('a shop keeps at most five open orders', async () => {
+    await as(M_OWNER);
+    for (let i = 0; i < 5; i++) await create(`aaaaaaaa-0000-0000-0001-00000000000${i}`, 'social:GROWTH');
+    expect(await refused(`select marketing_order_create($1, 'aaaaaaaa-0000-0000-0001-000000000009'::uuid, 'social:GROWTH')`, [mShop])).toMatch(/كتير/);
+  });
+});
