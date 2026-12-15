@@ -26,9 +26,11 @@ describe('desk bottom bar and start page per plan (master plan §6–§7)', () =
   });
   it('Basic: الطلبات — سجل الطلبات — المزيد', () => {
     expect(keys('start', 'simple')).toEqual(['الطلبات', 'سجل الطلبات', 'المزيد']);
+    expect(keys('startup', 'simple')).toEqual(keys('start', 'simple'));
   });
   it('Pro and Business: الطلبات — الدور — بيع — سيستم المحل — المزيد', () => {
     expect(keys('pro', 'system')).toEqual(['الطلبات', 'الدور', 'بيع', 'سيستم المحل', 'المزيد']);
+    expect(keys('plus', 'system')).toEqual(keys('pro', 'system'));
     expect(keys('chain', 'system')).toEqual(['الطلبات', 'الدور', 'بيع', 'سيستم المحل', 'المزيد']);
   });
   it('opens Basic on requests, System on the system, Pro / Business on the last allowed page', () => {
@@ -39,6 +41,8 @@ describe('desk bottom bar and start page per plan (master plan §6–§7)', () =
     expect(deskStart('chain', 'system', null, all)).toBe('dash');
     expect(deskStart('pro', 'system', 'custom', (k) => k !== 'custom')).toBe('requests');
     expect(deskStart('pro', 'system', 'more', all)).toBe('requests');
+    expect(deskStart('plus', 'system', 'more', all)).toBe('requests');
+    expect(deskStart('startup', 'simple', null, all)).toBe('requests');
     expect(deskStart('start', 'simple', 'log', all)).toBe('log');
   });
 });
