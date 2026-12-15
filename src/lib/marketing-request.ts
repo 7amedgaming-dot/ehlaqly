@@ -1,9 +1,8 @@
-import { SOCIAL_PACKAGES, MARKETING_PACKAGES, quoteAdvertising } from './marketing-catalog';
+import { SOCIAL_PACKAGES, MARKETING_PACKAGES } from './marketing-catalog';
 import { PROMOTION_PACKAGES } from './promotion-catalog';
 
 export type MarketingRequestInput =
   | { kind: 'social' | 'bundle'; tier: string }
-  | { kind: 'meta'; dailyEgp: number; days: number }
   | { kind: 'promotion'; packageKey: string };
 
 type MarketingRequestQuote = {
@@ -25,11 +24,6 @@ export function buildMarketingRequestQuote(input: unknown): MarketingRequestQuot
     const p = packages.find(p => p.tier === x.tier);
     if (!p) throw new RangeError('Unknown package');
     return { kind: x.kind, packageKey: p.tier, currency: 'EGP', amountPiastres: p.monthlyPrice * 100, durationDays: 30, estimateOnly: true };
-  }
-  if (x.kind === 'meta') {
-    if (typeof x.dailyEgp !== 'number' || typeof x.days !== 'number') throw new RangeError('Invalid campaign');
-    const q = quoteAdvertising(x.dailyEgp, x.days);
-    return { kind: 'meta', packageKey: 'meta', currency: 'EGP', amountPiastres: q.total, durationDays: x.days, estimateOnly: true };
   }
   if (x.kind === 'promotion') {
     const p = PROMOTION_PACKAGES.find(p => p.key === x.packageKey);

@@ -498,7 +498,7 @@ The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_
 | --- | --- | --- |
 | MD-01 | Audit and recovery point | In progress. Main baseline and local worktrees reviewed. Staging backup and restoration pending. |
 | MD-02 | Shared account navigation | Integrated on the review branch; fresh CI and merge pending. Customer and barber menus reuse `AccountMenu.tsx`; browser coverage in `e2e/unified-account.spec.ts`. Native verification and release pending. |
-| MD-03–11 | Marketing, packages, pricing, orders, verification, in-app ads, About, help and admin | Open. See the [implementation plan](IMPLEMENTATION_PLAN.md#marketing-and-account-development). |
+| MD-03–11 | Marketing, packages, pricing, orders, verification, in-app ads, About, help and admin | Open. See the [implementation plan](IMPLEMENTATION_PLAN.md#marketing-and-account-development) and [EHLAQLY_COMMERCIAL_V2](EHLAQLY_COMMERCIAL_V2.md). 2026-12-15: ad calculator removed, final inclusive prices only (phase 5, PR pending). |
 | MD-12–15 | Security, performance, full regression, visual review and release | Open. Account checks are scoped evidence for MD-02. |
 
 ## Admin OS 4.0 — 2026-12-14
