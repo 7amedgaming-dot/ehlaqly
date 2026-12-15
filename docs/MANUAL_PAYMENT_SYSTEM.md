@@ -20,9 +20,8 @@ the option shows only when `/api/paymob/checkout` reports the Paymob keys are se
 1. Pick a plan and cycle, then a method: one pending invoice with the amount in EGP (`plan_order`).
 2. The screen shows the amount (copy button), the receiving number (copy button), the receiver's name, and for
    InstaPay the payment link. Opening the link is not proof of payment.
-3. The owner types the phone they sent from, the reference (optional) and uploads a JPG/PNG of the transfer
-   (`submit_subscription_transfer`: Egyptian mobile, picture header check, ≤ 1 MB, the same picture or reference
-   can't pay two orders, migration 150). No PIN, OTP or wallet login is ever asked for.
+3. The owner types the phone they sent from and uploads a JPG/PNG of the transfer (owner decision 2026-12-15; no separate reference field). They submit the image
+   (`submit_subscription_transfer`: Egyptian mobile, picture header check, ≤ 1 MB, the same picture can't pay two orders; historical references remain protected, migration 150). No PIN, OTP or wallet login is ever asked for.
 4. A shop that is locked gets 7 temporary days once per shop (`subscriptions.temp_*`, migration 212). The status card
    shows the days and hours left, from the server's date. The temporary days are not paid time and not revenue.
 
