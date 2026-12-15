@@ -172,7 +172,7 @@ function CustomerPreview() {
     <nav className="seg-tabs" aria-label={t('القائمة')}>{tabs.map(s=><button key={s.k} type="button" className={selected===s.k?'on':''} aria-current={selected===s.k?'page':undefined} onClick={()=>setTab(s.k)}><Icon name={s.icon} size={20}/>{s.label}</button>)}</nav>
     {tab==='home'?<>
       <h1 className="h3">{t('هتحلق فين النهارده؟')}</h1>
-      <input className="input" value={search} onChange={e=>setSearch(e.target.value)} placeholder={say('دوّر على محل','Search for a shop')}/>
+      <input aria-label={say('دوّر على محل','Search for a shop')} className="input" value={search} onChange={e=>setSearch(e.target.value)} placeholder={say('دوّر على محل','Search for a shop')}/>
       {(!search.trim()||shopName.toLowerCase().includes(search.trim().toLowerCase()))&&<div className="card grid gap-2"><b>{shopName}</b><span className="pill ok">{say('متاح الآن','Available now')} · 4.8 ★</span><button className="btn ghost" onClick={()=>setTab('shop')}>{say('تفاصيل المحل','Shop details')}</button><button className="btn" onClick={()=>setTab('booking')}>{say('معاينة الحجز','Preview booking')}</button></div>}
     </>:tab==='shop'?<div className="customer-shop grid gap-3"><h1 className="h3">{shopName}</h1><ShopFacts shop={shop} week={[]} loyaltyLine=""/><ShopPrices services={services}/><ShopBarbers shop={shop} barbers={[]}/><button className="btn xl" onClick={()=>setTab('booking')}>{say('معاينة الحجز','Preview booking')}</button></div>:
     tab==='booking'?<DemoBooking shop={shop} onDone={at=>{setAppointment(at);setBooked(true);setTab('bookings');}}/>:
