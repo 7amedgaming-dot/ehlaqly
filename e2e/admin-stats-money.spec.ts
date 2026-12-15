@@ -25,6 +25,14 @@ test('admin home splits platform money from shop sales and labels the chart', as
         by_area: [{ area: 'المعادي', n: 12 }],
       } });
     }
+    if (name === 'admin_ops_summary') return route.fulfill({ json: {
+      by_plan: [
+        { plan: 'pro', name: 'الاحترافي', tier: 2, trial: 20, active: 10, grace: 2, ended: 1, total: 33 },
+        { plan: 'none', name: 'none', tier: null, trial: 0, active: 0, grace: 0, ended: 4, total: 4 },
+      ],
+      tasks: { shops_pending: 2, shops_held: 1, payments_waiting: 3, support_open: 5, support_unanswered: 4, location_review: 0, shops_grace: 2 },
+      health: { push_backlog: 0, push_failed_24h: 1, push_sent_24h: 120, checked_at: '2026-12-14T10:00:00Z' },
+    } });
     if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
   });
   await context.addInitScript(() => {
@@ -41,5 +49,16 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.getByText('الحجوزات كل يوم')).toBeVisible();
   await expect(page.getByText(/Invalid Date/)).toHaveCount(0);
   await expect(page.getByText(/الحلاقة في البيت/)).toHaveCount(0);
+  // A3.10 part 2: urgent tasks link to their tab, plan states, push health.
+  const tasks = page.getByRole('region', { name: 'مهام عاجلة' });
+  await expect(tasks).toBeVisible();
+  await expect(tasks.locator('[data-task="payments_waiting"]')).toContainText('٣');
+  await expect(tasks.locator('[data-task="support_unanswered"]')).toHaveAttribute('href', '#help');
+  const plans = page.getByRole('region', { name: 'المحلات حسب الباقة' });
+  await expect(plans.locator('[data-plan="pro"]')).toContainText('الاحترافي');
+  await expect(plans.locator('[data-plan="none"]')).toContainText('من غير باقة');
+  await expect(page.getByRole('region', { name: 'صحة النظام' })).toContainText('١٢٠');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await tasks.locator('[data-task="payments_waiting"]').click();
+  await expect(page).toHaveURL(/#payments$/);
 });

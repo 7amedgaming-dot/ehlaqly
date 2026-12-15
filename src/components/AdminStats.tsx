@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
+import AdminOps from '@/components/AdminOps';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 import { adminBucketLabel, adminPeriodDates, cairoToday, type AdminBucket } from '@/lib/admin-period';
@@ -100,6 +101,7 @@ export default function AdminStats() {
         <div className={`kpi${noShowRate > 15 ? ' warn' : ''}`}><Icon name="alert" size={22} /><b className="num">{n(noShowRate)}%</b><span>{t('نسبة الغياب')}</span></div>
         <div className="kpi"><Icon name="plus" size={22} /><b className="num">{n(s.shops_new)}</b><span>{t('محل جديد')}</span><small className="muted">{compared('shops_new', s.shops_new)}</small></div>
       </div>
+      <AdminOps />
       {money && (
         <section className="card grid gap-2" aria-label={t('الفلوس')}>
           <b>{t('فلوس احلقلي')}</b>

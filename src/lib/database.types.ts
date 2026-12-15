@@ -7542,6 +7542,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_ops_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_payment_history: { Args: { p_limit?: number }; Returns: Json }
       admin_payment_note: {
         Args: { p_invoice: string; p_note: string }
