@@ -104,7 +104,7 @@ export default function LoginPage() {
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
     const legacy = p.get('legacy') === '1' || !!p.get('link');
-    if (legacy) { setMode(p.get('mode') === 'signup' ? 'new' : 'have'); setFull(true); }
+    if (legacy) { setMode(p.get('mode') === 'signup' ? 'new' : p.get('mode') === 'forgot' ? 'forgot' : 'have'); setFull(true); }
     const lk = p.get('link');
     if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook' || lk === 'apple')) setLinkAfter(lk);
     void socialProviders().then(setSocial);
@@ -314,7 +314,7 @@ export default function LoginPage() {
         </div>
 
         {entry || signup ? (
-          <UnifiedPhoneEntry key={`${role ?? 'any'}-${signup}`} startSignup={signup} initialRole={role} onIn={linkAfter ? afterSignIn : enter} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
+          <UnifiedPhoneEntry key={`${role ?? 'any'}-${signup}`} startSignup={signup} initialRole={role} onIn={linkAfter ? afterSignIn : enter} onForgot={(c, p) => { setRole(role ?? 'customer'); setCountry(c); setPhone(p); setVia('phone'); setFull(true); switchMode('forgot'); }} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
             onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
             guest={role === 'barber' ? '/barbers' : '/explore'} />
         ) : !role ? (

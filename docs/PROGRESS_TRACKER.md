@@ -371,3 +371,6 @@ A4-01/A4-02 (#434 → `89fd675`) and A4-05 part 1 (#439 → `99798ab`, exact-hea
 
 
 **2026-12-15 — A4-02/A4-03 simple finance workspace (candidate):** split the existing `#books` workspace into summary, expenses, treasuries, pending invoices and reports with a compact default summary and explicit navigation. Existing server RPCs, permissions, financial definitions and export scope are unchanged. Expense drafts survive section switching; treasury report is scoped to the exact selected dates. Updated mobile E2E fixtures to exercise the new navigation and preserve validation, idempotency and invoice filters. No migration. CI, merge and live acceptance pending; no actual financial data changed. Next: complete A3.6 outside-payment recording and remaining A4-06/F05 supplier/receivable workflows according to approved no-part-payments subscription policy.
+
+
+**Owner decision 2026-12-15 — OTP cost reduction:** existing customer/barber sign-in uses country + mobile → password → authenticated server role; no signup OTP sent for ordinary login. New account still verifies by OTP; password recovery uses existing reset methods. Old unified verification cannot grant a session to an existing account. Preserve MFA and other security/ownership verification, signup, Google, booking return path and existing accounts. Candidate only; CI, integration and release pending.

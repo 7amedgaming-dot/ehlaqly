@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto';
-import { createClient } from '@supabase/supabase-js';
 import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
 import { admin, allow, checkCode, clientIp, otpOn } from '@/lib/server/otp';
@@ -44,29 +43,8 @@ export async function POST(req: Request) {
       if (bad) return reply({ error: bad }, 400);
       const id = await phoneOwner(phone);
       if (!id) return reply({ step: 'name', proof: makeRegistrationProof(phone, secret) });
-      const role = await eligibleRole(id, phone);
-      if (!role) return legacy();
-      const { data: auth, error: authError } = await db.auth.admin.getUserById(id);
-      const u = auth?.user;
-      if (authError || !u || u.id !== id || u.is_anonymous || !u.email_confirmed_at || !u.email) return legacy();
-      // Never bypass an existing enrolled MFA factor. Admin profiles remain on their old path.
-      // A barber role is not shop authorization: existing SQL membership and Gmail/phone gates remain.
-      const { data: factors, error: factorError } = await db.auth.admin.mfa.listFactors({ userId: id });
-      if (factorError) return unavailable();
-      if (factors.factors.some(f => f.status === 'verified')) return legacy();
-      if ((await phoneOwner(phone)) !== id || (await eligibleRole(id, phone)) !== role) return legacy();
-      const { data: link, error: linkError } = await db.auth.admin.generateLink({ type: 'magiclink', email: u.email });
-      if (linkError || link.user.id !== id || !link.properties.hashed_token) return unavailable();
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) return unavailable();
-      const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-      const { data: signed, error: signError } = await client.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: 'magiclink' });
-      if (signError || !signed.session || signed.user?.id !== id) return unavailable();
-      if ((await phoneOwner(phone)) !== id || (await eligibleRole(id, phone)) !== role) {
-        await client.auth.signOut({ scope: 'local' }).catch(() => null);
-        return legacy();
-      }
-      return reply({ step: 'signed-in', role, access_token: signed.session.access_token, refresh_token: signed.session.refresh_token });
+      // Existing accounts must use their password, even from an older cached OTP client.
+      return legacy();
     }
     if (body.action === 'register') {
       const proof = readRegistrationProof(String(body.proof ?? ''), secret);

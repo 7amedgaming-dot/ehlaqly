@@ -1,48 +1,30 @@
 import { expect, test } from '@playwright/test';
 
-test('unified customer entry asks only for phone, OTP, then the details of a new number; quick entry is a guest link', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  const sends: object[] = [], verifies: object[] = [];
-  await page.route('**/api/auth/unified-phone', async route => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: true } });
-    verifies.push(route.request().postDataJSON());
-    return route.fulfill({ json: { step: 'name', proof: 'fixture-proof-not-a-real-capability' } });
-  });
+test('returning customer enters phone then password without sending an OTP', async ({ page }) => {
+  const sends: unknown[] = [], signins: unknown[] = [];
   await page.route('**/api/otp/send', async route => {
     if (route.request().method() === 'POST') sends.push(route.request().postDataJSON());
     return route.fulfill({ json: { otp: true, channel: 'beon' } });
   });
-  await page.route('**/auth/v1/settings', route => route.fulfill({ json: { external: { google: true } } }));
+  await page.route('**/api/signin', route => {
+    signins.push(route.request().postDataJSON());
+    return route.fulfill({ status: 400, json: { error: 'الرقم أو كلمة السر مش مظبوطين.' } });
+  });
   await page.goto('/login?as=customer');
   await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
   await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
-  await expect(page.locator('#unified-phone')).toBeVisible();
-  await expect(page.locator('#unified-name')).toHaveCount(0);
   await page.locator('#unified-phone').fill('01001234567');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
-  await expect(page.locator('#unified-code')).toBeVisible();
-  await expect(page.locator('#unified-code')).toHaveAttribute('autocomplete', 'one-time-code');
-  await page.locator('#unified-code').fill('123456');
-  await expect(page.locator('#unified-name')).toBeVisible();
-  expect(sends).toEqual([{ phone: '+201001234567', purpose: 'signup' }]);
-  expect(verifies).toEqual([{ action: 'verify', phone: '+201001234567', code: '123456' }]);
-  await expect(page.locator('#unified-phone')).toBeDisabled();   // proved already
-  await page.locator('#unified-name').fill('عميل اختبار');
+  await expect(page.locator('#unified-pass')).toHaveAttribute('autocomplete', 'current-password');
+  await expect(page.locator('#unified-code')).toHaveCount(0);
   await page.locator('#unified-pass').fill('fixture-pass');
-  await page.locator('#unified-again').fill('fixture-pass');
-  await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeDisabled();
-  await page.locator('#unified-terms').check();
-  const customer = page.getByRole('button', { name: /حساب عادي \(زبون\)/ });
-  const barber = page.getByRole('button', { name: /حساب حلاق/ });
-  await expect(customer).toBeVisible();
-  await expect(barber).toBeVisible();
-  await barber.click();
-  await expect(barber).toHaveAttribute('aria-pressed', 'true');
-  await customer.click();
-  await expect(customer).toHaveAttribute('aria-pressed', 'true');
-  await expect(barber).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('button', { name: 'ابدأ دلوقتي', exact: true })).toBeEnabled();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.getByRole('button', { name: 'ادخل', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('الرقم أو كلمة السر مش مظبوطين.');
+  expect(signins).toEqual([{ phone: '+201001234567', password: 'fixture-pass' }]);
+  expect(sends).toEqual([]);
+  await page.getByRole('button', { name: 'نسيت كلمة السر؟', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'نسيت كلمة السر', exact: true })).toBeVisible();
+  expect(sends).toEqual([]);
 });
 
 test('a new account asks for type, name, phone, password and repeat, then the code', async ({ page }) => {
@@ -102,7 +84,8 @@ test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
   await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
   await page.locator('#unified-phone').fill('01001234567');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'كود التحقق مش متاح دلوقتي' })).toBeVisible();
+  await expect(page.locator('#unified-pass')).toBeVisible();
+  await expect(page.locator('#unified-code')).toHaveCount(0);
   expect(sent).toBe(0);
   await expect(page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true })).toBeVisible();
 });
