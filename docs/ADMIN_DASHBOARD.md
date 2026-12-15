@@ -171,3 +171,4 @@
 
 - A4-04b **Production verified**: #462 → `ccf8fa0`، staging عبر workflow `49392185689`، backup `49392389692`، production، والفحص (صلاحيات، توازن، رفض التعديل) داخل transaction مرجوعة.
 - فرع `feat/admin-os-ledger-posting`، migration `20261214212419_platform_ledger_posting.sql`: triggers بعد الحدث في نفس الـtransaction: فاتورة اتدفعت بفلوس (مش مجانية ولا كوبون) → قيد إيراد؛ استرداد → قيد مرتجع؛ مصروف → قيد مصروف؛ إلغاء مصروف → قيد عكسي بالسبب. كل الخزائن `unassigned` لحد قرار المالك. Backfill idempotent بالمصدر. اختبار DB بيطابق الدفتر مع الفواتير والمرتجعات والمصروفات.
+- A4-04c **Production verified** (15 ديسمبر): #467 → `2637cda`، متطبق على staging وproduction (تفاصيل التطبيق في `HANDOFF.md`، checkpoint 2026-12-15). الفحص: الـ3 triggers شغالة ومقفولة على المتصفح، مفيش قيد غير متوازن، والدفتر مطابق للمصدر (staging: قيد واحد 25000 قرش؛ production: صفر فواتير مدفوعة وصفر قيود). تجربة مصروف وإلغاؤه على staging داخل transaction مرجوعة طلّعت القيد والقيد العكسي.
