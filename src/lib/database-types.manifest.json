@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Merged admin_stats(date,date) overload with main 2637cda schema; local provenance validation pending.",
+  "schemaVerified": "require_downgrade_staff_limit gained an optional p_invoice in 20261215045941_subscription_v2_plan_change_paid_version.sql; types line updated by hand, checked by the DB test.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "7007fa7daaa5adc40d91d1ad555e21410a800c39",
+  "generatedBlob": "e0a122d397e6b73a8facfa28d5a25cded7d27a5e",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -244,7 +244,8 @@
     "20261214232416_admin_stats_revenue_split.sql": "bf32449563531b2c6184d37b5cb33ce28a889e35",
     "20261214234210_admin_ops_summary.sql": "cb346932adaee5b16be18a18a547a5d4153a02fd",
     "20261215001651_admin_shop_drafts.sql": "0296a26151c1ee1a89d064da5d1957ad8df96c96",
-    "20261215003700_subscription_v2_scheduled_staff.sql": "707f12fd7c72d7cabd666586d943dd1413550fbd"
+    "20261215003700_subscription_v2_scheduled_staff.sql": "707f12fd7c72d7cabd666586d943dd1413550fbd",
+    "20261215045941_subscription_v2_plan_change_paid_version.sql": "eddd768ecc2f7f0af4136d4fabf98326922d7f22"
   },
   "migration_count": 241
 }
