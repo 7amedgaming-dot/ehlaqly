@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "B-02 shop_page_boot(uuid) added by hand to the generated types (one jsonb function, anon + authenticated). Full CI pending.",
+  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name.",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "669f5ba18e0ea1e4a062e14ef5136f66f29d5b1f",
+  "generatedBlob": "bf9e6e0b9e3a398e09ce784a5973fdc7782c702e",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -248,7 +248,8 @@
     "20261215045941_subscription_v2_plan_change_paid_version.sql": "eddd768ecc2f7f0af4136d4fabf98326922d7f22",
     "20261215050134_platform_treasuries_ui.sql": "56ccb12f7d7459aaf06beea7181d8ff545706479",
     "20261215054641_subscription_v2_addon_quote.sql": "65436f2edf286f044d700b791031203a3916e954",
-    "20261215163750_shop_page_boot.sql": "e1c3e27974e048a67c003f1b9c1acdf1fa50e2bb"
+    "20261215163750_shop_page_boot.sql": "e1c3e27974e048a67c003f1b9c1acdf1fa50e2bb",
+    "20261215171232_admin_free_days_shop_discount.sql": "8ca2ac3fa47025b318c174f02119277c87796f44"
   },
-  "migration_count": 244
+  "migration_count": 246
 }

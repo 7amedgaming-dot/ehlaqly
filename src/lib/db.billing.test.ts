@@ -10844,3 +10844,192 @@ describe('shop 360 activity (20261214211626_admin_shop_activity.sql)', () => {
     expect(a.notes).toHaveLength(1);
   });
 });
+
+describe('free days, a shop\'s own discount, and stopping a refunded plan (20261215171232_admin_free_days_shop_discount.sql)', () => {
+  const D_OWNER = '00000000-0000-0000-0000-0000000004d1';
+  const D_ADMIN = '00000000-0000-0000-0000-0000000004d2';
+  let dShop = '';
+  let refNo = 0;
+  const tx = (name: string, run: () => Promise<void>) => it(name, async () => {
+    await db.query('begin');
+    try { await run(); } finally { await db.query('rollback'); }
+  });
+  // a refused statement aborts the surrounding transaction, so each one runs inside its own savepoint
+  const refused = async (sql: string, args: unknown[] = []) => {
+    await db.query('savepoint refused');
+    const message = await fails(sql, args);
+    await db.query('rollback to savepoint refused');
+    return message;
+  };
+  const sub = async () => (await one<{ status: string; plan: string; left_: number; state: string; days: number }>(
+    `select status, plan, deal_months_left as left_, sub_state(shop_id) as state,
+       round(extract(epoch from (coalesce(trial_ends_at, period_end) - now())) / 86400)::int as days from subscriptions where shop_id = $1`, [dShop]))!;
+  const running = (days: number) => db.query(
+    `update subscriptions set plan = 'pro', status = 'active', cycle = 'month', trial_ends_at = null, period_end = now() + make_interval(days => $2) where shop_id = $1`, [dShop, days]);
+  type Order = { id: string; egp: number; discount_pct: number; coupon: string | null; shop_pct: number | null };
+  const order = async (plan = 'pro', cycle = 'month', coupon: string | null = null) => {
+    await as(D_OWNER);
+    return (await one<{ o: Order }>(`select plan_order($1, $2, $3, 'instapay', $4) as o`, [dShop, plan, cycle, coupon]))!.o;
+  };
+  const pay = async (o: Order) => {
+    refNo += 1;
+    await as(D_OWNER);
+    await db.query(`select submit_subscription_transfer($1, '01011113333', $2, 'image/png', $3)`, [o.id, `DEAL-${refNo}`, `iVBORw0KGgoAAB${String(refNo).padStart(2, 'A')}`]);
+    await as(D_ADMIN);
+    await db.query('select admin_confirm_payment($1, true)', [o.id]);
+  };
+  const full = async () => (await one<{ e: number }>(`select (plan_quote('pro', 'month')->>'egp_full')::int as e`))!.e;
+
+  beforeAll(async () => {
+    for (const id of [D_OWNER, D_ADMIN]) await db.query('insert into auth.users (id) values ($1)', [id]);
+    await as(D_OWNER);
+    dShop = (await one<{ id: string }>(
+      `select register_owner('مالك الخصم', '01066000051', 'صالون الخصم', 'الدقي', 30.04, 31.21, '', array['مالك'], '{"hair":80}'::jsonb) as id`))!.id;
+    await as(D_ADMIN); await one(`select ensure_profile('أدمن الخصم', '01066000052')`);
+    await db.query(`update profiles set role = 'admin' where id = $1`, [D_ADMIN]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'admin')`, [D_ADMIN]);
+    await db.query(`insert into subscriptions (shop_id, plan, status, trial_ends_at) values ($1, 'pro', 'trial', now() + interval '5 days')
+      on conflict (shop_id) do update set plan = 'pro', status = 'trial', trial_ends_at = now() + interval '5 days'`, [dShop]);
+    await as(ADMIN);
+    await db.query("select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')");
+  });
+
+  tx('only a payments admin may do it, with a reason, and the helper is closed', async () => {
+    await as(D_OWNER);
+    expect(await refused(`select admin_shop_free_days($1, 5, 'سبب كافي')`, [dShop])).toMatch(/مش مسموح/);
+    expect(await refused(`select admin_shop_set_deal($1, 20, 3, 'سبب كافي')`, [dShop])).toMatch(/مش مسموح/);
+    await as(D_ADMIN);
+    expect(await refused(`select admin_shop_free_days($1, 5, ' ')`, [dShop])).toMatch(/سبب/);
+    expect(await one(`select has_function_privilege('anon','admin_shop_free_days(uuid,int,text)','execute') as a,
+      has_function_privilege('anon','admin_shop_set_deal(uuid,int,int,text)','execute') as b,
+      has_function_privilege('anon','admin_refund_payment(uuid,int,text,text,text,boolean)','execute') as c,
+      has_function_privilege('authenticated','admin_money_shop(uuid,text)','execute') as d,
+      has_function_privilege('authenticated','admin_refund_payment(uuid,int,text,text,text,boolean)','execute') as e`))
+      .toEqual({ a: false, b: false, c: false, d: false, e: true });
+  });
+
+  tx('free days extend a trial or a paid plan, reopen an ended one, make no invoice, and over 30 needs the super admin', async () => {
+    await as(D_ADMIN);
+    const days = (n: number) => db.query(`select admin_shop_free_days($1, $2, 'تعويض عن عطل')`, [dShop, n]);
+    await days(10);
+    expect(await sub()).toMatchObject({ status: 'trial', days: 15 });
+    await running(4);
+    await days(30);
+    expect(await sub()).toMatchObject({ status: 'active', days: 34 });
+    await running(-40);
+    expect((await sub()).state).toBe('ended');
+    await days(7);
+    expect(await sub()).toMatchObject({ state: 'active', days: 7 });
+    expect(await refused(`select admin_shop_free_days($1, 31, 'تعويض عن عطل')`, [dShop])).toMatch(/للسوبر أدمن/);
+    await as(ADMIN);
+    await days(31);
+    expect(await sub()).toMatchObject({ days: 38 });
+    expect(await one('select count(*)::int as n from invoices where shop_id = $1', [dShop])).toEqual({ n: 0 });
+    expect(await one(`select count(*)::int as n, sum(days)::int as d from shop_plan_admin_changes where shop_id = $1 and kind = 'free_days'`, [dShop])).toEqual({ n: 4, d: 78 });
+  });
+
+  tx('free days wait while an upgrade priced to the current end date is under review', async () => {
+    await running(20);
+    await db.query(`insert into invoices (shop_id, plan, cycle, usd, egp, egp_per_usd, rate_date, idempotency_key, plan_change, change_from_plan, change_from_end, submitted_at)
+      select $1, 'chain', 'month', 5, 250, 50, now(), 'deal-upgrade', 'upgrade', 'pro', period_end, now() from subscriptions where shop_id = $1`, [dShop]);
+    await as(D_ADMIN);
+    expect(await refused(`select admin_shop_free_days($1, 5, 'تعويض عن عطل')`, [dShop])).toMatch(/بتتراجع/);
+  });
+
+  tx('the discount counts on monthly payments only, for the agreed number of payments', async () => {
+    await running(3);
+    // an earlier paid month, so the launch first-month price is out of the way
+    await pay(await order());
+    const price = await full();
+    await as(D_ADMIN);
+    expect(await refused(`select admin_shop_set_deal($1, 95, 2, 'اتفاق خاص')`, [dShop])).toMatch(/٩٠/);
+    expect(await refused(`select admin_shop_set_deal($1, 20, 13, 'اتفاق خاص')`, [dShop])).toMatch(/١٢/);
+    await db.query(`select admin_shop_set_deal($1, 20, 2, 'اتفاق خاص')`, [dShop]);
+    const listed = (await one<{ l: { id: string; deal_pct: number | null; deal_months_left: number }[] }>('select admin_shops() as l'))!.l.find((s) => s.id === dShop);
+    expect(listed).toMatchObject({ deal_pct: 20, deal_months_left: 2 });
+    expect((await order('pro', 'year')).shop_pct).toBeNull();
+    const first = await order();
+    expect(first).toMatchObject({ egp: Math.round(price * 0.8), discount_pct: 20, shop_pct: 20 });
+    expect((await sub()).left_).toBe(2);   // an order alone uses nothing
+    await pay(first);
+    expect((await sub()).left_).toBe(1);
+    await pay(await order());
+    expect((await sub()).left_).toBe(0);
+    expect(await order()).toMatchObject({ egp: price, shop_pct: null });
+    await as(D_ADMIN);
+    await db.query(`select admin_shop_set_deal($1, 30, 5, 'اتفاق تاني')`, [dShop]);
+    await db.query(`select admin_shop_set_deal($1, null, null, 'اتلغى الاتفاق')`, [dShop]);
+    expect(await order()).toMatchObject({ egp: price, shop_pct: null });
+  });
+
+  tx('the bigger discount counts alone: launch price, coupon or the shop\'s own', async () => {
+    const price = await full();
+    await as(D_ADMIN);
+    await db.query(`select admin_shop_set_deal($1, 20, 3, 'اتفاق خاص')`, [dShop]);
+    const intro = await order();   // the 50% first month beats 20%
+    expect(intro.shop_pct).toBeNull();
+    expect(intro.egp).toBeLessThan(Math.round(price * 0.8));
+    await running(3);
+    await pay(intro);
+    expect((await sub()).left_).toBe(3);
+    await as(ADMIN);
+    const until = `(now() + interval '30 days')`;
+    await db.query(`insert into coupons (code, kind, pct, expires_at) values ('DEALSMALL', 'pct', 10, ${until}), ('DEALBIG', 'pct', 40, ${until})`);
+    const small = await order('pro', 'month', 'DEALSMALL');
+    expect(small).toMatchObject({ egp: Math.round(price * 0.8), coupon: null, shop_pct: 20 });   // the code stays unused
+    const big = await order('pro', 'month', 'DEALBIG');
+    expect(big).toMatchObject({ egp: Math.round(price * 0.6), coupon: 'DEALBIG', shop_pct: null, discount_pct: 0 });
+    await pay(big);
+    expect((await sub()).left_).toBe(3);
+  });
+
+  tx('an upgrade pays the plain difference, without the shop\'s discount', async () => {
+    await running(20);
+    await as(D_OWNER);
+    const quote = async () => (await one<{ q: Record<string, unknown> }>(`select plan_change_quote($1, 'chain', 'month') as q`, [dShop]))!.q;
+    const before = await quote();
+    await as(D_ADMIN);
+    await db.query(`select admin_shop_set_deal($1, 60, 3, 'اتفاق خاص')`, [dShop]);
+    await as(D_OWNER);
+    const after = await quote();
+    expect(after).toMatchObject({ kind: 'upgrade', egp: before.egp });
+    expect(after).not.toHaveProperty('base_egp');
+    expect(after).not.toHaveProperty('shop_pct');
+  });
+
+  const refund = (id: string, egp: number, stop: boolean) =>
+    [`select admin_refund_payment($1, $2, 'instapay', '', 'طلب صاحب المحل', $3)`, [id, egp, stop]] as [string, unknown[]];
+
+  tx('a full refund keeps the plan or stops it now without the grace week', async () => {
+    await running(-20);
+    const o = await order();
+    await pay(o);
+    expect(await refused(...refund(o.id, o.egp - 1, true))).toMatch(/المبلغ كله/);
+    await db.query('savepoint keep');
+    await db.query(...refund(o.id, o.egp, false));
+    expect((await sub()).state).toBe('active');
+    await db.query('rollback to savepoint keep');
+    await db.query(...refund(o.id, o.egp, true));
+    expect(await sub()).toMatchObject({ status: 'canceled', state: 'ended' });
+    // the shop can pay again and is open again
+    await pay(await order());
+    expect((await sub()).state).toBe('active');
+  });
+
+  tx('stopping one of two paid months leaves the other', async () => {
+    await running(-20);
+    const now_ = await order(); await pay(now_);
+    const later = await order(); await pay(later);
+    const two = (await sub()).days;
+    expect(two).toBeGreaterThan(55);
+    for (const o of [now_, later]) {
+      await db.query('savepoint one');
+      await db.query(...refund(o.id, o.egp, true));
+      const s = await sub();
+      expect(s.state).toBe('active');
+      expect(s.days).toBeGreaterThanOrEqual(28);
+      expect(s.days).toBeLessThanOrEqual(31);
+      await db.query('rollback to savepoint one');
+    }
+  });
+});

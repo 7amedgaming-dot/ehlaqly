@@ -18,12 +18,13 @@ import { useAdmin, n, day } from './shared';
 type Shop = { id: string; shop_code?: number; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
   state: string; plan: string | null; owner: string | null; phone: string | null; email?: string | null; created_at: string; deleted_at: string | null; rating_avg: number; rating_count: number; bookings_30d: number;
   used?: number; limit?: number | null; usage_pct?: number | null; featured_until?: string | null;
+  deal_pct?: number | null; deal_months_left?: number;
   plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
 
 export const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 
-export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canPurge = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canPurge?: boolean }) {
+export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canMoney = false, canPurge = false }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canMoney?: boolean; canPurge?: boolean }) {
   const tr = useT();
   const ok = useAdmin();
   const [q, setQ] = useState('');
@@ -38,6 +39,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   const [identityShop, setIdentityShop] = useState<string | null>(null);
   const [supportShop, setSupportShop] = useState<string | null>(null);
   const [planShop, setPlanShop] = useState<string | null>(null);
+  const [moneyShop, setMoneyShop] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [purging, setPurging] = useState<string | null>(null);
   // A3.8: table view, bulk actions on the ticked shops, CSV export of what the filter shows.
@@ -245,6 +247,8 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
                 {canEdit && <button className={`chip${s.everywhere ? ' on' : ''}`} type="button" onClick={() => run('admin_set_everywhere', { p_shop: s.id, p_on: !s.everywhere })}>{s.everywhere ? tr('ظاهر في كل مصر (تجربة)') : tr('اظهره في كل مصر (تجربة)')}</button>}
                 {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
                   onClick={() => setPlanShop(planShop === s.id ? null : s.id)}><Icon name="wallet" size={14} />{tr('الباقة والحدود')}</button>}
+                {canMoney && !s.main_shop_id && <button className={`chip${s.deal_pct ? ' on' : ''}`} type="button" aria-expanded={moneyShop === s.id}
+                  onClick={() => setMoneyShop(moneyShop === s.id ? null : s.id)}><Icon name="gift" size={14} />{tr('أيام مجانية وخصم')}</button>}
                 {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
                   onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
                 {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
@@ -268,6 +272,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
           {canFeature && !s.deleted_at && featuredShop === s.id && <FeaturedSchedule shop={s} onSave={() => { setFeaturedShop(null); void load(); }} />}
           {canSupport && !s.deleted_at && supportShop === s.id && <AdminShopSupport shopId={s.id} />}
           {canPlans && !s.deleted_at && planShop === s.id && <ShopPlanForm shop={s} onDone={() => void load()} />}
+          {canMoney && !s.deleted_at && !s.main_shop_id && moneyShop === s.id && <ShopMoneyForm key={`${s.deal_pct}-${s.deal_months_left}`} shop={s} onDone={(m) => { setDone(m); void load(); }} />}
         </div>
       ))}
       {shown.length > pageSize && <button type="button" className="btn ghost" onClick={() => setPageSize(pageSize + 30)}>{tr('اعرض {n} كمان', { n: n(Math.min(30, shown.length - pageSize)) })}</button>}
@@ -279,7 +284,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
 
 type Limits = { max_staff: number | null; max_chairs: number | null; monthly_tickets: number | null };
 
-type PlanChange = { kind: 'plan' | 'limits'; from_plan: string | null; to_plan: string | null; reason: string; by: string; at: string } & Limits;
+type PlanChange = { kind: 'plan' | 'limits' | 'free_days' | 'deal' | 'refund_stop'; days?: number | null; pct?: number | null; months?: number | null; from_plan: string | null; to_plan: string | null; reason: string; by: string; at: string } & Limits;
 
 /** One shop's plan and its own limits (R25.3). Each change needs a reason and is logged; an empty limit follows the plan. */
 function ShopPlanForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
@@ -340,9 +345,61 @@ function ShopPlanForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
       <b className="small">{t('آخر التغييرات')}</b>
       {log.map((c, i) => <span key={i} className="small muted">
         {day(c.at)} · {c.by} · {c.kind === 'plan' ? `${c.from_plan ?? '—'} ← ${c.to_plan ?? '—'}`
+          : c.kind === 'free_days' ? t('{n} يوم مجاني', { n: n(c.days ?? 0) })
+          : c.kind === 'deal' ? (c.pct ? t('خصم {pct}٪ على {n} دفعة شهرية', { pct: n(c.pct), n: n(c.months ?? 0) }) : t('الخصم اتلغى'))
+          : c.kind === 'refund_stop' ? t('الاشتراك وقف مع الاسترداد')
           : `${t('العمال')} ${own(c.max_staff)} · ${t('الكراسي')} ${own(c.max_chairs)} · ${t('العملاء من احلقلي في الشهر')} ${own(c.monthly_tickets)}`} · {c.reason}
       </span>)}
     </div>}
+  </div>;
+}
+
+/** Owner money rules (A3.7): free days (over 30 by a super admin only) and this shop's own % on its next monthly payments. */
+function ShopMoneyForm({ shop, onDone }: { shop: Shop; onDone: (message: string) => void }) {
+  const t = useT();
+  const [days, setDays] = useState('');
+  const [daysWhy, setDaysWhy] = useState('');
+  const [pct, setPct] = useState('');
+  const [months, setMonths] = useState('');
+  const [dealWhy, setDealWhy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const num = (v: string) => Number(latinDigits(v)) || 0;
+  const save = async (question: string, title: string, fn: RpcName, args: Record<string, unknown>, message: string) => {
+    if (!await askConfirm(question, { title, ok: title, cancel: t('إلغاء'), danger: false })) return;
+    setBusy(true); setError('');
+    try { await call(fn, { p_shop: shop.id, ...args }); setDays(''); setDaysWhy(''); onDone(message); }
+    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+  };
+  return <div className="grid gap-3">
+    <form className="grid gap-2" onSubmit={(e) => {
+      e.preventDefault();
+      void save(t('تدي «{shop}» {n} يوم ببلاش؟', { shop: shop.name, n: n(num(days)) }), t('ضيف الأيام'), 'admin_shop_free_days',
+        { p_days: num(days), p_reason: daysWhy }, t('الأيام المجانية اتضافت.'));
+    }}>
+      <label className="field">{t('أيام مجانية')}<input className="input num" inputMode="numeric" value={days} required onChange={(e) => setDays(e.target.value)} /></label>
+      <label className="field">{t('السبب')}<input className="input" value={daysWhy} required minLength={3} maxLength={180} onChange={(e) => setDaysWhy(e.target.value)} /></label>
+      <span className="small muted">{t('بتتضاف بعد نهاية الاشتراك الحالي، من غير فاتورة ولا إيراد. أكتر من 30 يوم للسوبر أدمن بس.')}</span>
+      <button className="btn sm" disabled={busy || !num(days)}>{t('ضيف الأيام')}</button>
+    </form>
+    <form className="grid gap-2" onSubmit={(e) => {
+      e.preventDefault();
+      void save(t('تعمل لـ«{shop}» خصم {pct}٪ على {n} دفعة شهرية؟', { shop: shop.name, pct: n(num(pct)), n: n(num(months)) }), t('احفظ الخصم'), 'admin_shop_set_deal',
+        { p_pct: num(pct), p_months: num(months), p_reason: dealWhy }, t('الخصم اتحفظ.'));
+    }}>
+      <b className="small">{shop.deal_pct ? t('خصم المحل دلوقتي: {pct}٪، فاضل {n} دفعة شهرية', { pct: n(shop.deal_pct), n: n(shop.deal_months_left ?? 0) }) : t('خصم خاص للمحل')}</b>
+      <div className="two-inputs">
+        <label className="field">{t('الخصم ٪')}<input className="input num" inputMode="numeric" value={pct} onChange={(e) => setPct(e.target.value)} /></label>
+        <label className="field">{t('كام دفعة شهرية')}<input className="input num" inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value)} /></label>
+      </div>
+      <label className="field">{t('السبب')}<input className="input" value={dealWhy} required minLength={3} maxLength={180} onChange={(e) => setDealWhy(e.target.value)} /></label>
+      <span className="small muted">{t('على الدفع الشهري بس، ومش بيتجمع مع كوبون أو عرض: الأكبر هو اللي بيتحسب.')}</span>
+      <button className="btn sm" disabled={busy || !num(pct) || !num(months)}>{t('احفظ الخصم')}</button>
+      {!!shop.deal_pct && <button type="button" className="btn sm ghost danger" disabled={busy || dealWhy.trim().length < 3} onClick={() => void save(
+        t('تلغي خصم «{shop}»؟ الفواتير اللي اتعملت مش هتتغير.', { shop: shop.name }), t('الغي الخصم'), 'admin_shop_set_deal',
+        { p_pct: null, p_months: null, p_reason: dealWhy }, t('الخصم اتلغى'))}>{t('الغي الخصم')}</button>}
+    </form>
+    {error && <p className="err" role="alert">{t(error)}</p>}
   </div>;
 }
 

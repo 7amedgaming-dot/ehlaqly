@@ -17,7 +17,8 @@ import { PLAN_QUESTIONS, planLabel } from '@/lib/plans';
 import { onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
-type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number };
+type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number;
+  /** the shop's own discount made this price; base_egp is the price without it (a coupon works on that one) */ shop_pct?: number; base_egp?: number };
 type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: string; requires_cycle?: 'month' | 'year' };
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
@@ -160,8 +161,12 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const scheduledName = scheduled && (plans.find((p) => p.key === scheduled.plan)?.name ?? scheduled.plan);
   // the price after the coupon (the database makes the same sum when ordering)
   const offPct = Math.min(100, (coupon?.pct ?? 0) + (cycle === 'month' ? refPct : 0));
-  const price = q?.egp == null ? null : coupon?.kind === 'period' ? 0
-    : Math.max(0, Math.round((q.egp * (100 - offPct)) / 100) - (coupon?.amount ?? 0));
+  const base = q?.base_egp ?? q?.egp;
+  const coded = base == null ? null : coupon?.kind === 'period' ? 0
+    : Math.max(0, Math.round((base * (100 - offPct)) / 100) - (coupon?.amount ?? 0));
+  // the shop's own discount never adds to a code: the lower price counts
+  const dealWins = !!q?.shop_pct && q.egp != null && coded != null && q.egp < coded;
+  const price = dealWins ? q.egp : coded;
 
   return (
     <div className="grid gap-3">
@@ -264,8 +269,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="check" size={22} />{tr('راجع طلبك')}</h2>
               <OrderSummary plan={tr(chosen.name)} cycle={cycle} method={confirm} total={price ?? 0}
-                full={q.egp != null && price != null && q.egp > price ? q.egp : null}
-                coupon={coupon ? `${coupon.code}: ${couponText(coupon)}` : null} />
+                full={dealWins ? q.egp_full : base != null && price != null && base > price ? base : null}
+                coupon={coupon && !dealWins ? `${coupon.code}: ${couponText(coupon)}` : null} />
               <OfferLine st={st} plan={chosen} cycle={cycle} small />
               <div className="row">
                 <button className="btn" disabled={busy || price == null} onClick={() => order(confirm)}><Icon name="check" size={18} />{busy ? tr('لحظة...') : tr('أكّد')}</button>
@@ -280,8 +285,9 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
                   value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
                 <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>{tr('طبّق')}</button>
               </div>
-              {cycle === 'month' && refPct > 0 && coupon?.kind !== 'period' && <p className="note ok"><Icon name="gift" size={18} /><span>{tr('خصم')} {n(refPct)}{tr('٪ من رصيد الزباين القديم بتاع الـ QR.')}</span></p>}
-              {coupon && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>{couponText(coupon)} {tr('بالكوبون')} <b dir="ltr">{coupon.code}</b>{q.egp != null ? tr(' · بدل {v0} جنيه', { v0: n(q.egp) }) : ''}</span></p>}
+              {dealWins && <p className="note ok"><Icon name="gift" size={18} /><span>{tr('خصم خاص لمحلك {pct}٪.', { pct: n(q.shop_pct!) })}{coupon ? ` ${tr('أكبر من الكوبون، فالكوبون متحسبش وفاضل معاك.')}` : ''}</span></p>}
+              {!dealWins && cycle === 'month' && refPct > 0 && coupon?.kind !== 'period' && <p className="note ok"><Icon name="gift" size={18} /><span>{tr('خصم')} {n(refPct)}{tr('٪ من رصيد الزباين القديم بتاع الـ QR.')}</span></p>}
+              {coupon && !dealWins && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>{couponText(coupon)} {tr('بالكوبون')} <b dir="ltr">{coupon.code}</b>{base != null ? tr(' · بدل {v0} جنيه', { v0: n(base) }) : ''}</span></p>}
               {price === 0 ? (
                 <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? tr('لحظة...') : tr('فعّل الباقة ببلاش')}</button>
               ) : (

@@ -178,8 +178,8 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.10 real statistics and revenue separation (#473, #477; both migrations live on Staging + Production, `33a0fff`, 2026-12-15)
 - [x] A3.8 shops page and Shop Profile 360° (360° tabs 2026-12-14; table, bulk actions, export, confirm sheet 2026-12-15; no migration)
 - [x] A3.5 admin adds a shop, owner linked by phone proof (2026-12-15, migration `20261215001651_admin_shop_drafts.sql`; release pending)
-- [ ] A3.6 payment state and external payments ledger (owner's rules first)
-- [ ] A3.7 renewal, extension, special prices, correction, refund (owner's rules first)
+- [ ] A3.6 the admin records an outside payment (owner rules decided 2026-12-15)
+- [ ] A3.7 free days, shop discount and refund choice done in code 2026-12-15; release and admin-recorded renewal left
 - [ ] A3.11 cards, reports, tests, docs, release
 
 ## December 12 development plan
