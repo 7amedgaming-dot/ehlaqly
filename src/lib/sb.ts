@@ -203,9 +203,6 @@ async function authed<T>(path: string, body: unknown): Promise<T> {
   return j;
 }
 /** Recovery e-mail: send a code to it, then confirm with the code. */
-/** Pay a plan online through Paymob: the server makes the order and returns Paymob's hosted page (or free). */
-export const paymobCheckout = (a: { shop: string; plan: string; cycle: 'month' | 'year'; coupon: string | null }) =>
-  authed<{ url?: string; free?: boolean }>('/api/paymob/checkout', a);
 export const recoveryEmailStart = (email: string) => authed<{ sent: boolean; devCode?: string }>('/api/email/start', { email });
 export const recoveryEmailConfirm = (code: string) => authed<{ email: string }>('/api/email/confirm', { code });
 
