@@ -317,6 +317,53 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
 
 
 describe('Subscription V2 paid periods (R19/R20)', () => {
+  it('keeps a future paid staff limit after catalog changes and preserves the disabled path', async () => {
+    await db.query('begin');
+    try {
+      const owner = '00000000-0000-0000-0000-0000000e1910';
+      await db.query('insert into auth.users (id) values ($1)', [owner]);
+      await as(owner);
+      const id = (await one<{id:string}>(`select register_owner('مالك الاختبار','01097181910','محل تخفيض V2','الدقي',30.05,31.23,'',array['مالك'],jsonb_build_object('hair',80)) as id`))!.id;
+      await db.query(`update subscriptions set plan='chain',status='active',cycle='month',period_end=now()+interval '15 days',next_plan_invoice=null where shop_id=$1`,[id]);
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd,features=v.features
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='start' and pv.plan_key='start' and pv.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('start',2)`);
+      await db.query('alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check');
+      await db.query('update subscription_v2.release_gate set v2_enabled=true');
+      // Synthetic paid invoice: no payment or external provider is called.
+      const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
+        values($1,'start','month',10,10,50,now(),500,'paid','instapay',now()+interval '15 days',now()+interval '45 days') returning id`,[id]))!.id;
+      await db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
+        values($1,$2,'start',2,now()+interval '15 days',now()+interval '45 days',now())`,[inv,id]);
+      await db.query('update subscriptions set next_plan_invoice=$1 where shop_id=$2',[inv,id]);
+      const cap=()=>one(`select subscription_v2.scheduled_staff_limit($1,$2,'start') as n`,[id,inv]);
+      expect(await cap()).toEqual({n:5});
+      await db.query("update plans set max_staff=2 where key='start'");
+      const count=async()=>(await one<{n:number}>('select plan_worker_count($1) as n',[id]))!.n;
+      const add=async(n:number)=>{
+        const chair=(await one<{id:string}>('select shop_team_add($1,$2) as id',[id,'عامل V2 '+n]))!.id;
+        await db.query('insert into acc_staff(chair_id,shop_id) values($1,$2)',[chair,id]);
+      };
+      for(let n=await count();n<5;n++) await add(n);
+      expect(await count()).toBe(5);
+      expect(await one(`select (effective_subscription($1,now())).plan as current_plan,
+        (effective_subscription($1,now()+interval '15 days')).plan as future_plan`,[id])).toEqual({current_plan:'chain',future_plan:'start'});
+      await db.query("update plans set max_staff=99 where key='start'");
+      await db.query('savepoint too_many');
+      await expect(add(6)).rejects.toThrow(/عدد العمال/);
+      await db.query('rollback to savepoint too_many');
+      expect(await count()).toBe(5);
+      expect(await cap()).toEqual({n:5});
+      await db.query('update subscription_v2.release_gate set v2_enabled=false');
+      await db.query("update plans set max_staff=2 where key='start'");
+      expect(await cap()).toEqual({n:2});
+      expect(await one(`select (effective_subscription($1,now()+interval '15 days')).plan as plan`,[id])).toEqual({plan:'chain'});
+      expect(await one(`select has_function_privilege('authenticated','subscription_v2.scheduled_staff_limit(uuid,uuid,text)','execute') as allowed`)).toEqual({allowed:false});
+    } finally { await db.query('rollback'); }
+  });
+
   it('binds a prepaid renewal to its own effective dates without consuming the old period', async () => {
     await db.query('begin');
     try {
