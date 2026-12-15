@@ -38,6 +38,10 @@ test('admin finance preserves books route, dates and guards the expense form', a
     return r ? (Date.parse(r.p_to) - Date.parse(r.p_from)) / 86400000 : -1;
   }).toBe(6);
   await page.getByRole('tab', { name: 'الشهر ده', exact: true }).click();
+  const nav = page.getByRole('group', { name: 'السيستم المالي لإحلقلي' });
+  await expect(nav.getByRole('button', { name: 'الملخص', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('textbox', { name: 'المبلغ بالجنيه', exact: true })).toBeHidden();
+  await nav.getByRole('button', { name: 'المصاريف', exact: true }).click();
   const amount = page.getByRole('textbox', { name: 'المبلغ بالجنيه', exact: true });
   const add = page.getByRole('button', { name: 'سجّل مصروف', exact: true });
   await expect(amount).toBeVisible();
@@ -48,6 +52,10 @@ test('admin finance preserves books route, dates and guards the expense form', a
   await amount.fill('1.001');
   await expect(add).toBeDisabled();
   await amount.fill('١٢٫٥٠');
+  await nav.getByRole('button', { name: 'الملخص', exact: true }).click();
+  await expect(amount).toBeHidden();
+  await nav.getByRole('button', { name: 'المصاريف', exact: true }).click();
+  await expect(amount).toHaveValue('12.50');
   await expect(add).toBeEnabled();
   try {
     await add.click();
@@ -118,6 +126,7 @@ test('treasuries: a failed transfer is retried with the same request id, and an 
   });
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
+  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'الخزائن', exact: true }).click();
   const box = page.getByRole('region', { name: 'الخزائن' });
   await expect(box.getByText('١٬٠٠٠٫٥').first()).toBeVisible();
   await box.getByRole('button', { name: 'تحويل بين الخزائن' }).click();

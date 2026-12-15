@@ -516,3 +516,6 @@ A4-04b (2026-12-14): ledger schema `20261214205326_platform_ledger.sql` (write-o
 A4-04c (2026-12-14): ledger posts by itself from paid invoices (money only), plan refunds, platform expenses and voids (`20261214212419_platform_ledger_posting.sql`); A4-04b live in production (#462).
 
 A4-05 part 2 (2026-12-15): treasuries, opening balances, transfers, other income and reversals in admin «السيستم» (`20261215050134_platform_treasuries_ui.sql`); expense receipt image still open.
+
+
+**2026-12-15 — A4-02/A4-03 simple finance workspace (candidate):** split `#books` into summary, expenses, treasuries, pending invoices and reports; preserve server RPCs, financial definitions, permission checks and export scope. Expense drafts survive section switching; treasury report uses the exact selected dates. Mobile E2E fixtures updated for navigation and existing financial safeguards. No migration. CI, merge and live acceptance pending; no live financial data changed.

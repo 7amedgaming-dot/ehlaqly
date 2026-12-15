@@ -17,6 +17,7 @@ test('pending invoice follow-up is filtered, ordered and clearly separate from r
   });
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
+  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'الفواتير', exact: true }).click();
   const box = page.getByRole('region', { name: 'متابعة الفواتير المعلقة' });
   await expect(box.getByText('إرسال الإثبات لا يعني تحصيل المبلغ، والفاتورة المعلقة ليست مديونية مؤكدة.', { exact: false })).toBeVisible();
   const rows = box.locator('[data-pending-invoice]');

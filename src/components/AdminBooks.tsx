@@ -35,6 +35,14 @@ const shiftDay = (day: string, offset: number) => {
   d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 };
+type FinanceView = 'summary' | 'expenses' | 'treasuries' | 'invoices' | 'reports';
+const FINANCE_VIEWS: { key: FinanceView; label: string; icon: string }[] = [
+  { key: 'summary', label: 'الملخص', icon: 'chart' },
+  { key: 'expenses', label: 'المصاريف', icon: 'receipt' },
+  { key: 'treasuries', label: 'الخزائن', icon: 'wallet' },
+  { key: 'invoices', label: 'الفواتير', icon: 'receipt' },
+  { key: 'reports', label: 'التقارير', icon: 'chart' },
+];
 type Range = 'today' | 'yesterday' | '7d' | '14d' | '30d' | 'month' | '3m' | 'year';
 // Mirror the existing server's positive amount bounds without rounding or silently stripping a minus sign.
 const validExpense = (value: string) => /^\d{1,9}(?:\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 100000000;
@@ -43,10 +51,11 @@ const validExpense = (value: string) => /^\d{1,9}(?:\.\d{1,2})?$/.test(value) &&
 export default function AdminBooks() {
   const t = useT();
   const [range, setRange] = useState<Range>('month');
+  const [view, setView] = useState<FinanceView>('summary');
   const [report, setReport] = useState<{ from: string; to: string; books: Books } | null>(null);
   const [revision, setRevision] = useState(0);
   const [err, setErr] = useState<string | null>(null);
-  const [ledger, setLedger] = useState<{ to: string; data: Ledger } | null>(null);
+  const [ledger, setLedger] = useState<{ from: string; to: string; data: Ledger } | null>(null);
   const [ledgerErr, setLedgerErr] = useState<string | null>(null);
   const [f, setF] = useState({ category: 'hosting', amount: '', note: '', treasury: '' });
   const [saving, setSaving] = useState(false);
@@ -71,11 +80,12 @@ export default function AdminBooks() {
       .then((books) => { if (active) { setReport({ ...span, books }); setErr(null); } })
       .catch((e) => { if (active) setErr((e as Error).message); });
     void call<Ledger>('admin_ledger', { p_from: span.from, p_to: span.to })
-      .then((data) => { if (active) { setLedger({ to: span.to, data }); setLedgerErr(null); } })
+      .then((data) => { if (active) { setLedger({ ...span, data }); setLedgerErr(null); } })
       .catch((e) => { if (active) setLedgerErr((e as Error).message); });
     return () => { active = false; };
   }, [span, revision]);
   const b = report?.from === span.from && report.to === span.to ? report.books : null;
+  const currentLedger = ledger?.from === span.from && ledger.to === span.to ? ledger : null;
   const add = async () => {
     if (savingRef.current || !validExpense(f.amount)) return;
     savingRef.current = true;
@@ -118,21 +128,41 @@ export default function AdminBooks() {
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="wallet" size={22} />{t('السيستم المالي لإحلقلي')}</h2>
       <p className="small muted">{t('حسابات المنصة فقط، منفصلة عن حسابات المحلات.')}</p>
+      <div className="chips flex-wrap" role="group" aria-label={t('السيستم المالي لإحلقلي')}>
+        {FINANCE_VIEWS.map(({ key, label, icon }) => (
+          <button key={key} type="button" className={`chip${view === key ? ' on' : ''}`} aria-pressed={view === key} disabled={saving} onClick={() => setView(key)}>
+            <Icon name={icon} size={16} /> {t(label)}
+          </button>
+        ))}
+      </div>
       <div className="chips flex-wrap" role="tablist" aria-label={t('الفترة المالية')}>
         {([['today', 'النهارده'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['14d', 'آخر 14 يوم'], ['30d', 'آخر 30 يوم'], ['month', 'الشهر ده'], ['3m', 'آخر 3 شهور'], ['year', 'السنة دي']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={range === k} className={`chip${range === k ? ' on' : ''}`} disabled={saving} onClick={() => { setRange(k); setErr(null); }}>{t(l)}</button>)}
       </div>
       {err && <p className="err">{err}</p>}
       {!b ? !err && <div className="empty">{t('بنحسب...')}</div> : (
         <>
-          <div className="chips">
+          <div hidden={view !== 'reports'}>
+          <div className="grid gap-3">
+          <div className="chips flex-wrap">
             <AdminReportExport title={title} period={t('من {from} إلى {to}', span)} file={`ehlaqly-books-${span.from}-${span.to}`} sections={sections} />
             <button type="button" className="btn sm ghost" onClick={() => downloadCsv(`ehlaqly-revenue-${span.from}.csv`, toCsv(b.by_month, [{ key: 'month', label: t('الشهر') }, { key: 'egp', label: t('جنيه') }, { key: 'usd', label: t('دولار') }, { key: 'n', label: t('فواتير') }]))}>{t('الإيراد الشهري CSV')}</button>
           </div>
+          </div>
+          </div>
+          <div hidden={view !== 'summary'}>
+          <div className="grid gap-3">
           <div className="kpi-grid">
             <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.revenue_egp)}</b><span>{t('جنيه دخل (')}{n(b.invoices)} {t('فاتورة ·')} {n(b.revenue_usd)}$)</span></div>
             <div className="kpi"><Icon name="chart" size={20} /><b className="num">{n(b.mrr_egp)}</b><span>{t('دخل شهري ثابت (MRR)')}</span></div>
             <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.expenses)}</b><span>{t('جنيه مصاريف')}</span></div>
             <div className={`kpi${b.profit_egp < 0 ? ' warn' : ''}`}><Icon name="wallet" size={20} /><b className="num">{n(b.profit_egp)}</b><span>{t('جنيه ربح')}</span></div>
+          </div>
+          {b.renewals_30d && <p className="note"><span>{t('متوقع يتجدد في الـ 30 يوم الجايين: {n} محل بحوالي {egp} ج. ده توقع، مش فلوس اتحصّلت.', { n: n(b.renewals_30d.shops), egp: n(b.renewals_30d.egp) })}</span></p>}
+          </div>
+          </div>
+          <div hidden={view !== 'reports'}>
+          <div className="grid gap-3">
+          <div className="kpi-grid">
             <div className="kpi"><Icon name="gift" size={20} /><b className="num">{n(b.discounts_egp)}</b><span>{t('جنيه خصومات')}</span></div>
             <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.refunds_egp ?? 0)}</b><span>{t('جنيه مرتجعات')}</span></div>
             <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.net_revenue_egp ?? b.revenue_egp)}</b><span>{t('صافي الدخل (بعد المرتجعات)')}</span></div>
@@ -140,7 +170,7 @@ export default function AdminBooks() {
             {!!b.other_revenue_egp && <div className="kpi"><Icon name="cash" size={20} /><b className="num">{n(b.other_revenue_egp)}</b><span>{t('إيراد تاني')}</span></div>}
             {!!b.fees_egp && <div className="kpi"><Icon name="receipt" size={20} /><b className="num">{n(b.fees_egp)}</b><span>{t('رسوم التحويل')}</span></div>}
           </div>
-          {b.renewals_30d && <p className="note"><span>{t('متوقع يتجدد في الـ 30 يوم الجايين: {n} محل بحوالي {egp} ج. ده توقع، مش فلوس اتحصّلت.', { n: n(b.renewals_30d.shops), egp: n(b.renewals_30d.egp) })}</span></p>}
+
           {b.previous && <div className="chips" aria-label={t('مقارنة بالفترة اللي قبلها')}>
             <span className="small muted">{t('مقارنة بالفترة اللي قبلها ({from} – {to}):', { from: b.previous.from, to: b.previous.to })}</span>
             <Delta label={t('الدخل')} now={b.revenue_egp} before={b.previous.revenue_egp} />
@@ -151,10 +181,17 @@ export default function AdminBooks() {
           {b.by_month.length > 0 && <div className="grid gap-1"><b>{t('كل شهر')}</b>{b.by_month.map((m) => <div key={m.month} className="between small"><span>{m.month}</span><span className="num">{n(m.n)} {t('فاتورة ·')} <b>{n(m.egp)} {t('ج')}</b></span></div>)}</div>}
           {b.by_plan.length > 0 && <div className="grid gap-1"><b>{t('كل باقة')}</b>{b.by_plan.map((p) => <div key={p.plan} className="between small"><span>{p.plan}</span><span className="num">{n(p.n)} · <b>{n(p.egp)} {t('ج')}</b></span></div>)}</div>}
           {b.by_method.length > 0 && <div className="grid gap-1"><b>{t('طريقة الدفع')}</b>{b.by_method.map((p) => <div key={p.method} className="between small"><span>{METHOD[p.method] ?? p.method}</span><span className="num">{n(p.n)} · <b>{n(p.egp)} {t('ج')}</b></span></div>)}</div>}
+          </div>
+          </div>
+          <div hidden={view !== 'invoices'}>
+          <div className="grid gap-3">
           <AdminOutstandingInvoices invoices={b.unpaid} />
           {b.overdue.length > 0 && <div className="grid gap-1"><b className="row"><Icon name="clock" size={16} />{t('اشتراكات خلصت أو في المهلة (')}{n(b.overdue.length)})</b>
             {b.overdue.map((o) => <div key={o.id} className="between small"><span>{o.shop} · {o.plan}</span><span className="pill warn">{STATE[o.state] ?? o.state}</span></div>)}</div>}
-          <hr />
+          </div>
+          </div>
+          <div hidden={view !== 'expenses'}>
+          <div className="grid gap-3">
           <b className="row"><Icon name="receipt" size={18} />{t('مصاريف المنصة')}</b>
           <p className="small muted">{t('المصروف الجديد بيتسجل بتاريخ النهارده بتوقيت القاهرة.')}</p>
           <div className="chips">{Object.entries(CAT).map(([k, v]) => <button key={k} className={`chip${f.category === k ? ' on' : ''}`} disabled={saving} aria-pressed={f.category === k} onClick={() => setF({ ...f, category: k })}>{t(v)}</button>)}</div>
@@ -162,9 +199,9 @@ export default function AdminBooks() {
             <input className="input num" dir="ltr" inputMode="decimal" maxLength={16} disabled={saving} value={f.amount} onChange={(e) => { setExpenseSaved(false); setF({ ...f, amount: latinDigits(e.target.value).replace(/٫/g, '.') }); }} placeholder={t('المبلغ بالجنيه')} aria-label={t('المبلغ بالجنيه')} />
             <input className="input" maxLength={160} disabled={saving} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t('ملاحظة (مثلاً: Railway نوفمبر)')} aria-label={t('ملاحظة (مثلاً: Railway نوفمبر)')} />
           </div>
-          {ledger?.data.treasuries && <select className="input" disabled={saving} value={f.treasury} aria-label={t('المصروف خرج من')} onChange={(e) => setF({ ...f, treasury: e.target.value })}>
+          {currentLedger?.data.treasuries && <select className="input" disabled={saving} value={f.treasury} aria-label={t('المصروف خرج من')} onChange={(e) => setF({ ...f, treasury: e.target.value })}>
             <option value="">{t('المصروف خرج من: غير محددة')}</option>
-            {ledger.data.treasuries.filter((x) => x.active && x.kind !== 'unassigned').map((x) => <option key={x.key} value={x.key}>{treasuryName(x, t)}</option>)}
+            {currentLedger.data.treasuries.filter((x) => x.active && x.kind !== 'unassigned').map((x) => <option key={x.key} value={x.key}>{treasuryName(x, t)}</option>)}
           </select>}
           {f.amount !== '' && !validExpense(f.amount) && <p className="err" role="alert">{t('اكتب مبلغ صحيح أكبر من صفر، بحد أقصى 100 مليون جنيه ورقمين بعد العلامة العشرية.')}</p>}
           {expenseError && <p className="err" role="alert">{expenseError}</p>}
@@ -175,11 +212,16 @@ export default function AdminBooks() {
             <div key={e.id} className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}{e.voided_at && e.void_reason ? ` · ${t('سبب الإلغاء: {v0}', { v0: e.void_reason })}` : ''}</span>
               <span className="row"><b className="num">{e.voided_at ? t('ملغي') : t('{v0} ج', { v0: n(e.amount) })}</b>{!e.voided_at && <button className="icon-btn" aria-label={t('الغي')} onClick={() => voidIt(e.id)}><Icon name="x" size={14} /></button>}</span></div>
           ))}
+          </div>
+          </div>
         </>
       )}
     </section>
-    {ledgerErr && <p className="err" role="alert">{ledgerErr}</p>}
-    {ledger && <AdminTreasuries ledger={ledger.data} to={ledger.to} onChange={refresh} />}
+    <div hidden={view !== 'treasuries'}>
+      {ledgerErr && <p className="err" role="alert">{ledgerErr}</p>}
+      {!currentLedger && !ledgerErr && <div className="empty">{t('بنحسب...')}</div>}
+      {currentLedger && <AdminTreasuries ledger={currentLedger.data} to={currentLedger.to} onChange={refresh} />}
+    </div>
   </>);
 }
 
