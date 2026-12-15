@@ -9,6 +9,7 @@ import { latinDigits } from '@/lib/format';
 import { askText } from '@/components/Dialogs';
 import AdminTreasuries, { treasuryName, type Ledger } from '@/components/AdminTreasuries';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
+import AdminOutstandingInvoices, { type OutstandingInvoice } from '@/components/AdminOutstandingInvoices';
 
 type Books = {
   revenue_egp: number; revenue_usd: number; invoices: number; discounts_egp: number; mrr_egp: number; expenses: number; profit_egp: number;
@@ -19,7 +20,7 @@ type Books = {
   by_plan: { plan: string; egp: number; n: number }[];
   by_method: { method: string; egp: number; n: number }[];
   shops: Record<string, number> | null;
-  unpaid: { id: string; shop: string; plan: string; egp: number; created_at: string; submitted: boolean; days: number }[];
+  unpaid: OutstandingInvoice[];
   overdue: { id: string; shop: string; state: string; plan: string; until: string | null }[];
   expenses_by_category: { category: string; amount: number }[];
   expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null }[];
@@ -150,8 +151,7 @@ export default function AdminBooks() {
           {b.by_month.length > 0 && <div className="grid gap-1"><b>{t('كل شهر')}</b>{b.by_month.map((m) => <div key={m.month} className="between small"><span>{m.month}</span><span className="num">{n(m.n)} {t('فاتورة ·')} <b>{n(m.egp)} {t('ج')}</b></span></div>)}</div>}
           {b.by_plan.length > 0 && <div className="grid gap-1"><b>{t('كل باقة')}</b>{b.by_plan.map((p) => <div key={p.plan} className="between small"><span>{p.plan}</span><span className="num">{n(p.n)} · <b>{n(p.egp)} {t('ج')}</b></span></div>)}</div>}
           {b.by_method.length > 0 && <div className="grid gap-1"><b>{t('طريقة الدفع')}</b>{b.by_method.map((p) => <div key={p.method} className="between small"><span>{METHOD[p.method] ?? p.method}</span><span className="num">{n(p.n)} · <b>{n(p.egp)} {t('ج')}</b></span></div>)}</div>}
-          {b.unpaid.length > 0 && <div className="grid gap-1"><b className="row"><Icon name="alert" size={16} />{t('مستني دفع (')}{n(b.unpaid.length)})</b>
-            {b.unpaid.map((u) => <div key={u.id} className="between small"><span>{u.shop} · {u.plan} {t('· من')} {n(u.days)} {t('يوم')}{u.submitted ? t(' · بعت التحويل') : ''}</span><b className="num">{n(u.egp)} {t('ج')}</b></div>)}</div>}
+          <AdminOutstandingInvoices invoices={b.unpaid} />
           {b.overdue.length > 0 && <div className="grid gap-1"><b className="row"><Icon name="clock" size={16} />{t('اشتراكات خلصت أو في المهلة (')}{n(b.overdue.length)})</b>
             {b.overdue.map((o) => <div key={o.id} className="between small"><span>{o.shop} · {o.plan}</span><span className="pill warn">{STATE[o.state] ?? o.state}</span></div>)}</div>}
           <hr />
