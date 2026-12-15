@@ -30,6 +30,7 @@ test('signing in from the booking sheet keeps the chosen services and the step',
   await page.getByRole('button', { name: 'عندك حساب؟ ادخل' }).click();
   const sheet = page.getByRole('dialog', { name: 'ادخل بحسابك' });
   await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();
   await sheet.getByLabel('رقم موبايلك').fill('01012345678');
   await sheet.getByLabel('كلمة السر').fill('secret-123');
   await sheet.getByRole('button', { name: 'ادخل', exact: true }).click();
