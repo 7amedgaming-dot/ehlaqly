@@ -1985,7 +1985,7 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 @media (max-width: 63.999rem) {
   .admin-dash > .dash-top { position: relative; top: auto; z-index: 20; }
   .admin-dash .dash-head { gap: 8px; padding-block: 8px; }
-  .admin-dash .dash-head > .admin-search { order: 3; flex: 1 0 100%; min-width: 0; }
+  .admin-dash .dash-head > .admin-search { order: 3; flex: 1 0 100%; min-width: 0; max-width: none; }
   .admin-dash .dash-head > .row { flex-wrap: wrap; gap: 4px; min-width: 0; }
   .admin-dash .admin-tabs { position: relative; min-width: 0; width: 100%; animation: none; padding-block: 4px; overflow-x: auto; }
   .admin-dash .admin-tabs .tool-tab { min-height: 44px; white-space: nowrap; }
