@@ -2738,7 +2738,7 @@ export const EN: Record<string, string> = {
   "جنيه بفودافون كاش على رقم من دول:": "EGP by Vodafone Cash to one of these numbers:",
   "جنيه بإنستاباي على رقم من دول:": "EGP by InstaPay to one of these numbers:",
   "رقم الاستلام": "Receiving number",
-  "بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل ورقم العملية.": "After sending to the number you chose, type the phone you sent from and upload a screenshot showing the amount and the transfer reference.",
+  "بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل.": "After sending to the number you chose, type the phone you sent from and upload a screenshot showing the amount.",
   "احجز عند حلاقك المعتاد: {name}": "Book with your usual barber: {name}",
   "تغييرات الحجز": "Booking changes",
   "ميعاد تاني مقترح، زبون هيتأخر، أو المحل وقّف الطلبات": "A new time proposed, a customer running late, or the shop stopped taking requests",
