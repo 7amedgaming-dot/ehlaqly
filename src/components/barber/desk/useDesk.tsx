@@ -30,6 +30,7 @@ export function useDesk(shop: MyShop, withState: boolean) {
   const [accepted, setAccepted] = useState<Accepted[]>([]);
   const [st, setSt] = useState<State | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [acted, setActed] = useState(0);
   const load = useCallback(async () => {
     try {
       const [r, a, s] = await Promise.all([
@@ -47,10 +48,10 @@ export function useDesk(shop: MyShop, withState: boolean) {
     try {
       const r = await call<{ numbers?: number[] } | null>(fn, args);
       setMsg(ok ? ok + (r?.numbers ? ` · الأرقام: ${r.numbers.map((n) => `#${n}`).join(' و')}` : '') : null);
-      await load(); return true;
+      await load(); setActed((n) => n + 1); return true;
     } catch (e) { setMsg((e as Error).message); return false; }
   };
-  return { reqs, accepted, st, msg, setMsg, act, load };
+  return { reqs, accepted, st, msg, setMsg, act, load, acted };
 }
 
 export type Act = ReturnType<typeof useDesk>['act'];
