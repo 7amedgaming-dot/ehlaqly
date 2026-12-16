@@ -206,6 +206,38 @@ test('free days and a shop discount ask first, then write once each', async ({ c
   expect(writes[1]).toMatchObject({ p_pct: 20, p_months: 3, p_reason: 'اتفاق خاص' });
 });
 
+test('an outside payment needs the exact price, asks first, then writes once', async ({ context, page }) => {
+  const writes: Record<string, unknown>[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'accountant', perms: ['shops.read', 'payments'], aal_ok: true } });
+    if (name === 'admin_outside_payment_quote') return route.fulfill({ json: { plan_name: 'الأساسي', month: 500, year: 5000, starts_at: '2027-01-05T00:00:00Z', last_paid: null } });
+    if (name === 'admin_record_outside_payment') { writes.push(route.request().postDataJSON()); return route.fulfill({ json: { id: ID, number: 12, egp: 500, period_end: '2027-02-05T00:00:00Z' } }); }
+    if (name === 'admin_shops') return route.fulfill({ json: [(adminReplies.admin_shops as object[])[0]] });
+    if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#shops');
+  await page.getByText('إجراءات', { exact: true }).click();
+  await page.getByRole('button', { name: 'دفعة وأيام مجانية وخصم' }).click();
+  const save = page.getByRole('button', { name: 'سجّل الدفعة', exact: true });
+  await page.getByLabel('المبلغ اللي وصل', { exact: true }).fill('٤٠٠');
+  await expect(page.getByText('المبلغ المطلوب')).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByLabel('المبلغ اللي وصل', { exact: true }).fill('٥٠٠');
+  await page.getByLabel('وصلت إزاي', { exact: true }).selectOption('bank');
+  await page.getByLabel('رقم التحويل', { exact: true }).fill('BNK-1');
+  await page.getByLabel('ملاحظة', { exact: true }).fill('حوّل على حساب البنك');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await save.click();
+  const sheet = page.getByRole('alertdialog');
+  await expect(sheet).toContainText('الاشتراك هيتجدد');
+  expect(writes).toEqual([]);
+  await sheet.getByRole('button', { name: 'سجّل الدفعة', exact: true }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({ p_cycle: 'month', p_method: 'bank', p_egp: 500, p_ref: 'BNK-1', p_note: 'حوّل على حساب البنك', p_key: expect.any(String) });
+  await expect(page.getByText('الدفعة اتسجلت')).toBeVisible();
+});
+
 test('fixed monthly expenses: a due month is paid once with one request id, a new schedule starts on the 1st', async ({ context, page }) => {
   const month = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 8) + '01';
   const fixed = {

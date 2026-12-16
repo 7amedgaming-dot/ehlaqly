@@ -13,6 +13,7 @@ import { latinDigits } from '@/lib/format';
 import { bookingWhatsApp } from '@/lib/phone';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { useAdmin, n, day } from './shared';
+import OutsidePayment from './outside-payment';
 
 /* ============================================================ all shops */
 type Shop = { id: string; shop_code?: number; name: string; slug: string; area: string; is_verified: boolean; admin_hidden?: boolean; admin_suspended?: boolean; everywhere: boolean; badge: boolean; is_open: boolean;
@@ -256,7 +257,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
                 {canPlans && <button className={`chip${s.overrides ? ' on' : ''}`} type="button" aria-expanded={planShop === s.id}
                   onClick={() => setPlanShop(planShop === s.id ? null : s.id)}><Icon name="wallet" size={14} />{tr('الباقة والحدود')}</button>}
                 {canMoney && !s.main_shop_id && <button className={`chip${s.deal_pct ? ' on' : ''}`} type="button" aria-expanded={moneyShop === s.id}
-                  onClick={() => setMoneyShop(moneyShop === s.id ? null : s.id)}><Icon name="gift" size={14} />{tr('أيام مجانية وخصم')}</button>}
+                  onClick={() => setMoneyShop(moneyShop === s.id ? null : s.id)}><Icon name="gift" size={14} />{tr('دفعة وأيام مجانية وخصم')}</button>}
                 {canSupport && <button className="chip" type="button" aria-expanded={supportShop === s.id}
                   onClick={() => setSupportShop(supportShop === s.id ? null : s.id)}>{tr('جلسة دعم للمحل')}</button>}
                 {s.is_verified && !s.admin_hidden && !s.admin_suspended && <Link className="chip" href={`/s/${s.slug}`} target="_blank"><Icon name="external" size={14} />{tr('صفحته')}</Link>}
@@ -380,6 +381,7 @@ function ShopMoneyForm({ shop, onDone }: { shop: Shop; onDone: (message: string)
     catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   return <div className="grid gap-3">
+    <OutsidePayment shop={shop} onDone={onDone} />
     <form className="grid gap-2" onSubmit={(e) => {
       e.preventDefault();
       void save(t('تدي «{shop}» {n} يوم ببلاش؟', { shop: shop.name, n: n(num(days)) }), t('ضيف الأيام'), 'admin_shop_free_days',

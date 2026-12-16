@@ -11,7 +11,7 @@ type PaymentEvent = {
   shop: string;
   plan: string;
   /** «quota_addon»: extra bookings, so `plan` is the add-on's name */ kind?: string;
-  method: 'vodafone_cash' | 'instapay' | 'coupon';
+  method: 'vodafone_cash' | 'instapay' | 'coupon' | 'cash' | 'bank';
   amount: number;
   at: string;
   number?: number | null;

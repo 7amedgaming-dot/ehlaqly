@@ -12,7 +12,7 @@ type Page = { items: Row[]; more: boolean };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
 const n = (x: number) => x.toLocaleString(uiLocale());
-const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون' };
+const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', coupon: 'كوبون', bank: 'تحويل بنكي', cash: 'كاش' };
 
 /** «مدفوعاتك»: every plan payment, newest first, with the printable invoice and what was refunded (R19.11). */
 export default function PlanPayments({ shopId }: { shopId: string }) {

@@ -64,7 +64,7 @@ export function AdminPaymentHistory({ monthPaid = false, paidFrom = '', paidTo =
         <div key={p.id} className="grid gap-1.5">
           <div className="qitem">
             <span className={`pill ${PAY_PILL[p.status] ?? 'warn'}`}>{label(p.status)}</span>
-            <div className="qmain"><b>{p.shop} · {n(p.egp)} {t('ج')}{p.number ? ` · #${p.number}` : ''}</b>{p.plan}{p.kind === 'quota_addon' ? '' : ` · ${p.cycle === 'year' ? t('سنة') : t('شهر')}`} · {p.method === 'instapay' ? t('إنستاباي') : t('فودافون كاش')}{p.payer ? t(' · من {payer}', { payer: p.payer }) : ''}{p.ref ? ` · ${p.ref}` : ''}{p.reason ? ` · ${p.reason}` : ''}{p.resubmit_reason ? ` · ${p.resubmit_reason}` : ''}
+            <div className="qmain"><b>{p.shop} · {n(p.egp)} {t('ج')}{p.number ? ` · #${p.number}` : ''}</b>{p.plan}{p.kind === 'quota_addon' ? '' : ` · ${p.cycle === 'year' ? t('سنة') : t('شهر')}`} · {p.method === 'cash' ? t('كاش') : p.method === 'bank' ? t('تحويل بنكي') : p.method === 'instapay' ? t('إنستاباي') : t('فودافون كاش')}{p.payer ? t(' · من {payer}', { payer: p.payer }) : ''}{p.ref ? ` · ${p.ref}` : ''}{p.reason ? ` · ${p.reason}` : ''}{p.resubmit_reason ? ` · ${p.resubmit_reason}` : ''}
               {p.reviewer && <span className="small muted"> · {t('راجعها {name}', { name: p.reviewer })}</span>}
               {p.refunded > 0 && <span className="small"> · {t('اترجع {n} ج', { n: n(p.refunded) })}</span>}
               {p.same_ref_other && <span className="small err"> · {t('نفس رقم العملية متسجّل على طلب تاني')}</span>}
