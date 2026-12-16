@@ -1,6 +1,6 @@
 # Implementation plan
 
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. Guard implemented, 0% of prelaunch shops to migrate. V2 activation pending. Admin #527 empty state merged in #548. No full requirement closed.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
 
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
 

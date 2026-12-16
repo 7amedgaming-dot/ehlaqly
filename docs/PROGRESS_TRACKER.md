@@ -8,7 +8,7 @@
 
 # Progress tracker
 
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. Guard implemented, 0% of prelaunch shops to migrate. V2 activation pending. Admin #527 empty state merged in #548. No full requirement closed.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
 
 > **Current release checkpoint (2026-12-13 14:40 Cairo):** Hero backdrop #403, install/SEO #404, actual product screens #405, and Smart Home D (#391) are present in the Railway Staging and Production application tree at `60126cc7cd364e1d98adf3ba79e122d4fac9b981`. Canonical main is docs-only `adc993310b22a598a12e6a914ca3fa3c4f3d1390`; CI `49109904812` succeeded. Both custom DB ledgers include all 223 repository migrations through Smart Home D; Staging preserves one extra historical entry. Smart Home E/F and other project blockers remain. The historical phase counts below have not yet been reconciled against all recent work and must not be read as current launch certification.
 

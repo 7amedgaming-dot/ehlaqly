@@ -258,7 +258,8 @@
     "20261215214947_fixed_monthly_expenses.sql": "4c2bbc4e820a85eda86bcc8183c373253e7563e0",
     "20261215233000_push_cron_source.sql": "f833f6aa465d35ae4171588d97464867c712bebf",
     "20261216000500_subscription_v2_cutover.sql": "e22b0541c68a35a110f8937009ebef9efd56eab5",
-    "20261216000501_subscription_v2_cancel_legacy_cutover.sql": "9774408a17f143143e5da912ce19bb7bd0f3ab14"
+    "20261216000501_subscription_v2_cancel_legacy_cutover.sql": "9774408a17f143143e5da912ce19bb7bd0f3ab14",
+    "20261216033824_subscription_v2_shop_enrollment.sql": "b4f9a6b0917b34f05afd57c16fb9a7a49505613b"
   },
-  "migration_count": 255
+  "migration_count": 256
 }
