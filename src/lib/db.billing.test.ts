@@ -270,114 +270,27 @@ describe('Subscription V2 same-price destination resolver (R19/R20)', () => {
   });
 });
 
-describe('Subscription V2 cutover of existing shops (#501, 20261216000500_subscription_v2_cutover.sql)', () => {
-  type Report = { applied: boolean; blockers: string[]; eligible_shops: number; matched_shops: number; plan_map: Record<string, string>; notices?: number };
-  const run = async (apply: boolean) => (await one<{ r: Report }>(`select subscription_v2.run_cutover($1) as r`, [apply]))!.r;
-  const tryRun = async () => {
-    await db.query('savepoint cutover_try');
-    const msg = await fails(`select subscription_v2.run_cutover(true)`);
-    await db.query(msg ? 'rollback to savepoint cutover_try' : 'release savepoint cutover_try');
-    return msg;
-  };
-  // Simulate a future approved release in these rolled-back tests only.
-  const allowRelease = () => db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
-  const onPro = async () => {
-    await db.query(`delete from shop_plan_overrides where shop_id=$1`, [shop]);
-    await db.query(`update subscriptions set plan='pro',cycle='month',status='active',trial_ends_at=null,next_plan_invoice=null,
-      period_end=now()+interval '20 days' where shop_id=$1`, [shop]);
-    await db.query(`update shops set auto_accept=true where id=$1`, [shop]);
-  };
-  const notices = async (id: string) => (await db.query<{ title: string; body: string }>(
-    `select title, body from notifications where shop_id=$1 and title in ('باقتك اتحدّثت بنفس السعر','حدود باقتك هتتغيّر قريب') order by id`, [id])).rows;
-  const tick = async (days: number) => (await one<{ n: number }>(
-    `select subscription_v2.transition_notices_tick(now()+make_interval(days=>$1)) as n`, [days]))!.n;
-
-  it('only reports while V2 is not released, and the closed gate undoes a real run', async () => {
+describe('Subscription V2 cancelled legacy cutover (#501)', () => {
+  it('never changes existing shops or their subscriptions, even if the old gate constraint is removed', async () => {
     await db.query('begin');
     try {
-      await onPro();
-      const state = () => one(`select (select jsonb_agg(to_jsonb(s) order by s.shop_id) from subscriptions s) as subs,
-        (select jsonb_agg(to_jsonb(p) order by p.key) from plans p) as plans, (select v2_enabled from subscription_v2.release_gate) as gate`);
+      const state = () => one(`select (select jsonb_agg(to_jsonb(s) order by s.id) from shops s) as shops,
+        (select jsonb_agg(to_jsonb(s) order by s.shop_id) from subscriptions s) as subs,
+        (select jsonb_agg(to_jsonb(p) order by p.key) from plans p) as plans,
+        (select jsonb_agg(to_jsonb(i) order by i.id) from invoices i) as invoices,
+        (select count(*) from subscription_v2.entitlement_pins) as pins,
+        (select v2_enabled from subscription_v2.release_gate) as gate`);
       const before = await state();
-      const r = await run(false);
-      expect(r).toMatchObject({ applied: false, blockers: [], plan_map: { pro: 'plus', start: 'start', chain: 'chain', system: 'system' } });
-      expect(r.matched_shops).toBe(r.eligible_shops);
-      expect(await tryRun()).toContain('release_gate_v2_enabled_check');
+      expect(await one(`select subscription_v2.run_cutover(false) as r`)).toEqual({
+        r: { applied: false, cancelled: true, blockers: ['legacy_cutover_cancelled'], v2_enabled: false },
+      });
+      expect(await state()).toEqual(before);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query('savepoint cancelled_cutover');
+      expect(await fails(`select subscription_v2.run_cutover(true)`)).toContain('Legacy cutover cancelled');
+      await db.query('rollback to savepoint cancelled_cutover');
       expect(await state()).toEqual(before);
       expect(await one(`select count(*)::int as n from subscription_v2.shop_transitions`)).toEqual({ n: 0 });
-      expect(await tick(0)).toBe(0);
-    } finally { await db.query('rollback'); }
-  });
-
-  it('moves a shop at the same price, keeps its old limits until the period ends, and warns the owner first', async () => {
-    await db.query('begin');
-    try {
-      await onPro();
-      const before = await one<{ cycle: string; period_end: string }>(`select cycle,status,period_end::text from subscriptions where shop_id=$1`, [shop]);
-      const old = (await one<{ n: number }>(`select ticket_limit($1) as n`, [shop]))!.n;
-      expect(old).toBeGreaterThan(300);
-      await allowRelease();
-      expect(await run(true)).toMatchObject({ applied: true, blockers: [] });
-
-      expect(await one(`select plan from subscriptions where shop_id=$1`, [shop])).toEqual({ plan: 'plus' });
-      expect(await one(`select cycle,status,period_end::text from subscriptions where shop_id=$1`, [shop])).toEqual(before);
-      expect(await one(`select (plan_quote('plus','month')->>'egp_full')::int as plus, (plan_quote('pro','month')->>'egp_full')::int as pro`))
-        .toEqual({ plus: 1000, pro: 2000 });
-      expect(await one(`select ticket_limit($1) as today, ticket_limit($1,now()+interval '19 days') as last_days`, [shop])).toEqual({ today: old, last_days: old });
-      expect(await one(`select auto_accept from shops where id=$1`, [shop])).toEqual({ auto_accept: true });
-
-      const first = await notices(shop);
-      expect(first).toHaveLength(1);
-      expect(first[0].body).toContain('بلس');
-      expect(first[0].body).toContain(`300 بدل ${old}`);
-      expect(await tick(1)).toBe(0);
-      await tick(14);
-      const both = await notices(shop);
-      expect(both.map((x) => x.title)).toEqual(['باقتك اتحدّثت بنفس السعر', 'حدود باقتك هتتغيّر قريب']);
-      expect(await tick(15)).toBe(0);
-
-      // The renewal costs the same and starts the new limits only when the old period ends.
-      const inv = (await one<{ id: string }>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
-        values($1,'plus','month',20,50,now(),1000,'pending','instapay') returning id`, [shop]))!.id;
-      await db.query(`select settle_invoice($1,true,null)`, [inv]);
-      expect(await one(`select ticket_limit($1) as today, ticket_limit($1,now()+interval '20 days') as renewed`, [shop])).toEqual({ today: old, renewed: 300 });
-      expect(await tryRun()).toContain('already released');
-    } finally { await db.query('rollback'); }
-  });
-
-  it('keeps the terms of an order made before the move and dates the last notice from its own period', async () => {
-    await db.query('begin');
-    try {
-      await onPro();
-      await db.query(`update subscriptions set plan='start' where shop_id=$1`, [shop]);
-      const old = (await one<{ n: number }>(`select ticket_limit($1) as n`, [shop]))!.n;
-      const inv = (await one<{ id: string }>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
-        values($1,'start','month',10,50,now(),500,'pending','instapay') returning id`, [shop]))!.id;
-      await allowRelease();
-      await run(true);
-      await db.query(`select settle_invoice($1,true,null)`, [inv]);
-      expect(await one(`select egp,status from invoices where id=$1`, [inv])).toEqual({ egp: 500, status: 'paid' });
-      expect(await one(`select ticket_limit($1,now()+interval '25 days') as n`, [shop])).toEqual({ n: old });
-      await tick(14);                                    // the first period ends soon, but the paid order carries the old terms on
-      expect(await notices(shop)).toHaveLength(1);
-      await tick(45);
-      expect(await notices(shop)).toHaveLength(2);
-    } finally { await db.query('rollback'); }
-  });
-
-  it('stops on an unpaid order for a plan whose key changes, and on a scheduled plan change', async () => {
-    await db.query('begin');
-    try {
-      await onPro();
-      await allowRelease();
-      const inv = (await one<{ id: string }>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
-        values($1,'pro','month',20,50,now(),1000,'pending','instapay') returning id`, [shop]))!.id;
-      expect((await run(false)).blockers).toEqual(['pending_orders_on_renamed_plan=1']);
-      expect(await tryRun()).toContain('pending_orders_on_renamed_plan=1');
-      await db.query(`update invoices set status='failed' where id=$1`, [inv]);
-      await db.query(`update subscriptions set next_plan_invoice=$2 where shop_id=$1`, [shop, inv]);
-      expect(await tryRun()).toContain('scheduled_plan_changes=1');
-      expect(await one(`select plan from subscriptions where shop_id=$1`, [shop])).toEqual({ plan: 'pro' });
     } finally { await db.query('rollback'); }
   });
 
