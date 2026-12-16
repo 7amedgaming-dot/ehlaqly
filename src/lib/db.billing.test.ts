@@ -7811,6 +7811,32 @@ describe('Subscription V2 plan order for upgrades and downgrades (#501)', () => 
   });
 });
 
+describe('Subscription V2 plan choice during the free trial (#501)', () => {
+  it('lets an enrolled trial shop pick only selected offers', async () => {
+    const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
+    await db.query('begin');
+    try {
+      const owner = (await one<{id:string}>('select owner_id as id from shops where id=$1',[shop]))!.id;
+      await db.query(`insert into plans select (jsonb_populate_record(null::plans, v.snapshot || jsonb_build_object('active',false,'signup_hidden',true))).*
+        from subscription_v2.plan_versions v where v.plan_key='plus' and v.revision=2`);
+      await db.query(`update subscriptions set plan='start',status='trial',trial_ends_at=now()+interval '10 days',period_end=null where shop_id=$1`,[shop]);
+      await as(owner);
+      // Legacy shop: the inactive V2-only row cannot be chosen.
+      await db.query('savepoint legacy');
+      expect(await fails(`select shop_choose_tier('${shop}','plus')`)).toContain('الفئة دي مش موجودة');
+      await db.query('rollback to savepoint legacy');
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('plus',2),('start',2)`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[shop]);
+      await db.query(`select shop_choose_tier($1,'plus')`,[shop]);
+      expect(await one('select plan from subscriptions where shop_id=$1',[shop])).toEqual({plan:'plus'});
+      expect(await one(`select (plan_for_shop($1,'plus')).monthly_tickets as n`,[shop])).toEqual({n:300});
+      await db.query('savepoint nooffer');
+      expect(await fails(`select shop_choose_tier('${shop}','chain')`)).toContain('الفئة دي مش موجودة');
+      await db.query('rollback to savepoint nooffer');
+    } finally { await db.query('rollback'); await as(prev || null); }
+  });
+});
+
 describe('Subscription V2 Business includes main + 2 branches (#501)', () => {
   it('charges only branches beyond the included slots for an enrolled shop', async () => {
     const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
