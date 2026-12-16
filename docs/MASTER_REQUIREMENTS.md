@@ -1,3 +1,5 @@
+> 2026-12-16 · Phase 12 · R19/R20 · #501. Billing paths now route by shop enrollment, not the global switch (migration 20261216041724). Quotes, checkout, renewals, settlement versions, paid periods, staff limits, quota, add-on orders and booking capacity call subscription_v2.is_v2_shop(billing root). A shop without a marker stays legacy even if v2_enabled were turned on. Enrollment remains locked OFF, so no live behaviour changes. Still open before launch: public signup catalog for new shops, admin views, transition notices and the launch migration.
+
 > 2026-12-16 · Commercial 5/6 · Q-08. Marketing catalog 95%, orders 95%. Owner browser fixture covers ordering, WhatsApp URL and refresh. Staging rollback verified owner order, admin approval and documented manual refund. No cash moved. Prior #549 live at 058feed, database guard verified 0/73 enrolled. Owner confirmed Q-01, Q-03 and Q-04, see commercial register.
 
 # Master requirements register
