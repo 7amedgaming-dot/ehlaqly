@@ -91,7 +91,15 @@ for (const current of ['pro', 'chain'] as const) {
     const pays = (egp: number) => expect(page.locator('.desk-h', { hasText: `ادفع ${egp.toLocaleString('ar-EG')} جنيه` })).toBeVisible();
     const code = async (value: string) => { if ((await page.locator('.coupon-box').getAttribute('open')) === null) await page.locator('.coupon-box summary').click(); await page.getByRole('textbox', { name: 'كوبون كود' }).fill(value); await page.getByRole('button', { name: 'طبّق', exact: true }).click(); };
     await pays(full * 0.8);
+    let release!: () => void;
+    const paused = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/rpc/coupon_check*', async route => { await paused; await route.fallback(); }, { times: 1 });
+    const requested = page.waitForRequest('**/rpc/coupon_check*');
+    await code('OLD');
+    await requested;
+    await expect(page.locator('.pay-method').first()).toBeDisabled();
     await code('SMALL10');
+    release();
     await expect(page.getByText('أكبر من الكوبون')).toBeVisible();
     await pays(full * 0.8);
     await code('BIG40');

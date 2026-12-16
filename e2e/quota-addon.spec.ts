@@ -7,7 +7,7 @@ const OPTIONS = [{ quantity: 10, egp: 100 }, { quantity: 25, egp: 200 }];
 const TARGETS = { vodafone: '01012345678', accounts: [{ number: '01012345678', vodafone: true }] };
 const num = (x: number) => x.toLocaleString('ar-EG');
 
-function useAddonFixture(context: BrowserContext, state: { available: boolean; pending: Record<string, unknown> | null }, calls: { name: string; body: Record<string, unknown> }[]) {
+function useAddonFixture(context: BrowserContext, state: { extra?: number; available: boolean; pending: Record<string, unknown> | null }, calls: { name: string; body: Record<string, unknown> }[]) {
   const tab = context.addInitScript(({ id }) => {
     localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
     sessionStorage.setItem('ehlaqly:shop-section', 'plan');
@@ -32,7 +32,7 @@ function useAddonFixture(context: BrowserContext, state: { available: boolean; p
       plans_public: [{ key: 'plus', name: 'بلس', tier: 2, mode: 'system', monthly_tickets: 300, ...quote(1000) }],
       plan_status: { state: 'active', sub: { plan: 'plus', cycle: 'month', status: 'active', trial_ends_at: null, period_end: '2027-01-05T00:00:00Z' },
         pending: null, last: [], targets: TARGETS },
-      quota_addon_status: state.available || state.pending ? { available: state.available, used: 290, capacity: 300, extra: 0, cycle_end_exclusive: '2027-01-05',
+      quota_addon_status: state.available || state.pending ? { available: state.available, used: 290, capacity: 300 + (state.extra ?? 0), extra: state.extra ?? 0, cycle_end_exclusive: '2027-01-05',
         options: OPTIONS, pending: state.pending, targets: TARGETS } : { available: false, pending: null },
       shop_branches: null, plan_payment_history: { items: [], more: false },
       shop_referrals: { code: 'FIXTURE', rewards_on: true, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] },
@@ -49,7 +49,8 @@ function useAddonFixture(context: BrowserContext, state: { available: boolean; p
 
 test('the owner of a paid V2 shop orders extra bookings and sends the transfer', async ({ context, page }) => {
   const calls: { name: string; body: Record<string, unknown> }[] = [];
-  await useAddonFixture(context, { available: true, pending: null }, calls);
+  const state = { available: true, pending: null, extra: 0 };
+  await useAddonFixture(context, state, calls);
   await openFixture(page, '/barber');
   const card = page.locator('#quota-addon');
   await expect(card).toContainText(`استخدمت ${num(290)} من ${num(300)} حجز`);
@@ -66,6 +67,12 @@ test('the owner of a paid V2 shop orders extra bookings and sends the transfer',
   });
   await card.getByRole('button', { name: 'حوّلت، ابعت للمراجعة' }).click();
   await expect(card).toContainText('بنراجع دفعتك');
+  state.pending = null;
+  state.extra = 25;
+  await card.getByRole('button', { name: 'حدّث البيانات' }).click();
+  await expect(card).toContainText(`استخدمت ${num(290)} من ${num(325)} حجز`);
+  await expect(card).not.toContainText('بنراجع دفعتك');
+  expect(calls).toHaveLength(2);
   expect(calls[1]).toMatchObject({ name: 'submit_subscription_transfer_to', body: { p_invoice: ID, p_payer: '01012345678' } });
   await expect(page.locator('.plan-card')).toHaveCount(1);   // the plan section is not replaced by the add-on order
 });
