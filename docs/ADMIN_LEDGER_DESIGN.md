@@ -35,7 +35,7 @@ platform_journal_lines journal_id, account text, treasury_id (for treasury lines
 platform_periods      month (date, first day), closed_at, closed_by, reopened_at, reopened_by, reason
 ```
 
-Accounts (text keys, closed list in a check): `treasury`, `revenue:subscriptions`, `revenue:branches`, `revenue:other:<category>`, `contra_revenue:refunds`, `expense:<category>`, `fee`, `equity:opening`, `equity:partner`, `suspense`.
+Accounts (text keys, closed list in a check): `treasury`, `revenue:subscriptions`, `revenue:branches`, `revenue:quota_addon` (extra bookings), `revenue:other:<category>`, `contra_revenue:refunds`, `expense:<category>`, `fee`, `equity:opening`, `equity:partner`, `suspense`.
 
 Rules:
 - **Immutable.** No update or delete on journal or lines (trigger, like `platform_expenses_no_delete`). Corrections = a `reversal` entry linked by `reverses` + a new entry, both with a reason.

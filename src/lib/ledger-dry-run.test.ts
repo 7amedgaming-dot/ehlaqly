@@ -42,6 +42,12 @@ describe('ledger dry run (A4-04)', () => {
     });
   });
 
+  it('keeps add-on money out of subscriptions and manual income', () => {
+    const p = plan({ invoices: [inv('extra', 100, { kind: 'quota_addon' })], refunds: [], expenses: [] });
+    expect(p.balances).toEqual({ 'treasury:instapay': 10000, 'revenue:quota_addon': -10000 });
+    expect(p.unbalanced).toBe(0);
+  });
+
   it('flags a refund larger than its invoice and a repeated source', () => {
     const p = plan({
       invoices: [inv('a', 100), inv('a', 100)],

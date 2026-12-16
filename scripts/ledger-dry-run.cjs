@@ -46,7 +46,7 @@ function plan({ invoices, refunds, expenses }) {
     if (!treasury) { findings.unknown_provider++; continue; }
     post(`invoice:${i.id}`, i.day, 'revenue', [
       { account: `treasury:${treasury}`, amount },
-      { account: `revenue:${i.kind === 'branches' ? 'branches' : 'subscriptions'}`, amount: -amount },
+      { account: `revenue:${i.kind === 'quota_addon' ? 'quota_addon' : i.kind === 'branches' ? 'branches' : 'subscriptions'}`, amount: -amount },
     ]);
   }
   const refundedBy = new Map();
