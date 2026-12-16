@@ -1,9 +1,8 @@
--- Subscription V2 launch for NEW shops only (#501). NOT A MIGRATION.
--- This file lives outside supabase/migrations on purpose: db-migrate never applies it.
--- To launch, after the owner approves the offer list below AND every item in
--- docs/SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md «Launch readiness» is done, copy it into a
--- new migration (node scripts/new-migration.cjs subscription_v2_launch_new_shops).
+-- Subscription V2 launch for NEW shops only (#501). Owner go-ahead 2026-12-16 («شغلها»,
+-- then «Launch on current screens»). Copied from the prepared, PGlite-tested launch file.
 -- Existing shops are never enrolled and keep the legacy catalog, prices and limits.
+-- Rollback: update subscription_v2.release_gate set enroll_new_shops = false (stops new
+-- enrollments; shops already enrolled stay on V2, enrollment is immutable).
 --
 -- Offers (owner-approved table, SUBSCRIPTION_V2_PLAN.md; EGP = usd x 50, year = 10 months):
 --   startup rev 2  300 EGP  30 bookings   2 staff

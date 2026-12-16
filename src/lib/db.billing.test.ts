@@ -10,7 +10,9 @@ import { schemaFunctions } from './test/schema-functions';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 // The cron/lock file needs Supabase's pg_cron and the migrations log, which PGlite does not have.
-const FILES = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock')).sort();
+// The V2 launch opens new-shop enrollment; the suite starts before it and runs it inside a rolled-back test.
+const LAUNCH = '20261216055527_subscription_v2_launch_new_shops.sql';
+const FILES = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock') && f !== LAUNCH).sort();
 
 const OWNER = '00000000-0000-0000-0000-00000000000a';
 const WORKER = '00000000-0000-0000-0000-00000000000b';
@@ -272,9 +274,9 @@ describe('Subscription V2 same-price destination resolver (R19/R20)', () => {
 });
 
 describe('Subscription V2 new-shop enrollment (#501)', () => {
-  it('prepared launch SQL enrolls only new shops and leaves every existing shop on legacy terms', async () => {
+  it('launch migration enrolls only new shops and leaves every existing shop on legacy terms', async () => {
     const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
-    const launch = fs.readFileSync(path.join(DIR, '..', 'launch', 'subscription_v2_new_shops_launch.sql'), 'utf8');
+    const launch = fs.readFileSync(path.join(DIR, LAUNCH), 'utf8');
     await db.query('begin');
     try {
       const owner = (await one<{id:string}>('select owner_id as id from shops where id=$1',[shop]))!.id;
