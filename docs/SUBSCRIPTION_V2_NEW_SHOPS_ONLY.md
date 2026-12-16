@@ -1,0 +1,26 @@
+# Subscription V2 — new shops only (owner decision, 2026-12-16)
+
+**Status: approved product requirement, NOT implemented or released.** This supersedes the prior automatic legacy cutover plan in #501 and any earlier same-price migration approval.
+
+## Invariant
+
+V2 must be offered only to shops created after the controlled V2 launch boundary. All shops existing before that boundary remain on the full legacy experience without any change to their plan key, recurring price, limits, feature access, paid/trial/grace entitlements, billing periods, renewal behavior, invoices, discounts, coupon/referral rights, branches or existing reservations. This includes shops currently in trial or without an active subscription. Never infer eligibility merely from subscription creation/renewal time.
+
+## Explicitly forbidden
+
+- Do **not** call `subscription_v2.run_cutover(true)` in Production: it updates existing subscriptions and violates this owner decision.
+- Do not bulk remap `pro → plus`, `start → basic`, `chain → business`, or `system → system` for any prelaunch shop.
+- Do not simply flip `subscription_v2.release_gate.v2_enabled`: existing gate-aware code paths may change old-shop behavior globally.
+- Do not edit existing invoices, subscription periods, plan prices, branch limits or entitlement snapshots to achieve rollout.
+
+## Required engineering work before enabling
+
+1. Persist a server-controlled, immutable V2 eligibility/cohort assignment at new shop creation; prelaunch shops must default to legacy, including trial, deleted/restored, branches, and shops created during rollout. Define the atomic launch boundary and rollback policy. Do not rely on client flags or timestamp-only inference.
+2. Make plan catalog, plan quotes, checkout, invoice settlement, renewals, quota, feature checks, branch entitlements, grace, discounts, admin operations and background jobs cohort-aware; old shops must stay on legacy paths regardless of the global gate.
+3. Ensure public signup presents approved V2 prices for new eligible shops while existing shops see their unchanged legacy plan and limits. Keep System Only outside customer discovery.
+4. Add regressions for existing-shop unchanged subscription, old Pro key, existing trial and paid shops, branch and renewal, pending/paid invoices, concurrent shop creation and gate switch, V2 new-shop checkout, rollback and isolation. Test in Staging, run exact-head CI, perform backup/restore drill and obtain deployment readback.
+5. Only after these conditions pass, deploy via an isolated PR and approved release procedure. Production remains OFF until then.
+
+## Verification / traceability
+
+Owner instruction: «متعملش اي حاجة ف المحلات القديمة» followed by «ايوا نفذ». GitHub issue #501. The existing Staging rollback-only cutover rehearsal tested the **old** migration approach; it does not prove this new-shop-only requirement. Previous migration `20261216000500_subscription_v2_cutover.sql` may remain installed on Staging but must not be executed for activation.
