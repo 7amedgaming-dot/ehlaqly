@@ -12,6 +12,7 @@ import AdminReportExport, { type ReportSection } from '@/components/AdminReportE
 import AdminOutstandingInvoices, { type OutstandingInvoice } from '@/components/AdminOutstandingInvoices';
 import AdminExpenseReceipt from '@/components/AdminExpenseReceipt';
 import AdminSuppliers, { type Supplier } from '@/components/AdminSuppliers';
+import AdminPeriodClose from '@/components/AdminPeriodClose';
 import AdminFixedExpenses, { CAT, validExpense } from '@/components/AdminFixedExpenses';
 
 type Books = {
@@ -196,6 +197,7 @@ export default function AdminBooks() {
           {b.by_method.length > 0 && <div className="grid gap-1"><b>{t('طريقة الدفع')}</b>{b.by_method.map((p) => <div key={p.method} className="between small"><span>{METHOD[p.method] ?? p.method}</span><span className="num">{n(p.n)} · <b>{n(p.egp)} {t('ج')}</b></span></div>)}</div>}
           </div>
           </div>
+          <div hidden={view !== 'reports'}><AdminPeriodClose revision={revision} onChange={refresh} /></div>
           <div hidden={view !== 'invoices'}>
           <div className="grid gap-3">
           <AdminOutstandingInvoices invoices={b.unpaid} />

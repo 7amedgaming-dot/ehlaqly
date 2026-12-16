@@ -95,6 +95,46 @@ test('an expense receipt is uploaded once, then opened from the list', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
+test('the super admin closes a month with a note, then reopens it with a reason; an accountant only reads', async ({ context, page }) => {
+  const totals = { revenue: 1000, other: 0, refunds: 0, expenses: 250, fees: 0, result: 750, treasuries: [] };
+  const open = { transfers: 0, fixed_due: 0, no_receipt: 2, unassigned: 0, negative: 0 };
+  let closed = false, isSuper = true;
+  const writes: unknown[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: books });
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
+    if (name === 'admin_period_status') return route.fulfill({ json: closed
+      ? { closed_until: '2026-11-30', super: isSuper, next: null, closes: [{ id: ID, month: '2026-11-01', note: 'اتراجع', totals, closed_at: '2026-12-02T10:00:00Z', reopened_at: null, reopen_reason: null }] }
+      : { closed_until: null, super: isSuper, next: { month: '2026-11-01', totals, open, needs_note: true }, closes: [] } });
+    if (name === 'admin_period_close' || name === 'admin_period_reopen') {
+      writes.push([name, route.request().postDataJSON()]);
+      closed = name === 'admin_period_close';
+      return route.fulfill({ json: null });
+    }
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#books');
+  const nav = page.getByRole('group', { name: 'السيستم المالي لإحلقلي' });
+  const box = page.getByRole('region', { name: 'تقفيل الشهر' });
+  const dialog = page.getByRole('alertdialog');
+  await nav.getByRole('button', { name: 'التقارير', exact: true }).click();
+  await expect(box.getByText('مصاريف من غير إيصال: 2')).toBeVisible();
+  await box.getByRole('button', { name: 'اقفل الشهر', exact: true }).click();
+  await dialog.getByRole('textbox').fill('اتراجع');
+  await dialog.getByRole('button', { name: 'اقفل الشهر', exact: true }).click();
+  await expect(box.getByText('2026-11-30')).toBeVisible();
+  await box.locator('summary').click();
+  await box.getByRole('button', { name: 'افتح الشهر', exact: true }).click();
+  await dialog.getByRole('textbox').fill('مصروف ناقص');
+  isSuper = false;
+  await dialog.getByRole('button', { name: 'افتح الشهر', exact: true }).click();
+  await expect(box.getByText('قفل الشهر للمدير العام بس.')).toBeVisible();
+  await expect(box.getByRole('button', { name: 'اقفل الشهر', exact: true })).toHaveCount(0);
+  expect(writes).toEqual([['admin_period_close', { p_month: '2026-11-01', p_note: 'اتراجع' }], ['admin_period_reopen', { p_month: '2026-11-01', p_reason: 'مصروف ناقص' }]]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test('a supplier is added, then chosen on a new expense and on an old one', async ({ context, page }) => {
   const suppliers: Record<string, unknown>[] = [];
   const saves: Record<string, unknown>[] = [], adds: Record<string, unknown>[] = [], links: Record<string, unknown>[] = [];

@@ -7707,6 +7707,15 @@ export type Database = {
         Args: { p_expense: string; p_supplier: string }
         Returns: undefined
       }
+      admin_period_close: {
+        Args: { p_month: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_period_reopen: {
+        Args: { p_month: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_period_status: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_supplier_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
@@ -9263,6 +9272,9 @@ export type Database = {
         Args: { p_from: string; p_to: string }
         Returns: Json
       }
+      platform_period_open: { Args: { p_day: string }; Returns: undefined }
+      platform_period_totals: { Args: { p_month: string }; Returns: Json }
+      platform_period_until: { Args: Record<PropertyKey, never>; Returns: string }
       platform_expense_due: {
         Args: { p_due_day: number; p_period: string }
         Returns: string
