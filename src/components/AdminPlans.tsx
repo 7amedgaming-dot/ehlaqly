@@ -155,7 +155,7 @@ function V2Prices() {
     try { setV(await call<V2>('admin_v2_offers')); setEdit({}); } catch (e) { setMsg((e as Error).message); }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  if (!v) return msg ? <p className="note" role="status">{msg}</p> : null;
+  if (!v?.offers) return msg ? <p className="note" role="status">{msg}</p> : null;
   const save = async (id: string, fn: 'admin_v2_set_offer_price' | 'admin_v2_set_addon_price', args: Record<string, unknown>) => {
     setBusy(id); setMsg(null);
     try { await call(fn, args); setMsg(t('اتحفظ السعر الجديد. بيسري على الطلبات الجديدة بس.')); await load(); }
