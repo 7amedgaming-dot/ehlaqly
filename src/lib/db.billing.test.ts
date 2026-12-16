@@ -4361,7 +4361,7 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     for (const i of paid) {
       const e = (await entry('invoice', i.id))!;
       expect(e.kind).toBe('revenue');
-      expect(e.lines.map((x) => [x.account, Number(x.amount)])).toEqual([['treasury', i.egp * 100], [i.kind === 'branches' ? 'revenue:branches' : 'revenue:subscriptions', -i.egp * 100]]);
+      expect(e.lines.map((x) => [x.account, Number(x.amount)])).toEqual([['treasury', i.egp * 100], [i.kind === 'quota_addon' ? 'revenue:quota_addon' : i.kind === 'branches' ? 'revenue:branches' : 'revenue:subscriptions', -i.egp * 100]]);
     }
     expect(Number((await one<{ n: string }>(`select count(*) n from platform_journal j where j.source_type = 'invoice'
       and exists (select 1 from invoices i where i.id::text = j.source_id and not (i.status = 'paid' and i.egp > 0 and i.provider <> 'coupon'))`))!.n)).toBe(0);
@@ -11876,6 +11876,11 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
       const before = await one(`select plan, cycle, status, period_end, temp_used_at, temp_until from subscriptions where shop_id=$1`, [shop]);
       await db.query(`select submit_subscription_transfer($1,'01099998891','','image/png','iVBORw0KGgoAAAD1')`, [o.id]);
       await as(ADMIN);
+      const report = () => one<{ profit: number; extra: number; manual: number }>(`
+        select (b->>'profit_egp')::float8 profit, (b->>'other_revenue_egp')::float8 manual,
+          coalesce((select (v->>'egp')::int from jsonb_array_elements(b->'by_plan') v where v->>'plan'='حجوزات إضافية'),0) extra
+        from (select admin_books(current_date-1,current_date+1) b) t`);
+      const previous = (await report())!;
       await db.query(`select admin_confirm_payment($1,true)`, [o.id]);
       expect(await one(`select status, kind from invoices where id=$1`, [o.id])).toEqual({ status: 'paid', kind: 'quota_addon' });
       expect(await grants(o.id)).toEqual({ n: 1, q: 10 });
@@ -11885,6 +11890,11 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
       expect(await one(`select count(*)::int as n from subscription_v2.paid_periods where invoice_id=$1`, [o.id])).toEqual({ n: 0 });
       await db.query(`select settle_invoice($1,true,'again')`, [o.id]);
       expect(await grants(o.id)).toEqual({ n: 1, q: 10 });
+      expect(await report()).toEqual({ profit: previous.profit + o.egp, extra: previous.extra + o.egp, manual: previous.manual });
+      expect(await one(`select count(*)::int lines, sum(l.amount)::int balance,
+        sum(l.amount) filter (where account='revenue:quota_addon')::int addon
+        from platform_journal j join platform_journal_lines l on l.journal_id=j.id
+        where j.source_type='invoice' and j.source_id=$1`, [o.id])).toEqual({ lines: 2, balance: 0, addon: -o.egp * 100 });
     } finally { await db.query('rollback'); await as(null); }
   });
 
