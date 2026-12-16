@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { askConfirm } from '@/components/Dialogs';
 import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
 import type { MarketingOrder } from '@/lib/marketing-catalog';
@@ -32,13 +33,19 @@ export default function AdminMarketingOrders({ canPrices }: { canPrices: boolean
 
   async function save(r: Row, form: HTMLFormElement) {
     const f = new FormData(form);
+    if (f.get('payment') === 'refunded' && r.payment_status === 'paid') {
+      if (f.get('status') !== 'cancelled' || !String(f.get('note') ?? '').trim()) {
+        setError(t('اختار إلغاء الطلب وسجل تفاصيل رد المبلغ في ملاحظة الفريق.')); return;
+      }
+      if (!await askConfirm(t('هل رددت المبلغ فعلاً خارج التطبيق؟ الحفظ يسجل الاسترداد والإلغاء فقط.') + ' ' + r.ref, { danger: true, ok: t('تأكيد') })) return;
+    }
     setBusy(true); setError('');
     try {
       const n = await call<MarketingOrder>('admin_marketing_order_update', {
         p_order: r.id, p_status: f.get('status'), p_payment_status: f.get('payment'), p_admin_note: f.get('note') || null,
         p_starts_on: f.get('starts') || null, p_ends_on: f.get('ends') || null,
       });
-      setRows(list => list && list.map(x => x.id === n.id ? { ...x, ...n, admin_note: (f.get('note') as string) || null } : x));
+      setRows(list => list && list.filter(x => x.id !== n.id || !filter || n.status === filter).map(x => x.id === n.id ? { ...x, ...n, admin_note: (f.get('note') as string) || null } : x));
     } catch (e) { setError(e instanceof Error ? e.message : t('حصلت مشكلة')); }
     finally { setBusy(false); }
   }
@@ -70,7 +77,7 @@ export default function AdminMarketingOrders({ canPrices }: { canPrices: boolean
       <span className="small">{r.kind === 'bundle' ? t('تسويق شامل') : t('إدارة صفحات')} <span dir="ltr">{r.tier}</span> · {r.duration_days} {t('يوم')} · {new Date(r.created_at).toLocaleDateString()}</span>
       <div className="row wrap">
         <select className="input" name="status" defaultValue={r.status} aria-label={t('الحالة')}>{STATUSES.map(s => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}</select>
-        <select className="input" name="payment" defaultValue={r.payment_status} aria-label={t('الدفع')}>{PAYMENTS.map(s => <option key={s} value={s}>{t(PAYMENT_LABEL[s])}</option>)}</select>
+        <select className="input" name="payment" defaultValue={r.payment_status} aria-label={t('الدفع')}>{PAYMENTS.filter(s => r.status === 'done' || r.status === 'cancelled' ? s === r.payment_status : r.payment_status === 'paid' ? s !== 'unpaid' : s !== 'refunded').map(s => <option key={s} value={s}>{t(PAYMENT_LABEL[s])}</option>)}</select>
         <input className="input" type="date" name="starts" defaultValue={r.starts_on ?? ''} aria-label={t('يبدأ')} />
         <input className="input" type="date" name="ends" defaultValue={r.ends_on ?? ''} aria-label={t('ينتهي')} />
       </div>

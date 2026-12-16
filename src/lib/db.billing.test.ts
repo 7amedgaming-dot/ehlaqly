@@ -11364,6 +11364,20 @@ describe('marketing orders (20261215212633_marketing_orders.sql, commercial V2 p
     expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'marketing_orders' and target_id = $1`, [o.id])).toEqual({ n: 2 });
   });
 
+  tx('paid marketing orders require documented external refund and cannot be reopened', async () => {
+    await as(M_OWNER);
+    const {id} = await create('aaaaaaaa-0000-0000-0000-0000000005e9');
+    await as(M_MKT);
+    const change = 'select admin_marketing_order_update($1,$2,$3,$4)';
+    await db.query(change,[id,'in_progress','paid',null]);
+    expect(await refused(change,[id,'cancelled','paid',null])).toMatch(/رد المبلغ/);
+    expect(await refused(change,[id,'new','unpaid',null])).toMatch(/تمسح/);
+    expect(await refused(change,[id,'cancelled','refunded',' '])).toMatch(/تفاصيل/);
+    await db.query(change,[id,'cancelled','refunded','تم الرد خارج التطبيق']);
+    expect(await refused(change,[id,'cancelled','paid',null])).toMatch(/اتقفل/);
+    expect(await one('select status,payment_status from marketing_orders where id=$1',[id])).toEqual({status:'cancelled',payment_status:'refunded'});
+  });
+
   tx('a shop keeps at most five open orders', async () => {
     await as(M_OWNER);
     for (let i = 0; i < 5; i++) await create(`aaaaaaaa-0000-0000-0001-00000000000${i}`, 'social:GROWTH');
