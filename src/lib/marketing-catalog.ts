@@ -5,10 +5,7 @@ export const SOCIAL_PACKAGES = [
   { tier: 'PRO', designs: 30, content: 30, stories: 30, edits: 4, strategy: true, ugc: 1, verifiedBenefit: true },
 ] as const;
 
-// shortcut: the advertising share of each full-marketing bundle stays here; move it to marketing_offers if the admin starts editing bundle prices.
-export const BUNDLE_AD_VALUE: Record<string, number> = { START: 1500, GROWTH: 3000, PRO: 10000 };
-
-export type MarketingOffer = { key: string; kind: 'social' | 'bundle'; tier: string; price_egp: number; duration_days: number };
+export type MarketingOffer = { key: string; kind: 'social' | 'bundle'; tier: string; price_egp: number; duration_days: number; ad_value_egp?: number | null };
 export type MarketingOrder = MarketingOffer & {
   id: string; ref: string; offer_key: string; note: string | null; created_at: string;
   status: 'new' | 'awaiting_payment' | 'in_progress' | 'done' | 'cancelled'; payment_status: 'unpaid' | 'paid' | 'refunded';

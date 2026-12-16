@@ -2699,6 +2699,7 @@ export type Database = {
       }
       marketing_offers: {
         Row: {
+          ad_value_egp: number | null
           duration_days: number
           key: string
           kind: string
@@ -2710,6 +2711,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ad_value_egp?: number | null
           duration_days?: number
           key: string
           kind: string
@@ -2720,6 +2722,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ad_value_egp?: number | null
           duration_days?: number
           key?: string
           kind?: string
@@ -8015,7 +8018,12 @@ export type Database = {
       }
       admin_set_manual_pay: { Args: { p: Json }; Returns: Json }
       admin_set_marketing_offer: {
-        Args: { p_key: string; p_orderable: boolean; p_price_egp: number }
+        Args: {
+          p_ad_value_egp?: number
+          p_key: string
+          p_orderable: boolean
+          p_price_egp: number
+        }
         Returns: Json
       }
       admin_set_pay_accounts: { Args: { p_accounts: Json }; Returns: Json }
@@ -8201,6 +8209,15 @@ export type Database = {
       admin_treasury_set: {
         Args: { p_active: boolean; p_name: string; p_treasury: string }
         Returns: undefined
+      }
+      admin_v2_offers: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_v2_set_addon_price: {
+        Args: { p_egp: number; p_quantity: number }
+        Returns: Json
+      }
+      admin_v2_set_offer_price: {
+        Args: { p_egp_month: number; p_plan: string }
+        Returns: Json
       }
       app_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       apply_scheduled_plan: { Args: { p_shop: string }; Returns: undefined }

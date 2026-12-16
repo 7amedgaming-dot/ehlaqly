@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
-import { BUNDLE_AD_VALUE, ORDER_STATUS, PAYMENT_STATUS, SOCIAL_PACKAGES, orderMessage, type MarketingOffer, type MarketingOrder } from '@/lib/marketing-catalog';
+import { ORDER_STATUS, PAYMENT_STATUS, SOCIAL_PACKAGES, orderMessage, type MarketingOffer, type MarketingOrder } from '@/lib/marketing-catalog';
 
 const WHATSAPP = 'https://wa.me/201141036287?text=';
 
@@ -66,7 +66,7 @@ export default function MarketingCatalog({ shopId }: { shopId: string }) {
       {p.strategy && <span>{copy('خطة تسويقية', 'Marketing strategy')}</span>}
       {p.ugc > 0 && <span>{p.ugc} UGC Reel</span>}
       {p.verifiedBenefit && <span>{copy('توثيق بعد مراجعة البيانات وأولوية الترشيحات المناسبة', 'Verification after review and priority in relevant recommendations')}</span>}
-      {offer.kind === 'bundle' && BUNDLE_AD_VALUE[offer.tier] && <span>{copy('منها إعلانات شاملة جميع التكاليف', 'Including advertising, all costs included')}: {money(BUNDLE_AD_VALUE[offer.tier])}</span>}
+      {offer.kind === 'bundle' && !!offer.ad_value_egp && <span>{copy('منها إعلانات شاملة جميع التكاليف', 'Including advertising, all costs included')}: {money(offer.ad_value_egp)}</span>}
       <button className="btn sm" type="button" disabled={!!busy} onClick={() => void order(offer)}>{busy === offer.key ? copy('بنسجل...', 'Placing...') : copy('اطلب الباقة', 'Order this package')}</button>
     </section>;
   };

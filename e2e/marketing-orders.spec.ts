@@ -5,7 +5,7 @@ test('owner can order from six offers, inspect the WhatsApp link and refresh pay
   const requests: unknown[] = [];
   let placed = false;
   const offers = ['social','bundle'].flatMap(kind => ['START','GROWTH','PRO'].map((tier,i) => ({
-    key: kind + ':' + tier, kind, tier, price_egp: 1411 + i, duration_days: 30,
+    key: kind + ':' + tier, kind, tier, price_egp: 1411 + i, duration_days: 30, ad_value_egp: kind === 'bundle' ? 977 + i : null,
   })));
   const order = { ...offers[0], id: 'order-1', ref: 'MZ-128', status: 'new', payment_status: 'unpaid' };
   await page.setViewportSize({ width: 375, height: 812 });
@@ -39,6 +39,8 @@ test('owner can order from six offers, inspect the WhatsApp link and refresh pay
   const buttons = page.getByRole('button', { name: 'اطلب الباقة' });
   await expect(buttons).toHaveCount(6);
   await expect(page.getByText(/سعر نهائي/)).toHaveCount(6);
+  await expect(page.getByText(/منها إعلانات/)).toHaveCount(3);
+  await expect(page.getByText(/منها إعلانات.*(977|٩٧٧)/)).toBeVisible();
   await buttons.first().click();
   const mine = page.getByRole('region', {name:'طلباتي التسويقية'});
   await expect(mine).toContainText(order.ref);
