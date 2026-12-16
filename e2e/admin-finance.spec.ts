@@ -72,6 +72,29 @@ test('admin finance preserves books route, dates and guards the expense form', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+test('an expense receipt is uploaded once, then opened from the list', async ({ context, page }) => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAALklEQVR4nO3NAQ0AAAgDILV/5xvDzUEBOkldmJNVLBaLxWKxWCwWi8VisVj8NF6D6wNNapkOkAAAAABJRU5ErkJggg==';
+  const writes: Record<string, unknown>[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: { ...books, expense_list: [
+      { id: ID, day: '2026-12-10', category: 'hosting', amount: 250, note: 'Railway', voided_at: null, has_receipt: writes.length > 0 }] } });
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
+    if (name === 'admin_expense_receipt_set') { writes.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+    if (name === 'admin_expense_receipt') return route.fulfill({ json: { mime: 'image/png', image: png } });
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#books');
+  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'المصاريف', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'شوف الإيصال' })).toHaveCount(0);
+  await page.getByLabel('ضيف إيصال').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toMatchObject({ p_expense: ID, p_mime: 'image/jpeg', p_image: expect.any(String) });
+  await page.getByRole('button', { name: 'شوف الإيصال' }).click();
+  await expect(page.getByAltText('صورة إيصال المصروف')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test('non-finance admin never loads platform books', async ({ context, page }) => {
   let reads = 0;
   await useFixture(context, 'admin', (name, route) => {

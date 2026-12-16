@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped). 20261215213815_subscription_v2_addon_orders.sql (quota_addon_order hand-added). 20261216120000_subscription_v2_addon_screens.sql (quota_addon_status and quota_addon_cancel hand-added). 20261216130000_admin_outside_payment.sql (admin_outside_payment_quote and admin_record_outside_payment hand-added).",
+  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped). 20261215213815_subscription_v2_addon_orders.sql (quota_addon_order hand-added). 20261216120000_subscription_v2_addon_screens.sql (quota_addon_status and quota_addon_cancel hand-added). 20261216130000_admin_outside_payment.sql (admin_outside_payment_quote and admin_record_outside_payment hand-added). 20261216140000_admin_expense_receipts.sql (admin_expense_receipt and admin_expense_receipt_set hand-added).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "a8a10e9bd624f1be0c51602303386c029bb73cdf",
+  "generatedBlob": "06e98d6f1809b408a5a15db2cc11e692eed6e1c0",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -270,7 +270,8 @@
     "20261216055527_subscription_v2_launch_new_shops.sql": "8b7774aedd70f3909484851dcf8b76dec90eed48",
     "20261216061011_subscription_v2_offer_visibility.sql": "bd009718889a52f66f87aadc502c9ba88b26bce5",
     "20261216120000_subscription_v2_addon_screens.sql": "fcc04962a00a50e0403187de88b2895eb2e994c6",
-    "20261216130000_admin_outside_payment.sql": "4bb1658fe5c2402d565c171875d2087b34e36835"
+    "20261216130000_admin_outside_payment.sql": "4bb1658fe5c2402d565c171875d2087b34e36835",
+    "20261216140000_admin_expense_receipts.sql": "cd845b80e70ce20be1b57978c4e9f43cf731af01"
   },
-  "migration_count": 267
+  "migration_count": 268
 }
