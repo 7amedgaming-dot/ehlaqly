@@ -256,7 +256,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               </div>
               </>
               )}
-              <details className="coupon-box" open={!!coupon || undefined}>
+              <details className="coupon-box">
                 <summary className="small">{tr('عندك كوبون؟')}</summary>
                 <div className="row">
                   <input className="input" dir="ltr" style={{ textTransform: 'uppercase' }} placeholder={tr('كوبون كود')} maxLength={20} aria-label={tr('كوبون كود')}
