@@ -29,6 +29,7 @@ function useAddonFixture(context: BrowserContext, state: { extra?: number; avail
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
         plan: 'plus', tier: 2, mode: 'system', plan_name: 'بلس', used: 290, limit: 300 }],
       shop_entitlements: { features: ['pos', 'queue', 'requests', 'stats'] }, shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
+      checkout_quote: { ...quote(1000).month, payable: 1000 },
       plans_public: [{ key: 'plus', name: 'بلس', tier: 2, mode: 'system', monthly_tickets: 300, ...quote(1000) }],
       plan_status: { state: 'active', sub: { plan: 'plus', cycle: 'month', status: 'active', trial_ends_at: null, period_end: '2027-01-05T00:00:00Z' },
         pending: null, last: [], targets: TARGETS },

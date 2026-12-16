@@ -50,13 +50,12 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
   const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
   const [couponCode, setCouponCode] = useState('');
-  const [checked, setChecked] = useState<{ key: string; coupon: Coupon } | null>(null);
-  const couponKey = JSON.stringify([shopId, pick, cycle, couponCode]);
-  const coupon = checked?.key === couponKey ? checked.coupon : null;
-  const checking = !!couponCode && !coupon;
-  const [refPct, setRefPct] = useState(0);   // old QR referral credits still unused: % off the next monthly payment (the database applies it)
-  useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct))
-    .catch(() => setErr(tr('ماقدرناش نحمّل خصم الدعوات. السعر قبل الخصم؛ حدّث الصفحة.'))); }, [shopId, tr]);
+  type Checkout = PlanChangeQuote & { payable?: number; deal_wins?: boolean; ref_pct?: number; coupon?: Coupon };
+  const quoteKey = JSON.stringify([shopId, pick, cycle, st?.sub?.plan, st?.sub?.period_end, st?.pending?.id, couponCode]);
+  const [response, setResponse] = useState<{ key: string; quote?: Checkout; error?: string } | null>(null);
+  const activeQuote = response?.key === quoteKey ? response : null;
+  const coupon = activeQuote?.quote?.coupon;
+  const checking = !activeQuote || !!activeQuote.error;
 
   const [branches, setBranches] = useState<BranchInfo | null>(null);
   const [addons, setAddons] = useState(0);   // an add-on order changed: read the payments list again
@@ -69,36 +68,26 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     } catch (e) { setErr((e as Error).message); }
   }, [shopId, tr]);
   useEffect(() => { void load(); }, [load]);
-  // a code is for chosen plans and cycles: check it again when the choice changes
+  // Discard replies for a previous plan, billing period or coupon.
   useEffect(() => {
-    if (!couponCode || !pick) return;
+    if (!pick || branches?.is_branch || st?.scheduled || (st?.pending && !changing)) return;
     let current = true;
-    void call<Coupon>('coupon_check', { p_shop: shopId, p_code: couponCode, p_plan: pick, p_cycle: cycle })
-      .then((result) => { if (current) setChecked({ key: couponKey, coupon: result }); })
-      .catch((e) => { if (current) { setCouponCode(''); setErr((e as Error).message); } });
+    void call<Checkout>('checkout_quote', { p_shop: shopId, p_code: couponCode, p_plan: pick, p_cycle: cycle })
+      .then((quote) => { if (current) setResponse({ key: quoteKey, quote }); })
+      .catch((error: Error) => {
+        if (!current) return;
+        if (couponCode) { setResponse(null); setCouponCode(''); setErr(error.message); }
+        else setResponse({ key: quoteKey, error: error.message });
+      });
     return () => { current = false; };
-  }, [couponCode, couponKey, pick, cycle, shopId]);
-
-  const currentPlan = st?.sub?.plan;
-  const periodEnd = st?.sub?.period_end;
-  const needsChangeQuote = st?.state === 'active' && !!pick && pick !== currentPlan && !st.scheduled;
-  const quoteKey = needsChangeQuote ? [shopId, currentPlan, periodEnd, pick, cycle].join('|') : '';
-  const [changeQuote, setChangeQuote] = useState<{ key: string; quote?: PlanChangeQuote; error?: string } | null>(null);
-  useEffect(() => {
-    if (!quoteKey || !pick) return;
-    let current = true;
-    void call<PlanChangeQuote>('plan_change_quote', { p_shop: shopId, p_plan: pick, p_cycle: cycle })
-      .then((quote) => { if (current) setChangeQuote({ key: quoteKey, quote }); })
-      .catch((error: Error) => { if (current) setChangeQuote({ key: quoteKey, error: error.message }); });
-    return () => { current = false; };
-  }, [quoteKey, pick, cycle, shopId]);
+  }, [quoteKey, pick, cycle, shopId, couponCode, changing, branches?.is_branch, st?.scheduled, st?.pending]);
 
   if (!plans || !st) return err ? <ErrorNote error={err} /> : <Loading label={tr('بنحمّل الباقات...')} />;
   // a branch runs on its main shop's subscription (R20.1): nothing to order here
   if (branches?.is_branch) return <div className="grid gap-3"><BranchNote info={branches} /><QuotaAddon key={shopId} shopId={shopId} /></div>;
 
   const order = async (method: 'vodafone_cash' | 'instapay' | 'coupon') => {
-    if (!pick) return;
+    if (!pick || checking) return;
     setBusy(true); setErr(null);
     try {
       await call('plan_order', { p_shop: shopId, p_plan: pick, p_cycle: cycle, p_method: method, p_coupon: coupon?.code ?? null });
@@ -143,18 +132,13 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const pending = st.pending;
   const t = st.targets ?? {};
   const chosen = plans.find((p) => p.key === pick);
-  const activeQuote = changeQuote?.key === quoteKey ? changeQuote : null;
-  const q: PlanChangeQuote | undefined = needsChangeQuote ? activeQuote?.quote : chosen?.[cycle];
+  const q = activeQuote?.quote ?? (!activeQuote ? chosen?.[cycle] as Checkout : undefined);
   const scheduled = st.scheduled;
   const scheduledName = scheduled && (plans.find((p) => p.key === scheduled.plan)?.name ?? scheduled.plan);
-  // the price after the coupon (the database makes the same sum when ordering)
-  const offPct = Math.min(100, (coupon?.pct ?? 0) + (cycle === 'month' ? refPct : 0));
   const base = q?.base_egp ?? q?.egp;
-  const coded = base == null ? null : coupon?.kind === 'period' ? 0
-    : Math.max(0, Math.round((base * (100 - offPct)) / 100) - (coupon?.amount ?? 0));
-  // the shop's own discount never adds to a code: the lower price counts
-  const dealWins = !!q?.shop_pct && q.egp != null && coded != null && q.egp < coded;
-  const price = dealWins ? q.egp : coded;
+  const price = q?.payable;
+  const dealWins = q?.deal_wins;
+  const refPct = q?.ref_pct ?? 0;
 
   return (
     <div className="grid gap-3">
@@ -212,7 +196,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               <button className="btn ghost" disabled={busy} onClick={() => void tryPlan(chosen.key)}><Icon name="check" size={18} />{tr('جرّب «')}{tr(chosen.name)}{tr('» ببلاش')}</button>
             </section>
           )}
-          {needsChangeQuote && !activeQuote && <Loading label={tr('بنحسب تكلفة تغيير الباقة...')} />}
+          {!activeQuote && !couponCode && <Loading label={tr('بنحسب تكلفة تغيير الباقة...')} />}
           {activeQuote?.error && <ErrorNote error={activeQuote.error} />}
           {q?.kind === 'upgrade' && (
             <p className="note"><Icon name="info" size={18} /><span>{tr('الترقية بتشتغل بعد تأكيد الدفع. فرق السعر للمدة الباقية من اشتراكك.')}</span></p>
@@ -250,8 +234,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               <>
               <b className="small">{tr('١. اختار طريقة الدفع')}</b>
               <div className="pay-methods">
-                <button className="pay-method" disabled={busy || checking || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
-                <button className="pay-method" disabled={busy || checking || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
+                <button className="pay-method" disabled={busy || checking || price == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
+                <button className="pay-method" disabled={busy || checking || price == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
               </div>
               </>
               )}
@@ -259,7 +243,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
                 <summary className="small">{tr('عندك كوبون؟')}</summary>
                 <div className="row">
                   <input className="input" dir="ltr" style={{ textTransform: 'uppercase' }} placeholder={tr('كوبون كود')} maxLength={20} aria-label={tr('كوبون كود')}
-                    value={code} onChange={(e) => { setCode(e.target.value); setChecked(null); setCouponCode(''); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
+                    value={code} onChange={(e) => { setCode(e.target.value); if (couponCode) setResponse(null); setCouponCode(''); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
                   <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || checking || !!coupon || !code.trim()} onClick={() => void applyCoupon()}>{checking ? tr('لحظة...') : tr('طبّق')}</button>
                 </div>
               </details>

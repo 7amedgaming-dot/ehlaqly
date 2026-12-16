@@ -24,6 +24,15 @@ for (const current of ['pro', 'chain'] as const) {
       sessionStorage.setItem('ehlaqly:shop-section', 'plan');
     }, { id: ID });
     await useFixture(context, 'barber', (name, route) => {
+      if (name === 'checkout_quote') {
+        const { p_plan, p_cycle, p_code } = route.request().postDataJSON();
+        const plan = PLANS.find(p => p.key === p_plan)!;
+        const q = p_cycle === 'month' ? plan.month : plan.year;
+        const big = p_code === 'BIG40';
+        return route.fulfill({ json: { ...q, base_egp: q.egp, shop_pct: deal ? 20 : null, deal_wins: deal && !big,
+          payable: big ? 573 : deal ? q.egp * 0.8 : q.egp,
+          coupon: p_code ? { code: p_code, kind: 'pct', pct: big ? 40 : 10 } : null } });
+      }
       if (name === 'plan_order') { ordered.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
       const replies: Record<string, unknown> = {
         my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
@@ -32,7 +41,6 @@ for (const current of ['pro', 'chain'] as const) {
         shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
         // the shop's own 20% on a month (plan_quote_for): base_egp is the price without it
         plans_public: deal ? PLANS.map((p) => ({ ...p, month: { ...p.month, egp: p.month.egp * 0.8, base_egp: p.month.egp, shop_pct: 20, discount_pct: 20, intro_egp: null } })) : PLANS,
-        coupon_check: { code: route.request().postDataJSON()?.p_code, kind: 'pct', pct: route.request().postDataJSON()?.p_code === 'BIG40' ? 40 : 10, amount: null, months: null },
         plan_status: { state: 'active', sub: { plan: current, cycle: 'month', status: 'active', trial_ends_at: null, period_end: '2027-01-05T00:00:00Z' },
           pending: null, last: [], targets: { vodafone: '01012345678', instapay: 'ehlaqly@instapay' } },
         shop_branches: null, shop_referrals: { code: 'FIXTURE', rewards_on: true, joined: 0, qualified: 0, counted: 0, toward: 0, months: 0, used: 0, available: 0, next_pct: 0, rewards: [] }, plan_payment_history: { items: [], more: false },
@@ -93,8 +101,8 @@ for (const current of ['pro', 'chain'] as const) {
     await pays(full * 0.8);
     let release!: () => void;
     const paused = new Promise<void>((resolve) => { release = resolve; });
-    await page.route('**/rpc/coupon_check*', async route => { await paused; await route.fallback(); }, { times: 1 });
-    const requested = page.waitForRequest('**/rpc/coupon_check*');
+    await page.route('**/rpc/checkout_quote*', async route => { await paused; await route.fallback(); }, { times: 1 });
+    const requested = page.waitForRequest('**/rpc/checkout_quote*');
     await code('OLD');
     await requested;
     await expect(page.locator('.pay-method').first()).toBeDisabled();
@@ -103,7 +111,7 @@ for (const current of ['pro', 'chain'] as const) {
     await expect(page.getByText('أكبر من الكوبون')).toBeVisible();
     await pays(full * 0.8);
     await code('BIG40');
-    await pays(full * 0.6);
+    await pays(573); // deliberately different from browser arithmetic
     await expect(page.getByText('خصم خاص لمحلك')).toHaveCount(0);
   });
 }
