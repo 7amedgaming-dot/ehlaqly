@@ -1,6 +1,6 @@
 # Subscription V2 — new shops only (owner decision, 2026-12-16)
 
-**Status: approved product requirement, NOT implemented or released.** This supersedes the prior automatic legacy cutover plan in #501 and any earlier same-price migration approval.
+**Status: approved product requirement, legacy cutover guard implemented in #547, new-shop rollout still disabled.** This supersedes the prior automatic legacy cutover plan in #501 and any earlier same-price migration approval.
 
 ## Invariant
 
