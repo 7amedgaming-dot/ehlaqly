@@ -4,7 +4,16 @@ do $test$
 declare sid uuid; iid uuid; r text; original jsonb;
 begin
  if (select v2_enabled from subscription_v2.release_gate where singleton) then raise exception 'gate unexpectedly enabled'; end if;
- if (select count(*) from public.invoices where status='pending')<>(select count(*) from subscription_v2.invoice_versions) then raise exception 'pending backfill count mismatch'; end if;
+ -- Snapshots outlive the pending state. Add-ons have their own immutable order.
+ if exists(select 1 from public.invoices i
+           where i.status='pending' and i.kind is distinct from 'quota_addon'
+             and not exists(select 1 from subscription_v2.invoice_versions v where v.invoice_id=i.id))
+ then raise exception 'missing pending invoice snapshot'; end if;
+ if exists(select 1 from public.invoices i
+           where i.status='pending' and i.kind='quota_addon'
+             and not exists(select 1 from subscription_v2.quota_addon_orders o
+                            where o.invoice_id=i.id and o.shop_id=i.shop_id and o.egp=i.egp))
+ then raise exception 'missing or inconsistent pending add-on order'; end if;
  if exists(select 1 from subscription_v2.invoice_versions v where v.quote_core ?| array['payer','payer_ref','pay_to','provider_ref','period_start','period_end']) then raise exception 'unexpected payment detail'; end if;
  select shop_id into sid from public.subscriptions where plan='pro' order by shop_id limit 1;
  if sid is null then raise exception 'no staging fixture'; end if;
