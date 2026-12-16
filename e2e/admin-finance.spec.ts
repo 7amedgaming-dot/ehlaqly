@@ -119,7 +119,7 @@ test('the super admin closes a month with a note, then reopens it with a reason;
   const box = page.getByRole('region', { name: 'تقفيل الشهر' });
   const dialog = page.getByRole('alertdialog');
   await nav.getByRole('button', { name: 'التقارير', exact: true }).click();
-  await expect(box.getByText('مصاريف من غير إيصال: 2')).toBeVisible();
+  await expect(box.getByText(/^مصاريف من غير إيصال: [2٢]$/)).toBeVisible();
   await box.getByRole('button', { name: 'اقفل الشهر', exact: true }).click();
   await dialog.getByRole('textbox').fill('اتراجع');
   await dialog.getByRole('button', { name: 'اقفل الشهر', exact: true }).click();
