@@ -1,6 +1,6 @@
-> 2026-12-16 · Phase 12 · #501 / #368 · Extra bookings (95% pending release). Migration 20261216195639 posts newly paid quota_addon invoices to revenue:quota_addon. The admin report and export group them separately. No historical edits, no extra manual revenue. Local build, type check, migration order, lint (warnings only), 918 tests passed, including a repeated settlement and profit reconciliation. Subscription UI 95%, verification 10% pending Q-06/Q-07.
+> 2026-12-16 · Phase 12 · #501 / #368. Commercial 2 and 3 complete (100% each). #578 (5ece26b) CI 49892305671, migration 20261216195639 applied Staging → backup 49893686329 → Production. Exact profit and posting verified under rollback on Staging. Signed-in Staging browser acceptance with seed accounts and billing RPCs routed through a rolled-back transaction for a temporary new paid shop: mobile proof and balance refresh, desktop upgrade and renewal. No real money, persisted test shops or legacy changes. Commercial 7 at 85% pending release of 20261216201428. Owner approved Q-06/Q-07. Server catalog, owner, marketing and payment panels, paid badge and separate sponsored slot. Next: CI, Staging, backup, Production, acceptance.
 
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #368. #572 released at 5c88cd6, including #562 and #565. CI 49887013287 (667f10a) and 49888109240 (main) passed. Staging → encrypted backup 49888331433 → Railway Production 7ce62556. Both environments returned 200 on /api/health, /barbers and /barber. Local tsc, migration order, lint (warnings only), build, 917 tests and 6 checkout cases at each of desktop and mobile passed. QuotaAddon refreshes on focus or request. Subscribe ignores stale coupon replies. Staging SQL rehearsal using owner/admin contexts and a temporary new shop verified all 6 add-on invoice amounts, transfer proof, one grant after repeated approval, alerts at 70/90/100, no overrun or rollover, renewal and upgrade. Rolled back and confirmed the shop was gone. No real transfer or legacy edits. Estimates 95% add-ons, 95% checkout, 10% verification. Remaining work includes signed-in browser acceptance on a new paid Staging shop and separate revenue classification. Q-06/Q-07 block phase 7.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #368. #572 released at 5c88cd6, including #562 and #565. CI 49887013287 (667f10a) and 49888109240 (main) passed. Staging → encrypted backup 49888331433 → Railway Production 7ce62556. Both environments returned 200 on /api/health, /barbers and /barber. Local tsc, migration order, lint (warnings only), build, 917 tests and 6 checkout cases at each of desktop and mobile passed. QuotaAddon refreshes on focus or request. Subscribe ignores stale coupon replies. Staging SQL rehearsal using owner/admin contexts and a temporary new shop verified all 6 add-on invoice amounts, transfer proof, one grant after repeated approval, alerts at 70/90/100, no overrun or rollover, renewal and upgrade. Rolled back and confirmed the shop was gone. No real transfer or legacy edits. Signed-in acceptance and ledger work completed with #578.
 
 > 2026-12-16 · Commercial 5/6 · Q-08. Marketing catalog 95%, orders 95%. Owner browser fixture covers ordering, WhatsApp URL and refresh. Staging rollback verified owner order, admin approval and documented manual refund. No cash moved. Prior #549 live at 058feed, database guard verified 0/73 enrolled. Owner confirmed Q-01, Q-03 and Q-04, see commercial register.
 
@@ -29,17 +29,17 @@
 | # | المرحلة | الحالة | الإنجاز التقديري | ما تبقى |
 |---|---|---|---:|---|
 | 1 | باقات واشتراكات V2 بالأسعار والحدود المعتمدة | **phase 12 منشور**: 6 باقات مفعّلة للمحلات الجديدة فقط (#563 `dcf8037`، #564 `691cbd7`)، `enroll_new_shops = true`، الزوار يشاهدون الباقات الست، المحلات القديمة بدون تغيير، البوابة العامة OFF | 55% | 03 صلاحيات فعلية، 07 ترقية/تخفيض/تجديد، 10 إدارة (SUBSCRIPTION_V2_PLAN) |
-| 2 | شراء وإدارة الحجوزات الإضافية | #565 شاشة المالك والمراجعة وإثبات الدفع والرصيد. تأكد تطبيق الترحيل في البيئتين. نُشر تحديث الرصيد #572 وتأكدت مطابقة الفواتير الست وعدم تكرار الرصيد وانتهاؤه | 95% | تجربة المتصفح بحساب محل جديد مدفوع وفصل تصنيف الإيراد |
-| 3 | واجهات الاشتراك والتجديد والدفع | #562 مدمج، بطاقات الباقات والدفع والكوبونات والدعوات. نُشر إصلاح الكوبون #572 ونجح اختبار التجديد والترقية على خادم الاختبار | 95% | فحص الواجهة بحساب محل جديد مدفوع |
+| 2 | شراء وإدارة الحجوزات الإضافية | #565 و#572 و#578 منشورة. فواتير وإثبات ومراجعة ورصيد وتنبيهات وانتهاء وقيد مستقل، وفحص بحساب اختبار | 100% | — |
+| 3 | واجهات الاشتراكات | #562 و#572، فحص الباقات والتجديد والترقية والدفع والكوبونات والدعوات على الموبايل والكمبيوتر | 100% | — |
 | 4 | إزالة Paymob والدفع اليدوي فقط | **مكتمل ومنشور**: #511/#515 (`20261215182708_retire_paymob.sql`)، #514 صورة التحويل إجبارية (`20261215174112`)، لا متغيرات `PAYMOB_*` على Railway، `/api/paymob/*` 404 | 100% | فحص شاشة الدفع بحساب مسجل وإلغاء webhook من لوحة Paymob الخارجية غير مؤكدين؛ التاريخ محفوظ |
 | 5 | إعادة تطوير التسويق: إلغاء الحاسبة وعرض أسعار نهائية شاملة | **مدمج ومنشور**: #521 (`4eb7027`)؛ حُذفت حاسبة الإعلانات ونوع الطلب `meta`؛ الكروت تقول «سعر نهائي». باقات «إدارة الصفحات» و«التسويق الشامل» باقية (Q-05). Production على `1229891` | 100% | اتفحص بحساب حلاق حقيقي على Staging (16 ديسمبر). |
 | 6 | الطلبات التسويقية والدفع والتواصل عبر واتساب | **مدمج ومنشور** #540 `f9b44c8` (`20261215212633_marketing_orders.sql`): طلب على السيرفر برقم `MZ-…` وسعر ومدة منسوخين من الكتالوج، مفتاح منع تكرار، حد 5 طلبات مفتوحة، «طلباتي التسويقية» مع إلغاء الطلب غير المدفوع، زر واتساب برقم الطلب، لوحة أدمن «طلبات التسويق» (صلاحية `coupons`) تسجّل الدفع والحالة والمواعيد، التنفيذ ممنوع قبل تسجيل الدفع، إشعار للمالك، سجل مراجعة. أُلغي «سجّل استفسار» و`/api/marketing/enquiry` | 100% | الحلاق اتفحص بحساب حقيقي على Staging، قواعد الأدمن اتفحصت بهوية الأدمن الحقيقي، وشاشة الأدمن اتفتحت بحساب المالك على Production (16 ديسمبر). |
-| 7 | التوثيق والإعلانات داخل إحلقلي | كتالوج معاينة فقط (VERIFIED / PRO / PRO+)، مخفي عن العامل وiOS وSystem | 10% | قرارات Q-06/Q-07 ثم: طلب، مراجعة هوية، شارة بمدة، إعلان موسوم بنطاق وسعة |
+| 7 | التوثيق والإعلانات | طلبات ومراجعة الهوية والمحتوى والدفع وشارة مؤقتة وتناوب منفصل للإعلان | 85% | النشر والتحقق |
 | 8 | تحكم الأدمن في الأسعار والباقات والتسويق والمدفوعات | موجود للنظام الحالي: «أسعار الباقات»، حدود الباقات، حسابات الدفع، مراجعة التحويلات، أيام مجانية وخصم محل (A3.7)، ملخص تسويق (A3.10)؛ و#540: طلبات التسويق وتعديل أسعار باقات التسويق (صلاحية `plans.edit`، يسري على الطلبات الجديدة فقط)؛ و#575 `b09f1f1`: قسم «أسعار باقات V2 (المحلات الجديدة)» يعرض الباقات الست وحدودها وأسعار الحجوزات الإضافية ويعدّل السعر (نسخة جديدة من الباقة، القديم محفوظ، سجل مراجعة) | 85% | تعديل حدود/اسم باقات V2 من الأدمن، وإدارة أسعار التوثيق مع مرحلة 7 |
-| 9 | توحيد مصادر الأسعار (التطبيق/الموقع/Landing/الفواتير) | الاشتراكات من جدول `plans` فقط. أسعار التسويق انتقلت لجدول `marketing_offers` على السيرفر (#540)؛ قيمة الإعلانات داخل الباقة الشاملة انتقلت لـ`marketing_offers.ad_value_egp` (#575) ويعدلها الأدمن مع السعر؛ كتالوج التوثيق ما زال في TS | 90% | نقل كتالوج التوثيق مع مرحلة 7 |
+| 9 | توحيد مصادر الأسعار (التطبيق/الموقع/Landing/الفواتير) | الاشتراكات من جدول `plans` فقط. أسعار التسويق انتقلت لجدول `marketing_offers` على السيرفر (#540)؛ قيمة الإعلانات داخل الباقة الشاملة انتقلت لـ`marketing_offers.ad_value_egp` (#575) ويعدلها الأدمن مع السعر؛ كتالوج التوثيق ينتقل للسيرفر مع المرحلة 7 | 90% | نقل كتالوج التوثيق مع مرحلة 7 |
 | 10 | مراجعة واختبار ودمج ونشر وتفعيل | إطلاق الباقات للمحلات الجديدة فقط، وباقي المراحل تُنشر منفصلة | 0% | نسخة واسترجاع، قبول Staging، تحقق Production |
 
-**الإنجاز الكلي التقريبي: 73%** (مرحلتا 5 و6 = 100%، 8 = 85%، 9 = 90%) (تقريبًا، متوسط المراحل بالأوزان المتساوية؛ تقدير وليس قياسًا).
+**الإنجاز الكلي التقريبي: 82%** (متوسط المراحل بالتساوي).
 
 ## قرارات تجارية معلّقة (تُحسم قبل تفعيل الوظيفة المرتبطة)
 | رقم | القرار | يوقف |
@@ -49,16 +49,16 @@
 | Q-03 | معتمد 16 ديسمبر — يُحسب حجز QR عند القبول فقط. لا يرجع العدد بالإلغاء أو الغياب ولا رد مالي للحجوزات. | قرار المالك |
 | Q-04 | معتمد 16 ديسمبر — رصيد الإضافة ينتهي مع الدورة الشهرية ولا يترحّل. | قرار المالك |
 | Q-05 | **محسوم (المالك 15 ديسمبر): باقات «إدارة الصفحات» 1500/3000/5000 تفضل** مع «التسويق الشامل» 3000/6000/15000، بأسعار نهائية. الحاسبة وخيارات الميزانية اليومية 150/200/250/500 ملغاة معها. | — |
-| Q-06 | مدة التوثيق في VERIFIED PRO وPRO+، ومدة ميزة التوثيق في باقة إدارة الصفحات PRO | مرحلة 7 |
-| Q-07 | نطاق الإعلان المحلي (مسافة/محافظة)، السعة، تداخل الحملات، الاسترداد | مرحلة 7 |
+| Q-06 | معتمد 16 ديسمبر. كل الشارات 30 يومًا بعد مراجعة الهوية وتأكيد الدفع، بما فيها إدارة الصفحات PRO. | — |
+| Q-07 | معتمد 16 ديسمبر. الإعلان المحلي للمحافظة، 5 حملات لكل محافظة و5 لمصر، إعلان واحد بالتناوب المتساوي، مراجعة الهوية والمحتوى وحجز السعة قبل الدفع، لا تداخل لنفس المحل ولا استرداد للإعلان ولا تجديد تلقائي. التجديد والترقية بطلب جديد بعد انتهاء الحملة. | — |
 | Q-08 | معتمد 16 ديسمبر — التسويق المدفوع بمراجعة يدوية فقط. توثيق رد المبلغ الفعلي قبل إلغاء الطلب. | قرار المالك |
 
 ## ترتيب التنفيذ التالي
 1. ~~دمج مرحلة 5~~ تم (#521).
 2. #563 و#564 أُطلقا للمحلات الجديدة فقط. ممنوع نقل المحلات القديمة.
-3. مرحلتا 2 و3 منشورتان. يتبقى فحص بحساب محل جديد مدفوع على بيئة الاختبار ومراجعة تصنيف الإيراد.
+3. اكتملت المرحلتان 2 و3 بعد #578.
 4. مرحلتا 5 و6 مكتملتان بحسب #571 و#574.
-5. مرحلة 6: الطلبات والتواصل عبر واتساب، مع تقديم الجزء اللازم من كتالوج السيرفر كاعتمادية فقط؛ مرحلة 7 بعد Q-06/Q-07، ثم 8 و9 و10.
+5. اعتُمد القراران Q-06 وQ-07. المرحلة 7 قيد الإصدار.
 
 ## السجل
 - 2026-12-15: إنشاء الملف. مرحلة 4 مؤكدة منشورة (#515، #520 docs). مرحلة 5: حذف حاسبة الإعلانات ونوع `meta` (فرع `feat/commercial-v2-marketing-final-prices`). الاختبارات المحلية لم تعمل (لا يوجد `node_modules` على الجهاز)؛ الاعتماد على CI.

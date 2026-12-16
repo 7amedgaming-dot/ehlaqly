@@ -1,6 +1,7 @@
 'use client';
 import IosBookingActions from '@/components/IosBookingActions';
 import Link from 'next/link';
+import PromotionSlot from './PromotionSlot';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
 import { svcList } from '@/lib/catalog';
@@ -75,7 +76,7 @@ export default function CustomerHome({ explore = false }: { explore?: boolean })
       {!explore && <span className="muted small home-hi">{me.name ? t('{hello} يا {name}', { hello, name: me.name }) : hello}</span>}
       <NearbyBarbers
         title={explore ? t('احجز دورك عند الحلاق') : t('هتحلق فين النهارده؟')}
-        top={<><ActiveBanner /><IosBookingActions /></>}
+        top={<><ActiveBanner /><IosBookingActions />{!explore && <PromotionSlot />}</>}
         hero={explore ? undefined : <BookAgain />} />
       {!explore && <RateLastVisit />}
     </div>

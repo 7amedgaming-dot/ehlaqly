@@ -7842,6 +7842,12 @@ export type Database = {
         }
         Returns: Json
       }
+      promotion_panel: { Args: { p_shop?: string; p_payments?: boolean }; Returns: Json }
+      promotion_review: { Args: { p_order: string; p_action: string; p_reason?: string }; Returns: undefined }
+      promotion_receipt: { Args: { p_order: string }; Returns: Json }
+      promotion_request: { Args: { p_shop: string; p_code: string; p_identity: string; p_creative?: string; p_social?: string }; Returns: string }
+      promotion_transfer: { Args: { p_order: string; p_method: string; p_to: string; p_payer: string; p_mime: string; p_image: string }; Returns: undefined }
+      promotion_slot: { Args: { p_lat?: number; p_lng?: number }; Returns: Json }
       admin_marketing_orders: { Args: { p_status?: string }; Returns: Json }
       admin_mfa_require: { Args: { p_on: boolean }; Returns: boolean }
       admin_mfa_required: { Args: Record<PropertyKey, never>; Returns: boolean }

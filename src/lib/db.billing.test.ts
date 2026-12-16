@@ -10546,6 +10546,7 @@ describe('A3.5: the admin adds a shop in the barber\'s name; the barber links it
 });
 
 const ANON_FUNCTIONS = [
+  'promotion_slot(double precision,double precision)',
   'acc_account_save(uuid,uuid,text,text,boolean,numeric)',
   'acc_category_save(uuid,text,text,boolean)',
   'acc_consolidated(date,date)',
@@ -12057,6 +12058,115 @@ describe('admin V2 prices and the bundle advertising share (20261216193907_comme
       expect(await one(`select has_function_privilege('anon', 'admin_v2_offers()', 'execute') as a,
         has_function_privilege('anon', 'admin_v2_set_offer_price(text,int)', 'execute') as b,
         has_function_privilege('authenticated', 'admin_v2_set_offer_price(text,int)', 'execute') as c`)).toEqual({ a: false, b: false, c: true });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+});
+
+describe('Reviewed promotions Q-06/Q-07', () => {
+  const reject = async (sql: string, params: unknown[]) => {
+    await db.query('savepoint denied');
+    const msg = await fails(sql, params);
+    await db.query('rollback to savepoint denied');
+    expect(msg).not.toBeNull();
+  };
+  const newShop = async (i: number) => {
+    await as(OWNER);
+    const id = (await one<{id:string}>(`insert into shops(owner_id,name,slug,lat,lng,invite_code,is_verified,governorate)
+      values($1,$2,$2,29.97,32.54,$2,true,'suez') returning id`, [OWNER, 'promo-'+i]))!.id;
+    await db.query(`insert into subscriptions(shop_id,plan,status,period_end) values($1,'pro','active',now()+interval '60 days')
+      on conflict(shop_id) do update set plan='pro',status='active',period_end=excluded.period_end`,[id]);
+    await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[id]);
+    return id;
+  };
+  const request = "select promotion_request($1,$2,'review in person','creative') id";
+  const review = "select promotion_review($1,$2)";
+  const transfer = "select promotion_transfer($1,'vodafone_cash','01099998888','01099998889','image/png',$2)";
+  it('requires review and proof, enforces five per scope, rotates and expires without changing the permanent badge', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await reject(request,[shop,'VERIFIED']);
+      await db.query(`insert into app_settings(key,value) values('pay_targets','{"vodafone":"01099998888"}') on conflict(key) do update set value=excluded.value`);
+      for (let i=0;i<6;i++) {
+        const sid = await newShop(i);
+        const id=(await one<{id:string}>(request,[sid,'VERIFIED PRO']))!.id;
+        await reject(request,[sid,'VERIFIED PRO+']);
+        await reject(review,[id,'identity']);
+        await reject(transfer,[id,'iVBORw0KGgoAAAD3']);
+        await as(ADMIN);
+        await reject(review,[id,'content']);
+        await db.query(review,[id,'identity']);
+        if (i===5) { await reject(review,[id,'content']); continue; }
+        await db.query(review,[id,'content']);
+        await reject(review,[id,'confirm']);
+        if(i>1) continue;
+        await as(OWNER);
+        await reject(transfer,[id,'']);
+        if (i) await reject(transfer,[id,'iVBORw0KGgoAAAD3']);
+        await db.query(transfer,[id,i ? 'iVBORw0KGgoAAAD4':'iVBORw0KGgoAAAD3']);
+        await reject('select promotion_receipt($1)',[id]);
+        await as(ADMIN);
+        await db.query(review,[id,'confirm']);
+        await reject(review,[id,'confirm']);
+        expect(await one(`select price,ad_end-starts_at=interval '14 days' ad,badge_end-starts_at=interval '30 days' badge from subscription_v2.promotions where id=$1`,[id]))
+          .toEqual({price:1000,ad:true,badge:true});
+        expect(await one('select badge from nearby_shops_card($1)',[sid])).toEqual({badge:true});
+      }
+      const slot = "select promotion_slot(lat,lng)->>'slug' slug from eg_cities where governorate='suez' limit 1";
+      const a=await one(slot),b=await one(slot);
+      expect(a?.slug).toBeTruthy(); expect(a).not.toEqual(b); expect(await one(slot)).toEqual(a);
+      expect(await one('select promotion_slot() ad')).toEqual({ad:null});
+      await db.query("update subscription_v2.promotions set ad_end=now(),badge_end=now() where status='live'");
+      expect(await one(slot)).toEqual({slug:null});
+      expect(await one("select subscription_v2.promo_badge(id) badge from shops where slug='promo-0'")).toEqual({badge:false});
+    } finally { await db.query('rollback'); await as(null); }
+  });
+  it('keeps both scopes independent, confirms payment separately and includes a paid social PRO badge once', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`insert into app_settings(key,value) values('pay_targets','{"vodafone":"01099998888"}') on conflict(key) do update set value=excluded.value`);
+      const sid=await newShop(10);
+      const panel=async()=>one<{p:{offers:{price:number}[];can_request:boolean;orders:{status:string}[]}}>('select promotion_panel($1) p',[sid]);
+      expect((await panel())!.p.offers.map(x=>x.price)).toEqual([200,1000,5000]);
+      expect((await panel())!.p.can_request).toBe(true);
+      const id=(await one<{id:string}>(request,[sid,'VERIFIED PRO+']))!.id;
+      expect((await panel())!.p.can_request).toBe(false);
+      await reject('select promotion_panel()',[]);
+      await as(ADMIN);
+      await db.query(review,[id,'identity']);
+      await db.query(review,[id,'content']);
+      await as(OWNER);
+      await db.query(transfer,[id,'iVBORw0KGgoAAAD5']);
+      await as(ADMIN);
+      expect(await one("select promotion_receipt($1)->>'payer' payer",[id])).toEqual({payer:'01099998889'});
+      await db.query("select promotion_review($1,'resubmit','clearer image')",[id]);
+      await reject(review,[id,'confirm']);
+      await as(OWNER);
+      await db.query(transfer,[id,'iVBORw0KGgoAAAD6']);
+      await as(ADMIN);
+      await db.query(review,[id,'confirm']);
+      expect(await one("select promotion_slot()->>'slug' slug")).toEqual({slug:'promo-10'});
+      await reject(review,[id,'reject']);
+      await as(OWNER);
+      await reject(review,[id,'cancel']);
+      const social=await newShop(11);
+      const m=(await one<{id:string}>(`insert into marketing_orders(shop_id,created_by,request_key,offer_key,kind,tier,price_egp,duration_days,payment_status)
+        select $1,$2,gen_random_uuid(),key,kind,tier,price_egp,duration_days,'paid' from marketing_offers where key='social:PRO' returning id`,[social,OWNER]))!;
+      const badge=(await one<{id:string}>(`select promotion_request($1,'VERIFIED','owner',null,$2) id`,[social,m.id]))!;
+      await as(ADMIN);
+      await db.query(review,[badge.id,'identity']);
+      expect(await one(`select price,ad_end,subscription_v2.promo_badge(shop_id) badge from subscription_v2.promotions where id=$1`,[badge.id]))
+        .toEqual({price:0,ad_end:null,badge:true});
+      await as(OWNER);
+      const standalone=await newShop(12);
+      const basic=(await one<{id:string}>(request,[standalone,'VERIFIED']))!;
+      await as(ADMIN);
+      await db.query(review,[basic.id,'identity']);
+      await as(OWNER);
+      await db.query(transfer,[basic.id,'iVBORw0KGgoAAAD7']);
+      await as(ADMIN);
+      await db.query(review,[basic.id,'confirm']);
+      expect(await one('select subscription_v2.promo_badge($1) badge',[standalone])).toEqual({badge:true});
     } finally { await db.query('rollback'); await as(null); }
   });
 });
