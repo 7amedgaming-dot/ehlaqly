@@ -7,7 +7,7 @@ const OPTIONS = [{ quantity: 10, egp: 100 }, { quantity: 25, egp: 200 }];
 const TARGETS = { vodafone: '01012345678', accounts: [{ number: '01012345678', vodafone: true }] };
 const num = (x: number) => x.toLocaleString('ar-EG');
 
-async function setup(context: BrowserContext, state: { available: boolean; pending: Record<string, unknown> | null }, calls: { name: string; body: Record<string, unknown> }[]) {
+async function useAddonFixture(context: BrowserContext, state: { available: boolean; pending: Record<string, unknown> | null }, calls: { name: string; body: Record<string, unknown> }[]) {
   await context.addInitScript(({ id }) => {
     localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
     sessionStorage.setItem('ehlaqly:shop-section', 'plan');
@@ -48,7 +48,7 @@ async function setup(context: BrowserContext, state: { available: boolean; pendi
 
 test('the owner of a paid V2 shop orders extra bookings and sends the transfer', async ({ context, page }) => {
   const calls: { name: string; body: Record<string, unknown> }[] = [];
-  await setup(context, { available: true, pending: null }, calls);
+  await useAddonFixture(context, { available: true, pending: null }, calls);
   await openFixture(page, '/barber');
   const card = page.locator('#quota-addon');
   await expect(card).toContainText(`استخدمت ${num(290)} من ${num(300)} حجز`);
@@ -70,7 +70,7 @@ test('the owner of a paid V2 shop orders extra bookings and sends the transfer',
 });
 
 test('a shop that cannot order extra bookings sees no add-on section', async ({ context, page }) => {
-  await setup(context, { available: false, pending: null }, []);
+  await useAddonFixture(context, { available: false, pending: null }, []);
   await openFixture(page, '/barber');
   await expect(page.locator('.plan-card')).toHaveCount(1);
   await expect(page.locator('#quota-addon')).toHaveCount(0);
