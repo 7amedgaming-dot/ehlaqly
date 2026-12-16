@@ -18,6 +18,18 @@ Migration 20261216044716: `subscription_v2.offer_revision` / `offer_plan` read t
 
 Migration 20261216045849: `plans_public` returns the selected offers to the owner of an enrolled shop (quotes from `plan_quote_for`) and to visitors once `enroll_new_shops` is launched; otherwise the unchanged legacy query. The launch migration must also add `plans` rows for V2-only keys (`startup`, `plus`, inactive so legacy shops never see them) because `subscriptions`, `invoices` and drafts reference `plans(key)`.
 
+## Launch readiness (#501)
+
+Launch SQL is prepared in [`supabase/launch/subscription_v2_new_shops_launch.sql`](../supabase/launch/subscription_v2_new_shops_launch.sql), outside the migrations folder so it is never applied by `db-migrate`. It adds inactive, hidden `plans` rows for `startup` and `plus`, selects the six approved offers (startup/start/plus/pro/chain rev 2, system rev 3) and opens `enroll_new_shops`. The PGlite test «prepared launch SQL» runs it inside a rolled-back transaction: existing shops, plans rows, subscriptions, invoices and the owner catalog stay identical; a new shop is enrolled and quoted 300/500/1000/2000/5000/150 EGP (Plus yearly 10000, System Only 20 staff).
+
+Must be done before the file becomes a migration:
+- [x] Business includes 3 shops (20261216051757): `plan_versions.included_shops` is not read anywhere; `branch_fee_lines` would charge a new Business shop for its first two branches.
+- [x] Plan rank (20261216052055): `plan_change_quote` and `require_downgrade_staff_limit` compare `plans.sort` (legacy order). V2 order is startup 1, start 2, plus 3, pro 4, chain 5, so upgrades and downgrades would be misclassified for enrolled shops.
+- [ ] Trial plan choice: `shop_choose_tier` reads the active `plans` row, so an enrolled trial shop cannot pick startup/plus and gets legacy row checks.
+- [ ] Other direct `plans` readers to review for enrolled shops: `plan_status`, `shop_plan`, `my_shops`, `plan_invoice`, `plan_payment_history`, `require_feature` (upsell name), `invoice_quote_core`, admin lists.
+- [ ] App wording for the new keys (`catalog.ts`), subscription screens (#368) and a signed-in Staging walkthrough with a new shop.
+- [ ] Owner approval of the offer list, then Staging, backup, Production, verification.
+
 ## Invariant
 
 V2 must be offered only to shops created after the controlled V2 launch boundary. All shops existing before that boundary remain on the full legacy experience without any change to their plan key, recurring price, limits, feature access, paid/trial/grace entitlements, billing periods, renewal behavior, invoices, discounts, coupon/referral rights, branches or existing reservations. This includes shops currently in trial or without an active subscription. Never infer eligibility merely from subscription creation/renewal time.
