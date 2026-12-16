@@ -7740,6 +7740,34 @@ describe('branches on Business, billed and synced to the main period (R20.1, R5.
   });
 });
 
+describe('Subscription V2 plan order for upgrades and downgrades (#501)', () => {
+  it('classifies an enrolled shop by the V2 order and a legacy shop by plans.sort', async () => {
+    const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
+    await db.query('begin');
+    try {
+      const owner = (await one<{id:string}>('select owner_id as id from shops where id=$1',[shop]))!.id;
+      const legacy = await one(`select subscription_v2.plan_rank($1,'start') as s, subscription_v2.plan_rank($1,'pro') as p,
+        subscription_v2.plan_rank($1,'plus') as plus`,[shop]);
+      expect(legacy).toEqual(await one(`select (select sort from plans where key='start') as s, (select sort from plans where key='pro') as p, null::int as plus`));
+      await db.query(`insert into plans select (jsonb_populate_record(null::plans, v.snapshot || jsonb_build_object('active',false,'signup_hidden',true))).*
+        from subscription_v2.plan_versions v where v.plan_key='plus' and v.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('startup',2),('start',2),('plus',2),('pro',2)`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[shop]);
+      expect(await one(`select subscription_v2.plan_rank($1,'startup') as a, subscription_v2.plan_rank($1,'start') as b,
+        subscription_v2.plan_rank($1,'plus') as c, subscription_v2.plan_rank($1,'pro') as d, subscription_v2.plan_rank($1,'chain') as none`,[shop]))
+        .toEqual({a:1,b:2,c:3,d:4,none:null});
+      await db.query(`update subscriptions set plan='plus',status='active',cycle='month',period_end=now()+interval '20 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await as(owner);
+      expect(await one(`select plan_change_quote($1,'pro','month')->>'kind' as up, plan_change_quote($1,'start','month')->>'kind' as down,
+        plan_change_quote($1,'startup','month')->>'kind' as down2`,[shop])).toEqual({up:'upgrade',down:'downgrade',down2:'downgrade'});
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_function_privilege($1,'subscription_v2.plan_rank(uuid,text)','EXECUTE') as ok`,[role])).toEqual({ok:false});
+      }
+    } finally { await db.query('rollback'); await as(prev || null); }
+  });
+});
+
 describe('Subscription V2 Business includes main + 2 branches (#501)', () => {
   it('charges only branches beyond the included slots for an enrolled shop', async () => {
     const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
