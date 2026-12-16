@@ -2,6 +2,10 @@
 
 **Status: approved product requirement, legacy cutover guard implemented in #547, new-shop rollout still disabled.** This supersedes the prior automatic legacy cutover plan in #501 and any earlier same-price migration approval.
 
+## Enrollment implementation (#501)
+
+Migration 20261216033824 stores private, immutable registration markers. No existing rows are updated. The atomic boundary is the shared lock on the gate during insert versus the exclusive launch update. Leave both switches off. A future launch migration must remove enrollment_not_launched and set enroll_new_shops in one transaction only after all paths use is_v2_shop. Pause by turning off enrollment, retaining existing markers. A branch follows its billing root even when linked after registration. Never use the child marker directly. The original global v2_enabled switch cannot safely be used for launch.
+
 ## Invariant
 
 V2 must be offered only to shops created after the controlled V2 launch boundary. All shops existing before that boundary remain on the full legacy experience without any change to their plan key, recurring price, limits, feature access, paid/trial/grace entitlements, billing periods, renewal behavior, invoices, discounts, coupon/referral rights, branches or existing reservations. This includes shops currently in trial or without an active subscription. Never infer eligibility merely from subscription creation/renewal time.

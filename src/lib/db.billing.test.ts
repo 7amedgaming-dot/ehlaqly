@@ -270,6 +270,39 @@ describe('Subscription V2 same-price destination resolver (R19/R20)', () => {
   });
 });
 
+describe('Subscription V2 new-shop enrollment (#501)', () => {
+  it('isolates existing shops, inherits the billing root and keeps assignments after pause', async () => {
+    await db.query('begin');
+    try {
+      const create = async (slug: string, parent: string | null = null) =>
+        (await one<{id:string}>(`insert into shops(owner_id,name,slug,lat,lng,invite_code,main_shop_id)
+          select owner_id,$2,$2,lat,lng,$2,$3 from shops where id=$1 returning id`, [shop,slug,parent]))!.id;
+      const enrolled = async (id: string) =>
+        (await one<{v:boolean}>('select subscription_v2.is_v2_shop($1) v',[id]))!.v;
+      const early = await create('cohort-early');
+      await db.query('alter table subscription_v2.release_gate drop constraint enrollment_not_launched');
+      await db.query('update subscription_v2.release_gate set enroll_new_shops=true');
+      const fresh = await create('cohort-fresh');
+      expect(await enrolled(shop)).toBe(false);
+      expect(await enrolled(early)).toBe(false);
+      expect(await enrolled(fresh)).toBe(true);
+      const branch = await create('cohort-branch');
+      await db.query('update shops set main_shop_id=$1 where id=$2',[shop,branch]);
+      expect(await enrolled(branch)).toBe(false);
+      await db.query('update subscription_v2.release_gate set enroll_new_shops=false');
+      expect(await enrolled(await create('cohort-paused'))).toBe(false);
+      expect(await enrolled(await create('cohort-child',fresh))).toBe(true);
+      expect(await enrolled(fresh)).toBe(true);
+      expect(await one('select v2_enabled from subscription_v2.release_gate')).toEqual({v2_enabled:false});
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_table_privilege($1,'subscription_v2.shop_enrollments','INSERT,UPDATE,DELETE') as write,
+          has_function_privilege($1,'subscription_v2.is_v2_shop(uuid)','EXECUTE') as read`,[role])).toEqual({write:false,read:false});
+      }
+      expect(await fails('delete from subscription_v2.shop_enrollments')).toContain('Shop enrollment is immutable');
+    } finally { await db.query('rollback'); }
+  });
+});
+
 describe('Subscription V2 cancelled legacy cutover (#501)', () => {
   it('never changes existing shops or their subscriptions, even if the old gate constraint is removed', async () => {
     await db.query('begin');
