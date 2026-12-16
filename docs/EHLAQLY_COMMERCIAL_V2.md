@@ -1,6 +1,6 @@
 > 2026-12-16 · Commercial 5/6 · Q-08. Marketing catalog 95%, orders 95%. Owner browser fixture covers ordering, WhatsApp URL and refresh. Staging rollback verified owner order, admin approval and documented manual refund. No cash moved. Prior #549 live at 058feed, database guard verified 0/73 enrolled. Owner confirmed Q-01, Q-03 and Q-04, see commercial register.
 
-> 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. The prior migration of prelaunch shops is cancelled. See [owner decision](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md).
+> 2026-12-16 · R19/R20 · #501. **V2 launched for new shops only**: #563 `dcf8037` + #564 `691cbd7`. 6 plans active and visible. `enroll_new_shops = true`, `v2_enabled = false`. Old shops unchanged. Backup run 49731672144. See [owner decision](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md).
 
 **2026-12-16 — OVERRIDING OWNER DECISION, V2 NEW SHOPS ONLY:** No changes whatsoever to prelaunch shops, including plan key, pricing, entitlements, trial, renewal, branches and invoices. Previous same-price automatic cutover is CANCELLED; never call `subscription_v2.run_cutover(true)` for production. Global gate stays OFF until cohort-isolated V2 paths are implemented and tested. Details: [SUBSCRIPTION_V2_NEW_SHOPS_ONLY](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md) and #501. This is a requirement, not a deployed feature.
 
@@ -11,7 +11,7 @@
 أُنشئ 2026-12-15 بطلب المالك. هذا الملف هو **المرجع الموحد** لترتيب وحالة المراحل العشر. التفاصيل تبقى في مصادرها ولا تُكرَّر هنا:
 [SUBSCRIPTION_V2_PLAN](SUBSCRIPTION_V2_PLAN.md) · [SUBSCRIPTION_V2_HANDOFF](SUBSCRIPTION_V2_HANDOFF.md) · [EHLAQLY_COMMERCIAL_RULES](EHLAQLY_COMMERCIAL_RULES.md) · [MARKETING_HANDOFF](MARKETING_HANDOFF.md) · [ADMIN_DASHBOARD](ADMIN_DASHBOARD.md) · [ADMIN_3_MASTER_PLAN](ADMIN_3_MASTER_PLAN.md) · [MANUAL_PAYMENT_SYSTEM](MANUAL_PAYMENT_SYSTEM.md) · Issues #501 و#368.
 
-**قرار المالك 15 ديسمبر 2026 — انتقال المحلات الحالية بنفس سعر الباقة:** عند إطلاق V2 ينتقل كل محل قائم إلى الباقة الجديدة المطابقة لسعر اشتراكه الأساسي المتكرر (وليس الاسم القديم أو مبلغ العرض المؤقت): `system` → System Only (150/1500)، `start` → Basic (500/5000)، `pro` → Plus (1000/10000)، `chain` → Business (5000/50000)، جنيه شهري/سنوي. لا نقل تلقائي إلى Startup أو Pro الجديد. لا تغيير للدورة أو تاريخ الانتهاء أو الفواتير المعلقة أو الخصومات والعروض أو الرصيد؛ احفظ الاستحقاقات المدفوعة والحجوزات المؤكدة، وافحص تجاوز الحدود/العمال والفروع والاشتراكات الخاصة بلا تطابق قبل النقل، دون حذف أو رسوم أو تخفيض صامت. سياسة الوجهة السعرية Q-02 معتمدة؛ تاريخ وحدّ الانتقال الفني واختبارات الأمان والنسخ والاسترجاع لازمة قبل التفعيل. الفحص المباشر للإنتاج: 53 start، 10 pro، 1 chain، كلها trial (64 سجل اشتراك)، صفر system حاليًا؛ هذه أعداد معاينة وليست قائمة نقل ثابتة. السعر الأساسي من عرض السيرفر، لا من مبلغ فاتورة مخفضة. #501. لا تعديل مباشر للبيانات أو فتح البوابة.
+**قرار المالك 16 ديسمبر 2026 — V2 للمحلات الجديدة فقط:** لا نقل ولا تغيير للمحلات القديمة. المحلات الجديدة فقط تُسجَّل على V2 تلقائيًا عند الإنشاء وتشاهد الباقات الست (Startup 300 / Basic 500 / Plus 1000 / Pro 2000 / Business 5000 / System 150). البوابة `enroll_new_shops = true` منذ migration `20261216055527` (#563). البوابة العامة `v2_enabled` مازالت **مقفولة**. #501.
 
 ## ثوابت لا تتغير بدون موافقة المالك
 - لا تغيير لأي سعر أو حد. الأسعار المعتمدة (14 ديسمبر) في EHLAQLY_COMMERCIAL_RULES §1 و§2 و§3 و§5.
@@ -20,11 +20,11 @@
 - الدفع يدوي فقط: Vodafone Cash / InstaPay + رقم المحول + صورة تحويل إجبارية. لا بوابة دفع أونلاين.
 - لا تُعلَّم مرحلة «مكتملة» قبل: كود → اختبارات → CI على نفس الـhead → دمج → Staging → نسخة احتياطية → Production → تحقق.
 
-## الحالة (آخر تحديث 2026-12-15)
+## الحالة (آخر تحديث 2026-12-16)
 
 | # | المرحلة | الحالة | الإنجاز التقديري | ما تبقى |
 |---|---|---|---:|---|
-| 1 | باقات واشتراكات V2 بالأسعار والحدود المعتمدة | كتالوج خاص (6 مسودات) + تثبيت شروط الحاليين + فترات مدفوعة + دورة يوم الاشتراك، منشور في القاعدتين والبوابة OFF | 45% | 02b-2b-2b-2 (cutover ذري)، 03 صلاحيات فعلية، 07 ترقية/تخفيض/تجديد، 10 إدارة، 12 انتقال (SUBSCRIPTION_V2_PLAN) |
+| 1 | باقات واشتراكات V2 بالأسعار والحدود المعتمدة | **phase 12 منشور**: 6 باقات مفعّلة للمحلات الجديدة فقط (#563 `dcf8037`، #564 `691cbd7`)، `enroll_new_shops = true`، الزوار يشاهدون الباقات الست، المحلات القديمة بدون تغيير، البوابة العامة OFF | 55% | 02b-2b-2b-2 (cutover ذري للقدامى)، 03 صلاحيات فعلية، 07 ترقية/تخفيض/تجديد، 10 إدارة (SUBSCRIPTION_V2_PLAN) |
 | 2 | شراء وإدارة الحجوزات الإضافية | أسعار الإضافات الست في القاعدتين (مسودة)، عدّاد ذري وتنبيهات 70/90/100 خلف البوابة | 25% | طلب إضافة بلقطة سعر، فاتورة نوع منفصل، إثبات تحويل، اعتماد أدمن، رصيد مرة واحدة لكل فرع/دورة، واجهة |
 | 3 | إعادة تصميم واجهات الاشتراك والتجديد والدفع (#368) | لم يبدأ عمدًا: مربوط بجاهزية 1 و2 | 0% | الباقات أولًا، كروت قابلة للتوسيع، شرح الدفع، الكوبون أسفل، الدعوات آخر الصفحة |
 | 4 | إزالة Paymob والدفع اليدوي فقط | **مكتمل ومنشور**: #511/#515 (`20261215182708_retire_paymob.sql`)، #514 صورة التحويل إجبارية (`20261215174112`)، لا متغيرات `PAYMOB_*` على Railway، `/api/paymob/*` 404 | 100% | فحص شاشة الدفع بحساب مسجل وإلغاء webhook من لوحة Paymob الخارجية غير مؤكدين؛ التاريخ محفوظ |
@@ -35,7 +35,7 @@
 | 9 | توحيد مصادر الأسعار (التطبيق/الموقع/Landing/الفواتير) | الاشتراكات من جدول `plans` فقط. أسعار التسويق انتقلت لجدول `marketing_offers` على السيرفر (#540)؛ قيمة الإعلانات داخل الباقة الشاملة وكتالوج التوثيق ما زالا في TS | 70% | نقل كتالوج التوثيق مع مرحلة 7؛ قيمة الإعلانات داخل الباقة الشاملة |
 | 10 | مراجعة واختبار ودمج ونشر وتفعيل | كل مرحلة تُنشر لوحدها؛ التفعيل التجاري لـV2 لم يحدث | 0% | قرار الانتقال، نسخة واسترجاع، قبول Staging، فتح البوابة بـmigration، تحقق Production |
 
-**الإنجاز الكلي التقريبي: 47%** (تقريبًا، متوسط المراحل بالأوزان المتساوية؛ تقدير وليس قياسًا).
+**الإنجاز الكلي التقريبي: 48%** (تقريبًا، متوسط المراحل بالأوزان المتساوية؛ تقدير وليس قياسًا).
 
 ## قرارات تجارية معلّقة (تُحسم قبل تفعيل الوظيفة المرتبطة)
 | رقم | القرار | يوقف |
@@ -75,3 +75,5 @@
 - 2026-12-15: مرحلة 6 (+ جزء 9 و8) على `feat/marketing-orders`: جدولا `marketing_offers` و`marketing_orders`، 8 دوال، واجهة الحلاق ولوحة الأدمن. الأسعار المزروعة = المعتمدة بالضبط (1500/3000/5000، 3000/6000/15000). محليًا: tsc 0، lint 0 أخطاء، Vitest 886/886، واختبارات DB الجديدة 5. لم يُطبَّق على أي قاعدة بيانات بعد.
 
 - 2026-12-15: #540 مدمج `f9b44c8` (CI أخضر على `ef75f4d`). `20261215212633_marketing_orders.sql`: rehearsal على Staging مع rollback، ثم Staging، ثم backup `ehlaqly-20261215-2149` (run 49655808799)، ثم Production؛ `--check` نظيف في البيئتين. فحص Production للقراءة: 6 أسعار مطابقة، 0 طلبات، الجدول مقفول على المتصفح، anon ممنوع. Railway Production ACTIVE على `#542` (يشمل #540)، المسارات الرئيسية 200.
+
+- 2026-12-16: **إطلاق V2 للمحلات الجديدة فقط.** #563 `dcf8037` (migration `20261216055527_subscription_v2_launch_new_shops.sql`): 6 باقات مفعّلة، 6 offer_versions، `enroll_new_shops = true`. Staging rehearsal مع rollback، ثم Staging، backup run `49731672144`، ثم Production. تحقق: 73 محل قائم بدون تغيير، 0 مسجّل على V2، الباقات الست تظهر لمحل جديد تجريبي (مع rollback). #564 `691cbd7` (migration `20261216061011_subscription_v2_offer_visibility.sql`): إصلاح `plans_public` لإظهار Startup وPlus للزوار (كانتا مخفيتين بسبب `signup_hidden` في offer_versions). الباقات الست تظهر الآن بشكل صحيح على `/barbers` وفي `plans_public(null)`. لا deploy مطلوب (DB فقط). فحص بحساب مسجل وWalkthrough على Staging لم يُنفَّذ بعد.
