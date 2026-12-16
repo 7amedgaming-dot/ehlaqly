@@ -1,4 +1,4 @@
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #368. Checkout follow-up on fix/v2-payment-refresh. #565 add-on migration verified applied in Staging and Production (read-only ledger checks), #562 layout merged. QuotaAddon reloads the balance on focus or owner request. Subscribe scopes coupon checks to shop, plan, cycle and input, blocks payment while checking and ignores late replies. Coverage in e2e/quota-addon.spec.ts and e2e/plans.spec.ts. Commercial estimates 85% add-ons, 80% screens, 10% verification. No change to requirements counts or legacy data. Local checks passed (tsc, migration order, lint with warnings, 917 Vitest with 20s timeout, Next build, 6 Playwright cases on both desktop and mobile). Staging SQL rollback with a temporary new shop confirmed 6 plans, 6 add-on options, transfer proof, admin approval and exact balance increase. No money moved. Pending CI, release and signed-in acceptance. Q-06/Q-07 still open.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #368. #572 released at 5c88cd6, including #562 and #565. CI 49887013287 (667f10a) and 49888109240 (main) passed. Staging → encrypted backup 49888331433 → Railway Production 7ce62556. Both environments returned 200 on /api/health, /barbers and /barber. Local tsc, migration order, lint (warnings only), build, 917 tests and 6 checkout cases at each of desktop and mobile passed. QuotaAddon refreshes on focus or request. Subscribe ignores stale coupon replies. Staging SQL rehearsal using owner/admin contexts and a temporary new shop verified all 6 add-on invoice amounts, transfer proof, one grant after repeated approval, alerts at 70/90/100, no overrun or rollover, renewal and upgrade. Rolled back and confirmed the shop was gone. No real transfer or legacy edits. Estimates 95% add-ons, 95% checkout, 10% verification. Remaining work includes signed-in browser acceptance on a new paid Staging shop and separate revenue classification. Q-06/Q-07 block phase 7.
 
 > 2026-12-16 · Commercial 5/6 · Q-08. Marketing catalog 95%, orders 95%. Owner browser fixture covers ordering, WhatsApp URL and refresh. Staging rollback verified owner order, admin approval and documented manual refund. No cash moved. Prior #549 live at 058feed, database guard verified 0/73 enrolled. Owner confirmed Q-01, Q-03 and Q-04, see commercial register.
 
@@ -27,8 +27,8 @@
 | # | المرحلة | الحالة | الإنجاز التقديري | ما تبقى |
 |---|---|---|---:|---|
 | 1 | باقات واشتراكات V2 بالأسعار والحدود المعتمدة | **phase 12 منشور**: 6 باقات مفعّلة للمحلات الجديدة فقط (#563 `dcf8037`، #564 `691cbd7`)، `enroll_new_shops = true`، الزوار يشاهدون الباقات الست، المحلات القديمة بدون تغيير، البوابة العامة OFF | 55% | 03 صلاحيات فعلية، 07 ترقية/تخفيض/تجديد، 10 إدارة (SUBSCRIPTION_V2_PLAN) |
-| 2 | شراء وإدارة الحجوزات الإضافية | #565 شاشة المالك والمراجعة وإثبات الدفع والرصيد. تأكد تطبيق الترحيل في البيئتين. نجح اختبار تحديث الرصيد بالمحاكاة | 85% | فحص بحساب مسجل والتحقق من الإصدار وفصل تصنيف الإيراد |
-| 3 | واجهات الاشتراك والتجديد والدفع | #562 مدمج، بطاقات الباقات والدفع والكوبونات والدعوات. نجح اختبار تأخر رد الكوبون بالمحاكاة | 80% | مراجعة الترقية والتجديد بحساب مسجل والتحقق من النشر |
+| 2 | شراء وإدارة الحجوزات الإضافية | #565 شاشة المالك والمراجعة وإثبات الدفع والرصيد. تأكد تطبيق الترحيل في البيئتين. نُشر تحديث الرصيد #572 وتأكدت مطابقة الفواتير الست وعدم تكرار الرصيد وانتهاؤه | 95% | تجربة المتصفح بحساب محل جديد مدفوع وفصل تصنيف الإيراد |
+| 3 | واجهات الاشتراك والتجديد والدفع | #562 مدمج، بطاقات الباقات والدفع والكوبونات والدعوات. نُشر إصلاح الكوبون #572 ونجح اختبار التجديد والترقية على خادم الاختبار | 95% | فحص الواجهة بحساب محل جديد مدفوع |
 | 4 | إزالة Paymob والدفع اليدوي فقط | **مكتمل ومنشور**: #511/#515 (`20261215182708_retire_paymob.sql`)، #514 صورة التحويل إجبارية (`20261215174112`)، لا متغيرات `PAYMOB_*` على Railway، `/api/paymob/*` 404 | 100% | فحص شاشة الدفع بحساب مسجل وإلغاء webhook من لوحة Paymob الخارجية غير مؤكدين؛ التاريخ محفوظ |
 | 5 | إعادة تطوير التسويق: إلغاء الحاسبة وعرض أسعار نهائية شاملة | **مدمج ومنشور**: #521 (`4eb7027`)؛ حُذفت حاسبة الإعلانات ونوع الطلب `meta`؛ الكروت تقول «سعر نهائي». باقات «إدارة الصفحات» و«التسويق الشامل» باقية (Q-05). Production على `1229891` | 100% | اتفحص بحساب حلاق حقيقي على Staging (16 ديسمبر). |
 | 6 | الطلبات التسويقية والدفع والتواصل عبر واتساب | **مدمج ومنشور** #540 `f9b44c8` (`20261215212633_marketing_orders.sql`): طلب على السيرفر برقم `MZ-…` وسعر ومدة منسوخين من الكتالوج، مفتاح منع تكرار، حد 5 طلبات مفتوحة، «طلباتي التسويقية» مع إلغاء الطلب غير المدفوع، زر واتساب برقم الطلب، لوحة أدمن «طلبات التسويق» (صلاحية `coupons`) تسجّل الدفع والحالة والمواعيد، التنفيذ ممنوع قبل تسجيل الدفع، إشعار للمالك، سجل مراجعة. أُلغي «سجّل استفسار» و`/api/marketing/enquiry` | 100% | الحلاق اتفحص بحساب حقيقي على Staging، قواعد الأدمن اتفحصت بهوية الأدمن الحقيقي، وشاشة الأدمن اتفتحت بحساب المالك على Production (16 ديسمبر). |
@@ -37,7 +37,7 @@
 | 9 | توحيد مصادر الأسعار (التطبيق/الموقع/Landing/الفواتير) | الاشتراكات من جدول `plans` فقط. أسعار التسويق انتقلت لجدول `marketing_offers` على السيرفر (#540)؛ قيمة الإعلانات داخل الباقة الشاملة وكتالوج التوثيق ما زالا في TS | 70% | نقل كتالوج التوثيق مع مرحلة 7؛ قيمة الإعلانات داخل الباقة الشاملة |
 | 10 | مراجعة واختبار ودمج ونشر وتفعيل | إطلاق الباقات للمحلات الجديدة فقط، وباقي المراحل تُنشر منفصلة | 0% | نسخة واسترجاع، قبول Staging، تحقق Production |
 
-**الإنجاز الكلي التقريبي: 65%** (مرحلتا 5 و6 = 100%) (تقريبًا، متوسط المراحل بالأوزان المتساوية؛ تقدير وليس قياسًا).
+**الإنجاز الكلي التقريبي: 68%** (مرحلتا 5 و6 = 100%) (تقريبًا، متوسط المراحل بالأوزان المتساوية؛ تقدير وليس قياسًا).
 
 ## قرارات تجارية معلّقة (تُحسم قبل تفعيل الوظيفة المرتبطة)
 | رقم | القرار | يوقف |
@@ -54,8 +54,8 @@
 ## ترتيب التنفيذ التالي
 1. ~~دمج مرحلة 5~~ تم (#521).
 2. #563 و#564 أُطلقا للمحلات الجديدة فقط. ممنوع نقل المحلات القديمة.
-3. مرحلة 2: طلب إضافة + فاتورة + اعتماد + رصيد (#501 البند الثاني).
-4. مرحلة 3 (#368) بعد جاهزية 1 و2، ثم استكمال مرحلة 5.
+3. مرحلتا 2 و3 منشورتان. يتبقى فحص بحساب محل جديد مدفوع على بيئة الاختبار ومراجعة تصنيف الإيراد.
+4. مرحلتا 5 و6 مكتملتان بحسب #571 و#574.
 5. مرحلة 6: الطلبات والتواصل عبر واتساب، مع تقديم الجزء اللازم من كتالوج السيرفر كاعتمادية فقط؛ مرحلة 7 بعد Q-06/Q-07، ثم 8 و9 و10.
 
 ## السجل
