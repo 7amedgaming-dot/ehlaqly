@@ -10,6 +10,7 @@ type PaymentEvent = {
   invoice: string;
   shop: string;
   plan: string;
+  /** «quota_addon»: extra bookings, so `plan` is the add-on's name */ kind?: string;
   method: 'vodafone_cash' | 'instapay' | 'coupon';
   amount: number;
   at: string;
@@ -32,7 +33,7 @@ function adminMail(entry: PaymentEvent): [string, string] {
   const time = new Date(entry.at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
   return [`احلقلي · ${label}`, `${label}
 المحل: ${entry.shop}
-الباقة: ${entry.plan}
+${entry.kind === 'quota_addon' ? 'الإضافة' : 'الباقة'}: ${entry.plan}
 المبلغ: ${entry.amount} جنيه
 طريقة الدفع: ${METHOD[entry.method] ?? entry.method}
 وقت العملية: ${time}
@@ -57,7 +58,7 @@ ${link}`];
   }
   return [`احلقلي · فاتورة اشتراكك رقم ${entry.number ?? ''}`, `دفعتك اتأكدت، شكرًا.
 المحل: ${entry.shop}
-الباقة: ${entry.plan} · ${entry.cycle === 'year' ? 'سنة' : 'شهر'}
+${entry.kind === 'quota_addon' ? `الإضافة: ${entry.plan}` : `الباقة: ${entry.plan} · ${entry.cycle === 'year' ? 'سنة' : 'شهر'}`}
 المدة: ${cairoDay(entry.period_start)} – ${cairoDay(entry.period_end)}
 المبلغ: ${entry.amount} جنيه
 طريقة الدفع: ${METHOD[entry.method] ?? entry.method}

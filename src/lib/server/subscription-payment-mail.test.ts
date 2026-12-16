@@ -30,16 +30,19 @@ it('sends the owner the paid invoice and each refund, and skips an owner without
     { ...base, id: 'mail-receipt', event: 'receipt', to: 'owner@example.com' },
     { ...base, id: 'mail-refund', event: 'refund', to: 'owner@example.com', refund: { egp: 300, method: 'cash', reason: 'خصم', total: 300 } },
     { ...base, id: 'mail-none', event: 'receipt', to: null },
+    { ...base, id: 'mail-addon', event: 'receipt', to: 'owner@example.com', kind: 'quota_addon', plan: 'حجوزات إضافية: 25' },
   ];
   rpc.mockImplementation(async (name) => ({ data: name === 'claim_subscription_payment_emails' ? entries : null }));
   deliver.mockResolvedValue(undefined);
   await flushSubscriptionPaymentEmails();
-  expect(deliver).toHaveBeenCalledTimes(2);
+  expect(deliver).toHaveBeenCalledTimes(3);
+  expect(deliver).toHaveBeenCalledWith('owner@example.com', expect.stringContaining('رقم 42'),
+    expect.stringContaining('الإضافة: حجوزات إضافية: 25\n'), undefined, 'subscription-payment/mail-addon');
   expect(deliver).toHaveBeenCalledWith('owner@example.com', expect.stringContaining('رقم 42'),
     expect.stringContaining('/barber/plan-invoice/invoice-9'), undefined, 'subscription-payment/mail-receipt');
   expect(deliver).toHaveBeenCalledWith('owner@example.com', expect.stringContaining('300'),
     expect.stringContaining('السبب: خصم'), undefined, 'subscription-payment/mail-refund');
-  for (const id of ['mail-receipt', 'mail-refund', 'mail-none']) {
+  for (const id of ['mail-receipt', 'mail-refund', 'mail-none', 'mail-addon']) {
     expect(rpc).toHaveBeenCalledWith('finish_subscription_payment_email', { p_id: id, p_attempt: 1, p_sent: true });
   }
 });

@@ -11723,6 +11723,69 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
       expect(await tryIt(`select admin_confirm_payment($1,true)`, [o.id])).toMatch(/خلصت/);
       expect(await one(`select status from invoices where id=$1`, [o.id])).toEqual({ status: 'pending' });
       expect(await grants(o.id)).toEqual({ n: 0, q: null });
+      const waiting = (await one<{ r: { id: string; kind: string; plan: string; addon: { late: boolean } }[] }>(`select admin_pending_payments() as r`))!.r.find((x) => x.id === o.id);
+      expect(waiting).toMatchObject({ kind: 'quota_addon', plan: 'حجوزات إضافية: 50', addon: { late: true } });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+
+  type Status = { available: boolean; used: number; capacity: number; extra: number; options: { quantity: number; egp: number }[];
+    pending: { id: string; quantity: number } | null };
+  const status = async () => (await one<{ s: Status }>(`select quota_addon_status($1) as s`, [shop]))!.s;
+
+  it('shows the owner the balance and options, and keeps an add-on order apart from the plan order', async () => {
+    expect(await one(`select has_function_privilege('anon','quota_addon_status(uuid)','EXECUTE') as a, has_function_privilege('anon','quota_addon_cancel(uuid)','EXECUTE') as b,
+      has_function_privilege('authenticated','quota_addon_status(uuid)','EXECUTE') as c, has_function_privilege('authenticated','quota_addon_cancel(uuid)','EXECUTE') as d,
+      has_table_privilege('authenticated','subscription_v2.quota_credit_reversals','SELECT,INSERT,UPDATE,DELETE') as e`))
+      .toEqual({ a: false, b: false, c: true, d: true, e: false });
+    await db.query('begin');
+    try {
+      await paidPro();
+      await as(OWNER);
+      expect(await status()).toEqual({ available: false, pending: null });   // a shop from before V2 never sees it
+      await gateOn();
+      await as(STRANGER);
+      expect(await tryIt(`select quota_addon_status($1)`, [shop])).not.toBeNull();
+      expect(await tryIt(`select quota_addon_cancel($1)`, [shop])).not.toBeNull();
+      await as(OWNER);
+      expect(await status()).toMatchObject({ available: true, used: 0, capacity: 30, extra: 0, pending: null,
+        options: [{ quantity: 10, egp: 100 }, { quantity: 25, egp: 200 }, { quantity: 50, egp: 350 }, { quantity: 100, egp: 600 }, { quantity: 250, egp: 1000 }, { quantity: 500, egp: 1500 }] });
+      const o = await order(25);
+      expect((await status()).pending).toMatchObject({ id: o.id, quantity: 25 });
+      expect(await one(`select plan_status($1)->'pending' as p`, [shop])).toEqual({ p: null });
+      expect(await tryIt(`select plan_order_cancel($1)`, [shop])).toMatch(/مفيش طلب/);   // the plan's cancel leaves the add-on alone
+      await db.query(`select quota_addon_cancel($1)`, [shop]);
+      expect(await one(`select status from invoices where id=$1`, [o.id])).toEqual({ status: 'void' });
+      const sent = await order(10);
+      await db.query(`select submit_subscription_transfer($1,'01099998893','','image/png','iVBORw0KGgoAAAD3')`, [sent.id]);
+      expect(await tryIt(`select quota_addon_cancel($1)`, [shop])).toMatch(/بتتراجع/);
+      await db.query(`update subscriptions set status='trial',trial_ends_at=now()+interval '10 days' where shop_id=$1`, [shop]);
+      expect(await status()).toMatchObject({ available: false, pending: { id: sent.id } });   // a sent payment stays visible
+    } finally { await db.query('rollback'); await as(null); }
+  });
+
+  it('takes the extra bookings back on a full refund and never stops the plan', async () => {
+    await db.query('begin');
+    try {
+      await paidPro();
+      await gateOn();
+      await as(OWNER);
+      const o = await order(10);
+      await db.query(`select submit_subscription_transfer($1,'01099998894','','image/png','iVBORw0KGgoAAAD4')`, [o.id]);
+      await as(ADMIN);
+      await db.query(`select admin_confirm_payment($1,true)`, [o.id]);
+      await as(OWNER);
+      expect(await status()).toMatchObject({ capacity: 40, extra: 10, pending: null });
+      expect(await one(`select plan_invoice($1)->>'plan_name' as name`, [o.id])).toEqual({ name: 'حجوزات إضافية: 10' });
+      const plan = () => one(`select plan, status, period_end from subscriptions where shop_id=$1`, [shop]);
+      const before = await plan();
+      const refund = (egp: number) => [`select admin_refund_payment($1,$2,'instapay','','طلب صاحب المحل',true)`, [o.id, egp]] as [string, unknown[]];
+      await as(ADMIN);
+      expect(await tryIt(...refund(40))).toMatch(/المبلغ كله/);
+      expect(await tryIt(...refund(100))).toBeNull();
+      expect(await plan()).toEqual(before);
+      await as(OWNER);
+      expect(await status()).toMatchObject({ available: true, capacity: 30, extra: 0 });
+      expect(await grants(o.id)).toEqual({ n: 1, q: 10 });   // the record of the purchase stays
     } finally { await db.query('rollback'); await as(null); }
   });
 });

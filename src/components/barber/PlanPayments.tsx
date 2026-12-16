@@ -6,7 +6,7 @@ import { ErrorNote } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 
-type Row = { id: string; number: number | null; plan_name: string; kind?: 'plan' | 'branches'; cycle: 'month' | 'year'; egp: number; provider: string;
+type Row = { id: string; number: number | null; plan_name: string; kind?: 'plan' | 'branches' | 'quota_addon'; cycle: 'month' | 'year'; egp: number; provider: string;
   status: 'paid' | 'failed' | 'pending'; created_at: string; reject_reason: string | null; refunded: number };
 type Page = { items: Row[]; more: boolean };
 
@@ -43,7 +43,7 @@ export default function PlanPayments({ shopId }: { shopId: string }) {
             {i.status === 'paid' ? t('اتأكد') : i.status === 'pending' ? t('بتتراجع') : t('اترفض')}
           </span>
           <div className="qmain">
-            <b>{i.kind === 'branches' ? t('رسوم الفروع') : i.plan_name} · {i.cycle === 'month' ? t('شهر') : t('سنة')}{i.number ? ` · #${i.number}` : ''}</b>
+            <b>{i.kind === 'branches' ? t('رسوم الفروع') : i.plan_name}{i.kind === 'quota_addon' ? '' : ` · ${i.cycle === 'month' ? t('شهر') : t('سنة')}`}{i.number ? ` · #${i.number}` : ''}</b>
             {n(i.egp)} {t('جنيه ·')} {t(METHOD[i.provider] ?? i.provider)} · {day(i.created_at)}
             {i.reject_reason ? ` · ${i.reject_reason}` : ''}
             {i.refunded > 0 && <span className="small"> · {t('رجعلك {n} جنيه', { n: n(i.refunded) })}</span>}
