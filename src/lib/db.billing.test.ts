@@ -416,6 +416,33 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
       }
     } finally { await db.query('rollback'); }
   });
+  it('gives an enrolled shop the offer terms without touching the legacy plans row (#501)', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='trial',period_end=null where shop_id=$1`,[shop]);
+      const plansBefore = await one(`select md5(string_agg(to_jsonb(p)::text,'' order by key)) as h from plans p`);
+      const legacy = await one<{egp:number;n:number}>(`select (plan_quote('pro','month')->>'egp')::int as egp,
+        (select monthly_tickets from plans where key='pro') as n`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[shop]);
+      // Offer rev 2 of pro: 40 USD, 1000 tickets, 15 staff (draft catalog), with no plans-row sync.
+      expect(await one(`select (plan_quote_for($1,'pro','month')->>'egp_full')::int as egp,
+        (plan_for_shop($1,'pro')).monthly_tickets as n, (plan_for_shop($1,'pro')).max_staff as staff`,[shop]))
+        .toEqual({egp:2000,n:1000,staff:15});
+      expect(await one(`select (plan_quote('pro','month')->>'egp')::int as egp,
+        (select monthly_tickets from plans where key='pro') as n`)).toEqual(legacy);
+      expect(await one(`select md5(string_agg(to_jsonb(p)::text,'' order by key)) as h from plans p`)).toEqual(plansBefore);
+      // A key with no selected offer cannot be quoted for an enrolled shop.
+      await db.query('savepoint nooffer');
+      expect(await fails(`select subscription_v2.shop_plan_quote('${shop}','chain','month')`)).toContain('راجع إعدادات');
+      await db.query('rollback to savepoint nooffer');
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_function_privilege($1,'subscription_v2.offer_revision(text)','EXECUTE') as a,
+          has_function_privilege($1,'subscription_v2.offer_plan(text)','EXECUTE') as b`,[role])).toEqual({a:false,b:false});
+      }
+    } finally { await db.query('rollback'); }
+  });
   it('binds a selected version to a new invoice, not the old pinned version', async () => {
     await db.query('begin');
     try {
@@ -437,10 +464,10 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
         values($1,'pro','month',40,50,now(),2000,'pending','instapay') returning id`,[shop]))!.id;
       expect(await one(`select catalog_revision,(observed_plan->>'monthly_tickets')::int as tickets,(quote_core->>'egp')::int as egp
         from subscription_v2.invoice_versions where invoice_id=$1`,[inv])).toEqual({catalog_revision:2,tickets:1000,egp:2000});
+      // An admin edit of the public row reprices legacy shops only, never the enrolled shop's offer.
       await db.query(`update plans set usd=41 where key='pro'`);
-      await db.query('savepoint mismatch');
-      expect(await fails(`select subscription_v2.shop_plan_quote('${shop}','pro','month')`)).toContain('راجع إعدادات');
-      await db.query('rollback to savepoint mismatch');
+      expect(await one(`select (subscription_v2.shop_plan_quote($1,'pro','month')->>'egp')::int as n`,[shop])).toEqual({n:2000});
+      expect(await one(`select (plan_quote('pro','month')->>'egp')::int as n`)).toEqual({n:2050});
     } finally { await db.query('rollback'); }
   });
 });

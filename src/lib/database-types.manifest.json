@@ -261,7 +261,8 @@
     "20261216000501_subscription_v2_cancel_legacy_cutover.sql": "9774408a17f143143e5da912ce19bb7bd0f3ab14",
     "20261216033824_subscription_v2_shop_enrollment.sql": "b4f9a6b0917b34f05afd57c16fb9a7a49505613b",
     "20261216040405_marketing_payment_transitions.sql": "81e384596f6300dc05f2a71e0033c815d82530f0",
-    "20261216041724_subscription_v2_per_shop_routing.sql": "98764fb962ed587694752e5e2635b0ea4f7ef56b"
+    "20261216041724_subscription_v2_per_shop_routing.sql": "98764fb962ed587694752e5e2635b0ea4f7ef56b",
+    "20261216044716_subscription_v2_offer_terms.sql": "72686b4fd54104b83b7e80ee7339465b8a9c2e4b"
   },
-  "migration_count": 258
+  "migration_count": 259
 }
