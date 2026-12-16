@@ -272,6 +272,49 @@ describe('Subscription V2 same-price destination resolver (R19/R20)', () => {
 });
 
 describe('Subscription V2 new-shop enrollment (#501)', () => {
+  it('prepared launch SQL enrolls only new shops and leaves every existing shop on legacy terms', async () => {
+    const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
+    const launch = fs.readFileSync(path.join(DIR, '..', 'launch', 'subscription_v2_new_shops_launch.sql'), 'utf8');
+    await db.query('begin');
+    try {
+      const owner = (await one<{id:string}>('select owner_id as id from shops where id=$1',[shop]))!.id;
+      const legacyState = `select (select md5(string_agg(to_jsonb(p)::text,'' order by key)) from plans p) as plans,
+        (select md5(string_agg(to_jsonb(x)::text,'' order by shop_id)) from subscriptions x) as subs,
+        (select md5(coalesce(string_agg(to_jsonb(i)::text,'' order by id),'')) from invoices i) as invoices,
+        plan_quote_for($1,'pro','month') as quote, (plan_for_shop($1,'pro')).monthly_tickets as tickets`;
+      const before = await one(legacyState,[shop]);
+      await as(owner);
+      const ownerCatalog = (await one<{p:unknown}>('select plans_public($1) as p',[shop]))!.p;
+      await db.exec(launch);
+      const after = await one<{plans:string}>(legacyState,[shop]);
+      expect({...after, plans: undefined}).toEqual({...before, plans: undefined});
+      expect(await one(`select md5(string_agg(to_jsonb(p)::text,'' order by key)) as h from plans p
+        where key not in ('startup','plus')`)).toEqual({h:(before as {plans:string}).plans});
+      expect(await one('select subscription_v2.is_v2_shop($1) as v',[shop])).toEqual({v:false});
+      expect((await one<{p:unknown}>('select plans_public($1) as p',[shop]))!.p).toEqual(ownerCatalog);
+      expect(await one(`select count(*)::int as n from plans where key in ('startup','plus') and (active or not signup_hidden)`)).toEqual({n:0});
+      await db.query('savepoint legacyplus');
+      expect(await fails(`select plan_quote('plus','month')`)).not.toBeNull();
+      await db.query('rollback to savepoint legacyplus');
+      await as(null);
+      const visitor = (await one<{p:{key:string}[]}>('select plans_public() as p'))!.p.map(x => x.key);
+      expect([...visitor].sort()).toEqual(['chain','plus','pro','start','startup','system']);
+      await as(prev || null);
+      const fresh = (await one<{id:string}>(`insert into shops(owner_id,name,slug,lat,lng,invite_code)
+        select owner_id,'v2-launch','v2-launch',lat,lng,'v2-launch' from shops where id=$1 returning id`,[shop]))!.id;
+      expect(await one('select subscription_v2.is_v2_shop($1) as v',[fresh])).toEqual({v:true});
+      expect(await one(`select (plan_quote_for($1,'startup','month')->>'egp_full')::int as startup,
+        (plan_quote_for($1,'start','month')->>'egp_full')::int as basic,
+        (plan_quote_for($1,'plus','month')->>'egp_full')::int as plus,
+        (plan_quote_for($1,'plus','year')->>'egp')::int as plus_year,
+        (plan_quote_for($1,'pro','month')->>'egp_full')::int as pro,
+        (plan_quote_for($1,'chain','month')->>'egp_full')::int as business,
+        (plan_quote_for($1,'system','month')->>'egp_full')::int as system,
+        (plan_for_shop($1,'plus')).monthly_tickets as plus_tickets,
+        (plan_for_shop($1,'system')).max_staff as system_staff`,[fresh]))
+        .toEqual({startup:300,basic:500,plus:1000,plus_year:10000,pro:2000,business:5000,system:150,plus_tickets:300,system_staff:20});
+    } finally { await db.query('rollback'); await as(prev || null); }
+  });
   it('isolates existing shops, inherits the billing root and keeps assignments after pause', async () => {
     await db.query('begin');
     try {
