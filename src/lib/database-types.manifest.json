@@ -266,7 +266,7 @@
     "20261216045849_subscription_v2_enrolled_catalog.sql": "42490675b7ea66328448d4fcf7d608a2c698e7e2",
     "20261216051757_subscription_v2_included_branches.sql": "5171e994359388e077e43f7ff2aeec5c57feabac",
     "20261216052055_subscription_v2_plan_rank.sql": "d4ff96b5a45751a02d910a61546b4938e4c3a9c7",
-    "20261216052317_subscription_v2_trial_choice.sql": "848419ed9e4e46c80cf58bd2bd7256650e5cc301"
+    "20261216052317_subscription_v2_trial_choice.sql": "d991539d801ebbc4a082ad0b0493762b61f84dca"
   },
   "migration_count": 263
 }
