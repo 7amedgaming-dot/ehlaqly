@@ -18,17 +18,22 @@ export default function MarketingCatalog({ shopId }: { shopId: string }) {
   const [error, setError] = useState('');
   const keys = useRef(new Map<string, string>());
 
+  const version = useRef(0);
+  const latest = useRef<HTMLHeadingElement>(null);
   const load = useCallback(async () => {
+    const current = ++version.current;
     setFailed(false);
     try {
       const [o, mine] = await Promise.all([call<MarketingOffer[]>('marketing_offers_list'), call<MarketingOrder[]>('my_marketing_orders', { p_shop: shopId })]);
+      if (current !== version.current) return;
       setOffers(o); setOrders(mine);
-    } catch { setFailed(true); }
+    } catch { if (current === version.current) setFailed(true); }
   }, [shopId]);
   useEffect(() => { void load(); }, [load]);
 
   async function order(offer: MarketingOffer) {
     if (busy) return;
+    version.current++;
     setBusy(offer.key); setError('');
     // one request key per package until it succeeds, so a double tap or retry makes one order
     if (!keys.current.has(offer.key)) keys.current.set(offer.key, crypto.randomUUID());
@@ -36,11 +41,13 @@ export default function MarketingCatalog({ shopId }: { shopId: string }) {
       const made = await call<MarketingOrder>('marketing_order_create', { p_shop: shopId, p_key: keys.current.get(offer.key), p_offer: offer.key });
       keys.current.delete(offer.key);
       setOrders(list => [made, ...list.filter(x => x.id !== made.id)]);
+      requestAnimationFrame(() => latest.current?.focus());
     } catch (e) { setError(e instanceof Error ? e.message : copy('مقدرناش نسجل الطلب. جرّب تاني.', 'Could not place the order. Try again.')); }
     finally { setBusy(null); }
   }
   async function cancel(o: MarketingOrder) {
     if (busy) return;
+    version.current++;
     setBusy(o.id); setError('');
     try { const n = await call<MarketingOrder>('marketing_order_cancel', { p_order: o.id }); setOrders(list => list.map(x => x.id === n.id ? n : x)); }
     catch (e) { setError(e instanceof Error ? e.message : copy('مقدرناش نلغي الطلب.', 'Could not cancel the order.')); }
@@ -74,7 +81,10 @@ export default function MarketingCatalog({ shopId }: { shopId: string }) {
     {error && <p className="err small" role="alert">{error}</p>}
     {failed && <section className="card grid gap-2"><p className="small muted">{copy('مقدرناش نحمّل الباقات.', 'Could not load the packages.')}</p><button className="btn sm ghost" type="button" onClick={() => void load()}>{copy('حاول تاني', 'Try again')}</button></section>}
     {orders.length > 0 && <section className="card grid gap-2" aria-label={copy('طلباتي التسويقية', 'My marketing orders')}>
-      <h2 className="h3">{copy('طلباتي التسويقية', 'My marketing orders')}</h2>
+      <div className="between wrap">
+        <h2 className="h3" tabIndex={-1} ref={latest}>{copy('طلباتي التسويقية', 'My marketing orders')}</h2>
+        <button className="btn sm ghost" type="button" disabled={!!busy} onClick={() => void load()}>{copy('تحديث الطلبات', 'Refresh orders')}</button>
+      </div>
       {orders.map(o => <div key={o.id} className="grid gap-1" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
         <div className="between"><b dir="ltr">{o.ref}</b><span className="small">{money(o.price_egp)}</span></div>
         <span className="small">{o.kind === 'bundle' ? copy('تسويق شامل', 'Full marketing') : copy('إدارة صفحات', 'Social media')} <span dir="ltr">{o.tier}</span> · {o.duration_days} {copy('يوم', 'days')}</span>

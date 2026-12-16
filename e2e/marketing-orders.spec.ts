@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test';
+import { ID, openFixture, useFixture } from './fixtures';
+
+test('owner can order from six offers, inspect the WhatsApp link and refresh payment status', async ({ context, page }) => {
+  const requests: unknown[] = [];
+  let placed = false;
+  const offers = ['social','bundle'].flatMap(kind => ['START','GROWTH','PRO'].map((tier,i) => ({
+    key: kind + ':' + tier, kind, tier, price_egp: 1411 + i, duration_days: 30,
+  })));
+  const order = { ...offers[0], id: 'order-1', ref: 'MZ-128', status: 'new', payment_status: 'unpaid' };
+  await page.setViewportSize({ width: 375, height: 812 });
+  await useFixture(context, 'barber', (name, route) => {
+    if (name === 'marketing_order_create') {
+      const args = route.request().postDataJSON();
+      requests.push(args);
+      placed = true;
+      return route.fulfill({ json: order });
+    }
+    const replies: Record<string, unknown> = {
+      marketing_offers_list: offers, my_marketing_orders: placed ? [{ ...order, status: 'in_progress', payment_status: 'paid' }] : [],
+      my_shops: [{ id: ID, slug: 'basic-shop', name: 'صالون أساسي', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'start', tier: 3, mode: 'simple', plan_name: 'start', used: 2, limit: 30 }],
+      shop_entitlements: { features: ['requests', 'stats'] },
+      shop_my_access: { role: 'owner', perms: ['requests'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون أساسي', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 1, served: 2, waiting: 0, requests: 1, free_slots: 4, next_free: null,
+        upcoming: [], low_stock: [] },
+      shop_report: { customers: 2, income: 300, app_bookings: 1, no_shows: 0 },
+      shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByText('التسويق', {exact:true}).first().click();
+  const buttons = page.getByRole('button', { name: 'اطلب الباقة' });
+  await expect(buttons).toHaveCount(6);
+  await expect(page.getByText(/سعر نهائي/)).toHaveCount(6);
+  await buttons.first().click();
+  const mine = page.getByRole('region', {name:'طلباتي التسويقية'});
+  await expect(mine).toContainText(order.ref);
+  expect(requests).toEqual([{p_shop:ID,p_offer:offers[0].key,p_key:expect.any(String)}]);
+  const link = new URL((await mine.getByRole('link').getAttribute('href'))!);
+  expect(link.hostname).toBe('wa.me');
+  for (const value of ['MZ-128','START','1411','30']) expect(link.searchParams.get('text')).toContain(value);
+  await expect(mine.getByRole('button',{name:'الغي الطلب'})).toBeVisible();
+  await mine.getByRole('button',{name:'تحديث الطلبات'}).click();
+  await expect(mine).toContainText('اتسجل');
+  await expect(mine.getByRole('button',{name:'الغي الطلب'})).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});

@@ -1,5 +1,7 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'اختار إلغاء الطلب وسجل تفاصيل رد المبلغ في ملاحظة الفريق.': 'Select Cancelled and document the refund in the team note.',
+  'هل رددت المبلغ فعلاً خارج التطبيق؟ الحفظ يسجل الاسترداد والإلغاء فقط.': 'Have you already returned the money outside the app? Saving only records the refund and cancellation.',
   "إضافة للشاشة الرئيسية": "Add to Home Screen",
   "تثبيت على الكمبيوتر": "Install on desktop",
   "افتح قائمة المتصفح ⋮ في Chrome.": "Open the browser menu ⋮ in Chrome.",
