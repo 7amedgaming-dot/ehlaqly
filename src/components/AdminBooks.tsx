@@ -3,7 +3,7 @@ import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
-import { call } from '@/lib/sb';
+import { call, callOr } from '@/lib/sb';
 import { downloadCsv, toCsv } from '@/components/barber/acc-lib';
 import { latinDigits } from '@/lib/format';
 import { askText } from '@/components/Dialogs';
@@ -11,6 +11,7 @@ import AdminTreasuries, { treasuryName, type Ledger } from '@/components/AdminTr
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminOutstandingInvoices, { type OutstandingInvoice } from '@/components/AdminOutstandingInvoices';
 import AdminExpenseReceipt from '@/components/AdminExpenseReceipt';
+import AdminSuppliers, { type Supplier } from '@/components/AdminSuppliers';
 import AdminFixedExpenses, { CAT, validExpense } from '@/components/AdminFixedExpenses';
 
 type Books = {
@@ -25,7 +26,7 @@ type Books = {
   unpaid: OutstandingInvoice[];
   overdue: { id: string; shop: string; state: string; plan: string; until: string | null }[];
   expenses_by_category: { category: string; amount: number }[];
-  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null; schedule_id?: string | null; has_receipt?: boolean }[];
+  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null; schedule_id?: string | null; has_receipt?: boolean; supplier_id?: string | null }[];
 };
 const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'طريقة دفع قديمة', bank: 'تحويل بنكي', cash: 'كاش' };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
@@ -36,10 +37,11 @@ const shiftDay = (day: string, offset: number) => {
   d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 };
-type FinanceView = 'summary' | 'expenses' | 'treasuries' | 'invoices' | 'reports';
+type FinanceView = 'summary' | 'expenses' | 'suppliers' | 'treasuries' | 'invoices' | 'reports';
 const FINANCE_VIEWS: { key: FinanceView; label: string; icon: string }[] = [
   { key: 'summary', label: 'الملخص', icon: 'chart' },
   { key: 'expenses', label: 'المصاريف', icon: 'receipt' },
+  { key: 'suppliers', label: 'الموردين', icon: 'users' },
   { key: 'treasuries', label: 'الخزائن', icon: 'wallet' },
   { key: 'invoices', label: 'الفواتير', icon: 'receipt' },
   { key: 'reports', label: 'التقارير', icon: 'chart' },
@@ -56,7 +58,9 @@ export default function AdminBooks() {
   const [err, setErr] = useState<string | null>(null);
   const [ledger, setLedger] = useState<{ from: string; to: string; data: Ledger } | null>(null);
   const [ledgerErr, setLedgerErr] = useState<string | null>(null);
-  const [f, setF] = useState({ category: 'hosting', amount: '', note: '', treasury: '' });
+  const [f, setF] = useState({ category: 'hosting', amount: '', note: '', treasury: '', supplier: '' });
+  // null: the server has no suppliers yet (before the migration); the rest of the books still works
+  const [suppliers, setSuppliers] = useState<Supplier[] | null>(null);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   // one request id per expense draft: a retry after a lost reply returns the same row instead of a second expense
@@ -84,6 +88,9 @@ export default function AdminBooks() {
     void call<Ledger>('admin_ledger', { p_from: span.from, p_to: span.to })
       .then((data) => { if (active) { setLedger({ ...span, data }); setLedgerErr(null); } })
       .catch((e) => { if (active) setLedgerErr((e as Error).message); });
+    void callOr<{ suppliers: Supplier[] } | null>('admin_suppliers', { p_from: span.from, p_to: span.to }, async () => null)
+      .then((value) => { if (active) setSuppliers(value && Array.isArray(value.suppliers) ? value.suppliers : null); })
+      .catch((e) => { if (active) setErr((e as Error).message); });
     return () => { active = false; };
   }, [span, revision]);
   const b = report?.from === span.from && report.to === span.to ? report.books : null;
@@ -94,12 +101,12 @@ export default function AdminBooks() {
     setSaving(true);
     setExpenseError(null);
     setExpenseSaved(false);
-    const key = JSON.stringify([f.category, f.amount, f.note, f.treasury]);
+    const key = JSON.stringify([f.category, f.amount, f.note, f.treasury, f.supplier]);
     if (requestRef.current?.key !== key) requestRef.current = { key, id: crypto.randomUUID() };
     try {
-      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note, p_request: requestRef.current.id, ...(f.treasury ? { p_treasury: f.treasury } : {}) });
+      await call('admin_expense_add', { p_category: f.category, p_amount: Number(f.amount), p_note: f.note, p_request: requestRef.current.id, ...(f.treasury ? { p_treasury: f.treasury } : {}), ...(f.supplier ? { p_supplier: f.supplier } : {}) });
       requestRef.current = null;
-      setF(value => ({ ...value, amount: '', note: '' }));
+      setF(value => ({ ...value, amount: '', note: '', supplier: '' }));
       setExpenseSaved(true);
       refresh();
     } catch (e) { setExpenseError((e as Error).message); }
@@ -109,6 +116,9 @@ export default function AdminBooks() {
     const reason = await askText(t('ليه هتلغي المصروف ده؟ السبب بيتسجل في السجل.'), { ok: t('الغي المصروف'), required: true });
     if (reason === null) return;
     try { await call('admin_expense_void', { p_id: id, p_reason: reason }); refresh(); } catch (e) { setErr((e as Error).message); }
+  };
+  const linkSupplier = async (id: string, supplier: string) => {
+    try { await call('admin_expense_supplier_set', { p_expense: id, p_supplier: supplier || null }); refresh(); } catch (e) { setErr((e as Error).message); }
   };
   const title = t('حسابات احلقلي');
   const sections: ReportSection[] = b ? [
@@ -124,6 +134,7 @@ export default function AdminBooks() {
     { title: t('كل باقة'), headers: [t('الباقة'), t('جنيه'), t('فواتير')], rows: b.by_plan.map((p) => [p.plan, p.egp, p.n]) },
     { title: t('طريقة الدفع'), headers: [t('الطريقة'), t('جنيه'), t('فواتير')], rows: b.by_method.map((p) => [t(METHOD[p.method] ?? p.method), p.egp, p.n]) },
     { title: t('مصاريف المنصة'), headers: [t('الفئة'), t('جنيه')], rows: b.expenses_by_category.map((e) => [t(CAT[e.category] ?? e.category), e.amount]) },
+    ...(suppliers?.length ? [{ title: t('الموردين'), headers: [t('المورد'), t('جنيه')], rows: suppliers.filter((s) => Number(s.paid) > 0).map((s) => [s.name, s.paid]) }] : []),
     { title: t('حالة الاشتراكات'), headers: [t('الحالة'), t('المحلات')], rows: Object.entries(b.shops ?? {}).map(([state, count]) => [t(STATE[state] ?? state), count]) },
   ] : [];
   return (<>
@@ -131,7 +142,7 @@ export default function AdminBooks() {
       <h2 className="h3 row"><Icon name="wallet" size={22} />{t('السيستم المالي لإحلقلي')}</h2>
       <p className="small muted">{t('حسابات المنصة فقط، منفصلة عن حسابات المحلات.')}</p>
       <div className="chips flex-wrap" role="group" aria-label={t('السيستم المالي لإحلقلي')}>
-        {FINANCE_VIEWS.map(({ key, label, icon }) => (
+        {FINANCE_VIEWS.filter(({ key }) => key !== 'suppliers' || suppliers).map(({ key, label, icon }) => (
           <button key={key} type="button" className={`chip${view === key ? ' on' : ''}`} aria-pressed={view === key} disabled={saving} onClick={() => setView(key)}>
             <Icon name={icon} size={16} /> {t(label)}
           </button>
@@ -192,6 +203,7 @@ export default function AdminBooks() {
             {b.overdue.map((o) => <div key={o.id} className="between small"><span>{o.shop} · {o.plan}</span><span className="pill warn">{STATE[o.state] ?? o.state}</span></div>)}</div>}
           </div>
           </div>
+          {suppliers && <div hidden={view !== 'suppliers'}><AdminSuppliers suppliers={suppliers} onChange={refresh} /></div>}
           <div hidden={view !== 'expenses'}>
           <div className="grid gap-3">
           <b className="row"><Icon name="receipt" size={18} />{t('مصاريف المنصة')}</b>
@@ -212,6 +224,10 @@ export default function AdminBooks() {
             <option value="">{t('المصروف خرج من: غير محددة')}</option>
             {currentLedger.data.treasuries.filter((x) => x.active && x.kind !== 'unassigned' && x.kind !== 'paymob_clearing').map((x) => <option key={x.key} value={x.key}>{treasuryName(x, t)}</option>)}
           </select>}
+          {!!suppliers?.some((s) => s.active) && <select className="input" disabled={saving} value={f.supplier} aria-label={t('المصروف اتدفع لمين')} onChange={(e) => setF({ ...f, supplier: e.target.value })}>
+            <option value="">{t('المصروف اتدفع لمين: من غير مورد')}</option>
+            {suppliers.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>}
           {f.amount !== '' && !validExpense(f.amount) && <p className="err" role="alert">{t('اكتب مبلغ صحيح أكبر من صفر، بحد أقصى 100 مليون جنيه ورقمين بعد العلامة العشرية.')}</p>}
           {expenseError && <p className="err" role="alert">{expenseError}</p>}
           {expenseSaved && <p className="note ok" role="status">{t('اتسجل المصروف.')}</p>}
@@ -224,6 +240,13 @@ export default function AdminBooks() {
           {b.expense_list.filter((e) => listKind === 'all' || (listKind === 'fixed') === !!e.schedule_id).map((e) => (
             <div key={e.id} className="grid gap-1"><div className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}{e.voided_at && e.void_reason ? ` · ${t('سبب الإلغاء: {v0}', { v0: e.void_reason })}` : ''}</span>
               <span className="row"><b className="num">{e.voided_at ? t('ملغي') : t('{v0} ج', { v0: n(e.amount) })}</b>{!e.voided_at && <button className="icon-btn" aria-label={t('الغي')} onClick={() => voidIt(e.id)}><Icon name="x" size={14} /></button>}</span></div>
+              {!!suppliers?.length && (e.voided_at
+                ? !!e.supplier_id && <span className="small muted">{t('المورد')}: {suppliers.find((s) => s.id === e.supplier_id)?.name}</span>
+                : <label className="row small">{t('المورد')}
+                  <select className="input" value={e.supplier_id ?? ''} onChange={(x) => void linkSupplier(e.id, x.target.value)}>
+                    <option value="">{t('من غير مورد')}</option>
+                    {suppliers.filter((s) => s.active || s.id === e.supplier_id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select></label>)}
               <AdminExpenseReceipt expense={e.id} has={!!e.has_receipt} locked={!!e.voided_at} onChange={refresh} /></div>
           ))}
           </div>

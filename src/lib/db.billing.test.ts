@@ -4244,6 +4244,66 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect((await shown())!.image).toBe(png2);
   });
 
+  it('platform suppliers: one per name, linked beside a write-once expense, totals skip voided, next month keeps the supplier', async () => {
+    const uuid = (n: number) => `a4060000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    type Row = { id: string; name: string; active: boolean; paid: number; payments: number; paid_total: number; recent: { id: string }[] };
+    const list = async () => (await one<{ v: { suppliers: Row[] } }>(`select admin_suppliers(${day} - 30, ${day}) as v`))!.v.suppliers;
+    const linked = async (id: string) => (await one<{ b: { expense_list: { id: string; supplier_id: string | null }[] } }>(`select admin_books(${day} - 30, ${day}) as b`))!.b.expense_list.find((x) => x.id === id)!.supplier_id;
+    const id = async (sql: string, params: unknown[] = []) => (await one<{ id: string }>(`select ${sql} as id`, params))!.id;
+    const failsIn = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint sx'); const e = await fails(sql, params); await db.query('rollback to savepoint sx'); return e;
+    };
+    await db.query('begin');
+    try {
+      await as(C1);
+      expect(await failsIn(`select admin_suppliers(${day}, ${day})`)).toMatch(/مش مسموح/);
+      expect(await failsIn(`select admin_supplier_save(null, 'Railway')`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      const railway = await id(`admin_supplier_save(null, ' Railway ', 'help@example.com', 'شهري', '${uuid(1)}')`);
+      expect(await id(`admin_supplier_save(null, 'Railway', '', '', '${uuid(1)}')`)).toBe(railway);   // sent twice
+      expect(await failsIn(`select admin_supplier_save(null, 'RAILWAY')`)).toMatch(/بنفس الاسم/);
+      expect(await failsIn(`select admin_supplier_save(null, ' x ')`)).toMatch(/اسم المورد/);
+      expect(await failsIn(`select admin_supplier_save($1, 'Other')`, [uuid(99)])).toMatch(/مش موجود/);
+      const figma = await id(`admin_supplier_save(null, 'Figma')`);
+
+      const e1 = await id(`admin_expense_add('hosting', 100, 'شهر', null, '${uuid(2)}', null, $1)`, [railway]);
+      expect(await id(`admin_expense_add('hosting', 100, 'شهر', null, '${uuid(2)}', null, $1)`, [railway])).toBe(e1);
+      const e2 = await id(`admin_expense_add('hosting', 50.5)`);
+      expect([await linked(e1), await linked(e2)]).toEqual([railway, null]);
+      expect(await failsIn(`select admin_expense_add('hosting', 5, '', null, null, null, $1)`, [uuid(99)])).toMatch(/مش موجود أو متوقف/);
+      await db.query(`select admin_expense_supplier_set($1, $2)`, [e2, railway]);
+      let r = (await list()).find((x) => x.id === railway)!;
+      expect([r.name, Number(r.paid), Number(r.payments), Number(r.paid_total), r.recent.length]).toEqual(['Railway', 150.5, 2, 150.5, 2]);
+      // moved, cleared, and the expense itself untouched
+      await db.query(`select admin_expense_supplier_set($1, $2)`, [e2, figma]);
+      expect(await linked(e2)).toBe(figma);
+      await db.query(`select admin_expense_supplier_set($1, null)`, [e2]);
+      expect(await linked(e2)).toBeNull();
+      expect(await one(`select amount::text as a from platform_expenses where id = $1`, [e2])).toEqual({ a: '50.50' });
+      expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'platform_expense_suppliers' and target_id = $1`, [e2]))!.n).toBe(3);
+
+      // a fixed monthly expense: the next month goes to the same supplier, unless it was stopped
+      const month = async (k: number) => (await one<{ d: string }>(`select (date_trunc('month', ${day}) - interval '${k} months')::date::text as d`))!.d;
+      const sid = await id(`admin_expense_schedule_save(null, 'Figma team', 'tools', 20, null, 1, '${await month(2)}')`);
+      const m2 = await id(`admin_expense_schedule_pay($1, '${await month(2)}', '${uuid(3)}')`, [sid]);
+      expect(await linked(m2)).toBeNull();
+      await db.query(`select admin_expense_supplier_set($1, $2)`, [m2, figma]);
+      expect(await linked(await id(`admin_expense_schedule_pay($1, '${await month(1)}', '${uuid(4)}')`, [sid]))).toBe(figma);
+      await db.query(`select admin_supplier_active($1, false)`, [figma]);
+      expect(await linked(await id(`admin_expense_schedule_pay($1, '${await month(0)}', '${uuid(5)}')`, [sid]))).toBeNull();
+      expect(await failsIn(`select admin_expense_supplier_set($1, $2)`, [e2, figma])).toMatch(/متوقف/);
+
+      await db.query(`select admin_expense_void($1, 'اتسجل غلط')`, [e1]);
+      expect(await failsIn(`select admin_expense_supplier_set($1, null)`, [e1])).toMatch(/ملغي/);
+      r = (await list()).find((x) => x.id === railway)!;
+      expect([Number(r.paid), Number(r.paid_total), r.recent.length]).toEqual([0, 0, 0]);
+      expect(await one(`select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) as ok, count(*)::int as n
+        from pg_proc p where proname in ('admin_suppliers', 'admin_supplier_save', 'admin_supplier_active', 'admin_expense_supplier_set', 'admin_expense_add')`)).toEqual({ ok: true, n: 5 });
+      expect(await one(`select has_table_privilege('authenticated', 'platform_suppliers', 'SELECT,INSERT,UPDATE,DELETE') as a,
+        has_table_privilege('authenticated', 'platform_expense_suppliers', 'SELECT,INSERT,UPDATE,DELETE') as b`)).toEqual({ a: false, b: false });
+    } finally { await db.query('rollback'); }
+  });
+
   it('platform ledger (A4-04b): balanced, write-once, one entry per source, admin read only', async () => {
     const post = (lines: object[], extra = '') =>
       `select platform_ledger_post(${day}, 'revenue', '${JSON.stringify(lines)}'::jsonb${extra}) as id`;
