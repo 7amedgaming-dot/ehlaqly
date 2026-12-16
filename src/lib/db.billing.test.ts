@@ -219,6 +219,7 @@ describe('Subscription V2 period-bounded entitlement pins (R19/R20)', () => {
       // Simulate a future approved release in this rolled-back test only.
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`, [shop])).toEqual({n:before});
       expect(await one(`select ticket_limit($1) as n`, [shop])).toEqual({n:before});
       expect(await one(`select (subscription_v2.pinned_plan($1,'start',now())).key as k`, [shop])).toEqual({k:null});
@@ -359,6 +360,7 @@ describe('Subscription V2 invoice version observations (R19/R20)', () => {
       expect(await one(`select (quote_core->>'egp')::int as egp from subscription_v2.invoice_versions where invoice_id=$1`,[inv])).toEqual({egp:1000});
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       await db.query('savepoint before_approval');
       expect(await fails(`update invoices set status='paid' where id=$1`,[inv])).toContain('راجع شروط');
       await db.query('rollback to savepoint before_approval');
@@ -387,6 +389,33 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
     expect(await one(`select (plan_quote('pro','month')->>'egp')::int as n`)).toEqual({n:1000});
     expect(await fails(`select plan_quote('startup','month')`)).not.toBeNull();
   });
+  it('routes billing by shop enrollment: an unenrolled shop stays legacy even with the global switch on (#501)', async () => {
+    await db.query('begin');
+    try {
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      await db.query(`update subscriptions set plan='pro',status='active',period_end=now()+interval '30 days' where shop_id=$1`,[shop]);
+      const legacy = await one(`select plan_quote_for($1,'pro','month') as q, (plan_for_shop($1,'pro')).monthly_tickets as n`,[shop]);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
+      await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
+      await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      // Global switch alone changes nothing for a prelaunch shop.
+      expect(await one(`select plan_quote_for($1,'pro','month') as q, (plan_for_shop($1,'pro')).monthly_tickets as n`,[shop])).toEqual(legacy);
+      expect(await one(`select (plan_quote('pro','month')->>'egp')::int as n`)).toEqual({n:1000});
+      await db.query('savepoint addon');
+      expect(await fails(`select quota_addon_order('${shop}',10,'instapay')`)).toContain('إضافة الحجوزات');
+      await db.query('rollback to savepoint addon');
+      // Enrolling the billing root (only a launch migration can do this live) switches that shop to V2.
+      await db.query(`update plans p set name=v.name,name_en=v.name_en,usd=v.usd,monthly_tickets=v.monthly_tickets,
+        max_staff=v.max_staff,sort=v.sort,branch_usd=v.branch_usd
+        from subscription_v2.plan_versions pv cross join lateral jsonb_populate_record(null::plans,pv.snapshot) v
+        where p.key='pro' and pv.plan_key='pro' and pv.revision=2`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[shop]);
+      expect(await one(`select (plan_quote_for($1,'pro','month')->>'egp_full')::int as n`,[shop])).toEqual({n:2000});
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_function_privilege($1,'subscription_v2.shop_plan_quote(uuid,text,text)','EXECUTE') as ok`,[role])).toEqual({ok:false});
+      }
+    } finally { await db.query('rollback'); }
+  });
   it('binds a selected version to a new invoice, not the old pinned version', async () => {
     await db.query('begin');
     try {
@@ -401,7 +430,8 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
       await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
-      expect(await one(`select (plan_quote('pro','month')->>'egp')::int as n`)).toEqual({n:2000});
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
+      expect(await one(`select (subscription_v2.shop_plan_quote($1,'pro','month')->>'egp')::int as n`,[shop])).toEqual({n:2000});
       expect(await one(`select (plan_for_shop($1,'pro')).monthly_tickets as n`,[shop])).toEqual({n:2000});
       const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
         values($1,'pro','month',40,50,now(),2000,'pending','instapay') returning id`,[shop]))!.id;
@@ -409,7 +439,7 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
         from subscription_v2.invoice_versions where invoice_id=$1`,[inv])).toEqual({catalog_revision:2,tickets:1000,egp:2000});
       await db.query(`update plans set usd=41 where key='pro'`);
       await db.query('savepoint mismatch');
-      expect(await fails(`select plan_quote('pro','month')`)).toContain('راجع إعدادات');
+      expect(await fails(`select subscription_v2.shop_plan_quote('${shop}','pro','month')`)).toContain('راجع إعدادات');
       await db.query('rollback to savepoint mismatch');
     } finally { await db.query('rollback'); }
   });
@@ -432,6 +462,7 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('start',2)`);
       await db.query('alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check');
       await db.query('update subscription_v2.release_gate set v2_enabled=true');
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       // Synthetic paid invoice: no payment or external provider is called.
       const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
         values($1,'start','month',10,10,50,now(),500,'paid','instapay',now()+interval '15 days',now()+interval '45 days') returning id`,[id]))!.id;
@@ -457,6 +488,8 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(await count()).toBe(5);
       expect(await cap()).toEqual({n:5});
       await db.query('update subscription_v2.release_gate set v2_enabled=false');
+      await db.query('alter table subscription_v2.shop_enrollments disable trigger protect_shop_enrollment');
+      await db.query('delete from subscription_v2.shop_enrollments');
       await db.query("update plans set max_staff=2 where key='start'");
       expect(await cap()).toEqual({n:2});
       expect(await one(`select (effective_subscription($1,now()+interval '15 days')).plan as plan`,[id])).toEqual({plan:'chain'});
@@ -480,6 +513,7 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2)`);
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,egp_per_usd,rate_date,egp,status,provider)
         values($1,'pro','month',40,50,now(),2000,'pending','instapay') returning id`,[shop]))!.id;
       await db.query(`select settle_invoice($1,true,null)`,[inv]);
@@ -532,6 +566,7 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       const off=await quote();
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       const on=await quote();
       // Credit drops from the catalog 3000 EGP to the paid 1000 EGP, so the shop pays about half the gap more.
       // 15 days are left of a month that is 28 to 31 days long, depending on the day the test runs.
@@ -552,6 +587,7 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
         next_plan_invoice=null where shop_id=$1`,[shop]);
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       const inv=(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
         values($1,'chain','month',1,1,50,now(),50,'paid','instapay',now()-interval '15 days',now()+interval '15 days') returning id`,[shop]))!.id;
       await db.query(`insert into subscription_v2.paid_periods(invoice_id,shop_id,plan_key,revision,valid_from,valid_until,settled_at)
@@ -561,6 +597,8 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       const per=async()=>(await one<{n:number}>(`select (shop_branches($1)->>'per_branch')::int as n`,[shop]))!.n;
       expect(await per()).toBe(paid);
       await db.query(`update subscription_v2.release_gate set v2_enabled=false`);
+      await db.query('alter table subscription_v2.shop_enrollments disable trigger protect_shop_enrollment');
+      await db.query('delete from subscription_v2.shop_enrollments');
       expect(await per()).toBe(paid+350);
     } finally { await db.query('rollback'); }
   });
@@ -580,6 +618,7 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       }
       await db.query('alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check');
       await db.query('update subscription_v2.release_gate set v2_enabled=true');
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       const order=async(plan:string,status:string,change:string|null,from:string)=>(await one<{id:string}>(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,
           plan_change,change_from_plan,change_from_end,period_start,period_end)
         select $1,$2,'month',10,10,50,now(),500,$3,'instapay',$4,case when $4::text is not null then s.plan end,
@@ -613,6 +652,8 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       await db.query('rollback to savepoint settled');
 
       await db.query('update subscription_v2.release_gate set v2_enabled=false');
+      await db.query('alter table subscription_v2.shop_enrollments disable trigger protect_shop_enrollment');
+      await db.query('delete from subscription_v2.shop_enrollments');
       expect(await state()).toBe('paused');
       await expect(db.query('select settle_invoice($1,true,null)',[down])).rejects.toThrow(/عدد العمال/);
     } finally { await db.query('rollback'); }
@@ -677,6 +718,7 @@ describe('Subscription V2 booking capacity (R19/R20)', () => {
       await setUsed(20); await setCycleUsed(20);
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       expect(await one(`select subscription_v2.quota_available($1,10,now()) as fits,
         subscription_v2.quota_available($1,11,now()) as too_many`,[shop])).toEqual({fits:true,too_many:false});
       for (const n of [1,6,3]) expect(await one(`select take_tickets($1,$2) as msg`,[shop,n])).toEqual({msg:null});
@@ -748,11 +790,14 @@ describe('Subscription V2 booking capacity (R19/R20)', () => {
       await as(C1);
       await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
       await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
       await db.query('savepoint full_quota');
       expect(await fails(`select book($1,'[[]]'::jsonb)`,[shop])).toContain('الحجز الأونلاين غير متاح مؤقتًا');
       await db.query('rollback to savepoint full_quota');
       expect(await used()).toBe(30);
       await db.query(`update subscription_v2.release_gate set v2_enabled=false`);
+      await db.query('alter table subscription_v2.shop_enrollments disable trigger protect_shop_enrollment');
+      await db.query('delete from subscription_v2.shop_enrollments');
       expect(await one(`select book($1,'[[]]'::jsonb)->>'status' as status`,[shop])).toEqual({status:'requested'});
       expect(await used()).toBe(30);
     } finally { await db.query('rollback'); await as(ADMIN); }
@@ -11405,6 +11450,7 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
   const gateOn = async () => {
     await db.query(`alter table subscription_v2.release_gate drop constraint release_gate_v2_enabled_check`);
     await db.query(`update subscription_v2.release_gate set v2_enabled=true`);
+    await db.query('insert into subscription_v2.shop_enrollments(shop_id) select id from shops where main_shop_id is null on conflict do nothing');
   };
   const order = async (quantity: number) => (await one<{ o: { id: string; egp: number; kind: string; status: string } }>(
     `select quota_addon_order($1,$2,'instapay') as o`, [shop, quantity]))!.o;
