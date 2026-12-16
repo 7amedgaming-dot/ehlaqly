@@ -14,7 +14,7 @@ import { bookedPrices, type Prefill } from '@/components/barber/pos-lib';
 import Customize, { ReceiptHeader, ReceiptSettings, ReceiptNote, useCustom } from '@/components/barber/Customize';
 import type { AccountSection as FinanceSection } from '@/components/barber/Accounts';
 import { useIosApp, useNative } from '@/lib/useNative';
-import { deskAllows, deskNav, deskStart, hasMarketplace, pinNav, type DeskSection } from '@/lib/desk-access';
+import { deskAllows, deskNav, deskStart, hasMarketplace, pinNav, shopTabsFor, type DeskSection } from '@/lib/desk-access';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import dynamic from 'next/dynamic';
 import { ShopLogo, useShopLogo } from '@/components/barber/shop-logo';
@@ -305,12 +305,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     shortcuts.push({ key: 'settings', label: 'إعدادات المحل', icon: 'gear', open: shopSection('info') });
   }
   // the shop's sub-sections: tabs on top on the phone, inside the sidebar on the computer
-  const shopTabs: string[][] = (simple
-    ? (shop.owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
-    : shop.owner
-    ? [['info', 'بيانات المحل', 'store'], ...(marketplace ? [['offers', 'عروض', 'bell']] : []), ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ...(marketplace ? [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket']] : []), ['plan', 'الاشتراك', 'wallet']]
-    : [['me', 'ملفي', 'user'], ...(marketplace ? [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket']] : []), ['info', 'بيانات المحل', 'store']]
-  ).concat(!simple && can(access, 'audit') ? [['audit', 'سجل العمليات', 'shield']] : []);
+  const shopTabs = shopTabsFor(simple, shop.owner, marketplace, can(access, 'audit'));
   const accountTools = (
     <>
       <AccountSettings />

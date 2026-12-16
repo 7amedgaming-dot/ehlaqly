@@ -12,6 +12,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { StockCount, StockValue } from './StockCount';
 import { ExpiryCard, LabelPrint } from './InventoryExtras';
 import CatalogItemRow from './CatalogItemRow';
+import ServiceRow from './ServiceRow';
 
 /** Upload one photo through /api/shop-photo (the server checks the owner). */
 async function uploadPhoto(shopId: string, file: File): Promise<string> {
@@ -90,14 +91,7 @@ export function ServicesManager({ shopId, owner, onChange }: { shopId: string; o
       {adding && <NewService shopId={shopId} onDone={saved} onCancel={() => setAdding(false)} />}
       {ordered.map((s, i) => [heading(s, i), edit === s.key
         ? <ServiceForm key={s.key} shopId={shopId} s={s} cost={costs[s.key] ?? null} categories={categories} onDone={saved} onCancel={() => setEdit(null)} />
-        : (
-          <button key={s.key} className={`mg-row${s.offered ? '' : ' off'}`} onClick={() => owner && setEdit(s.key)} disabled={!owner}>
-            {s.photo_url ? <img src={s.photo_url} alt="" className="mg-thumb" /> : <span className="mg-thumb"><Icon name="scissors" size={20} /></span>}
-            <span className="mg-main"><b>{t(s.name)}</b>
-              <span className="small muted">{n(s.duration_min)} {t('دقيقة')}{s.description ? ` · ${s.description}` : ''}{s.custom ? t(' · خدمة خاصة') : ''}{owner && costs[s.key] != null ? ` · ${t('التكلفة')} ${money(costs[s.key])}` : ''}</span></span>
-            <span className="mg-end"><b className="num">{money(s.price)}</b>{!s.offered && <span className="pill off">{t('واقفة')}</span>}</span>
-          </button>
-        )])}
+        : <ServiceRow key={s.key} s={s} owner={owner} cost={costs[s.key] ?? null} onOpen={() => owner && setEdit(s.key)} />])}
       {owner && <ServiceExtras shopId={shopId} services={on} />}
     </div>
   );

@@ -7,7 +7,38 @@ const plans = [
   {key:'start',name:'Basic',mode:'simple',tier:3,features:['requests','stats']},
   {key:'system',name:'System',mode:'system',tier:2,features:['pos','queue','accounts','reports','stock','staff']},
   {key:'pro',name:'Pro',mode:'system',tier:2,features:['requests','pos','queue','accounts','reports','stock','staff']},
+  {key:'chain',name:'Business',mode:'system',tier:1,features:['requests','pos','queue','accounts','reports','stock','staff']},
 ];
+test('barber preview shows invoices, customers, services, custom and shop sections read-only with no calls', async ({context,page})=>{
+  const calls:string[]=[];
+  await setupTestRoutes(context,'admin',(name,route)=>{
+    calls.push(name);
+    if(name==='platform_me')return route.fulfill({json:platform});
+    if(name==='plans_public')return route.fulfill({json:plans});
+    if(Object.hasOwn(adminReplies,name))return route.fulfill({json:adminReplies[name]});
+  });
+  await openFixture(page,'/admin/preview/barber');
+  const desk=page.getByTestId('barber-role-preview');
+  await desk.waitFor();
+  await page.locator('select.input').selectOption('chain');
+  const start=calls.length;
+  const open=async(label:string)=>{
+    await desk.locator('.desk-nav').getByRole('button',{name:label,exact:true}).click();
+    await expect(desk.getByText('معاينة تفاصيل هذا القسم لم تكتمل بعد.')).toHaveCount(0);
+  };
+  await open('الفواتير');
+  await expect(desk.locator('#print-receipt')).toBeVisible();
+  await expect(desk.getByRole('button',{name:'الغي الفاتورة'})).toHaveCount(0);
+  await open('الزباين');
+  await expect(desk.locator('button.mg-row:disabled')).toHaveCount(2);
+  await open('الخدمات');
+  await expect(desk.locator('button.mg-row:disabled')).toHaveCount(2);
+  await open('تخصيص');
+  await expect(desk.getByRole('button',{name:'احفظ التخصيص'})).toBeDisabled();
+  await open('إعدادات المحل');
+  await expect(desk.locator('button.mg-row:disabled').first()).toBeVisible();
+  expect(calls.slice(start).filter(n=>n!=='whoami'&&n!=='platform_me')).toEqual([]);
+});
 test('admin header opens isolated previews, switches plan, and returns without changing session', async ({context,page})=>{
   const calls:string[]=[];
   await setupTestRoutes(context,'admin',(name,route)=>{

@@ -35,25 +35,26 @@ const SECTIONS: { k: string; label: string }[] = [
   { k: 'invoices', label: 'الفواتير' }, { k: 'services', label: 'الخدمات' }, { k: 'report', label: 'التقارير' },
   { k: 'queue', label: 'الدور والكراسي' },
 ];
-type Row = { barber: string; invoices: number; total: number; commission_pct: number | null; commission: number | null };
+export type BarberRow = { barber: string; invoices: number; total: number; commission_pct: number | null; commission: number | null };
 
-/** «محل كبير»: choose the sections, the invoice line, and see sales and commission per barber. */
-export default function Customize({ shopId, owner, custom, onSaved }: { shopId: string; owner: boolean; custom: Custom; onSaved: () => void }) {
+/** «محل كبير»: choose the sections, the invoice line, and see sales and commission per barber. `preview` rows: nothing is read or saved. */
+export default function Customize({ shopId, owner, custom, onSaved, preview }: { shopId: string; owner: boolean; custom: Custom; onSaved: () => void; preview?: BarberRow[] }) {
   const t = useT();
   const [hide, setHide] = useState<string[]>(custom.hide);
   const [note, setNote] = useState(custom.receipt_note);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useState<BarberRow[] | null>(preview ?? null);
   const [range, setRange] = useState<'today' | 'month'>('month');
   useEffect(() => { setHide(custom.hide); setNote(custom.receipt_note); }, [custom]);
   useEffect(() => {
-    if (!owner) return;
+    if (!owner || preview) return;
     const to = cairoDay();
     const from = range === 'today' ? to : to.slice(0, 8) + '01';
-    call<Row[]>('shop_barber_report', { p_shop: shopId, p_from: from, p_to: to }).then(setRows).catch(softFail(setRows, []));
-  }, [shopId, owner, range]);
+    call<BarberRow[]>('shop_barber_report', { p_shop: shopId, p_from: from, p_to: to }).then(setRows).catch(softFail(setRows, []));
+  }, [shopId, owner, range, preview]);
   const save = async () => {
     setMsg(null);
+    if (preview) return;
     try { await call('shop_custom_set', { p_shop: shopId, p_hide: hide, p_receipt_note: note }); setMsg({ ok: true, t: t('اتحفظ.') }); onSaved(); }
     catch (e) { setMsg({ ok: false, t: (e as Error).message }); }
   };
@@ -77,7 +78,7 @@ export default function Customize({ shopId, owner, custom, onSaved }: { shopId: 
         <input className="input" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('مثلاً: نورتنا! الحلاقة العاشرة علينا')} aria-label={t('مثلاً: نورتنا! الحلاقة العاشرة علينا')} />
       </section>
       {msg && <p className={msg.ok ? 'note ok' : 'err'}>{msg.t}</p>}
-      <button className="btn" onClick={save}>{t('احفظ التخصيص')}</button>
+      <button className="btn" onClick={save} disabled={!!preview}>{t('احفظ التخصيص')}</button>
       <section className="card grid gap-2">
         <div className="between"><b className="row"><Icon name="users" size={18} />{t('كل حلاق')}</b>
           <div className="chips">{(['today', 'month'] as const).map((r) => <button key={r} className={`chip${range === r ? ' on' : ''}`} onClick={() => setRange(r)}>{r === 'today' ? t('النهارده') : t('الشهر ده')}</button>)}</div></div>

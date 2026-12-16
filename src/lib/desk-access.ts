@@ -95,3 +95,13 @@ export function deskStart(plan: string, mode: string, last: string | null, allow
   if (last && last !== 'more' && allowed(last)) return last;
   return mode === 'simple' || plan === 'pro' || plan === 'plus' ? 'requests' : 'dash';
 }
+
+/** The shop's sub-sections under «إعدادات المحل»: [key, label, icon]. Phone tabs on top, sidebar on the computer. */
+export function shopTabsFor(simple: boolean, owner: boolean, marketplace: boolean, audit: boolean): string[][] {
+  return (simple
+    ? (owner ? [['info', 'بيانات المحل', 'store'], ['services', 'الخدمات والأسعار', 'scissors'], ['team', 'الفريق', 'users'], ['me', 'ملفي', 'user'], ['plan', 'الباقة', 'wallet']] : [['info', 'بيانات المحل', 'store'], ['me', 'ملفي', 'user']])
+    : owner
+    ? [['info', 'بيانات المحل', 'store'], ...(marketplace ? [['offers', 'عروض', 'bell']] : []), ['team', 'الفريق', 'users'], ['me', 'الحلاقين', 'user'], ...(marketplace ? [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket']] : []), ['plan', 'الاشتراك', 'wallet']]
+    : [['me', 'ملفي', 'user'], ...(marketplace ? [['reviews', 'التقييمات', 'star'], ['qr', 'QR والشاشة', 'ticket']] : []), ['info', 'بيانات المحل', 'store']]
+  ).concat(!simple && audit ? [['audit', 'سجل العمليات', 'shield']] : []);
+}
