@@ -7783,6 +7783,70 @@ describe('branches on Business, billed and synced to the main period (R20.1, R5.
   });
 });
 
+describe('Subscription V2 plan order for upgrades and downgrades (#501)', () => {
+  it('classifies an enrolled shop by the V2 order and a legacy shop by plans.sort', async () => {
+    const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
+    await db.query('begin');
+    try {
+      const owner = (await one<{id:string}>('select owner_id as id from shops where id=$1',[shop]))!.id;
+      const legacy = await one(`select subscription_v2.plan_rank($1,'start') as s, subscription_v2.plan_rank($1,'pro') as p,
+        subscription_v2.plan_rank($1,'plus') as plus`,[shop]);
+      expect(legacy).toEqual(await one(`select (select sort from plans where key='start') as s, (select sort from plans where key='pro') as p, null::int as plus`));
+      await db.query(`insert into plans select (jsonb_populate_record(null::plans, v.snapshot || jsonb_build_object('active',false,'signup_hidden',true))).*
+        from subscription_v2.plan_versions v where v.plan_key='plus' and v.revision=2`);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('startup',2),('start',2),('plus',2),('pro',2)`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[shop]);
+      expect(await one(`select subscription_v2.plan_rank($1,'startup') as a, subscription_v2.plan_rank($1,'start') as b,
+        subscription_v2.plan_rank($1,'plus') as c, subscription_v2.plan_rank($1,'pro') as d, subscription_v2.plan_rank($1,'chain') as none`,[shop]))
+        .toEqual({a:1,b:2,c:3,d:4,none:null});
+      await db.query(`update subscriptions set plan='plus',status='active',cycle='month',period_end=now()+interval '20 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await as(owner);
+      expect(await one(`select plan_change_quote($1,'pro','month')->>'kind' as up, plan_change_quote($1,'start','month')->>'kind' as down,
+        plan_change_quote($1,'startup','month')->>'kind' as down2`,[shop])).toEqual({up:'upgrade',down:'downgrade',down2:'downgrade'});
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_function_privilege($1,'subscription_v2.plan_rank(uuid,text)','EXECUTE') as ok`,[role])).toEqual({ok:false});
+      }
+    } finally { await db.query('rollback'); await as(prev || null); }
+  });
+});
+
+describe('Subscription V2 Business includes main + 2 branches (#501)', () => {
+  it('charges only branches beyond the included slots for an enrolled shop', async () => {
+    const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
+    const owner = '00000000-0000-0000-0000-0000000b2501';
+    await db.query('begin');
+    try {
+      await db.query('insert into auth.users (id) values ($1)', [owner]);
+      await as(ADMIN);
+      await db.query("select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')");
+      await as(owner);
+      const main = (await one<{ id: string }>(`select register_owner('صاحب بيزنس', '01097142501', 'بيزنس الرئيسي', 'الدقي', 30.05, 31.23, '', array['صاحب بيزنس'], jsonb_build_object('hair', 90)) as id`))!.id;
+      await db.query(`update subscriptions set plan = 'chain', status = 'active', cycle = 'month', period_end = now() + interval '15 days', trial_ends_at = null where shop_id = $1`, [main]);
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('chain',2)`);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)', [main]);
+      const ids: string[] = [];
+      for (const n of ['فرع أ', 'فرع ب', 'فرع ج']) ids.push((await one<{ id: string }>('select branch_create($1, $2) as id', [main, n]))!.id);
+      const order = (await one<{ ids: string[] }>(`select array_agg(id order by created_at, id) as ids from shops where main_shop_id = $1`, [main]))!.ids;
+      const lines = (await db.query<{ branch_id: string; egp: number }>('select branch_id, egp from branch_fee_lines($1)', [main])).rows;
+      expect(lines.map(l => l.branch_id)).toEqual([order[2]]);
+      expect(lines[0].egp).toBeGreaterThan(600);
+      expect(lines[0].egp).toBeLessThan(850);
+      expect(await one('select sub_state($1) as a, sub_state($2) as b, sub_state($3) as c', order))
+        .toEqual({ a: 'active', b: 'active', c: 'ended' });
+      // Pausing an included branch frees its slot for the next active one.
+      await db.query(`update shops set branch_status = 'paused' where id = $1`, [order[0]]);
+      expect((await db.query('select branch_id from branch_fee_lines($1)', [main])).rows).toEqual([]);
+      expect(await one('select sub_state($1) as c', [order[2]])).toEqual({ c: 'active' });
+      // A legacy (unenrolled) shop never gets included slots.
+      expect(await one(`select cardinality(subscription_v2.included_branch_ids($1, 'chain', now())) as n`, [shop])).toEqual({ n: 0 });
+      for (const role of ['anon','authenticated','service_role']) {
+        expect(await one(`select has_function_privilege($1,'subscription_v2.included_branch_ids(uuid,text,timestamptz)','EXECUTE') as ok`,[role])).toEqual({ok:false});
+      }
+    } finally { await db.query('rollback'); await as(prev || null); }
+  });
+});
+
 describe('branch data, central management and branch managers (R20.2)', () => {
   it('gives the owner one view of every branch and keeps a branch manager inside their branch', async () => {
     const owner = '00000000-0000-0000-0000-0000000b2002';

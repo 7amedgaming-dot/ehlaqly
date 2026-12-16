@@ -23,8 +23,8 @@ Migration 20261216045849: `plans_public` returns the selected offers to the owne
 Launch SQL is prepared in [`supabase/launch/subscription_v2_new_shops_launch.sql`](../supabase/launch/subscription_v2_new_shops_launch.sql), outside the migrations folder so it is never applied by `db-migrate`. It adds inactive, hidden `plans` rows for `startup` and `plus`, selects the six approved offers (startup/start/plus/pro/chain rev 2, system rev 3) and opens `enroll_new_shops`. The PGlite test «prepared launch SQL» runs it inside a rolled-back transaction: existing shops, plans rows, subscriptions, invoices and the owner catalog stay identical; a new shop is enrolled and quoted 300/500/1000/2000/5000/150 EGP (Plus yearly 10000, System Only 20 staff).
 
 Must be done before the file becomes a migration:
-- [ ] Business includes 3 shops: `plan_versions.included_shops` is not read anywhere; `branch_fee_lines` would charge a new Business shop for its first two branches.
-- [ ] Plan rank: `plan_change_quote` and `require_downgrade_staff_limit` compare `plans.sort` (legacy order). V2 order is startup 1, start 2, plus 3, pro 4, chain 5, so upgrades and downgrades would be misclassified for enrolled shops.
+- [x] Business includes 3 shops (20261216051757): `plan_versions.included_shops` is not read anywhere; `branch_fee_lines` would charge a new Business shop for its first two branches.
+- [x] Plan rank (20261216052055): `plan_change_quote` and `require_downgrade_staff_limit` compare `plans.sort` (legacy order). V2 order is startup 1, start 2, plus 3, pro 4, chain 5, so upgrades and downgrades would be misclassified for enrolled shops.
 - [ ] Trial plan choice: `shop_choose_tier` reads the active `plans` row, so an enrolled trial shop cannot pick startup/plus and gets legacy row checks.
 - [ ] Other direct `plans` readers to review for enrolled shops: `plan_status`, `shop_plan`, `my_shops`, `plan_invoice`, `plan_payment_history`, `require_feature` (upsell name), `invoice_quote_core`, admin lists.
 - [ ] App wording for the new keys (`catalog.ts`), subscription screens (#368) and a signed-in Staging walkthrough with a new shop.
