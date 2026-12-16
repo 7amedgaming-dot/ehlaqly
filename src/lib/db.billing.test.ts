@@ -589,7 +589,7 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       const on=await quote();
       // Credit drops from the catalog 3000 EGP to the paid 1000 EGP, so the shop pays about half the gap more.
       // 15 days are left of a month that is 28 to 31 days long, depending on the day the test runs.
-      const gap=(await one<{n:number}>(`select (2000*15*86400/extract(epoch from (period_end-(period_end-interval '1 month'))))::float8 as n from subscriptions where shop_id=$1`,[shop]))!.n;
+      const gap=(await one<{n:number}>(`select (2000.0*15*86400/extract(epoch from (period_end-(period_end-interval '1 month'))))::float8 as n from subscriptions where shop_id=$1`,[shop]))!.n;
       expect(Math.abs(on-off-gap)).toBeLessThanOrEqual(1);
     } finally { await db.query('rollback'); }
   });
