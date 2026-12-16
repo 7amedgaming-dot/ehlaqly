@@ -11970,3 +11970,83 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
     } finally { await db.query('rollback'); await as(null); }
   });
 });
+
+describe('admin V2 prices and the bundle advertising share (20261216193907_commercial_admin_v2_prices.sql, commercial phases 8 and 9)', () => {
+  const P_USER = '00000000-0000-0000-0000-0000000008c1';
+  const refused = async (sql: string, args: unknown[] = []) => {
+    await db.query('savepoint p89');
+    const message = await fails(sql, args);
+    await db.query('rollback to savepoint p89');
+    return message;
+  };
+  beforeAll(async () => {
+    await db.query('insert into auth.users (id) values ($1)', [P_USER]);
+    await as(P_USER); await one(`select ensure_profile('مستخدم الأسعار', '01066000881')`);
+    await as(null);
+  });
+
+  it('serves the bundle advertising share from the server and lets only a plan editor change it', async () => {
+    await db.query('begin');
+    try {
+      await as(P_USER);
+      const list = (await one<{ l: { key: string; ad_value_egp: number | null }[] }>('select marketing_offers_list() as l'))!.l;
+      expect(list.map((o) => [o.key, o.ad_value_egp])).toEqual([['social:START', null], ['social:GROWTH', null], ['social:PRO', null],
+        ['bundle:START', 1500], ['bundle:GROWTH', 3000], ['bundle:PRO', 10000]]);
+      expect(await refused(`select admin_set_marketing_offer('bundle:START', 3000, true, 2000)`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      expect(await one(`select (admin_set_marketing_offer('bundle:START', 3000, true, 2000)->>'ad_value_egp')::int as a`)).toEqual({ a: 2000 });
+      expect(await one(`select (admin_set_marketing_offer('bundle:START', 3500, true)->>'ad_value_egp')::int as a`)).toEqual({ a: 2000 });
+      expect(await refused(`select admin_set_marketing_offer('bundle:START', 3000, true, 4000)`)).toMatch(/أقل من سعر الباقة/);
+      expect(await refused(`select admin_set_marketing_offer('bundle:START', 1000, true)`)).toMatch(/أقل من سعر الباقة/);
+      expect(await refused(`select admin_set_marketing_offer('social:START', 1500, true, 500)`)).toMatch(/مافيهاش إعلانات/);
+      expect(await one(`select (admin_set_marketing_offer('social:START', 1600, true)->>'ad_value_egp') as a`)).toEqual({ a: null });
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'marketing_offers' and target_id = 'bundle:START'`))
+        .toMatchObject({ n: expect.any(Number) });
+      expect(await one(`select has_function_privilege('anon', 'admin_set_marketing_offer(text,int,boolean,int)', 'execute') as a,
+        has_function_privilege('authenticated', 'admin_set_marketing_offer(text,int,boolean,int)', 'execute') as b`)).toEqual({ a: false, b: true });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+
+  it('a V2 price edit makes a new version for new quotes, keeps old versions and legacy prices, and is audited', async () => {
+    const launch = fs.readFileSync(path.join(DIR, LAUNCH), 'utf8');
+    await db.query('begin');
+    try {
+      await db.exec(launch);
+      await as((await one<{ id: string }>('select owner_id as id from shops where id=$1', [shop]))!.id);
+      const fresh = (await one<{ id: string }>(`insert into shops(owner_id,name,slug,lat,lng,invite_code)
+        select owner_id,'v2-admin-price','v2-admin-price',lat,lng,'v2-admin-price' from shops where id=$1 returning id`, [shop]))!.id;
+      const legacyPro = (await one<{ q: unknown }>(`select plan_quote('pro','month') as q`))!.q;
+      await as(P_USER);
+      expect(await refused('select admin_v2_offers()')).toMatch(/مش مسموح/);
+      expect(await refused(`select admin_v2_set_offer_price('plus', 1200)`)).toMatch(/مش مسموح/);
+      expect(await refused(`select admin_v2_set_addon_price(10, 150)`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      type V = { enroll_new_shops: boolean; enrolled_shops: number; offers: { key: string; revision: number; egp_month: number; shops: number }[];
+        addons: { quantity: number; egp: number }[] };
+      const v = (await one<{ v: V }>('select admin_v2_offers() as v'))!.v;
+      expect(v.enroll_new_shops).toBe(true);
+      expect(v.enrolled_shops).toBeGreaterThanOrEqual(1);
+      expect(Object.fromEntries(v.offers.map((o) => [o.key, o.egp_month])))
+        .toEqual({ startup: 300, start: 500, plus: 1000, pro: 2000, chain: 5000, system: 150 });
+      expect(v.addons.map((a) => [a.quantity, a.egp])).toEqual([[10, 100], [25, 200], [50, 350], [100, 600], [250, 1000], [500, 1500]]);
+      expect(await refused(`select admin_v2_set_offer_price('plus', 1234)`)).toMatch(/مضاعفات/);
+      expect(await refused(`select admin_v2_set_offer_price('nope', 1200)`)).toMatch(/مش موجودة/);
+      expect(await one(`select (admin_v2_set_offer_price('plus', 1200)->>'revision')::int as r`)).toEqual({ r: 3 });
+      expect(await one(`select (admin_v2_set_offer_price('plus', 1200)->>'revision')::int as r`)).toEqual({ r: 3 });
+      expect(await one(`select (plan_quote_for($1,'plus','month')->>'egp_full')::int as m, (plan_quote_for($1,'plus','year')->>'egp')::int as y`, [fresh]))
+        .toEqual({ m: 1200, y: 12000 });
+      expect(await one(`select (snapshot->>'usd')::int as u from subscription_v2.plan_versions where plan_key='plus' and revision=2`)).toEqual({ u: 20 });
+      expect((await one<{ q: unknown }>(`select plan_quote('pro','month') as q`))!.q).toEqual(legacyPro);
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table='offer_versions' and target_id='plus' and actor=$1`, [ADMIN]))
+        .toEqual({ n: 1 });
+      expect(await refused(`select admin_v2_set_addon_price(10, 175)`)).toMatch(/مضاعفات 50/);
+      expect(await refused(`select admin_v2_set_addon_price(11, 150)`)).toMatch(/مش موجودة/);
+      await one(`select admin_v2_set_addon_price(10, 150)`);
+      expect(await one('select egp from subscription_v2.quota_addon_options where quantity = 10')).toEqual({ egp: 150 });
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table='quota_addon_options' and target_id='10'`)).toEqual({ n: 1 });
+      expect(await one(`select has_function_privilege('anon', 'admin_v2_offers()', 'execute') as a,
+        has_function_privilege('anon', 'admin_v2_set_offer_price(text,int)', 'execute') as b,
+        has_function_privilege('authenticated', 'admin_v2_set_offer_price(text,int)', 'execute') as c`)).toEqual({ a: false, b: false, c: true });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+});

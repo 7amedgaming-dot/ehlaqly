@@ -7,7 +7,7 @@ import { call } from '@/lib/sb';
 import type { MarketingOrder } from '@/lib/marketing-catalog';
 
 type Row = MarketingOrder & { admin_note: string | null; shop_name: string; shop_code: string | null; owner_name: string | null; owner_phone: string | null };
-type Offer = { key: string; kind: string; tier: string; price_egp: number; orderable: boolean };
+type Offer = { key: string; kind: string; tier: string; price_egp: number; orderable: boolean; ad_value_egp: number | null };
 const STATUSES = ['new', 'awaiting_payment', 'in_progress', 'done', 'cancelled'] as const;
 const PAYMENTS = ['unpaid', 'paid', 'refunded'] as const;
 const STATUS_LABEL: Record<string, string> = { new: 'جديد', awaiting_payment: 'مستني الدفع', in_progress: 'شغالين عليه', done: 'خلص', cancelled: 'اتلغى' };
@@ -53,7 +53,8 @@ export default function AdminMarketingOrders({ canPrices }: { canPrices: boolean
     const f = new FormData(form);
     setBusy(true); setError('');
     try {
-      await call('admin_set_marketing_offer', { p_key: o.key, p_price_egp: Number(f.get('price')), p_orderable: f.get('orderable') === 'on' });
+      await call('admin_set_marketing_offer', { p_key: o.key, p_price_egp: Number(f.get('price')), p_orderable: f.get('orderable') === 'on',
+        p_ad_value_egp: o.kind === 'bundle' ? Number(f.get('ad')) : null });
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : t('حصلت مشكلة')); }
     finally { setBusy(false); }
@@ -87,9 +88,11 @@ export default function AdminMarketingOrders({ canPrices }: { canPrices: boolean
     {canPrices && offers.length > 0 && <details>
       <summary>{t('أسعار باقات التسويق')}</summary>
       <p className="small muted">{t('تغيير السعر يسري على الطلبات الجديدة بس؛ الطلبات القديمة بسعرها.')}</p>
-      {offers.map(o => <form key={o.key + o.price_egp + o.orderable} className="row wrap" onSubmit={(e) => { e.preventDefault(); void savePrice(o, e.currentTarget); }}>
+      {offers.map(o => <form key={o.key + o.price_egp + o.orderable + o.ad_value_egp} className="row wrap" onSubmit={(e) => { e.preventDefault(); void savePrice(o, e.currentTarget); }}>
         <span className="small" dir="ltr">{o.key}</span>
         <input className="input" type="number" name="price" min={1} max={1000000} defaultValue={o.price_egp} aria-label={t('السعر')} style={{ maxWidth: 120 }} />
+        {o.kind === 'bundle' && <input className="input" type="number" name="ad" min={1} max={1000000} defaultValue={o.ad_value_egp ?? ''}
+          aria-label={t('منها إعلانات')} title={t('منها إعلانات')} style={{ maxWidth: 120 }} />}
         <label className="small"><input type="checkbox" name="orderable" defaultChecked={o.orderable} /> {t('متاحة للطلب')}</label>
         <button className="btn sm ghost" type="submit" disabled={busy}>{t('حفظ')}</button>
       </form>)}
