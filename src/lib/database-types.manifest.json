@@ -272,7 +272,8 @@
     "20261216120000_subscription_v2_addon_screens.sql": "fcc04962a00a50e0403187de88b2895eb2e994c6",
     "20261216130000_admin_outside_payment.sql": "4bb1658fe5c2402d565c171875d2087b34e36835",
     "20261216140000_admin_expense_receipts.sql": "cd845b80e70ce20be1b57978c4e9f43cf731af01",
-    "20261216150000_admin_suppliers.sql": "10ad6196715cf4555c8013379e7d5b3915b5636b"
+    "20261216150000_admin_suppliers.sql": "10ad6196715cf4555c8013379e7d5b3915b5636b",
+    "20261216191220_deleted_account_guard_gaps.sql": "3e3d3cd83292b87337e271cf894927160e084302"
   },
   "migration_count": 269
 }
