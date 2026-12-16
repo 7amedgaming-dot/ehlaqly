@@ -45,7 +45,7 @@ test('the admin saves a shop for a barber by phone, sees it waiting and can canc
   await expect(box.locator('[data-draft="open"]')).toContainText('مستني الحلاق');
   await box.getByRole('button', { name: 'الغيه' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'الغيه' }).click();
-  expect(cancelled).toEqual({ p_draft: 'd1' });
+  await expect.poll(() => cancelled).toEqual({ p_draft: 'd1' });
   await expect(box.locator('[data-draft="cancelled"]')).toContainText('اتلغى');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

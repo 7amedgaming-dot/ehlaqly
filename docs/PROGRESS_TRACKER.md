@@ -8,6 +8,8 @@
 
 # Progress tracker
 
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. Guard implemented, 0% of prelaunch shops to migrate. V2 activation pending. Admin #527 empty state merged in #548. No full requirement closed.
+
 > **Current release checkpoint (2026-12-13 14:40 Cairo):** Hero backdrop #403, install/SEO #404, actual product screens #405, and Smart Home D (#391) are present in the Railway Staging and Production application tree at `60126cc7cd364e1d98adf3ba79e122d4fac9b981`. Canonical main is docs-only `adc993310b22a598a12e6a914ca3fa3c4f3d1390`; CI `49109904812` succeeded. Both custom DB ledgers include all 223 repository migrations through Smart Home D; Staging preserves one extra historical entry. Smart Home E/F and other project blockers remain. The historical phase counts below have not yet been reconciled against all recent work and must not be read as current launch certification.
 
 > **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then every phase goes through its own PR, one at a time, then migrations are applied from `main` (`AGENTS.md` §3).
