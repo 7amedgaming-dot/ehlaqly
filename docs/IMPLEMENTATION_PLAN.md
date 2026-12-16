@@ -1,3 +1,5 @@
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #368. Checkout follow-up on fix/v2-payment-refresh. #565 add-on migration verified applied in Staging and Production (read-only ledger checks), #562 layout merged. QuotaAddon reloads the balance on focus or owner request. Subscribe scopes coupon checks to shop, plan, cycle and input, blocks payment while checking and ignores late replies. Coverage in e2e/quota-addon.spec.ts and e2e/plans.spec.ts. Commercial estimates 85% add-ons, 80% screens, 10% verification. No change to requirements counts or legacy data. Pending CI, release and signed-in acceptance. Q-06/Q-07 still open.
+
 > 2026-12-16 · Commercial 5/6 · Q-08. Marketing catalog 95%, orders 95%. Owner browser fixture covers ordering, WhatsApp URL and refresh. Staging rollback verified owner order, admin approval and documented manual refund. No cash moved. Prior #549 live at 058feed, database guard verified 0/73 enrolled. Owner confirmed Q-01, Q-03 and Q-04, see commercial register.
 
 # Implementation plan

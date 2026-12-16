@@ -49,7 +49,11 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   const [confirm, setConfirm] = useState<'vodafone_cash' | 'instapay' | null>(null);   // the summary step before ordering
   const [changing, setChanging] = useState(false);   // «غيّر الباقة» while an order is open
   const [code, setCode] = useState('');   // «كوبون كود» typed by the barber
-  const [coupon, setCoupon] = useState<Coupon | null>(null);   // checked by the database for the chosen plan and cycle
+  const [couponCode, setCouponCode] = useState('');
+  const [checked, setChecked] = useState<{ key: string; coupon: Coupon } | null>(null);
+  const couponKey = JSON.stringify([shopId, pick, cycle, couponCode]);
+  const coupon = checked?.key === couponKey ? checked.coupon : null;
+  const checking = !!couponCode && !coupon;
   const [refPct, setRefPct] = useState(0);   // old QR referral credits still unused: % off the next monthly payment (the database applies it)
   useEffect(() => { void call<{ next_pct: number }>('shop_referrals', { p_shop: shopId }).then((r) => setRefPct(r.next_pct))
     .catch(() => setErr(tr('ماقدرناش نحمّل خصم الدعوات. السعر قبل الخصم؛ حدّث الصفحة.'))); }, [shopId, tr]);
@@ -66,12 +70,14 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
   }, [shopId, tr]);
   useEffect(() => { void load(); }, [load]);
   // a code is for chosen plans and cycles: check it again when the choice changes
-  const couponCode = coupon?.code;
   useEffect(() => {
     if (!couponCode || !pick) return;
-    call<Coupon>('coupon_check', { p_shop: shopId, p_code: couponCode, p_plan: pick, p_cycle: cycle })
-      .then(setCoupon).catch((e) => { setCoupon(null); setErr((e as Error).message); });
-  }, [couponCode, pick, cycle, shopId]);
+    let current = true;
+    void call<Coupon>('coupon_check', { p_shop: shopId, p_code: couponCode, p_plan: pick, p_cycle: cycle })
+      .then((result) => { if (current) setChecked({ key: couponKey, coupon: result }); })
+      .catch((e) => { if (current) { setCouponCode(''); setErr((e as Error).message); } });
+    return () => { current = false; };
+  }, [couponCode, couponKey, pick, cycle, shopId]);
 
   const currentPlan = st?.sub?.plan;
   const periodEnd = st?.sub?.period_end;
@@ -89,7 +95,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
 
   if (!plans || !st) return err ? <ErrorNote error={err} /> : <Loading label={tr('بنحمّل الباقات...')} />;
   // a branch runs on its main shop's subscription (R20.1): nothing to order here
-  if (branches?.is_branch) return <div className="grid gap-3"><BranchNote info={branches} /><QuotaAddon shopId={shopId} /></div>;
+  if (branches?.is_branch) return <div className="grid gap-3"><BranchNote info={branches} /><QuotaAddon key={shopId} shopId={shopId} /></div>;
 
   const order = async (method: 'vodafone_cash' | 'instapay' | 'coupon') => {
     if (!pick) return;
@@ -128,11 +134,10 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
     finally { setBusy(false); }
   };
 
-  const applyCoupon = async () => {
+  const applyCoupon = () => {
+    if (busy || checking || coupon) return;
     setErr(null);
-    if (!code.trim()) { setCoupon(null); return; }
-    try { setCoupon(await call<Coupon>('coupon_check', { p_shop: shopId, p_code: code, p_plan: pick, p_cycle: cycle })); }
-    catch (e) { setCoupon(null); setErr((e as Error).message); }
+    setCouponCode(code.trim());
   };
 
   const pending = st.pending;
@@ -240,13 +245,13 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
               {!dealWins && cycle === 'month' && refPct > 0 && coupon?.kind !== 'period' && <p className="note ok"><Icon name="gift" size={18} /><span>{tr('خصم')} {n(refPct)}{tr('٪ من رصيد الزباين القديم بتاع الـ QR.')}</span></p>}
               {coupon && !dealWins && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>{couponText(coupon)} {tr('بالكوبون')} <b dir="ltr">{coupon.code}</b>{base != null ? tr(' · بدل {v0} جنيه', { v0: n(base) }) : ''}</span></p>}
               {price === 0 ? (
-                <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? tr('لحظة...') : tr('فعّل الباقة ببلاش')}</button>
+                <button className="btn lg" disabled={busy || checking} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? tr('لحظة...') : tr('فعّل الباقة ببلاش')}</button>
               ) : (
               <>
               <b className="small">{tr('١. اختار طريقة الدفع')}</b>
               <div className="pay-methods">
-                <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
-                <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
+                <button className="pay-method" disabled={busy || checking || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
+                <button className="pay-method" disabled={busy || checking || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
               </div>
               </>
               )}
@@ -254,8 +259,8 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
                 <summary className="small">{tr('عندك كوبون؟')}</summary>
                 <div className="row">
                   <input className="input" dir="ltr" style={{ textTransform: 'uppercase' }} placeholder={tr('كوبون كود')} maxLength={20} aria-label={tr('كوبون كود')}
-                    value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
-                  <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>{tr('طبّق')}</button>
+                    value={code} onChange={(e) => { setCode(e.target.value); setChecked(null); setCouponCode(''); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
+                  <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || checking || !!coupon || !code.trim()} onClick={() => void applyCoupon()}>{checking ? tr('لحظة...') : tr('طبّق')}</button>
                 </div>
               </details>
               {q.egp == null && <p className="note warn"><span>{tr('سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.')}</span></p>}
@@ -265,7 +270,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
         </>
       )}
       {err && <p className="err" role="alert">{err}</p>}
-      <QuotaAddon key={st.pending?.id ?? 'none'} shopId={shopId} onChange={() => setAddons((x) => x + 1)} />
+      <QuotaAddon key={shopId + (st.pending?.id ?? 'none')} shopId={shopId} onChange={() => setAddons((x) => x + 1)} />
       {branches && !pending && <Branches shopId={shopId} info={branches} onChange={() => { void load(); onChange?.(); }} />}
       {branches && branches.branches.length > 0 && <BranchesOverview shopId={shopId} />}
       <PlanPayments key={`${st.pending?.id ?? st.sub?.period_end ?? ''}:${addons}`} shopId={shopId} />

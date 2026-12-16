@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/lib/prefs-context';
 import { askConfirm } from '@/components/Dialogs';
 import Icon from '@/components/Icon';
@@ -26,11 +26,27 @@ export default function QuotaAddon({ shopId, onChange }: { shopId: string; onCha
   const [pick, setPick] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const sequence = useRef(0);
   const load = useCallback(async () => {
-    try { setSt(await call<AddonStatus>('quota_addon_status', { p_shop: shopId })); }
-    catch (e) { setErr((e as Error).message); }
+    const id = ++sequence.current;
+    try {
+      const next = await call<AddonStatus>('quota_addon_status', { p_shop: shopId });
+      if (id === sequence.current) { setSt(next); setErr(null); }
+    } catch (e) { if (id === sequence.current) setErr((e as Error).message); }
   }, [shopId]);
   useEffect(() => { void load(); }, [load]);
+
+  const submitted = st?.pending?.submitted_at;
+  const refresh = useCallback(async () => {
+    await load();
+    if (submitted) onChange?.();
+  }, [load, submitted, onChange]);
+  useEffect(() => {
+    if (busy || (!st?.available && !submitted)) return;
+    const resume = () => { if (!document.hidden) void refresh(); };
+    window.addEventListener('focus', resume);
+    return () => window.removeEventListener('focus', resume);
+  }, [busy, refresh, st?.available, submitted]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true); setErr(null);
@@ -92,6 +108,7 @@ export default function QuotaAddon({ shopId, onChange }: { shopId: string; onCha
           )}
         </>
       )}
+      <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void refresh()}>{t('حدّث البيانات')}</button>
       {err && <p className="err" role="alert">{err}</p>}
     </section>
   );
