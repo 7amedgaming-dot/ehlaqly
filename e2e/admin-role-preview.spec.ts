@@ -7,7 +7,7 @@ const plans = [
   {key:'start',name:'Basic',mode:'simple',tier:3,features:['requests','stats']},
   {key:'system',name:'System',mode:'system',tier:2,features:['pos','queue','accounts','reports','stock','staff']},
   {key:'pro',name:'Pro',mode:'system',tier:2,features:['requests','pos','queue','accounts','reports','stock','staff']},
-  {key:'chain',name:'Business',mode:'system',tier:1,features:['requests','pos','queue','accounts','reports','stock','staff']},
+  {key:'chain',name:'Business',mode:'system',tier:1,features:['requests','pos','queue','accounts','reports','stock','staff','customers','custom']},
 ];
 test('barber preview shows invoices, customers, services, custom and shop sections read-only with no calls', async ({context,page})=>{
   const calls:string[]=[];
