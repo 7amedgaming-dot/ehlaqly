@@ -132,9 +132,70 @@ export default function AdminPlans() {
           </section>
         );
       })}
+      <V2Prices />
       <PlanChanges key={plans.map((p) => p.name).join()} names={Object.fromEntries(plans.map((p) => [p.key, p.name]))} />
       <LaunchOffer />
     </div>
+  );
+}
+
+type V2 = { enroll_new_shops: boolean; enrolled_shops: number;
+  offers: { key: string; revision: number; name: string; egp_month: number; branch_egp: number | null; monthly_tickets: number | null;
+    max_staff: number | null; max_chairs: number | null; included_shops: number; shops: number }[];
+  addons: { quantity: number; egp: number }[] };
+
+/** Subscription V2 (new shops only): each plan's monthly price and the booking add-on prices. A new price is a new version; paid invoices keep theirs. */
+function V2Prices() {
+  const t = useT();
+  const [v, setV] = useState<V2 | null>(null);
+  const [edit, setEdit] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setV(await call<V2>('admin_v2_offers')); setEdit({}); } catch (e) { setMsg((e as Error).message); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  if (!v?.offers) return msg ? <p className="note" role="status">{msg}</p> : null;
+  const save = async (id: string, fn: 'admin_v2_set_offer_price' | 'admin_v2_set_addon_price', args: Record<string, unknown>) => {
+    setBusy(id); setMsg(null);
+    try { await call(fn, args); setMsg(t('اتحفظ السعر الجديد. بيسري على الطلبات الجديدة بس.')); await load(); }
+    catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
+  };
+  const lim = (n: number | null) => (n == null ? t('من غير حد') : n.toLocaleString(uiLocale()));
+  return (
+    <section className="card grid gap-2" aria-label={t('أسعار باقات V2 (المحلات الجديدة)')}>
+      <b>{t('أسعار باقات V2 (المحلات الجديدة)')}</b>
+      <p className="small muted">{t('المحلات الجديدة بس. تغيير السعر بيعمل نسخة جديدة من الباقة: الفواتير والفترات المدفوعة بتفضل بسعرها، والطلبات الجديدة بالسعر الجديد.')}</p>
+      <p className="small">{t(v.enroll_new_shops ? 'تسجيل المحلات الجديدة على V2: شغال' : 'تسجيل المحلات الجديدة على V2: مقفول')} · {t('محلات على V2: {n}', { n: v.enrolled_shops })}</p>
+      {msg && <p className="note" role="status"><span>{msg}</span></p>}
+      {v.offers.map((o) => {
+        const val = edit[o.key] ?? String(o.egp_month);
+        return (
+          <div key={o.key} className="row wrap" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+            <b>{t(o.name)}</b>
+            <span className="small muted">{t('نسخة')} {o.revision} · {t('عملاء في الشهر')}: {lim(o.monthly_tickets)} · {t('العمال')}: {lim(o.max_staff)} · {t('محلات عليها')}: {o.shops}
+              {o.included_shops > 1 && <> · {t('محلات داخلة')}: {o.included_shops}</>}{o.branch_egp != null && <> · {t('فرع زيادة')}: {o.branch_egp.toLocaleString(uiLocale())} {t('ج')}</>}</span>
+            <label className="field"><span className="small muted">{t('السعر في الشهر (جنيه، مضاعفات')} 50)</span>
+              <input className="input num" dir="ltr" inputMode="numeric" value={val} onChange={(e) => setEdit((x) => ({ ...x, [o.key]: digits(e.target.value, 6) }))} style={{ maxWidth: 120 }} /></label>
+            <button className="btn sm" disabled={busy === o.key || val === String(o.egp_month) || !val}
+              onClick={() => save(o.key, 'admin_v2_set_offer_price', { p_plan: o.key, p_egp_month: Number(val) })}>{busy === o.key ? '...' : t('حفظ')}</button>
+          </div>
+        );
+      })}
+      <b>{t('أسعار الحجوزات الإضافية')}</b>
+      {v.addons.map((a) => {
+        const id = 'addon:' + a.quantity;
+        const val = edit[id] ?? String(a.egp);
+        return (
+          <div key={id} className="row wrap">
+            <span className="small">{t('{n} حجز', { n: a.quantity })}</span>
+            <input className="input num" dir="ltr" inputMode="numeric" aria-label={t('السعر')} value={val} onChange={(e) => setEdit((x) => ({ ...x, [id]: digits(e.target.value, 6) }))} style={{ maxWidth: 120 }} />
+            <button className="btn sm ghost" disabled={busy === id || val === String(a.egp) || !val}
+              onClick={() => save(id, 'admin_v2_set_addon_price', { p_quantity: a.quantity, p_egp: Number(val) })}>{busy === id ? '...' : t('حفظ')}</button>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
