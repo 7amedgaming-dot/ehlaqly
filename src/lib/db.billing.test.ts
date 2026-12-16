@@ -443,6 +443,31 @@ describe('Subscription V2 versioned offers (R19/R20)', () => {
       }
     } finally { await db.query('rollback'); }
   });
+  it('shows the V2 catalog only to enrolled owners and, after launch, to visitors (#501)', async () => {
+    const prev = (await one<{v:string}>("select current_setting('request.jwt.claim.sub', true) as v"))!.v;
+    await db.query('begin');
+    try {
+      const owner = (await one<{id:string}>('select owner_id as id from shops where id=$1',[shop]))!.id;
+      const keys = (p: {key:string}[]) => p.map(x => x.key);
+      await as(null);
+      const visitorBefore = (await one<{p:{key:string}[]}>('select plans_public() as p'))!.p;
+      await as(owner);
+      const ownerBefore = (await one<{p:{key:string}[]}>('select plans_public($1) as p',[shop]))!.p;
+      await db.query(`insert into subscription_v2.offer_versions(plan_key,revision) values('pro',2),('startup',2)`);
+      // Offers alone change nothing: no shop is enrolled and enrollment is not launched.
+      expect((await one<{p:unknown}>('select plans_public($1) as p',[shop]))!.p).toEqual(ownerBefore);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values($1)',[shop]);
+      const mine = (await one<{p:{key:string;signup_hidden:boolean;max_staff:number;month:{egp_full:number};year:{egp:number}}[]}>('select plans_public($1) as p',[shop]))!.p;
+      expect(keys(mine)).toEqual(['startup','pro']);
+      expect(mine[1]).toMatchObject({signup_hidden:false,max_staff:15,month:{egp_full:2000},year:{egp:20000}});
+      await as(null);
+      expect((await one<{p:unknown}>('select plans_public() as p'))!.p).toEqual(visitorBefore);
+      await db.query('alter table subscription_v2.release_gate drop constraint enrollment_not_launched');
+      await db.query('update subscription_v2.release_gate set enroll_new_shops=true');
+      expect(keys((await one<{p:{key:string}[]}>('select plans_public() as p'))!.p)).toEqual(['startup','pro']);
+      expect(keys(visitorBefore)).not.toContain('startup');
+    } finally { await db.query('rollback'); await as(prev || null); }
+  });
   it('binds a selected version to a new invoice, not the old pinned version', async () => {
     await db.query('begin');
     try {
