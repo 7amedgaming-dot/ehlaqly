@@ -20,15 +20,15 @@ Migration 20261216045849: `plans_public` returns the selected offers to the owne
 
 ## Launch readiness (#501)
 
-Launch SQL is prepared in [`supabase/launch/subscription_v2_new_shops_launch.sql`](../supabase/launch/subscription_v2_new_shops_launch.sql), outside the migrations folder so it is never applied by `db-migrate`. It adds inactive, hidden `plans` rows for `startup` and `plus`, selects the six approved offers (startup/start/plus/pro/chain rev 2, system rev 3) and opens `enroll_new_shops`. The PGlite test «prepared launch SQL» runs it inside a rolled-back transaction: existing shops, plans rows, subscriptions, invoices and the owner catalog stay identical; a new shop is enrolled and quoted 300/500/1000/2000/5000/150 EGP (Plus yearly 10000, System Only 20 staff).
+**Launched by migration `20261216055527_subscription_v2_launch_new_shops.sql`** (owner go-ahead 2026-12-16: «شغلها», then «Launch on current screens», i.e. before the #368 redesign). It adds inactive, hidden `plans` rows for `startup` and `plus`, selects the six approved offers (startup/start/plus/pro/chain rev 2, system rev 3) and opens `enroll_new_shops`. The DB test suite loads every migration except this one and runs it inside a rolled-back transaction: existing shops, plans rows, subscriptions, invoices and the owner catalog stay identical; a new shop is enrolled and quoted 300/500/1000/2000/5000/150 EGP (Plus yearly 10000, System Only 20 staff). Rollback: `update subscription_v2.release_gate set enroll_new_shops = false` stops new enrollments; already enrolled shops stay on V2.
 
-Must be done before the file becomes a migration:
+Readiness before launch:
 - [x] Business includes 3 shops (20261216051757): `plan_versions.included_shops` is not read anywhere; `branch_fee_lines` would charge a new Business shop for its first two branches.
 - [x] Plan rank (20261216052055): `plan_change_quote` and `require_downgrade_staff_limit` compare `plans.sort` (legacy order). V2 order is startup 1, start 2, plus 3, pro 4, chain 5, so upgrades and downgrades would be misclassified for enrolled shops.
 - [x] Trial plan choice (20261216052317): `shop_choose_tier` reads the active `plans` row, so an enrolled trial shop cannot pick startup/plus and gets legacy row checks.
 - [x] Other direct `plans` readers reviewed (20261216052317): `my_shops` now uses `plan_for_shop`; `shop_plan` already did. `plan_status`, `plan_invoice`, `plan_payment_history` read only the plan name: the launch rows give `startup`/`plus` their V2 names, and shared keys keep their legacy names (System Only shows «سيستم» instead of «سيستم فقط»). `require_feature` names the first legacy plan with the feature in its upsell text (cosmetic). `invoice_quote_core` reads the invoice only.
-- [x] App wording exists for every V2 key (`PLAN_COPY`); subscription screen reordered for #368. Still open: a signed-in Staging walkthrough with a new shop.
-- [ ] Owner approval of the offer list, then Staging, backup, Production, verification.
+- [x] App wording exists for every V2 key (`PLAN_COPY` in `catalog.ts`). The owner chose to launch on the current screens; the #368 redesign follows (PR #562).
+- [x] Owner approval of the offer list (2026-12-16). Release: Staging, backup, Production, verification (see HANDOFF).
 
 ## Invariant
 
