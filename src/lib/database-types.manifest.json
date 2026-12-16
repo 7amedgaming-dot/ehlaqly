@@ -267,7 +267,8 @@
     "20261216051757_subscription_v2_included_branches.sql": "5171e994359388e077e43f7ff2aeec5c57feabac",
     "20261216052055_subscription_v2_plan_rank.sql": "d4ff96b5a45751a02d910a61546b4938e4c3a9c7",
     "20261216052317_subscription_v2_trial_choice.sql": "d991539d801ebbc4a082ad0b0493762b61f84dca",
-    "20261216055527_subscription_v2_launch_new_shops.sql": "8b7774aedd70f3909484851dcf8b76dec90eed48"
+    "20261216055527_subscription_v2_launch_new_shops.sql": "8b7774aedd70f3909484851dcf8b76dec90eed48",
+    "20261216061011_subscription_v2_offer_visibility.sql": "bd009718889a52f66f87aadc502c9ba88b26bce5"
   },
-  "migration_count": 264
+  "migration_count": 265
 }

@@ -299,8 +299,11 @@ describe('Subscription V2 new-shop enrollment (#501)', () => {
       expect(await fails(`select plan_quote('plus','month')`)).not.toBeNull();
       await db.query('rollback to savepoint legacyplus');
       await as(null);
-      const visitor = (await one<{p:{key:string}[]}>('select plans_public() as p'))!.p.map(x => x.key);
+      const visitorPlans = (await one<{p:{key:string;signup_hidden:boolean}[]}>('select plans_public() as p'))!.p;
+      const visitor = visitorPlans.map(x => x.key);
       expect([...visitor].sort()).toEqual(['chain','plus','pro','start','startup','system']);
+      // Every selected offer is open to sign-up, including the V2-only Startup and Plus.
+      expect(visitorPlans.filter(x => x.signup_hidden).map(x => x.key)).toEqual([]);
       await as(prev || null);
       const fresh = (await one<{id:string}>(`insert into shops(owner_id,name,slug,lat,lng,invite_code)
         select owner_id,'v2-launch','v2-launch',lat,lng,'v2-launch' from shops where id=$1 returning id`,[shop]))!.id;
