@@ -14,6 +14,10 @@ Migration 20261216041724 replaces every global `v2_enabled` check in the billing
 
 Migration 20261216044716: `subscription_v2.offer_revision` / `offer_plan` read the selected `offer_versions` revision with no comparison to `public.plans`. `shop_plan_quote`, `capture_invoice_version` and `plan_for_shop_at` (when no paid or pinned terms exist) use them for enrolled shops. `selected_offer_revision`, which required the plans row to equal the snapshot, is no longer called. Next: V2-only keys under the plans foreign keys and a catalog filtered by enrollment.
 
+## Catalog (#501)
+
+Migration 20261216045849: `plans_public` returns the selected offers to the owner of an enrolled shop (quotes from `plan_quote_for`) and to visitors once `enroll_new_shops` is launched; otherwise the unchanged legacy query. The launch migration must also add `plans` rows for V2-only keys (`startup`, `plus`, inactive so legacy shops never see them) because `subscriptions`, `invoices` and drafts reference `plans(key)`.
+
 ## Invariant
 
 V2 must be offered only to shops created after the controlled V2 launch boundary. All shops existing before that boundary remain on the full legacy experience without any change to their plan key, recurring price, limits, feature access, paid/trial/grace entitlements, billing periods, renewal behavior, invoices, discounts, coupon/referral rights, branches or existing reservations. This includes shops currently in trial or without an active subscription. Never infer eligibility merely from subscription creation/renewal time.
