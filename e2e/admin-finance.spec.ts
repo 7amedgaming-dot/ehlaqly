@@ -224,7 +224,7 @@ test('an outside payment needs the exact price, asks first, then writes once', a
   await expect(page.getByText('المبلغ المطلوب')).toBeVisible();
   await expect(save).toBeDisabled();
   await page.getByLabel('المبلغ اللي وصل', { exact: true }).fill('٥٠٠');
-  await page.getByLabel('وصلت إزاي', { exact: true }).selectOption('bank');
+  await page.locator('label', { hasText: 'وصلت إزاي' }).locator('select').selectOption('bank');
   await page.getByLabel('رقم التحويل', { exact: true }).fill('BNK-1');
   await page.getByLabel('ملاحظة', { exact: true }).fill('حوّل على حساب البنك');
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

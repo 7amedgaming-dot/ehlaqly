@@ -270,7 +270,7 @@
     "20261216055527_subscription_v2_launch_new_shops.sql": "8b7774aedd70f3909484851dcf8b76dec90eed48",
     "20261216061011_subscription_v2_offer_visibility.sql": "bd009718889a52f66f87aadc502c9ba88b26bce5",
     "20261216120000_subscription_v2_addon_screens.sql": "fcc04962a00a50e0403187de88b2895eb2e994c6",
-    "20261216130000_admin_outside_payment.sql": "7b4456ad4d4a1d0ca22b44debaee36537b8ddbd9"
+    "20261216130000_admin_outside_payment.sql": "4bb1658fe5c2402d565c171875d2087b34e36835"
   },
   "migration_count": 267
 }

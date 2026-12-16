@@ -49,18 +49,18 @@ begin
   end if;
   if p_method <> 'cash' and ref is null then raise exception 'اكتب رقم العملية عشان الدفعة ما تتسجلش مرتين.' using errcode = 'P0001'; end if;
   if ref is not null and exists (select 1 from invoices where lower(payer_ref) = lower(ref) and status in ('pending', 'paid')) then
-    raise exception 'رقم العملية ده متسجل على دفعة تانية.' using errcode = 'P0001', hint = 'duplicate_ref';
+    raise exception 'رقم العملية ده متسجل على دفعة تانية.' using errcode = 'P0001';
   end if;
   if su.next_plan_invoice is not null then
     raise exception 'فيه تغيير باقة مدفوع مستني الفترة الجاية. استنى لما يبدأ أو رجّع الفلوس الأول.' using errcode = 'P0001';
   end if;
   if exists (select 1 from invoices where shop_id = p_shop and status = 'pending' and submitted_at is not null and kind <> 'quota_addon') then
-    raise exception 'المحل ده ليه دفعة بتتراجع. راجعها الأول من «المدفوعات».' using errcode = 'P0001', hint = 'payment_waiting';
+    raise exception 'المحل ده ليه دفعة بتتراجع. راجعها الأول من «المدفوعات».' using errcode = 'P0001';
   end if;
   q := plan_quote_for(p_shop, su.plan, p_cycle);
   if coalesce((q ->> 'egp')::int, 0) <= 0 then raise exception 'سعر الاشتراك بالجنيه لسه ما اتحددش.' using errcode = 'P0001'; end if;
   if p_egp is distinct from (q ->> 'egp')::int then
-    raise exception 'المبلغ لازم يكون % جنيه بالظبط. مفيش دفع جزئي.', q ->> 'egp' using errcode = 'P0001', hint = 'amount_mismatch';
+    raise exception 'المبلغ لازم يكون % جنيه بالظبط. مفيش دفع جزئي.', q ->> 'egp' using errcode = 'P0001';
   end if;
   -- an order the owner opened and never paid would ask for the same money again
   update invoices set status = 'void' where shop_id = p_shop and status = 'pending' and kind <> 'quota_addon';
