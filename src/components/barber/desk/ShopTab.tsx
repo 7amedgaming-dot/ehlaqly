@@ -44,7 +44,6 @@ export function ShopTab({ shop, ios, native, marketplace, shopTabs, section, set
   const t = useT();
   return (
     <div className="grid gap-3">
-      {marketplace && shop.owner && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
       <div className="tool-tabs shop-tabs" role="tablist">
         {shopTabs.map(([k, l, i]) => (
           <button key={k} role="tab" aria-selected={section === k} className={`tool-tab${section === k ? ' on' : ''}`} onClick={() => setSection(k)}><Icon name={i} size={20} />{t(l)}</button>
@@ -56,6 +55,8 @@ export function ShopTab({ shop, ios, native, marketplace, shopTabs, section, set
             ? <p className="note"><Icon name="wallet" size={18} /><span><b>{shop.plan_name}</b><br />{MANAGE_ON_WEB}</span></p>
             : <Subscribe shopId={shop.id} onChange={reload} />}</section>
           {marketplace && ios === false && !simple && <ReferralPanel shopId={shop.id} />}
+          {/* #368: the whole invite section sits last on the subscription page */}
+          {marketplace && ios === false && <ReferralCard shopId={shop.id} slug={shop.slug} name={shop.name} />}
         </>
       )}
       {marketplace && section === 'offers' && shop.owner && !simple && (<><OffersPanel shopId={shop.id} /><LoyaltySetting shopId={shop.id} /></>)}
