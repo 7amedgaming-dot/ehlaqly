@@ -27,7 +27,7 @@ Readiness before launch:
 - [x] Plan rank (20261216052055): `plan_change_quote` and `require_downgrade_staff_limit` compare `plans.sort` (legacy order). V2 order is startup 1, start 2, plus 3, pro 4, chain 5, so upgrades and downgrades would be misclassified for enrolled shops.
 - [x] Trial plan choice (20261216052317): `shop_choose_tier` reads the active `plans` row, so an enrolled trial shop cannot pick startup/plus and gets legacy row checks.
 - [x] Other direct `plans` readers reviewed (20261216052317): `my_shops` now uses `plan_for_shop`; `shop_plan` already did. `plan_status`, `plan_invoice`, `plan_payment_history` read only the plan name: the launch rows give `startup`/`plus` their V2 names, and shared keys keep their legacy names (System Only shows «سيستم» instead of «سيستم فقط»). `require_feature` names the first legacy plan with the feature in its upsell text (cosmetic). `invoice_quote_core` reads the invoice only.
-- [x] App wording exists for every V2 key (`PLAN_COPY` in `catalog.ts`). The owner chose to launch on the current screens; the #368 redesign follows.
+- [x] App wording exists for every V2 key (`PLAN_COPY` in `catalog.ts`). The owner chose to launch on the current screens; the #368 redesign follows (PR #562).
 - [x] Owner approval of the offer list (2026-12-16). Release: Staging, backup, Production, verification (see HANDOFF).
 
 ## Invariant

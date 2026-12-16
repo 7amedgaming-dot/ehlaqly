@@ -885,6 +885,16 @@ a.kpi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .plan-card { position: relative; display: grid; gap: 4px; text-align: start; padding: 16px 14px; border-radius: var(--r); border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
 .plan-card.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+/* #368: the chosen card opens across the row with its details */
+.plan-card.on { grid-column: 1 / -1; }
+.plan-card-head { all: unset; box-sizing: border-box; display: grid; gap: 4px; text-align: start; cursor: pointer; width: 100%; }
+.plan-card-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.plan-card-body { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
+.plan-feats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plan-feats li { display: flex; gap: 8px; align-items: center; font-size: .9rem; }
+.plan-feats li svg { color: var(--accent); flex: none; }
+.coupon-box summary { cursor: pointer; color: var(--accent); }
+.coupon-box[open] summary { margin-bottom: 8px; }
 /* each plan's own colour (plans.color, R5.11): a top edge and the icon; the brand colours stay the same */
 .plan-card { border-top: 4px solid var(--plan, var(--line)); }
 .plan-card .plan-ico { color: var(--plan, var(--accent)); display: inline-flex; }

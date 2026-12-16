@@ -13,7 +13,9 @@ import { shrink } from '@/lib/shrink-photo';
 import ShopRecordArchive from './ShopRecordArchive';
 import PlanPayments from './PlanPayments';
 import Branches, { BranchNote, BranchesOverview, type BranchInfo } from './Branches';
-import { PLAN_QUESTIONS, planLabel } from '@/lib/plans';
+import { PLAN_QUESTIONS, planLabel, staffText } from '@/lib/plans';
+import { PLAN_COPY } from '@/lib/catalog';
+import type { PlanKey } from '@/lib/types';
 import { onlyPhone } from '@/lib/format';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
@@ -21,6 +23,7 @@ type Quote = { discount_pct: number; egp: number | null; egp_full: number | null
   /** the shop's own discount made this price; base_egp is the price without it (a coupon works on that one) */ shop_pct?: number; base_egp?: number };
 type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: string; requires_cycle?: 'month' | 'year' };
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
+  max_staff?: number | null; max_chairs?: number | null; description?: string | null;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type PayAccount = { number: string; name?: string; link?: string; vodafone?: boolean; instapay?: boolean };
 type Targets = { vodafone?: string; instapay?: string; instapay_link?: string; name?: string; accounts?: PayAccount[]; instructions?: string; temp_days?: number };
@@ -194,44 +197,16 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
       ) : (
         <>
           <PaySteps step={1} />
-          <OfferLine st={st} plan={chosen} />
           <div className="range-seg" role="tablist" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button role="tab" aria-selected={cycle === 'month'} className={cycle === 'month' ? 'on' : ''} onClick={() => { setCycle('month'); setConfirm(null); }}>
               {tr('شهري')}{chosen?.month.egp != null ? <span className="small muted"> · {n(chosen.month.egp_full ?? chosen.month.egp)} {tr('ج')}</span> : null}</button>
             <button role="tab" aria-selected={cycle === 'year'} className={cycle === 'year' ? 'on' : ''} onClick={() => { setCycle('year'); setConfirm(null); }}>
               {tr('سنوي')}{chosen && yearSaving(chosen) > 0 ? <span className="small"> {tr('· وفّر')} {n(yearSaving(chosen))} {tr('ج')}</span> : null}</button>
           </div>
-          {/* decision 59: start from what the shop needs; the cards below carry the details and the server's price */}
-          <div className="plan-q" role="radiogroup" aria-label={tr('إيه اللي محتاجه أكتر؟')}>
-            {PLAN_QUESTIONS.filter((x) => plans.some((p) => p.key === x.k)).map((x) => (
-              <button type="button" key={x.k} role="radio" aria-checked={pick === x.k} className={`plan-q-opt${pick === x.k ? ' on' : ''}`} onClick={() => { setPick(x.k); setConfirm(null); }}>
-                <b>{tr(x.q)}</b><span className="muted small">{tr(x.s)}</span>
-              </button>
-            ))}
+          {/* #368: one card per plan; the chosen one opens with its details (decision 59's question is its subtitle) */}
+          <div className="plan-cards" role="radiogroup" aria-label={tr('اختار الباقة')}>
+            {plans.map((p) => <PlanCard key={p.key} p={p} cycle={cycle} on={pick === p.key} onPick={() => { setPick(p.key); setConfirm(null); }} />)}
           </div>
-          <div className="plan-cards">
-            {plans.map((p) => {
-              const qq = p[cycle];
-              return (
-                <button key={p.key} type="button" className={`plan-card${pick === p.key ? ' on' : ''}`} onClick={() => { setPick(p.key); setConfirm(null); }} aria-pressed={pick === p.key}
-                  style={p.color ? ({ '--plan': p.color } as React.CSSProperties) : undefined}>
-                  {p.icon && <span className="plan-ico" aria-hidden><Icon name={p.icon} size={22} /></span>}
-                  {cycle === 'month' && qq.intro_egp != null && <span className="plan-off">{tr('أول شهر مدفوع بـ')}{n(qq.intro_egp)} {tr('ج')}</span>}
-                  <span className="small muted">{planLabel(p)}</span>
-                  <b className="plan-name">{tr(p.name)}</b>
-                  <span className="plan-price">
-                    {qq.egp != null ? <><b className="num">{n(qq.egp)}</b> {tr('جنيه')}</> : tr('السعر غير متاح حاليًا')}
-                    <span className="small muted"> / {cycle === 'month' ? tr('شهر') : tr('سنة')}</span>
-                  </span>
-                  {qq.discount_pct > 0 && qq.egp_full != null && <s className="small muted num">{n(qq.egp_full)} {tr('جنيه')}</s>}
-                  <span className="small">{p.monthly_tickets ? tr('لحد {v0} عميل من احلقلي في الشهر', { v0: n(p.monthly_tickets) }) : tr('عملاء من غير حد')}</span>
-                  <span className="small muted">{p.mode === 'simple' ? tr('الطلبات على موبايلك وتكلّم الزبون') : tr('سيستم كامل: كراسي ودور وقبول تلقائي')}</span>
-                  {pick === p.key && <span className="tick"><Icon name="check" size={14} /></span>}
-                </button>
-              );
-            })}
-          </div>
-          <FeatureTable plans={plans} />
           {st.sub?.status === 'trial' && chosen && chosen.key !== st.sub.plan && chosen.public_offer !== false && !confirm && (
             <section className="card grid gap-2">
               <span className="small">{tr('جرّب «')}{tr(chosen.name)}{tr('» ببلاش لحد آخر فترة التجربة، وادفع بعدين.')}</span>
@@ -265,22 +240,30 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           ) : chosen && q && (
             <section className="card grid gap-3">
               <h2 className="desk-h"><Icon name="wallet" size={22} />{price != null ? (price === 0 ? tr('ببلاش بالكوبون') : tr('ادفع {v0} جنيه بـ', { v0: n(price) })) : tr('طرق الدفع')}</h2>
-              <div className="row">
-                <input className="input" dir="ltr" style={{ textTransform: 'uppercase' }} placeholder={tr('كوبون كود')} maxLength={20} aria-label={tr('كوبون كود')}
-                  value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
-                <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>{tr('طبّق')}</button>
-              </div>
+              <span className="small muted">{tr(chosen.name)} · {cycle === 'month' ? tr('شهري') : tr('سنوي')}</span>
+              <OfferLine st={st} plan={chosen} cycle={cycle} small />
               {dealWins && <p className="note ok"><Icon name="gift" size={18} /><span>{tr('خصم خاص لمحلك {pct}٪.', { pct: n(q.shop_pct!) })}{coupon ? ` ${tr('أكبر من الكوبون، فالكوبون متحسبش وفاضل معاك.')}` : ''}</span></p>}
               {!dealWins && cycle === 'month' && refPct > 0 && coupon?.kind !== 'period' && <p className="note ok"><Icon name="gift" size={18} /><span>{tr('خصم')} {n(refPct)}{tr('٪ من رصيد الزباين القديم بتاع الـ QR.')}</span></p>}
               {coupon && !dealWins && <p className="note ok" role="status"><Icon name="gift" size={18} /><span>{couponText(coupon)} {tr('بالكوبون')} <b dir="ltr">{coupon.code}</b>{base != null ? tr(' · بدل {v0} جنيه', { v0: n(base) }) : ''}</span></p>}
               {price === 0 ? (
                 <button className="btn lg" disabled={busy} onClick={() => order('coupon')}><Icon name="check" size={20} />{busy ? tr('لحظة...') : tr('فعّل الباقة ببلاش')}</button>
               ) : (
+              <>
+              <b className="small">{tr('١. اختار طريقة الدفع')}</b>
               <div className="pay-methods">
                 <button className="pay-method" disabled={busy || q.egp == null || !t.vodafone} onClick={() => setConfirm('vodafone_cash')}><Icon name="phone" size={22} /><b>{tr('فودافون كاش أو محفظة')}</b>{!t.vodafone && <span className="small muted">{tr('قريبًا')}</span>}</button>
                 <button className="pay-method" disabled={busy || q.egp == null || !(t.instapay || t.instapay_link)} onClick={() => setConfirm('instapay')}><Icon name="wallet" size={22} /><b>{tr('إنستاباي')}</b>{!(t.instapay || t.instapay_link) && <span className="small muted">{tr('قريبًا')}</span>}</button>
               </div>
+              </>
               )}
+              <details className="coupon-box">
+                <summary className="small">{tr('عندك كوبون؟')}</summary>
+                <div className="row">
+                  <input className="input" dir="ltr" style={{ textTransform: 'uppercase' }} placeholder={tr('كوبون كود')} maxLength={20} aria-label={tr('كوبون كود')}
+                    value={code} onChange={(e) => { setCode(e.target.value); if (coupon) setCoupon(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void applyCoupon(); }} />
+                  <button className="btn sm ghost" style={{ width: 'auto' }} disabled={busy || !code.trim()} onClick={() => void applyCoupon()}>{tr('طبّق')}</button>
+                </div>
+              </details>
               {q.egp == null && <p className="note warn"><span>{tr('سعر الاشتراك بالجنيه لسه ما اتحددش. كلّم الدعم.')}</span></p>}
             </section>
           )}
@@ -347,9 +330,8 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
       <OrderSummary plan={inv.kind === 'branches' ? t('رسوم الفروع') : inv.plan_name} cycle={inv.cycle} method={inv.provider} total={inv.egp} coupon={inv.coupon ?? null} />
       {inv.resubmit_reason && <p className="note warn" role="status"><Icon name="info" size={18} /><span><b>{t('الإدارة طالبة تبعت التحويل تاني:')}</b> {inv.resubmit_reason}</span></p>}
       {targets.instructions && <p className="note" style={{ whiteSpace: 'pre-line' }}><Icon name="info" size={18} /><span>{targets.instructions}</span></p>}
-      <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div>
-      <ol className="grid gap-2 pay-steps">
-        <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه على:')}
+      <ol className="grid gap-2 pay-steps" start={2}>
+        <li>{t('انسخ رقم الاستلام أو افتح لينك الدفع:')}
           <div className="grid gap-3" role={accounts.length > 1 ? 'radiogroup' : undefined} aria-label={t('رقم الاستلام')}>
             {accounts.map((a) => (
               <div key={a.number} className={`grid gap-2 pay-acct${accounts.length > 1 && to === a.number ? ' on' : ''}`}>
@@ -372,7 +354,9 @@ function PayNow({ inv, targets, onSent, onSwitch }: { inv: Invoice; targets: Tar
             ))}
           </div>
         </li>
-        <li>{t('بعد ما تحوّل على الرقم اللي اخترته، اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل.')}</li>
+        <li>{t('حوّل')} <b className="num">{n(inv.egp)}</b> {t('جنيه بالظبط.')}
+          <div className="copy-row"><span>{t('المبلغ:')} <b className="num">{n(inv.egp)}</b> {t('جنيه')}</span><button className="btn sm ghost" onClick={() => copy(String(inv.egp))}>{copied === String(inv.egp) ? t('اتنسخ') : t('انسخ المبلغ')}</button></div></li>
+        <li>{t('اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل، وبعدين ابعت للمراجعة.')}</li>
       </ol>
       <label className="field"><span className="small muted">{t('رقم الموبايل اللي حوّلت منه')}</span>
         <input className="input num" dir="ltr" type="tel" inputMode="tel" value={payer} maxLength={16}
@@ -441,26 +425,42 @@ function OfferLine({ st, plan, cycle = 'month', small }: { st: Status; plan?: Pl
     : <p className="note"><Icon name="gift" size={18} /><span>{parts.join(' · ')}</span></p>;
 }
 
-/** ✓ / — per plan, from the same rules the barber desk follows (src/lib/desk-access.ts). */
-function FeatureTable({ plans }: { plans: Plan[] }) {
+/** A plan card (#368): name and price; the chosen one opens with the limits and ✓ / — per feature (src/lib/desk-access.ts). */
+function PlanCard({ p, cycle, on, onPick }: { p: Plan; cycle: 'month' | 'year'; on: boolean; onPick: () => void }) {
   const t = useT();
+  const qq = p[cycle];
+  const ask = PLAN_QUESTIONS.find((x) => x.k === p.key)?.q;
+  const blurb = p.description || PLAN_COPY[p.key as PlanKey]?.blurb;   // the admin's card text first, like sign-up
+  const staff = staffText(p);
   return (
-    <details className="card">
-      <summary><b>{t('إيه اللي في كل باقة؟')}</b></summary>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="feat-table">
-          <thead><tr><th>{t('الميزة')}</th>{plans.map((p) => <th key={p.key}>{t(p.name)}</th>)}</tr></thead>
-          <tbody>
-            <tr><td>{t('العملاء من احلقلي في الشهر')}</td>{plans.map((p) => <td key={p.key} className="num">{p.monthly_tickets ? n(p.monthly_tickets) : t('من غير حد')}</td>)}</tr>
-            {FEATURE_ROWS.map((r) => (
-              <tr key={r.label}><td>{t(r.label)}</td>{plans.map((p) => {
-                const ok = hasFeature(p.mode, p.tier, r.needs, p.features);
-                return <td key={p.key} aria-label={ok ? t('موجود') : t('مش موجود')}>{ok ? <Icon name="check" size={18} /> : <span className="muted">—</span>}</td>;
-              })}</tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <div className={`plan-card${on ? ' on' : ''}`} style={p.color ? ({ '--plan': p.color } as React.CSSProperties) : undefined}>
+      <button type="button" role="radio" aria-checked={on} aria-expanded={on} className="plan-card-head" onClick={onPick}>
+        {p.icon && <span className="plan-ico" aria-hidden><Icon name={p.icon} size={22} /></span>}
+        {cycle === 'month' && qq.intro_egp != null && <span className="plan-off">{t('أول شهر مدفوع بـ')}{n(qq.intro_egp)} {t('ج')}</span>}
+        <span className="small muted">{planLabel(p)}</span>
+        <b className="plan-name">{t(p.name)}</b>
+        {ask && <span className="small muted">{t(ask)}</span>}
+        <span className="plan-price">
+          {qq.egp != null ? <><b className="num">{n(qq.egp)}</b> {t('جنيه')}</> : t('السعر غير متاح حاليًا')}
+          <span className="small muted"> / {cycle === 'month' ? t('شهر') : t('سنة')}</span>
+        </span>
+        {qq.discount_pct > 0 && qq.egp_full != null && <s className="small muted num">{n(qq.egp_full)} {t('جنيه')}</s>}
+        {on && <span className="tick"><Icon name="check" size={14} /></span>}
+      </button>
+      {on && (
+        <div className="plan-card-body grid gap-2">
+          {blurb && <span className="small">{t(blurb)}</span>}
+          <span className="small"><b>{p.monthly_tickets ? t('لحد {v0} عميل من احلقلي في الشهر', { v0: n(p.monthly_tickets) }) : t('عملاء من غير حد')}</b></span>
+          {staff && <span className="small">{staff}</span>}
+          <ul className="plan-feats">
+            {FEATURE_ROWS.map((r) => {
+              const ok = hasFeature(p.mode, p.tier, r.needs, p.features);
+              return <li key={r.label} className={ok ? '' : 'muted'}>{ok ? <Icon name="check" size={16} /> : <span aria-hidden>—</span>}<span>{t(r.label)}</span>
+                {!ok && <span className="sr-only">{t('مش موجود')}</span>}</li>;
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,10 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  '١. اختار طريقة الدفع': '1. Choose how to pay',
+  'عندك كوبون؟': 'Have a coupon?',
+  'انسخ رقم الاستلام أو افتح لينك الدفع:': 'Copy the receiving number or open the payment link:',
+  'جنيه بالظبط.': 'EGP exactly.',
+  'اكتب رقم الموبايل اللي حوّلت منه وارفع سكرين شوت يظهر فيها مبلغ التحويل، وبعدين ابعت للمراجعة.': 'Enter the mobile number you sent from and upload a screenshot showing the amount, then send it for review.',
   'اختار إلغاء الطلب وسجل تفاصيل رد المبلغ في ملاحظة الفريق.': 'Select Cancelled and document the refund in the team note.',
   'هل رددت المبلغ فعلاً خارج التطبيق؟ الحفظ يسجل الاسترداد والإلغاء فقط.': 'Have you already returned the money outside the app? Saving only records the refund and cancellation.',
   "إضافة للشاشة الرئيسية": "Add to Home Screen",

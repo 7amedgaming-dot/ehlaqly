@@ -67,13 +67,21 @@ for (const current of ['pro', 'chain'] as const) {
       await expect(card.locator('.plan-price > b')).toHaveText((p.month.egp * 10).toLocaleString('ar-EG'));
       await expect(card.locator('.plan-off')).toHaveCount(0);
     }
-    // decision 59: pick by need first; decision 60: the full comparison stays folded until asked for
+    // #368: the cards are the picker (decision 59's question on each); only the chosen one opens with its details
+    await expect(page.locator('.plan-card-body')).toHaveCount(1);
     await page.getByRole('radio', { name: /عندي أكتر من فرع/ }).click();
-    await expect(cards.filter({ has: page.locator('.plan-name', { hasText: /^بيزنس$/ }) })).toHaveAttribute('aria-pressed', 'true');
-    const compare = page.locator('details', { hasText: 'إيه اللي في كل باقة؟' });
-    await expect(compare).not.toHaveAttribute('open', '');
-    await compare.locator('summary').click();
-    await expect(compare.locator('table')).toBeVisible();
+    const business = cards.filter({ has: page.locator('.plan-name', { hasText: /^بيزنس$/ }) });
+    await expect(business.getByRole('radio')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('.plan-card-body')).toHaveCount(1);
+    await expect(business.locator('.plan-feats li')).not.toHaveCount(0);
+    // plans, then payment with the coupon folded at its bottom, then the invite section last
+    const invite = page.getByRole('heading', { name: 'ادعي محل تاني وخد شهر ببلاش' });
+    await expect(invite).toBeVisible();
+    const before = (a: string, b: import('@playwright/test').Locator) => b.evaluate((el, q) => !!(document.querySelector(q)!.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING), a);
+    expect(await before('.plan-cards', page.locator('.pay-methods'))).toBe(true);
+    expect(await before('.pay-methods', page.locator('.coupon-box'))).toBe(true);
+    expect(await before('.coupon-box', invite)).toBe(true);
+    await expect(page.locator('.coupon-box')).not.toHaveAttribute('open', '');
     expect(ordered).toEqual([]);
 
     // the shop's own discount never adds to a coupon: the bigger one counts alone
@@ -81,7 +89,7 @@ for (const current of ['pro', 'chain'] as const) {
     await page.reload();
     const full = PLANS.find((p) => p.key === current)!.month.egp;
     const pays = (egp: number) => expect(page.locator('.desk-h', { hasText: `ادفع ${egp.toLocaleString('ar-EG')} جنيه` })).toBeVisible();
-    const code = async (value: string) => { await page.getByRole('textbox', { name: 'كوبون كود' }).fill(value); await page.getByRole('button', { name: 'طبّق', exact: true }).click(); };
+    const code = async (value: string) => { if ((await page.locator('.coupon-box').getAttribute('open')) === null) await page.locator('.coupon-box summary').click(); await page.getByRole('textbox', { name: 'كوبون كود' }).fill(value); await page.getByRole('button', { name: 'طبّق', exact: true }).click(); };
     await pays(full * 0.8);
     await code('SMALL10');
     await expect(page.getByText('أكبر من الكوبون')).toBeVisible();
