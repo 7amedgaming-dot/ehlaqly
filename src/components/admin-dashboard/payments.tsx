@@ -11,7 +11,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { cairoToday } from '@/lib/admin-period';
 
 /* ============================================================ payment history */
-type Pay = { id: string; shop: string; plan: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean;
+type Pay = { id: string; shop: string; plan: string; kind?: string; cycle: string; egp: number; method: string; status: string; payer: string | null; ref: string | null; reason: string | null; at: string; has_receipt: boolean;
   number: number | null; refunded: number; reviewer?: string | null; same_ref_other?: boolean; resubmit_reason?: string | null; submitted_at?: string | null };
 
 const PAY_STATES = [['', 'الكل'], ['waiting', 'مستنية مراجعة'], ['proof_needed', 'مطلوب إثبات جديد'], ['paid', 'اتأكدت'], ['failed', 'اترفضت'], ['void', 'اتلغت']] as const;
@@ -64,7 +64,7 @@ export function AdminPaymentHistory({ monthPaid = false, paidFrom = '', paidTo =
         <div key={p.id} className="grid gap-1.5">
           <div className="qitem">
             <span className={`pill ${PAY_PILL[p.status] ?? 'warn'}`}>{label(p.status)}</span>
-            <div className="qmain"><b>{p.shop} · {n(p.egp)} {t('ج')}{p.number ? ` · #${p.number}` : ''}</b>{p.plan} · {p.cycle === 'year' ? t('سنة') : t('شهر')} · {p.method === 'instapay' ? t('إنستاباي') : t('فودافون كاش')}{p.payer ? t(' · من {payer}', { payer: p.payer }) : ''}{p.ref ? ` · ${p.ref}` : ''}{p.reason ? ` · ${p.reason}` : ''}{p.resubmit_reason ? ` · ${p.resubmit_reason}` : ''}
+            <div className="qmain"><b>{p.shop} · {n(p.egp)} {t('ج')}{p.number ? ` · #${p.number}` : ''}</b>{p.plan}{p.kind === 'quota_addon' ? '' : ` · ${p.cycle === 'year' ? t('سنة') : t('شهر')}`} · {p.method === 'instapay' ? t('إنستاباي') : t('فودافون كاش')}{p.payer ? t(' · من {payer}', { payer: p.payer }) : ''}{p.ref ? ` · ${p.ref}` : ''}{p.reason ? ` · ${p.reason}` : ''}{p.resubmit_reason ? ` · ${p.resubmit_reason}` : ''}
               {p.reviewer && <span className="small muted"> · {t('راجعها {name}', { name: p.reviewer })}</span>}
               {p.refunded > 0 && <span className="small"> · {t('اترجع {n} ج', { n: n(p.refunded) })}</span>}
               {p.same_ref_other && <span className="small err"> · {t('نفس رقم العملية متسجّل على طلب تاني')}</span>}
@@ -97,10 +97,11 @@ function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const amount = Number(latinDigits(egp)) || 0;
   const isFull = amount === left;
+  const addon = pay.kind === 'quota_addon';   // «stop» takes the extra bookings back; the plan is never touched
   const save = async () => {
-    if (isFull && stop === null) { setErr(t('اختار الاشتراك يكمل ولا يقف.')); return; }
+    if (isFull && stop === null) { setErr(addon ? t('اختار الحجوزات الإضافية تفضل ولا تتشال.') : t('اختار الاشتراك يكمل ولا يقف.')); return; }
     if (!await askConfirm(t('تسجّل استرداد {egp} جنيه لـ«{shop}»؟ ده بيتسجل في الحسابات ومش بيتلغي.', { egp: n(amount), shop: pay.shop })
-      + (isFull && stop ? ` ${t('واشتراك المحل هيقف دلوقتي. الحجوزات المقبولة هتكمل.')}` : ''),
+      + (isFull && stop ? ` ${addon ? t('والحجوزات الإضافية هتتشال من رصيد المحل دلوقتي.') : t('واشتراك المحل هيقف دلوقتي. الحجوزات المقبولة هتكمل.')}` : ''),
       { title: t('سجّل الاسترداد'), ok: t('سجّل الاسترداد'), cancel: t('إلغاء') })) return;
     setBusy(true); setErr(null);
     try {
@@ -125,9 +126,9 @@ function RefundForm({ pay, onDone }: { pay: Pay; onDone: () => void }) {
       <label className="field"><span className="small muted">{t('السبب')}</span>
         <input className="input" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} /></label>
       {isFull && <fieldset className="grid gap-1">
-        <legend className="small muted">{t('المبلغ كله راجع. الاشتراك يحصل فيه إيه؟')}</legend>
-        <label className="row"><input type="radio" name={`stop-${pay.id}`} checked={stop === false} onChange={() => setStop(false)} />{t('يكمل لآخر المدة')}</label>
-        <label className="row"><input type="radio" name={`stop-${pay.id}`} checked={stop === true} onChange={() => setStop(true)} />{t('يقف دلوقتي')}</label>
+        <legend className="small muted">{addon ? t('المبلغ كله راجع. الحجوزات الإضافية يحصل فيها إيه؟') : t('المبلغ كله راجع. الاشتراك يحصل فيه إيه؟')}</legend>
+        <label className="row"><input type="radio" name={`stop-${pay.id}`} checked={stop === false} onChange={() => setStop(false)} />{addon ? t('تفضل لحد نهاية الدورة') : t('يكمل لآخر المدة')}</label>
+        <label className="row"><input type="radio" name={`stop-${pay.id}`} checked={stop === true} onChange={() => setStop(true)} />{addon ? t('تتشال دلوقتي') : t('يقف دلوقتي')}</label>
       </fieldset>}
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions two">

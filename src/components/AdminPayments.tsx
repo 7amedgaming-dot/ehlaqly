@@ -8,6 +8,7 @@ import { call, sbAvailable, whoami } from '@/lib/sb';
 import { askConfirm } from '@/components/Dialogs';
 
 type Pay = { id: string; shop: string; owner_phone: string | null; plan: string; cycle: 'month' | 'year'; egp: number;
+  /** extra bookings: the end of the cycle they were ordered for, and whether it already ended */ addon?: { until: string; late: boolean } | null;
   method: 'vodafone_cash' | 'instapay'; payer: string; ref: string | null; submitted_at: string; has_receipt: boolean;
   shop_id: string; owner?: string | null; pay_to?: { number?: string; link?: string; name?: string } | null; note?: string | null;
   temp_until?: string | null; paid_before?: number; refused_before?: number; same_receipt_refused?: boolean; payer_other_shops?: number; same_ref_other?: boolean };
@@ -91,7 +92,8 @@ export default function AdminPayments({ home = false, reviewOnly = false, onChan
         {rows.length ? rows.map((r) => (
           <div key={r.id} className="card grid gap-1.5">
             <div className="between"><b>{r.shop}</b><b className="num">{r.egp.toLocaleString(uiLocale())} {tr('جنيه')}</b></div>
-            <span className="small">{r.plan} · {r.cycle === 'month' ? tr('شهر') : tr('سنة')} · {tr(METHOD[r.method])}</span>
+            <span className="small">{r.plan} · {r.addon ? tr('لحد {date}', { date: new Date(r.addon.until).toLocaleDateString(uiLocale(), { timeZone: 'Africa/Cairo' }) }) : r.cycle === 'month' ? tr('شهر') : tr('سنة')} · {tr(METHOD[r.method])}</span>
+            {r.addon?.late && <p className="note warn" role="status"><Icon name="alert" size={18} /><span>{tr('دورة الحجوزات دي خلصت، فمينفعش تتأكد. ارفض الدفعة ورجّع الفلوس لو وصلت.')}</span></p>}
             <span className="small">{tr('حوّل من:')} <b dir="ltr">{r.payer}</b>{r.ref ? <> {tr('· رقم العملية:')} <b dir="ltr">{r.ref}</b></> : tr(' · من غير رقم عملية')}</span>
             {r.owner && <span className="small">{tr('صاحب المحل:')} {r.owner}</span>}
             {r.owner_phone && <a className="small underline num" dir="ltr" href={`tel:${r.owner_phone}`}>{r.owner_phone}</a>}
@@ -106,7 +108,7 @@ export default function AdminPayments({ home = false, reviewOnly = false, onChan
             {r.has_receipt ? <AdminTransferReceipt invoice={r.id} />
               : <span className="muted small">{tr('دفعة قديمة من غير صورة تحويل.')}</span>}
             <div className="actions two">
-              <button className="btn sm ok" disabled={busy} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); }, tr('اتأكدت دفعة «{shop}» والباقة اشتغلت.', { shop: r.shop }))}>{tr('الفلوس وصلت · فعّل')}</button>
+              <button className="btn sm ok" disabled={busy || !!r.addon?.late} onClick={() => run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: true }); }, r.addon ? tr('اتأكدت دفعة «{shop}» والحجوزات اتضافت.', { shop: r.shop }) : tr('اتأكدت دفعة «{shop}» والباقة اشتغلت.', { shop: r.shop }))}>{tr('الفلوس وصلت · فعّل')}</button>
               <button className="btn sm danger" disabled={busy} onClick={() => void (async () => {
                 if (!await askConfirm(tr('ترفض دفعة «{shop}»؟ صاحب المحل هيتبلغ بالسبب.', { shop: r.shop }), { title: tr('ارفض الدفعة'), ok: tr('ارفض'), cancel: tr('إلغاء') })) return;
                 await run(async () => { await call('admin_confirm_payment', { p_invoice: r.id, p_ok: false, p_reason: reason[r.id] ?? '' }); }, tr('اترفضت واتبلغ صاحب المحل.'));

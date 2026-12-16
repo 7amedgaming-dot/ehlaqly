@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped). 20261215213815_subscription_v2_addon_orders.sql (quota_addon_order hand-added).",
+  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped). 20261215213815_subscription_v2_addon_orders.sql (quota_addon_order hand-added). 20261216120000_subscription_v2_addon_screens.sql (quota_addon_status and quota_addon_cancel hand-added).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "6974dc38e110992bac23842ca07baa3342710cf2",
+  "generatedBlob": "38159522e0bc0bde4d1549ac5dafebb40a1be7fe",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -268,7 +268,8 @@
     "20261216052055_subscription_v2_plan_rank.sql": "d4ff96b5a45751a02d910a61546b4938e4c3a9c7",
     "20261216052317_subscription_v2_trial_choice.sql": "d991539d801ebbc4a082ad0b0493762b61f84dca",
     "20261216055527_subscription_v2_launch_new_shops.sql": "8b7774aedd70f3909484851dcf8b76dec90eed48",
-    "20261216061011_subscription_v2_offer_visibility.sql": "bd009718889a52f66f87aadc502c9ba88b26bce5"
+    "20261216061011_subscription_v2_offer_visibility.sql": "bd009718889a52f66f87aadc502c9ba88b26bce5",
+    "20261216120000_subscription_v2_addon_screens.sql": "fcc04962a00a50e0403187de88b2895eb2e994c6"
   },
-  "migration_count": 265
+  "migration_count": 266
 }
