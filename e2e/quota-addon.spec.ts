@@ -7,12 +7,12 @@ const OPTIONS = [{ quantity: 10, egp: 100 }, { quantity: 25, egp: 200 }];
 const TARGETS = { vodafone: '01012345678', accounts: [{ number: '01012345678', vodafone: true }] };
 const num = (x: number) => x.toLocaleString('ar-EG');
 
-async function useAddonFixture(context: BrowserContext, state: { available: boolean; pending: Record<string, unknown> | null }, calls: { name: string; body: Record<string, unknown> }[]) {
-  await context.addInitScript(({ id }) => {
+function useAddonFixture(context: BrowserContext, state: { available: boolean; pending: Record<string, unknown> | null }, calls: { name: string; body: Record<string, unknown> }[]) {
+  const tab = context.addInitScript(({ id }) => {
     localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
     sessionStorage.setItem('ehlaqly:shop-section', 'plan');
   }, { id: ID });
-  await useFixture(context, 'barber', (name, route) => {
+  const replies = useFixture(context, 'barber', (name, route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     if (name === 'quota_addon_order') {
       calls.push({ name, body });
@@ -25,7 +25,7 @@ async function useAddonFixture(context: BrowserContext, state: { available: bool
       state.pending = { ...state.pending, submitted_at: '2026-12-16T01:00:00Z' };
       return route.fulfill({ json: null });
     }
-    const replies: Record<string, unknown> = {
+    const answers: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
         plan: 'plus', tier: 2, mode: 'system', plan_name: 'بلس', used: 290, limit: 300 }],
       shop_entitlements: { features: ['pos', 'queue', 'requests', 'stats'] }, shop_my_access: { role: 'owner', perms: ['pos', 'queue'] },
@@ -42,8 +42,9 @@ async function useAddonFixture(context: BrowserContext, state: { available: bool
         bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
       shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null, desk_favorites_get: [],
     };
-    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+    return Object.hasOwn(answers, name) ? route.fulfill({ json: answers[name] }) : undefined;
   });
+  return Promise.all([tab, replies]);
 }
 
 test('the owner of a paid V2 shop orders extra bookings and sends the transfer', async ({ context, page }) => {
