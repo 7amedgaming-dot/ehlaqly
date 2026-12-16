@@ -11055,6 +11055,41 @@ describe('deleted account startup and token isolation (#356)', () => {
   });
 });
 
+describe('deleted account guard gaps (#356)', () => {
+  it('blocks my_has_gmail, my_sign_in_ways and phone_unlink for a tombstoned profile', async () => {
+    const dead = 'eac20261-2120-4000-8000-000000000461';
+    const alive = 'eac20261-2120-4000-8000-000000000462';
+    await db.query('begin');
+    try {
+      await db.exec('grant usage on schema public, auth to authenticated');
+      await db.query(`insert into auth.users(id) values ($1),($2)`, [dead, alive]);
+      await db.query(`insert into profiles(id, full_name, phone, deleted_at) values
+        ($1,'Dead 356','01500000061',now()),($2,'Alive 356','01500000062',null)`, [dead, alive]);
+      await db.query(`select set_config('request.jwt.claims', '', true)`);
+
+      await as(dead);
+      await db.exec('set local role authenticated');
+      await db.query('savepoint g1');
+      expect(await fails('select my_has_gmail()')).toMatch(/الحساب ده اتمسح/);
+      await db.query('rollback to savepoint g1');
+      await db.query('savepoint g2');
+      expect(await fails('select my_sign_in_ways()')).toMatch(/الحساب ده اتمسح/);
+      await db.query('rollback to savepoint g2');
+      await db.query('savepoint g3');
+      expect(await fails('select phone_unlink()')).toMatch(/الحساب ده اتمسح/);
+      await db.query('rollback to savepoint g3');
+
+      await as(alive);
+      expect(await one('select my_has_gmail() as g')).toHaveProperty('g');
+      const ways = await one<{ w: { login: string } }>('select my_sign_in_ways() as w');
+      expect(ways).toHaveProperty('w.login');
+    } finally {
+      await db.query('rollback');
+      await as(null);
+    }
+  });
+});
+
 describe('shop_page_boot (B-02)', () => {
   it('gives every public shop part in one call, each equal to its own call, for a visitor and a customer', async () => {
     const single: Record<string, string> = {
