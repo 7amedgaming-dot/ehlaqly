@@ -12,8 +12,8 @@ import { SPLIT_PAYS, cairoDay, fmtTime, invoiceText, price as money, n, payLabel
 import { askText } from '@/components/Dialogs';
 
 /** One invoice: shop name, number, time, customer, lines, discount, total and payment. Print, share or cancel it. */
-export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fresh, onVoided }: {
-  r: Invoice; onClose: () => void; closeLabel?: string; fresh?: boolean; onVoided?: (r: Invoice) => void;
+export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fresh, onVoided, preview = false }: {
+  r: Invoice; onClose: () => void; closeLabel?: string; fresh?: boolean; onVoided?: (r: Invoice) => void; preview?: boolean;
 }) {
   const tr = useT();
   const [err, setErr] = useState<string | null>(null);
@@ -24,7 +24,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
   const [prints, setPrints] = useState<number | null>(null);
   // R15.4 every print or PDF is logged; the second one on says it is a copy
   const printIt = async (as: 'print' | 'pdf') => {
-    try { setPrints(await call<number>('pos_print_log', { p_receipt: cur.id, p_kind: as })); } catch { /* print anyway */ }
+    if (!preview) try { setPrints(await call<number>('pos_print_log', { p_receipt: cur.id, p_kind: as })); } catch { /* print anyway */ }
     const t = document.title;
     if (as === 'pdf') document.title = `فاتورة-${cur.no}`;   // the browser's «Save as PDF» file name
     window.print();
@@ -97,8 +97,8 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
         <button className="btn ghost" onClick={() => void printIt('print')}><Icon name="print" size={20} />{tr('اطبع')}</button>
       </div>
       <button className="btn ghost sm" onClick={() => void printIt('pdf')}><Icon name="external" size={16} />{tr('PDF (احفظها من شاشة الطباعة)')}</button>
-      <button className="btn lg" onClick={onClose}><Icon name={(closeLabel === 'بيعة جديدة' || closeLabel === tr('بيعة جديدة')) ? 'plus' : 'arrowBack'} size={22} />{closeLabel}</button>
-      {!cur.voided_at && cur.kind !== 'return' && mode === 'view' && (
+      {!preview && <button className="btn lg" onClick={onClose}><Icon name={(closeLabel === 'بيعة جديدة' || closeLabel === tr('بيعة جديدة')) ? 'plus' : 'arrowBack'} size={22} />{closeLabel}</button>}
+      {!preview && !cur.voided_at && cur.kind !== 'return' && mode === 'view' && (
         <div className="actions two">
           <button className="btn ghost sm" onClick={() => setMode('return')}><Icon name="arrowBack" size={16} />{tr('مرتجع')}</button>
           <button className="btn ghost sm" onClick={() => setMode('edit')}><Icon name="edit" size={16} />{tr('تعديل')}</button>
@@ -106,7 +106,7 @@ export function InvoiceView({ r, onClose, closeLabel = 'بيعة جديدة', fr
       )}
       {mode === 'return' && <ReturnBox r={cur} onDone={(x) => { setMode('view'); setCur(x); }} onCancel={() => setMode('view')} />}
       {mode === 'edit' && <EditBox r={cur} onDone={(x) => { setMode('view'); setCur(x); onVoided?.(x); }} onCancel={() => setMode('view')} />}
-      {!cur.voided_at && mode === 'view' && <button className="btn ghost danger sm" style={{ justifySelf: 'center' }} onClick={voidIt}><Icon name="x" size={16} />{tr('الغي الفاتورة')}</button>}
+      {!preview && !cur.voided_at && mode === 'view' && <button className="btn ghost danger sm" style={{ justifySelf: 'center' }} onClick={voidIt}><Icon name="x" size={16} />{tr('الغي الفاتورة')}</button>}
     </div>
   );
 }

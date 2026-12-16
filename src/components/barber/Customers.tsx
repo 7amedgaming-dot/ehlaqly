@@ -47,15 +47,21 @@ export default function Customers({ shopId, access = null }: { shopId: string; a
       </div>
       {!list ? <Loading /> : !list.length ? (
         <div className="empty-ico"><Icon name="users" size={40} /><span>{q || tag ? tr('مفيش زبون كده.') : tr('كل زبون بتكتب رقمه في الفاتورة بيتسجل هنا لوحده.')}</span></div>
-      ) : list.map((c) => (
-        <button key={c.id} className="mg-row" onClick={() => setOpen(c.id)}>
-          <span className="mg-thumb"><Icon name="user" size={20} /></span>
-          <span className="mg-main"><b>{c.name || tr('زبون')}</b><span className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c.phone ?? ''}</span>
-            <Tags tags={[...(c.auto_tag ? [c.auto_tag] : []), ...(c.tags ?? [])]} /></span>
-          <span className="mg-end"><b className="num">{money(c.spent ?? 0)}</b><span className="small muted">{n(c.visits ?? 0)} {tr('زيارة')}</span></span>
-        </button>
-      ))}
+      ) : list.map((c) => <CustomerRow key={c.id} c={c} onOpen={() => setOpen(c.id)} />)}
     </div>
+  );
+}
+
+/** One row of the customer book: name, phone, tags, total spent and visits. */
+export function CustomerRow({ c, onOpen, preview = false }: { c: Row; onOpen: () => void; preview?: boolean }) {
+  const tr = useT();
+  return (
+    <button className="mg-row" onClick={onOpen} disabled={preview}>
+      <span className="mg-thumb"><Icon name="user" size={20} /></span>
+      <span className="mg-main"><b>{c.name || tr('زبون')}</b><span className="small muted num" dir="ltr" style={{ textAlign: 'end' }}>{c.phone ?? ''}</span>
+        <Tags tags={[...(c.auto_tag ? [c.auto_tag] : []), ...(c.tags ?? [])]} /></span>
+      <span className="mg-end"><b className="num">{money(c.spent ?? 0)}</b><span className="small muted">{n(c.visits ?? 0)} {tr('زيارة')}</span></span>
+    </button>
   );
 }
 

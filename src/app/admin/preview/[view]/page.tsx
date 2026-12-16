@@ -7,7 +7,7 @@ import { useSession } from '@/lib/session';
 import { usePrefs } from '@/lib/prefs-context';
 import { call, sb, whoami } from '@/lib/sb';
 import { setView } from '@/lib/auth';
-import { deskAllows, deskNav, deskStart } from '@/lib/desk-access';
+import { deskAllows, deskNav, deskStart, hasMarketplace, shopTabsFor } from '@/lib/desk-access';
 import type { PublicPlan } from '@/lib/plans';
 import Icon from '@/components/Icon';
 import HeaderTools from '@/components/HeaderTools';
@@ -26,6 +26,11 @@ import QuickSaleView from '@/components/barber/QuickSaleView';
 import { SummaryCard } from '@/components/barber/AccExtras';
 import CatalogItemRow from '@/components/barber/CatalogItemRow';
 import { SlipView } from '@/components/barber/PaySlips';
+import { InvoiceView } from '@/components/barber/Invoice';
+import { CustomerRow } from '@/components/barber/Customers';
+import ServiceRow from '@/components/barber/ServiceRow';
+import Customize from '@/components/barber/Customize';
+import type { Service } from '@/components/barber/pos-lib';
 import { DeskNav, type Tab } from '@/components/barber/desk/nav';
 import { previewSections, type PreviewSection } from '@/lib/admin-preview';
 import '../../../barber/barber.css';
@@ -33,6 +38,8 @@ import '../../../barber/barber.css';
 const noop = () => {};
 const neverAct = async () => false;
 const date = '2027-01-15T16:30:00.000Z';
+const demoServices: Service[] = [{key:'hair',name:'قص شعر',price:100,duration_min:30},{key:'beard',name:'دقن',price:50,duration_min:15}]
+  .map(s=>({...s,custom:false,chair_id:null,listed:true,active:true,offered:true,description:'',photo_url:null}));
 const totals = {sales:1250,cogs:100,gross:1150,expenses:150,expenses_pending:0,staff:250,net:750,received:1250,tips:0,debts:0};
 
 /** Verify actual server identity and MFA before mounting any preview. Never impersonate a shop or customer. */
@@ -149,7 +156,14 @@ function BarberScreens({plan}: {plan:PublicPlan}) {
       tab==='pos' ? <QuickSaleView preview quick={{amount:'150',pay:'cash',key:'demo',name:'',phone:''}} onChange={noop} onSell={noop} onDetailed={noop}/> :
       tab==='accounts'||tab==='report' ? <SummaryCard d={0} s={totals}/> :
       tab==='products'||tab==='drinks' ? <CatalogItemRow preview owner kind={tab==='drinks'?'drink':'product'} onOpen={noop} i={{id:'demo-a',name:say('شامبو','Shampoo'),stock:12,low:false,kind:tab==='drinks'?'drink':'product',description:'',category:'',photo_url:null,cost:30,price:60,track_stock:true,low_stock:3,active:true}}/> :
-      tab==='shop' && plan.features?.includes('staff') ? <SlipView preview s={{id:'demo',month:'2027-01',due:1800,final:false,approved_at:date,paid_at:null,snapshot:{barber:worker,salary:1500,commission:300,bonus:0,advances:0,deductions:0,paid:0,due:1800,sales:3000}}}/> :
+      tab==='invoices' ? <InvoiceView preview onClose={noop} r={{id:'demo',no:24,barber:worker,customer_name:sample,customer_phone:null,customer_id:null,source:'street',items:demoServices.map(s=>({kind:'service',key:s.key,name:s.name,price:s.price,qty:1})),discount:0,total:150,pay_method:'cash',note:'',created_at:date,ticket_id:null,voided_at:null,void_reason:'',shop_name:say('محل تجريبي','Demo shop')}}/> :
+      tab==='customers' ? <div className="grid gap-2">{[{id:'demo-c1',name:sample,phone:null,visits:6,spent:900,auto_tag:'regular',tags:['vip']},{id:'demo-c2',name:say('زبون جديد','New customer'),phone:null,visits:1,spent:100,auto_tag:'new'}].map(c=><CustomerRow key={c.id} preview c={c} onOpen={noop}/>)}</div> :
+      tab==='services' ? <div className="grid gap-2">{demoServices.map(s=><ServiceRow key={s.key} preview owner s={s} cost={null} onOpen={noop}/>)}</div> :
+      tab==='custom' ? <Customize shopId="demo" owner custom={{tier:plan.tier,hide:[],receipt_note:''}} onSaved={noop} preview={[{barber:worker,invoices:18,total:2700,commission_pct:20,commission:540}]}/> :
+      tab==='shop' ? <div className="grid gap-2">
+        {shopTabsFor(plan.mode==='simple',true,hasMarketplace(plan.key,plan.features),true).map(([k,label,icon])=><button key={k} className="mg-row" disabled><span className="mg-thumb"><Icon name={icon} size={20}/></span><span className="mg-main"><b>{t(label)}</b></span></button>)}
+        {plan.features?.includes('staff') && <SlipView preview s={{id:'demo',month:'2027-01',due:1800,final:false,approved_at:date,paid_at:null,snapshot:{barber:worker,salary:1500,commission:300,bonus:0,advances:0,deductions:0,paid:0,due:1800,sales:3000}}}/>}
+      </div> :
       <section className="card grid gap-2"><b>{section?t(section.label):say('القسم','Section')}</b><p className="muted">{say('معاينة تفاصيل هذا القسم لم تكتمل بعد.','Detailed preview for this section is not available yet.')}</p></section>}
     </div>
   </div>;
