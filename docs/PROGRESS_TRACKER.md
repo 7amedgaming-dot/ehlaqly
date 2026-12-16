@@ -1,3 +1,5 @@
+> 2026-12-16 · Phase 12 · #501. Trial plan choice and my_shops follow enrollment (migration 20261216052317): an enrolled trial shop picks among the selected offers, and my_shops shows tier, limit and auto-accept from plan_for_shop. Remaining direct plans readers reviewed (names only). Launch readiness items 3 and 4 done; left: app wording/screens (#368), signed-in Staging walkthrough, owner approval.
+
 > 2026-12-16 · Phase 12 · #501. Upgrade/downgrade order follows the shop's catalog (migration 20261216052055): subscription_v2.plan_rank uses the selected offer's sort for enrolled shops (startup 1, start 2, plus 3, pro 4, chain 5) and plans.sort otherwise; plan_change_quote and require_downgrade_staff_limit use it. Launch readiness item 2 done.
 
 > 2026-12-16 · Phase 12 · #501. Business includes main + 2 branches for enrolled shops (migration 20261216051757): subscription_v2.included_branch_ids picks the oldest active branches covered by the paid version or selected offer; branch_fee_lines skips them and effective_subscription does not cap them at branch_paid_until. Legacy shops get an empty list, so their branch fees are unchanged. Launch readiness item 1 done.

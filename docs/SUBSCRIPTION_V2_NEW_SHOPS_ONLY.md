@@ -25,8 +25,8 @@ Launch SQL is prepared in [`supabase/launch/subscription_v2_new_shops_launch.sql
 Must be done before the file becomes a migration:
 - [x] Business includes 3 shops (20261216051757): `plan_versions.included_shops` is not read anywhere; `branch_fee_lines` would charge a new Business shop for its first two branches.
 - [x] Plan rank (20261216052055): `plan_change_quote` and `require_downgrade_staff_limit` compare `plans.sort` (legacy order). V2 order is startup 1, start 2, plus 3, pro 4, chain 5, so upgrades and downgrades would be misclassified for enrolled shops.
-- [ ] Trial plan choice: `shop_choose_tier` reads the active `plans` row, so an enrolled trial shop cannot pick startup/plus and gets legacy row checks.
-- [ ] Other direct `plans` readers to review for enrolled shops: `plan_status`, `shop_plan`, `my_shops`, `plan_invoice`, `plan_payment_history`, `require_feature` (upsell name), `invoice_quote_core`, admin lists.
+- [x] Trial plan choice (20261216052317): `shop_choose_tier` reads the active `plans` row, so an enrolled trial shop cannot pick startup/plus and gets legacy row checks.
+- [x] Other direct `plans` readers reviewed (20261216052317): `my_shops` now uses `plan_for_shop`; `shop_plan` already did. `plan_status`, `plan_invoice`, `plan_payment_history` read only the plan name: the launch rows give `startup`/`plus` their V2 names, and shared keys keep their legacy names (System Only shows «سيستم» instead of «سيستم فقط»). `require_feature` names the first legacy plan with the feature in its upsell text (cosmetic). `invoice_quote_core` reads the invoice only.
 - [ ] App wording for the new keys (`catalog.ts`), subscription screens (#368) and a signed-in Staging walkthrough with a new shop.
 - [ ] Owner approval of the offer list, then Staging, backup, Production, verification.
 
