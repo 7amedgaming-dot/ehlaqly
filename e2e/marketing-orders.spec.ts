@@ -54,3 +54,40 @@ test('owner can order from six offers, inspect the WhatsApp link and refresh pay
   await expect(mine.getByRole('button',{name:'الغي الطلب'})).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('a shop requests promotion at server terms without paying before review', async ({context,page})=>{
+  const offers=[{code:'VERIFIED PRO',price:1111,scope:'governorate',badge_days:30,ad_days:14}];
+  let placed=false;
+  await page.setViewportSize({width:375,height:812});
+  await useFixture(context,'barber',(name,route)=>{
+    if(name==='promotion_request'){
+      expect(route.request().postDataJSON()).toEqual({p_shop:ID,p_code:'VERIFIED PRO',p_identity:'Owner',p_creative:'Test ad'});
+      placed=true;return route.fulfill({json:ID});
+    }
+    const replies:Record<string,unknown>={
+      promotion_panel:{offers,eligible:true,can_request:!placed,orders:placed?[{...offers[0],id:ID,ref:1,status:'identity'}]:[]},
+      my_shops: [{ id: ID, slug: 'basic-shop', name: 'صالون أساسي', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'start', tier: 3, mode: 'simple', plan_name: 'start', used: 2, limit: 30 }],
+      shop_entitlements: { features: ['requests', 'stats'] },
+      shop_my_access: { role: 'owner', perms: ['requests'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون أساسي', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 1, served: 2, waiting: 0, requests: 1, free_slots: 4, next_free: null,
+        upcoming: [], low_stock: [] },
+      shop_report: { customers: 2, income: 300, app_bookings: 1, no_shows: 0 },
+      shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByText('وثّق وروّج لمحلك',{exact:true}).first().click();
+  await page.getByRole('button',{name:'طلب المراجعة'}).click();
+  await page.getByLabel(/اسم المسؤول وصفته/).fill('Owner');
+  await page.getByLabel('نص الإعلان').fill('Test ad');
+  await page.getByRole('button',{name:'إرسال للمراجعة'}).click();
+  await expect(page.getByText(/مراجعة الهوية ·/)).toBeVisible();
+  await expect(page.getByLabel('صورة التحويل (مطلوبة)')).toHaveCount(0);
+});

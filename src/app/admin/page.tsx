@@ -32,6 +32,7 @@ const AdminPlans = lazy(() => import('@/components/AdminPlans'));
 const AdminCoupons = lazy(() => import('@/components/AdminCoupons'));
 const AdminNotices = lazy(() => import('@/components/AdminNotices'));
 const AdminMarketingSummary = lazy(() => import('@/components/AdminMarketingSummary'));
+const AdminPromotions = lazy(() => import('@/components/AdminPromotions'));
 const AdminMarketingOrders = lazy(() => import('@/components/AdminMarketingOrders'));
 const AdminCampaigns = lazy(() => import('@/components/AdminCampaigns'));
 const AdminReferrals = lazy(() => import('@/components/AdminCoupons').then((m) => ({ default: m.AdminReferrals })));
@@ -180,7 +181,7 @@ function AdminPage() {
             <div className="row wrap"><a className="btn sm ghost" href="#home">{t('لوحة المعلومات')}</a><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a></div>
             <AdminPayments key="review" reviewOnly onChanged={refreshCounts} />
           </> : <>
-            {can(me, 'payments') && (view === 'month-paid' || view === 'period-paid' ? <><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a><AdminPaymentHistory key={view + dates.from + dates.to} monthPaid={view === 'month-paid'} paidFrom={view === 'period-paid' ? dates.from : ''} paidTo={view === 'period-paid' ? dates.to : ''} /></> : <><AdminPayments onChanged={refreshCounts} /><AdminPaymentHistory /></>)}
+            {can(me, 'payments') && (view === 'month-paid' || view === 'period-paid' ? <><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a><AdminPaymentHistory key={view + dates.from + dates.to} monthPaid={view === 'month-paid'} paidFrom={view === 'period-paid' ? dates.from : ''} paidTo={view === 'period-paid' ? dates.to : ''} /></> : <><AdminPromotions payments /><AdminPayments onChanged={refreshCounts} /><AdminPaymentHistory /></>)}
             {!view && can(me, 'plans.read') && <AdminPlans />}
             {!view && can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
@@ -194,7 +195,7 @@ function AdminPage() {
             {can(me, 'shops.edit') && <><AdminSupport /><AdminHelpVideos /></>}
           </>}
           {tab === 'map' && <>{can(me, 'shops.read') && <><AdminGeo /><AdminShopLocations canEdit={can(me, 'shops.edit')} /></>}{can(me, 'listings') && <AdminListings />}</>}
-          {tab === 'marketing' && can(me, 'coupons') && <AdminMarketingOrders canPrices={can(me, 'plans.edit')} />}
+          {tab === 'marketing' && can(me, 'coupons') && <><AdminPromotions /><AdminMarketingOrders canPrices={can(me, 'plans.edit')} /></>}
           {tab === 'notices' && can(me, 'platform') && <AdminNotices />}
           {tab === 'content' && <>
             {can(me, 'listings') && <AdminBanners />}

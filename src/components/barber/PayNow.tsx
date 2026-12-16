@@ -18,8 +18,8 @@ const n = (x: number) => x.toLocaleString(uiLocale());
 export const METHOD = { vodafone_cash: 'فودافون كاش أو محفظة', instapay: 'إنستاباي', coupon: 'كوبون', paymob: 'طريقة دفع قديمة' } as const;
 
 /** Payment instructions for an order: the amount, where to send it, then the sender details. */
-export function PayNow({ inv, targets, onSent, onSwitch, item, period }: { inv: Invoice; targets: Targets; onSent: () => void; onSwitch: () => Promise<void>;
-  /** what is paid for and until when, if it is not a plan */ item?: string; period?: string }) {
+export function PayNow({ inv, targets, onSent, onSwitch, item, period, submitProof, hideSwitch }: { inv: Invoice; targets: Targets; onSent: () => void; onSwitch: () => Promise<void>;
+  /** what is paid for and until when, if it is not a plan */ item?: string; period?: string; hideSwitch?: boolean; submitProof?: (phone:string,mime:string,image:string,to:string)=>Promise<void> }) {
   const t = useT();
   const [payer, setPayer] = useState('');
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -46,7 +46,8 @@ export function PayNow({ inv, targets, onSent, onSwitch, item, period }: { inv: 
         reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
         reader.readAsDataURL(image);
       });
-      await call('submit_subscription_transfer_to', {
+      if (submitProof) await submitProof(phone,image.type,base64,to);
+      else await call('submit_subscription_transfer_to', {
         p_invoice: inv.id, p_payer: phone, p_ref: '', p_mime: image.type, p_image: base64, p_to: to || null,
       });
       onSent();
@@ -98,7 +99,7 @@ export function PayNow({ inv, targets, onSent, onSwitch, item, period }: { inv: 
       <p className="small muted">{t('صورة التحويل بتظهر لإدارة احلقلي أثناء المراجعة. غطّي الرصيد وأي بيانات مش مرتبطة بالتحويل.')}</p>
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
-      <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش أو محفظة')} {t('بدل كده')}</button>
+      {!hideSwitch && <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش أو محفظة')} {t('بدل كده')}</button>}
     </section>
   );
 }

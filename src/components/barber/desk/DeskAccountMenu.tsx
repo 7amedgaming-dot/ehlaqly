@@ -29,7 +29,7 @@ export function DeskAccountMenu({ shop, ios, show, shopSection, devices, share, 
       </AccountSection>}
       {shop.owner && !ios && <AccountSection title={t('التسويق والنمو')}>
         <AccountDisclosure icon="star" label={t('التسويق')} lazy><MarketingCatalog key={shop.id} shopId={shop.id} /></AccountDisclosure>
-        {canPreviewPromotion(shop.owner, shop.plan, !!ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog /></AccountDisclosure>}
+        {ios === false && canPreviewPromotion(shop.owner, shop.plan, ios) && <AccountDisclosure icon="shield" label={t('وثّق وروّج لمحلك')} lazy><PromotionCatalog key={shop.id} shopId={shop.id} /></AccountDisclosure>}
       </AccountSection>}
       {tools}
     </>
