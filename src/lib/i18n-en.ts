@@ -4508,7 +4508,6 @@ export const EN: Record<string, string> = {
   "رقم التحويل": "Transfer number",
   "المبلغ كامل بس، مفيش دفع جزئي. لو المحل هيغيّر الباقة، غيّرها الأول من «الباقة والحدود».": "The full amount only, no part payments. If the shop is changing plan, change it first in “Plan and limits”.",
   "المبلغ المطلوب {egp} جنيه.": "The amount due is EGP {egp}.",
-  "سجّل الدفعة": "Record payment",
   "وصلك {egp} جنيه من «{shop}»؟ الاشتراك هيتجدد وهتطلع فاتورة.": "Did you receive EGP {egp} from “{shop}”? The plan will renew and an invoice will be issued.",
   "الدفعة اتسجلت، فاتورة رقم {number}. الاشتراك لحد {date}.": "Payment recorded, invoice {number}. The plan runs until {date}.",
 };
