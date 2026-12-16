@@ -7695,9 +7695,32 @@ export type Database = {
           p_day?: string
           p_note?: string
           p_request?: string
+          p_supplier?: string
           p_treasury?: string
         }
         Returns: string
+      }
+      admin_expense_supplier_set: {
+        Args: { p_expense: string; p_supplier: string }
+        Returns: undefined
+      }
+      admin_supplier_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      admin_supplier_save: {
+        Args: {
+          p_contact?: string
+          p_id: string
+          p_name: string
+          p_request?: string
+          p_terms?: string
+        }
+        Returns: string
+      }
+      admin_suppliers: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
       }
       admin_expense_receipt: { Args: { p_expense: string }; Returns: Json }
       admin_expense_receipt_set: {

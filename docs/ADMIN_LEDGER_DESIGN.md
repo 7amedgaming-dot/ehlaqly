@@ -9,7 +9,7 @@
 |---|---|---|---|
 | Plan revenue | `invoices` (`status = 'paid'`, `egp`, `provider`, `settled_at`, `pay_to`) via `settle_invoice` / `admin_confirm_payment` | One paid invoice per collected transfer | No treasury link (only `provider` + `pay_to` snapshot); **cascades from `shops`**: `admin_purge_shop` deletes the financial history |
 | Refunds | `plan_refunds` via `admin_refund_payment` (sum ≤ invoice, reason, method) | Money sent back | `on delete cascade` from `invoices` (same purge risk) |
-| Expenses | `platform_expenses` via `admin_expense_add` / `admin_expense_void` | Category, amount, day, note; void with reason (A4-05 part 1, #439) | Treasury, recurring schedule and a private receipt picture (`platform_expense_receipts`) were added later. No supplier |
+| Expenses | `platform_expenses` via `admin_expense_add` / `admin_expense_void` | Category, amount, day, note; void with reason (A4-05 part 1, #439) | Treasury, recurring schedule and a private receipt picture (`platform_expense_receipts`) were added later, then the supplier (`platform_expense_suppliers`, beside the write-once row). Amounts owed to suppliers are not tracked |
 | Report | `admin_books(p_from, p_to)` | Revenue, refunds, expenses, profit, MRR/ARR, renewals (expected, kept apart) | Computes on the fly from the three sources; no balances per treasury, no transfers, no period close |
 | Audit | `platform_audit_row` trigger on `invoices`, `platform_expenses`, … → `platform_audit_log` (write-once) | Every change | Already enough; the ledger tables get the same trigger |
 

@@ -95,6 +95,44 @@ test('an expense receipt is uploaded once, then opened from the list', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
+test('a supplier is added, then chosen on a new expense and on an old one', async ({ context, page }) => {
+  const suppliers: Record<string, unknown>[] = [];
+  const saves: Record<string, unknown>[] = [], adds: Record<string, unknown>[] = [], links: Record<string, unknown>[] = [];
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms: ['books'], aal_ok: true } });
+    if (name === 'admin_books') return route.fulfill({ json: { ...books, expense_list: [
+      { id: 'a', day: '2026-12-10', category: 'hosting', amount: 250, note: 'Railway', voided_at: null, supplier_id: null }] } });
+    if (name === 'admin_ledger') return route.fulfill({ json: { treasuries: [], entries: [] } });
+    if (name === 'admin_suppliers') return route.fulfill({ json: { suppliers } });
+    if (name === 'admin_supplier_save') {
+      saves.push(route.request().postDataJSON());
+      suppliers.push({ id: ID, name: 'Railway Corp', contact: 'help@example.com', terms: '', active: true, paid: 250, payments: 1, paid_total: 900, recent: [] });
+      return route.fulfill({ json: ID });
+    }
+    if (name === 'admin_expense_add') { adds.push(route.request().postDataJSON()); return route.fulfill({ json: ID }); }
+    if (name === 'admin_expense_supplier_set') { links.push(route.request().postDataJSON()); return route.fulfill({ json: null }); }
+  });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openFixture(page, '/admin#books');
+  const nav = page.getByRole('group', { name: 'السيستم المالي لإحلقلي' });
+  await nav.getByRole('button', { name: 'الموردين', exact: true }).click();
+  await page.getByRole('button', { name: 'مورد جديد', exact: true }).click();
+  await page.getByRole('textbox', { name: 'اسم المورد', exact: true }).fill('Railway Corp');
+  await page.getByRole('button', { name: 'احفظ المورد', exact: true }).click();
+  await expect(page.getByText('Railway Corp', { exact: true }).first()).toBeVisible();
+  expect(saves).toEqual([{ p_id: null, p_name: 'Railway Corp', p_contact: '', p_terms: '', p_request: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await nav.getByRole('button', { name: 'المصاريف', exact: true }).click();
+  await page.getByRole('textbox', { name: 'المبلغ بالجنيه', exact: true }).fill('30');
+  await page.getByRole('combobox', { name: 'المصروف اتدفع لمين', exact: true }).selectOption(ID);
+  await page.getByRole('button', { name: 'سجّل مصروف', exact: true }).click();
+  await expect.poll(() => adds.length).toBe(1);
+  expect(adds[0]).toMatchObject({ p_amount: 30, p_supplier: ID });
+  await page.locator('label', { hasText: 'المورد' }).locator('select').selectOption(ID);
+  await expect.poll(() => links).toEqual([{ p_expense: 'a', p_supplier: ID }]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
 test('non-finance admin never loads platform books', async ({ context, page }) => {
   let reads = 0;
   await useFixture(context, 'admin', (name, route) => {
