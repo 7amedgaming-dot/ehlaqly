@@ -15,7 +15,7 @@ Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there). Re
   - Barber Smart Home A–F: `docs/BARBER_SMART_HOME_PLAN.md`. A–E done; F open (plan/role matrix, branch switching, performance, signed-in visual review).
   - Subscription V2: `docs/SUBSCRIPTION_V2_PLAN.md` / `_HANDOFF` / `_TEST_REPORT`. Private schema `subscription_v2`, **gate hard OFF**; phase 02b-2b-2b-2 and 03–12 open; issue #368 deferred until the new plans are ready.
   - Admin 3.0 (A3.1–A3.11, pending; A3.6/A3.7 are money decisions): `docs/ADMIN_3_MASTER_PLAN.md`. Refactor: `docs/refactor.md` (closed 62/64; left: Supabase Auth rate-limit review, nonce CSP). Commercial rules: `docs/EHLAQLY_COMMERCIAL_RULES.md`. Marketing (MEDIA ZONE): MD-03 … MD-15 open, catalog is a preview only.
-- Open P0: issue #356 (verify deleted-account isolation and safe social re-registration).
+- No open P0. #356 (deleted-account isolation) closed 2026-12-16 by #570.
 - One phase (or part) at a time, one PR each: branch from `main`, PR, CI green on the exact head, squash-merge, then deploy and apply migrations (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan.**
 
 ## Stack
