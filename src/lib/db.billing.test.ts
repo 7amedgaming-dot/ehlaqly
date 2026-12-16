@@ -4214,6 +4214,36 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     await db.query(`select admin_expense_void($1, 'تنضيف الاختبار')`, [r1]);
   });
 
+  it('an expense receipt is private, replaceable with the old one kept, and closed on a voided expense', async () => {
+    const png = 'iVBORw0KGgoAAAX1', png2 = 'iVBORw0KGgoAAAX2';
+    await as(ADMIN);
+    const e = (await one<{ id: string }>(`select admin_expense_add('tools', 20, 'Figma') as id`))!.id;
+    const set = (image: string, mime = 'image/png') => [`select admin_expense_receipt_set($1, $2, $3)`, [e, mime, image]] as [string, unknown[]];
+    const shown = async () => (await one<{ r: { mime: string; image: string } | null }>(`select admin_expense_receipt($1) as r`, [e]))!.r;
+    const listed = async () => (await one<{ b: { expense_list: { id: string; has_receipt: boolean; image?: string }[] } }>(`select admin_books(${day} - 30, ${day}) as b`))!.b.expense_list.find((x) => x.id === e)!;
+    expect(await shown()).toBeNull();
+    expect((await listed()).has_receipt).toBe(false);
+    await as(C1);
+    expect(await fails(...set(png))).toMatch(/مش مسموح/);
+    expect(await fails(`select admin_expense_receipt($1)`, [e])).toMatch(/مش مسموح/);
+    expect(await one(`select has_function_privilege('anon','admin_expense_receipt(uuid)','execute') as a, has_function_privilege('anon','admin_expense_receipt_set(uuid,text,text)','execute') as b,
+      has_table_privilege('authenticated','platform_expense_receipts','SELECT,INSERT,UPDATE,DELETE') as c`)).toEqual({ a: false, b: false, c: false });
+    await as(ADMIN);
+    expect(await fails(...set(png, 'image/jpeg'))).toMatch(/مش مظبوطة/);   // a PNG named JPEG
+    expect(await fails(...set(png, 'image/svg+xml'))).toMatch(/JPG أو PNG/);
+    await db.query(...set(png));
+    await db.query(...set(png));   // sent twice: still one
+    expect(await shown()).toEqual({ mime: 'image/png', image: png });
+    expect(await listed()).toMatchObject({ has_receipt: true });
+    expect((await listed()).image).toBeUndefined();
+    await db.query(...set(png2));
+    expect((await shown())!.image).toBe(png2);
+    expect(await one(`select count(*)::int as n, count(replaced_at)::int as old from platform_expense_receipts where expense_id = $1`, [e])).toEqual({ n: 2, old: 1 });
+    await db.query(`select admin_expense_void($1, 'تنضيف الاختبار')`, [e]);
+    expect(await fails(...set(png))).toMatch(/ملغي/);
+    expect((await shown())!.image).toBe(png2);
+  });
+
   it('platform ledger (A4-04b): balanced, write-once, one entry per source, admin read only', async () => {
     const post = (lines: object[], extra = '') =>
       `select platform_ledger_post(${day}, 'revenue', '${JSON.stringify(lines)}'::jsonb${extra}) as id`;

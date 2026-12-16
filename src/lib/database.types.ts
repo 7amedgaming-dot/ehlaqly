@@ -7699,6 +7699,11 @@ export type Database = {
         }
         Returns: string
       }
+      admin_expense_receipt: { Args: { p_expense: string }; Returns: Json }
+      admin_expense_receipt_set: {
+        Args: { p_expense: string; p_image: string; p_mime: string }
+        Returns: undefined
+      }
       admin_expense_void: {
         Args: { p_id: string; p_reason: string }
         Returns: undefined

@@ -10,6 +10,7 @@ import { askText } from '@/components/Dialogs';
 import AdminTreasuries, { treasuryName, type Ledger } from '@/components/AdminTreasuries';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminOutstandingInvoices, { type OutstandingInvoice } from '@/components/AdminOutstandingInvoices';
+import AdminExpenseReceipt from '@/components/AdminExpenseReceipt';
 import AdminFixedExpenses, { CAT, validExpense } from '@/components/AdminFixedExpenses';
 
 type Books = {
@@ -24,9 +25,9 @@ type Books = {
   unpaid: OutstandingInvoice[];
   overdue: { id: string; shop: string; state: string; plan: string; until: string | null }[];
   expenses_by_category: { category: string; amount: number }[];
-  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null; schedule_id?: string | null }[];
+  expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null; schedule_id?: string | null; has_receipt?: boolean }[];
 };
-const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'طريقة دفع قديمة' };
+const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'طريقة دفع قديمة', bank: 'تحويل بنكي', cash: 'كاش' };
 const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 const n = (x: number | string) => Number(x).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
 const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -221,8 +222,9 @@ export default function AdminBooks() {
             {([['all', 'الكل'], ['fixed', 'ثابت شهريًا'], ['oneoff', 'لمرة واحدة']] as const).map(([k, l]) => <button key={k} type="button" className={`chip${listKind === k ? ' on' : ''}`} aria-pressed={listKind === k} onClick={() => setListKind(k)}>{t(l)}</button>)}
           </div>
           {b.expense_list.filter((e) => listKind === 'all' || (listKind === 'fixed') === !!e.schedule_id).map((e) => (
-            <div key={e.id} className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}{e.voided_at && e.void_reason ? ` · ${t('سبب الإلغاء: {v0}', { v0: e.void_reason })}` : ''}</span>
+            <div key={e.id} className="grid gap-1"><div className={`between small${e.voided_at ? ' voided' : ''}`}><span>{e.day} · {CAT[e.category] ?? e.category}{e.note ? ` · ${e.note}` : ''}{e.voided_at && e.void_reason ? ` · ${t('سبب الإلغاء: {v0}', { v0: e.void_reason })}` : ''}</span>
               <span className="row"><b className="num">{e.voided_at ? t('ملغي') : t('{v0} ج', { v0: n(e.amount) })}</b>{!e.voided_at && <button className="icon-btn" aria-label={t('الغي')} onClick={() => voidIt(e.id)}><Icon name="x" size={14} /></button>}</span></div>
+              <AdminExpenseReceipt expense={e.id} has={!!e.has_receipt} locked={!!e.voided_at} onChange={refresh} /></div>
           ))}
           </div>
           </div>
