@@ -11507,6 +11507,62 @@ describe('free days, a shop\'s own discount, and stopping a refunded plan (20261
       await db.query('rollback to savepoint one');
     }
   });
+
+  // A3.6: a payment that reached the team outside the app
+  type Quoted = { plan_name: string; month: number; year: number };
+  const outsideQuote = async () => (await one<{ q: Quoted }>('select admin_outside_payment_quote($1) as q', [dShop]))!.q;
+  const outside = (egp: number, key: string, { cycle = 'month', method = 'cash', ref = '' } = {}) =>
+    [`select admin_record_outside_payment($1, $2, $3, $4, $5, 'استلمتها بإيدي', $6) as r`, [dShop, cycle, method, egp, ref, key]] as [string, unknown[]];
+  const KEY = (n: number) => `00000000-0000-4000-8000-00000000a3${String(n).padStart(2, '0')}`;
+
+  tx('an outside payment renews the plan once: one invoice, one ledger entry, audited, with a receipt e-mail', async () => {
+    await running(10);
+    await order();   // opened and never paid: it must not ask for the same money again
+    await as(D_ADMIN);
+    const price = (await outsideQuote()).month;
+    const first = (await one<{ r: { id: string; number: number } }>(...outside(price, KEY(1))))!.r;
+    const again = (await one<{ r: { id: string; number: number } }>(...outside(price, KEY(1))))!.r;
+    expect(again).toEqual(first);
+    const s = await sub();
+    expect(s.state).toBe('active');
+    expect(s.days).toBeGreaterThanOrEqual(38);
+    expect(s.days).toBeLessThanOrEqual(41);
+    expect(await one(`select count(*) filter (where status = 'paid')::int as paid, count(*) filter (where status = 'pending')::int as open from invoices where shop_id = $1`, [dShop]))
+      .toEqual({ paid: 1, open: 0 });
+    expect(await one(`select count(*)::int as n, sum(l.amount)::int as total, max(l.amount)::int as cash from platform_journal j join platform_journal_lines l on l.journal_id = j.id
+      where j.source_type = 'invoice' and j.source_id = $1`, [first.id])).toEqual({ n: 2, total: 0, cash: price * 100 });
+    expect(await one(`select count(*)::int as n from subscription_payment_emails where invoice_id = $1 and event = 'receipt'`, [first.id])).toEqual({ n: 1 });
+    expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'invoices' and target_id = $1 and actor = $2`, [first.id, D_ADMIN]))
+      .not.toEqual({ n: 0 });
+    const listed = (await one<{ r: { items: { id: string; method: string }[] } }>('select admin_payments_search() as r'))!.r.items.find((i) => i.id === first.id);
+    expect(listed).toMatchObject({ method: 'cash' });
+    expect(await refused(...outside(price, KEY(1), { method: 'bank', ref: 'B-1' }))).toMatch(/ببيانات تانية/);
+  });
+
+  tx('an outside payment needs the full price, a new transfer number and no payment already waiting', async () => {
+    await running(-20);
+    await as(D_ADMIN);
+    const price = (await outsideQuote()).month;
+    expect(await refused(...outside(price - 1, KEY(2)))).toMatch(/مفيش دفع جزئي/);
+    expect(await refused(...outside(price, KEY(2), { method: 'bank' }))).toMatch(/رقم العملية/);
+    expect(await refused(...outside(price, KEY(2), { method: 'card' }))).toMatch(/وصلت إزاي/);
+    await db.query(...outside(price, KEY(2), { method: 'bank', ref: 'BNK-77' }));
+    expect((await sub()).state).toBe('active');
+    const next = (await outsideQuote()).month;
+    expect(await refused(...outside(next, KEY(3), { method: 'instapay', ref: 'bnk-77' }))).toMatch(/دفعة تانية/);
+    const o = await order();
+    await db.query(`select submit_subscription_transfer($1, '01011113333', 'DEAL-WAIT', 'image/png', 'iVBORw0KGgoAAA36')`, [o.id]);
+    await as(D_ADMIN);
+    expect(await refused(...outside(next, KEY(3)))).toMatch(/بتتراجع/);
+  });
+
+  tx('only a payments admin records an outside payment', async () => {
+    await as(D_OWNER);
+    expect(await refused('select admin_outside_payment_quote($1)', [dShop])).toMatch(/مش مسموح/);
+    expect(await refused(...outside(100, KEY(4)))).toMatch(/مش مسموح/);
+    expect(await one(`select has_function_privilege('anon','admin_outside_payment_quote(uuid)','execute') as a,
+      has_function_privilege('anon','admin_record_outside_payment(uuid,text,text,int,text,text,uuid)','execute') as b`)).toEqual({ a: false, b: false });
+  });
 });
 
 describe('marketing orders (20261215212633_marketing_orders.sql, commercial V2 phase 6)', () => {

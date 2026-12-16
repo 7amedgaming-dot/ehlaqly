@@ -7836,6 +7836,7 @@ export type Database = {
         Returns: string
       }
       admin_ops_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_outside_payment_quote: { Args: { p_shop: string }; Returns: Json }
       admin_payment_history: { Args: { p_limit?: number }; Returns: Json }
       admin_payment_note: {
         Args: { p_invoice: string; p_note: string }
@@ -7869,6 +7870,18 @@ export type Database = {
       }
       admin_purge_shop: {
         Args: { p_confirm?: string; p_shop: string }
+        Returns: Json
+      }
+      admin_record_outside_payment: {
+        Args: {
+          p_cycle: string
+          p_egp: number
+          p_key: string
+          p_method: string
+          p_note: string
+          p_ref: string
+          p_shop: string
+        }
         Returns: Json
       }
       admin_referral_overview: {
