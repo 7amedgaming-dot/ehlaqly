@@ -7821,7 +7821,7 @@ describe('Subscription V2 plan choice during the free trial (#501)', () => {
       // Legacy shop: my_shops shows the plans row (with overrides), as before.
       expect((await one<{s:{id:string;limit:number|null;tier:number}[]}>('select my_shops() as s'))!.s.find(x => x.id === shop))
         .toMatchObject(await one(`select coalesce(o.monthly_tickets,p.monthly_tickets) as limit, p.tier from plans p
-          left join shop_plan_overrides o on o.shop_id=$1 where p.key='start'`,[shop]) as object);
+          left join shop_plan_overrides o on o.shop_id=$1 where p.key=(select plan from subscriptions where shop_id=$1)`,[shop]) as object);
       await db.query(`insert into plans select (jsonb_populate_record(null::plans, v.snapshot || jsonb_build_object('active',false,'signup_hidden',true))).*
         from subscription_v2.plan_versions v where v.plan_key='plus' and v.revision=2`);
       await db.query(`update subscriptions set plan='start',status='trial',trial_ends_at=now()+interval '10 days',period_end=null where shop_id=$1`,[shop]);
