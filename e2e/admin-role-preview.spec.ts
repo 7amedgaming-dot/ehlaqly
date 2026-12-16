@@ -27,6 +27,10 @@ test('admin header opens isolated previews, switches plan, and returns without c
   await expect(page.getByTestId('barber-role-preview').locator('.desk-nav button').filter({hasText:'الطلبات'})).toHaveCount(0);
   await page.locator('.role-switch a[href="/admin/preview/customer"]').click();
   await expect(page.getByTestId('customer-role-preview')).toBeVisible();
+  await page.getByRole('button',{name:'حجوزاتي'}).click();
+  await expect(page.getByTestId('preview-empty-bookings')).toBeVisible();
+  await expect(page.locator('.customer-ticket')).toHaveCount(0);
+  await page.getByRole('button',{name:'الرئيسية'}).click();
   await page.getByRole('button',{name:'معاينة الحجز'}).click();
   await page.getByRole('button',{name:'التالي: الميعاد'}).click();
   await page.getByRole('button',{name:'التالي: التأكيد'}).click();
