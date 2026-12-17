@@ -676,6 +676,24 @@ describe('Subscription V2 paid periods (R19/R20)', () => {
       expect(Math.abs(on-off-gap)).toBeLessThanOrEqual(1);
     } finally { await db.query('rollback'); }
   });
+  it('prorates an upgrade on the paid plan period only: a paid add-on or branch fee does not add the free days', async () => {
+    await db.query('begin');
+    try {
+      await as(OWNER);
+      await db.query(`delete from shop_plan_overrides where shop_id=$1`,[shop]);
+      // Free days kept: the paid month starts in 10 days.
+      await db.query(`update subscriptions set plan='pro',status='active',cycle='month',period_end=now()+interval '40 days',
+        next_plan_invoice=null where shop_id=$1`,[shop]);
+      await db.query(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end)
+        values($1,'pro','month',20,20,50,now(),1000,'paid','instapay',now()+interval '10 days',now()+interval '40 days')`,[shop]);
+      const quote=async()=>(await one<{e:number}>(`select (plan_change_quote($1,'chain','month')->>'egp')::int as e`,[shop]))!.e;
+      const before=await quote();
+      for (const kind of ['quota_addon','branches'])
+        await db.query(`insert into invoices(shop_id,plan,cycle,usd,usd_full,egp_per_usd,rate_date,egp,status,provider,period_start,period_end,kind)
+          values($1,'pro','month',4,4,50,now(),200,'paid','instapay',now(),now()+interval '40 days',$2)`,[shop,kind]);
+      expect(await quote()).toBe(before);
+    } finally { await db.query('rollback'); }
+  });
   it('prices a branch on the paid version once V2 is on, not today\'s catalog', async () => {
     await db.query('begin');
     try {
