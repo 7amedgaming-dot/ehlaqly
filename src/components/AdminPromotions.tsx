@@ -30,6 +30,19 @@ export default function AdminPromotions({payments=false}:{payments?:boolean}){
     <div className="grid gap-2">
       <button className="btn sm ghost" disabled={busy} onClick={()=>void load()}>{c('حدّث البيانات','Refresh')}</button>
       {error&&<p role="alert" className="err">{error}</p>}
+      {!payments&&!!panel?.offers?.length&&<section className="card grid gap-2">
+        <b>{c('أسعار التوثيق والإعلانات','Verification and advertising prices')}</b>
+        <span className="small muted">{c('مضاعفات 50 جنيه. السعر الجديد بيسري على الطلبات الجديدة بس.','Multiples of 50 EGP. A new price applies to new orders only.')}</span>
+        {panel.offers.map(f=><form key={f.code+f.price} className="row wrap" onSubmit={async e=>{
+          e.preventDefault();setBusy(true);setError('');
+          try{await call('admin_set_promotion_price',{p_code:f.code,p_price:Number(new FormData(e.currentTarget).get('price'))});await load();}
+          catch(err){setError((err as Error).message);}finally{setBusy(false);}
+        }}>
+          <label className="field"><span className="small muted">{f.code}</span>
+            <input name="price" className="input num" dir="ltr" inputMode="numeric" defaultValue={f.price} required pattern="[0-9]+" style={{maxWidth:120}}/></label>
+          <button className="btn sm" disabled={busy}>{c('حفظ','Save')}</button>
+        </form>)}
+      </section>}
       {panel?.orders?.map(o=><section key={o.id} className="card grid gap-2" style={{overflowWrap:'anywhere'}}>
         <b>{o.shop_name} · V-{o.ref} · {o.code} · {o.price} {c('جنيه','EGP')}</b>
         <span>{promotionState(o.status,en)} · {scopeText(o,en)} · {o.gov_name}</span>

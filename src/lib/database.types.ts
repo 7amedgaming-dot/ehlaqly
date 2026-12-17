@@ -8073,6 +8073,7 @@ export type Database = {
         Args: { p_color?: string; p_features: string[]; p_plan: string }
         Returns: Json
       }
+      admin_set_promotion_price: { Args: { p_code: string; p_price: number }; Returns: Json }
       admin_set_plan_limits: {
         Args: { p_max_chairs: number; p_max_staff: number; p_plan: string }
         Returns: Json
