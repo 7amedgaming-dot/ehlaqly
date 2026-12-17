@@ -9,7 +9,9 @@ import path from 'node:path';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 const TARGET = '20261212000148_referral_rewards_and_promo_codes.sql';
-const ALL = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock')).sort();
+// The V2 move of existing shops refuses a pending order on the old pro (made here on purpose); db.billing.test.ts covers it.
+const MOVE = '20261217211307_subscription_v2_tier_discounts_move_existing_shops.sql';
+const ALL = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock') && f !== MOVE).sort();
 const BEFORE = ALL.filter((f) => f < TARGET);
 
 const OWNER = '00000000-0000-0000-0000-00000000e001';

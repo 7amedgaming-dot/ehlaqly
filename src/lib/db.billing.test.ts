@@ -12,7 +12,9 @@ const DIR = path.resolve(__dirname, '../../supabase/migrations');
 // The cron/lock file needs Supabase's pg_cron and the migrations log, which PGlite does not have.
 // The V2 launch opens new-shop enrollment; the suite starts before it and runs it inside a rolled-back test.
 const LAUNCH = '20261216055527_subscription_v2_launch_new_shops.sql';
-const FILES = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock') && f !== LAUNCH).sort();
+// Moving every existing shop to V2 (with the tiered discounts) comes after the launch: also run only inside a rolled-back test.
+const MOVE = '20261217211307_subscription_v2_tier_discounts_move_existing_shops.sql';
+const FILES = fs.readdirSync(DIR).filter((f) => f.endsWith('.sql') && !f.includes('cron_and_lock') && f !== LAUNCH && f !== MOVE).sort();
 
 const OWNER = '00000000-0000-0000-0000-00000000000a';
 const WORKER = '00000000-0000-0000-0000-00000000000b';
@@ -12322,6 +12324,66 @@ describe('admin verification and advertising prices (20261217200046_admin_promot
         .toEqual({ n: 1 });
       expect(await one(`select has_function_privilege('anon', 'admin_set_promotion_price(text,int)', 'execute') as a,
         has_function_privilege('authenticated', 'admin_set_promotion_price(text,int)', 'execute') as b`)).toEqual({ a: false, b: true });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+});
+
+describe('Subscription V2 tiered discounts and the move of existing shops (20261217211307, owner 2026-12-17)', () => {
+  it('discounts the bigger plans monthly and yearly, and moves every old shop to the V2 plan of the same price', async () => {
+    const sql = (f: string) => fs.readFileSync(path.join(DIR, f), 'utf8');
+    await db.query('begin');
+    try {
+      const owner = (await one<{ id: string }>('select owner_id as id from shops where id=$1', [shop]))!.id;
+      await as(owner);
+      const make = async (slug: string, plan: string) => {
+        const id = (await one<{ id: string }>(`insert into shops(owner_id,name,slug,lat,lng,invite_code)
+          select owner_id,$2,$2,lat,lng,$2 from shops where id=$1 returning id`, [shop, slug]))!.id;
+        await db.query(`insert into subscriptions(shop_id,plan,status,trial_ends_at) values($1,$2,'trial','2027-02-01')
+          on conflict (shop_id) do update set plan=excluded.plan, status='trial', trial_ends_at=excluded.trial_ends_at`, [id, plan]);
+        return id;
+      };
+      const oldPro = await make('v2-move-pro', 'pro');
+      const oldStart = await make('v2-move-start', 'start');
+      await db.exec(sql(LAUNCH));
+      const fresh = await make('v2-move-fresh', 'pro');
+      expect(await one('select subscription_v2.is_v2_shop($1) as a, subscription_v2.is_v2_shop($2) as b', [oldPro, fresh])).toEqual({ a: false, b: true });
+      await as(null);
+      // A pending order, a running paid period on the old pro or a scheduled change stops the whole move.
+      await db.query('savepoint v2move');
+      expect(await db.exec(sql(MOVE)).then(() => null, (e: Error) => e.message)).toMatch(/Move to V2 blocked/);
+      await db.query('rollback to savepoint v2move');
+      await db.query(`update subscriptions set next_plan_invoice = null`);
+      await db.query(`update invoices set status = 'void' where status = 'pending'`);
+      await db.query(`update invoices set period_end = now() - interval '1 minute' where status = 'paid' and period_end > now()
+        and 'pro' in (plan, change_from_plan)`);
+      await db.exec(sql(MOVE));
+
+      type Q = { egp: number; egp_full: number; list_egp: number | null; list_pct: number | null };
+      const list = (await one<{ p: { key: string; month: Q; year: Q }[] }>('select plans_public() as p'))!.p;
+      const by = Object.fromEntries(list.map((p) => [p.key, [p.month.egp_full, p.year.egp_full, p.month.list_egp, p.year.list_egp, p.month.list_pct]]));
+      expect(by).toEqual({
+        startup: [300, 3000, null, null, null], start: [450, 4500, 500, 5000, 10], plus: [850, 8500, 1000, 10000, 15],
+        pro: [1600, 16000, 2000, 20000, 20], chain: [3750, 37500, 5000, 50000, 25], system: [150, 1500, null, null, null],
+      });
+
+      // Old shops: enrolled, pro renamed plus (same 1000 before the discount), start keeps its key with the new limits.
+      expect(await one(`select subscription_v2.is_v2_shop($1) as a, subscription_v2.is_v2_shop($2) as b, subscription_v2.is_v2_shop($3) as c`,
+        [oldPro, oldStart, shop])).toEqual({ a: true, b: true, c: true });
+      expect(await one(`select plan, status, trial_ends_at = '2027-02-01' as same_trial from subscriptions where shop_id=$1`, [oldPro]))
+        .toEqual({ plan: 'plus', status: 'trial', same_trial: true });
+      expect(await one(`select plan from subscriptions where shop_id=$1`, [oldStart])).toEqual({ plan: 'start' });
+      expect(await one(`select (plan_for_shop($1,'start')).monthly_tickets as t, (plan_for_shop($1,'start')).max_staff as s`, [oldStart]))
+        .toEqual({ t: 100, s: 5 });
+      expect(await one(`select (plan_quote_for($1,'plus','month')->>'egp_full')::int as m, (plan_quote_for($1,'plus','year')->>'egp_full')::int as y`, [oldPro]))
+        .toEqual({ m: 850, y: 8500 });
+      expect(await one(`select from_plan, to_plan from subscription_v2.shop_transitions where shop_id=$1`, [oldPro]))
+        .toEqual({ from_plan: 'pro', to_plan: 'plus' });
+      expect(await one(`select count(*)::int as n from notifications where shop_id=$1 and title like 'باقتك اتحدّثت%'`, [oldPro])).toEqual({ n: 1 });
+      // A shop already on V2 is not touched: its pro stays the V2 pro.
+      expect(await one(`select plan from subscriptions where shop_id=$1`, [fresh])).toEqual({ plan: 'pro' });
+      expect(await one(`select count(*)::int as n from subscription_v2.shop_transitions where shop_id=$1`, [fresh])).toEqual({ n: 0 });
+      expect(await one(`select count(*)::int as n from shops s where s.main_shop_id is null and s.deleted_at is null
+        and not subscription_v2.is_v2_shop(s.id)`)).toEqual({ n: 0 });
     } finally { await db.query('rollback'); await as(null); }
   });
 });

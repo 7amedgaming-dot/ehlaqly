@@ -280,7 +280,8 @@
     "20261217090000_admin_month_close.sql": "d4ccfe8360111f6eae5889464cc868e73a1dd947",
     "20261217191942_admin_v2_offer_limits.sql": "6e681877c044e4454f40fcc74947650bd60610e7",
     "20261217200046_admin_promotion_prices.sql": "dc5effc508fe313ad505b731a07f285fbcd6382a",
-    "20261217205858_checkout_server_quote.sql": "76f18260304b0e8ded4053b5b75ac2a7508231e3"
+    "20261217205858_checkout_server_quote.sql": "76f18260304b0e8ded4053b5b75ac2a7508231e3",
+    "20261217211307_subscription_v2_tier_discounts_move_existing_shops.sql": "6e4e18fb0eefb48f6b05f1f26eca4dc2518e6c6b"
   },
   "migration_count": 277
 }

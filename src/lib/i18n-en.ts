@@ -2994,6 +2994,7 @@ export const EN: Record<string, string> = {
   "أول شهر مدفوع بـ": "First paid month at",
   "السعر غير متاح حاليًا": "Price not available right now",
   "لحد {v0} عميل من احلقلي في الشهر": "Up to {v0} Ehlaqly customers a month",
+  "خصم {v0}٪": "{v0}% off",
   "عملاء من غير حد": "Unlimited customers",
   "الطلبات على موبايلك وتكلّم الزبون": "Requests on your phone, and call the customer",
   "سيستم كامل: كراسي ودور وقبول تلقائي": "A full system: chairs, queue and auto-accept",
