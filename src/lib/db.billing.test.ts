@@ -12392,6 +12392,11 @@ describe('Subscription V2 tiered discounts and the move of existing shops (20261
         startup: [300, 3000, null, null, null], start: [450, 4500, 500, 5000, 10], plus: [850, 8500, 1000, 10000, 15],
         pro: [1600, 16000, 2000, 20000, 20], chain: [3750, 37500, 5000, 50000, 25], system: [150, 1500, null, null, null],
       });
+      // Owner 2026-12-18: the first paid month is 50% of the ORIGINAL price, not of the discounted one.
+      await db.exec(sql('20261217221034_v2_intro_from_list_price.sql'));
+      type I = { key: string; month: { egp: number; intro_egp: number | null } };
+      const intro = Object.fromEntries((await one<{ p: I[] }>('select plans_public() as p'))!.p.map((p) => [p.key, [p.month.egp, p.month.intro_egp]]));
+      expect(intro).toMatchObject({ start: [450, 250], plus: [850, 500], pro: [1600, 1000], chain: [3750, 2500] });
 
       // Old shops: enrolled, pro renamed plus (same 1000 before the discount), start keeps its key with the new limits.
       expect(await one(`select subscription_v2.is_v2_shop($1) as a, subscription_v2.is_v2_shop($2) as b, subscription_v2.is_v2_shop($3) as c`,
