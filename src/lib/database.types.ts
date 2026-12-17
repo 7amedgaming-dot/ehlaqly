@@ -8457,6 +8457,10 @@ export type Database = {
       clean_phone: { Args: { p: string }; Returns: string }
       clean_tags: { Args: { p: string[] }; Returns: string[] }
       close_deleted_shop: { Args: { p_shop: string }; Returns: Json }
+      checkout_quote: {
+        Args: { p_shop: string; p_plan: string; p_cycle: string; p_code: string }
+        Returns: Json
+      }
       coupon_check: {
         Args: {
           p_code: string

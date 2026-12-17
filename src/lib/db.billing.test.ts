@@ -2572,7 +2572,9 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     expect(await fails(`select coupon_check($1, 'NOPE')`, [shop])).toMatch(/مش صحيح/);
     expect(await fails(`select coupon_check($1, 'OLD')`, [shop])).toMatch(/مش صحيح/);
     const full = (await one<{ q: { egp: number } }>(`select plan_quote_for($1, 'chain', 'month') as q`, [shop]))!.q.egp;
+    const preview = await one(`select checkout_quote($1,'chain','month','MH50')->'payable' as egp`, [shop]);
     const half = (await one<{ o: { egp: number; coupon: string; coupon_pct: number } }>(`select plan_order($1, 'chain', 'month', 'instapay', 'MH50') as o`, [shop]))!.o;
+    expect(preview).toEqual({ egp: half.egp });
     expect(half).toMatchObject({ egp: Math.round(full / 2), coupon: 'MH50', coupon_pct: 50 });
     await db.query(`select plan_order_cancel($1)`, [shop]);
     const free = (await one<{ o: { id: string; egp: number; status: string; provider: string; free: boolean } }>(`select plan_order($1, 'chain', 'month', '', 'MH100') as o`, [shop]))!.o;
@@ -12009,7 +12011,12 @@ describe('Subscription V2 booking add-on orders and settlement (#501, 2026121521
       await as(OWNER);
       expect(await status()).toMatchObject({ available: true, used: 0, capacity: 30, extra: 0, pending: null,
         options: [{ quantity: 10, egp: 100 }, { quantity: 25, egp: 200 }, { quantity: 50, egp: 350 }, { quantity: 100, egp: 600 }, { quantity: 250, egp: 1000 }, { quantity: 500, egp: 1500 }] });
+      expect(await one(`select has_function_privilege('anon','checkout_quote(uuid,text,text,text)','EXECUTE') as allowed`)).toEqual({ allowed: false });
+      await as(STRANGER);
+      expect(await tryIt(`select checkout_quote($1,'pro','month','')`, [shop])).not.toBeNull();
+      await as(OWNER);
       const o = await order(25);
+      expect(await tryIt(`select plan_order($1,'pro','month','instapay')`, [shop])).toMatch(/حجوزات إضافية مفتوح/);
       expect((await status()).pending).toMatchObject({ id: o.id, quantity: 25 });
       expect(await one(`select plan_status($1)->'pending' as p`, [shop])).toEqual({ p: null });
       expect(await tryIt(`select plan_order_cancel($1)`, [shop])).toMatch(/مفيش طلب/);   // the plan's cancel leaves the add-on alone
