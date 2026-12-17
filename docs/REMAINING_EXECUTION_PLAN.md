@@ -188,7 +188,7 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.5 admin adds a shop, owner linked by phone proof (2026-12-15, migration `20261215001651_admin_shop_drafts.sql`; release pending)
 - [x] A3.6 the admin records an outside payment (`20261216130000_admin_outside_payment.sql`, #566): applied on Staging and Production, live
 - [x] A3.7 free days, shop discount and refund choice (2026-12-15), admin-recorded renewal (2026-12-16): applied on Staging and Production, live
-- [ ] A3.11 cards, reports, tests, docs, release
+- [x] A3.11 cards (#493), KPI drill-downs and mobile (#523), CSV / Excel / PDF: live
 
 ## December 12 development plan
 
