@@ -8230,6 +8230,15 @@ export type Database = {
         Args: { p_egp: number; p_quantity: number }
         Returns: Json
       }
+      admin_v2_set_offer_limits: {
+        Args: {
+          p_max_chairs: number
+          p_max_staff: number
+          p_monthly_tickets: number
+          p_plan: string
+        }
+        Returns: Json
+      }
       admin_v2_set_offer_price: {
         Args: { p_egp_month: number; p_plan: string }
         Returns: Json

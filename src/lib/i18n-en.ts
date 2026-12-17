@@ -4537,7 +4537,6 @@ export const EN: Record<string, string> = {
   "تسجيل المحلات الجديدة على V2: شغال": "New shops join V2: on",
   "تسجيل المحلات الجديدة على V2: مقفول": "New shops join V2: off",
   "محلات على V2: {n}": "Shops on V2: {n}",
-  "اتحفظ السعر الجديد. بيسري على الطلبات الجديدة بس.": "New price saved. It applies to new orders only.",
   "نسخة": "Version",
   "عملاء في الشهر": "Customers a month",
   "محلات عليها": "Shops on it",
@@ -4567,4 +4566,5 @@ export const EN: Record<string, string> = {
   "صافي الشهر": "Net for the month",
   "دخل الاشتراكات": "Subscription income",
   "رصيد {name} آخر الشهر": "{name} balance at month end",
+  "اتحفظ. بيسري على الطلبات الجديدة والمحلات اللي لسه في الفترة المجانية؛ اللي دفع بيفضل على شروطه لحد الدفعة الجاية.": "Saved. It applies to new orders and to shops still on their free trial; a shop that paid keeps its terms until its next payment.",
 };

@@ -1,8 +1,8 @@
 {
   "source": "Supabase Management API type generation, public schema",
-  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped). 20261215213815_subscription_v2_addon_orders.sql (quota_addon_order hand-added). 20261216120000_subscription_v2_addon_screens.sql (quota_addon_status and quota_addon_cancel hand-added). 20261216130000_admin_outside_payment.sql (admin_outside_payment_quote and admin_record_outside_payment hand-added). 20261216140000_admin_expense_receipts.sql (admin_expense_receipt and admin_expense_receipt_set hand-added). 20261216150000_admin_suppliers.sql (supplier functions and p_supplier of admin_expense_add hand-added). 20261216193907_commercial_admin_v2_prices.sql (admin_v2_* functions, p_ad_value_egp and marketing_offers.ad_value_egp hand-added). 20261217090000_admin_month_close.sql (admin_period_* and platform_period_* functions hand-added).",
+  "schemaVerified": "Hand-edited for shop_page_boot (B-02) and 20261215171232_admin_free_days_shop_discount.sql (A3.7, renamed to sort after main); the DB test compares every function and argument name; 20261215182708_retire_paymob.sql (R19, paymob_* functions dropped). 20261215213815_subscription_v2_addon_orders.sql (quota_addon_order hand-added). 20261216120000_subscription_v2_addon_screens.sql (quota_addon_status and quota_addon_cancel hand-added). 20261216130000_admin_outside_payment.sql (admin_outside_payment_quote and admin_record_outside_payment hand-added). 20261216140000_admin_expense_receipts.sql (admin_expense_receipt and admin_expense_receipt_set hand-added). 20261216150000_admin_suppliers.sql (supplier functions and p_supplier of admin_expense_add hand-added). 20261216193907_commercial_admin_v2_prices.sql (admin_v2_* functions, p_ad_value_egp and marketing_offers.ad_value_egp hand-added). 20261217090000_admin_month_close.sql (admin_period_* and platform_period_* functions hand-added). 20261217191942_admin_v2_offer_limits.sql (admin_v2_set_offer_limits hand-added).",
   "sourceCommit": "843a7f2afcb6ea65efb83b58fdd28f9d4bdf0cd6",
-  "generatedBlob": "e3dfd3be6668893b6ec9cfc6c15d624c5b070cc1",
+  "generatedBlob": "3111415957547a41ba01f7926fc21646e88d0315",
   "migrations": {
     "20261115000000_init.sql": "07b73375acac0d22a8e23d365adbc5288495f678",
     "20261115000100_cron_and_lock.sql": "55d2668480e2f92f2d1240bdd8b6e4bcc19e1ad7",
@@ -277,7 +277,8 @@
     "20261216193907_commercial_admin_v2_prices.sql": "f7f4dc080e6f7922d121d3d913bf069414f48883",
     "20261216195639_quota_addon_revenue.sql": "ff6c8072091bc814462ef7e275f269e506e43cb2",
     "20261216201428_reviewed_promotions.sql": "a13504754583181d98a01a071748d8bbad70ebf4",
-    "20261217090000_admin_month_close.sql": "d4ccfe8360111f6eae5889464cc868e73a1dd947"
+    "20261217090000_admin_month_close.sql": "d4ccfe8360111f6eae5889464cc868e73a1dd947",
+    "20261217191942_admin_v2_offer_limits.sql": "6e681877c044e4454f40fcc74947650bd60610e7"
   },
-  "migration_count": 274
+  "migration_count": 275
 }
