@@ -156,12 +156,14 @@ function V2Prices() {
   }, []);
   useEffect(() => { void load(); }, [load]);
   if (!v?.offers) return msg ? <p className="note" role="status">{msg}</p> : null;
-  const save = async (id: string, fn: 'admin_v2_set_offer_price' | 'admin_v2_set_addon_price', args: Record<string, unknown>) => {
+  const save = async (id: string, calls: [('admin_v2_set_offer_price' | 'admin_v2_set_offer_limits' | 'admin_v2_set_addon_price'), Record<string, unknown>][]) => {
     setBusy(id); setMsg(null);
-    try { await call(fn, args); setMsg(t('اتحفظ السعر الجديد. بيسري على الطلبات الجديدة بس.')); await load(); }
-    catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
+    try {
+      for (const [fn, args] of calls) await call(fn, args);
+      setMsg(t('اتحفظ. بيسري على الطلبات الجديدة والمحلات اللي لسه في الفترة المجانية؛ اللي دفع بيفضل على شروطه لحد الدفعة الجاية.'));
+      await load();
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(null); }
   };
-  const lim = (n: number | null) => (n == null ? t('من غير حد') : n.toLocaleString(uiLocale()));
   return (
     <section className="card grid gap-2" aria-label={t('أسعار باقات V2 (المحلات الجديدة)')}>
       <b>{t('أسعار باقات V2 (المحلات الجديدة)')}</b>
@@ -169,16 +171,28 @@ function V2Prices() {
       <p className="small">{t(v.enroll_new_shops ? 'تسجيل المحلات الجديدة على V2: شغال' : 'تسجيل المحلات الجديدة على V2: مقفول')} · {t('محلات على V2: {n}', { n: v.enrolled_shops })}</p>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
       {v.offers.map((o) => {
-        const val = edit[o.key] ?? String(o.egp_month);
+        const was = { egp: String(o.egp_month), tickets: opt(o.monthly_tickets), staff: opt(o.max_staff), chairs: opt(o.max_chairs) };
+        const d = { egp: edit[o.key + ':egp'] ?? was.egp, tickets: edit[o.key + ':tickets'] ?? was.tickets,
+          staff: edit[o.key + ':staff'] ?? was.staff, chairs: edit[o.key + ':chairs'] ?? was.chairs };
+        const field = (k: keyof typeof d, label: string, max: number) => (
+          <label className="field"><span className="small muted">{label}</span>
+            <input className="input num" dir="ltr" inputMode="numeric" value={d[k]} onChange={(e) => setEdit((x) => ({ ...x, [o.key + ':' + k]: digits(e.target.value, max) }))} style={{ maxWidth: 120 }} /></label>);
+        const limitsChanged = d.tickets !== was.tickets || d.staff !== was.staff || d.chairs !== was.chairs;
+        const calls: Parameters<typeof save>[1] = [];
+        if (d.egp !== was.egp) calls.push(['admin_v2_set_offer_price', { p_plan: o.key, p_egp_month: Number(d.egp) }]);
+        if (limitsChanged) calls.push(['admin_v2_set_offer_limits', { p_plan: o.key, p_monthly_tickets: num(d.tickets), p_max_staff: num(d.staff), p_max_chairs: num(d.chairs) }]);
         return (
-          <div key={o.key} className="row wrap" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          <div key={o.key} className="grid gap-1" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
             <b>{t(o.name)}</b>
-            <span className="small muted">{t('نسخة')} {o.revision} · {t('عملاء في الشهر')}: {lim(o.monthly_tickets)} · {t('العمال')}: {lim(o.max_staff)} · {t('محلات عليها')}: {o.shops}
+            <span className="small muted">{t('نسخة')} {o.revision} · {t('محلات عليها')}: {o.shops}
               {o.included_shops > 1 && <> · {t('محلات داخلة')}: {o.included_shops}</>}{o.branch_egp != null && <> · {t('فرع زيادة')}: {o.branch_egp.toLocaleString(uiLocale())} {t('ج')}</>}</span>
-            <label className="field"><span className="small muted">{t('السعر في الشهر (جنيه، مضاعفات')} 50)</span>
-              <input className="input num" dir="ltr" inputMode="numeric" value={val} onChange={(e) => setEdit((x) => ({ ...x, [o.key]: digits(e.target.value, 6) }))} style={{ maxWidth: 120 }} /></label>
-            <button className="btn sm" disabled={busy === o.key || val === String(o.egp_month) || !val}
-              onClick={() => save(o.key, 'admin_v2_set_offer_price', { p_plan: o.key, p_egp_month: Number(val) })}>{busy === o.key ? '...' : t('حفظ')}</button>
+            <div className="row wrap">
+              {field('egp', t('السعر في الشهر (جنيه، مضاعفات') + ' 50)', 6)}
+              {field('tickets', t('عدد العملاء في الشهر (فاضي = من غير حد)'), 7)}
+              {field('staff', t('أقصى عدد عمال (فاضي = من غير حد)'), 5)}
+              {field('chairs', t('أقصى عدد كراسي (فاضي = من غير حد)'), 5)}
+            </div>
+            <button className="btn sm" disabled={busy === o.key || !calls.length || !d.egp} onClick={() => save(o.key, calls)}>{busy === o.key ? '...' : t('حفظ')}</button>
           </div>
         );
       })}
@@ -191,7 +205,7 @@ function V2Prices() {
             <span className="small">{t('{n} حجز', { n: a.quantity })}</span>
             <input className="input num" dir="ltr" inputMode="numeric" aria-label={t('السعر')} value={val} onChange={(e) => setEdit((x) => ({ ...x, [id]: digits(e.target.value, 6) }))} style={{ maxWidth: 120 }} />
             <button className="btn sm ghost" disabled={busy === id || val === String(a.egp) || !val}
-              onClick={() => save(id, 'admin_v2_set_addon_price', { p_quantity: a.quantity, p_egp: Number(val) })}>{busy === id ? '...' : t('حفظ')}</button>
+              onClick={() => save(id, [['admin_v2_set_addon_price', { p_quantity: a.quantity, p_egp: Number(val) }]])}>{busy === id ? '...' : t('حفظ')}</button>
           </div>
         );
       })}

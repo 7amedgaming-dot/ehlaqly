@@ -12238,3 +12238,49 @@ describe('Reviewed promotions Q-06/Q-07', () => {
     } finally { await db.query('rollback'); await as(null); }
   });
 });
+
+describe('admin V2 plan limits (20261217191942_admin_v2_offer_limits.sql, commercial phase 8)', () => {
+  const L_USER = '00000000-0000-0000-0000-0000000008c2';
+  const refused = async (sql: string, args: unknown[] = []) => {
+    await db.query('savepoint p8l');
+    const message = await fails(sql, args);
+    await db.query('rollback to savepoint p8l');
+    return message;
+  };
+  beforeAll(async () => {
+    await db.query('insert into auth.users (id) values ($1)', [L_USER]);
+    await as(L_USER); await one(`select ensure_profile('مستخدم الحدود', '01066000882')`);
+    await as(null);
+  });
+
+  it('a limit edit makes a new version that a trial shop follows, and refuses bad values and non-editors', async () => {
+    const launch = fs.readFileSync(path.join(DIR, LAUNCH), 'utf8');
+    await db.query('begin');
+    try {
+      await db.exec(launch);
+      await as((await one<{ id: string }>('select owner_id as id from shops where id=$1', [shop]))!.id);
+      const fresh = (await one<{ id: string }>(`insert into shops(owner_id,name,slug,lat,lng,invite_code)
+        select owner_id,'v2-admin-limits','v2-admin-limits',lat,lng,'v2-admin-limits' from shops where id=$1 returning id`, [shop]))!.id;
+      const legacy = await one(`select monthly_tickets, max_staff, max_chairs from plans where key = 'pro'`);
+      await as(L_USER);
+      expect(await refused(`select admin_v2_set_offer_limits('plus', 400, 12, 15)`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      expect(await refused(`select admin_v2_set_offer_limits('plus', 0, 12, 15)`)).toMatch(/عدد العملاء/);
+      expect(await refused(`select admin_v2_set_offer_limits('plus', 400, -1, 15)`)).toMatch(/عدد العمال/);
+      expect(await refused(`select admin_v2_set_offer_limits('plus', 400, 12, 0)`)).toMatch(/عدد الكراسي/);
+      expect(await refused(`select admin_v2_set_offer_limits('nope', 400, 12, 15)`)).toMatch(/مش موجودة/);
+      expect(await one(`select (admin_v2_set_offer_limits('plus', 300, 10, 15)->>'revision')::int as r`)).toEqual({ r: 2 });
+      const r = (await one<{ r: { revision: number; monthly_tickets: number; max_staff: number; max_chairs: number | null; egp_month: number } }>(
+        `select admin_v2_set_offer_limits('plus', 400, 12, null) as r`))!.r;
+      expect(r).toMatchObject({ revision: 3, monthly_tickets: 400, max_staff: 12, max_chairs: null, egp_month: 1000 });
+      expect(await one(`select (plan_for_shop($1,'plus')).monthly_tickets as t, (plan_for_shop($1,'plus')).max_staff as s,
+        (plan_for_shop($1,'plus')).max_chairs as c`, [fresh])).toEqual({ t: 400, s: 12, c: null });
+      expect(await one(`select (snapshot->>'monthly_tickets')::int as t from subscription_v2.plan_versions where plan_key='plus' and revision=2`)).toEqual({ t: 300 });
+      expect(await one(`select monthly_tickets, max_staff, max_chairs from plans where key = 'pro'`)).toEqual(legacy);
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table='offer_versions' and target_id='plus' and actor=$1`, [ADMIN]))
+        .toEqual({ n: 1 });
+      expect(await one(`select has_function_privilege('anon', 'admin_v2_set_offer_limits(text,int,int,int)', 'execute') as a,
+        has_function_privilege('authenticated', 'admin_v2_set_offer_limits(text,int,int,int)', 'execute') as b`)).toEqual({ a: false, b: true });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+});
