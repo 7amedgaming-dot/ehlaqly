@@ -12284,3 +12284,37 @@ describe('admin V2 plan limits (20261217191942_admin_v2_offer_limits.sql, commer
     } finally { await db.query('rollback'); await as(null); }
   });
 });
+
+describe('admin verification and advertising prices (20261217200046_admin_promotion_prices.sql, commercial phase 8)', () => {
+  const V_USER = '00000000-0000-0000-0000-0000000008c3';
+  const refused = async (sql: string) => {
+    await db.query('savepoint p8v');
+    const message = await fails(sql);
+    await db.query('rollback to savepoint p8v');
+    return message;
+  };
+  beforeAll(async () => {
+    await db.query('insert into auth.users (id) values ($1)', [V_USER]);
+    await as(V_USER); await one(`select ensure_profile('مستخدم أسعار التوثيق', '01066000883')`);
+    await as(null);
+  });
+
+  it('only a plans editor changes a price, in steps of 50, and the change is audited', async () => {
+    await db.query('begin');
+    try {
+      await as(V_USER);
+      expect(await refused(`select admin_set_promotion_price('VERIFIED', 250)`)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      expect(await refused(`select admin_set_promotion_price('VERIFIED', 275)`)).toMatch(/مضاعفات/);
+      expect(await refused(`select admin_set_promotion_price('VERIFIED', 0)`)).toMatch(/مضاعفات/);
+      expect(await refused(`select admin_set_promotion_price('NOPE', 250)`)).toMatch(/مش موجود/);
+      expect(await one(`select (admin_set_promotion_price('VERIFIED', 250)->>'price')::int as p`)).toEqual({ p: 250 });
+      expect(await one(`select price, badge_days, ad_days, scope from subscription_v2.promotion_offers where code = 'VERIFIED'`))
+        .toEqual({ price: 250, badge_days: 30, ad_days: 0, scope: 'none' });
+      expect(await one(`select count(*)::int as n from platform_audit_log where target_table = 'promotion_offers' and target_id = 'VERIFIED' and actor = $1`, [ADMIN]))
+        .toEqual({ n: 1 });
+      expect(await one(`select has_function_privilege('anon', 'admin_set_promotion_price(text,int)', 'execute') as a,
+        has_function_privilege('authenticated', 'admin_set_promotion_price(text,int)', 'execute') as b`)).toEqual({ a: false, b: true });
+    } finally { await db.query('rollback'); await as(null); }
+  });
+});
