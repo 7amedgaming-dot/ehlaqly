@@ -102,7 +102,7 @@ Test every path in isolated PostgreSQL/PGlite as appropriate, plus browser integ
 
 ### Phase 12 — 14/14 marked Done
 - [x] **R19.1** — Manual payment only: InstaPay, Vodafone Cash, bank transfer; details set by admin
-- [ ] **R19.1 follow-up (2026-12-15)** — Sender phone and screenshot only; remove manual reference input. Candidate branch prepared; CI and release pending.
+- [x] **R19.1 follow-up (2026-12-15)** — Sender phone and screenshot only; no reference input (`PayNow` sends `p_ref: ''`; legacy references kept). Live.
 - [x] **R19.3** — **7-day temporary activation on proof**, once only, locked if not confirmed
 - [x] **R19.7** — 7-day grace after a paid period; then lock all but renewal and support; data kept
 - [x] **R19.8** — Launch offer: Dec 2026 + Jan 2027 free for pre-launch shops, Feb 2027 50 %, after launch 1st month free and 2nd half price; dates from admin settings
@@ -186,8 +186,8 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 - [x] A3.10 real statistics and revenue separation (#473, #477; both migrations live on Staging + Production, `33a0fff`, 2026-12-15)
 - [x] A3.8 shops page and Shop Profile 360° (360° tabs 2026-12-14; table, bulk actions, export, confirm sheet 2026-12-15; no migration)
 - [x] A3.5 admin adds a shop, owner linked by phone proof (2026-12-15, migration `20261215001651_admin_shop_drafts.sql`; release pending)
-- [ ] A3.6 the admin records an outside payment: done in code 2026-12-16 (`20261216130000_admin_outside_payment.sql`); release left
-- [ ] A3.7 free days, shop discount and refund choice done in code 2026-12-15, admin-recorded renewal 2026-12-16; release left
+- [x] A3.6 the admin records an outside payment (`20261216130000_admin_outside_payment.sql`, #566): applied on Staging and Production, live
+- [x] A3.7 free days, shop discount and refund choice (2026-12-15), admin-recorded renewal (2026-12-16): applied on Staging and Production, live
 - [ ] A3.11 cards, reports, tests, docs, release
 
 ## December 12 development plan
