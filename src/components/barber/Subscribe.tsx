@@ -19,6 +19,7 @@ import type { PlanKey } from '@/lib/types';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 type Quote = { discount_pct: number; egp: number | null; egp_full: number | null; intro_egp?: number | null; intro_pct?: number;
+  /** the price before the plan's own discount (V2 tiered discounts) */ list_egp?: number | null; list_pct?: number | null;
   /** the shop's own discount made this price; base_egp is the price without it (a coupon works on that one) */ shop_pct?: number; base_egp?: number };
 type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: string; requires_cycle?: 'month' | 'year' };
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
@@ -326,7 +327,8 @@ function PlanCard({ p, cycle, on, onPick }: { p: Plan; cycle: 'month' | 'year'; 
           {qq.egp != null ? <><b className="num">{n(qq.egp)}</b> {t('جنيه')}</> : t('السعر غير متاح حاليًا')}
           <span className="small muted"> / {cycle === 'month' ? t('شهر') : t('سنة')}</span>
         </span>
-        {qq.discount_pct > 0 && qq.egp_full != null && <s className="small muted num">{n(qq.egp_full)} {t('جنيه')}</s>}
+        {(qq.list_egp ?? (qq.discount_pct > 0 ? qq.egp_full : null)) != null && <s className="small muted num">{n((qq.list_egp ?? qq.egp_full)!)} {t('جنيه')}</s>}
+        {!!qq.list_pct && <span className="pill ok">{t('خصم {v0}٪', { v0: n(qq.list_pct) })}</span>}
         {on && <span className="tick"><Icon name="check" size={14} /></span>}
       </button>
       {on && (

@@ -7,7 +7,8 @@ import { uiLocale } from '@/lib/i18n';
  */
 import type { PlanKey } from './types';
 
-type PlanQuote = { egp: number; intro_egp: number | null; intro_pct: number };
+/** list_egp / list_pct: the price before the plan's own discount (V2 tiered discounts), null when it has none. */
+type PlanQuote = { egp: number; intro_egp: number | null; intro_pct: number; list_egp?: number | null; list_pct?: number | null };
 export type PublicPlan = {
   key: PlanKey; name: string; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null;
   name_en?: string | null; icon?: string | null; max_staff?: number | null; max_chairs?: number | null;

@@ -33,7 +33,7 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
           <b>{t(p.name)}</b>
-          {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
+          {ios === false && !native && <span className="tier-price num">{p.month.list_egp ? <><s className="muted small">{formatPlanEgp(p.month.list_egp)}</s> </> : null}{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
           {ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
           <span className="small">{ticketsText(p)}</span>
           {staffText(p) && <span className="small">{staffText(p)}</span>}
@@ -229,7 +229,7 @@ function PlanByQuestion({ busy, chosen, onChoose, onLater }: { busy: boolean; ch
         <div className="card grid gap-2 plan-fit">
           <span className="small muted">{t('الباقة المناسبة ليك')}</span>
           <b className="row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={18} />}{t(p.name)}</b>
-          {ios === false && !native && <span className="tier-price num">{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
+          {ios === false && !native && <span className="tier-price num">{p.month.list_egp ? <><s className="muted small">{formatPlanEgp(p.month.list_egp)}</s> </> : null}{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
           {trial && ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
           <span className="small">{ticketsText(p)}</span>
           {staffText(p) && <span className="small">{staffText(p)}</span>}

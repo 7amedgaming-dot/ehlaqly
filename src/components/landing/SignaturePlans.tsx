@@ -38,7 +38,7 @@ export default function SignaturePlans() {
       {loaded && !plans?.length && <p role="status">{en?'Prices are currently unavailable. See the barber plans page or contact support.':'الأسعار مش متاحة دلوقتي. راجع صفحة الحلاقين أو تواصل مع الدعم.'}</p>}
       <div className="signature-plan-grid">{plans?.map(p=><article className="signature-plan" key={p.key}>
         <span className="signature-eyebrow">{p.name_en||p.key}</span><h3>{en?p.name_en||p.name:p.name}</h3>
-        <p className="signature-price"><b>{n(p[cycle].egp)}</b> {en?'EGP':'جنيه'} <small>/ {cycle==='month'?(en?'month':'شهر'):(en?'year':'سنة')}</small></p>
+        <p className="signature-price">{p[cycle].list_egp ? <><s>{n(p[cycle].list_egp)}</s> </> : null}<b>{n(p[cycle].egp)}</b> {en?'EGP':'جنيه'} <small>/ {cycle==='month'?(en?'month':'شهر'):(en?'year':'سنة')}</small></p>
         <p>{p.description ? t(p.description) : t(PLAN_COPY[p.key]?.blurb)}</p>
         <details><summary>{en?'Plan details':'تفاصيل الباقة'}</summary>
           <ul>

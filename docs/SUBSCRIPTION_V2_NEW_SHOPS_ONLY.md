@@ -1,5 +1,7 @@
 # Subscription V2 — new shops only (owner decision, 2026-12-16)
 
+> **Superseded 2026-12-17 by the owner:** every existing shop now moves to V2 at the same price, with tiered discounts on the bigger plans. See `20261217211307_subscription_v2_tier_discounts_move_existing_shops.sql` and SUBSCRIPTION_V2_PLAN.md. The rest of this page is history.
+
 **Status: approved product requirement, legacy cutover guard implemented in #547, new-shop rollout still disabled.** This supersedes the prior automatic legacy cutover plan in #501 and any earlier same-price migration approval.
 
 ## Enrollment implementation (#501)
