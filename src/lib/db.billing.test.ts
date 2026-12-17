@@ -6493,6 +6493,33 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await one(`select body like '%يوم واحد%' as last from notifications where shop_id = $1 order by created_at desc, id desc limit 1`, [shopT])).toEqual({ last: true });
   });
 
+  it('grace reminders: one when the paid period ends, one on the last grace day, each once (SUBSCRIPTION_V2_PLAN 08)', async () => {
+    const kept = (await one<{ p: string }>(`select period_end::text as p from subscriptions where shop_id = $1`, [shopT]))!.p;
+    const n = async () => (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title in ('الاشتراك خلص', 'المحل هيختفي بكرة')`, [shopT]))!.n;
+    const last = async () => (await one<{ t: string }>(`select title as t from notifications where shop_id = $1 order by created_at desc, id desc limit 1`, [shopT]))!.t;
+    try {
+      await db.query(`update subscriptions set status = 'active', period_end = now() - interval '1 day' where shop_id = $1`, [shopT]);
+      expect(await one(`select sub_state($1) as s`, [shopT])).toEqual({ s: 'grace' });
+      const before = await n();
+      await db.query(`select plan_end_reminders_tick()`);
+      expect(await n()).toBe(before + 1);
+      expect(await last()).toBe('الاشتراك خلص');
+      await db.query(`select plan_end_reminders_tick()`);
+      expect(await n()).toBe(before + 1);   // once
+      // last grace day of a later period: only the 1-day notice, not the 7-day one too
+      await db.query(`update subscriptions set period_end = now() - interval '6 days 12 hours' where shop_id = $1`, [shopT]);
+      await db.query(`select plan_end_reminders_tick()`);
+      expect(await n()).toBe(before + 2);
+      expect(await last()).toBe('المحل هيختفي بكرة');
+      // ended past grace: nothing
+      await db.query(`update subscriptions set period_end = now() - interval '8 days' where shop_id = $1`, [shopT]);
+      await db.query(`select plan_end_reminders_tick()`);
+      expect(await n()).toBe(before + 2);
+    } finally {
+      await db.query(`update subscriptions set period_end = $2::timestamptz where shop_id = $1`, [shopT, kept]);
+    }
+  });
+
   it('each shop sets its booking window; the slots and the booking follow it (R10.4)', async () => {
     expect((await one<{ w: unknown }>(`select shop_book_window($1) as w`, [shopT]))!.w).toEqual({ lead_min: 30, ahead_days: 14 });
     await as(MG);
