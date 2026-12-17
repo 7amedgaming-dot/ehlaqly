@@ -12437,3 +12437,22 @@ describe('Subscription V2 tiered discounts and the move of existing shops (20261
     } finally { await db.query('rollback'); await as(null); }
   });
 });
+
+describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
+  it('counts per Cairo day, kind and section, and keeps nothing else', async () => {
+    await db.query(`select landing_cta_count('register','hero'), landing_cta_count('register','hero'), landing_cta_count('book','hero')`);
+    expect((await db.query(`select kind, section, n from landing_cta_daily order by kind`)).rows)
+      .toEqual([{ kind: 'book', section: 'hero', n: 1 }, { kind: 'register', section: 'hero', n: 2 }]);
+    expect((await db.query<{ c: string }>(`select column_name as c from information_schema.columns
+      where table_schema = 'public' and table_name = 'landing_cta_daily' order by 1`)).rows.map((r) => r.c)).toEqual(['day', 'kind', 'n', 'section']);
+    expect(await fails(`select landing_cta_count('buy','hero')`)).toMatch(/check/);
+    expect(await fails(`select landing_cta_count('book','Hero!')`)).toMatch(/check/);
+    await db.query(`delete from landing_cta_daily`);
+  });
+  it('browsers can neither count directly nor read the counts', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_function_privilege($1,'public.landing_cta_count(text,text)','EXECUTE') as x,
+        has_table_privilege($1,'public.landing_cta_daily','SELECT') as r`, [role])).toEqual({ x: false, r: false });
+    }
+  });
+});

@@ -47,6 +47,8 @@
 ## 3. المراحل (كل مرحلة PR واحد، CI على الـSHA الأخير، squash، نشر، تحقق)
 
 ### LP3-01 — القياس والـbaseline
+> **الحالة 2026-12-18:** الجزء الأول اتعمل: عدّاد ضغطات الـCTA اليومي (`landing_cta_daily` + `/api/lp`، من غير IP أو حساب، حد 60 ضغطة كل 10 دقايق للـIP). فاضل: مصدر التسجيل (`utm`/`ref` مع `register_owner`)، Web Vitals، وتقرير الـbaseline بعد أسبوع.
+
 - أحداث مجهولة الهوية للـCTA: `lp_cta` بنوع (`register`, `book`, `install`, `marketing_whatsapp`, `plans_open`, `demo_open`) والقسم. تتبعت عبر `track` الموجود لما الـPixel يتفعل، وكمان لعدّاد داخلي بسيط (جدول عدّ يومي بدون IP أو user agent كامل، RPC anon محدود بالمعدل) عشان نقيس من غير Meta.
 - `utm_*` و`ref` يتحفظوا في `sessionStorage` ويتبعتوا مع `register_owner` (عمود مصدر التسجيل، مطلوب لـAN01 في Admin OS 4.0).
 - قياس Web Vitals على الإنتاج (عينات مجمّعة فقط).
