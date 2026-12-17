@@ -38,13 +38,13 @@ export default function AdminPromotions({payments=false}:{payments?:boolean}){
           try{await call('admin_set_promotion_price',{p_code:f.code,p_price:Number(new FormData(e.currentTarget).get('price'))});await load();}
           catch(err){setError((err as Error).message);}finally{setBusy(false);}
         }}>
-          <label className="field"><span className="small muted">{f.code}</span>
+          <label className="field"><span className="small muted" dir="ltr">{f.code}</span>
             <input name="price" className="input num" dir="ltr" inputMode="numeric" defaultValue={f.price} required pattern="[0-9]+" style={{maxWidth:120}}/></label>
           <button className="btn sm" disabled={busy}>{c('حفظ','Save')}</button>
         </form>)}
       </section>}
       {panel?.orders?.map(o=><section key={o.id} className="card grid gap-2" style={{overflowWrap:'anywhere'}}>
-        <b>{o.shop_name} · V-{o.ref} · {o.code} · {o.price} {c('جنيه','EGP')}</b>
+        <b>{o.shop_name} · V-{o.ref} · <bdi dir="ltr">{o.code}</bdi> · {o.price} {c('جنيه','EGP')}</b>
         <span>{promotionState(o.status,en)} · {scopeText(o,en)} · {o.gov_name}</span>
         {!payments&&<p>{o.identity_note}</p>}
         {o.creative&&<blockquote>{o.creative}</blockquote>}
