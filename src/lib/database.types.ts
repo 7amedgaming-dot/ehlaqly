@@ -8866,6 +8866,10 @@ export type Database = {
         Args: { a_lat: number; a_lng: number; b_lat: number; b_lng: number }
         Returns: number
       }
+      landing_cta_count: {
+        Args: { p_kind: string; p_section: string }
+        Returns: undefined
+      }
       late: { Args: { p_ticket: string }; Returns: undefined }
       launch_offer_apply: { Args: Record<PropertyKey, never>; Returns: number }
       launch_offer_dates: {
