@@ -61,8 +61,17 @@ test('admin header opens isolated previews, switches plan, and returns without c
   await page.getByRole('button',{name:'حجوزاتي'}).click();
   await expect(page.getByTestId('preview-empty-bookings')).toBeVisible();
   await expect(page.locator('.customer-ticket')).toHaveCount(0);
+  await page.getByRole('button',{name:'حسابي'}).click();
+  await expect(page.getByTestId('preview-account')).toBeVisible();
+  await expect(page.getByTestId('preview-account').getByRole('button',{name:'تسجيل الخروج'})).toBeDisabled();
   await page.getByRole('button',{name:'الرئيسية'}).click();
-  await page.getByRole('button',{name:'معاينة الحجز'}).click();
+  const card=page.getByTestId('customer-role-preview').locator('.shop-card');
+  await card.getByRole('link',{name:/^تفاصيل /}).click();
+  await expect(page).toHaveURL(/\/admin\/preview\/customer$/);
+  await expect(page.locator('.customer-shop')).toBeVisible();
+  await page.getByRole('button',{name:'الرئيسية'}).click();
+  await card.getByRole('link',{name:'احجز دورك'}).click();
+  await expect(page).toHaveURL(/\/admin\/preview\/customer$/);
   await page.getByRole('button',{name:'التالي: الميعاد'}).click();
   await page.getByRole('button',{name:'التالي: التأكيد'}).click();
   await page.getByRole('button',{name:'تأكيد الحجز'}).click();
