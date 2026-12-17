@@ -4244,6 +4244,74 @@ describe('الحسابات: accounts, ledger, shift, staff pay, suppliers, repor
     expect((await shown())!.image).toBe(png2);
   });
 
+  it('month close: super admin only, in order, after the month ends; shuts its days to money; reopens with a reason', async () => {
+    type Totals = { expenses: number; result: number };
+    type Status = { closed_until: string | null; super: boolean; next: { month: string; needs_note: boolean; totals: Totals; open: { no_receipt: number } } | null;
+      closes: { month: string; note: string; totals: Totals; reopened_at: string | null; reopen_reason: string | null }[] };
+    const status = async () => (await one<{ s: Status }>(`select admin_period_status() as s`))!.s;
+    const month = async (k: number) => (await one<{ d: string }>(`select (date_trunc('month', ${day}) - interval '${k} months')::date::text as d`))!.d;
+    const failsIn = async (sql: string, params: unknown[] = []) => {
+      await db.query('savepoint px'); const e = await fails(sql, params); await db.query('rollback to savepoint px'); return e;
+    };
+    await db.query('begin');
+    try {
+      const [m0, m1, m2] = [await month(0), await month(1), await month(2)];
+      await as(C1);
+      expect(await failsIn(`select admin_period_status()`)).toMatch(/مش مسموح/);
+      expect(await failsIn(`select admin_period_close('${m2}', 'x x x')`)).toMatch(/للمدير العام/);
+      await as(ADMIN);
+      const e = (await one<{ id: string }>(`select admin_expense_add('tools', 75.5, 'Figma', '${m2}') as id`))!.id;
+      // close whatever older months other tests left, up to the one just written
+      for (let i = 0; i < 60; i++) {
+        const next = (await status()).next!;
+        if (next.month === m2) break;
+        await db.query(`select admin_period_close($1, 'مراجعة قديمة')`, [next.month]);
+      }
+      const before = (await status()).next!;
+      expect(before).toMatchObject({ month: m2, needs_note: true });
+      expect(before.open.no_receipt).toBeGreaterThanOrEqual(1);
+      expect(Number(before.totals.expenses)).toBeGreaterThanOrEqual(75.5);
+      expect(await failsIn(`select admin_period_close('${m1}', 'قبل دوره')`)).toMatch(/بالترتيب/);
+      expect(await failsIn(`select admin_period_close('${m2}')`)).toMatch(/اكتب ملاحظة/);
+      // an accountant reads the status and cannot close
+      await db.query(`insert into platform_roles (user_id, role) values ($1, 'accountant') on conflict (user_id) do update set role = 'accountant'`, [ADMIN]);
+      expect((await status()).super).toBe(false);
+      expect(await failsIn(`select admin_period_close('${m2}', 'مراجعة')`)).toMatch(/للمدير العام/);
+      expect(await failsIn(`select admin_period_reopen('${m2}', 'مراجعة')`)).toMatch(/للمدير العام/);
+      await db.query(`update platform_roles set role = 'super_admin' where user_id = $1`, [ADMIN]);
+
+      await db.query(`select admin_period_close('${m2}', 'اتراجع')`);
+      await db.query(`select admin_period_close('${m2}', 'اتراجع')`);   // sent twice: one close
+      let s = await status();
+      expect(s.closes.filter((c) => c.month === m2)).toHaveLength(1);
+      expect(s.next!.month).toBe(m1);
+      expect(s.closes.find((c) => c.month === m2)).toMatchObject({ note: 'اتراجع', totals: before.totals, reopened_at: null });
+      // its days take no money and its expenses stay; today still works
+      expect(await failsIn(`select admin_expense_add('tools', 5, '', '${m2}')`)).toMatch(/مقفول/);
+      expect(await failsIn(`select admin_expense_void($1, 'اتسجل غلط')`, [e])).toMatch(/مقفول/);
+      expect(await failsIn(`select platform_ledger_post('${m2}', 'fee', '[{"account":"fee","amount":100},{"account":"suspense","amount":-100}]'::jsonb)`)).toMatch(/مقفول/);
+      expect(await failsIn(`select admin_expense_add('tools', 5, '', '${m1}')`)).toBeNull();
+      expect(await failsIn(`select admin_expense_add('tools', 5)`)).toBeNull();
+
+      await db.query(`select admin_period_close('${m1}', 'اتراجع')`);
+      s = await status();
+      expect(s.next).toBeNull();   // the current month has not ended
+      expect(await failsIn(`select admin_period_close('${m0}', 'بدري')`)).toMatch(/بالترتيب/);
+      expect(await failsIn(`select admin_period_reopen('${m2}', 'غلطة')`)).toMatch(/آخر شهر/);
+      expect(await failsIn(`select admin_period_reopen('${m1}', ' ')`)).toMatch(/السبب/);
+      await db.query(`select admin_period_reopen('${m1}', 'مصروف ناقص')`);
+      await db.query(`select admin_period_reopen('${m2}', 'مصروف غلط')`);
+      expect((await status()).closes.find((c) => c.month === m2)).toMatchObject({ reopen_reason: 'مصروف غلط' });
+      await db.query(`select admin_expense_void($1, 'اتسجل غلط')`, [e]);
+
+      expect(await one(`select bool_and(has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute')) as ok, count(*)::int as n
+        from pg_proc p where proname in ('admin_period_status', 'admin_period_close', 'admin_period_reopen')`)).toEqual({ ok: true, n: 3 });
+      expect(await one(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) as ok from pg_proc p
+        where proname in ('platform_period_until', 'platform_period_open', 'platform_period_totals', 'platform_journal_period')`)).toEqual({ ok: false });
+      expect(await one(`select has_table_privilege('authenticated', 'platform_period_closes', 'SELECT,INSERT,UPDATE,DELETE') as ok`)).toEqual({ ok: false });
+    } finally { await db.query('rollback'); }
+  });
+
   it('platform suppliers: one per name, linked beside a write-once expense, totals skip voided, next month keeps the supplier', async () => {
     const uuid = (n: number) => `a4060000-0000-4000-8000-${String(n).padStart(12, '0')}`;
     type Row = { id: string; name: string; active: boolean; paid: number; payments: number; paid_total: number; recent: { id: string }[] };
