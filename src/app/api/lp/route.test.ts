@@ -24,6 +24,10 @@ describe('landing CTA counter route (LP3-01)', () => {
     expect(f.rpc).not.toHaveBeenCalled();
   });
 
+  it.each(['nav', 'hero', 'audience', 'journey', 'demo', 'marketing', 'download'])('counts the %s section', async (section) => {
+    expect((await send({ kind: 'book', section })).status).toBe(204);
+  });
+
   it('stops at the rate limit', async () => {
     f.allow.mockResolvedValue(false);
     expect((await send({ kind: 'book', section: 'hero' })).status).toBe(429);
