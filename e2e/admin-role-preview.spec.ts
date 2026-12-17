@@ -64,6 +64,15 @@ test('admin header opens isolated previews, switches plan, and returns without c
   await page.getByRole('button',{name:'حسابي'}).click();
   await expect(page.getByTestId('preview-account')).toBeVisible();
   await expect(page.getByTestId('preview-account').getByRole('button',{name:'تسجيل الخروج'})).toBeDisabled();
+  // Phone width: the three tabs stay on one row, the account fills the screen, nothing scrolls sideways (#591).
+  const desk=page.viewportSize();
+  await page.setViewportSize({width:390,height:844});
+  const tops=await page.locator('[data-testid=customer-role-preview] .seg-tabs button').evaluateAll(bs=>bs.map(b=>Math.round(b.getBoundingClientRect().top)));
+  expect(tops).toHaveLength(3);
+  expect(new Set(tops).size).toBe(1);
+  expect((await page.getByTestId('preview-account').boundingBox())!.width).toBeGreaterThan(300);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  if(desk) await page.setViewportSize(desk);
   await page.getByRole('button',{name:'الرئيسية'}).click();
   const card=page.getByTestId('customer-role-preview').locator('.shop-card');
   await card.getByRole('link',{name:/^تفاصيل /}).click();
