@@ -18,6 +18,7 @@ import { BookingSteps, type BookingLook } from '@/components/shop/BookingSteps';
 import { ShopPrices, ShopFacts, ShopBarbers } from '@/components/shop/ShopSections';
 import { AccountSection, AccountDisclosure } from '@/components/AccountMenu';
 import type { PublicShop } from '@/components/LiveShop';
+import ShopCard from '@/components/ShopCard';
 import { canReach, type BookStep } from '@/lib/booking-steps';
 import { HomeSummaryView } from '@/components/barber/HomeSummary';
 import { RequestCard } from '@/components/barber/desk/requests';
@@ -187,12 +188,25 @@ function CustomerPreview() {
     {tab==='home'?<>
       <h1 className="h3">{t('هتحلق فين النهارده؟')}</h1>
       <input aria-label={say('دوّر على محل','Search for a shop')} className="input" value={search} onChange={e=>setSearch(e.target.value)} placeholder={say('دوّر على محل','Search for a shop')}/>
-      {(!search.trim()||shopName.toLowerCase().includes(search.trim().toLowerCase()))&&<div className="card grid gap-2"><b>{shopName}</b><span className="pill ok">{say('متاح الآن','Available now')} · 4.8 ★</span><button className="btn ghost" onClick={()=>setTab('shop')}>{say('تفاصيل المحل','Shop details')}</button><button className="btn" onClick={()=>setTab('booking')}>{say('معاينة الحجز','Preview booking')}</button></div>}
+      {(!search.trim()||shopName.toLowerCase().includes(search.trim().toLowerCase()))&&<div className="shop-cards nearby-cards">
+        <ShopCard sh={{id:'demo',slug:'demo',name:shopName,area:shop.area,lat:0,lng:0,distanceKm:null,isOpen:true,queueLen:2,freeChairs:1,chairs:2,offer:null,hours:shop.hours,minPrice:50,photo:null,rating:4.8,ratingCount:24,google:null}}
+          distance={say('١٫٢ كم','1.2 km')} place="" preview={{open:()=>setTab('shop'),book:()=>setTab('booking')}}/>
+      </div>}
     </>:tab==='shop'?<div className="customer-shop grid gap-3"><h1 className="h3">{shopName}</h1><ShopFacts shop={shop} week={[]} loyaltyLine=""/><ShopPrices services={services}/><ShopBarbers shop={shop} barbers={[]}/><button className="btn xl" onClick={()=>setTab('booking')}>{say('معاينة الحجز','Preview booking')}</button></div>:
     tab==='booking'?<DemoBooking shop={shop} onDone={at=>{setAppointment(at);setBooked(true);setTab('bookings');}}/>:
     tab==='bookings'?<>{booked ? <><BookingTicketDetails reference="DEMO" bookingNo={24} customer={customer} people={1} shop={shopName} lat={null} lng={null} appointment={appointment} turn={3}/><div className="note" role="status">{say('تم تأكيد حجز تجريبي فقط','Demo booking confirmed locally only')}</div></> : <div className="card grid gap-2" data-testid="preview-empty-bookings"><b>{say('مفيش حجوزات تجريبية لسه','No demo bookings yet')}</b><p className="muted">{say('اعمل حجز تجريبي من الرئيسية عشان يظهر هنا.','Create a demo booking from Home to see it here.')}</p><button className="btn" onClick={()=>setTab('booking')}>{say('اعمل حجز تجريبي','Create demo booking')}</button></div>}<button className="btn ghost" onClick={()=>setTab('home')}>{t('رجوع')}</button></>:
-    <div className="grid gap-3"><div className="card grid gap-2"><Icon name="user" size={32}/><b>{customer}</b><span className="muted">{say('حساب تجريبي للمعاينة فقط','Demo account for preview only')}</span></div>
+    <div className="account-page grid gap-3" data-testid="preview-account">
+      <section className="card acc-hello"><span className="who-ico"><Icon name="user" size={28}/></span>
+        <div className="acc-hello-text"><b className="acc-hi">{t('أهلاً يا {v0}',{v0:customer})}</b><span className="muted small">{say('حساب تجريبي للمعاينة فقط','Demo account for preview only')}</span></div></section>
+      <AccountSection title={t('حسابي')}>
+        <AccountDisclosure icon="user" label={t('بياناتي الشخصية')}>
+          <div className="between small"><span className="muted">{t('الاسم')}</span><b>{customer}</b></div>
+          <div className="between small"><span className="muted">{t('الموبايل')}</span><b>—</b></div>
+        </AccountDisclosure>
+        {[['heart','الحلاقين المفضلين'],['star','الولاء'],['monitor','الأجهزة المسجلة']].map(([icon,label])=><AccountDisclosure key={label} icon={icon} label={t(label)}><span className="muted">{say('بيانات تجريبية للعرض فقط','Demo data for display only')}</span></AccountDisclosure>)}
+      </AccountSection>
       <AccountSection title={t('الإعدادات')}>{['الإشعارات','اللغة','المظهر','الخصوصية والأمان'].map((label,i)=><AccountDisclosure key={label} icon={['bell','map','sun','shield'][i]} label={t(label)}><span className="muted">{say('إعدادات تجريبية، لا يتم تغيير الحساب الحقيقي','Demo settings; the real account is unchanged')}</span></AccountDisclosure>)}</AccountSection>
+      <AccountSection><button type="button" className="set-row account-row danger" disabled><span className="row account-label"><Icon name="logout" size={20}/>{t('تسجيل الخروج')}</span></button></AccountSection>
     </div>}
   </div>;
 }

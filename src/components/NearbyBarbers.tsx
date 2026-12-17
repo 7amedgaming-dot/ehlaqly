@@ -1,5 +1,5 @@
 'use client';
-import { fmtCode, uiLocale } from '@/lib/i18n';
+import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -9,29 +9,18 @@ import { call } from '@/lib/sb';
 import { fmtDist } from '@/lib/format';
 import Icon from '@/components/Icon';
 import ListingsSection from '@/components/ListingsSection';
+import ShopCard, { type NearbyShop } from '@/components/ShopCard';
 import { RADII } from '@/lib/prefs';
 import { usePrefs } from '@/lib/prefs-context';
 import { matchesSearch } from '@/lib/search-text';
 import { GPS_MESSAGE, GPS_REFRESH_INTERVAL_MS, approximate, locate, locationMoved } from '@/lib/location';
-import { directionsUrl } from '@/lib/maps';
 import { nearbyListings, type Listing } from '@/lib/listings';
 import type { MapPoint } from '@/components/MapView';
-import { DISTANCE_STEPS, NO_FILTERS, PRICE_STEPS, RATING_STEPS, filterShops, nearestShop, opensLabel, type ShopFilters } from '@/lib/shop-filters';
+import { DISTANCE_STEPS, NO_FILTERS, PRICE_STEPS, RATING_STEPS, filterShops, nearestShop, type ShopFilters } from '@/lib/shop-filters';
 import { SERVICES, SERVICE_KEYS } from '@/lib/catalog';
 
 const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
-type GoogleInfo = {
-  address: string | null; rating: number | null; ratingCount: number; mapsUrl: string | null; openNow: boolean | null;
-  photoName: string | null; photoAuthor: { name: string; uri: string | null } | null;
-};
-type NearbyShop = {
-  id: string; slug: string; code?: number | null; name: string; area: string; lat: number; lng: number; distanceKm: number | null; everywhere?: boolean; badge?: boolean;
-  govName?: string | null; cityName?: string | null;
-  placeId?: string | null; isOpen: boolean; queueLen: number; freeChairs: number; chairs: number; offer: string | null; hours: string;
-  minPrice: number | null; photo: string | null; rating: number | null; ratingCount: number; google: GoogleInfo | null;
-  services?: string[]; serviceNames?: string[]; featured?: boolean; featuredOrder?: number | null; opensAt?: string | null;
-};
 type Page = { google: 'ok' | 'off' | 'denied' | 'failed'; located: boolean; radius: number; total: number; offset: number; shops: NearbyShop[] };
 type Query = { lat: number | null; lng: number | null; radius: number; q: string; gov: string };
 
@@ -484,54 +473,7 @@ export default function NearbyBarbers({ title, top, hero }: {
         </div>
       )}
 
-      {!!shops.length && <div className="shop-cards nearby-cards">{shops.map((sh) => {
-        const g = sh.google;
-        const photo = g?.photoName ? `/api/places/photo?name=${encodeURIComponent(g.photoName)}` : sh.photo;
-        const rating = sh.rating;
-        const ratingCount = sh.ratingCount;
-        const open = sh.isOpen;
-        const opens = !open ? opensLabel(sh.opensAt, new Date(), prefs.lang === 'en' ? 'en' : 'ar') : null;
-        const way = directionsUrl(sh.lat, sh.lng);
-        return (
-          <article key={sh.id} className={`shop-card${sh.featured ? ' featured' : ''}`}>
-            <Link href={`/s/${sh.slug}`} className="shop-card-link" aria-label={t('تفاصيل {name}', { name: sh.name })}>
-            <div className="shop-card-top">
-              <span className={`shop-thumb${photo ? '' : ' empty'}`} aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {photo ? <img src={photo} alt="" loading="lazy" /> : <Icon name="store" size={24} />}
-              </span>
-              <span className="shop-card-main">
-                <b className="shop-card-name">{t(sh.name)}{sh.badge && <span className="badge-ok" title={t('فريق احلقلي اتأكد من المحل')}><Icon name="shield" size={14} />{t('موثّق')}</span>}</b>
-                {sh.featured && <span className="featured-mark"><Icon name="star" size={13} />{t('مميّز من احلقلي')}</span>}
-                <span className="market-meta">
-                  {rating != null
-                    ? <><b><Icon name="star" size={14} className="star" />{rating.toFixed(1)}</b><span>({ratingCount.toLocaleString(uiLocale())} {t('تقييم')})</span></>
-                    : <span>{t('لسه مفيش تقييمات')}</span>}
-                </span>
-                <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{open ? t('مفتوح دلوقتي') : t('مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span>
-              </span>
-            </div>
-            <div className="shop-card-facts">
-              <span><Icon name="pin" size={16} />{[g?.address || sh.area || place(sh) || t('العنوان على الخريطة'), dist(sh)].filter(Boolean).join(' · ')}</span>
-              {sh.isOpen && <span><Icon name="chair" size={16} />{sh.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: sh.freeChairs }) : t('{queueLen} في الدور', { queueLen: sh.queueLen })}</span>}
-              {sh.minPrice != null && <span><Icon name="cash" size={16} />{t('من')} {sh.minPrice.toLocaleString(uiLocale())} {t('جنيه')}</span>}
-              {sh.code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(sh.code) })}</span>}
-            </div>
-            {sh.offer && <span className="offer"><Icon name="gift" size={15} />{sh.offer}</span>}
-            </Link>
-            <div className="shop-card-actions book-row">
-              <Link href={`/s/${sh.slug}#book`} className="btn"><Icon name="ticket" size={18} />{sh.isOpen ? t('احجز دورك') : t('احجز ميعاد')}</Link>
-              {way && <a href={way} target="_blank" rel="noreferrer" className="btn ghost icon-only" aria-label={t('الاتجاهات')}><Icon name="pin" size={18} /></a>}
-            </div>
-            {g && (
-              <small className="muted google-credit">
-                <span className="google-mark" aria-hidden="true">G</span> {t('العنوان')}{g.photoName ? t(' والصورة') : ''} {t('من Google Maps')}
-                {g.photoAuthor?.name && <> {t('· الصورة:')} {g.photoAuthor.uri ? <a href={g.photoAuthor.uri} target="_blank" rel="noreferrer">{t(g.photoAuthor.name)}</a> : g.photoAuthor.name}</>}
-              </small>
-            )}
-          </article>
-        );
-      })}</div>}
+      {!!shops.length && <div className="shop-cards nearby-cards">{shops.map((sh) => <ShopCard key={sh.id} sh={sh} distance={dist(sh)} place={place(sh)} />)}</div>}
       {!offline && data && all.length < data.total && <button className="btn ghost" disabled={loadingMore} onClick={() => void more()}>{loadingMore ? t('لحظة...') : t('وريني محلات أكتر')}</button>}
       {data && all.length >= data.total && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
       {/* Real barbers from OpenStreetMap who aren't on احلقلي yet: no booking, «ده محلك؟». Only with a location. */}
