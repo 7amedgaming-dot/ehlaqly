@@ -17,11 +17,15 @@ describe('landing CTA counter route (LP3-01)', () => {
   });
 
   it('refuses unknown kinds, bad sections and bad bodies without touching the database', async () => {
-    for (const body of [{ kind: 'buy', section: 'hero' }, { kind: 'book', section: 'Hero!' }, { kind: 'book' }, 'x', null]) {
+    for (const body of [{ kind: 'buy', section: 'hero' }, { kind: 'book', section: 'Hero!' }, { kind: 'book', section: 'made_up_name' }, { kind: 'book' }, 'x', null]) {
       expect((await send(body)).status).toBe(400);
     }
     expect(f.allow).not.toHaveBeenCalled();
     expect(f.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(['nav', 'hero', 'audience', 'journey', 'demo', 'marketing', 'download'])('counts the %s section', async (section) => {
+    expect((await send({ kind: 'book', section })).status).toBe(204);
   });
 
   it('stops at the rate limit', async () => {
