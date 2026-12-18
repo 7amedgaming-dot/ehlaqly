@@ -12,3 +12,29 @@ export function lpClick(e: { target: EventTarget | null }) {
   if (!lpKindOk(kind) || !lpSectionOk(section) || typeof navigator === 'undefined' || !navigator.sendBeacon) return;
   navigator.sendBeacon('/api/lp', JSON.stringify({ kind, section }));
 }
+
+/** First landing visit with utm_* / ref tags: kept for this tab only, sent once when the person opens a shop. */
+const SOURCE_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'ref'] as const;
+const SOURCE_KEY = 'lp-src';
+export function lpSource(search: string): Record<string, string> | null {
+  const q = new URLSearchParams(search), out: Record<string, string> = {};
+  for (const k of SOURCE_KEYS) { const v = q.get(k); if (v && /^[A-Za-z0-9_.-]{1,64}$/.test(v)) out[k] = v; }
+  return Object.keys(out).length ? out : null;
+}
+export function lpSaveSource(search: string) {
+  const s = lpSource(search);
+  try { if (s && !sessionStorage.getItem(SOURCE_KEY)) sessionStorage.setItem(SOURCE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
+}
+export function lpTakeSource(): Record<string, string> | null {
+  try { const s = sessionStorage.getItem(SOURCE_KEY); sessionStorage.removeItem(SOURCE_KEY); return s ? JSON.parse(s) : null; } catch { return null; }
+}
+
+/** Landing Web Vitals: only the metric name and its good / needs improvement / poor rating are sent. */
+export const LP_METRICS = ['LCP', 'CLS', 'INP', 'FCP', 'TTFB'] as const;
+export const LP_RATINGS = ['good', 'needs_improvement', 'poor'] as const;
+export const lpVitalOk = (m: unknown, r: unknown) => (LP_METRICS as readonly unknown[]).includes(m) && (LP_RATINGS as readonly unknown[]).includes(r);
+export function lpVital(metric: { name: string; rating: string }) {
+  const rating = metric.rating.replace('-', '_');
+  if (!lpVitalOk(metric.name, rating) || typeof navigator === 'undefined' || !navigator.sendBeacon) return;
+  navigator.sendBeacon('/api/lp', JSON.stringify({ metric: metric.name, rating }));
+}

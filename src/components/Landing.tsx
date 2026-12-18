@@ -14,7 +14,8 @@ import { usePrefs } from '@/lib/prefs-context';
 import SignaturePlans from './landing/SignaturePlans';
 import DownloadQr from './landing/DownloadQr';
 import { SOCIAL } from '@/lib/support';
-import { lpClick } from '@/lib/lp';
+import { useReportWebVitals } from 'next/web-vitals';
+import { lpClick, lpSaveSource, lpVital } from '@/lib/lp';
 import './landing/signature.css';
 
 // Native release gate: retain the existing owner-approved placeholder until distribution is verified.
@@ -76,6 +77,8 @@ export default function Landing() {
   const [journey, setJourney] = useState<'customer'|'barber'>('customer');
   const [areaLinks, setAreaLinks] = useState<ReturnType<typeof liveAreaPages>>([]);
   const menuRef = useRef<HTMLButtonElement>(null);
+  useReportWebVitals(lpVital);
+  useEffect(() => { lpSaveSource(window.location.search); }, []);
   useEffect(() => { let live = true; void call<LiveArea[]>('areas_live').then(l => { if (live) setAreaLinks(liveAreaPages(l)); }).catch(() => {}); return () => { live = false; }; }, []);
   useEffect(() => {
     if (!menu) return;

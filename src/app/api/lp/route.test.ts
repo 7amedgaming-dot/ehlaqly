@@ -29,4 +29,10 @@ describe('landing CTA counter route (LP3-01)', () => {
     expect((await send({ kind: 'book', section: 'hero' })).status).toBe(429);
     expect(f.rpc).not.toHaveBeenCalled();
   });
+
+  it('counts a Web Vitals rating and nothing else', async () => {
+    expect((await send({ metric: 'LCP', rating: 'good', value: 1234, url: '/x' })).status).toBe(204);
+    expect(f.rpc).toHaveBeenCalledWith('landing_vital_count', { p_metric: 'LCP', p_rating: 'good' });
+    for (const body of [{ metric: 'XYZ', rating: 'good' }, { metric: 'CLS', rating: 'bad' }]) expect((await send(body)).status).toBe(400);
+  });
 });
