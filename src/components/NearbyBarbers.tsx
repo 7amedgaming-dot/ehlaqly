@@ -292,7 +292,7 @@ export default function NearbyBarbers({ title, top, hero }: {
           onCancel={(event) => { event.preventDefault(); browse(); }}>
           <Icon name="pin" size={30} />
           <h2 id="loc-permission-title" className="h3">{t('حلاقك أقرب ليك 📍')}</h2>
-          <p className="muted">{t('اسمح لإحلقلي يعرف موقعك عشان نعرضلك أقرب محلات الحلاقة والمواعيد المتاحة حواليك.')}</p>
+          <p className="muted">{t('اسمح لاحلقلي يعرف موقعك عشان نعرضلك أقرب محلات الحلاقة والمواعيد المتاحة حواليك.')}</p>
           <button type="button" className="btn lg" onClick={() => void askLocation()} disabled={locating}>{t('تفعيل الموقع')}</button>
           <button type="button" className="btn ghost" onClick={() => setPicking((value) => !value)} aria-expanded={picking}>{t('اختيار المنطقة يدويًا')}</button>
           <button type="button" className="btn ghost" onClick={browse}>{t('مش دلوقتي')}</button>

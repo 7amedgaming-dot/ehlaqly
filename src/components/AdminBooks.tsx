@@ -140,9 +140,9 @@ export default function AdminBooks() {
   ] : [];
   return (<>
     <section className="card grid gap-3">
-      <h2 className="h3 row"><Icon name="wallet" size={22} />{t('السيستم المالي لإحلقلي')}</h2>
+      <h2 className="h3 row"><Icon name="wallet" size={22} />{t('السيستم المالي لاحلقلي')}</h2>
       <p className="small muted">{t('حسابات المنصة فقط، منفصلة عن حسابات المحلات.')}</p>
-      <div className="chips flex-wrap" role="group" aria-label={t('السيستم المالي لإحلقلي')}>
+      <div className="chips flex-wrap" role="group" aria-label={t('السيستم المالي لاحلقلي')}>
         {FINANCE_VIEWS.filter(({ key }) => key !== 'suppliers' || suppliers).map(({ key, label, icon }) => (
           <button key={key} type="button" className={`chip${view === key ? ' on' : ''}`} aria-pressed={view === key} disabled={saving} onClick={() => setView(key)}>
             <Icon name={icon} size={16} /> {t(label)}

@@ -394,7 +394,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
         <span className="row small flex-wrap">
           {shop.shop_code != null && <span className="muted">{t('كود المحل {code}', { code: fmtCode(shop.shop_code, prefs.lang) })}</span>}
           {away != null && <span className="row gap-1"><Icon name="pin" size={16} />{approximate(here?.source) ? t('حوالي') + ' ' : ''}{fmtDist(away)}</span>}
-          <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على إحلقلي')}</span>
+          <span className="rate"><Icon name="star" size={16} />{shop.rating_count ? Number(shop.rating_avg).toFixed(1) : t('محل جديد على احلقلي')}</span>
           <span className="muted">{shop.rating_count ? t('({rating_count} تقييم على احلقلي)', { rating_count: shop.rating_count }) : ''}{g?.rating ? t(' · {v0} على Google ({ratingCount})', { v0: g.rating.toFixed(1), ratingCount: g.ratingCount }) : ''}</span>
         </span>
         <span className={`status ${open ? 'ok' : 'off'}`}><i aria-hidden="true" />{closesAt ? t('مفتوح لحد {v0}', { v0: closesAt }) : t(open ? 'فاتح دلوقتي' : 'مقفول دلوقتي')}{opens ? ` · ${opens}` : ''}</span>

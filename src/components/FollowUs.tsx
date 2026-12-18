@@ -34,7 +34,7 @@ export default function FollowUs({ guide, account = false }: { account?: boolean
   );
   const helpPanel = help && (
     <div id={panel} className="help-panel grid gap-2" role="region" aria-label={t('محتاج مساعدة؟')}>
-      <span className="small muted">{t('تواصل مع فريق دعم إحلقلي أو افتح طلب دعم.')}</span>
+      <span className="small muted">{t('تواصل مع فريق دعم احلقلي أو افتح طلب دعم.')}</span>
       <SupportLinks />
       <button type="button" className="between link-row" aria-expanded={tickets} onClick={() => setTickets(!tickets)}>
         <span className="row"><Icon name="ticket" size={20} />{t('طلبات الدعم')}</span><Icon name="chevron" size={18} />

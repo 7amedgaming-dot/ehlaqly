@@ -40,7 +40,7 @@ const TOPICS: { k: Topic; label: string; hint: string; who: ('customer' | 'barbe
   { k: 'changes', label: 'تغييرات الحجز', hint: 'ميعاد تاني مقترح، زبون هيتأخر، أو المحل وقّف الطلبات', who: ['customer', 'barber'] },
   { k: 'reminder', label: 'تذكير الحلاقة', hint: 'لما ييجي وقت الحلاقة اللي اخترته', who: ['customer'] },
   { k: 'offers', label: 'العروض', hint: 'عروض المحلات اللي حلقت فيها', who: ['customer'] },
-  { k: 'announcements', label: 'أخبار إحلقلي', hint: 'الإشعارات العامة من إحلقلي', who: ['customer', 'barber'] },
+  { k: 'announcements', label: 'أخبار احلقلي', hint: 'الإشعارات العامة من احلقلي', who: ['customer', 'barber'] },
   { k: 'chat', label: 'الرسايل', hint: 'رسايل الشات بين الزبون والحلاق', who: ['customer', 'barber'] },
   { k: 'chat_preview', label: 'نص الرسالة في الإشعار', hint: 'لو قفلته، الإشعار يقول «رسالة جديدة» من غير ما يبين الكلام', who: ['customer', 'barber'] },
   { k: 'request', label: 'طلب حجز جديد', hint: 'كل طلب أو ميعاد جديد للمحل', who: ['barber'] },

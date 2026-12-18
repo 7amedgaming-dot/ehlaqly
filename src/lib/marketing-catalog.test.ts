@@ -9,7 +9,7 @@ describe('marketing catalog', () => {
   });
   it('builds a WhatsApp message with the order reference and final price', () => {
     const o = { ref: 'MZ-7', kind: 'bundle' as const, tier: 'PRO', price_egp: 15000, duration_days: 30 };
-    expect(catalog.orderMessage(o, false)).toBe('أهلاً بفريق MEDIA ZONE، عملت طلب تسويق من إحلقلي رقم MZ-7: تسويق شامل PRO — 15000 جنيه — 30 يوم.');
+    expect(catalog.orderMessage(o, false)).toBe('أهلاً بفريق MEDIA ZONE، عملت طلب تسويق من احلقلي رقم MZ-7: تسويق شامل PRO — 15000 جنيه — 30 يوم.');
     expect(catalog.orderMessage(o, true)).toContain('MZ-7: Full marketing PRO — 15000 EGP — 30 days.');
   });
 });

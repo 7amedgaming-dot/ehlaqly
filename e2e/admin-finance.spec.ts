@@ -29,7 +29,7 @@ test('admin finance preserves books route, dates and guards the expense form', a
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
   await expect(page.getByRole('tab', { name: 'السيستم', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('heading', { name: 'السيستم المالي لإحلقلي' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'السيستم المالي لاحلقلي' })).toBeVisible();
   await page.getByRole('tab', { name: 'أمس', exact: true }).click();
   await expect.poll(() => ranges.at(-1)?.p_from === ranges.at(-1)?.p_to).toBe(true);
   await page.getByRole('tab', { name: 'آخر 7 أيام', exact: true }).click();
@@ -38,7 +38,7 @@ test('admin finance preserves books route, dates and guards the expense form', a
     return r ? (Date.parse(r.p_to) - Date.parse(r.p_from)) / 86400000 : -1;
   }).toBe(6);
   await page.getByRole('tab', { name: 'الشهر ده', exact: true }).click();
-  const nav = page.getByRole('group', { name: 'السيستم المالي لإحلقلي' });
+  const nav = page.getByRole('group', { name: 'السيستم المالي لاحلقلي' });
   await expect(nav.getByRole('button', { name: 'الملخص', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('textbox', { name: 'المبلغ بالجنيه', exact: true })).toBeHidden();
   await nav.getByRole('button', { name: 'المصاريف', exact: true }).click();
@@ -85,7 +85,7 @@ test('an expense receipt is uploaded once, then opened from the list', async ({ 
   });
   await page.setViewportSize({ width: 320, height: 900 });
   await openFixture(page, '/admin#books');
-  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'المصاريف', exact: true }).click();
+  await page.getByRole('group', { name: 'السيستم المالي لاحلقلي' }).getByRole('button', { name: 'المصاريف', exact: true }).click();
   await expect(page.getByRole('button', { name: 'شوف الإيصال' })).toHaveCount(0);
   await page.getByLabel('ضيف إيصال').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect.poll(() => writes.length).toBe(1);
@@ -115,7 +115,7 @@ test('the super admin closes a month with a note, then reopens it with a reason;
   });
   await page.setViewportSize({ width: 320, height: 900 });
   await openFixture(page, '/admin#books');
-  const nav = page.getByRole('group', { name: 'السيستم المالي لإحلقلي' });
+  const nav = page.getByRole('group', { name: 'السيستم المالي لاحلقلي' });
   const box = page.getByRole('region', { name: 'تقفيل الشهر' });
   const dialog = page.getByRole('alertdialog');
   await nav.getByRole('button', { name: 'التقارير', exact: true }).click();
@@ -154,7 +154,7 @@ test('a supplier is added, then chosen on a new expense and on an old one', asyn
   });
   await page.setViewportSize({ width: 320, height: 900 });
   await openFixture(page, '/admin#books');
-  const nav = page.getByRole('group', { name: 'السيستم المالي لإحلقلي' });
+  const nav = page.getByRole('group', { name: 'السيستم المالي لاحلقلي' });
   await nav.getByRole('button', { name: 'الموردين', exact: true }).click();
   await page.getByRole('button', { name: 'مورد جديد', exact: true }).click();
   await page.getByRole('textbox', { name: 'اسم المورد', exact: true }).fill('Railway Corp');
@@ -227,7 +227,7 @@ test('treasuries: a failed transfer is retried with the same request id, and an 
   });
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
-  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'الخزائن', exact: true }).click();
+  await page.getByRole('group', { name: 'السيستم المالي لاحلقلي' }).getByRole('button', { name: 'الخزائن', exact: true }).click();
   const box = page.getByRole('region', { name: 'الخزائن' });
   await expect(box.getByText('١٬٠٠٠٫٥').first()).toBeVisible();
   await box.getByRole('button', { name: 'تحويل بين الخزائن' }).click();
@@ -365,7 +365,7 @@ test('fixed monthly expenses: a due month is paid once with one request id, a ne
   });
   await page.setViewportSize({ width: 375, height: 900 });
   await openFixture(page, '/admin#books');
-  await page.getByRole('group', { name: 'السيستم المالي لإحلقلي' }).getByRole('button', { name: 'المصاريف', exact: true }).click();
+  await page.getByRole('group', { name: 'السيستم المالي لاحلقلي' }).getByRole('button', { name: 'المصاريف', exact: true }).click();
   // one-off by default; the list filters each kind
   const kind = page.getByRole('group', { name: 'نوع المصروف' });
   await expect(kind.getByRole('button', { name: 'لمرة واحدة', exact: true })).toHaveAttribute('aria-pressed', 'true');

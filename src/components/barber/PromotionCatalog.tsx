@@ -54,7 +54,7 @@ export default function PromotionCatalog({ shopId }: { shopId: string }) {
           void run(()=>call('promotion_review',{p_order:o.id,p_action:'cancel'}));
       }}>{c('إلغاء الطلب','Cancel request')}</button>}
     </section>)}
-    {!panel.eligible && <p className="note">{c('الترويج متاح للمحلات الجديدة المؤهلة للظهور على إحلقلي.','Only eligible new public shops can promote.')}</p>}
+    {!panel.eligible && <p className="note">{c('الترويج متاح للمحلات الجديدة المؤهلة للظهور على احلقلي.','Only eligible new public shops can promote.')}</p>}
     <p className="small muted">{c('مراجعة الهوية والإعلان وحجز المكان قبل الدفع. مفيش استرداد للإعلانات أو تجديد تلقائي. التجديد والترقية بطلب جديد بعد انتهاء الحملة.','Identity and ad review and reservation precede payment. Ads are non-refundable. Renew or upgrade manually after expiry.')}</p>
     {offers.map(f=><section className="card grid gap-2" key={f.code+String(f.included)}>
       <h3 dir="ltr" className="h3">{f.code}</h3>

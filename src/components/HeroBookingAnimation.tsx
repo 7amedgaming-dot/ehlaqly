@@ -107,9 +107,9 @@ export default function HeroBookingAnimation() {
             <div className="eh-laptop-camera" />
             <div className="eh-laptop-screen">
               <div className="eh-real-barber-screens">
-                <Image src="/images/hero/barber-bookings.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-bookings" />
-                <Image src="/images/hero/barber-queue.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-queue" />
-                <Image src="/images/hero/barber-dashboard.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-setup" />
+                <Image src="/images/hero/barber-bookings.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-bookings" preload />
+                <Image src="/images/hero/barber-queue.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-queue" loading="eager" />
+                <Image src="/images/hero/barber-dashboard.webp" alt="" fill sizes="(max-width: 680px) 80vw, 390px" className="eh-real-screen eh-real-screen-setup" loading="eager" />
               </div>
               <div className="eh-barber-event eh-barber-event-pending">
                 <span className="eh-toast-mark"><LogoMark size={20} /></span>
@@ -132,7 +132,7 @@ export default function HeroBookingAnimation() {
             <div className="eh-phone-face eh-phone-back" aria-hidden="true">
               <span className="eh-camera-bump"><i /><i /><i /></span>
               <LogoMark size={32} />
-              <span className="eh-phone-wordmark">{t('إحلقلي')}</span>
+              <span className="eh-phone-wordmark">{t('احلقلي')}</span>
             </div>
             <div className="eh-phone-face eh-phone-front">
               <div className="eh-phone-screen">
@@ -140,7 +140,7 @@ export default function HeroBookingAnimation() {
                 <div className="eh-mobile-status"><span>9:41</span><span>●●● ▰</span></div>
                 <div className="eh-mobile-head">
                   <LogoMark size={23} />
-                  <b>{t('إحلقلي')}</b>
+                  <b>{t('احلقلي')}</b>
                   <span>{t('القاهرة، مصر')}</span>
                 </div>
                 <div className={`eh-phone-stage eh-phone-launch${phoneStage === 'launch' ? ' is-active' : ''}`}>
@@ -200,7 +200,7 @@ export default function HeroBookingAnimation() {
       <div className="eh-transfer-line" aria-hidden="true"><i /></div>
       <div className="eh-scene-end">
         <span className="eh-end-logo"><LogoMark size={28} /></span>
-        <span className="eh-end-copy"><b>{t('إحلقلي')}</b><small>{t('حجز أسهل للزبون، وإدارة أذكى للحلاق.')}</small></span>
+        <span className="eh-end-copy"><b>{t('احلقلي')}</b><small>{t('حجز أسهل للزبون، وإدارة أذكى للحلاق.')}</small></span>
         <Link href="/explore" className="eh-end-cta">{t('ابدأ تجربتك الآن')} <span aria-hidden="true">←</span></Link>
       </div>
       <div className="eh-loop-wash" aria-hidden="true" />

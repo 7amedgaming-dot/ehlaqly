@@ -26,7 +26,7 @@ export default function DownloadQr() {
   }, [url]);
   return <div ref={ref} className="signature-download-qr" data-testid="apk-download-qr">
     <a href="/app" aria-label={en ? 'Official Android download' : 'تحميل أندرويد الرسمي'}>
-      {qr && <Image src={qr} unoptimized width={128} height={128} alt={en ? 'QR code for Android APK instructions' : 'كود تحميل إحلقلي للأندرويد'} />}
+      {qr && <Image src={qr} unoptimized width={128} height={128} alt={en ? 'QR code for Android APK instructions' : 'كود تحميل احلقلي للأندرويد'} />}
       <span>{en ? 'Scan for Android APK' : 'امسح الكود لتحميل APK للأندرويد'}</span>
     </a>
   </div>;
