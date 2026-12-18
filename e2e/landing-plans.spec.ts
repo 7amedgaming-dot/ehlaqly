@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 const quote = (egp: number) => ({ month: { egp, intro_pct: 0 }, year: { egp: egp * 10, intro_pct: 0 } });
 // a test catalogue in the live shape (not production prices); the page must show it as is
-const plans = [
+type Plan = Record<string, unknown> & { key: string; signup_hidden?: boolean; month: { egp: number }; year: { egp: number } };
+const plans: Plan[] = [
   { key: 'system', name: 'سيستم الاختبار', tier: 3, mode: 'system', public_listing: false, public_offer: false, monthly_tickets: null, max_staff: 20, max_chairs: 20, ...quote(150) },
   { key: 'start', name: 'أساسي الاختبار', tier: 3, mode: 'simple', monthly_tickets: 100, max_staff: 5, ...quote(450) },
   { key: 'pro', name: 'احترافي الاختبار', tier: 2, mode: 'system', monthly_tickets: 1000, max_staff: 15, max_chairs: 15, ...quote(1600) },
