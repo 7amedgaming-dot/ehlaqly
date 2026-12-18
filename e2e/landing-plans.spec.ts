@@ -5,11 +5,11 @@ const ar = (n: number) => n.toLocaleString('ar-EG');
 
 // LP3-04: the landing plans show exactly what plans_public returns (no price lives in src/),
 // and one question (chairs) highlights the cheapest listed plan whose limits fit.
-test('landing plans match plans_public and the chair question suggests a plan', async ({page}) => {
-  const res = page.waitForResponse(r => r.url().endsWith('/rpc/plans_public'));
+test('landing plans match plans_public and the chair question suggests a plan', async ({page, request}) => {
+  // the same catalogue the page reads (fixture gateway, playwright.config NEXT_PUBLIC_SUPABASE_URL)
+  const plans = (await (await request.post('http://127.0.0.1:3199/rest/v1/rpc/plans_public', {data:{}})).json() as Plan[]).filter(p => !p.signup_hidden);
   await page.goto('/');
   await page.locator('#prices').scrollIntoViewIfNeeded();
-  const plans = (await (await res).json() as Plan[]).filter(p => !p.signup_hidden);
   const cards = page.locator('#prices .signature-plan');
   await expect(cards).toHaveCount(plans.length);
   for (const p of plans) await expect(page.locator(`#prices [data-plan="${p.key}"] .signature-price b`)).toHaveText(ar(p.month.egp));
