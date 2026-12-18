@@ -12500,7 +12500,7 @@ describe('landing signup source and speed (20261218001225_landing_source_and_vit
   });
 });
 
-describe('landing real shops (20261218110403_landing_real_shops.sql)', () => {
+describe('landing real shops (20261218110403_landing_real_shops.sql, 20261218113705_landing_counters_flag.sql)', () => {
   it('consent is off by default and only the owner turns it on', async () => {
     try {
       expect(await one(`select landing_show from shops where id = $1`, [shop])).toEqual({ landing_show: false });
@@ -12521,8 +12521,12 @@ describe('landing real shops (20261218110403_landing_real_shops.sql)', () => {
       expect((await cards()).cards).toEqual([]);                      // no consent yet
       await db.query('update shops set landing_show = true where id = $1', [shop]);
       const p = await cards();
-      expect(p.shops === null || p.shops >= 20).toBe(true);   // hidden under 20 shops / 3 areas
-      expect(p.areas === null || p.areas >= 3).toBe(true);
+      expect([p.shops, p.areas]).toEqual([null, null]);        // counters off until launch (20261218113705)
+      await db.query(`update feature_flags set enabled = true where key = 'landing_counters'`);
+      const on = await cards();
+      expect(on.shops === null || on.shops >= 20).toBe(true);  // still hidden under 20 shops / 3 areas
+      expect(on.areas === null || on.areas >= 3).toBe(true);
+      await db.query(`update feature_flags set enabled = false where key = 'landing_counters'`);
       expect(p.cards.map((c) => c.photo)).toContain('https://example.test/a.jpg');
       expect(Object.keys(p.cards[0]).sort()).toEqual(['area', 'name', 'photo', 'slug']);
       await db.query('update shops set admin_hidden = true where id = $1', [shop]);
@@ -12531,6 +12535,7 @@ describe('landing real shops (20261218110403_landing_real_shops.sql)', () => {
       expect((await cards()).cards.map((c) => c.photo)).not.toContain('https://example.test/a.jpg');
     } finally {
       await db.query('update shops set photos = $2, landing_show = false, admin_hidden = false, is_verified = true where id = $1', [shop, before.photos]);
+      await db.query(`update feature_flags set enabled = false where key = 'landing_counters'`);
     }
   });
   it('the browser cannot read the consent column; anyone can read the proof', async () => {
