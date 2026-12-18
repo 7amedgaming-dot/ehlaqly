@@ -91,3 +91,46 @@ test('a shop requests promotion at server terms without paying before review', a
   await expect(page.getByText(/مراجعة الهوية ·/)).toBeVisible();
   await expect(page.getByLabel('صورة التحويل (مطلوبة)')).toHaveCount(0);
 });
+
+test('a reserved promotion asks for the transfer proof and a paid one shows its live badge and ad', async ({context,page})=>{
+  const base={code:'VERIFIED PRO',price:1111,scope:'governorate',badge_days:30,ad_days:14,shop_name:'صالون أساسي',identity_note:'Owner',
+    creative:'Test ad',gov_name:'السويس',created_at:'2026-12-12T10:00:00Z',reason:null,served:0};
+  const soon=new Date(Date.now()+10*86400000).toISOString();
+  const orders=[
+    {...base,id:'00000000-0000-0000-0000-0000000000a1',ref:7,status:'reserved',badge_end:null,ad_end:null,ad_live:false,badge_live:false},
+    {...base,id:'00000000-0000-0000-0000-0000000000a2',ref:8,status:'live',badge_end:soon,ad_end:soon,ad_live:true,badge_live:true,served:42},
+  ];
+  await page.setViewportSize({width:375,height:812});
+  await useFixture(context,'barber',(name,route)=>{
+    const replies:Record<string,unknown>={
+      promotion_panel:{offers:[base],eligible:true,can_request:false,social:null,orders,
+        targets:{name:'احلقلي',accounts:[{number:'01000000000',vodafone:true,instapay:false}]}},
+      my_shops: [{ id: ID, slug: 'basic-shop', name: 'صالون أساسي', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'start', tier: 3, mode: 'simple', plan_name: 'start', used: 2, limit: 30 }],
+      shop_entitlements: { features: ['requests', 'stats'] },
+      shop_my_access: { role: 'owner', perms: ['requests'] },
+      shop_state: { chairs: [], queue: [] },
+      shop_desk_info: { name: 'صالون أساسي', area: 'السويس', hours: '', offer: null, services: [], photos: [], barbers: [] },
+      shop_requests: [], shop_accepted: [], desk_favorites_get: [],
+      shop_dashboard: { day: '2026-12-12', sales: { invoices: 0, total: 0 }, bookings: 1, served: 2, waiting: 0, requests: 1, free_slots: 4, next_free: null,
+        upcoming: [], low_stock: [] },
+      shop_report: { customers: 2, income: 300, app_bookings: 1, no_shows: 0 },
+      shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
+  await page.getByRole('button', { name: 'المزيد' }).click();
+  await page.getByText('وثّق وروّج لمحلك',{exact:true}).first().click();
+  // Reserved: the price set at review and the transfer proof, which is required.
+  await expect(page.getByText(/جاهز للدفع ·/)).toBeVisible();
+  await expect(page.getByLabel('صورة التحويل (مطلوبة)')).toHaveCount(1);
+  // Paid: badge and ad active, with the times the ad was served.
+  await expect(page.getByText(/تم التفعيل ·/)).toBeVisible();
+  await expect(page.getByText(/التوثيق · نشط/)).toBeVisible();
+  await expect(page.getByText(/الإعلان نشط/)).toContainText(/42|٤٢/);
+  // One request at a time: no new request while these are open.
+  await expect(page.getByRole('button',{name:'طلب المراجعة'})).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
