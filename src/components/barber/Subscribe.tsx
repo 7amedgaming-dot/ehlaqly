@@ -300,7 +300,7 @@ function OfferLine({ st, plan, cycle = 'month', small }: { st: Status; plan?: Pl
   const parts: string[] = [];
   if (st.state === 'trial') parts.push('أول شهر ببلاش (شغّال دلوقتي)');
   const intro = plan.month.intro_egp, pct = plan.month.intro_pct ?? 0;
-  if (cycle === 'month' && intro != null && pct > 0) parts.push(pct === 50 ? `أول شهر مدفوع بنص السعر (${n(intro)} ج)` : `أول شهر مدفوع بخصم ${n(pct)}٪ (${n(intro)} ج)`);
+  if (cycle === 'month' && intro != null && pct > 0) parts.push(`أول شهر مدفوع بـ ${n(intro)} ج`);
   const m = plan.month.egp_full ?? plan.month.egp, save = yearSaving(plan);
   if (save > 0 && m) parts.push(`السنوي بتمن ${n(Math.round((m * 12 - save) / m))} شهور بس`);
   if (!parts.length) return null;
