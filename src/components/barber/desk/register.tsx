@@ -7,6 +7,7 @@ import type { PlanKey } from '@/lib/types';
 import { useIosApp, useNative } from '@/lib/useNative';
 import { onlyPhone } from '@/lib/format';
 import { useT } from '@/lib/prefs-context';
+import { lpTakeSource } from '@/lib/lp';
 import ShopPlace, { EMPTY_PLACE, placeReady, type Place } from '@/components/barber/ShopPlace';
 import { JOIN_RESULT, JOIN_STATUS, staffInviteInput, type JoinRequest, type JoinResult } from '@/components/barber/staff-join';
 
@@ -130,6 +131,9 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
         p_lat: point.lat, p_lng: point.lng, p_source: place.source, p_accuracy: place.accuracy, p_confirm_far: issue === 'far',
       })).shop;
       try { if (draftKey) sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
+      // LP3-01: the landing utm/ref tags this tab came with; a failure never blocks opening the shop
+      const source = lpTakeSource();
+      if (source) void call('shop_set_signup_source', { p_shop: id, p_source: source }).catch(() => {});
       setCreated(id);
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }

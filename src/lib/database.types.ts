@@ -8870,6 +8870,10 @@ export type Database = {
         Args: { p_kind: string; p_section: string }
         Returns: undefined
       }
+      landing_vital_count: {
+        Args: { p_metric: string; p_rating: string }
+        Returns: undefined
+      }
       late: { Args: { p_ticket: string }; Returns: undefined }
       launch_offer_apply: { Args: Record<PropertyKey, never>; Returns: number }
       launch_offer_dates: {
@@ -10372,6 +10376,10 @@ export type Database = {
             Returns: string
           }
         | { Args: { p_place_id: string; p_shop: string }; Returns: undefined }
+      shop_set_signup_source: {
+        Args: { p_shop: string; p_source: Json }
+        Returns: undefined
+      }
       shop_setup_dismiss: { Args: { p_shop: string }; Returns: undefined }
       shop_setup_get: { Args: { p_shop: string }; Returns: Json }
       shop_slots: {

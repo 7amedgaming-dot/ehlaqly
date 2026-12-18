@@ -12456,3 +12456,33 @@ describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
     }
   });
 });
+
+describe('landing signup source and speed (20261218001225_landing_source_and_vitals.sql)', () => {
+  it('only the owner saves the source, once, with known keys and plain tags', async () => {
+    try {
+      await as(WORKER);
+      expect(await fails(`select shop_set_signup_source($1, '{"utm_source":"facebook"}'::jsonb)`, [shop])).not.toBeNull();
+      await as(OWNER);
+      expect(await fails(`select shop_set_signup_source($1, '{"phone":"0100"}'::jsonb)`, [shop])).toMatch(/مصدر التسجيل/);
+      expect(await fails(`select shop_set_signup_source($1, '{"utm_source":"a b"}'::jsonb)`, [shop])).toMatch(/مصدر التسجيل/);
+      await db.query(`select shop_set_signup_source($1, '{"utm_source":"facebook","ref":"landing"}'::jsonb)`, [shop]);
+      await db.query(`select shop_set_signup_source($1, '{"utm_source":"google"}'::jsonb)`, [shop]);
+      expect(await one(`select signup_source from shops where id = $1`, [shop])).toEqual({ signup_source: { utm_source: 'facebook', ref: 'landing' } });
+    } finally { await as(null); await db.query('update shops set signup_source = null where id = $1', [shop]); }
+  });
+  it('browsers cannot read the source or the speed counts, nor count speed directly', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_column_privilege($1,'public.shops','signup_source','SELECT') as c,
+        has_table_privilege($1,'public.landing_vitals_daily','SELECT') as t,
+        has_function_privilege($1,'public.landing_vital_count(text,text)','EXECUTE') as f`, [role])).toEqual({ c: false, t: false, f: false });
+    }
+    expect(await one(`select has_function_privilege('anon','public.shop_set_signup_source(uuid,jsonb)','EXECUTE') as a`)).toEqual({ a: false });
+  });
+  it('counts speed ratings per day and metric', async () => {
+    await db.query(`select landing_vital_count('LCP','good'), landing_vital_count('LCP','good'), landing_vital_count('CLS','poor')`);
+    expect((await db.query(`select metric, rating, n from landing_vitals_daily order by metric`)).rows)
+      .toEqual([{ metric: 'CLS', rating: 'poor', n: 1 }, { metric: 'LCP', rating: 'good', n: 2 }]);
+    expect(await fails(`select landing_vital_count('LCP','bad')`)).toMatch(/check/);
+    await db.query(`delete from landing_vitals_daily`);
+  });
+});
