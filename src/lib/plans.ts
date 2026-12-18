@@ -53,3 +53,12 @@ export const PLAN_QUESTIONS: { k: PlanKey; q: string; s: string }[] = [
   { k: 'chain', q: 'عندي أكتر من فرع', s: 'محل كبير' },
   { k: 'system', q: 'عايز سيستم حسابات لمحلي بس', s: 'من غير حجوزات أونلاين' },
 ];
+
+/** Landing LP3-04: the cheapest listed plan whose staff and chair limits fit a shop with `chairs` chairs
+ * (each chair is one barber). System (no customer listing) and hidden plans are never suggested; null = none fits. */
+export function suggestPlan(plans: PublicPlan[], chairs: number): PublicPlan | null {
+  if (!Number.isInteger(chairs) || chairs < 1) return null;
+  const fits = plans.filter((p) => p.key !== 'system' && p.public_listing !== false && !p.signup_hidden
+    && (p.max_staff ?? Infinity) >= chairs && (p.max_chairs ?? Infinity) >= chairs);
+  return fits.sort((a, b) => a.month.egp - b.month.egp)[0] ?? null;
+}
