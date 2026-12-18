@@ -100,3 +100,12 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-install-more>summary::-webkit-details-marker{display:none}
 .signature-install-more .signature-download-mini{margin-top:12px}
 .signature-install-more:not(:has([data-testid="hero-install-actions"])){display:none}
+/* LP3-03: why Ehlaqly for a shop — three outcomes with real demo screens, then the real start steps */
+.signature-shop-wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.signature-shop-wins figure{margin:0;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--sig-border);border-radius:var(--sig-radius);background:var(--sig-panel)}
+.signature-shop-wins img{width:100%;height:auto;border-radius:12px;border:1px solid var(--sig-border)}
+.signature-shop-wins figcaption{display:grid;gap:4px}
+.signature-start{margin-top:24px;padding:clamp(22px,4vw,36px);border:1px solid var(--sig-border);border-radius:var(--sig-radius);background:var(--sig-panel);display:grid;gap:12px}
+.signature-start ol{margin:0;padding-inline-start:1.4em;display:grid;gap:8px}
+.signature-start .signature-actions .btn{width:auto}
+@media (max-width:860px){.signature-shop-wins{grid-template-columns:1fr}}

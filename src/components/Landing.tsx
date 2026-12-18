@@ -13,7 +13,8 @@ import { useIosApp, useNative } from '@/lib/useNative';
 import { usePrefs } from '@/lib/prefs-context';
 import SignaturePlans from './landing/SignaturePlans';
 import DownloadQr from './landing/DownloadQr';
-import { SOCIAL } from '@/lib/support';
+import { SOCIAL, SUPPORT } from '@/lib/support';
+import Image from 'next/image';
 import { useReportWebVitals } from 'next/web-vitals';
 import { lpClick, lpSaveSource, lpVital } from '@/lib/lp';
 import './landing/signature.css';
@@ -59,6 +60,17 @@ const faq = [
   [['إزاي أدفع الاشتراك؟','How do I pay for a subscription?'],['طرق الدفع المتاحة وتعليمات التحويل بتظهر في شاشة الاشتراك.','Available payment methods and transfer instructions appear in the subscription screen.']],
   [['هل السيستم بيشتغل بدون إنترنت؟','Does it work offline?'],['الوظائف المدعومة فقط بتشتغل بدون اتصال، وتتزامن لما النت يرجع.','Only supported operations work offline and sync after reconnecting.']],
   [['إزاي أتواصل مع الدعم؟','How do I contact support?'],['استخدم وسائل التواصل الرسمية الموجودة أسفل الصفحة أو المساعدة داخل حسابك.','Use the official contacts below or the help section in your account.']],
+] as const;
+// LP3-03: what a shop gets, each with a real demo screen (no personal data), and the real start steps
+const shopWins = [
+  { img: '/images/hero/barber-queue.webp', h: 421, title: ['الدور منظّم','An organized queue'], desc: ['كل زبون عارف دوره، ومفيش زحمة على الباب.','Every customer knows their turn; no crowd at the door.'] },
+  { img: '/images/hero/barber-bookings.webp', h: 484, title: ['حجوزات من الأونلاين','Online bookings'], desc: ['الزباين يلاقوك ويحجزوا، وإنت توافق من الموبايل.','Customers find you and book; you accept from your phone.'] },
+  { img: '/images/hero/barber-dashboard.webp', h: 463, title: ['حسابات المحل','Shop accounts'], desc: ['المبيعات والمصاريف والعمال في مكان واحد.','Sales, expenses and staff in one place.'] },
+] as const;
+const startSteps = [
+  ['اعمل حسابك برقم موبايلك، وهيوصلك كود على واتساب.','Create your account with your mobile number; a code arrives on WhatsApp.'],
+  ['اربط إيميلك (Gmail) بالحساب.','Link your email (Gmail) to the account.'],
+  ['اكتب بيانات المحل وحدد مكانه على الخريطة، واختار باقتك.','Enter your shop details, pin it on the map and choose a plan.'],
 ] as const;
 const nav = [
   ['#top','الرئيسية','Home'],['#barbers','للحلاقين','Barbers'],['#customers','للزبائن','Customers'],
@@ -137,6 +149,21 @@ export default function Landing() {
               <ul>{a.items.map(item => <li key={item[0]}><Icon name="check" size={18}/>{tr(item)}</li>)}</ul>
               <Link href={a.href} className="btn ghost" data-lp={(a.id === 'barbers' ? 'register' : 'book') + ':audience'}>{tr(a.action)}</Link>
             </article>)}
+          </div>
+        </section>
+        <section id="for-shops" className="signature-section signature-wrap" aria-labelledby="signature-shops">
+          <div className="signature-heading"><span className="signature-eyebrow">FOR SHOPS</span><h2 id="signature-shops">{tr(['ليه احلقلي لمحلك','Why Ehlaqly for your shop'])}</h2></div>
+          <div className="signature-shop-wins">
+            {shopWins.map(w => <figure key={w.img}><Image src={w.img} alt="" width={640} height={w.h} sizes="(max-width: 680px) 90vw, 360px" /><figcaption><b>{tr(w.title)}</b><span>{tr(w.desc)}</span></figcaption></figure>)}
+          </div>
+          <div className="signature-start">
+            <h3>{tr(['ابدأ في 3 دقايق','Start in 3 minutes'])}</h3>
+            <ol>{startSteps.map(s => <li key={s[0]}>{tr(s)}</li>)}</ol>
+            <p className="signature-small">{tr(['هتحتاج: رقم موبايل مصري عليه واتساب، وإيميل لصاحب المحل.','You need: an Egyptian mobile number with WhatsApp, and an email for the shop owner.'])}</p>
+            <div className="signature-actions">
+              <Link href="/login?as=barber" className="btn lg" data-lp="register:shops">{register}</Link>
+              {SUPPORT.whatsapp && <a className="btn lg ghost" href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent(tr(['أهلاً، عندي محل حلاقة وعايز أعرف أكتر عن احلقلي. (ref=landing)','Hi, I have a barber shop and want to know more about Ehlaqly. (ref=landing)']))}`} target="_blank" rel="noopener noreferrer" data-lp="support_whatsapp:shops"><Icon name="whatsapp" size={20}/>{tr(['كلّمنا على واتساب','Chat on WhatsApp'])}</a>}
+            </div>
           </div>
         </section>
         <section id="services" className="signature-section signature-band">

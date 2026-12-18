@@ -12457,6 +12457,8 @@ describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
       where table_schema = 'public' and table_name = 'landing_cta_daily' order by 1`)).rows.map((r) => r.c)).toEqual(['day', 'kind', 'n', 'section']);
     expect(await fails(`select landing_cta_count('buy','hero')`)).toMatch(/check/);
     expect(await fails(`select landing_cta_count('book','Hero!')`)).toMatch(/check/);
+    // LP3-03 (20261218092026): the barber WhatsApp button is its own kind
+    expect(await fails(`select landing_cta_count('support_whatsapp','shops')`)).toBeNull();
     await db.query(`delete from landing_cta_daily`);
   });
   it('browsers can neither count directly nor read the counts', async () => {
