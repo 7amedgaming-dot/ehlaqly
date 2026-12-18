@@ -32,6 +32,8 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [onLanding, setOnLanding] = useState<boolean | null>(null);   // LP3-05: the owner's consent to appear on the احلقلي home page
+  useEffect(() => { if (owner) void call<boolean>('shop_landing_show', { p_shop: shopId }).then(setOnLanding).catch(() => setOnLanding(null)); }, [owner, shopId]);
 
   useEffect(() => {
     if (!info) return;
@@ -143,6 +145,8 @@ export default function ShopEditor({ shopId, info, owner, onSaved, onAddService 
           )}
         </div>
         <span className="muted small">{t('صور واضحة للمحل من جوه وبره وشغلك. الزباين بيشوفوها قبل ما يحجزوا.')} {t('أول صورة هي الغلاف، ورتّب الباقي بالأسهم.')}</span>
+        {onLanding !== null && <label className="opt-row"><input type="checkbox" checked={onLanding} onChange={(e) => { const on = e.target.checked; setOnLanding(on); call<boolean>('shop_landing_show', { p_shop: shopId, p_on: on }).then(setOnLanding).catch((err) => { setOnLanding(!on); setMsg({ ok: false, t: (err as Error).message }); }); }} />
+          <span>{t('اعرض محلي في صفحة احلقلي الرئيسية')} <span className="muted small">{t('(اسم المحل والعنوان وصورة الغلاف بس)')}</span></span></label>}
       </section>
 
       <section className="card grid gap-2.5">

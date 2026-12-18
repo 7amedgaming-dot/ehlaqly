@@ -10739,6 +10739,7 @@ const ANON_FUNCTIONS = [
   'join_qr(uuid,text,text,text)',
   'km_between(double precision,double precision,double precision,double precision)',
   'late(uuid)',
+  'landing_proof()',
   'listing_request(uuid,text,text,text,text)',
   'month_key(timestamp with time zone)',
   'my_bookings()',
@@ -12496,5 +12497,47 @@ describe('landing signup source and speed (20261218001225_landing_source_and_vit
       .toEqual([{ metric: 'CLS', rating: 'poor', n: 1 }, { metric: 'LCP', rating: 'good', n: 2 }]);
     expect(await fails(`select landing_vital_count('LCP','bad')`)).toMatch(/check/);
     await db.query(`delete from landing_vitals_daily`);
+  });
+});
+
+describe('landing real shops (20261218110403_landing_real_shops.sql)', () => {
+  it('consent is off by default and only the owner turns it on', async () => {
+    try {
+      expect(await one(`select landing_show from shops where id = $1`, [shop])).toEqual({ landing_show: false });
+      await as(WORKER);
+      expect(await fails(`select shop_landing_show($1, true)`, [shop])).not.toBeNull();
+      await as(OWNER);
+      expect(await one(`select shop_landing_show($1) as v`, [shop])).toEqual({ v: false });
+      expect(await one(`select shop_landing_show($1, true) as v`, [shop])).toEqual({ v: true });
+      expect(await one(`select shop_landing_show($1) as v`, [shop])).toEqual({ v: true });
+    } finally { await as(null); await db.query('update shops set landing_show = false where id = $1', [shop]); }
+  });
+  it('shows a consenting listed shop with a photo, hides counts under the floor, never a hidden or unverified shop', async () => {
+    const before = await one<{ photos: string[]; listed: boolean }>(`select photos, shop_listed(id) and sub_state(id) in ('trial','active','grace') and is_verified and location_listed(location_status) as listed from shops where id = $1`, [shop]);
+    expect(before.listed).toBe(true);
+    const cards = async () => ((await one<{ p: { shops: number | null; areas: number | null; cards: { slug: string; name: string; photo: string }[] } }>(`select landing_proof() as p`)).p);
+    try {
+      await db.query(`update shops set photos = '{https://example.test/a.jpg}' where id = $1`, [shop]);
+      expect((await cards()).cards).toEqual([]);                      // no consent yet
+      await db.query('update shops set landing_show = true where id = $1', [shop]);
+      const p = await cards();
+      expect(p.shops === null || p.shops >= 20).toBe(true);   // hidden under 20 shops / 3 areas
+      expect(p.areas === null || p.areas >= 3).toBe(true);
+      expect(p.cards.map((c) => c.photo)).toContain('https://example.test/a.jpg');
+      expect(Object.keys(p.cards[0]).sort()).toEqual(['area', 'name', 'photo', 'slug']);
+      await db.query('update shops set admin_hidden = true where id = $1', [shop]);
+      expect((await cards()).cards.map((c) => c.photo)).not.toContain('https://example.test/a.jpg');
+      await db.query('update shops set admin_hidden = false, is_verified = false where id = $1', [shop]);
+      expect((await cards()).cards.map((c) => c.photo)).not.toContain('https://example.test/a.jpg');
+    } finally {
+      await db.query('update shops set photos = $2, landing_show = false, admin_hidden = false, is_verified = true where id = $1', [shop, before.photos]);
+    }
+  });
+  it('the browser cannot read the consent column; anyone can read the proof', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_column_privilege($1,'public.shops','landing_show','SELECT') as c,
+        has_function_privilege($1,'public.landing_proof()','EXECUTE') as p`, [role])).toEqual({ c: false, p: true });
+    }
+    expect(await one(`select has_function_privilege('anon','public.shop_landing_show(uuid,boolean)','EXECUTE') as x`)).toEqual({ x: false });
   });
 });

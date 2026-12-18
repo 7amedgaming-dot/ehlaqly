@@ -115,3 +115,10 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-plan-pick p{margin:0;font-weight:700}
 .signature-plan.is-suggested{outline:2px solid var(--accent);outline-offset:-2px}
 .signature-plan-badge{align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px}
+/* LP3-05: real shops (owner consent) and real counts (shown only above the floor) */
+.signature-proof-counts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0 0 20px}
+.signature-proof-counts p{margin:0}.signature-proof-counts b{font-size:clamp(28px,4vw,40px);margin-inline-end:6px}
+.signature-real-shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.signature-real-shops a{display:grid;gap:4px;padding:10px;border:1px solid var(--sig-border);border-radius:var(--sig-radius);background:var(--sig-panel);color:inherit;text-decoration:none}
+.signature-real-shops img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin-bottom:6px}
+.signature-real-shops span{font-size:14px;opacity:.75}

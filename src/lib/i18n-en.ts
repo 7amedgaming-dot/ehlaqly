@@ -2867,6 +2867,8 @@ export const EN: Record<string, string> = {
   "بنحمّل بيانات المحل...": "Loading the shop's details...",
   "صاحب المحل بس اللي يعدّل البيانات.": "Only the shop owner can edit the details.",
   "الصور اترفعت.": "Photos uploaded.",
+  "اعرض محلي في صفحة احلقلي الرئيسية": "Show my shop on the Ehlaqly home page",
+  "(اسم المحل والعنوان وصورة الغلاف بس)": "(shop name, address and cover photo only)",
   "صور المحل (": "Shop photos (",
   "من ٦)": "of 6)",
   "صورة المحل": "Shop photo",

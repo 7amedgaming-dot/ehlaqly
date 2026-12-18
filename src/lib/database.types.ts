@@ -8874,6 +8874,7 @@ export type Database = {
         Args: { p_metric: string; p_rating: string }
         Returns: undefined
       }
+      landing_proof: { Args: Record<PropertyKey, never>; Returns: Json }
       late: { Args: { p_ticket: string }; Returns: undefined }
       launch_offer_apply: { Args: Record<PropertyKey, never>; Returns: number }
       launch_offer_dates: {
@@ -10070,6 +10071,10 @@ export type Database = {
         Returns: undefined
       }
       shop_join_pending: { Args: { p_shop: string }; Returns: Json }
+      shop_landing_show: {
+        Args: { p_on?: boolean; p_shop: string }
+        Returns: boolean
+      }
       shop_listed: { Args: { p_shop: string }; Returns: boolean }
       shop_loyalty: { Args: { p_shop: string }; Returns: Json }
       shop_loyalty_config: {
