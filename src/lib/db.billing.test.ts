@@ -7498,6 +7498,16 @@ describe('FAQ help bot and support contacts (R24.1–R24.3)', () => {
   const list = async (aud: string, plan: string | null = null) =>
     (await one<{ l: Q[] }>(`select faq_list($1, $2) as l`, [aud, plan]))!.l;
 
+  it('answers written for pro and start also reach plus and startup; payment and used-up answers are current (V2 item 11)', async () => {
+    await as(null);
+    const qs = (l: Q[]) => l.filter((q) => q.plans).map((q) => q.q_ar).sort();
+    expect(qs(await list('barber', 'plus'))).toEqual(qs(await list('barber', 'pro')));
+    expect(qs(await list('barber', 'startup'))).toEqual(qs(await list('barber', 'start')));
+    expect(await one(`select a_ar like '%صورة التحويل%' and a_ar not like '%رقم العملية%' as ok from faq where q_ar = 'إزاي أدفع الاشتراك؟'`))
+      .toEqual({ ok: true });
+    expect(await one(`select a_ar like '%حجوزات إضافية%' as ok from faq where q_ar = 'خلصت عدد الزباين اللي في باقتي، أعمل إيه؟'`))
+      .toEqual({ ok: true });
+  });
   it('shows the seeded questions by user type and plan', async () => {
     await as(null);
     const cust = await list('customer');
