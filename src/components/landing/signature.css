@@ -122,3 +122,7 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-real-shops a{display:grid;gap:4px;padding:10px;border:1px solid var(--sig-border);border-radius:var(--sig-radius);background:var(--sig-panel);color:inherit;text-decoration:none}
 .signature-real-shops img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin-bottom:6px}
 .signature-real-shops span{font-size:14px;opacity:.75}
+/* LP3-06: customer quick search under the hero buttons */
+.signature-hero-search{display:flex;gap:8px;margin-top:18px;max-width:520px}
+.signature-hero-search input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--sig-border);border-radius:14px;font:inherit;background:var(--sig-panel);color:inherit}
+.signature-hero-search .btn{width:auto;min-height:48px;display:inline-flex;align-items:center;gap:6px}
