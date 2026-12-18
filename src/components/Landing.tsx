@@ -12,6 +12,7 @@ import { call } from '@/lib/sb';
 import { useIosApp, useNative } from '@/lib/useNative';
 import { usePrefs } from '@/lib/prefs-context';
 import SignaturePlans from './landing/SignaturePlans';
+import RealShops from './landing/RealShops';
 import DownloadQr from './landing/DownloadQr';
 import { SOCIAL, SUPPORT } from '@/lib/support';
 import Image from 'next/image';
@@ -167,6 +168,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
+        <RealShops />
         <section id="services" className="signature-section signature-band">
           <div className="signature-wrap"><div className="signature-heading"><span className="signature-eyebrow">02 / FEATURES</span><h2>{tr(['كل أدوات شغلك في مكان واحد','Everything you need, in one place'])}</h2><p>{tr(['المميزات حسب الباقة والصلاحيات المتاحة لكل محل.','Features depend on the shop’s active plan and permissions.'])}</p></div>
             <div className="signature-bento">{features.map(([icon, ar, english, d, de],i) => <article key={ar} className={'signature-feature'+(i === 0 || i === 3 || i === 9 ? ' wide' : '')}><span className="signature-icon"><Icon name={icon} size={30}/></span><span className="signature-index">{String(i+1).padStart(2,'0')}</span><h3>{en ? english : ar}</h3><p>{en ? de : d}</p></article>)}</div>
