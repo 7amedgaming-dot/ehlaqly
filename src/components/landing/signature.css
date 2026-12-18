@@ -109,3 +109,9 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-start ol{margin:0;padding-inline-start:1.4em;display:grid;gap:8px}
 .signature-start .signature-actions .btn{width:auto}
 @media (max-width:860px){.signature-shop-wins{grid-template-columns:1fr}}
+/* LP3-04: one question (chairs) suggests a plan; the plan limits come from plans_public */
+.signature-plan-pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 18px}
+.signature-plan-pick input{width:110px;min-height:44px;padding:0 12px;border:1px solid var(--sig-border);border-radius:12px;font:inherit;background:var(--sig-panel);color:inherit}
+.signature-plan-pick p{margin:0;font-weight:700}
+.signature-plan.is-suggested{outline:2px solid var(--accent);outline-offset:-2px}
+.signature-plan-badge{align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px}
