@@ -1,7 +1,7 @@
 /** Landing 3.0 (LP3-01): anonymous CTA click counts. Only the CTA kind and page section leave the browser. */
-export const LP_KINDS = ['register', 'book', 'install', 'marketing_whatsapp', 'plans_open', 'demo_open'] as const;
+export const LP_KINDS = ['register', 'book', 'install', 'marketing_whatsapp', 'support_whatsapp', 'plans_open', 'demo_open'] as const;
 export type LpKind = typeof LP_KINDS[number];
-const LP_SECTIONS = new Set(['nav', 'hero', 'audience', 'journey', 'demo', 'marketing', 'download']);
+const LP_SECTIONS = new Set(['nav', 'hero', 'audience', 'journey', 'demo', 'shops', 'marketing', 'download']);
 export const lpSectionOk = (s: unknown): s is string => typeof s === 'string' && LP_SECTIONS.has(s);
 export const lpKindOk = (k: unknown): k is LpKind => (LP_KINDS as readonly unknown[]).includes(k);
 

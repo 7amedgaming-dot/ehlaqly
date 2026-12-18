@@ -287,7 +287,8 @@
     "20261217230522_upgrade_prorate_plan_invoices_only.sql": "eb4e2150d2c5d5a6a0d27baf371a394d9ed2f8bd",
     "20261217231518_landing_cta_counts.sql": "c43d2fea6c684db79d05c554928817a14e858bdd",
     "20261218001225_landing_source_and_vitals.sql": "65d7d4f9245510bc812ed300dd10f4514654e34e",
+    "20261218092026_landing_cta_support_whatsapp.sql": "3cff09cd514487f8f6e8e2a09407d1f1b3a18704",
     "20261218013231_faq_v2_plans_and_payment.sql": "46ccd1800094f7995865ecb945e3eaf9a58c8292"
   },
-  "migration_count": 284
+  "migration_count": 285
 }
