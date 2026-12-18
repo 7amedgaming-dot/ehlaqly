@@ -1,27 +1,35 @@
 import { expect, test } from '@playwright/test';
 
-type Plan = { key: string; signup_hidden?: boolean; month: { egp: number }; year: { egp: number } };
+const quote = (egp: number) => ({ month: { egp, intro_pct: 0 }, year: { egp: egp * 10, intro_pct: 0 } });
+// a test catalogue in the live shape (not production prices); the page must show it as is
+const plans = [
+  { key: 'system', name: 'سيستم الاختبار', tier: 3, mode: 'system', public_listing: false, public_offer: false, monthly_tickets: null, max_staff: 20, max_chairs: 20, ...quote(150) },
+  { key: 'start', name: 'أساسي الاختبار', tier: 3, mode: 'simple', monthly_tickets: 100, max_staff: 5, ...quote(450) },
+  { key: 'pro', name: 'احترافي الاختبار', tier: 2, mode: 'system', monthly_tickets: 1000, max_staff: 15, max_chairs: 15, ...quote(1600) },
+  { key: 'chain', name: 'مخفي الاختبار', tier: 1, mode: 'system', signup_hidden: true, monthly_tickets: 1000, max_staff: 50, max_chairs: 50, ...quote(3750) },
+];
 const ar = (n: number) => n.toLocaleString('ar-EG');
 
 // LP3-04: the landing plans show exactly what plans_public returns (no price lives in src/),
 // and one question (chairs) highlights the cheapest listed plan whose limits fit.
-test('landing plans match plans_public and the chair question suggests a plan', async ({page, request}) => {
-  // the same catalogue the page reads (fixture gateway, playwright.config NEXT_PUBLIC_SUPABASE_URL)
-  const plans = (await (await request.post('http://127.0.0.1:3199/rest/v1/rpc/plans_public', {data:{}})).json() as Plan[]).filter(p => !p.signup_hidden);
+test('landing plans match plans_public and the chair question suggests a plan', async ({page}) => {
+  await page.route('**/rest/v1/rpc/plans_public', route => route.fulfill({json:plans}));
   await page.goto('/');
   await page.locator('#prices').scrollIntoViewIfNeeded();
-  const cards = page.locator('#prices .signature-plan');
-  await expect(cards).toHaveCount(plans.length);
-  for (const p of plans) await expect(page.locator(`#prices [data-plan="${p.key}"] .signature-price b`)).toHaveText(ar(p.month.egp));
+  const shown = plans.filter(p => !p.signup_hidden);
+  await expect(page.locator('#prices .signature-plan')).toHaveCount(shown.length);
+  for (const p of shown) await expect(page.locator(`#prices [data-plan="${p.key}"] .signature-price b`)).toHaveText(ar(p.month.egp));
   await page.locator('#prices .signature-switch button', {hasText:'سنوي'}).click();
-  for (const p of plans) await expect(page.locator(`#prices [data-plan="${p.key}"] .signature-price b`)).toHaveText(ar(p.year.egp));
+  for (const p of shown) await expect(page.locator(`#prices [data-plan="${p.key}"] .signature-price b`)).toHaveText(ar(p.year.egp));
 
-  // fixture: «أساسي الاختبار» (start) allows 2 staff; System is never suggested
   const chairs = page.getByLabel('محلك فيه كام كرسي؟');
-  await chairs.fill('2');
+  const status = page.locator('#prices .signature-plan-pick [role=status]');
+  await chairs.fill('4');
   await expect(page.locator('#prices .signature-plan.is-suggested')).toHaveAttribute('data-plan', 'start');
-  await expect(page.locator('#prices .signature-plan-pick [role=status]')).toHaveText('الباقة المناسبة لمحلك: أساسي الاختبار');
-  await chairs.fill('9');
+  await expect(status).toHaveText('الباقة المناسبة لمحلك: أساسي الاختبار');
+  await chairs.fill('12');   // past the Basic staff limit; System and the hidden plan are never suggested
+  await expect(page.locator('#prices .signature-plan.is-suggested')).toHaveAttribute('data-plan', 'pro');
+  await chairs.fill('30');
   await expect(page.locator('#prices .signature-plan.is-suggested')).toHaveCount(0);
-  await expect(page.locator('#prices .signature-plan-pick [role=status]')).toHaveText('كلّمنا ونظبطلك الباقة المناسبة.');
+  await expect(status).toHaveText('كلّمنا ونظبطلك الباقة المناسبة.');
 });
