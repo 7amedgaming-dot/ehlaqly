@@ -85,8 +85,23 @@ export function PwaSetup() {
 
 const isStandalone = () =>
   typeof window !== 'undefined' && (nativeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
-const isIos = () => typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
-const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+export const isIos = () => typeof navigator !== 'undefined' && (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+export const isAndroid = () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+
+/** Opens the browser's own install prompt (Chrome/Edge). False when there is none or the visitor said no: show the menu steps. */
+export async function promptPwaInstall(): Promise<boolean> {
+  const prompt = deferred;
+  if (!prompt) return false;
+  deferred = null;
+  listeners.forEach(l => l());
+  try {
+    await prompt.prompt();
+    if ((await prompt.userChoice).outcome !== 'accepted') return false;
+    installedThisVisit = true;
+    listeners.forEach(l => l());
+    return true;
+  } catch { return false; }
+}
 
 /** Separate the installable web shortcut from the Android APK; never show a Windows EXE or a fake Play listing. */
 export default function InstallApp({ compact, hero }: { compact?: boolean; hero?: boolean }) {
@@ -105,16 +120,8 @@ export default function InstallApp({ compact, hero }: { compact?: boolean; hero?
   const ios = isIos(), android = isAndroid();
   const install = async () => {
     if (!deferred) { setShowSteps(v => !v); return; }
-    const prompt = deferred;
-    deferred = null;
-    listeners.forEach(l => l());
     setBusy(true);
-    try {
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
-      if (choice.outcome === 'accepted') { installedThisVisit = true; listeners.forEach(l => l()); }
-      else setShowSteps(true);
-    } catch { setShowSteps(true); }
+    try { if (!await promptPwaInstall()) setShowSteps(true); }
     finally { setBusy(false); }
   };
   const shortcut = ios || android ? t('إضافة للشاشة الرئيسية') : t('تثبيت على الكمبيوتر');

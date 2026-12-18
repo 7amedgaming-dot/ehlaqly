@@ -1,0 +1,37 @@
+/* /app download page: one card per device, the visitor's own device first (data-mine, set by OpenMyDevice). */
+.dl-page { max-width: 760px; padding-block: 24px; display: grid; gap: 16px; }
+.dl-hero { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 24px; }
+.dl-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.dl-chips a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); text-decoration: none; font-size: 14px; }
+.dl-list { display: grid; gap: 12px; }
+.dl-sec[data-mine] { order: -1; outline: 2px solid var(--accent); outline-offset: -2px; }
+.dl-sec > summary, .dl-row { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; min-height: 56px; }
+.dl-sec > summary::-webkit-details-marker { display: none; }
+.dl-sec > summary > svg:last-child { margin-inline-start: auto; }
+.dl-sec[open] > summary > svg:last-child { opacity: .4; }
+.dl-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.dl-head { display: grid; gap: 2px; }
+.dl-head b { font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dl-head small { color: var(--muted); font-size: 13px; }
+.dl-mine { display: none; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+.dl-sec[data-mine] .dl-mine { display: inline-block; }
+.dl-body { display: grid; gap: 10px; justify-items: center; text-align: center; padding-top: 16px; }
+.dl-soon { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.dl-soon .dl-row { cursor: default; justify-self: stretch; text-align: start; }
+.btn.dl-big { width: 100%; max-width: 420px; min-height: 64px; font-size: 18px; }
+.dl-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; width: 100%; text-align: start; counter-reset: none; }
+.dl-steps li { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: center; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); }
+.dl-steps p { margin: 0; font-size: 16px; line-height: 1.7; }
+.dl-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); margin-inline-end: 8px; font-size: 14px; }
+.dl-shot { display: block; width: 100%; height: auto; justify-self: center; }
+.dl-shot.tall { max-width: 180px; }
+.dl-shot text { font-family: inherit; }
+
+.dl-tap rect:first-child { animation: dl-pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes dl-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { 
+.dl-tap rect:first-child { animation: none; } }
+@media (max-width: 560px) {
+  .dl-steps li { grid-template-columns: 1fr; }
+  .dl-shot.wide { max-width: 320px; }
+}
