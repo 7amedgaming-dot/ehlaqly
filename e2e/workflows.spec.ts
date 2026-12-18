@@ -230,7 +230,7 @@ test('invoice sources show two new labels and keep older receipt labels', async 
   await openFixture(page, '/barber');
   await page.getByRole('button', { name: 'المزيد', exact: true }).click();
   await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
-  for (const [no, label] of [[31, 'حجز إحلقلي'], [32, 'زيارة مباشرة'], [33, 'اتصل بالتليفون']] as const) {
+  for (const [no, label] of [[31, 'حجز احلقلي'], [32, 'زيارة مباشرة'], [33, 'اتصل بالتليفون']] as const) {
     await page.locator('.receipt-row').filter({ hasText: `#${no}` }).click();
     await expect(page.locator('#print-receipt').getByText(label, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'رجوع للفواتير', exact: true }).click();

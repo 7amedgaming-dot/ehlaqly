@@ -132,7 +132,7 @@ export default function InstallApp({ compact, hero }: { compact?: boolean; hero?
       </>}
     </ol>
   );
-  const apk = !ios && (hero || android) && <a className="btn sm ghost install-apk" href="/app"><Icon name="phone" size={18}/>{t('حمّل إحلقلي APK')} <small>Android</small></a>;
+  const apk = !ios && (hero || android) && <a className="btn sm ghost install-apk" href="/app"><Icon name="phone" size={18}/>{t('حمّل احلقلي APK')} <small>Android</small></a>;
   const button = <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void install()} aria-expanded={deferred ? undefined : showSteps}><Icon name={ios || android ? 'plus' : 'monitor'} size={18}/>{shortcut}</button>;
   if (hero) return <div className="signature-install-actions" data-testid="hero-install-actions">{apk}{button}{steps}</div>;
   return (

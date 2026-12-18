@@ -32,7 +32,7 @@ export default function SignaturePlans() {
   const n = (value:number) => value.toLocaleString(en?'en-GB':'ar-EG');
   return <section id="prices" ref={ref} className="signature-section signature-band">
     <div className="signature-wrap">
-      <div className="signature-heading"><span className="signature-eyebrow">PLANS / SCALE</span><h2>{en?'Ehlaqly grows with your business':'إحلقلي بيتطور مع شغلك'}</h2><p>{en?'Choose according to your needs. System Only is for internal management, without online bookings or customer listing.':'اختار حسب احتياج محلك. باقة System Only للإدارة الداخلية بدون ظهور للزبائن أو حجوزات أونلاين.'}</p></div>
+      <div className="signature-heading"><span className="signature-eyebrow">PLANS / SCALE</span><h2>{en?'Ehlaqly grows with your business':'احلقلي بيتطور مع شغلك'}</h2><p>{en?'Choose according to your needs. System Only is for internal management, without online bookings or customer listing.':'اختار حسب احتياج محلك. باقة System Only للإدارة الداخلية بدون ظهور للزبائن أو حجوزات أونلاين.'}</p></div>
       <div className="signature-switch" aria-label={en?'Billing period':'مدة الاشتراك'}>{(['month','year'] as const).map(c=><button key={c} type="button" aria-pressed={cycle===c} onClick={()=>setCycle(c)}>{c==='month'?(en?'Monthly':'شهري'):(en?'Yearly':'سنوي')}</button>)}</div>
       {!loaded && <p role="status">{en?'Loading active plans…':'بنحمّل الباقات المتاحة…'}</p>}
       {loaded && !plans?.length && <p role="status">{en?'Prices are currently unavailable. See the barber plans page or contact support.':'الأسعار مش متاحة دلوقتي. راجع صفحة الحلاقين أو تواصل مع الدعم.'}</p>}

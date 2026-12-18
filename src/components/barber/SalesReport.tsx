@@ -83,8 +83,8 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
               <h3 className="desk-h" id="report-insights-title"><Icon name="chart" size={20} />{t('خطوات مقترحة من أرقامك')}</h3>
               {insights.map((item) => (
                 <p className="small" key={item.kind} style={{ margin: 0 }}>
-                  {item.kind === 'share-booking-link' && t('عندك {count} زبون في الفترة دي من غير حجوزات على إحلقلي. شارك رابط أو QR المحل عشان تسهّل الحجز.', { count: n(item.value) })}
-                  {item.kind === 'share-booking-results' && t('استقبلت {count} حجز من إحلقلي في الفترة دي. استمر في مشاركة رابط المحل مع زباينك.', { count: n(item.value) })}
+                  {item.kind === 'share-booking-link' && t('عندك {count} زبون في الفترة دي من غير حجوزات على احلقلي. شارك رابط أو QR المحل عشان تسهّل الحجز.', { count: n(item.value) })}
+                  {item.kind === 'share-booking-results' && t('استقبلت {count} حجز من احلقلي في الفترة دي. استمر في مشاركة رابط المحل مع زباينك.', { count: n(item.value) })}
                   {item.kind === 'review-no-shows' && t('سجّلت {count} حالة عدم حضور في الفترة دي. راجع مواعيدها من الطلبات وخدها في اعتبارك عند تنظيم يومك.', { count: n(item.value) })}
                 </p>
               ))}

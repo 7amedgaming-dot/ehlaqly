@@ -10,7 +10,7 @@ export const SOURCES: { key: LegacyReceiptSource; label: string; icon: string }[
 ];
 
 const SOURCE_KIND_LABEL: Record<ReceiptSourceKind, string> = {
-  booking: 'حجز إحلقلي',
+  booking: 'حجز احلقلي',
   direct: 'زيارة مباشرة',
 };
 

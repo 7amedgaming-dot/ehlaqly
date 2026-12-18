@@ -25,5 +25,5 @@ export function orderMessage(o: Pick<MarketingOrder, 'ref' | 'kind' | 'tier' | '
   const kind = o.kind === 'bundle' ? (en ? 'Full marketing' : 'تسويق شامل') : (en ? 'Social media' : 'إدارة صفحات');
   return en
     ? `Hello MEDIA ZONE, I placed Ehlaqly marketing order ${o.ref}: ${kind} ${o.tier} — ${o.price_egp} EGP — ${o.duration_days} days.`
-    : `أهلاً بفريق MEDIA ZONE، عملت طلب تسويق من إحلقلي رقم ${o.ref}: ${kind} ${o.tier} — ${o.price_egp} جنيه — ${o.duration_days} يوم.`;
+    : `أهلاً بفريق MEDIA ZONE، عملت طلب تسويق من احلقلي رقم ${o.ref}: ${kind} ${o.tier} — ${o.price_egp} جنيه — ${o.duration_days} يوم.`;
 }

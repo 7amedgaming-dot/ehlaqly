@@ -2,8 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('desktop hero shows APK information and desktop shortcut, with a real download QR', async ({page}) => {
   await page.goto('/');
+  // LP3-02: the first hero screen is loaded up front (no empty grey box) and the name is «احلقلي»
+  await expect(page).toHaveTitle(/^احلقلي/);
+  const first=page.locator('img.eh-real-screen-bookings');
+  await expect(first).not.toHaveAttribute('loading','lazy');
+  await expect.poll(()=>first.evaluate((i: HTMLImageElement)=>i.complete&&i.naturalWidth>0)).toBe(true);
+  await page.locator('.signature-install-more > summary').click();   // LP3-02: one hero button opens the options
   const controls=page.getByTestId('hero-install-actions');
-  await expect(controls.getByRole('link',{name:/حمّل إحلقلي APK/})).toHaveAttribute('href','/app');
+  await expect(controls.getByRole('link',{name:/حمّل احلقلي APK/})).toHaveAttribute('href','/app');
   await controls.getByRole('button',{name:'تثبيت على الكمبيوتر',exact:true}).click();
   await expect(controls.getByRole('list')).toBeVisible();
   const qr=page.getByTestId('apk-download-qr');
@@ -28,6 +34,7 @@ for(const [device,userAgent,apk] of [
     try {
       const page=await context.newPage();
       await page.goto('/');
+      await page.locator('.signature-install-more > summary').click();   // LP3-02: one hero button opens the options
       const controls=page.getByTestId('hero-install-actions');
       await expect(controls.getByRole('button',{name:'إضافة للشاشة الرئيسية',exact:true})).toBeVisible();
       await expect(controls.getByRole('link',{name:/APK/})).toHaveCount(apk?1:0);

@@ -37,7 +37,7 @@ function PlanCard({ p }: { p: PublicPlan }) {
     <article className="plan">
       <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
       <h4 className="plan-name">{p.name}</h4>
-      <span className="muted small">{internal ? 'سيستم داخلي لمحلك من غير ظهور أو حجوزات أونلاين.' : p.description || copy?.blurb || 'ظهور على إحلقلي واستقبال الحجوزات حسب الباقة.'}</span>
+      <span className="muted small">{internal ? 'سيستم داخلي لمحلك من غير ظهور أو حجوزات أونلاين.' : p.description || copy?.blurb || 'ظهور على احلقلي واستقبال الحجوزات حسب الباقة.'}</span>
       {p.month.list_egp ? <span className="small muted"><s className="num">{formatPlanEgp(p.month.list_egp)}</s> · خصم {(p.month.list_pct ?? 0).toLocaleString('ar-EG')}٪</span> : null}
       <div className="plan-price"><b className="num">{formatPlanEgp(p.month.egp)}</b><span>/ شهر</span></div>
       <span className="small plan-save">أو {formatPlanEgp(p.year.egp)} في السنة{p.year.egp === p.month.egp * 10 ? ' (شهرين ببلاش)' : ''}</span>

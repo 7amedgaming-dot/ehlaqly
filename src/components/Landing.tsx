@@ -117,10 +117,10 @@ export default function Landing() {
                 <Link href="/login?as=barber" className="btn lg" data-lp="register:hero">{register}</Link>
                 <Link href="/explore" className="btn lg ghost" data-lp="book:hero">{book}</Link>
               </div>
-              {web && <div className="signature-download-mini" data-lp="install:hero">
+              {web && <details className="signature-install-more"><summary className="btn ghost"><Icon name="phone" size={18}/>{tr(['ثبّت التطبيق','Install the app'])}</summary><div className="signature-download-mini" data-lp="install:hero">
                 <InstallApp hero />
                 {APP_DOWNLOAD_READY ? <Link href={APP_DOWNLOAD_HREF}>{t('حمّل التطبيق')}</Link> : <span className="signature-status">{tr(['Google Play · قريبًا','Google Play · coming soon'])}</span>}
-              </div>}
+              </div></details>}
             </div>
             <div className="signature-hero-product"><HeroBookingAnimation /></div>
           </div>
@@ -129,7 +129,7 @@ export default function Landing() {
           {benefits.map(([i, ar, english]) => <div key={i}><Icon name={i} size={24}/><b>{en ? english : ar}</b></div>)}
         </div>
         <section className="signature-section signature-wrap" aria-labelledby="signature-experience">
-          <div className="signature-heading"><span className="signature-eyebrow">01 / EXPERIENCE</span><h2 id="signature-experience">{tr(['اختار تجربتك مع إحلقلي','Choose your Ehlaqly experience'])}</h2></div>
+          <div className="signature-heading"><span className="signature-eyebrow">01 / EXPERIENCE</span><h2 id="signature-experience">{tr(['اختار تجربتك مع احلقلي','Choose your Ehlaqly experience'])}</h2></div>
           <div className="signature-audiences">
             {audiences.map(a => <article id={a.id} className={'signature-audience '+a.id} key={a.id}>
               <div className="signature-audience-top"><span className="signature-icon"><Icon name={a.icon} size={32}/></span><span className="signature-index">{a.id === 'barbers' ? '01' : '02'}</span></div>
@@ -145,7 +145,7 @@ export default function Landing() {
           </div>
         </section>
         <section id="demo" className="signature-section signature-wrap">
-          <div className="signature-heading"><span className="signature-eyebrow">PRODUCT / DEMO</span><h2>{tr(['اكتشف إحلقلي من الداخل','Explore Ehlaqly from within'])}</h2><p>{tr(['شوف مكونات التطبيق الحقيقية ببيانات تجريبية معزولة. المعاينة للعرض فقط، ومفيش حجز أو بيع فعلي.','See real product components with isolated sample data. Read-only preview, no real bookings or sales.'])}</p></div>
+          <div className="signature-heading"><span className="signature-eyebrow">PRODUCT / DEMO</span><h2>{tr(['اكتشف احلقلي من الداخل','Explore Ehlaqly from within'])}</h2><p>{tr(['شوف مكونات التطبيق الحقيقية ببيانات تجريبية معزولة. المعاينة للعرض فقط، ومفيش حجز أو بيع فعلي.','See real product components with isolated sample data. Read-only preview, no real bookings or sales.'])}</p></div>
           {demoOpen ? <SignatureDemo/> : <button type="button" className="btn lg signature-demo-launch" data-lp="demo_open:demo" onClick={()=>setDemoOpen(true)}>{tr(['ابدأ معاينة المنتج','Open product demo'])}</button>}
         </section>
         <section id="how" className="signature-section signature-wrap">
@@ -158,10 +158,10 @@ export default function Landing() {
         </section>
         {web && <SignaturePlans />}
         <section id="marketing" className="signature-section signature-wrap">
-          <div className="signature-marketing"><div><span className="signature-eyebrow">04 / GROWTH · MEDIA ZONE</span><h2>{tr(['كبّر شغلك مع إحلقلي','Grow with Ehlaqly'])}</h2><p>{tr(['استفسر عن خدمات إدارة السوشيال ميديا والتصميم والمحتوى والمونتاج والإعلانات الممولة بالتعاون مع MEDIA ZONE.','Enquire about social media management, design, content, editing and advertising with MEDIA ZONE.'])}</p><p className="signature-small">{tr(['الخدمات عبر الاستفسار؛ التفعيل والشراء المباشر حسب الإتاحة.','Enquiries only; activation and direct purchases are subject to availability.'])}</p></div><Link href="/login?as=barber" className="btn ghost" data-lp="register:marketing">{tr(['ادخل لحساب الحلاق','Open barber account'])}</Link></div>
+          <div className="signature-marketing"><div><span className="signature-eyebrow">04 / GROWTH · MEDIA ZONE</span><h2>{tr(['كبّر شغلك مع احلقلي','Grow with Ehlaqly'])}</h2><p>{tr(['استفسر عن خدمات إدارة السوشيال ميديا والتصميم والمحتوى والمونتاج والإعلانات الممولة بالتعاون مع MEDIA ZONE.','Enquire about social media management, design, content, editing and advertising with MEDIA ZONE.'])}</p><p className="signature-small">{tr(['الخدمات عبر الاستفسار؛ التفعيل والشراء المباشر حسب الإتاحة.','Enquiries only; activation and direct purchases are subject to availability.'])}</p></div><Link href="/login?as=barber" className="btn ghost" data-lp="register:marketing">{tr(['ادخل لحساب الحلاق','Open barber account'])}</Link></div>
         </section>
         <section id="download" className="signature-section signature-wrap">
-          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['إحلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && APP_DOWNLOAD_READY && <Link href={APP_DOWNLOAD_HREF} className="btn light">{t('حمّل التطبيق')}</Link>}</div>{web && !APP_DOWNLOAD_READY && <p className="signature-small">{tr(['نسخة Google Play: لم يتم تفعيل رابط التحميل العام بعد.','Google Play: public download link not enabled yet.'])}</p>}</div>
+          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['احلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && APP_DOWNLOAD_READY && <Link href={APP_DOWNLOAD_HREF} className="btn light">{t('حمّل التطبيق')}</Link>}</div>{web && !APP_DOWNLOAD_READY && <p className="signature-small">{tr(['نسخة Google Play: لم يتم تفعيل رابط التحميل العام بعد.','Google Play: public download link not enabled yet.'])}</p>}</div>
             <div className="signature-install" data-lp="install:download"><Icon name="monitor" size={48}/><InstallApp />{web && <DownloadQr />}</div>
           </div>
         </section>

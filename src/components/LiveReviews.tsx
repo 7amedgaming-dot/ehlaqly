@@ -25,7 +25,7 @@ export default function LiveReviews({ shopId, avg, count }: { shopId: string; av
   if (!list.length && sort === 'new') {
     return (
       <section className="card grid gap-1" style={{ padding: 16 }}>
-        <b>{t('محل جديد على إحلقلي')}</b>
+        <b>{t('محل جديد على احلقلي')}</b>
         <span className="muted small">{t('لسه مفيش تقييمات. كن أول واحد يقيّم بعد ما تحلق.')}</span>
       </section>
     );
