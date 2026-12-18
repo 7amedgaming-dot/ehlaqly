@@ -20,12 +20,13 @@ export type PublicPlan = {
   month: PlanQuote; year: PlanQuote;
 };
 
-/** The launch offer line, from the plan's own first-paid-month discount. Empty for a plan outside the public offer (System). */
+/** The launch offer line with the first paid month's own amount. «بنص السعر» misled once the 50% came off the price
+ * before the plan's discount (owner 2026-12-18: Basic shows 450, first paid month 250). Empty for System. */
 export function launchOffer(p: PublicPlan): string {
   if (p.public_offer === false) return '';
-  const pct = p.month.intro_pct;
-  if (!pct) return 'أول شهر ببلاش';
-  return `أول شهر ببلاش، والتاني ${pct === 50 ? 'بنص السعر' : `بخصم ${pct}%`}`;
+  const { intro_pct: pct, intro_egp: intro } = p.month;
+  if (!pct || intro == null) return 'أول شهر ببلاش';
+  return `أول شهر ببلاش، والتاني بـ ${intro.toLocaleString(uiLocale())} جنيه`;
 }
 
 /** «لحد 2٬000 عميل في الشهر» or «عملاء من غير حد». */
