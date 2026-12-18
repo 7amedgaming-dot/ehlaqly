@@ -289,7 +289,8 @@
     "20261218001225_landing_source_and_vitals.sql": "65d7d4f9245510bc812ed300dd10f4514654e34e",
     "20261218092026_landing_cta_support_whatsapp.sql": "3cff09cd514487f8f6e8e2a09407d1f1b3a18704",
     "20261218013231_faq_v2_plans_and_payment.sql": "46ccd1800094f7995865ecb945e3eaf9a58c8292",
-    "20261218110403_landing_real_shops.sql": "e25a2f100b9ff103441bfbd69d7bbc8b9348f394"
+    "20261218110403_landing_real_shops.sql": "e25a2f100b9ff103441bfbd69d7bbc8b9348f394",
+    "20261218113705_landing_counters_flag.sql": "6e1e9998845d9a0b14af95d7d31028df4167ea73"
   },
-  "migration_count": 286
+  "migration_count": 287
 }
