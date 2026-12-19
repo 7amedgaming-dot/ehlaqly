@@ -34,7 +34,7 @@
 .signature-audience{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:clamp(22px,4vw,42px);border:1px solid var(--sig-border);border-radius:var(--sig-radius);background:var(--sig-panel);scroll-margin-top:96px}
 .signature-audience.barbers{background:linear-gradient(145deg,#102a54,#153d78);color:white;border-color:transparent}
 .signature-audience.barbers p,.signature-audience.barbers .signature-index{color:#dceaff}
-.signature-audience.barbers .btn.ghost{color:#fff;border-color:#a9c7f5}
+.signature-audience.barbers .btn.ghost{background:#fff;color:#102a54;border-color:#fff}
 .signature-audience-top{display:flex;justify-content:space-between;align-items:center;width:100%}
 .signature-icon{display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:17px;background:var(--accent-soft);color:var(--accent)}
 .signature-audience.barbers .signature-icon{background:rgb(255 255 255/.12);color:white}

@@ -40,13 +40,13 @@ test('a new account asks for type, name, phone, password and repeat, then the co
     return route.fulfill({ status: 409, json: { error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true } });
   });
   await page.goto('/login');
-  await page.getByRole('button', { name: 'حساب جديد', exact: true }).click();
+  await page.getByRole('button', { name: 'سجّل محلك', exact: true }).click();
   const tops = [];
   for (const el of [page.getByRole('group', { name: 'نوع الحساب' }).last(), page.locator('#unified-name'), page.locator('#unified-phone'), page.locator('#unified-pass'), page.locator('#unified-again')]) tops.push((await el.boundingBox())!.y);
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   const send = page.getByRole('button', { name: 'ابعتلي كود على الرقم', exact: true });
-  await page.getByRole('button', { name: /حساب حلاق/ }).click();
+  await expect(page.getByRole('button', { name: /حساب حلاق/ })).toHaveAttribute('aria-pressed', 'true');   // «سجّل محلك» picks the barber account
   await page.locator('#unified-name').fill('حلاق اختبار');
   await page.locator('#unified-phone').fill('01001234567');
   await page.locator('#unified-pass').fill('fixture-pass');
@@ -80,7 +80,7 @@ test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
   });
   await page.goto('/login?as=barber&mode=signin');
   await expect(page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/barbers');
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
   await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
   await page.locator('#unified-phone').fill('01001234567');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
@@ -111,7 +111,7 @@ test('original brand, flat welcome and persistent theme on customer and barber l
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login?as=barber');
   await expect(page.locator('.unified-hero-logo')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/barbers');
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
   await page.getByRole('button', { name: 'فاتح', exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();

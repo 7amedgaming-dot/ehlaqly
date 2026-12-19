@@ -316,7 +316,7 @@ export default function LoginPage() {
         {entry || signup ? (
           <UnifiedPhoneEntry key={`${role ?? 'any'}-${signup}`} startSignup={signup} initialRole={role} onIn={linkAfter ? afterSignIn : enter} onForgot={(c, p) => { setRole(role ?? 'customer'); setCountry(c); setPhone(p); setVia('phone'); setFull(true); switchMode('forgot'); }} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
             onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
-            guest={role === 'barber' ? '/barbers' : '/explore'} />
+            guest={role === 'barber' ? '/explore' : next ?? '/explore'} />
         ) : !role ? (
           <>
             <div className="grid gap-1 text-center">
