@@ -95,7 +95,8 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 
 .signature-download-qr{min-height:166px;text-align:center}.signature-download-qr a{display:grid;justify-items:center;gap:8px;color:white;font-size:12px;text-decoration:none}.signature-download-qr img{width:128px;height:128px;border-radius:12px;background:#fff}.signature-download-qr a:focus-visible{outline-color:white}
 /* LP3-02: the hero keeps one install button; its options open under it */
-.signature-install-more{margin-top:22px}
+.signature-install-more{margin-top:0}
+.signature-actions:has(.signature-install-more[open]){align-items:flex-start}
 .signature-install-more>summary{list-style:none;display:inline-flex;width:fit-content;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .signature-install-more>summary::-webkit-details-marker{display:none}
 .signature-install-more .signature-download-mini{margin-top:12px}
@@ -123,6 +124,3 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-real-shops img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin-bottom:6px}
 .signature-real-shops span{font-size:14px;opacity:.75}
 /* LP3-06: customer quick search under the hero buttons */
-.signature-hero-search{display:flex;gap:8px;margin-top:18px;max-width:520px}
-.signature-hero-search input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1px solid var(--sig-border);border-radius:14px;font:inherit;background:var(--sig-panel);color:inherit}
-.signature-hero-search .btn{width:auto;min-height:48px;display:inline-flex;align-items:center;gap:6px}
