@@ -21,7 +21,10 @@ test('desktop hero shows APK information and desktop shortcut, with a real downl
   expect(new URL(canonical!).origin).toBe('https://ehlaqly.com');
   expect(new URL(canonical!).pathname).toBe('/');
   const schema=JSON.parse((await page.locator('#ehlaqly-website-schema').textContent())||'{}');
-  expect(schema['@graph'].map((entry: {'@type':string})=>entry['@type'])).toEqual(['Organization','WebSite']);
+  expect(schema['@graph'].map((entry: {'@type':string})=>entry['@type'])).toEqual(['Organization','WebSite','FAQPage']);
+  // LP3-06: the FAQ schema carries the questions the page shows
+  const faqLd=schema['@graph'][2] as {mainEntity:{name:string}[]};
+  for (const q of faqLd.mainEntity) await expect(page.locator('.signature-faq summary',{hasText:q.name})).toHaveCount(1);
   expect(JSON.stringify(schema)).not.toContain('aggregateRating');
 });
 

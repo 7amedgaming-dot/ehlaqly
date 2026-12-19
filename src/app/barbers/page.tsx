@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SeoFooter, SeoHeader } from '@/components/landing/SeoChrome';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY } from '@/lib/catalog';
 import { launchOffer, planLabel, type PublicPlan } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
-import { SiteFooter } from '@/components/DocPage';
-import HomeLogo from '@/components/HomeLogo';
 
 // Prices come from the database (plans_public), refreshed every 5 minutes: no price is written in the code.
 export const revalidate = 300;
@@ -59,13 +58,8 @@ export default async function BarbersPage() {
   const systemPlans = plans.filter(internalOnly);
   return (
     // Arabic-only SEO page (R3.5): stays RTL even when the visitor picked English
-    <div className="lp" dir="rtl" lang="ar">
-      <header className="lp-top">
-        <div className="lp-wrap lp-top-in">
-          <HomeLogo />
-          <Link href="/barber" className="btn sm">سجّل محلك</Link>
-        </div>
-      </header>
+    <div className="lp signature" dir="rtl" lang="ar">
+      <SeoHeader cta={{ href: '/barber', label: 'سجّل محلك' }} />
       <section className="lp-hero">
         <div className="lp-wrap" style={{ maxWidth: 760 }}>
           <div className="lp-hero-text">
@@ -121,7 +115,7 @@ export default async function BarbersPage() {
           <div className="lp-cta"><Link href="/barber" className="btn lg">سجّل محلك دلوقتي</Link></div>
         </div>
       </section>
-      <SiteFooter />
+      <SeoFooter />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { AREA_PAGES, SITE, areaBySlug, liveAreaPages, type LiveArea } from '@/lib/area-pages';
 import Icon from '@/components/Icon';
-import HomeLogo from '@/components/HomeLogo';
+import { SeoFooter, SeoHeader } from '@/components/landing/SeoChrome';
 
 /**
  * «حلاق في <المنطقة>»: a page per area so people find احلقلي on Google.
@@ -50,14 +50,23 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
   const [shops, live] = await Promise.all([shopsNear(a.lat, a.lng), liveAreas()]);
   const others = liveAreaPages(live).filter((x) => x.slug !== a.slug);
   const ld = {
-    '@context': 'https://schema.org', '@type': 'ItemList', name: `حلاقين في ${a.name}`,
-    itemListElement: shops.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/s/${s.slug}`, name: s.name })),
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'ItemList', name: `حلاقين في ${a.name}`,
+        itemListElement: shops.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/s/${s.slug}`, name: s.name })) },
+      // LP3-06: احلقلي › حلاق في <المنطقة>
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'احلقلي', item: SITE },
+        { '@type': 'ListItem', position: 2, name: `حلاق في ${a.name}`, item: `${SITE}/area/${a.slug}` },
+      ] },
+    ],
   };
   return (
-    <main id="main" tabIndex={-1} dir="rtl" lang="ar" className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
+    <div className="signature" dir="rtl" lang="ar">
+    <SeoHeader cta={{ href: '/explore', label: 'شوف الحلاقين القريبين منك' }} />
+    <main id="main" tabIndex={-1} className="dash-inner" style={{ maxWidth: 760, paddingBlock: 16 }}>
       {/* shop names are typed by barbers: escape «<» so a name like «</script>…» can't close the tag and run code */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-      <nav className="between"><HomeLogo /><Link href="/explore" className="btn sm">شوف الحلاقين القريبين منك</Link></nav>
       <header className="area-hero">
         <h1 className="title big">حلاق في {a.name}</h1>
         <p className="muted">احجز دورك عند أقرب حلاق في {a.name} من غير ما تستنى في المحل. شوف الأسعار والمواعيد والتقييمات، واحجز دلوقتي أو اختار ميعاد.</p>
@@ -78,7 +87,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
           ))}
         </section>
       ) : (
-        <div className="empty-ico"><Icon name="store" size={40} /><span>احلقلي لسه بيبدأ في {a.name}. عندك محل هنا؟ سجّله ببلاش أول أسبوع.</span><Link className="btn sm" href="/barbers">سجّل محلك</Link></div>
+        <div className="empty-ico"><Icon name="store" size={40} /><span>احلقلي لسه بيبدأ في {a.name}. عندك محل هنا؟ سجّله على احلقلي.</span><Link className="btn sm" href="/barbers">سجّل محلك</Link></div>
       )}
       {others.length > 0 && <section className="grid gap-2" style={{ marginTop: 24 }}>
         <h2 className="h3">مناطق تانية</h2>
@@ -89,5 +98,7 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
         <p className="small" style={{ margin: 0 }}>1. اختار الحلاق الأقرب ليك وشوف أسعاره وصوره. 2. احجز دلوقتي أو اختار يوم وساعة. 3. المحل يأكد، وإحنا نبلغك لما دورك يقرّب.</p>
       </section>
     </main>
+    <SeoFooter />
+    </div>
   );
 }
