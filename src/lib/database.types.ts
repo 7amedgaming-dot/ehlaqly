@@ -9007,6 +9007,7 @@ export type Database = {
         Returns: string
       }
       marketing_offers_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      marketing_offers_public: { Args: Record<PropertyKey, never>; Returns: Json }
       marketing_order_cancel: { Args: { p_order: string }; Returns: Json }
       marketing_order_create: {
         Args: { p_key: string; p_note?: string; p_offer: string; p_shop: string }

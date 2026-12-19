@@ -10740,6 +10740,7 @@ const ANON_FUNCTIONS = [
   'km_between(double precision,double precision,double precision,double precision)',
   'late(uuid)',
   'landing_proof()',
+  'marketing_offers_public()',
   'listing_request(uuid,text,text,text,text)',
   'month_key(timestamp with time zone)',
   'my_bookings()',
@@ -12553,5 +12554,23 @@ describe('landing real shops (20261218110403_landing_real_shops.sql, 20261218113
         has_function_privilege($1,'public.landing_proof()','EXECUTE') as p`, [role])).toEqual({ c: false, p: true });
     }
     expect(await one(`select has_function_privilege('anon','public.shop_landing_show(uuid,boolean)','EXECUTE') as x`)).toEqual({ x: false });
+  });
+});
+
+describe('landing marketing offers (20261219135722_landing_marketing_offers.sql)', () => {
+  it('anyone can read the orderable packages, and only those', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_function_privilege($1,'public.marketing_offers_public()','EXECUTE') as p`, [role])).toEqual({ p: true });
+    }
+    const list = async () => (await one<{ o: { key: string; price_egp: number }[] }>(`select marketing_offers_public() as o`)).o;
+    expect((await list()).map((o) => o.key)).toEqual((await one<{ k: string[] }>(`select array_agg(key order by sort, key) as k from marketing_offers where orderable`)).k ?? []);
+    const first = (await list())[0];
+    if (!first) return;
+    try {
+      await db.query('update marketing_offers set orderable = false where key = $1', [first.key]);
+      expect((await list()).map((o) => o.key)).not.toContain(first.key);
+    } finally {
+      await db.query('update marketing_offers set orderable = true where key = $1', [first.key]);
+    }
   });
 });
