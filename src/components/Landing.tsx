@@ -95,7 +95,6 @@ export default function Landing() {
   }, [menu]);
   const title = tr(['حلاقتك أسهل.. وشغلك أذكى.','Easier haircuts. Smarter business.']);
   const register = tr(['سجل محلك الآن','Register your shop']);
-  const book = tr(['احجز حلاقتك دلوقتي','Book your haircut now']);
   return (
     <div className="lp lp2 signature" id="top" onClick={lpClick}>
       <header className="signature-header">
