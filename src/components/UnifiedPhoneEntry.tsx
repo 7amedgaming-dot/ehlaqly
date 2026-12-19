@@ -46,6 +46,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
   const codeInput = useRef<HTMLInputElement>(null);
   const step = sent ? 'code' : signup ? 'signup' : passwordStep ? 'password' : started ? 'phone' : 'welcome';
   const details = step === 'signup';
+  const barberWelcome = initialRole === 'barber';
   useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(id); }, [wait]);
   useEffect(() => { if (step === 'phone' && guest) phoneInput.current?.focus(); if (step === 'code') codeInput.current?.focus(); }, [step, guest]);
 
@@ -117,11 +118,11 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
     <div className="grid gap-2.5 unified-actions">
       <button type="button" className="btn xl unified-primary" onClick={() => setStarted(true)}><Icon name="phone" size={20} />{t('المتابعة برقم الموبايل')}</button>
       {/* «دخول سريع» is for customers only: straight into the app, no extra screen */}
-      {guest && <Link className="btn ghost xl" href={guest}><Icon name="user" size={20} />{t('دخول سريع')}</Link>}
+      {guest && !barberWelcome && <Link className="btn ghost xl" href={guest}><Icon name="user" size={20} />{t('دخول سريع')}</Link>}
       {google && <button type="button" className="btn ghost xl social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
-      <button type="button" className="btn ghost xl" onClick={() => { setAccountRole('barber'); setShopOnly(true); openSignup(true); }}><Icon name="scissors" size={20} />{t('سجّل محلك')}</button>
+      {!barberWelcome && <button type="button" className="btn ghost xl" onClick={() => { setAccountRole('barber'); setShopOnly(true); openSignup(true); }}><Icon name="scissors" size={20} />{t('سجّل محلك')}</button>}
       {error && <p className="err-box" role="alert">{t(error)}</p>}
-      <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t(legacyLabel)}</button>
+      {!barberWelcome && <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t(legacyLabel)}</button>}
       <p className="muted small text-center unified-policy"><Link href="/terms">{t('الشروط')}</Link> · <Link href="/privacy">{t('سياسة الخصوصية')}</Link></p>
     </div>
   </section>;
