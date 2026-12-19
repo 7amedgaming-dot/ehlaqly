@@ -141,6 +141,13 @@ export default function NearbyBarbers({ title, top, hero }: {
   const [mapMoved, setMapMoved] = useState<{ lat: number; lng: number } | null>(null);
   const [mapListings, setMapListings] = useState<Listing[]>([]);
   const set = (patch: Partial<ShopFilters>) => setFilters((f) => ({ ...f, ...patch }));
+  // Landing LP3-06: /explore?q=… from the hero search fills the search; with no saved place it browses everywhere
+  useEffect(() => {
+    const text = new URLSearchParams(window.location.search).get('q')?.trim().slice(0, 60);
+    if (!text) return;
+    setFilters((f) => ({ ...f, q: text }));
+    if (!currentLocation.current) setBrowsing(true);
+  }, []);
 
   const active = !!loc || browsing;
   const query: Query = { lat: loc?.lat ?? null, lng: loc?.lng ?? null, radius, q, gov: loc ? '' : gov };

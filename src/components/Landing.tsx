@@ -130,6 +130,12 @@ export default function Landing() {
                 <Link href="/login?as=barber" className="btn lg" data-lp="register:hero">{register}</Link>
                 <Link href="/explore" className="btn lg ghost" data-lp="book:hero">{book}</Link>
               </div>
+              {/* LP3-06: customer quick search; a plain GET form, works before the page script loads */}
+              <form action="/explore" method="get" role="search" className="signature-hero-search" data-lp="book:hero">
+                <label htmlFor="hero-q" className="sr-only">{tr(['دوّر على حلاق','Find a barber'])}</label>
+                <input id="hero-q" name="q" type="search" required maxLength={60} enterKeyHint="search" placeholder={tr(['منطقة، اسم محل، أو كود المحل','Area, shop name or shop code'])} />
+                <button type="submit" className="btn"><Icon name="search" size={18}/>{tr(['دوّر','Search'])}</button>
+              </form>
               {web && <details className="signature-install-more"><summary className="btn ghost"><Icon name="phone" size={18}/>{tr(['ثبّت التطبيق','Install the app'])}</summary><div className="signature-download-mini" data-lp="install:hero">
                 <InstallApp hero />
                 <Link href={APP_DOWNLOAD_HREF} className="btn sm" data-testid="hero-download-page"><Icon name="download" size={18}/>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link>
