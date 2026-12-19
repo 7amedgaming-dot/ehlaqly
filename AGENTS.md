@@ -48,7 +48,7 @@ Then tell the person you work with, in 3–5 lines: what you understood, what yo
   - One branch per change. Don't reuse a branch whose PR is already merged; start a new one.
   - The merged branch is deleted on GitHub after the merge (`gh pr merge --squash --delete-branch`).
   - Applying migrations is the only thing done on `main`, and only after `git pull` (§3 step 8).
-- **Never delete the team's test data.** The seed shops «Hamed (test)» / «Maher (test)», the `0159999xxxx` accounts, `admin@ehlaqly.test` and the team's own accounts stay until the owner says launch (R28.2). Tests and scripts clean up only what they create.
+- **Never delete the team's test data.** The seed shops «Hamed (test)» / «Maher (test)», the `0159999xxxx` accounts, `admin@ehlaqly.test` and the team's own accounts stay unless the owner explicitly approves that specific cleanup (R28.2). Tests and scripts clean up only what they create.
 - **Business rules go in SQL, never in TypeScript.**
   - A new rule means a new migration with a function that checks permission (`require_user`, `require_staff`, `require_owner`, `is_admin`).
   - The UI calls it with `call('name', args)`.
@@ -139,7 +139,7 @@ The bottom of `README.md` (and `README.ar.md`) has **"✅ What's next"**. Use it
 - **Never tick an item you only partly did.** Split it into a done part and an open part instead.
 - **Test data:**
   - The old hand-made test shops and accounts were removed on 2026-11-23 after review. **Never delete the team's real accounts.**
-  - The `seed-dev` data is removed with `node scripts/seed-dev.cjs --remove`, as the last step before launch.
+  - Preserve fixtures. A launch request alone never authorizes cleanup. Require explicit owner approval and a backup. Never seed Production.
 
 ---
 
@@ -176,7 +176,7 @@ then **stop** and don't guess. Don't "fix" it by deleting tests, skipping checks
 - **Live site:** https://ehlaqly.com (Railway, project `resourceful-charisma`, service `ehlaqly`).
 - **Database:** Supabase (Postgres 17, Frankfurt).
 - **Test data:**
-  - `node scripts/seed-dev.cjs` adds shops «Hamed (test)» and «Maher (test)», plus test accounts on phones `0159999xxxx`.
+  - `node scripts/seed-dev.cjs --staging` in a dedicated Staging checkout adds shops «Hamed (test)» and «Maher (test)», plus test accounts on phones `0159999xxxx`.
   - The password is `SEED_DEV_PASSWORD` in `.env.local`.
 - **Windows:** if `git clone` fails with `Filename too long`, run `git config --global core.longpaths true`.
 - **The person speaks Egyptian Arabic.** Reply in Arabic, short and plain. Keep code and file names on their own lines, not inside Arabic sentences.

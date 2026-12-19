@@ -97,7 +97,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 - Run all tests + type-check + lint + build before saying done; e2e for UI flows.
 - Live checks against a real DB go through throwaway scripts that delete everything they create, on staging first.
 - Local OTP testing: start the server with `OTP_DEV_ECHO=1` (returns the code; ignored on Railway/Vercel).
-- `scripts/seed-dev.cjs` makes dev test data through the real RPCs (`0159999xxxx`, `admin@ehlaqly.test`, password `SEED_DEV_PASSWORD` in `.env.local`); `--remove` deletes exactly that. It was removed from production on 2026-12-10: don't seed production again.
+- `node scripts/seed-dev.cjs --staging` makes dev test data through the real RPCs (`0159999xxxx`, `admin@ehlaqly.test`, password `SEED_DEV_PASSWORD` in `.env.local`); Preserve fixtures. Cleanup can cascade and requires explicit owner approval and a backup. It was removed from production on 2026-12-10: don't seed production again.
 
 ## Security (hard rules)
 - Browser roles read only granted columns of `shops` (not `invite_code`), `chairs` (not `profile_id`, `commission_pct`) and `reviews` (not `customer_id`). A new column is invisible to the browser until a migration grants it. Never `select *` on them from the client.
@@ -123,7 +123,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 - `is_admin()` = platform role `super_admin`/`admin` + 2FA level (`platform_aal_ok`); other staff roles use `platform_can(perm)`. `whoami.is_admin` is true for any platform role.
 - `subscription_v2.release_gate.v2_enabled` has `check (not v2_enabled)`: turning V2 on needs a migration. The `scripts/subscription-v2-*.sql` and `deleted-account-isolation-checks.sql` scripts WRITE (enable the gate, change prices): run them only inside `begin; … rollback;` on staging.
 - Push also goes to Android FCM tokens (`push_tokens`, `src/lib/server/fcm.ts`). E-mail codes last 5 min, phone codes 10 min.
-- `seed-dev.cjs`, `import-osm.cjs`, `location-dry-run.cjs` target production unless `--staging`; none has a guard.
+- `seed-dev.cjs` requires --staging and the exact staging API URL in .env.local. Check the target separately for `import-osm.cjs` and `location-dry-run.cjs`.
 - CSS: `globals.css` plus `src/app/barber/barber.css` and a few module/landing CSS files.
 - Tests: PGlite runs every RPC as superuser, so a missing `grant execute` is only caught by explicit `has_function_privilege` checks (e.g. `ANON_FUNCTIONS`). `db.test.ts` loads only the init migration.
 - Known open bugs from the 2026-12-13 review are listed in that PR; don't assume they are fixed.

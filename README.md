@@ -141,7 +141,7 @@ supabase/migrations/     tables and every rule, in order. Never edit an applied 
 scripts/
   db-migrate.cjs         applies new migrations (from main only)
   new-migration.cjs      creates a new migration file with the right timestamp
-  seed-dev.cjs           full test data (--remove deletes it)
+  seed-dev.cjs           staging-only test data
 src/app/
   (customer)/            customer screens: explore · s/[slug] · b/[id] · bookings · r/[id] · visit · account
   barber/                the whole shop desk
@@ -177,7 +177,7 @@ npx next start -p 3100                        # http://localhost:3100
 ```
 - **Windows:** if `git clone` fails with `Filename too long`, run `git config --global core.longpaths true` first.
 - **`.env.local`:** copy `.env.example` and fill it in. Secrets come from the project owner and are never sent in chat.
-- **Test data:** `node scripts/seed-dev.cjs` adds two shops («Hamed (test)», «Maher (test)»), an admin (`admin@ehlaqly.test`), barbers, customers on `0159999xxxx`, bookings and a pending payment, all through the real database rules, then prints a report. The password is `SEED_DEV_PASSWORD` in `.env.local`. **`--remove` deletes it all.**
+- **Test data:** `node scripts/seed-dev.cjs --staging` in a dedicated staging checkout adds two shops («Hamed (test)», «Maher (test)»), an admin (`admin@ehlaqly.test`), barbers, customers on `0159999xxxx`, bookings and a pending payment, all through the real database rules, then prints a report. The password is `SEED_DEV_PASSWORD` in `.env.local`. **Preserve existing fixtures.**
 - **WhatsApp codes locally:** `OTP_DEV_ECHO=1` returns the code in the response instead of sending it (ignored on Railway).
 - **Before rebuilding:** stop any old `next start`, or pages fail with `ChunkLoadError`.
 
@@ -275,7 +275,7 @@ Example: "a shop can close bookings on a given day".
 
 ### Before launch (must)
 - [x] **Remove the old hand-made test data.** Done 2026-11-23: 7 shops and 12 accounts deleted after review (a JSON snapshot was kept outside git). 7 test shops (e.g. «محل تيست», «صالون احلقلي التجريبي») and about 14 accounts made by hand during development, including the `0000` demo account. **Review the list first: keep the team's real accounts** (the real admin, the owners).
-- [ ] **Remove the script test data:** `node scripts/seed-dev.cjs --remove` (the two «(test)» shops and their accounts). Easy, do it last.
+- [ ] **Review test data with the owner.** No cleanup without specific approval and a backup. Never seed production.
 - [ ] **WhatsApp phone check:** switched on with BeOn (`PHONE_CHECK=beon`; the live site asks for a code). Left open until a real code is confirmed arriving on a phone and `docs/auth-methods.md` matches. Without it, anyone can sign up with a number that isn't theirs.
 - [ ] **Error monitoring:** Sentry is live (R27.9, org `ehlaqly`, project `ehlaqly-web`). Cron alert: monitor `database-cron` (push flush every minute).
 - [x] **Deploy only after CI passes:** Railway Wait for CI is enabled. The #197 release waited on main CI before building.

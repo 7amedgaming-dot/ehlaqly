@@ -6,8 +6,8 @@
  * database functions the app calls (register_owner, book, shop_respond, ...), signed in as each user.
  * So the data obeys every business rule, and the run itself checks sign-in and role access.
  *
- *   node scripts/seed-dev.cjs            add the test data, then print a report
- *   node scripts/seed-dev.cjs --remove   delete every test account and everything they own
+ *   node scripts/seed-dev.cjs --staging   add the test data, then print a report
+ *   node scripts/seed-dev.cjs --staging --remove --confirm-removal   only with explicit owner approval and backup
  *
  * Needs in .env.local: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
  * All test accounts share one password, saved in .env.local as SEED_DEV_PASSWORD (never printed).
@@ -17,11 +17,25 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+// Both creation and removal must use the dedicated staging checkout.
+const args = process.argv.slice(2);
+const removing = args.includes('--remove');
+const expected = removing ? ['--staging', '--remove', '--confirm-removal'] : ['--staging'];
+if (args.length !== expected.length || !expected.every(flag => args.includes(flag))) {
+  console.error('Refusing fixture changes. Use --staging only. Cleanup requires explicit approval and confirmation.');
+  process.exit(1);
+}
+
 const ENV = path.join(__dirname, '..', '.env.local');
 const env = {};
 for (const l of fs.readFileSync(ENV, 'utf8').split(/\r?\n/)) { const m = l.match(/^([A-Z0-9_]+)=(.*)$/); if (m) env[m[1]] = m[2].trim().replace(/^"(.*)"$/, '$1'); }
-const URL_ = env.NEXT_PUBLIC_SUPABASE_URL, ANON = env.NEXT_PUBLIC_SUPABASE_ANON_KEY, SERVICE = env.SUPABASE_SERVICE_ROLE_KEY;
-if (!URL_ || !ANON || !SERVICE) { console.error('Missing Supabase settings in .env.local'); process.exit(1); }
+const URL_ = 'https://skqqziqnfvfwjjdbqavc.supabase.co';
+if (![URL_, URL_ + '/'].includes(env.NEXT_PUBLIC_SUPABASE_URL)) {
+  console.error('Refusing fixture changes outside the designated staging project.');
+  process.exit(1);
+}
+const ANON = env.NEXT_PUBLIC_SUPABASE_ANON_KEY, SERVICE = env.SUPABASE_SERVICE_ROLE_KEY;
+if (!ANON || !SERVICE) { console.error('Missing Supabase settings in .env.local'); process.exit(1); }
 
 const phoneEmail = (local) => `20${local.slice(1)}@phone.ehlaqly.app`;   // same as phoneLogin() in src/lib/phone.ts
 const USERS = {
@@ -37,7 +51,7 @@ for (const u of Object.values(USERS)) u.email ??= phoneEmail(u.phone);
 
 const svc = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' };
 async function http(method, url, headers, body) {
-  const r = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(url, { redirect: 'error', method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await r.text();
   let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!r.ok) throw new Error(`${method} ${url.replace(URL_, '')} → ${r.status} ${data?.message ?? data?.msg ?? data?.error_description ?? text}`.slice(0, 300));
@@ -85,7 +99,7 @@ async function check(what, fn, expectFail = false) {
 
 async function seed() {
   if (Object.keys(await existing()).length) {
-    console.error('Test data already exists. Run with --remove first, then seed again.');
+    console.error('Test data already exists. Keep the existing fixtures.');
     process.exit(1);
   }
   let password = env.SEED_DEV_PASSWORD;
@@ -102,7 +116,7 @@ async function seed() {
     u.id = created.id;
     const s = await check(`sign in: ${u.name}`, () => http('POST', `${URL_}/auth/v1/token?grant_type=password`,
       { apikey: ANON, 'Content-Type': 'application/json' }, { email: u.email, password }));
-    if (!s) throw new Error(`Sign-in failed for ${u.name}; stopping. Run --remove to clean up.`);
+    if (!s) throw new Error(`Sign-in failed for ${u.name}; stopping. Review partial fixtures with the owner.`);
     tok[k] = s.access_token;
   }
   const rpc = (k, fn, args = {}) => http('POST', `${URL_}/rest/v1/rpc/${fn}`,
@@ -207,4 +221,4 @@ async function seed() {
   if (fails) process.exitCode = 1;
 }
 
-(process.argv.includes('--remove') ? remove() : seed()).catch((e) => { console.error(e.message); process.exitCode = 1; });
+(removing ? remove() : seed()).catch((e) => { console.error(e.message); process.exitCode = 1; });
