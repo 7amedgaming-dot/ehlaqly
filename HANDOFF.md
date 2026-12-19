@@ -223,7 +223,7 @@ LP3-01 · Landing analytics now accepts only the named CTA sections used by the 
 
 ## The goal
 
-> 2026-12-19 · [Launch 03](docs/SECURITY_AUDIT.md#launch-03-review-2026-12-19) #644 reviewed 31 controls, 11 checked. 961 tests, types and production build passed locally, including offline cache privacy. Next collect approved Staging evidence and provider reports for unchecked items. Admin MFA decision deferred by owner until launch. No database or provider changes.
+> 2026-12-19 · [Launch 03](docs/SECURITY_AUDIT.md#launch-03-review-2026-12-19) #644 reviewed 31 controls, 11 checked. 961 tests, types and production build passed locally, including offline cache privacy. 8c58d56 deployed on Staging and Production after #644. Main CI passed and nine production routes returned HTTP 200. Next collect approved Staging evidence and provider reports for unchecked items. Admin MFA decision deferred by owner until launch. No database or provider changes.
 
 Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preserving approved plans, pricing, entitlements, historical records and customer bookings. Use one phase/PR at a time; never push directly to `main`.
 
