@@ -1,3 +1,5 @@
+> 2026-12-19 · Landing 3.0 · LP3-07 released: #640 `84c4e9a`. Owner approved the public MEDIA ZONE catalog (decision 7). Migration `20261219135722_landing_marketing_offers.sql` (`marketing_offers_public()`, anon) applied to staging then production (backup 2026-12-19 13:43 UTC ok; 0 pending). Railway Production deployed. Live: 6 cards in #marketing with server prices; «اطلب على واتساب» sends the package + ref=landing, counted as marketing_whatsapp; no checkout. Next: LP3-08 (content length and wording).
+
 > 2026-12-19 · [Launch 02](docs/LAUNCH.md#phase-02) · #643 reviewed all nine standing rules. Development fixtures now require explicit staging and a pinned project. Preserve existing data. Three offline regression tests passed. No live seed, cleanup, migration or rollout. Continue at L03-01.
 
 > 2026-12-19 · [Launch 01](docs/LAUNCH.md#phase-01) reviewed at 6b3060e in #642 (4/4). Next apply section 02 rules and start L03-01. Recheck open PRs before merging (#637 and #640 both touch Landing.tsx and signature.css). Reproduce the Maadi search observation in L05-03. No runtime or database change.
