@@ -12,17 +12,16 @@ import { sendCode, signUpPhone, signInPhone, whoami, type Role } from '@/lib/sb'
 import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import { GoogleMark } from '@/components/SocialMarks';
-import TermsCheck from '@/components/TermsCheck';
 import PasswordInput from '@/components/PasswordInput';
 
 /**
  * Owner decision 2026-12-15: sign in with phone → password; OTP for registration only here.
  * Password recovery uses the existing reset flow; no account lookup before authentication.
  */
-export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, initialRole = null, guest, google, startSignup = false }: {
+export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, initialRole = null, guest, google, startSignup = false, legacyLabel = 'الدخول بالإيميل' }: {
   onIn: (role: Role) => Promise<void> | void; onLegacy: () => void; onGoogle: () => Promise<void> | void;
   onForgot?: (country: typeof DEFAULT_COUNTRY, phone: string) => void;
-  initialRole?: Role | null; guest?: string; google: boolean; startSignup?: boolean;
+  initialRole?: Role | null; guest?: string; google: boolean; startSignup?: boolean; legacyLabel?: string;
 }) {
   const t = useT();
   const [started, setStarted] = useState(!guest);
@@ -35,11 +34,10 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
   const [name, setName] = useState('');
   const [accountRole, setAccountRole] = useState<Role | null>(initialRole);
   const [password, setPassword] = useState('');
-  const [again, setAgain] = useState('');
   const [show, setShow] = useState(false);
   const [passwordStep, setPasswordStep] = useState(false);
   const [loginPhone, setLoginPhone] = useState('');
-  const [agree, setAgree] = useState(false);
+  const [shopOnly, setShopOnly] = useState(false);   // came from «سجّل محلك»: no account-type choice
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -78,7 +76,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
     if (signup) return;   // back to the form as it was filled
     setPasswordStep(false); setLoginPhone(''); setPassword(''); setShow(false);
   }
-  function openSignup(on: boolean) { setSignup(on); setError(''); setPassword(''); setAgain(''); setPasswordStep(false); setLoginPhone(''); }
+  function openSignup(on: boolean) { setSignup(on); setError(''); setPassword(''); setPasswordStep(false); setLoginPhone(''); }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
@@ -96,8 +94,8 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
       }
       else if (step === 'code') { if (code.length !== 6) return; await verify(code); }
       else {
-        if (name.trim().length < 2 || !agree || !accountRole) return;
-        const bad = newPasswordError(password, again);
+        if (name.trim().length < 2 || !accountRole) return;
+        const bad = newPasswordError(password, password);
         if (bad) throw new Error(bad);
         await send();
       }
@@ -121,9 +119,9 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
       {/* «دخول سريع» is for customers only: straight into the app, no extra screen */}
       {guest && <Link className="btn ghost xl" href={guest}><Icon name="user" size={20} />{t('دخول سريع')}</Link>}
       {google && <button type="button" className="btn ghost xl social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
-      <button type="button" className="btn ghost xl" onClick={() => { setAccountRole('barber'); openSignup(true); }}><Icon name="scissors" size={20} />{t('سجّل محلك')}</button>
+      <button type="button" className="btn ghost xl" onClick={() => { setAccountRole('barber'); setShopOnly(true); openSignup(true); }}><Icon name="scissors" size={20} />{t('سجّل محلك')}</button>
       {error && <p className="err-box" role="alert">{t(error)}</p>}
-      <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t('الدخول بكلمة السر أو الإيميل')}</button>
+      <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t(legacyLabel)}</button>
       <p className="muted small text-center unified-policy"><Link href="/terms">{t('الشروط')}</Link> · <Link href="/privacy">{t('سياسة الخصوصية')}</Link></p>
     </div>
   </section>;
@@ -161,7 +159,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
         </div>
         <button type="button" className="btn ghost sm" disabled={busy || wait > 0} onClick={() => void run(send)}>{wait > 0 ? t('ابعت الكود تاني بعد {n} ثانية', { n: wait }) : t('ابعت الكود تاني')}</button>
       </> : <>
-        <fieldset className="grid gap-2" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        {shopOnly ? <button type="button" className="link-btn small" disabled={busy} onClick={() => { setShopOnly(false); setAccountRole('customer'); }}>{t('مش حلاق؟ اعمل حساب زبون')}</button> : <fieldset className="grid gap-2" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
           <legend className="small" style={{ marginBottom: 8 }}>{t('نوع الحساب')}</legend>
           <div className="who-pick" role="group" aria-label={t('نوع الحساب')}>
             {(['customer', 'barber'] as const).map(kind => (
@@ -174,7 +172,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
               </button>
             ))}
           </div>
-        </fieldset>
+        </fieldset>}
         <div className="field"><label htmlFor="unified-name">{t('اسمك')}</label>
           <input id="unified-name" className="input big" autoComplete="name" maxLength={60} value={name} disabled={busy} onChange={e => setName(e.target.value)} />
         </div>
@@ -183,19 +181,16 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
           <PasswordInput id="unified-pass" value={password} onChange={setPassword} show={show} onToggle={() => setShow(x => !x)} autoComplete="new-password" describedBy="unified-pass-hint" />
           <span id="unified-pass-hint" className="muted small">{t('8 حروف أو أرقام على الأقل.')}</span>
         </div>
-        <div className="field"><label htmlFor="unified-again">{t('تأكيد كلمة السر')}</label>
-          <PasswordInput id="unified-again" value={again} onChange={setAgain} show={show} onToggle={() => setShow(x => !x)} autoComplete="new-password" invalid={!!again && again !== password} />
-          {again && again !== password && <span className="err small">{t('كلمتين السر مش زي بعض.')}</span>}
-        </div>
-        <TermsCheck id="unified-terms" checked={agree} onChange={setAgree} />
+        <p className="muted small" style={{ margin: 0 }}>{t('بتسجيلك إنت موافق على')} <Link href="/terms" target="_blank" className="underline">{t('الشروط')}</Link> {t('و')} <Link href="/privacy" target="_blank" className="underline">{t('سياسة الخصوصية')}</Link></p>
       </>}
       {error && <p className="err-box" role="alert">{t(error)}</p>}
-      <button type="submit" className="btn xl unified-primary" disabled={busy || (step === 'code' && code.length !== 6) || (details && (name.trim().length < 2 || !agree || !accountRole))}>{busy ? t('لحظة...') : t(step === 'phone' ? 'متابعة' : step === 'code' ? 'تأكيد الكود' : step === 'signup' ? 'ابعتلي كود على الرقم' : 'ادخل')}</button>
+      <button type="submit" className="btn xl unified-primary" disabled={busy || (step === 'code' && code.length !== 6) || (details && (name.trim().length < 2 || !accountRole))}>{busy ? t('لحظة...') : t(step === 'phone' ? 'متابعة' : step === 'code' ? 'تأكيد الكود' : step === 'signup' ? 'ابعتلي كود على الرقم' : 'ادخل')}</button>
       {(step === 'code' || step === 'password') && <button type="button" className="link-btn" disabled={busy} onClick={reset}>{t('غيّر الرقم أو ابدأ من الأول')}</button>}
     </form>
+    {step === 'password' && <button type="button" className="btn ghost" disabled={busy} onClick={() => { setShopOnly(false); openSignup(true); }}><Icon name="user" size={18} />{t('أول مرة؟ اعمل حساب')}</button>}
     {step === 'password' && onForgot && <button type="button" className="link-btn" disabled={busy} onClick={() => onForgot(country, phone)}>{t('نسيت كلمة السر؟')}</button>}
-    {step === 'phone' && <button type="button" className="link-btn" disabled={busy} onClick={() => openSignup(true)}>{t('حساب جديد')}</button>}
+    {step === 'phone' && <button type="button" className="link-btn" disabled={busy} onClick={() => { setShopOnly(false); openSignup(true); }}>{t('حساب جديد')}</button>}
     {step === 'phone' && !guest && google && <button type="button" className="btn ghost social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
-    <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t('الدخول بكلمة السر أو الإيميل')}</button>
+    <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t(legacyLabel)}</button>
   </section>;
 }
