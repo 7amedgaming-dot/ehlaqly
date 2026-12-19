@@ -4568,4 +4568,6 @@ export const EN: Record<string, string> = {
   "دخل الاشتراكات": "Subscription income",
   "رصيد {name} آخر الشهر": "{name} balance at month end",
   "اتحفظ. بيسري على الطلبات الجديدة والمحلات اللي لسه في الفترة المجانية؛ اللي دفع بيفضل على شروطه لحد الدفعة الجاية.": "Saved. It applies to new orders and to shops still on their free trial; a shop that paid keeps its terms until its next payment.",
+  "الباقات القديمة (مش مستخدمة)": "Old plans (not in use)",
+  "كل المحلات على باقات V2. الأسعار والحدود هنا مش بتأثر على أي محل؛ عدّل من «أسعار باقات V2» فوق. «اخفيها من التسجيل» بس لسه بيخفي الباقة من شاشة التسجيل.": "Every shop is on V2 plans. Prices and limits here affect no shop; edit them in «V2 plan prices» above. Only «hide from sign-up» still hides the plan from the sign-up screen.",
 };

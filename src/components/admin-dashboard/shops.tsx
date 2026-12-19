@@ -311,7 +311,10 @@ function ShopPlanForm({ shop, onDone }: { shop: Shop; onDone: () => void }) {
   const [error, setError] = useState('');
   const loadLog = useCallback(() => call<PlanChange[]>('admin_shop_plan_changes', { p_shop: shop.id }).then(setLog).catch(() => setLog([])), [shop.id]);
   useEffect(() => {
-    void call<{ key: string; name: string }[]>('admin_plans').then(setPlans).catch(() => setPlans([]));
+    // Every shop is on V2: offer its plans (Plus, Startup included), not the old plans rows.
+    void call<{ offers?: { key: string; name: string; sort?: number }[] }>('admin_v2_offers')
+      .then((v) => v?.offers?.length ? setPlans([...v.offers].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))) : Promise.reject())
+      .catch(() => call<{ key: string; name: string }[]>('admin_plans').then(setPlans).catch(() => setPlans([])));
     void loadLog();
   }, [loadLog]);
   const num = (v: string) => (v.trim() === '' ? null : Number(latinDigits(v)));

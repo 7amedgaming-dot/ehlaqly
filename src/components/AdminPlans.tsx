@@ -90,6 +90,12 @@ export default function AdminPlans() {
       <h2 className="h4"><Icon name="sliders" size={20} /> {t('أسعار وحدود الباقات')}</h2>
       <p className="muted small">{t('السعر بالجنيه في الشهر (السنة = ١٠ شهور). الفواتير القديمة بتفضل بسعرها.')}</p>
       {msg && <p className="note" role="status"><span>{msg}</span></p>}
+      <V2Prices />
+      {/* Every shop is on V2: these old plans rows set no price or limit a shop pays or gets. Folded so nobody takes
+          them for the live prices; still here for «hide from sign-up» and the order. */}
+      <details className="card grid gap-2">
+        <summary><b>{t('الباقات القديمة (مش مستخدمة)')}</b></summary>
+        <p className="note warn">{t('كل المحلات على باقات V2. الأسعار والحدود هنا مش بتأثر على أي محل؛ عدّل من «أسعار باقات V2» فوق. «اخفيها من التسجيل» بس لسه بيخفي الباقة من شاشة التسجيل.')}</p>
       {plans.map((p, i) => {
         const d = draft[p.key] ?? draftOf(p);
         const set = (k: keyof Draft, v: string | string[] | boolean) => setDraft((x) => ({ ...x, [p.key]: { ...d, [k]: v } }));
@@ -132,7 +138,7 @@ export default function AdminPlans() {
           </section>
         );
       })}
-      <V2Prices />
+      </details>
       <PlanChanges key={plans.map((p) => p.name).join()} names={Object.fromEntries(plans.map((p) => [p.key, p.name]))} />
       <LaunchOffer />
     </div>
