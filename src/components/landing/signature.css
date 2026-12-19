@@ -100,6 +100,9 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-install-more>summary{list-style:none;display:inline-flex;width:fit-content;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .signature-install-more>summary::-webkit-details-marker{display:none}
 .signature-install-more .signature-download-mini{margin-top:12px}
+/* owner 2026-12-19: «حمّل التطبيق» is the same size as «سجّل دلوقتي» (48px high; full width on phones) */
+.signature-hero .signature-actions>.btn,.signature-hero .signature-install-more>summary{box-sizing:border-box;height:52px;min-width:190px;justify-content:center}
+@media(max-width:600px){.signature-actions .signature-install-more,.signature-actions .signature-install-more>summary{width:100%}}
 .signature-install-more:not(:has([data-testid="hero-install-actions"])){display:none}
 /* LP3-03: why Ehlaqly for a shop — three outcomes with real demo screens, then the real start steps */
 .signature-shop-wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
