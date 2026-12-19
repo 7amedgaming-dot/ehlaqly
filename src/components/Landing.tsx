@@ -119,21 +119,15 @@ export default function Landing() {
               <span className="signature-eyebrow"><span className="signature-dot"/>{tr(['منصة واحدة. تجربتين.','One platform. Two experiences.'])}</span>
               <h1>{title}</h1>
               <p>{tr(['منصة واحدة بتربط الزبائن بالحلاقين، وبتسهّل الحجز وإدارة المحلات والمبيعات والحسابات.','One platform connecting customers and barbers, making booking, shop operations, sales and accounting easier.'])}</p>
+              {/* owner 2026-12-19: two hero buttons only; «سجّل دلوقتي» asks the account type first (/login?pick=1) */}
               <div className="signature-actions">
-                <Link href="/login?as=barber" className="btn lg" data-lp="register:hero">{register}</Link>
-                <Link href="/explore" className="btn lg ghost" data-lp="book:hero">{book}</Link>
+                <Link href="/login?pick=1" className="btn lg" data-lp="register:hero">{tr(['سجّل دلوقتي','Sign up now'])}</Link>
+                {web && <details className="signature-install-more"><summary className="btn lg ghost"><Icon name="download" size={18}/>{tr(['حمّل التطبيق','Download the app'])}</summary><div className="signature-download-mini" data-lp="install:hero">
+                  <InstallApp hero />
+                  <Link href={APP_DOWNLOAD_HREF} className="btn sm" data-testid="hero-download-page"><Icon name="download" size={18}/>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link>
+                  {APP_DOWNLOAD_READY ? <Link href={APP_DOWNLOAD_HREF}>{t('حمّل التطبيق')}</Link> : <span className="signature-status">{tr(['Google Play · قريبًا','Google Play · coming soon'])}</span>}
+                </div></details>}
               </div>
-              {/* LP3-06: customer quick search; a plain GET form, works before the page script loads */}
-              <form action="/explore" method="get" role="search" className="signature-hero-search" data-lp="book:hero">
-                <label htmlFor="hero-q" className="sr-only">{tr(['دوّر على حلاق','Find a barber'])}</label>
-                <input id="hero-q" name="q" type="search" required maxLength={60} enterKeyHint="search" placeholder={tr(['منطقة، اسم محل، أو كود المحل','Area, shop name or shop code'])} />
-                <button type="submit" className="btn"><Icon name="search" size={18}/>{tr(['دوّر','Search'])}</button>
-              </form>
-              {web && <details className="signature-install-more"><summary className="btn ghost"><Icon name="phone" size={18}/>{tr(['ثبّت التطبيق','Install the app'])}</summary><div className="signature-download-mini" data-lp="install:hero">
-                <InstallApp hero />
-                <Link href={APP_DOWNLOAD_HREF} className="btn sm" data-testid="hero-download-page"><Icon name="download" size={18}/>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link>
-                {APP_DOWNLOAD_READY ? <Link href={APP_DOWNLOAD_HREF}>{t('حمّل التطبيق')}</Link> : <span className="signature-status">{tr(['Google Play · قريبًا','Google Play · coming soon'])}</span>}
-              </div></details>}
             </div>
             <div className="signature-hero-product"><HeroBookingAnimation /></div>
           </div>

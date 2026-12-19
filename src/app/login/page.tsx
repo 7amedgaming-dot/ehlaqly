@@ -63,6 +63,8 @@ export default function LoginPage() {
   const router = useRouter();
   const signIn = useSessionSignIn();
   const [role, setRole] = useState<Role | null>(null);
+  // ?pick=1 (landing «سجّل دلوقتي», owner 2026-12-19): choose the account type before the sign-in screen
+  const [pick, setPick] = useState(false);
   const [mode, setMode] = useState<Mode>('new');
   const [next, setNext] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -103,6 +105,7 @@ export default function LoginPage() {
     setNext(safeInternalPath(p.get('next')));
     const as = p.get('as');
     if (as === 'barber' || as === 'customer') setRole(as);
+    else if (p.get('pick') === '1') setPick(true);
     const legacy = p.get('legacy') === '1' || !!p.get('link');
     if (legacy) { setMode(p.get('mode') === 'signup' ? 'new' : p.get('mode') === 'forgot' ? 'forgot' : 'have'); setFull(true); }
     const lk = p.get('link');
@@ -303,21 +306,7 @@ export default function LoginPage() {
     : reverse ? (check ? t('غيّر كلمة السر وادخل') : t('أكّد رقمك بواتساب'))
     : (codeSent ? t('غيّر كلمة السر وادخل') : t('ابعتلي كود على الرقم'));
 
-  return (
-    <div className="onb auth login-screen">
-      <div className="onb-in">
-        <div className="auth-top login-top">
-          <HomeLogo size={38} />
-          <div className="login-theme" role="group" aria-label={t('المظهر')}>
-            {(['light', 'dark'] as const).map(theme => <button key={theme} type="button" aria-pressed={prefs.theme === theme} onClick={() => setPrefs({ theme })}>{t(theme === 'light' ? 'فاتح' : 'غامق')}</button>)}
-          </div>
-        </div>
-
-        {entry || signup ? (
-          <UnifiedPhoneEntry key={`${role ?? 'any'}-${signup}`} startSignup={signup} initialRole={role} onIn={linkAfter ? afterSignIn : enter} onForgot={(c, p) => { setRole(role ?? 'customer'); setCountry(c); setPhone(p); setVia('phone'); setFull(true); switchMode('forgot'); }} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
-            onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
-            guest={role === 'barber' ? '/explore' : next ?? '/explore'} />
-        ) : !role ? (
+  const picker = (
           <>
             <div className="grid gap-1 text-center">
               <h1 className="onb-title">{t('أهلًا بيك!')}</h1>
@@ -335,6 +324,24 @@ export default function LoginPage() {
             </div>
             <Link href="/explore" className="btn ghost">{t('اتفرج على الحلاقين كضيف')}</Link>
           </>
+  );
+
+  return (
+    <div className="onb auth login-screen">
+      <div className="onb-in">
+        <div className="auth-top login-top">
+          <HomeLogo size={38} />
+          <div className="login-theme" role="group" aria-label={t('المظهر')}>
+            {(['light', 'dark'] as const).map(theme => <button key={theme} type="button" aria-pressed={prefs.theme === theme} onClick={() => setPrefs({ theme })}>{t(theme === 'light' ? 'فاتح' : 'غامق')}</button>)}
+          </div>
+        </div>
+
+        {pick && !role ? picker : entry || signup ? (
+          <UnifiedPhoneEntry key={`${role ?? 'any'}-${signup}`} startSignup={signup} initialRole={role} onIn={linkAfter ? afterSignIn : enter} onForgot={(c, p) => { setRole(role ?? 'customer'); setCountry(c); setPhone(p); setVia('phone'); setFull(true); switchMode('forgot'); }} onLegacy={() => { setRole(role ?? 'customer'); setFull(true); switchMode('have'); }}
+            onGoogle={() => viaSocial('google')} google={ios === false && !!social?.google}
+            guest={role === 'barber' ? '/explore' : next ?? '/explore'} />
+        ) : !role ? (
+          picker
         ) : (
           <>
             <button className="back" onClick={() => { if (codeStep) { setCodeSent(null); setCode(''); setInfo(null); } else if (full && !linkAfter) { setFull(false); } else { setRole(null); } setErr(null); }}>
