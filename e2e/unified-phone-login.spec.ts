@@ -91,7 +91,7 @@ test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
   });
   await page.goto('/login?as=barber&mode=signin');
   await expect(page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
   await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
   await page.locator('#unified-phone').fill('01001234567');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
@@ -120,17 +120,12 @@ test('original brand, flat welcome and persistent theme on customer and barber l
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.route('**/auth/v1/settings', route => route.fulfill({ json: { external: { google: true } } }));
   await page.goto('/login?as=barber');
-  const welcome = page.locator('.unified-welcome');
-  await expect(welcome.getByRole('button', { name: 'كمّل بحساب Google' })).toBeVisible();
-  await expect(welcome.getByRole('button', { name: 'المتابعة برقم الموبايل' })).toBeVisible();
-  await expect(welcome.getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'سجّل محلك', exact: true })).toBeVisible();
   await expect(page.locator('.unified-hero-logo')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
   await page.getByRole('button', { name: 'فاتح', exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.goto('/login');
   await page.getByRole('button', { name: 'الدخول بالإيميل', exact: true }).click();
   await expect(page.locator('.login-legacy-card')).toBeVisible();
   await expect(page.locator('#lg-pass')).toBeVisible();
