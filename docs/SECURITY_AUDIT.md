@@ -4,6 +4,8 @@
 
 [PR #644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) includes main through 84c4e9a. All 961 tests, types and production build passed locally after the offline cache change. Database results refer to the isolated migration fixture in `src/lib/db.billing.test.ts`. No live user data, provider credentials or privileged logs were collected. Checked rows cover the stated scope only. Earlier dated entries below are historical.
 
+Release verification on December 19: [main CI](https://github.com/7amedgaming-dot/ehlaqly/actions/runs/50499529624) passed for `8c58d56`. Both migration ledgers include all 289 repository files. Railway reported success for that revision on Staging and Production. Staging health and updated privacy copy verified. Production returned HTTP 200 for /, /api/health, /login, /explore, /barber, /admin, /privacy, /terms and /delete-account. The new location disclosure and homepage headers were present. These are unauthenticated page checks only.
+
 | Task | State | Evidence and remaining work |
 |---|---|---|
 | L03-01 | Partial | The isolated database suite checks every public table for RLS and checks row visibility. Complete the data-owner review of private-table policies. |
