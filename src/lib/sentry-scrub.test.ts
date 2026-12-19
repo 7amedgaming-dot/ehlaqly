@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scrub } from './sentry-scrub';
+import { scrub, sentryPrivacy } from './sentry-scrub';
 
 describe('scrub (Sentry error reports)', () => {
   it('hides phones, e-mails and tokens', () => {
@@ -24,4 +24,22 @@ describe('scrub (Sentry error reports)', () => {
   it('passes null through', () => {
     expect(scrub(null)).toBeNull();
   });
+});
+
+it('removes structured identity and credential values in events and breadcrumbs without mutating their source', () => {
+  const event = {
+    user: { name: 'Test Person', username: 'sample-user', id: 'opaque-id' },
+    extra: { full_name: 'اسم تجريبي', customerName: 'Example Client', phone_number: '012 345' },
+    data: [{ access_token: 'sample-token', refreshToken: 'another-token', 'X-Trace': 'keep' }],
+    headers: { authorization: 'private-auth', cookie: 'private-cookie' },
+    message: 'bearer sample-credential',
+  };
+  for (const clean of [sentryPrivacy.beforeSend(event), sentryPrivacy.beforeBreadcrumb(event)]) {
+    expect(clean.user).toEqual({ name: '[hidden]', username: '[hidden]', id: 'opaque-id' });
+    expect(Object.values(clean.extra)).toEqual(Array(3).fill('[hidden]'));
+    expect(clean.data[0]).toEqual({ access_token: '[hidden]', refreshToken: '[hidden]', 'X-Trace': 'keep' });
+    expect(clean.headers).toEqual({ authorization: '[hidden]', cookie: '[hidden]' });
+    expect(clean.message).toBe('Bearer [hidden]');
+  }
+  expect(event.user.name).toBe('Test Person');
 });

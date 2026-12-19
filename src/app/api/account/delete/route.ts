@@ -1,3 +1,4 @@
+import { serviceConfigured } from '@/lib/server/service-auth';
 import { NextRequest } from 'next/server';
 import { admin, allow } from '@/lib/server/otp';
 import { retireAuthLogin } from '@/lib/server/account-delete';
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon || !process.env.SUPABASE_SERVICE_ROLE_KEY) return Response.json({ error: 'مسح الحساب مش متاح دلوقتي. جرّب بعدين.' }, { status: 503 });
+  if (!url || !anon || !serviceConfigured()) return Response.json({ error: 'مسح الحساب مش متاح دلوقتي. جرّب بعدين.' }, { status: 503 });
   const token = req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!token) return Response.json({ error: 'لازم تسجل دخول الأول.' }, { status: 401 });
   const db = admin();

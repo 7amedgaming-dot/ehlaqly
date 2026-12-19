@@ -1,3 +1,4 @@
+import { createAuthUser, serviceConfigured } from '@/lib/server/service-auth';
 import { NextRequest } from 'next/server';
 import { PW_MAX, PW_MIN } from '@/lib/password';
 import { isE164, phoneLogin, profilePhone } from '@/lib/phone';
@@ -16,8 +17,7 @@ import { NEED_TERMS, TERMS_VERSION, acceptedTerms } from '@/lib/terms';
 export async function POST(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !anon || !service) return Response.json({ error: 'إنشاء الحسابات مش متاح دلوقتي. جرّب بعد شوية.' }, { status: 503 });
+  if (!url || !anon || !serviceConfigured()) return Response.json({ error: 'إنشاء الحسابات مش متاح دلوقتي. جرّب بعد شوية.' }, { status: 503 });
   if (!(await allow('account:' + clientIp(req.headers), 3600, 8))) return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
 
   let body: { name?: string; phone?: string; password?: string; role?: string; code?: string; verify?: string; accept?: boolean };
@@ -53,11 +53,10 @@ export async function POST(req: NextRequest) {
   if (owner && !(await clearUnfinished(owner))) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });
 
   // 3. The user (the phone is the sign-in name).
-  const created = await fetch(`${url}/auth/v1/admin/users`, {
-    method: 'POST',
-    headers: { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' },
-    // app_metadata can only be set with the server key: the database lets phone-domain accounts in only with this mark
-    body: JSON.stringify({ email: phoneLogin(phone), password, email_confirm: true, user_metadata: { name, phone, role }, app_metadata: { made_by: 'ehlaqly-server' } }),
+  const created = await createAuthUser({
+    email: phoneLogin(phone), password, email_confirm: true, user_metadata: { name, phone, role },
+    // The database accepts phone-domain accounts only with this server-issued mark.
+    app_metadata: { made_by: 'ehlaqly-server' },
   });
   if (!created.ok) {
     if (created.status === 422 || created.status === 409) return Response.json({ error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true }, { status: 409 });

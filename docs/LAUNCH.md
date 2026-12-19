@@ -21,7 +21,7 @@
 | [00](#phase-00) | الدور ونطاق العمل | مرجع دائم |
 | [01](#phase-01) | مراجعة حالة المشروع | 4 / 4 |
 | [02](#phase-02) | قواعد العمل | 9 قواعد مستمرة |
-| [03](#phase-03) | الأمان والخصوصية | 0 / 31 |
+| [03](#phase-03) | الأمان والخصوصية | 11 / 31 |
 | [04](#phase-04) | الجودة والأداء والتكلفة | 0 / 17 |
 | [05](#phase-05) | اختبار رحلات المستخدم | 0 / 21 |
 | [06](#phase-06) | الأخطاء والمراقبة | 0 / 6 |
@@ -29,7 +29,7 @@
 | [08](#phase-08) | شروط الإطلاق | 0 / 11 |
 | [09](#phase-09) | أسلوب التنفيذ والتسليم | مرجع دائم |
 | [10](#phase-10) | تقرير قرار الإطلاق | 0 / 2 |
-| | **الإجمالي الموثّق هنا** | **4 / 94** |
+| | **الإجمالي الموثّق هنا** | **15 / 94** |
 
 ## سجل التنفيذ
 
@@ -49,6 +49,8 @@
 | 2026-12-19 | L02-06 وL02-07 | Codex · #643 | تمت المراجعة | لا تغييرات في الواجهة أو الأسعار أو الدفع. اختبارات إيقاف الزيارات المنزلية وPaymob في [ملف الفوترة](../src/lib/db.billing.test.ts) | راجع قرارات المالك في كل تغيير يمسّها |
 | 2026-12-19 | L02-08 وL02-09 | Codex · #643 | لا ينطبق على هذا التغيير | لا ترحيلات أو نشر للتطبيق. [أداة الترحيل](../scripts/db-migrate.cjs) تتحقق من الفرع قبل التطبيق | سجّل نتيجة فحص البيئتين والنسخ الاحتياطي ومعرّف النشر وقت الإصدار ضمن 08 |
 | 2026-12-19 | L03-01 إلى L03-31 | Codex · docs/launch-03 | جارٍ | مراجعة أدلة الحماية عند 65995de | تشغيل الاختبارات المعزولة وتوثيق حدود التحقق |
+| 2026-12-19 | L03-01 إلى L03-31 | Codex · [#644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) | تحقق جزئي | 84c4e9a مع تعديلات الطلب · 960 اختبارًا محليًا وبناء ناجح. [نتيجة كل بند](SECURITY_AUDIT.md#launch-03-review-2026-12-19) | طابق تقرير صلاحيات التجريبي مع L03-01 إلى L03-06 وتابع بقية البنود المفتوحة |
+| 2026-12-19 | L03-24 | المالك · #644 | مؤجّل | تأجيل القرار لوقت الإطلاق دون تعديل الإعدادات | راجعه عند المرحلة 08 |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
@@ -119,28 +121,28 @@
 ### 03.2 الـ API routes (`src/app/api/*`)
 - [ ] **L03-09** كل route بيتحقق من المستخدم بـ `requestUser` (أو secret للـ cron) قبل أي حاجة.
 - [ ] **L03-10** الـ input validation على كل body/query (أطوال، أنواع، أرقام تليفون، UUIDs).
-- [ ] **L03-11** Rate limiting على: OTP send/verify، signin، password reset، رفع الصور، marketing enquiry. اتأكد إن `OTP_GLOBAL_DAILY` شغال.
-- [ ] **L03-12** `/api/push/flush` مش بيشتغل من غير header `x-cron-secret` صح.
-- [ ] **L03-13** رفع الملفات: نوع الملف بيتحقق منه من المحتوى (magic bytes) مش الامتداد بس، وفيه حد أقصى للحجم.
+- [x] **L03-11** Rate limiting على: OTP send/verify، signin، password reset، رفع الصور، marketing enquiry. اتأكد إن `OTP_GLOBAL_DAILY` شغال.
+- [x] **L03-12** `/api/push/flush` مش بيشتغل من غير header `x-cron-secret` صح.
+- [x] **L03-13** رفع الملفات: نوع الملف بيتحقق منه من المحتوى (magic bytes) مش الامتداد بس، وفيه حد أقصى للحجم.
 - [ ] **L03-14** رسائل الأخطاء ما بتسرّبش stack traces أو تفاصيل الداتابيز للعميل.
-- [ ] **L03-15** الـ service role key مستخدم في `src/lib/server/` بس (`import 'server-only'`).
+- [x] **L03-15** الـ service role key مستخدم في `src/lib/server/` بس (`import 'server-only'`).
 
 ### 03.3 الـ Client والـ Headers
-- [ ] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
-- [ ] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
-- [ ] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
-- [ ] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
-- [ ] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
+- [x] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
+- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
+- [x] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
+- [x] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
+- [x] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
 
 ### 03.4 الـ Auth
 - [ ] **L03-21** الجلسة بتتقفل بجد بعد logout / حذف الحساب (`session_ended`).
 - [ ] **L03-22** Passwords 8+، ورسائل الدخول ما بتكشفش إذا كان الرقم مسجّل ولا لأ.
 - [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في refactor.md).
-- [ ] **L03-24** Admin 2FA: المالك لغاه (risk مقبول). اكتب التوصية قبل الإطلاق واسأله تاني.
+- [ ] **L03-24** قرار التحقق بخطوتين للأدمن مؤجّل لوقت الإطلاق بطلب المالك يوم 19 ديسمبر. التوصية تجربة التسجيل والدخول والاستعادة على التجريبي قبل التفعيل.
 
 ### 03.5 الاعتماديات والـ Supply chain
-- [ ] **L03-25** `npm audit --audit-level=high` نضيف.
-- [ ] **L03-26** مفيش package مش مستخدم (قلّل `node_modules`).
+- [x] **L03-25** `npm audit --audit-level=high` نضيف.
+- [x] **L03-26** مفيش package مش مستخدم (قلّل `node_modules`).
 - [ ] **L03-27** GitHub Actions: الـ secrets مش بتطلع في logs، والـ workflows اللي بتشتغل على PRs من forks ما عندهاش وصول للـ secrets.
 - [ ] **L03-28** Android (`android-app/`): مفيش keys في الـ APK، و`google-services.json` مش متسرّب.
 
@@ -269,6 +271,8 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 <a id="phase-08"></a>
 
 ## 08 · شروط الإطلاق
+
+راجع قرار التحقق بخطوتين للأدمن L03-24 مع المالك عند الإطلاق قبل كتابة التقرير النهائي.
 
 - [ ] **L08-01** كل P0 و P1 مقفولين.
 - [ ] **L08-02** كل migrations متطبّقة على Production و Staging ومتطابقين (`--check`).
