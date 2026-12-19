@@ -13,6 +13,7 @@ import { useIosApp, useNative } from '@/lib/useNative';
 import { usePrefs } from '@/lib/prefs-context';
 import SignaturePlans from './landing/SignaturePlans';
 import RealShops from './landing/RealShops';
+import { LANDING_FAQ } from './landing/faq';
 import DownloadQr from './landing/DownloadQr';
 import { SOCIAL, SUPPORT } from '@/lib/support';
 import Image from 'next/image';
@@ -53,15 +54,7 @@ const journeys = {
   customer: [['فتح التطبيق','Open the app'],['اختيار الحلاق','Choose a barber'],['إرسال طلب الحجز','Send a booking request'],['تأكيد الموعد','Confirm the appointment']],
   barber: [['تسجيل المحل','Register your shop'],['اختيار الباقة','Choose a plan'],['إعداد المحل والسيستم','Set up your shop'],['بدء إدارة المحل','Start managing your shop']],
 } as const;
-const faq = [
-  [['الحجز بفلوس؟','Does booking cost money?'],['الحجز مجاني للزبائن. بتدفع للحلاق مقابل الخدمة.','Booking is free for customers. You pay the barber for the service.']],
-  [['إزاي أسجل؟','How do I register?'],['ابدأ من تسجيل الدخول واختار نوع حسابك.','Start at sign in and choose your account type.']],
-  [['إزاي أحجز؟','How do I book?'],['اختار المحل والوقت المتاح وابعث طلب الحجز وتابع التأكيد.','Choose a shop and available time, then send your request and track confirmation.']],
-  [['إيه الباقة المناسبة؟','Which plan suits my shop?'],['راجع الباقات الفعالة وحدودها قبل الاشتراك.','Review the active plans and their limits before subscribing.']],
-  [['إزاي أدفع الاشتراك؟','How do I pay for a subscription?'],['طرق الدفع المتاحة وتعليمات التحويل بتظهر في شاشة الاشتراك.','Available payment methods and transfer instructions appear in the subscription screen.']],
-  [['هل السيستم بيشتغل بدون إنترنت؟','Does it work offline?'],['الوظائف المدعومة فقط بتشتغل بدون اتصال، وتتزامن لما النت يرجع.','Only supported operations work offline and sync after reconnecting.']],
-  [['إزاي أتواصل مع الدعم؟','How do I contact support?'],['استخدم وسائل التواصل الرسمية الموجودة أسفل الصفحة أو المساعدة داخل حسابك.','Use the official contacts below or the help section in your account.']],
-] as const;
+const faq = LANDING_FAQ;
 // LP3-03: what a shop gets, each with a real demo screen (no personal data), and the real start steps
 const shopWins = [
   { img: '/images/hero/barber-queue.webp', h: 421, title: ['الدور منظّم','An organized queue'], desc: ['كل زبون عارف دوره، ومفيش زحمة على الباب.','Every customer knows their turn; no crowd at the door.'] },
