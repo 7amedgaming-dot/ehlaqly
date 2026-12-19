@@ -43,6 +43,7 @@
 | 2026-12-19 | L01-02 | Codex · #642 | تم | راجعت آخر 20 تغييرًا وآخر 5 تشغيلات ناجحة. [فحص التطبيق](https://github.com/7amedgaming-dot/ehlaqly/actions/runs/50495083554) يخص f482a05 وما تلاه حتى 6b3060e توثيق فقط. [#501](https://github.com/7amedgaming-dot/ehlaqly/issues/501) مفتوحة للاشتراكات | أعد الفحص عند تغيّر الفرع |
 | 2026-12-19 | L01-03 | Codex · #642 | تم | فحص الفروع والملفات أظهر أن #637 و#640 يعدّلان Landing.tsx وsignature.css معًا. #639 يعدّل التسجيل وسجل المتطلبات | راجع تداخل الواجهة عند الدمج |
 | 2026-12-19 | L01-04 | Codex · #642 | تم | طابقت رأس وتذييل صفحات المحلات والمناطق مع الكود في f482a05. [بحث المحلات](https://github.com/7amedgaming-dot/ehlaqly/blob/6b3060e/src/components/NearbyBarbers.tsx#L326-L400) يعرض إجمالي الخادم ويصفّي القائمة محليًا | اختبر بحث المعادي في L05-03 قبل تحديد السبب. التزم بقواعد 02 وابدأ L03-01 |
+| 2026-12-19 | L02-01 إلى L02-09 | Codex · docs/launch-02 | جارٍ | d3123f9 · تهيئة بيانات التجربة كانت تتجاهل خيار البيئة | تقييد الأداة واختبارها محليًا |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
@@ -80,15 +81,15 @@
 
 ## 02 · قواعد العمل
 
-- ❌ ما تطبعش ولا تكتب ولا تعمل commit لأي secret (keys, tokens, DB URLs, passwords). ولا في logs ولا issues ولا PRs. الريبو **public**.
-- ❌ ما تعملش push على `main`. فرع ← PR ← نجاح الفحوصات المطلوبة على نفس الإصدار (ملفات Markdown فقط مستثناة حاليًا من CI ويُراجع تنسيقها محليًا) ← squash merge (`--match-head-commit`).
-- ❌ ما تعدّلش migration اتطبّقت. migration جديدة بـ `node scripts/new-migration.cjs <name>` + حدّث `database-types.manifest.json` (والـ types لو غيّرت function).
-- ❌ ما تمسحش أي shop أو profile بشكل نهائي من كود التطبيق (الـ FKs بتعمل cascade). الحذف soft بس.
-- ❌ ما تمسحش بيانات الفريق ولا حسابات التجربة المعتمدة. ما تعملش seed على Production.
-- ❌ ما تغيّرش قرارات المالك المعتمدة: الأزرار زرقا، يفتح light «احترافي»، مفيش زرار «اتصال» عام في صفحة المحل، مفيش حلاقة في البيت، Paymob متقاعد، الأسعار من جدول `plans` بس.
-- ❌ أي حاجة فيها فلوس، أو تكلفة، أو مسح بيانات، أو قرار تجاري جديد: **اسأل المالك الأول.**
-- ✅ Migrations: Staging الأول ← backup ← Production. من `main` محدّث بس.
-- ✅ Deploy على Railway: بعد الـ merge، اتأكد إن آخر commit على main **مفيهوش migration لسه pending على Production** قبل «Deploy latest commit».
+- **L02-01** ما تطبعش ولا تكتب ولا تعمل commit لأي secret (keys, tokens, DB URLs, passwords). ولا في logs ولا issues ولا PRs. الريبو **public**.
+- **L02-02** ما تعملش push على `main`. فرع ← PR ← نجاح الفحوصات المطلوبة على نفس الإصدار (ملفات Markdown فقط مستثناة حاليًا من CI ويُراجع تنسيقها محليًا) ← squash merge (`--match-head-commit`).
+- **L02-03** ما تعدّلش migration اتطبّقت. migration جديدة بـ `node scripts/new-migration.cjs <name>` + حدّث `database-types.manifest.json` (والـ types لو غيّرت function).
+- **L02-04** ما تمسحش أي shop أو profile بشكل نهائي من كود التطبيق (الـ FKs بتعمل cascade). الحذف soft بس.
+- **L02-05** ما تمسحش بيانات الفريق ولا حسابات التجربة المعتمدة. ما تعملش seed على Production.
+- **L02-06** ما تغيّرش قرارات المالك المعتمدة: الأزرار زرقا، يفتح light «احترافي»، مفيش زرار «اتصال» عام في صفحة المحل، مفيش حلاقة في البيت، Paymob متقاعد، الأسعار من جدول `plans` بس.
+- **L02-07** أي حاجة فيها فلوس، أو تكلفة، أو مسح بيانات، أو قرار تجاري جديد: **اسأل المالك الأول.**
+- **L02-08** Migrations: Staging الأول ← backup ← Production. من `main` محدّث بس.
+- **L02-09** Deploy على Railway: بعد الـ merge، اتأكد إن آخر commit على main **مفيهوش migration لسه pending على Production** قبل «Deploy latest commit».
 
 ---
 
