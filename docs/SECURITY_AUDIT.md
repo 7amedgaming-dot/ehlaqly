@@ -2,7 +2,7 @@
 
 ## Launch 03 review, 2026-12-19
 
-[PR #644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) includes main through 84c4e9a. All 960 local tests passed and the production build succeeded. Database results refer to the isolated migration fixture in `src/lib/db.billing.test.ts`. No live user data, provider credentials or privileged logs were collected. Checked rows cover the stated scope only. Earlier dated entries below are historical.
+[PR #644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) includes main through 84c4e9a. The first 960 local tests and build passed. The additional offline cache test and type check passed separately. See the final PR checks for combined results. Database results refer to the isolated migration fixture in `src/lib/db.billing.test.ts`. No live user data, provider credentials or privileged logs were collected. Checked rows cover the stated scope only. Earlier dated entries below are historical.
 
 | Task | State | Evidence and remaining work |
 |---|---|---|
@@ -34,9 +34,9 @@
 | L03-26 | Checked | Mapped all 9 runtime and 15 development dependencies to application imports, scripts, type packages, build configuration or test tools. No removal justified. |
 | L03-27 | Partial | Reviewed all seven workflow triggers. The three PR workflows do not reference repository secrets. Complete the approved log review for privileged runs. |
 | L03-28 | Partial | The Android services configuration is ignored and untracked. Obtain the signed APK build attestation before closing this item. |
-| L03-29 | Partial | Terms, privacy and deletion pages are present. Reconcile their wording with current processing, retention and deletion practices. |
+| L03-29 | Partial | Terms, privacy and deletion pages are present. Updated the location, map provider and offline search disclosure. Reconcile their wording with current processing, retention and deletion practices. |
 | L03-30 | Partial | Server and client use sentryPrivacy. Redaction tests cover structured names and credentials, contact details, URLs and breadcrumbs. Confirm provider-side filtering and free-text handling before closure. |
-| L03-31 | Partial | Directions tests confirm destination-only links. Reconcile the retention and listing-consent records with the release inventory. |
+| L03-31 | Partial | Directions tests confirm destination-only links. nearby-cache.test.ts verifies the offline copy excludes external details and identifiers. Existing entries are sanitized on the next active search. Reconcile the retention and listing-consent records with the release inventory. |
 
 ## Historical baseline
 
