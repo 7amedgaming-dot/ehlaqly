@@ -5,11 +5,17 @@
 const PHONE = /(?<!\d)(?:\+?20|0)1[0125]\d{8}(?!\d)/g;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const TOKEN = /\b(access_token|refresh_token|provider_token|token|code|apikey|key)=[^&#\s"\\]+/gi;
-const BEARER = /\bBearer\s+[\w.-]+/g;
+const BEARER = /\bBearer\s+[\w.-]+/gi;
+const PRIVATE_FIELD = /^(?:(?:full|first|last|display|user|customer|owner|staff|barber)?name|phone(?:number)?|mobile|email|password|authorization|cookie|setcookie|apikey|(?:access|refresh|provider|id|auth|push)?token)$/i;
+
+function redactField(key: string, value: unknown) {
+  if (value != null && PRIVATE_FIELD.test(key.replace(/[_-]/g, ''))) return '[hidden]';
+  return value;
+}
 
 export function scrub<T>(event: T): T {
   if (event == null) return event;
-  const text = JSON.stringify(event)
+  const text = JSON.stringify(event, redactField)
     .replace(TOKEN, '$1=[hidden]')
     .replace(BEARER, 'Bearer [hidden]')
     .replace(EMAIL, '[email]')

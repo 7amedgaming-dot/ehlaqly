@@ -1,4 +1,5 @@
 'use client';
+import { offlineNearby } from '@/lib/nearby-cache';
 import { uiLocale } from '@/lib/i18n';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -176,6 +177,11 @@ export default function NearbyBarbers({ title, top, hero }: {
     setFailed(false);
     try {
       const saved = JSON.parse(localStorage.getItem(NEARBY_CACHE_KEY) ?? 'null') as { key: string; data: Page; at: number } | null;
+      // Upgrade the previous cache even when the next query differs or the device is offline.
+      if (saved && Array.isArray(saved.data?.shops) && saved.data.shops.some(shop => shop.google || shop.placeId)) {
+        saved.data = offlineNearby(saved.data);
+        localStorage.setItem(NEARBY_CACHE_KEY, JSON.stringify(saved));
+      }
       if (saved?.key === mine && Date.now() - saved.at < NEARBY_CACHE_MAX_AGE && Array.isArray(saved.data?.shops)) {
         setPages((old) => old?.key === mine ? old : { key: mine, data: saved.data, stale: true });
       }
@@ -185,7 +191,7 @@ export default function NearbyBarbers({ title, top, hero }: {
       .then((data) => {
         if (ctrl.signal.aborted || live.current !== mine) return;
         setPages({ key: mine, data });
-        try { localStorage.setItem(NEARBY_CACHE_KEY, JSON.stringify({ key: mine, data, at: Date.now() })); } catch { /* cache is optional */ }
+        try { localStorage.setItem(NEARBY_CACHE_KEY, JSON.stringify({ key: mine, data: offlineNearby(data), at: Date.now() })); } catch { /* cache is optional */ }
       })
       .catch(() => { if (!ctrl.signal.aborted && live.current === mine) setFailed(true); });
     return () => ctrl.abort();

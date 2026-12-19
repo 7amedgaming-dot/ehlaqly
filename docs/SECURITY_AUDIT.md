@@ -1,5 +1,45 @@
 # Security audit: database functions, RLS and API routes
 
+## Launch 03 review, 2026-12-19
+
+[PR #644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) includes main through 84c4e9a. All 961 tests, types and production build passed locally after the offline cache change. Database results refer to the isolated migration fixture in `src/lib/db.billing.test.ts`. No live user data, provider credentials or privileged logs were collected. Checked rows cover the stated scope only. Earlier dated entries below are historical.
+
+| Task | State | Evidence and remaining work |
+|---|---|---|
+| L03-01 | Partial | The isolated database suite checks every public table for RLS and checks row visibility. Complete the data-owner review of private-table policies. |
+| L03-02 | Partial | The same suite checks fixed search paths. Obtain the routine authorization review for the release revision. |
+| L03-03 | Partial | Helper, trigger and role tests passed. Confirm the full role matrix against the approved database report. |
+| L03-04 | Partial | The local visitor permissions test matches ANON_FUNCTIONS. A current approved deployment report is still needed. |
+| L03-05 | Partial | Browser column restrictions passed locally. Attach the corresponding Staging verification. |
+| L03-06 | Partial | Deleted and suspended identity tests passed. Compare the current Staging lifecycle evidence with closed issue #356 before signing off all RPCs. |
+| L03-07 | Pending | Obtain the approved SQL review for dynamic statements. Unit test success alone cannot certify every statement. |
+| L03-08 | Partial | Upload and chat access tests passed locally. Confirm deployed bucket privacy and writers from the storage configuration report. |
+| L03-09 | Partial | Session, account, admin and upload tests passed. Finish the route matrix including intentional public pages, sign-in and provider callbacks. |
+| L03-10 | Partial | Phone, booking identifier, image and registration checks passed. Reconcile the remaining request schemas with the 29 route handlers. |
+| L03-11 | Checked | OTP send and verify tests include the daily ceiling. Sign-in, reset and both photo routes apply limits. LP3-07 marketing links to WhatsApp directly. Recheck if an enquiry endpoint is added. |
+| L03-12 | Checked | Both flush verbs use the same cron check. The cronSecretOk tests require a configured matching value. This supersedes the December 10 route note. |
+| L03-13 | Checked | Both multipart routes check content signatures and a 2 MiB limit. Four new isolated cases verify rejection before storage. See server/upload-routes.test.ts and image-type.test.ts. |
+| L03-14 | Partial | Database failure and upload error tests passed. Complete response-contract coverage for all handlers. |
+| L03-15 | Checked | All non-test application reads of the privileged service variable are in server-only modules under src/lib/server. Account creation now sends credentials inside service-auth.ts. Account and admin tests passed. |
+| L03-16 | Checked | Reviewed the ten public variable names in src against their public client purposes. No secret values were read or recorded. Verify environment assignments separately at deployment. |
+| L03-17 | Checked | Public homepage HEAD returned 200 with CSP including frame-ancestors none, HSTS, nosniff, Referrer-Policy and Permissions-Policy on December 19. Nonce work remains separate. |
+| L03-18 | Checked | Reviewed all five raw HTML rendering sites. Preferences use the boot script, JSON-LD escapes angle brackets and the two SVGs come from the QR renderer. |
+| L03-19 | Checked | service-worker.test.ts verifies legacy cache removal, network navigation, static offline fallback and exclusion of API reads and writes. |
+| L03-20 | Checked | Login, connect and OAuth return destinations use safeInternalPath. auth.test.ts checks internal paths and rejects external destinations. |
+| L03-21 | Partial | Local session termination handling and deletion retries are covered in code. Attach a signed-in Staging run for logout and deletion. |
+| L03-22 | Partial | New passwords require eight characters. Existing short-password sign-in is intentionally supported. Check message parity across all entry flows on Staging. |
+| L03-23 | Pending | Attach the current provider Auth limit settings review. App OTP tests do not verify provider settings. |
+| L03-24 | Decision deferred | Owner asked on December 19 to revisit admin MFA at launch. Recommend validating enrollment, sign-in and recovery on Staging before enabling it. No settings changed. |
+| L03-25 | Checked | [CI on 65995de](https://github.com/7amedgaming-dot/ehlaqly/actions/runs/50497700414) passed npm audit --audit-level=high. The dependency files are unchanged. This is a threshold result. |
+| L03-26 | Checked | Mapped all 9 runtime and 15 development dependencies to application imports, scripts, type packages, build configuration or test tools. No removal justified. |
+| L03-27 | Partial | Reviewed all seven workflow triggers. The three PR workflows do not reference repository secrets. Complete the approved log review for privileged runs. |
+| L03-28 | Partial | The Android services configuration is ignored and untracked. Obtain the signed APK build attestation before closing this item. |
+| L03-29 | Partial | Terms, privacy and deletion pages are present. Updated the location, map provider and offline search disclosure. Reconcile their wording with current processing, retention and deletion practices. |
+| L03-30 | Partial | Server and client use sentryPrivacy. Redaction tests cover structured names and credentials, contact details, URLs and breadcrumbs. Confirm provider-side filtering and free-text handling before closure. |
+| L03-31 | Partial | Directions tests confirm destination-only links. nearby-cache.test.ts verifies the offline copy excludes external details and identifiers. Existing entries are sanitized on the next active search. Reconcile the retention and listing-consent records with the release inventory. |
+
+## Historical baseline
+
 Date: 2026-12-01. Scope: requirement R27.1 (phase 15). Covers every migration up to `20261212000135`, the server routes in `src/app/api/*`, and the OWASP Top 10 (2021) and OWASP API Security Top 10 (2023).
 
 ## How it was checked

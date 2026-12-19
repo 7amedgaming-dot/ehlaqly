@@ -1,10 +1,11 @@
 /** Refactor PR 6: chat photo links check the booking id, and a deleted shop takes no photos. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST as chatPhoto } from '@/app/api/booking-chat/image/route';
 import { POST as imageUrl } from '@/app/api/booking-chat/image-url/route';
 import { POST as shopPhoto } from '@/app/api/shop-photo/route';
 
 const m = vi.hoisted(() => ({ rpc: vi.fn(), shopRow: vi.fn(), filters: [] as string[], upload: vi.fn(), requestUser: vi.fn() }));
-vi.mock('@/app/api/booking-chat/user', () => ({ userClient: async () => ({ id: 'u1', db: { rpc: m.rpc } }) }));
+vi.mock('@/app/api/booking-chat/user', () => ({ userClient: async () => ({ uid: 'u1', id: 'u1', db: { rpc: m.rpc } }) }));
 vi.mock('@/lib/server/accounts', () => ({ requestUser: m.requestUser }));
 vi.mock('@/lib/server/otp', () => {
   const query = () => {
@@ -69,5 +70,18 @@ describe('shop photos', () => {
     const r = await shopPhoto(new Request('http://localhost/', { method: 'POST', headers: { authorization: 'Bearer t' }, body: form }));
     expect(r.status).toBe(403);
     expect(m.upload).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([['shop', shopPhoto], ['chat', chatPhoto]] as const)('%s image limits', (_, post) => {
+  it.each([[2 * 1024 * 1024 + 1, 413], [32, 415]])('checks %i bytes before storage', async (size, status) => {
+    const form = new FormData();
+    const id = '11111111-2222-4333-8444-555555555555';
+    for (const field of ['shop', 'group', 'client']) form.set(field, id);
+    form.set('file', new Blob([new Uint8Array(size)], { type: 'image/png' }), 'photo.png');
+    const response = await post(new Request('http://localhost/', { method: 'POST', headers: { authorization: 'Bearer t' }, body: form }));
+    expect(response.status).toBe(status);
+    expect(m.upload).not.toHaveBeenCalled();
+    expect(m.rpc).not.toHaveBeenCalled();
   });
 });
