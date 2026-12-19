@@ -1,3 +1,5 @@
+For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
+
 LP3-01 · Landing analytics now accepts only the named CTA sections used by the UI. The API regression checks rejection before database access. Verify rollout before counting this change as live.
 
 2026-12-18 · Main through #610. LP3-01 production baseline started. One demo click recorded on the partial setup day. Complete the seven-day report after December 25 Cairo using [the baseline query](docs/LP3_WEEK_ONE_BASELINE.md). Continue signup attribution and aggregate Web Vitals. #356 and #368 are closed. Track subscription follow-up in #501.

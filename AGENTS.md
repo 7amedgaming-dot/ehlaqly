@@ -1,5 +1,7 @@
 # AGENTS.md — instructions for AI coding agents
 
+For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
+
 Read [`HANDOFF.md`](HANDOFF.md) first. Then use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [the master register](docs/MASTER_REQUIREMENTS.md). Check origin/main and open changes before choosing a requirement.
 
 
