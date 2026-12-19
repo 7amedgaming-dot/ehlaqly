@@ -13,6 +13,7 @@ import { useIosApp, useNative } from '@/lib/useNative';
 import { usePrefs } from '@/lib/prefs-context';
 import SignaturePlans from './landing/SignaturePlans';
 import RealShops from './landing/RealShops';
+import MarketingOffers from './landing/MarketingOffers';
 import { LANDING_FAQ } from './landing/faq';
 import DownloadQr from './landing/DownloadQr';
 import { SOCIAL, SUPPORT } from '@/lib/support';
@@ -182,6 +183,7 @@ export default function Landing() {
         {web && <SignaturePlans />}
         <section id="marketing" className="signature-section signature-wrap">
           <div className="signature-marketing"><div><span className="signature-eyebrow">04 / GROWTH · MEDIA ZONE</span><h2>{tr(['كبّر شغلك مع احلقلي','Grow with Ehlaqly'])}</h2><p>{tr(['استفسر عن خدمات إدارة السوشيال ميديا والتصميم والمحتوى والمونتاج والإعلانات الممولة بالتعاون مع MEDIA ZONE.','Enquire about social media management, design, content, editing and advertising with MEDIA ZONE.'])}</p><p className="signature-small">{tr(['الخدمات عبر الاستفسار؛ التفعيل والشراء المباشر حسب الإتاحة.','Enquiries only; activation and direct purchases are subject to availability.'])}</p></div><Link href="/login?as=barber" className="btn ghost" data-lp="register:marketing">{tr(['ادخل لحساب الحلاق','Open barber account'])}</Link></div>
+          <MarketingOffers />
         </section>
         <section id="download" className="signature-section signature-wrap">
           <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['احلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && <Link href={APP_DOWNLOAD_HREF} className="btn light" data-lp="install:download" data-testid="landing-download-page"><Icon name="download" size={18}/>{tr(['نزّل التطبيق','Download the app'])}</Link>}</div>{web && !APP_DOWNLOAD_READY && <p className="signature-small">{tr(['نسخة Google Play: لم يتم تفعيل رابط التحميل العام بعد.','Google Play: public download link not enabled yet.'])}</p>}</div>
