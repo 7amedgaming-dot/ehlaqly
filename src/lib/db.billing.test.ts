@@ -12433,6 +12433,15 @@ describe('Subscription V2 tiered discounts and the move of existing shops (20261
       expect(await one(`select plan, status, trial_ends_at = '2027-02-01' as same_trial from subscriptions where shop_id=$1`, [oldPro]))
         .toEqual({ plan: 'plus', status: 'trial', same_trial: true });
       expect(await one(`select plan from subscriptions where shop_id=$1`, [oldStart])).toEqual({ plan: 'start' });
+      // The admin can move a V2 shop to a V2-only plan (Plus, Startup); the old plans rows have them inactive (2026-12-19).
+      await as(ADMIN);
+      await db.query(`select admin_shop_set_plan($1, 'plus', 'نقل لبلس من الإدارة')`, [oldStart]);
+      expect(await one(`select plan from subscriptions where shop_id=$1`, [oldStart])).toEqual({ plan: 'plus' });
+      await db.query(`select admin_shop_set_plan($1, 'start', 'رجوع للأساسي')`, [oldStart]);
+      await db.query('savepoint old_plan');
+      expect(await fails(`select admin_shop_set_plan($1, 'salon', 'باقة قديمة')`, [oldStart])).toMatch(/مش موجودة/);
+      await db.query('rollback to savepoint old_plan');
+      await as(null);
       expect(await one(`select (plan_for_shop($1,'start')).monthly_tickets as t, (plan_for_shop($1,'start')).max_staff as s`, [oldStart]))
         .toEqual({ t: 100, s: 5 });
       expect(await one(`select (plan_quote_for($1,'plus','month')->>'egp_full')::int as m, (plan_quote_for($1,'plus','year')->>'egp_full')::int as y`, [oldPro]))
