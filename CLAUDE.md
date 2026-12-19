@@ -1,5 +1,7 @@
 # احلقلي (Ehlaqly)
 
+For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
+
 > **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, PR rules, the README checklist, who to ask when stuck), then [`HANDOFF.md`](HANDOFF.md) (where the work stands; update it every hour of work and at the end of every session).
 > Check `origin/main`, open PRs and open issues before choosing work: the live state moves faster than these docs.
 
