@@ -127,7 +127,7 @@
   html[data-style="glass"] .home-filters { flex-wrap: wrap; overflow: visible; }
   html[data-style="glass"] .home-filters .chip { min-height: 42px; }
   html[data-style="glass"] .home-filters .chip.on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
-  html[data-style="glass"] .btn:not(.ghost,.danger,.ok,.light,.big-ok,.big-no,.wa-btn,.social) {
+  html[data-style="glass"] .btn:not(.unified-primary,.ghost,.danger,.ok,.light,.big-ok,.big-no,.wa-btn,.social) {
     background-color: var(--brand); color: white; border-radius: var(--r-ctl);
     background-image: linear-gradient(155deg, #ffffff20, transparent 55%, #0b2a5b50);
     box-shadow: inset 0 1px 1px #ffffff73, 0 5px 14px var(--lg-halo);
@@ -151,6 +151,16 @@
   }
   html[data-style="glass"] [data-smart-home] .quick-act:is(:first-child,.on) svg { color: white; }
   html[data-style="glass"] .desk-today-actions .btn.ghost { flex-wrap: wrap; font-size: 13px; padding: 8px; }
+  /* A transfer form can sit inside another card on the promotion screen. */
+  html[data-style="glass"] .card:has(> .pay-steps) {
+    min-inline-size: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere;
+  }
+  html[data-style="glass"] .card:has(> .pay-steps) :is(.field,.input,.grid,.order-sum,.pay-steps,.pay-box,li) {
+    min-inline-size: 0; max-inline-size: 100%; grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-style="glass"] .pay-steps .copy-row { flex-wrap: wrap; gap: 6px; }
+  html[data-style="glass"] .pay-steps .copy-row .num { overflow-wrap: anywhere; }
+  html[data-style="glass"] .card:has(> .pay-steps) .order-row { flex-wrap: wrap; }
   html[data-style="glass"] .sheet { border: 1px solid var(--line); }
   html[data-style="glass"] .bottom-nav a::before { display: none; }
   html[data-style="glass"] :is(.bottom-nav,.desk-nav) { isolation: isolate; border: 1px solid var(--line); border-radius: 24px; }
