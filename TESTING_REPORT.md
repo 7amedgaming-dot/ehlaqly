@@ -2,6 +2,10 @@
 
 Update this file after every test round. Newest round first. Only write what was actually run; say what was not.
 
+## Round 2026-12-20 · Launch 04
+
+[Results and scope](docs/LAUNCH_04_REPORT.md) · 97297b2 passed 961 local tests and 148 browser scenarios. Both updated pricing tests passed after a fresh build for #648. Mobile tests used local fixtures. No live account changes.
+
 ## Round 2026-12-15 (full review session, branch `fix/full-review-2026-12-15`)
 
 Code under test: `origin/main` at `6181f82` (#500). Production URL https://ehlaqly.com.

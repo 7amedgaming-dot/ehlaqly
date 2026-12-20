@@ -60,61 +60,63 @@ export default async function BarbersPage() {
     // Arabic-only SEO page (R3.5): stays RTL even when the visitor picked English
     <div className="lp signature" dir="rtl" lang="ar">
       <SeoHeader cta={{ href: '/barber', label: 'سجّل محلك' }} />
-      <section className="lp-hero">
-        <div className="lp-wrap" style={{ maxWidth: 760 }}>
-          <div className="lp-hero-text">
-            <h1>محلك منظّم، <em>والزباين جاية على دورها.</em></h1>
-            <p>سيستم متكامل لإدارة محلك والدور والكراسي والحسابات، وإمكانية استقبال حجوزات الزباين حسب الباقة اللي تناسبك.</p>
-            <div className="lp-cta">
-              <Link href="/barber" className="btn lg">سجّل محلك</Link>
-              <a href="#prices" className="btn lg ghost">شوف الأسعار</a>
+      <main id="main" tabIndex={-1}>
+        <section className="lp-hero">
+          <div className="lp-wrap" style={{ maxWidth: 760 }}>
+            <div className="lp-hero-text">
+              <h1>محلك منظّم، <em>والزباين جاية على دورها.</em></h1>
+              <p>سيستم متكامل لإدارة محلك والدور والكراسي والحسابات، وإمكانية استقبال حجوزات الزباين حسب الباقة اللي تناسبك.</p>
+              <div className="lp-cta">
+                <Link href="/barber" className="btn lg">سجّل محلك</Link>
+                <a href="#prices" className="btn lg ghost">شوف الأسعار</a>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-      <section className="lp-sec alt">
-        <div className="lp-wrap">
-          <h2 className="lp-h2">ليه احلقلي؟</h2>
-          <div className="lp-why three">
-            {POINTS.map((p) => (
-              <div key={p.t}><Icon name={p.icon} size={30} /><b>{p.t}</b><p>{p.d}</p></div>
-            ))}
+        </section>
+        <section className="lp-sec alt">
+          <div className="lp-wrap">
+            <h2 className="lp-h2">ليه احلقلي؟</h2>
+            <div className="lp-why three">
+              {POINTS.map((p) => (
+                <div key={p.t}><Icon name={p.icon} size={30} /><b>{p.t}</b><p>{p.d}</p></div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
-      <section className="lp-sec" id="prices">
-        <div className="lp-wrap">
-          <h2 className="lp-h2">الأسعار</h2>
-          <p className="muted" style={{ marginTop: -12 }}>التطبيق مجاني للزباين. اختار باقة الظهور والحجز، أو سيستم إدارة داخلي فقط.</p>
-          {!plans.length ? (
-            <p className="note warn"><span>الأسعار مش متاحة دلوقتي. جرّب كمان شوية، أو كلّمنا على واتساب.</span></p>
-          ) : (
-            <>
-              {!!bookingPlans.length && <section aria-label="باقات الظهور والحجز" style={{ marginTop: 24 }}>
-                <h3>باقات الظهور والحجز</h3>
-                <p className="muted small">محلك يظهر للزباين وتستقبل طلبات الحجز حسب حدود الباقة.</p>
-                <div className="plans">{bookingPlans.map(p => <PlanCard key={p.key} p={p} />)}</div>
-              </section>}
-              {!!systemPlans.length && <section aria-label="باقة الإدارة الداخلية" style={{ marginTop: 28 }}>
-                <h3>سيستم إدارة المحل فقط</h3>
-                <p className="muted small">بدون ظهور في تطبيق الزباين وبدون حجوزات أونلاين.</p>
-                <div className="plans">{systemPlans.map(p => <PlanCard key={p.key} p={p} />)}</div>
-              </section>}
-            </>
-          )}
-        </div>
-      </section>
-      <section className="lp-sec alt">
-        <div className="lp-wrap" style={{ maxWidth: 760 }}>
-          <h2 className="lp-h2">بتبدأ إزاي؟</h2>
-          <ol className="lp-steps">
-            <li><span className="lp-step-no">1</span><b>سجّل المحل</b><p>الاسم والمكان، واختار الباقة المناسبة.</p></li>
-            <li><span className="lp-step-no">2</span><b>ضيف الصنايعية</b><p>ضيف فريقك حسب المزايا المتاحة في باقتك.</p></li>
-            <li><span className="lp-step-no">3</span><b>ابدأ شغلك</b><p>نظّم محلك، ولو باقتك بتدعم الحجز الأونلاين شارك رابط المحل مع زباينك.</p></li>
-          </ol>
-          <div className="lp-cta"><Link href="/barber" className="btn lg">سجّل محلك دلوقتي</Link></div>
-        </div>
-      </section>
+        </section>
+        <section className="lp-sec" id="prices">
+          <div className="lp-wrap">
+            <h2 className="lp-h2">الأسعار</h2>
+            <p className="muted" style={{ marginTop: -12 }}>التطبيق مجاني للزباين. اختار باقة الظهور والحجز، أو سيستم إدارة داخلي فقط.</p>
+            {!plans.length ? (
+              <p className="note warn"><span>الأسعار مش متاحة دلوقتي. جرّب كمان شوية، أو كلّمنا على واتساب.</span></p>
+            ) : (
+              <>
+                {!!bookingPlans.length && <section aria-label="باقات الظهور والحجز" style={{ marginTop: 24 }}>
+                  <h3>باقات الظهور والحجز</h3>
+                  <p className="muted small">محلك يظهر للزباين وتستقبل طلبات الحجز حسب حدود الباقة.</p>
+                  <div className="plans">{bookingPlans.map(p => <PlanCard key={p.key} p={p} />)}</div>
+                </section>}
+                {!!systemPlans.length && <section aria-label="باقة الإدارة الداخلية" style={{ marginTop: 28 }}>
+                  <h3>سيستم إدارة المحل فقط</h3>
+                  <p className="muted small">بدون ظهور في تطبيق الزباين وبدون حجوزات أونلاين.</p>
+                  <div className="plans">{systemPlans.map(p => <PlanCard key={p.key} p={p} />)}</div>
+                </section>}
+              </>
+            )}
+          </div>
+        </section>
+        <section className="lp-sec alt">
+          <div className="lp-wrap" style={{ maxWidth: 760 }}>
+            <h2 className="lp-h2">بتبدأ إزاي؟</h2>
+            <ol className="lp-steps">
+              <li><span className="lp-step-no">1</span><b>سجّل المحل</b><p>الاسم والمكان، واختار الباقة المناسبة.</p></li>
+              <li><span className="lp-step-no">2</span><b>ضيف الصنايعية</b><p>ضيف فريقك حسب المزايا المتاحة في باقتك.</p></li>
+              <li><span className="lp-step-no">3</span><b>ابدأ شغلك</b><p>نظّم محلك، ولو باقتك بتدعم الحجز الأونلاين شارك رابط المحل مع زباينك.</p></li>
+            </ol>
+            <div className="lp-cta"><Link href="/barber" className="btn lg">سجّل محلك دلوقتي</Link></div>
+          </div>
+        </section>
+      </main>
       <SeoFooter />
     </div>
   );

@@ -225,6 +225,8 @@ LP3-01 · Landing analytics now accepts only the named CTA sections used by the 
 
 ## The goal
 
+> 2026-12-20 · [Launch 04 report](docs/LAUNCH_04_REPORT.md) · #648. 9/17 items documented. Pricing robots and skip navigation fixed and tested. Retest Lighthouse after release, review repeated reads B-08, and keep the 20 open Launch 03 checks visible. Admin MFA decision remains deferred until launch.
+
 > 2026-12-19 · [Launch 03](docs/SECURITY_AUDIT.md#launch-03-review-2026-12-19) #644 reviewed 31 controls, 11 checked. 961 tests, types and production build passed locally, including offline cache privacy. 8c58d56 deployed on Staging and Production after #644. Main CI passed and nine production routes returned HTTP 200. Next collect approved Staging evidence and provider reports for unchecked items. Admin MFA decision deferred by owner until launch. No database or provider changes.
 
 Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preserving approved plans, pricing, entitlements, historical records and customer bookings. Use one phase/PR at a time; never push directly to `main`.
