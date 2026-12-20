@@ -332,7 +332,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   const all = data?.shops ?? [];
   const shops = filterShops(all, filters, { open: shopOpen, rating: shopRating });
   const nextRadius = loc ? RADII.find((r) => r > radius) : undefined;
-  const near = loc && !q ? nearestShop(all) : null;
+  const near = loc && !q ? nearestShop(prefs.style === 'glass' ? shops : all) : null;
   const approx = !!loc && approximate(loc.source);
   const dist = (s: NearbyShop) => (s.everywhere ? t('متاح في كل مصر · للتجربة')
     : s.distanceKm == null ? null : `${approx ? t('حوالي') + ' ' : ''}${fmtDist(s.distanceKm)}`);
@@ -384,6 +384,10 @@ export default function NearbyBarbers({ title, top, hero }: {
         <div className="home-hero">
           {near && (
             <Link href={`/s/${near.slug}#book`} className="hero-card near">
+              {prefs.style === 'glass' && near.photo && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="glass-cover" src={near.photo} alt="" />
+              )}
               <span className="hero-label"><Icon name="pin" size={16} />{t('أقرب حلاق ليك')}</span>
               <b className="hero-name">{t(near.name)}</b>
               <span className="small">
@@ -391,6 +395,8 @@ export default function NearbyBarbers({ title, top, hero }: {
                 {' · '}
                 {near.isOpen ? (near.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: near.freeChairs }) : t('{queueLen} في الدور', { queueLen: near.queueLen })) : t('مقفول دلوقتي')}
               </span>
+              {prefs.style === 'glass' && near.minPrice != null &&
+                <span className="small">{t('من')} {near.minPrice.toLocaleString(uiLocale())} {t('جنيه')}</span>}
               <span className="hero-cta">{near.isOpen ? t('احجز دورك') : t('احجز ميعاد')}<Icon name="chevron" size={18} /></span>
             </Link>
           )}

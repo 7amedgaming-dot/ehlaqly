@@ -59,6 +59,9 @@ export default function AccountPage() {
           <Link className="btn sm" href="/login?as=customer&next=/account">{t('دخول')}</Link>
           <Link className="btn sm ghost" href="/barber">{t('حساب الحلاق')}</Link>
         </div>
+        <AccountSection title={t('الإعدادات')}>
+          <AccountRow icon="sun" label={t('المظهر')} href="/settings#s-look" />
+        </AccountSection>
         <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
           <Link href="/about" className="underline">{t('عن احلقلي')}</Link><span>·</span>
           <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span><Link href="/privacy" className="underline">{t('سياسة الخصوصية')}</Link>

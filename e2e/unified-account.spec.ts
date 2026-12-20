@@ -126,3 +126,51 @@ for (const role of ['customer', 'barber'] as const) {
     });
   }
 }
+
+test('Glass is opt-in, saved separately from night mode and reversible from My Account', async ({ page, context }) => {
+  await setupFixture(context, 'customer');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openFixture(page, '/account');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-style', 'pro');
+  await page.getByRole('link', { name: 'المظهر', exact: true }).click();
+  const glass = page.getByRole('button', { name: /Liquid Glass/ });
+  await glass.click();
+  await expect(html).toHaveAttribute('data-style', 'glass');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  const save = page.waitForRequest(req => req.url().endsWith('/rpc/settings_save') &&
+    req.method() === 'POST' && req.postDataJSON()?.p_prefs?.theme === 'dark');
+  await page.locator('#s-look').locator('..').getByRole('button', { name: 'غامق', exact: true }).click();
+  expect((await save).postDataJSON().p_prefs.style).toBe('glass');
+  await page.reload();
+  await expect(glass).toHaveAttribute('aria-pressed', 'true');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  const nav = page.locator('.c-top .bottom-nav');
+  await expect(nav).toHaveCSS('--tab-index', '2');
+  await expect(page.locator('.look-picker')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.locator('.c-top .glass-fold').click();
+  await expect(page.locator('.c-app')).toHaveAttribute('data-compact-nav', 'true');
+  await page.locator('.look-picker').getByRole('button', { name: 'احترافي', exact: true }).click();
+  await expect(html).toHaveAttribute('data-style', 'pro');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.glass-fold')).toHaveCount(0);
+});
+
+test('barber More shares the glass picker without changing the shop navigation', async ({ page, context }) => {
+  await barberFixture(context, 'pro');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFixture(page, '/barber');
+  await page.locator('.desk-nav .more-btn').click();
+  await page.getByRole('link', { name: 'المظهر', exact: true }).click();
+  await page.getByRole('button', { name: /Liquid Glass/ }).click();
+  await openFixture(page, '/barber');
+  const nav = page.locator('.desk-nav');
+  await expect(nav).toHaveCSS('--tab-count', '5');
+  await expect(nav.getByRole('button')).toHaveCount(5);
+  await expect(nav.locator('.main')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await nav.locator('.glass-fold').click();
+  await expect(nav).toHaveAttribute('data-compact-nav', 'true');
+});

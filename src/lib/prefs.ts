@@ -5,7 +5,7 @@
  * The keys here must match settings_save() in supabase/migrations/20261211090000_user_settings.sql.
  */
 type Theme = 'system' | 'light' | 'dark';
-type Style = 'current' | 'classic' | 'simple' | 'pro';
+type Style = 'current' | 'classic' | 'simple' | 'pro' | 'glass';
 export type Lang = 'ar' | 'en';
 type TextSize = 'sm' | 'md' | 'lg' | 'xl';
 export type Topic = 'booking' | 'move' | 'turn' | 'changes' | 'reminder' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment' | 'chat_preview';
@@ -58,7 +58,7 @@ export function cleanPrefs(raw: unknown): Prefs {
   }
   return {
     theme: pick(x.theme, ['system', 'light', 'dark'] as const, d.theme),
-    style: pick(x.style, ['current', 'classic', 'simple', 'pro'] as const, d.style),
+    style: pick(x.style, ['current', 'classic', 'simple', 'pro', 'glass'] as const, d.style),
     lang: pick(x.lang, ['ar', 'en'] as const, d.lang),
     text: pick(x.text, ['sm', 'md', 'lg', 'xl'] as const, d.text),
     motion: pick(x.motion, ['auto', 'reduce'] as const, d.motion),
@@ -105,7 +105,8 @@ export function applyPrefs(p: Prefs) {
   h.lang = p.lang;
   h.dir = p.lang === 'ar' ? 'rtl' : 'ltr';
   const dark = p.theme === 'dark' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const bg = p.style === 'pro' ? (dark ? '#0E1116' : '#F4F5F7') : dark ? BG.dark : BG.light;
+  const bg = p.style === 'glass' ? (dark ? '#080E1A' : '#F0F5FD')
+    : p.style === 'pro' ? (dark ? '#0E1116' : '#F4F5F7') : dark ? BG.dark : BG.light;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
 }
 
@@ -115,7 +116,7 @@ export function applyPrefs(p: Prefs) {
  */
 export const PREFS_BOOT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}'),h=document.documentElement;
 if(p.theme==='system')h.removeAttribute('data-theme');else h.setAttribute('data-theme',p.theme==='dark'?'dark':'light');
-h.setAttribute('data-style',['current','classic','simple','pro'].indexOf(p.style)>=0?p.style:'pro');
+h.setAttribute('data-style',['current','classic','simple','pro','glass'].indexOf(p.style)>=0?p.style:'pro');
 h.setAttribute('data-text',['sm','lg','xl'].indexOf(p.text)>=0?p.text:'md');
 h.setAttribute('data-motion',p.motion==='reduce'?'reduce':'auto');
 if(p.lang==='en'){h.lang='en';h.dir='ltr';}}catch(e){}})();`;
