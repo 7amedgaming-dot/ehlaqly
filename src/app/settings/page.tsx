@@ -23,6 +23,7 @@ const STYLES = [
   { v: 'classic', label: 'تقليدي', sw: ['#F5F1EA', '#FFFFFF', '#0B2A5B'] },
   { v: 'simple', label: 'بسيط', sw: ['#F5F1EA', '#F5F1EA', '#0B5BD3'] },
   { v: 'pro', label: 'احترافي', sw: ['#F4F5F7', '#FFFFFF', '#1D4ED8'] },
+  { v: 'glass', label: 'زجاجي', sw: ['#0B2A5B', '#0B5BD3', '#F0F5FD'] },
 ] as const;
 const TEXTS = [
   { v: 'sm', label: 'صغير' }, { v: 'md', label: 'عادي' }, { v: 'lg', label: 'كبير' }, { v: 'xl', label: 'كبير جدًا' },
@@ -78,9 +79,10 @@ function Settings() {
               <button key={x.v} type="button" className="set-opt" aria-pressed={prefs.theme === x.v} onClick={() => set({ theme: x.v })}><Icon name={x.icon} size={20} />{t(x.label)}</button>
             ))}</div></div>
           <div className="set-row col"><b>{t('شكل الواجهة')}</b>
-            <div className="set-opts">{STYLES.map((x) => (
-              <button key={x.v} type="button" className="set-opt" aria-pressed={prefs.style === x.v} onClick={() => set({ style: x.v })}>
-                <span className="set-swatch" aria-hidden="true">{x.sw.map((c) => <i key={c + x.v} style={{ background: c }} />)}</span>{t(x.label)}</button>
+            <div className="set-opts look-picker" role="group" aria-label={t('شكل الواجهة')}>{STYLES.map((x) => (
+              <button key={x.v} type="button" className={x.v === 'glass' ? 'set-opt glass-choice' : 'set-opt'} aria-pressed={prefs.style === x.v} onClick={() => set({ style: x.v })}>
+                <span className="set-swatch" aria-hidden="true">{x.sw.map((c) => <i key={c + x.v} style={{ background: c }} />)}</span>{t(x.label)}
+                {x.v === 'glass' && <bdi lang="en">Liquid Glass</bdi>}</button>
             ))}</div></div>
           <div className="set-row col"><b>{t('حجم الخط')}</b>
             <div className="set-opts">{TEXTS.map((x) => (

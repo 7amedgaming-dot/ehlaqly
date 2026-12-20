@@ -28,6 +28,15 @@ describe('default look', () => {
     };
     expect(run(null)).toMatchObject({ 'data-theme': 'light', 'data-style': 'pro' });
     expect(run({ theme: 'dark', style: 'current' })).toMatchObject({ 'data-theme': 'dark', 'data-style': 'current' });
+    for (const theme of ['light', 'dark', 'system']) {
+      const prefs = cleanPrefs({ style: 'glass', theme, lang: 'en', motion: 'reduce' });
+      expect(prefs).toMatchObject({ style: 'glass', theme });
+      const firstFrame = run(prefs);
+      expect(firstFrame).toMatchObject({ 'data-style': 'glass', 'data-motion': 'reduce' });
+      expect(firstFrame['data-theme']).toBe(theme === 'system' ? undefined : theme);
+    }
+    expect(run({ style: 'unsupported' })['data-style']).toBe('pro');
+    expect(cleanPrefs({ style: 'unsupported' }).style).toBe('pro');
     expect(run({ theme: 'system' })['data-theme']).toBeUndefined();
   });
 });
