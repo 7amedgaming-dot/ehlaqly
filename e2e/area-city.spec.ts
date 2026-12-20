@@ -39,3 +39,37 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
   await expect(page.getByText('صالون السويس').first()).toBeVisible();
   expect(radii).toEqual([5, 10]);
 });
+
+test('glass puts the nearest open shop first and keeps booking, details, directions and favorites separate', async ({ context, page }) => {
+  await page.setViewportSize({ width: 360, height: 850 });
+  await useFixture(context, 'customer', (name, route) => name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined);
+  const shops = [
+    { ...SHOP, distanceKm: 0.4 },
+    { ...SHOP, distanceKm: 0.8, id: 's2', slug: 'second', name: 'محل تاني', rating: 4.8, ratingCount: 20 },
+    { ...SHOP, distanceKm: 1.2, id: 's3', slug: 'closed', name: 'محل مقفول', isOpen: false, minPrice: null },
+  ];
+  await context.route('**/api/nearby**', route => route.fulfill({ json: { google: 'off', located: true, radius: 5, total: 3, offset: 0, shops } }));
+  await context.route('**/api/places**', route => route.fulfill({ json: { places: [] } }));
+  await openFixture(page, '/explore');
+  await page.getByRole('button', { name: 'اختيار المنطقة يدويًا' }).click();
+  await page.getByRole('group', { name: 'اختار منطقتك' }).getByRole('button', { name: 'السويس', exact: true }).click();
+  const hero = page.locator('.lg-shop.near');
+  await expect(hero.locator('.lg-cta')).toHaveAttribute('href', '/s/suez-shop#book');
+  await expect(page.locator('.lg-shop')).toHaveCount(3);
+  await expect(page.locator('.lg-shop .fav-btn')).toHaveCount(3);
+  const card = page.locator('.nearby-cards .lg-shop').first();
+  await expect(card.locator('.lg-tag')).toContainText('4.8');
+  await expect(card.locator('.lg-location a')).toHaveAttribute('target', '_blank');
+  await expect(card.locator('.lg-details')).toHaveAttribute('href', '/s/second');
+  await expect(card.getByRole('link', { name: 'احجز دورك' })).toHaveAttribute('href', '/s/second#book');
+  await expect(page.locator('.lg-shop').getByRole('link', { name: 'احجز ميعاد' })).toHaveAttribute('href', '/s/closed#book');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.locator('.lg-shop').evaluateAll(cards => cards.every(c => {
+      const box = c.querySelector('.lg-cta')!.getBoundingClientRect();
+      return c.scrollWidth <= c.clientWidth + 1 && box.width >= 132 && box.height >= 54;
+    }))).toBe(true);
+  }
+  await page.getByRole('button', { name: 'المتاح الآن', exact: true }).click();
+  await expect(page.locator('.lg-shop')).toHaveCount(2);
+});

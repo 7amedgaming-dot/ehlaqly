@@ -14,7 +14,7 @@ import MetaPixel from '@/components/MetaPixel';
 import ReferralClaim from '@/components/ReferralClaim';
 import { PwaSetup } from '@/components/InstallApp';
 import { PrefsProvider } from '@/components/PrefsProvider';
-import { PREFS_BOOT } from '@/lib/prefs';
+import { DEFAULT_PREFS, PREFS_BOOT } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
 import './globals.css';
 import './liquid-glass.css';
@@ -46,12 +46,12 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#F4F5F7',
+  themeColor: '#F0F5FD',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" data-theme="light" data-style="pro" data-text="md" data-motion="auto" className={appFont.variable} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-theme="light" data-style={DEFAULT_PREFS.style} data-text="md" data-motion="auto" className={appFont.variable} suppressHydrationWarning>
       <head>
         {/* settings (theme, style, language…) before the first paint, so nothing flashes */}
         <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT }} />

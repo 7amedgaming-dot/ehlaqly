@@ -332,7 +332,9 @@ export default function NearbyBarbers({ title, top, hero }: {
   const all = data?.shops ?? [];
   const shops = filterShops(all, filters, { open: shopOpen, rating: shopRating });
   const nextRadius = loc ? RADII.find((r) => r > radius) : undefined;
-  const near = loc && !q ? nearestShop(prefs.style === 'glass' ? shops : all) : null;
+  const glass = prefs.style === 'glass';
+  const near = loc && !q ? nearestShop(glass ? shops : all) : null;
+  const list = glass && near ? shops.filter(shop => shop.id !== near.id) : shops;
   const approx = !!loc && approximate(loc.source);
   const dist = (s: NearbyShop) => (s.everywhere ? t('متاح في كل مصر · للتجربة')
     : s.distanceKm == null ? null : `${approx ? t('حوالي') + ' ' : ''}${fmtDist(s.distanceKm)}`);
@@ -382,12 +384,8 @@ export default function NearbyBarbers({ title, top, hero }: {
       {top}
       {(near || hero) && (
         <div className="home-hero">
-          {near && (
+          {near && (glass ? <ShopCard sh={near} spotlight distance={dist(near)} place={place(near)} /> : (
             <Link href={`/s/${near.slug}#book`} className="hero-card near">
-              {prefs.style === 'glass' && near.photo && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="glass-cover" src={near.photo} alt="" />
-              )}
               <span className="hero-label"><Icon name="pin" size={16} />{t('أقرب حلاق ليك')}</span>
               <b className="hero-name">{t(near.name)}</b>
               <span className="small">
@@ -395,18 +393,16 @@ export default function NearbyBarbers({ title, top, hero }: {
                 {' · '}
                 {near.isOpen ? (near.freeChairs ? t('{freeChairs} كرسي فاضي', { freeChairs: near.freeChairs }) : t('{queueLen} في الدور', { queueLen: near.queueLen })) : t('مقفول دلوقتي')}
               </span>
-              {prefs.style === 'glass' && near.minPrice != null &&
-                <span className="small">{t('من')} {near.minPrice.toLocaleString(uiLocale())} {t('جنيه')}</span>}
               <span className="hero-cta">{near.isOpen ? t('احجز دورك') : t('احجز ميعاد')}<Icon name="chevron" size={18} /></span>
             </Link>
-          )}
+          ))}
           {hero}
         </div>
       )}
     <section className="grid gap-2.5 compact-nearby" aria-labelledby="nearby-title">
       <div className="between compact-location">
         <div>
-          <h2 id="nearby-title" className="h3">{loc ? t('الحلاقين القريبين منك') : t('حلاقين على احلقلي')}</h2>
+          <h2 id="nearby-title" className="h3">{glass && near && list.length > 0 ? t('محلات تانية قريبة') : loc ? t('الحلاقين القريبين منك') : t('حلاقين على احلقلي')}</h2>
           {loc
             ? <span className="muted small">{t('حوالين')} {t(loc.label)} {t('· لحد')} {radius} {t('كيلو')}</span>
             : data && <span className="muted small">{t('{n} محل', { n: data.total.toLocaleString(uiLocale()) })}</span>}
@@ -434,9 +430,10 @@ export default function NearbyBarbers({ title, top, hero }: {
       {all.length > 0 && (
         <div className="nearby-controls">
           <div className="home-filters" role="group" aria-label={t('رتّب وفلتر')}>
-            <button type="button" className={`chip${filters.sort === 'top' ? ' on' : ''}`} aria-pressed={filters.sort === 'top'} onClick={() => toggleSort('top')}><Icon name="star" size={14} />{t('التقييم')}</button>
+            {glass && loc && <button type="button" className={`chip${filters.sort === 'near' ? ' on' : ''}`} aria-pressed={filters.sort === 'near'} onClick={() => set({ sort: 'near' })}>{t('الأقرب')}</button>}
+            <button type="button" className={`chip${filters.sort === 'top' ? ' on' : ''}`} aria-pressed={filters.sort === 'top'} onClick={() => toggleSort('top')}><Icon name="star" size={14} />{glass ? t('الأعلى تقييم') : t('التقييم')}</button>
             <button type="button" className={`chip${filters.openNow ? ' on' : ''}`} aria-pressed={filters.openNow} onClick={() => set({ openNow: !filters.openNow })}><Icon name="clock" size={14} />{t('المتاح الآن')}</button>
-            <button type="button" className={`chip${filters.sort === 'cheap' ? ' on' : ''}`} aria-pressed={filters.sort === 'cheap'} onClick={() => toggleSort('cheap')}><Icon name="cash" size={14} />{t('السعر')}</button>
+            <button type="button" className={`chip${filters.sort === 'cheap' ? ' on' : ''}`} aria-pressed={filters.sort === 'cheap'} onClick={() => toggleSort('cheap')}><Icon name="cash" size={14} />{glass ? t('الأقل سعرًا') : t('السعر')}</button>
             <button type="button" className={`chip${moreCount ? ' on' : ''}`} aria-expanded={showFilters} onClick={() => setShowFilters((v) => !v)}><Icon name="sliders" size={14} />{t('فلاتر')}{moreCount > 0 ? ` (${moreCount})` : ''}</button>
           </div>
           {showFilters && <div className="more-filters compact-filter-panel">
@@ -492,7 +489,7 @@ export default function NearbyBarbers({ title, top, hero }: {
         </div>
       )}
 
-      {!!shops.length && <div className="shop-cards nearby-cards">{shops.map((sh) => <ShopCard key={sh.id} sh={sh} distance={dist(sh)} place={place(sh)} />)}</div>}
+      {!!list.length && <div className="shop-cards nearby-cards">{list.map((sh) => <ShopCard key={sh.id} sh={sh} distance={dist(sh)} place={place(sh)} />)}</div>}
       {!offline && data && all.length < data.total && <button className="btn ghost" disabled={loadingMore} onClick={() => void more()}>{loadingMore ? t('لحظة...') : t('وريني محلات أكتر')}</button>}
       {data && all.length >= data.total && shops.length > 0 && nextRadius && <button className="btn ghost" onClick={() => setRadius(nextRadius)}>{t('وريني حلاقين أبعد (لحد')} {nextRadius} {t('كيلو)')}</button>}
       {/* Real barbers from OpenStreetMap who aren't on احلقلي yet: no booking, «ده محلك؟». Only with a location. */}
