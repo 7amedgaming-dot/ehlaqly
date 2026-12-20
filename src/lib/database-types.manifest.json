@@ -292,7 +292,8 @@
     "20261218110403_landing_real_shops.sql": "e25a2f100b9ff103441bfbd69d7bbc8b9348f394",
     "20261218113705_landing_counters_flag.sql": "6e1e9998845d9a0b14af95d7d31028df4167ea73",
     "20261219133138_admin_shop_set_plan_v2_offers.sql": "f0f41d5d5a6db5c73f41e143690cc58bd9394044",
-    "20261219135722_landing_marketing_offers.sql": "0fd27065696bbb3b7f4a53ed0007c8cad29e865f"
+    "20261219135722_landing_marketing_offers.sql": "0fd27065696bbb3b7f4a53ed0007c8cad29e865f",
+    "20261220120000_admin_effective_plan_limits.sql": "e92cdddb0c812212dcb8ee3c758961650e6be222"
   },
-  "migration_count": 289
+  "migration_count": 290
 }

@@ -12574,3 +12574,27 @@ describe('landing marketing offers (20261219135722_landing_marketing_offers.sql)
     }
   });
 });
+
+
+describe('admin effective plan limits', () => {
+  it('shows the V2 limit and respects shop overrides in usage percentages', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(fs.readFileSync(path.join(DIR, LAUNCH), 'utf8'));
+      await as(ADMIN);
+      await db.query("update subscriptions set plan = 'start' where shop_id = $1", [shop]);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values ($1) on conflict do nothing', [shop]);
+      await db.query('delete from shop_plan_overrides where shop_id = $1', [shop]);
+      await setUsed(20);
+      const expected = (await one<{ n: number }>("select (subscription_v2.offer_plan('start')).monthly_tickets as n"))!.n;
+      const row = async () => (await one<{ rows: { id: string; limit: number; usage_pct: number; plan_limits: { monthly_tickets: number } }[] }>(
+        "select admin_shops() as rows"))!.rows.find((s) => s.id === shop)!;
+      expect(expected).toBe(100);
+      expect(await row()).toMatchObject({ limit: expected, usage_pct: 20, plan_limits: { monthly_tickets: expected } });
+      await db.query('insert into shop_plan_overrides(shop_id, monthly_tickets, reason, set_by) values ($1, 200, $2, $3)', [shop, 'Test override', ADMIN]);
+      expect(await row()).toMatchObject({ limit: 200, usage_pct: 10, plan_limits: { monthly_tickets: 200 } });
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+});
