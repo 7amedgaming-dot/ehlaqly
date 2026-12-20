@@ -1101,6 +1101,7 @@ export const EN: Record<string, string> = {
   'تقليدي': 'Classic',
   'بسيط': 'Simple',
   'احترافي': 'Pro',
+  'زجاجي': 'Glass',
   'حجم الخط': 'Text size',
   'صغير': 'Small',
   'عادي': 'Normal',

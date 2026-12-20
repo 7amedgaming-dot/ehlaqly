@@ -17,6 +17,7 @@ import { PrefsProvider } from '@/components/PrefsProvider';
 import { PREFS_BOOT } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
 import './globals.css';
+import './liquid-glass.css';
 
 export const metadata: Metadata = {
   title: 'احلقلي',

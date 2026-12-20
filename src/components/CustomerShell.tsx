@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useGlassNav } from './GlassNav';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
@@ -35,19 +36,21 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     // three tabs (owner's master plan R22.1): nearby shops and the map are part of «الرئيسية»
     { href: '/', label: t('الرئيسية'), icon: 'home', on: path === '/' || path === '/explore' || path.startsWith('/s/') || path.startsWith('/area/') },
     { href: '/bookings', label: t('حجوزاتي'), icon: 'ticket', on: path.startsWith('/bookings') || path.startsWith('/r/') || path.startsWith('/ticket') },
-    { href: '/account', label: t('حسابي'), icon: 'user', on: path.startsWith('/account') },
+    { href: '/account', label: t('حسابي'), icon: 'user', on: path.startsWith('/account') || path === '/settings' },
   ];
+  const glass = useGlassNav(tabs.length, tabs.findIndex((tb) => tb.on));
   return (
     <CustomerOnly>
-      <div className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
+      <div data-compact-nav={glass.compact || undefined} className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
         <header className="c-top">
           <HomeLogo size={30} />
-          <nav className="bottom-nav three" aria-label={t('القائمة')}>
+          {glass.toggle}
+          <nav style={glass.style} className="bottom-nav three" aria-label={t('القائمة')}>
             {tabs.map((tb) => (
-              <Link key={tb.href} href={tb.href} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
+              <Link key={tb.href} href={tb.href} title={glass.compact ? tb.label : undefined} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
                 {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
                 <Icon name={tb.icon} />
-                {t(tb.label)}
+                <span className="glass-nav-label">{t(tb.label)}</span>
               </Link>
             ))}
           </nav>
