@@ -12580,6 +12580,7 @@ describe('admin effective plan limits', () => {
   it('shows the V2 limit and respects shop overrides in usage percentages', async () => {
     await db.exec('begin');
     try {
+      await db.exec(fs.readFileSync(path.join(DIR, LAUNCH), 'utf8'));
       await as(ADMIN);
       await db.query("update subscriptions set plan = 'start' where shop_id = $1", [shop]);
       await db.query('insert into subscription_v2.shop_enrollments(shop_id) values ($1) on conflict do nothing', [shop]);
