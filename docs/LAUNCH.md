@@ -21,7 +21,7 @@
 | [00](#phase-00) | الدور ونطاق العمل | مرجع دائم |
 | [01](#phase-01) | مراجعة حالة المشروع | 4 / 4 |
 | [02](#phase-02) | قواعد العمل | 9 قواعد مستمرة |
-| [03](#phase-03) | الأمان والخصوصية | 11 / 31 |
+| [03](#phase-03) | الأمان والخصوصية | 12 / 31 |
 | [04](#phase-04) | الجودة والأداء والتكلفة | 9 / 17 |
 | [05](#phase-05) | اختبار رحلات المستخدم | 0 / 21 |
 | [06](#phase-06) | الأخطاء والمراقبة | 0 / 6 |
@@ -59,6 +59,12 @@
 | 2026-12-21 | L07-03 | Claude · [#668](https://github.com/7amedgaming-dot/ehlaqly/pull/668) · feat/platform-notice-link | جارٍ (3 من 3) | الجزء 2 مدموج 3627700 · الجزء 3: الإشعارات المجدولة مكانتش بتتبعت (مفيش cron). ترحيل يضيف cron كل دقيقة ورابط داخلي للإشعار، و`/play` بيحوّل لصفحة Google Play. المالك وافق على النص في الشات 2026-12-21 · 670 مستلم (557 زبون، 113 حلاق) بقراءة فقط من الإنتاج | دمج، ترحيل staging ثم الإنتاج، نشر Railway (مستني موافقة المالك)، وبعدها جدولة الإشعار |
 | 2026-12-21 | L07-03 | Claude · [#669](https://github.com/7amedgaming-dot/ehlaqly/pull/669) | تم | الإنتاج 920c2fc · الترحيلان على staging والإنتاج (0 معلّق) · ehlaqly.com/play بيحوّل لـ Google Play و`/app` فيها الأزرار الجديدة · الإشعار اللي وافق عليه المالك اتبعت 23:01 UTC: 670 إشعار (557 زبون، 113 حلاق)، 0 فشل · cron `ehlaqly-notices` شغال | تابع التنزيلات من Google Play Console |
 | 2026-12-19 | L03-24 | المالك · #644 | مؤجّل | تأجيل القرار لوقت الإطلاق دون تعديل الإعدادات | راجعه عند المرحلة 08 |
+| 2026-12-21 | L03-17 | Claude · [#660](https://github.com/7amedgaming-dot/ehlaqly/pull/660) | جارٍ | 5aa1a6d · CSP كاملة في وضع Report-Only على الإنتاج فقط، والتقارير تروح `/api/csp-report` وتتسجل في سجلات Railway. نجح CI | بعد النشر راجع سطور `csp report-only:` أسبوع، وبعدها فعّل السياسة |
+| 2026-12-21 | L03-22 | Claude · مراجعة بدون تعديل | متعطّل | ehlaqly.com · رقم وإيميل وهميين رجعوا نفس رسالة كلمة السر الغلط. كل مسارات السيرفر بترفض كلمة سر أقل من 8 | فاضل ضبط Minimum password length = 8 في Supabase Auth، لأن `ChangePassword` و`/auth/reset` بيكلموا Supabase مباشرة. مستني المالك |
+| 2026-12-21 | L03-27 | Claude · [#661](https://github.com/7amedgaming-dot/ehlaqly/pull/661) | جارٍ | 18 سطر `uses:` اتثبتوا على SHA، وصلاحيات Android بقت `contents: read`، وDependabot شهري. نجح CI، و`ios-build` اتلغى لأنه ملقاش جهاز macOS | الدمج |
+| 2026-12-21 | L03-29 | Claude · [#663](https://github.com/7amedgaming-dot/ehlaqly/pull/663) | جارٍ | 7 جمل في الشروط والخصوصية اتعدلت عشان تطابق الكود (التحويل اليدوي، مفيش تجديد تلقائي، المسح بعد 30 يوم، عدد مرات الغياب، BeOn). المالك وافق على الصياغة، ونجح CI | الدمج والنشر. `TERMS_VERSION` اتساب 2026-11، وقرار إعادة الموافقة للمالك |
+| 2026-12-21 | L03-30 | Claude · [#664](https://github.com/7amedgaming-dot/ehlaqly/pull/664) | جارٍ | فلتر Sentry بقى يخفي `/share/<token>` و`token_hash` وحقول `p_phone`/`p_name`/`p_address` والأرقام بالعربي أو بمسافات. 6/6 اختبارات نجحت في محرك JS بالمتصفح، وCI بيشغّل Vitest | الدمج. المالك يفعّل «Prevent Storing of IP Addresses» في Sentry |
+| 2026-12-21 | L03-31 | Claude · مراجعة بدون تعديل | تم | ehlaqly.com · `/api/place` و`/api/nearby` و`/api/places/photo` بـ `no-store`، والمتخزّن `google_place_id` بس، والـ service worker بيخزن ملفات البناء بس. البحث الحي فيه 99 محل ومفيش محل تجريبي، وعرض الصفحة الرئيسية مكتوب عليه «بيانات تجريبية» | لا شيء |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
@@ -82,7 +88,7 @@
 
 ## 01 · مراجعة حالة المشروع
 
-- [x] **L01-01** اقرأ بالترتيب: `CLAUDE.md` ← `AGENTS.md` ← `HANDOFF.md` ← `AI_CONTINUE_PROMPT.md` ← `docs/MASTER_REQUIREMENTS.md` ← `docs/SECURITY_AUDIT.md`.
+- [x] **L01-01** اقرأ بالترتيب: `CLAUDE.md` ← `AGENTS.md` ← `HANDOFF.md` ← `docs/archive/AI_CONTINUE_PROMPT.md` ← `docs/MASTER_REQUIREMENTS.md` ← `docs/SECURITY_AUDIT.md`.
 - [x] **L01-02** شوف الحالة الحقيقية الحالية، مش الـ docs بس:
    - `git fetch && git log origin/main -20`
    - `gh pr list --state open` و `gh issue list --state open`
@@ -137,7 +143,7 @@
 
 ### 03.3 الـ Client والـ Headers
 - [x] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
-- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
+- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في archive/refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
 - [x] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
 - [x] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
 - [x] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
@@ -145,7 +151,7 @@
 ### 03.4 الـ Auth
 - [ ] **L03-21** الجلسة بتتقفل بجد بعد logout / حذف الحساب (`session_ended`).
 - [ ] **L03-22** Passwords 8+، ورسائل الدخول ما بتكشفش إذا كان الرقم مسجّل ولا لأ.
-- [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في refactor.md).
+- [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في archive/refactor.md).
 - [ ] **L03-24** قرار التحقق بخطوتين للأدمن مؤجّل لوقت الإطلاق بطلب المالك يوم 19 ديسمبر. التوصية تجربة التسجيل والدخول والاستعادة على التجريبي قبل التفعيل.
 
 ### 03.5 الاعتماديات والـ Supply chain
@@ -157,7 +163,7 @@
 ### 03.6 الخصوصية والقانون
 - [ ] **L03-29** الصفحات القانونية (شروط، خصوصية، حذف الحساب) موجودة ومحدّثة ومطابقة للي التطبيق بيعمله فعلاً.
 - [ ] **L03-30** Sentry (`sentry-scrub`): مفيش أرقام تليفونات أو أسماء أو tokens بتتبعت.
-- [ ] **L03-31** Google data ما بتتخزنش (C-policy)، ومفيش بيانات محلات مزيّفة معروضة على إنها حقيقية.
+- [x] **L03-31** Google data ما بتتخزنش (C-policy)، ومفيش بيانات محلات مزيّفة معروضة على إنها حقيقية.
 
 ---
 
@@ -304,7 +310,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 1. حط خطة مرقّمة الأول، وابدأ بالأمان ثم الأخطاء ثم الاختبار ثم التحسين.
 2. مرحلة واحدة = PR واحد. ما تخلطش أمان مع UI في نفس الـ PR.
 3. **مفيش حاجة "خلصت" من غير تحقق حقيقي**: test أخضر، أو تشغيل على Staging، أو screenshot، أو query.
-4. حدّث كل ساعة وفي آخر كل جلسة: `HANDOFF.md`, `DEVELOPMENT_PROGRESS.md`, `TESTING_REPORT.md`, `BUG_REPORT.md`, `docs/SECURITY_AUDIT.md`, `docs/MASTER_REQUIREMENTS.md`.
+4. حدّث كل ساعة وفي آخر كل جلسة: `HANDOFF.md` (مختصر، استبدل ما تقادم) وهذا الملف. أضف إلى `TESTING_REPORT.md` و`BUG_REPORT.md` و`docs/SECURITY_AUDIT.md` و`docs/MASTER_REQUIREMENTS.md` فقط ما يخصها. ملفات `docs/archive/` تاريخ فقط ولا تُحدَّث.
 5. لو اتعطلت أو محتاج قرار: اسأل المالك بسؤال واحد واضح بالعربي، ومعاه اقتراحك.
 
 ---

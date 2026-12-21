@@ -2,7 +2,7 @@
 
 For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
 
-> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, PR rules, the README checklist, who to ask when stuck), then [`HANDOFF.md`](HANDOFF.md) (where the work stands; update it every hour of work and at the end of every session).
+> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, PR rules, the README checklist, who to ask when stuck), then [`HANDOFF.md`](HANDOFF.md) (where the work stands; update it every hour of work and at the end of every session; keep it short). [docs/README.md](docs/README.md) is the map of every doc; `docs/archive/` is history only.
 > Check `origin/main`, open PRs and open issues before choosing work: the live state moves faster than these docs.
 
 Egyptian barber-booking app: customers find nearby barbers and book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
@@ -10,13 +10,13 @@ Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there). Re
 
 ## Plan and tracking files
 - [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), conflicts C-00 … C-16, security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work. On a conflict with a live rule the plan wins (#105).
-- [`docs/REMAINING_EXECUTION_PLAN.md`](docs/REMAINING_EXECUTION_PLAN.md) (what is left), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) (order of work, owner decisions, doc conflicts D-01 …), [`docs/PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md) (one line per phase + log), [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
-- Session trackers: `HANDOFF.md`, `AI_CONTINUE_PROMPT.md` (what the owner already authorized), `PROJECT_COMPLETION_HANDOFF.md`, `docs/MASTER_EXECUTION_TRACKER.md`, `plan.md`.
+- [`docs/LAUNCH.md`](docs/LAUNCH.md): the launch tasks and their dated log, **the one task tracker**. [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) (order of work, owner decisions, doc conflicts D-01 …), [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
+- Session state: `HANDOFF.md` only. The old trackers (`PROGRESS_TRACKER`, `REMAINING_EXECUTION_PLAN`, `MASTER_EXECUTION_TRACKER`, `PROJECT_COMPLETION_HANDOFF`, `plan.md`, `AI_CONTINUE_PROMPT` …) are in `docs/archive/`; `docs/archive/AI_CONTINUE_PROMPT.md` still records what the owner authorized.
 - Work streams, each with its own plan doc:
-  - Ehlaqly 2.0, 92 owner decisions: `docs/EHLAQLY_V2_MASTER_PLAN.md`, `docs/IMPLEMENTATION_STATUS.md` (89 done; 76 Apple sign-in deferred, 81 GPS on a real device partial; 72 Google shops on home cancelled).
-  - Barber Smart Home A–F: `docs/BARBER_SMART_HOME_PLAN.md`. A–E done; F open (plan/role matrix, branch switching, performance, signed-in visual review).
-  - Subscription V2: `docs/SUBSCRIPTION_V2_PLAN.md` / `_HANDOFF` / `_TEST_REPORT`. Private schema `subscription_v2`, **gate hard OFF**; phase 02b-2b-2b-2 and 03–12 open; issue #368 deferred until the new plans are ready.
-  - Admin 3.0 (A3.1–A3.11, pending; A3.6/A3.7 are money decisions): `docs/ADMIN_3_MASTER_PLAN.md`. Refactor: `docs/refactor.md` (closed 62/64; left: Supabase Auth rate-limit review, nonce CSP). Commercial rules: `docs/EHLAQLY_COMMERCIAL_RULES.md`. Marketing (MEDIA ZONE): MD-03 … MD-15 open, catalog is a preview only.
+  - Ehlaqly 2.0, 92 owner decisions: `docs/archive/EHLAQLY_V2_MASTER_PLAN.md`, `docs/archive/IMPLEMENTATION_STATUS.md` (89 done; 76 Apple sign-in deferred, 81 GPS on a real device partial; 72 Google shops on home cancelled).
+  - Barber Smart Home A–F: `docs/archive/BARBER_SMART_HOME_PLAN.md`. A–E done; F open (plan/role matrix, branch switching, performance, signed-in visual review).
+  - Subscription V2: `docs/SUBSCRIPTION_V2_PLAN.md` (handoff and test report in `docs/archive/`). Private schema `subscription_v2`, **gate hard OFF**; phase 02b-2b-2b-2 and 03–12 open; issue #368 deferred until the new plans are ready.
+  - Admin 3.0 (A3.1–A3.11, pending; A3.6/A3.7 are money decisions): `docs/ADMIN_3_MASTER_PLAN.md`. Refactor: `docs/archive/refactor.md` (closed 62/64; left: Supabase Auth rate-limit review, nonce CSP). Commercial rules: `docs/EHLAQLY_COMMERCIAL_RULES.md`. Marketing (MEDIA ZONE): MD-03 … MD-15 open, catalog is a preview only.
 - No open P0. #356 (deleted-account isolation) closed 2026-12-16 by #570.
 - One phase (or part) at a time, one PR each: branch from `main`, PR, CI green on the exact head, squash-merge, then deploy and apply migrations (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan.**
 
@@ -105,7 +105,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 - Never put the service role key, `GOOGLE_MAPS_API_KEY`, `WHATSAPP_*`, `BEON_*`, `PAYMOB_*`, `CRON_SECRET` or Firebase keys in client code or `NEXT_PUBLIC_*`.
 - Don't enter the owner's passwords, payment details or ID documents; don't accept terms or add billing.
 - No fake shops or scraped Google data shown as real.
-- Needs an explicit yes from the owner: deleting test data, any hard delete, any cost, new money decisions. Routine code, merges after exact-head CI, staging-first migrations, production migrations/deploys and backup checks are already authorized (`AI_CONTINUE_PROMPT.md`).
+- Needs an explicit yes from the owner: deleting test data, any hard delete, any cost, new money decisions. Routine code, merges after exact-head CI, staging-first migrations, production migrations/deploys and backup checks are already authorized (`docs/archive/AI_CONTINUE_PROMPT.md`).
 
 ## Current state (2026-12-13; check before stating, it drifts)
 - **Not launched: in development.** ehlaqly.com is live for testing; accounts and shops are the team's and testers' (around 40 trial subscriptions). Built to be sold: production standards, no shortcuts. Never delete the team's accounts in tests or scripts.

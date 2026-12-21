@@ -1,8 +1,8 @@
-For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
+For any launch task, read [the launch tracker](../LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
 
 LP3-01 · Landing analytics now accepts only the named CTA sections used by the UI. The API regression checks rejection before database access. Verify rollout before counting this change as live.
 
-2026-12-18 · Main through #610. LP3-01 production baseline started. One demo click recorded on the partial setup day. Complete the seven-day report after December 25 Cairo using [the baseline query](docs/LP3_WEEK_ONE_BASELINE.md). Continue signup attribution and aggregate Web Vitals. #356 and #368 are closed. Track subscription follow-up in #501.
+2026-12-18 · Main through #610. LP3-01 production baseline started. One demo click recorded on the partial setup day. Complete the seven-day report after December 25 Cairo using [the baseline query](../LP3_WEEK_ONE_BASELINE.md). Continue signup attribution and aggregate Web Vitals. #356 and #368 are closed. Track subscription follow-up in #501.
 
 **V2 locked snapshot rehearsal — 2026-12-15 Cairo:** executed `scripts/subscription-v2-cutover-rehearsal.sql` on Staging only. It runs actual prepare_legacy_pins() under NOWAIT billing-table locks, checks current eligible shop coverage, main/branch ownership, exact effective plan and time bounds, pending invoice quote integrity and private ACLs; deliberately rolls back private snapshot writes and locks using an inner subtransaction, checks full before/after private snapshot equality. SQL completed without error; independently confirmed unchanged gate=false, 7 pins, 7 candidates, 2 pending snapshots before/after. No production run or persistent database changes. This is a preparation rehearsal, not commercial activation, full cutover implementation, or simultaneous two-connection concurrency test. Local git ls-remote actually retried: DNS could not resolve github.com. No local app CI or new deployment. Next: finish guarded version publication/checkout and add-on settlement, branch/renewal regression and #368 UX after readiness. Keep V2 OFF.
 
@@ -12,7 +12,7 @@ LP3-01 · Landing analytics now accepts only the named CTA sections used by the 
 
 # Ehlaqly — Live Execution Handoff for Any AI
 
-Last verified: **2026-12-14 01:01 Africa/Cairo (2026-12-13 23:01 UTC)**. This file is the operational handoff; update it after each meaningful milestone and commit it with the corresponding work. Keep facts current and attach evidence. Never put credentials, connection strings, private keys, customer records, or generated secrets in this file. See [docs/MASTER_EXECUTION_TRACKER.md](docs/MASTER_EXECUTION_TRACKER.md) for the current project-wide status matrix.
+Last verified: **2026-12-14 01:01 Africa/Cairo (2026-12-13 23:01 UTC)**. This file is the operational handoff; update it after each meaningful milestone and commit it with the corresponding work. Keep facts current and attach evidence. Never put credentials, connection strings, private keys, customer records, or generated secrets in this file. See [docs/MASTER_EXECUTION_TRACKER.md](MASTER_EXECUTION_TRACKER.md) for the current project-wide status matrix.
 
 ## Active assignment
 
