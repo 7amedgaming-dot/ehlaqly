@@ -33,7 +33,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 | Enforcing CSP | About a week from 2026-12-22 of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
 | Admin Dashboard 3.0 A3.6 / A3.7 | Owner money rules. |
 | Barber Smart Home F | Signed-in and device acceptance ([plan](docs/archive/BARBER_SMART_HOME_PLAN.md)). |
-| Old rows in the production cron log (45 MB of 77 MB, never pruned) | The owner's OK to delete rows older than 14 days, then one line in `housekeeping()`. |
+| Daily automatic pruning of the production cron log (rows older than 14 days were deleted once on 2026-12-22, about 7,300 new rows a day) | The owner's OK, then one line in `housekeeping()`. |
 
 ## Files involved
 
