@@ -402,7 +402,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
       <div className="shop-quick">
         <a href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="pin" size={22} />{t('اللوكيشن')}</a>
         <a href="#shop-hours"><Icon name="clock" size={22} />{t('المواعيد')}</a>
-        <button type="button" onClick={nextPhoto} disabled={!gallery.length}><Icon name="image" size={22} />{t('الصور')}{gallery.length ? ` (${gallery.length})` : ''}</button>
+        <button type="button" onClick={nextPhoto} disabled={!gallery.length}><Icon name="image" size={22} />{t('الصور')}{gallery.length ? <> <bdi dir="ltr">({gallery.length})</bdi></> : null}</button>
       </div>
 
       <ShopPrices services={shop.services} />

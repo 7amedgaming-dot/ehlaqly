@@ -1,5 +1,6 @@
 import { Loading, scrollMemory } from '@/components/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSlide } from '@/components/useSlide';
 import { call, sb } from '@/lib/sb';
 import { AccountDisclosure, AccountEnd, AccountSettings } from '@/components/AccountMenu';
 import { useSession } from '@/lib/session';
@@ -190,6 +191,9 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     if (shop.owner) void first('setup', () => call<SetupStatus>('shop_setup_get', { p_shop: shop.id })).then(setSetup).catch(failed);
   }, [shop.id, shop.owner, failed, first]);
   useEffect(() => { reloadSetup(); }, [reloadSetup, tab, info]);
+  const deskBox = useRef<HTMLDivElement>(null);
+  const place = barItems.findIndex((m) => m.k === tab);
+  useSlide(deskBox, tab, place < 0 ? barItems.length : place);
   // leaving «بيانات المحل» with unsaved changes asks first (U-1.3)
   const leaveOk = async () => !shopUnsaved.current || askConfirm(t('عندك تعديلات في بيانات المحل لسه متحفظتش. تسيبها؟'), { ok: t('سيبها') });
   const setTab = async (t: Tab, configure?: () => void, restoreScroll = true) => {
@@ -324,7 +328,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <ReceiptHeader.Provider value={acc?.receipt_header ?? ''}>
     <ReceiptSettings.Provider value={{ address: acc?.receipt_address ?? '', footer: acc?.receipt_footer ?? '', paper: acc?.paper ?? '80' }}>
     <BookingChatSheet />
-    <div className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
+    <div ref={deskBox} className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
         favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}

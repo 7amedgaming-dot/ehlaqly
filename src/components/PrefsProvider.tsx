@@ -6,6 +6,7 @@ import { englishReady, loadEnglish, translate, type Vars } from '@/lib/i18n';
 import { call, sbAvailable } from '@/lib/sb';
 import { APPEARANCE_FLAG, cacheAppearance, cachedAppearance, effectiveAppearance, readAppearance, type Appearance } from '@/lib/appearance-policy';
 import { PrefsCtx, type PrefsValue } from '@/lib/prefs-context';
+import GlassLight from './GlassLight';
 
 /** Fills the prefs context. Read it with `usePrefs` / `useT` from `@/lib/prefs-context`. */
 export function PrefsProvider({ children }: { children: ReactNode }) {
@@ -98,5 +99,5 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   // one value per real change, so a re-render of this provider does not re-render every consumer
   const value = useMemo<PrefsValue>(() => ({ prefs: effectiveAppearance(prefs, appearance), appearanceLocked: !!appearance, setPrefs, synced, t }), [prefs, appearance, setPrefs, synced, t]);
-  return <PrefsCtx.Provider value={value}>{children}</PrefsCtx.Provider>;
+  return <PrefsCtx.Provider value={value}><GlassLight on={value.prefs.style === 'glass'} />{children}</PrefsCtx.Provider>;
 }

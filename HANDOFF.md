@@ -2,7 +2,7 @@
 
 Where the work stands right now. Read it first, update it last ([AGENTS.md §0](AGENTS.md#0-handoffmd-read-it-first-update-it-last)). Keep it short: **replace** what is out of date, don't prepend dated entries. The history up to 2026-12-21 is in [docs/archive/HANDOFF_HISTORY_2026-12.md](docs/archive/HANDOFF_HISTORY_2026-12.md); after that, history lives in the PRs and in the log of [docs/LAUNCH.md](docs/LAUNCH.md).
 
-Last updated: 2026-12-22 · main `5ab18dc`.
+Last updated: 2026-12-22 · main `ed68199`.
 
 ## The goal
 
@@ -12,11 +12,12 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
-- Live on Railway: #652 (optional Liquid Glass) and #654 (default light glass, shop cards, simpler barber home).
+- Live on Railway since 2026-12-22: `ed68199` (everything on `main` up to #679). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
+- Liquid Glass everywhere (phase 01, R3.6 / R6.2, PR #682, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: apply it (staging, then production) right after the merge, before the deploy. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
 - Launch tracker: 43 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
-- Merged to `main` 2026-12-22: #656, #659, #660, #661, #662, #663, #670, #672. The #672 migration `20261221225527_live_session_in_permissions.sql` is on staging and production.
-- Open PRs (check `gh pr list`, this list drifts): #657 Liquid Glass polish (its own session) · #658 intro logo animation · #646 shorter landing (LP3-08) · #655 commercial V2 acceptance tests · #673 WhatsApp templates editor · #675 newer GitHub Actions versions.
+- Merged and live 2026-12-22: #646, #656, #658, #659, #660, #661, #662, #663, #670, #672, #673, #675, #677, #679. All migrations are on staging and production.
+- Open PRs (check `gh pr list`, this list drifts): #682 Liquid Glass everywhere · #657 (all its commits are in #682: close it once #682 is merged).
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
 - L03-22 (sign-in replies, password length) checked 2026-12-21: same reply for unknown account and wrong password; 8+ characters on every server path. Gap: the Supabase minimum password length is still the default, so `ChangePassword.tsx` and `/auth/reset` (which call Supabase directly) accept 6.
 - Subscription V2 gate stays OFF; #368 deferred.
@@ -30,10 +31,10 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 | R27.8 / R30.1 / R31.2 | Staging acceptance, backup/restore and rollback readiness, and owner release approval. |
 | Supabase dashboard: Auth rate limits, leaked-password protection, minimum password length 8, Advisors | The owner signing in to the Supabase dashboard (deferred 2026-12-21). |
 | Sentry: «Prevent Storing of IP Addresses» (L03-30) | The owner turning it on in the Sentry project's Security & Privacy settings. |
-| Enforcing CSP | #660 deployed, about a week of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
+| Enforcing CSP | About a week from 2026-12-22 of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
 | Admin Dashboard 3.0 A3.6 / A3.7 | Owner money rules. |
 | Barber Smart Home F | Signed-in and device acceptance ([plan](docs/archive/BARBER_SMART_HOME_PLAN.md)). |
-| Old rows in the production cron log (45 MB of 77 MB, never pruned) | The owner's OK to delete rows older than 14 days, then one line in `housekeeping()`. |
+| Daily automatic pruning of the production cron log (rows older than 14 days were deleted once on 2026-12-22, about 7,300 new rows a day) | The owner's OK, then one line in `housekeeping()`. |
 
 ## Files involved
 
@@ -48,8 +49,8 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - Docs cleanup: 31 finished plans, reports and old prompts moved to [docs/archive/](docs/archive/); this file cut from 104 KB to the current state; agents now update one launch tracker, not five.
 - **2026-12-22, PR #667 merged (`920c2fc1`) and live (R22.13–R22.15):** barber login without «دخول سريع»; settings «نوع الحساب» (`set_my_account_type`, migration `20261221223651`, applied on staging then production; authenticated yes, anon no); settings «طريقة العرض» computer/phone, phone view framed at `/phone` (headers now `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, owner approved). Railway active deployment is #667; live check: `/api/health` ok, `/phone` 200, barber login has no «دخول سريع» after a reload (installed apps may show the old build until the service worker updates). Not checked: switching account type on a real account.
 - **2026-12-22, central appearance AC-01 (#656) merged, flag not activated:** the admin can set one theme/style for everyone through `admin_set_flag` / `app_flags`; no schema change. AC-02 to AC-07 are not implemented; no live restrictions.
-- **2026-12-22, PR #673 merged (`34843628`) and live (R25.1, R25.8):** `AdminTemplates.tsx` edits the CRM WhatsApp templates (`shops.edit`) and the support desk's ready replies (`support.tickets`) through the existing save RPCs. The list is saved whole, so with two editors open the last save wins.
-- **2026-12-22, sign-up source for the admin (R25.2, open PR):** migration `20261221234116_admin_signup_sources.sql` adds `admin_signup_sources(from, to)` (new shops per source and campaign, `stats` permission) and puts `signup_source` in `admin_shop_detail`. Shown on the admin home and in the shop's details. After the merge: migration on staging, backup, production, then deploy. Still open from Admin 2.0: CSV export for bookings and the CRM.
+- **2026-12-22, PR #673 merged and live (R25.1, R25.8):** `AdminTemplates.tsx` edits the CRM WhatsApp templates (`shops.edit`) and the support desk's ready replies (`support.tickets`) through the existing save RPCs. No migration. The list is saved whole, so with two editors open the last save wins. Still to check signed in: «عدّل رسايل واتساب» and «عدّل الردود الجاهزة» live. Still open from Admin 2.0: show `shops.signup_source` to the admin, CSV export for bookings and the CRM.
+- **2026-12-22, sign-up source for the admin (R25.2, open PR #685):** migration `20261221234116_admin_signup_sources.sql` adds `admin_signup_sources(from, to)` (new shops per source and campaign, `stats` permission) and puts `signup_source` in `admin_shop_detail`. Shown on the admin home and in the shop's details. After the merge: migration on staging, backup, production, then deploy. Still open from Admin 2.0: CSV export for bookings and the CRM.
 
 ## What failed and why
 
@@ -57,7 +58,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## Next step
 
-1. Merge the open PRs once CI is green on their exact head (#646, #657, #658, #661, #663, #672), then apply the #672 migration (staging, then production) and deploy.
-2. After #660 is deployed, read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
+1. Merge #682 once CI is green, apply its migration (staging, then production), deploy, then check the glass screens on a real iPhone and Android phone.
+2. Read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
 3. Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
 4. The owner: the Supabase dashboard items in the table above.

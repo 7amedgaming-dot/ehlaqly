@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGlassNav } from './GlassNav';
+import { useSlide } from './useSlide';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
@@ -38,14 +39,18 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     { href: '/bookings', label: t('حجوزاتي'), icon: 'ticket', on: path.startsWith('/bookings') || path.startsWith('/r/') || path.startsWith('/ticket') },
     { href: '/account', label: t('حسابي'), icon: 'user', on: path.startsWith('/account') || path === '/settings' },
   ];
-  const glass = useGlassNav(tabs.length, tabs.findIndex((tb) => tb.on));
+  const tab = tabs.findIndex((tb) => tb.on);
+  const glass = useGlassNav(tabs.length, tab);
+  const main = useRef<HTMLElement>(null);
+  const root = ['/', '/explore', '/bookings', '/account'].includes(path);
+  useSlide(main, path, (tab < 0 ? tabs.length : tab) + (root ? 0 : 0.5));
   return (
     <CustomerOnly>
       <div data-compact-nav={glass.compact || undefined} className={`c-app${path === '/explore' ? ' c-explore' : ''}`}>
         <header className="c-top">
           <HomeLogo size={30} />
           {glass.toggle}
-          <nav style={glass.style} className="bottom-nav three" aria-label={t('القائمة')}>
+          <nav {...glass.nav} className="bottom-nav three" aria-label={t('القائمة')}>
             {tabs.map((tb) => (
               <Link key={tb.href} href={tb.href} title={glass.compact ? tb.label : undefined} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
                 {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
@@ -56,7 +61,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
           </nav>
           <div className="c-header-actions">{showAccountTools(path) && <HeaderTools />}</div>
         </header>
-        <main id="main" tabIndex={-1} className="c-main">{children}</main>
+        <main ref={main} id="main" tabIndex={-1} className="c-main">{children}</main>
       </div>
     </CustomerOnly>
   );

@@ -81,7 +81,7 @@ node scripts/new-migration.cjs <name>               # new migration with a times
 - Push: `notify_user` writes `notifications`; a statement trigger calls `/api/push/flush` through `pg_net` (Vault `cron_secret` + `push_flush_url`) and pg_cron retries every minute; the route requires header `x-cron-secret` = `CRON_SECRET` (`push_claim` / `push_finish`). Cron `ehlaqly-hours` runs `shops_hours_tick` every minute.
 - Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app` (alias sign-ups need `app_metadata.made_by=ehlaqly-server`).
 - Removed by the owner, don't bring back unless asked: home visits («حلاقة في البيت», 2026-11-30; `/visit` → `/bookings`, `home_*` RPCs closed), TV/queue screen, QR on the booking ticket, coupon code on the shop invoice, supplies consumption, Google shops on the customer home, a public «اتصال» button on the shop page.
-- UI defaults (owner): the app opens light with the «احترافي» style even on a dark device (`DEFAULT_PREFS` in `src/lib/prefs.ts`); primary buttons blue (`--accent`). All client text goes through `t()` (`src/lib/i18n.ts`, `i18n-en.ts`, enforced by `i18n-coverage.test.ts`); legal and SEO pages stay Arabic only.
+- UI defaults (owner): the app opens in light Liquid Glass even on a dark device (`DEFAULT_PREFS` in `src/lib/prefs.ts`); primary buttons blue (`--accent`). All client text goes through `t()` (`src/lib/i18n.ts`, `i18n-en.ts`, enforced by `i18n-coverage.test.ts`); legal and SEO pages stay Arabic only.
 
 ## Database map (read before touching SQL)
 Many functions are redefined in later migrations; **the last file that defines a function wins**. Before changing one run `node scripts/db-map.cjs NAME` and copy THAT version into the new migration; an older copy brings back fixed bugs.
@@ -112,7 +112,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 - Phone check ON: 6-digit WhatsApp code via BeOn (`PHONE_CHECK=beon`), Egypt +20 only (`OTP_COUNTRIES`), `OTP_GLOBAL_DAILY` 500; other modes stay in code (`docs/auth-methods.md`). Passwords 8+. Check with `GET /api/otp/send`.
 - Sign-in: phone, Google (signs in an existing account or is linked after, C-09), e-mail, anonymous («دخول سريع»). New customer accounts are made by phone only; every new account ticks the terms (`profiles.terms_version`). Apple deferred by the owner, Facebook off. Barbers and workers need a linked e-mail (`has_gmail`) and phone before opening or joining a shop (`GmailGate`, `PhoneGate`).
 - Admin 2FA: code exists (`admin_mfa_required`), the owner cancelled enforcing it on 2026-12-07 (accepted risk).
-- Off until configured: Google Places, Firebase push for the Android app, Meta Pixel (`NEXT_PUBLIC_META_PIXEL_ID`). R9.5 Google branding waits on the owner.
+- Off until configured: Google Places, Firebase push for the Android app. Meta Pixel (`NEXT_PUBLIC_META_PIXEL_ID`) is on in production (seen 2026-12-22). R9.5 Google branding waits on the owner.
 - Support: WhatsApp +201141036287, ehlaqly.eg@gmail.com (`src/lib/support.ts`). Stuck → «بلّغ عمك ماهر» (AGENTS.md).
 
 ## Machine

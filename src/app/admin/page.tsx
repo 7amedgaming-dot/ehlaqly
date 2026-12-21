@@ -1,6 +1,7 @@
 'use client';
 import { useT } from '@/lib/prefs-context';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSlide } from '@/components/useSlide';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/session';
 import RoleGate from '@/components/RoleGate';
@@ -132,6 +133,10 @@ function AdminPage() {
     return () => { window.removeEventListener('hashchange', read); window.removeEventListener('popstate', read); };
   }, []);
   useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
+  const main = useRef<HTMLElement>(null);
+  useSlide(main, tab, tabs.findIndex((x) => x.k === tab));
+  // on a phone the tabs are one scrolling row: keep the open one in sight
+  useEffect(() => { document.querySelector('.admin-tabs .tool-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [me, tab]);
   // the shop side panel opens from the search box or from a shop card («التفاصيل»), over any section
   const [detailShop, setDetailShop] = useState<string | null>(null);
   useEffect(() => {
@@ -153,7 +158,7 @@ function AdminPage() {
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className={`dash-inner dash-body admin-main${mini ? ' mini' : ''}`}>
+      <main ref={main} id="main" tabIndex={-1} className={`dash-inner dash-body admin-main${mini ? ' mini' : ''}`}>
         <nav className="tool-tabs admin-tabs" role="tablist" aria-label={t('أقسام الإدارة')}>
           {me?.aal_ok && <>
             {GROUPS.map((g) => g.tabs.some(allowed) && <div key={g.label} className="admin-group" role="presentation">

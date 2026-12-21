@@ -37,7 +37,7 @@ button.metric { cursor: pointer; }
   border: 1px solid var(--line); border-radius: var(--r-lg);
   background: var(--surface-2); min-width: 0;
 }
-.timelineMain {
+.timelineMain { flex-wrap: wrap;
   display: flex; align-items: flex-start; gap: var(--s-2); width: 100%;
   background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; min-width: 0;
 }
