@@ -10,6 +10,7 @@ import { translate, type Vars } from './i18n';
 
 export type PrefsValue = {
   prefs: Prefs;
+  appearanceLocked?: boolean;
   /** Changes some settings: applied at once, saved on this device and (signed in) to the account. */
   setPrefs: (patch: Partial<Prefs>) => void;
   /** Saved to the account? null = not signed in. */

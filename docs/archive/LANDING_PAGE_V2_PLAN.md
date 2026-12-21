@@ -27,4 +27,4 @@ Follow-up: Foundation #401 merged at 57eb717 after exact-head CI and WebKit pass
 Owner requested Android APK download and home-screen shortcut actions under hero CTAs. Added distinct /app and browser-install paths, device-specific guidance, local QR to /app, configured social links, root canonical/OG/Twitter metadata, and Organization/WebSite JSON-LD without ratings. Existing account install cards reuse the same implementation; customer routing remains in HomeEntry. No dependency, DB, pricing, or Play activation changes. Fresh CI and release verification pending.
 
 ## Next: Landing 3.0
-Owner request 2026-12-14: full development plan in [`LANDING_PAGE_V3_PLAN.md`](LANDING_PAGE_V3_PLAN.md) (LP3-01 … LP3-11: measurement first, hero, barber funnel, plans, real-only trust, local search, MEDIA ZONE, length, accessibility, performance/OG, release).
+Owner request 2026-12-14: full development plan in [`LANDING_PAGE_V3_PLAN.md`](../LANDING_PAGE_V3_PLAN.md) (LP3-01 … LP3-11: measurement first, hero, barber funnel, plans, real-only trust, local search, MEDIA ZONE, length, accessibility, performance/OG, release).

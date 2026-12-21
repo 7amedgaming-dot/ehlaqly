@@ -4,6 +4,8 @@ import { useT } from '@/lib/prefs-context';
 import { useCallback, useEffect, useState } from 'react';
 import { call } from '@/lib/sb';
 import { uiLocale } from '@/lib/i18n';
+import AdminAppearance from './AdminAppearance';
+import { APPEARANCE_FLAG } from '@/lib/appearance-policy';
 import { askConfirm } from '@/components/Dialogs';
 
 type Flag = { key: string; enabled: boolean; message: string; note: string; rollout_pct?: number; updated_at: string };
@@ -50,9 +52,10 @@ export default function AdminFlags() {
   };
 
   return <section className="card grid gap-3">
+    <AdminAppearance />
     <h2 className="h3">{t('المفاتيح والصيانة')}</h2>
     <p className="muted small">{t('«maintenance» بيوقف الحجز الجديد وتسجيل المحلات الجديدة، وبيظهر الرسالة دي لكل الناس. المحلات بتكمّل مع الحجوزات اللي عندها.')}</p>
-    {flags?.map((f) => <div className="grid gap-2" key={f.key}>
+    {flags?.filter((f) => f.key !== APPEARANCE_FLAG).map((f) => <div className="grid gap-2" key={f.key}>
       <div className="between">
         <span><b dir="ltr">{f.key}</b>{f.note && <span className="muted small"> · {t(f.note)}</span>}</span>
         <button className={`btn sm${f.enabled ? ' danger' : ' ghost'}`} disabled={busy}
