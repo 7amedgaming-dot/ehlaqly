@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useGlassNav } from '@/components/GlassNav';
 import Icon from '@/components/Icon';
 import { type Go } from '@/components/barber/Dashboard';
 import { type BarItem } from '@/lib/desk-access';
@@ -33,23 +34,24 @@ export function DeskNav({ tab, setTab, items, badge, sections, favorites, sub, s
 }) {
   const t = useT();
   const on = (k: string) => tab === k || (k === 'more' && sections.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
+  const glass = useGlassNav(items.length, items.findIndex((item) => on(item.k)));
   const side = sections.filter(section => !favorites.some(favorite => favorite.k === section.k));
   const shortcut = (m: BarItem) => (
-    <button key={m.k} className={`side-only${tab === m.k ? ' on' : ''}`} onClick={() => setTab(m.k as Tab)} aria-current={tab === m.k ? 'page' : undefined}>
+    <button key={m.k} title={glass.compact ? t(m.label) : undefined} className={`side-only${tab === m.k ? ' on' : ''}`} onClick={() => setTab(m.k as Tab)} aria-current={tab === m.k ? 'page' : undefined}>
       <span className="ico"><Icon name={m.icon} size={20} /></span><span>{t(m.label)}</span>
     </button>
   );
   return (
-    <nav className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
+    <nav style={glass.style} data-compact-nav={glass.compact || undefined} className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
-        <button key={i.k} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k as Tab)}
+        <button key={i.k} title={glass.compact ? t(i.label) : undefined} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k as Tab)}
           aria-current={on(i.k) ? 'page' : undefined} aria-label={i.k === 'requests' && badge > 0 ? t('{label}، {n} طلب جديد', { label: t(i.label), n: badge }) : t(i.label)}>
           <span className="ico"><Icon name={i.icon} size={i.k === 'pos' ? 28 : 24} />{i.k === 'requests' && badge > 0 && <span className="badge num" aria-hidden>{badge}</span>}</span>
           <span>{t(i.label)}</span>
         </button>
       ))}
-      <button className={`side-only${tab === 'more' ? ' on' : ''}`} onClick={() => setTab('more')} aria-current={tab === 'more' ? 'page' : undefined}>
-        <span className="ico"><Icon name="search" size={20} /></span>{t('دوّر في المحل')}
+      <button title={glass.compact ? t('دوّر في المحل') : undefined} className={`side-only${tab === 'more' ? ' on' : ''}`} onClick={() => setTab('more')} aria-current={tab === 'more' ? 'page' : undefined}>
+        <span className="ico"><Icon name="search" size={20} /></span><span>{t('دوّر في المحل')}</span>
       </button>
       {favorites.length > 0 && <span className="side-only side-h">{t('المفضلة')}</span>}
       {favorites.map(shortcut)}
@@ -57,10 +59,11 @@ export function DeskNav({ tab, setTab, items, badge, sections, favorites, sub, s
       {side.map(shortcut)}
       {sub.length > 0 && <span className="side-only side-h">{t('إعدادات المحل')}</span>}
       {sub.map(([k, l, i]) => (
-        <button key={`sub-${k}`} className={`side-only side-sub${section === k ? ' on' : ''}`} onClick={() => setSection(k)} aria-current={section === k ? 'page' : undefined}>
+        <button key={`sub-${k}`} title={glass.compact ? t(l) : undefined} className={`side-only side-sub${section === k ? ' on' : ''}`} onClick={() => setSection(k)} aria-current={section === k ? 'page' : undefined}>
           <span className="ico"><Icon name={i} size={18} /></span><span>{t(l)}</span>
         </button>
       ))}
+      {glass.toggle}
     </nav>
   );
 }

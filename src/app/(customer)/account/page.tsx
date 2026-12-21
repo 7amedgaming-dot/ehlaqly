@@ -15,6 +15,7 @@ import CustomerGuide from '@/components/CustomerGuide';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import InstallApp from '@/components/InstallApp';
+import PlayBanner from '@/components/PlayBanner';
 import { useT } from '@/lib/prefs-context';
 import { AccountDisclosure, AccountEnd, AccountRow, AccountSection, AccountSettings } from '@/components/AccountMenu';
 
@@ -59,6 +60,9 @@ export default function AccountPage() {
           <Link className="btn sm" href="/login?as=customer&next=/account">{t('دخول')}</Link>
           <Link className="btn sm ghost" href="/barber">{t('حساب الحلاق')}</Link>
         </div>
+        <AccountSection title={t('الإعدادات')}>
+          <AccountRow icon="sun" label={t('المظهر')} href="/settings#s-look" />
+        </AccountSection>
         <nav className="row flex-wrap small muted" aria-label={t('روابط')}>
           <Link href="/about" className="underline">{t('عن احلقلي')}</Link><span>·</span>
           <Link href="/terms" className="underline">{t('الشروط')}</Link><span>·</span><Link href="/privacy" className="underline">{t('سياسة الخصوصية')}</Link>
@@ -72,6 +76,7 @@ export default function AccountPage() {
       <h1 className="sr-only">{t('حسابي')}</h1>
       <Hello me={me} onSaved={(name) => setMe((p) => (p ? { ...p, full_name: name } : p))} />
       {verified != null && <div className="account-verification"><VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} /></div>}
+      <PlayBanner />
 
       <AccountSection title={t('حسابي')}>
         <AccountDisclosure icon="user" label={t('بياناتي الشخصية')}>

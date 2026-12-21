@@ -5,7 +5,7 @@
  * The keys here must match settings_save() in supabase/migrations/20261211090000_user_settings.sql.
  */
 type Theme = 'system' | 'light' | 'dark';
-type Style = 'current' | 'classic' | 'simple' | 'pro';
+type Style = 'current' | 'classic' | 'simple' | 'pro' | 'glass';
 export type Lang = 'ar' | 'en';
 type TextSize = 'sm' | 'md' | 'lg' | 'xl';
 export type Topic = 'booking' | 'move' | 'turn' | 'changes' | 'reminder' | 'offers' | 'announcements' | 'chat' | 'request' | 'payment' | 'admin_shop' | 'admin_payment' | 'chat_preview';
@@ -37,8 +37,8 @@ export type Prefs = {
 };
 
 export const DEFAULT_PREFS: Prefs = {
-  // light and «احترافي» unless the person picks otherwise (owner's decision, 2026-12-08)
-  theme: 'light', style: 'pro', lang: 'ar', text: 'md', motion: 'auto',
+  // Light Liquid Glass for new profiles. Explicit choices keep priority.
+  theme: 'light', style: 'glass', lang: 'ar', text: 'md', motion: 'auto',
   sound: true, tone: 'bell', vibrate: true, radius: 5, start: 'home', notify: {}, more: [], bar: [], desk: 'auto',
 };
 
@@ -58,7 +58,7 @@ export function cleanPrefs(raw: unknown): Prefs {
   }
   return {
     theme: pick(x.theme, ['system', 'light', 'dark'] as const, d.theme),
-    style: pick(x.style, ['current', 'classic', 'simple', 'pro'] as const, d.style),
+    style: pick(x.style, ['current', 'classic', 'simple', 'pro', 'glass'] as const, d.style),
     lang: pick(x.lang, ['ar', 'en'] as const, d.lang),
     text: pick(x.text, ['sm', 'md', 'lg', 'xl'] as const, d.text),
     motion: pick(x.motion, ['auto', 'reduce'] as const, d.motion),
@@ -90,6 +90,22 @@ export function writePrefs(p: Prefs) {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ }
 }
 
+/**
+ * «طريقة العرض» on a computer: the full desktop page, or the app inside a phone-sized frame (/phone).
+ * Kept on this device only (a phone never needs it), so it is not part of Prefs nor saved on the account.
+ */
+export type View = 'desktop' | 'mobile';
+const VIEW_KEY = 'ehlaqly:view';
+export const PHONE_FRAME = '/phone';
+export function readView(): View {
+  try { return localStorage.getItem(VIEW_KEY) === 'mobile' ? 'mobile' : 'desktop'; } catch { return 'desktop'; }
+}
+export function writeView(v: View) {
+  try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ }
+}
+/** Inside the /phone frame? */
+export const inPhoneFrame = () => typeof window !== 'undefined' && window.top !== window.self;
+
 /** Is this notification type on? (default on) */
 export const notifyOn = (p: Prefs, t: Topic) => p.notify[t] !== false;
 
@@ -105,7 +121,8 @@ export function applyPrefs(p: Prefs) {
   h.lang = p.lang;
   h.dir = p.lang === 'ar' ? 'rtl' : 'ltr';
   const dark = p.theme === 'dark' || (p.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const bg = p.style === 'pro' ? (dark ? '#0E1116' : '#F4F5F7') : dark ? BG.dark : BG.light;
+  const bg = p.style === 'glass' ? (dark ? '#080E1A' : '#F0F5FD')
+    : p.style === 'pro' ? (dark ? '#0E1116' : '#F4F5F7') : dark ? BG.dark : BG.light;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
 }
 
@@ -115,7 +132,8 @@ export function applyPrefs(p: Prefs) {
  */
 export const PREFS_BOOT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}'),h=document.documentElement;
 if(p.theme==='system')h.removeAttribute('data-theme');else h.setAttribute('data-theme',p.theme==='dark'?'dark':'light');
-h.setAttribute('data-style',['current','classic','simple','pro'].indexOf(p.style)>=0?p.style:'pro');
+h.setAttribute('data-style',['current','classic','simple','pro','glass'].indexOf(p.style)>=0?p.style:'${DEFAULT_PREFS.style}');
 h.setAttribute('data-text',['sm','lg','xl'].indexOf(p.text)>=0?p.text:'md');
 h.setAttribute('data-motion',p.motion==='reduce'?'reduce':'auto');
-if(p.lang==='en'){h.lang='en';h.dir='ltr';}}catch(e){}})();`;
+if(p.lang==='en'){h.lang='en';h.dir='ltr';}}catch(e){}
+try{var l=location;if(localStorage.getItem('${VIEW_KEY}')==='mobile'&&window.top===window.self&&innerWidth>=768&&l.pathname.indexOf('${PHONE_FRAME}')!==0)l.replace('${PHONE_FRAME}?u='+encodeURIComponent(l.pathname+l.search+l.hash));}catch(e){}})();`;

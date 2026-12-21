@@ -116,10 +116,9 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
     </div>
     <div className="grid gap-2.5 unified-actions">
       <button type="button" className="btn xl unified-primary" onClick={() => setStarted(true)}><Icon name="phone" size={20} />{t('المتابعة برقم الموبايل')}</button>
-      {/* «دخول سريع» is for customers only: straight into the app, no extra screen */}
-      {guest && <Link className="btn ghost xl" href={guest}><Icon name="user" size={20} />{t('دخول سريع')}</Link>}
+      {/* «دخول سريع» is for customers only (never on the barber login): straight into the app, no extra screen */}
+      {guest && initialRole !== 'barber' && <Link className="btn ghost xl" href={guest}><Icon name="user" size={20} />{t('دخول سريع')}</Link>}
       {google && <button type="button" className="btn ghost xl social google" disabled={busy} onClick={() => void run(async () => { await onGoogle(); })}><GoogleMark />{t('كمّل بحساب Google')}</button>}
-      <button type="button" className="btn ghost xl" onClick={() => { setAccountRole('barber'); setShopOnly(true); openSignup(true); }}><Icon name="scissors" size={20} />{t('سجّل محلك')}</button>
       {error && <p className="err-box" role="alert">{t(error)}</p>}
       <button type="button" className="link-btn small" disabled={busy} onClick={onLegacy}>{t(legacyLabel)}</button>
       <p className="muted small text-center unified-policy"><Link href="/terms">{t('الشروط')}</Link> · <Link href="/privacy">{t('سياسة الخصوصية')}</Link></p>

@@ -1,5 +1,7 @@
-# Budget-conscious uptime check (no paid monitoring yet): hourly the live site and its health route must answer
-# 200. A failed run is GitHub's alert: it e-mails the account that owns this schedule and shows red in Actions.
+# Budget-conscious uptime check (no paid monitoring yet): every 3 hours the live site, its health route and the
+# shop search must answer 200. /api/health never touches the database (Railway calls it on every deploy), so the
+# search request is the one that fails (502) when Supabase is down.
+# A failed run is GitHub's alert: it e-mails the account that owns this schedule and shows red in Actions.
 name: Uptime
 
 on:
@@ -22,7 +24,7 @@ jobs:
       - name: Site answers
         run: |
           fail=0
-          for url in https://ehlaqly.com/ https://ehlaqly.com/api/health https://ehlaqly.com/login; do
+          for url in https://ehlaqly.com/ https://ehlaqly.com/api/health https://ehlaqly.com/login 'https://ehlaqly.com/api/nearby?offset=0'; do
             code=$(curl -s -o /dev/null -w '%{http_code}' --retry 2 --retry-delay 10 --max-time 20 "$url" || echo 000)
             echo "$url -> $code"
             [ "$code" = 200 ] || fail=1
