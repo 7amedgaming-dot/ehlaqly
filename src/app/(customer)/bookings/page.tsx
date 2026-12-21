@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import { call, hasSession, sb, sbAvailable } from '@/lib/sb';
+import { myBookings } from '@/lib/my-bookings';
 import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
 import { rebookLink } from '@/lib/rebook';
@@ -47,10 +48,9 @@ export default function MyBookings() {
   useEffect(() => { if (!sbAvailable) { setSigned(false); return; } void hasSession().then(setSigned); }, []);
   const load = useCallback(async () => {
     if (!signed) return;
-    try { setList(await call<Booking[]>('my_bookings')); setErr(null); } catch (e) { setErr((e as Error).message); }
+    try { setList(await myBookings<Booking>()); setErr(null); } catch (e) { setErr((e as Error).message); }
   }, [signed]);
-  useLive(load, [{ table: 'mine' }], 30000, !!signed);
-  useEffect(() => { void load(); }, [load]);
+  useLive(load, [{ table: 'mine' }], 30000, !!signed);   // loads at once when signed in, then live
   // open on the tab that has something, the first time
   useEffect(() => {
     if (!list) return;

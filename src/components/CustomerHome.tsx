@@ -10,6 +10,7 @@ import Icon from '@/components/Icon';
 import NearbyBarbers from '@/components/NearbyBarbers';
 import RateLastVisit from '@/components/RateVisit';
 import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { myBookings } from '@/lib/my-bookings';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import { fmtNum } from '@/lib/i18n';
 import { rebookLink, usualBarber, usualLink } from '@/lib/rebook';
@@ -28,7 +29,7 @@ function BookAgain() {
     void hasSession().then(async (yes) => {
       if (!yes) return;
       void call<number | null>('my_haircut_reminder').then(setRemind).catch(() => setRemind(null));
-      const list = await call<Last[]>('my_bookings').catch(() => []);
+      const list = await myBookings<Last>().catch(() => []);
       if (list.some((b) => b.tab === 'upcoming' || b.tab === 'in_progress')) return;   // already has one
       setLast(list.find((b) => b.tab === 'completed') ?? null);
       setUsual(usualBarber(list));

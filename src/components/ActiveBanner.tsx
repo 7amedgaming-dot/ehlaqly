@@ -4,7 +4,8 @@ import { useT } from '@/lib/prefs-context';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
-import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { hasSession, sbAvailable } from '@/lib/sb';
+import { myBookings } from '@/lib/my-bookings';
 import { useLive } from '@/lib/live';
 import type { TicketStatus } from '@/lib/types';
 
@@ -22,11 +23,10 @@ export default function ActiveBanner() {
   useEffect(() => { if (sbAvailable) void hasSession().then(setSigned); }, []);
   const load = useCallback(async () => {
     if (!signed) return;
-    const list = await call<B[]>('my_bookings').catch(() => []);
+    const list = await myBookings<B>().catch(() => []);
     setB(list.find((x) => x.tab === 'in_progress') ?? list.find((x) => x.tab === 'upcoming') ?? null);
   }, [signed]);
-  useLive(load, [{ table: 'mine' }], 60000, signed);
-  useEffect(() => { void load(); }, [load]);
+  useLive(load, [{ table: 'mine' }], 60000, signed);   // loads at once when signed in, then live
   if (!b) return null;
   const icon = b.status === 'called' ? 'bell' : b.status === 'serving' ? 'scissors' : b.status === 'requested' ? 'clock' : 'ticket';
   const sub = b.numbers.length ? `رقم #${b.numbers[0]}` : b.scheduled_at
