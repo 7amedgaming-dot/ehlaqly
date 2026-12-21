@@ -116,7 +116,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 /** «الإعدادات» for everyone: look, language, notifications, map and start screen. Saved on the device and the account. */
 function Settings() {
   const { me } = useSession();
-  const { prefs, setPrefs, synced, t } = usePrefs();
+  const { prefs, setPrefs, synced, t, appearanceLocked } = usePrefs();
   const role = me.loggedIn ? me.role : null;
   const topics = TOPICS.filter((x) => role === 'admin' || (role && x.who.includes(role)) || (!role && x.who.includes('customer')));
   const set = (patch: Partial<Prefs>) => setPrefs(patch);
@@ -132,14 +132,15 @@ function Settings() {
 
       <section className="grid gap-2" aria-labelledby="s-look">
         <h2 id="s-look" className="set-h">{t('الشكل')}</h2>
+        {appearanceLocked && <p className="small muted" role="status">{t('المظهر محدد من الإدارة')}</p>}
         <div className="set-group">
           <div className="set-row col"><b>{t('الوضع')}</b>
             <div className="set-opts">{THEMES.map((x) => (
-              <button key={x.v} type="button" className="set-opt" aria-pressed={prefs.theme === x.v} onClick={() => set({ theme: x.v })}><Icon name={x.icon} size={20} />{t(x.label)}</button>
+              <button key={x.v} type="button" className="set-opt" disabled={appearanceLocked} aria-pressed={prefs.theme === x.v} title={appearanceLocked ? t('المظهر محدد من الإدارة') : undefined} onClick={() => set({ theme: x.v })}><Icon name={x.icon} size={20} />{t(x.label)}</button>
             ))}</div></div>
           <div className="set-row col"><b>{t('شكل الواجهة')}</b>
             <div className="set-opts look-picker" role="group" aria-label={t('شكل الواجهة')}>{STYLES.map((x) => (
-              <button key={x.v} type="button" className={x.v === 'glass' ? 'set-opt glass-choice' : 'set-opt'} aria-pressed={prefs.style === x.v} onClick={() => set({ style: x.v })}>
+              <button key={x.v} type="button" className={x.v === 'glass' ? 'set-opt glass-choice' : 'set-opt'} disabled={appearanceLocked} aria-pressed={prefs.style === x.v} title={appearanceLocked ? t('المظهر محدد من الإدارة') : undefined} onClick={() => set({ style: x.v })}>
                 <span className="set-swatch" aria-hidden="true">{x.sw.map((c) => <i key={c + x.v} style={{ background: c }} />)}</span>{t(x.label)}
                 {x.v === 'glass' && <bdi lang="en">Liquid Glass</bdi>}</button>
             ))}</div></div>

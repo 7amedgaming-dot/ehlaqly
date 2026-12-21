@@ -4,6 +4,7 @@ import { useOptionalSession } from '@/lib/session';
 import { applyPrefs, cleanPrefs, DEFAULT_PREFS, readPrefs, writePrefs, type Prefs } from '@/lib/prefs';
 import { englishReady, loadEnglish, translate, type Vars } from '@/lib/i18n';
 import { call, sbAvailable } from '@/lib/sb';
+import { APPEARANCE_FLAG, cacheAppearance, cachedAppearance, effectiveAppearance, readAppearance, type Appearance } from '@/lib/appearance-policy';
 import { PrefsCtx, type PrefsValue } from '@/lib/prefs-context';
 
 /** Fills the prefs context. Read it with `usePrefs` / `useT` from `@/lib/prefs-context`. */
@@ -14,15 +15,48 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const ref = useRef<Prefs>(DEFAULT_PREFS);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const commit = useCallback((p: Prefs) => { ref.current = p; setState(p); writePrefs(p); applyPrefs(p); }, []);
+  const [appearance, setAppearance] = useState<Appearance | null>(null);
+  const appearanceRef = useRef<Appearance | null>(null);
+  useEffect(() => {
+    if (!sbAvailable) return;
+    let live = true, pending = false;
+    const refresh = async () => {
+      if (pending || document.visibilityState === 'hidden') return;
+      pending = true;
+      try {
+        const flags = await call<Record<string, unknown>>('app_flags');
+        if (live) {
+          const policy = readAppearance(flags?.[APPEARANCE_FLAG]);
+          appearanceRef.current = policy; setAppearance(policy); cacheAppearance(policy);
+          applyPrefs(effectiveAppearance(ref.current, policy));
+        }
+      } catch { /* retain the last successfully fetched policy while offline */ }
+      finally { pending = false; }
+    };
+    void refresh();
+    const interval = setInterval(() => void refresh(), 60_000);
+    window.addEventListener('online', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('ehlaqly:appearance-changed', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { live = false; clearInterval(interval);
+      window.removeEventListener('online', refresh); window.removeEventListener('focus', refresh);
+      window.removeEventListener('ehlaqly:appearance-changed', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [loggedIn]);
+
+  const commit = useCallback((p: Prefs) => { ref.current = p; setState(p); writePrefs(p); applyPrefs(effectiveAppearance(p, appearanceRef.current)); }, []);
 
   // this device's copy first (the <head> script already painted it)
   useEffect(() => {
+    const cached = cachedAppearance();
+    appearanceRef.current = cached; setAppearance(cached);
     commit(readPrefs());
     const mq = matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => applyPrefs(ref.current);
+    const onChange = () => applyPrefs(effectiveAppearance(ref.current, appearanceRef.current));
     mq.addEventListener('change', onChange);
-    const onStorage = (e: StorageEvent) => { if (e.key === 'ehlaqly:prefs') { const p = readPrefs(); ref.current = p; setState(p); applyPrefs(p); } };
+    const onStorage = (e: StorageEvent) => { if (e.key === 'ehlaqly:prefs') { const p = readPrefs(); ref.current = p; setState(p); applyPrefs(effectiveAppearance(p, appearanceRef.current)); } };
     window.addEventListener('storage', onStorage);
     return () => { mq.removeEventListener('change', onChange); window.removeEventListener('storage', onStorage); };
   }, [commit]);
@@ -40,7 +74,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   }, [loggedIn, commit]);
 
   const setPrefs = useCallback((patch: Partial<Prefs>) => {
-    const next = cleanPrefs({ ...ref.current, ...patch, notify: { ...ref.current.notify, ...(patch.notify ?? {}) } });
+    const allowed = appearanceRef.current ? { ...patch, theme: ref.current.theme, style: ref.current.style } : patch;
+    const next = cleanPrefs({ ...ref.current, ...allowed, notify: { ...ref.current.notify, ...(patch.notify ?? {}) } });
     commit(next);
     if (!loggedIn || !sbAvailable) return;
     if (timer.current) clearTimeout(timer.current);
@@ -62,6 +97,6 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const t = useCallback((ar: string | null | undefined, vars?: Vars) => translate(prefs.lang, ar, vars), [prefs.lang, enReady]);
 
   // one value per real change, so a re-render of this provider does not re-render every consumer
-  const value = useMemo<PrefsValue>(() => ({ prefs, setPrefs, synced, t }), [prefs, setPrefs, synced, t]);
+  const value = useMemo<PrefsValue>(() => ({ prefs: effectiveAppearance(prefs, appearance), appearanceLocked: !!appearance, setPrefs, synced, t }), [prefs, appearance, setPrefs, synced, t]);
   return <PrefsCtx.Provider value={value}>{children}</PrefsCtx.Provider>;
 }

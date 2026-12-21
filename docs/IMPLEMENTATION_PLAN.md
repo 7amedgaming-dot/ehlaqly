@@ -232,3 +232,5 @@ Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`
 
 
 **Owner decision 2026-12-15 — OTP cost reduction:** existing customer/barber sign-in uses country + mobile → password → authenticated server role; no signup OTP sent for ordinary login. New account still verifies by OTP; password recovery uses existing reset methods. Old unified verification cannot grant a session to an existing account. Preserve MFA and other security/ownership verification, signup, Google, booking return path and existing accounts. Candidate only; CI, integration and release pending.
+
+Central admin control AC-01: implementation under review on feat/admin-central-appearance. Reuses admin_set_flag/app_flags and platform-sensitive permission; no schema change. Central theme/style override, offline cache, user-preference restoration and clear locked controls. Unit tests pass; full suite/browser and release pending. Inactivity/response defaults in docs/تحكم الادمن.md are approved, but AC-02–07 remain unimplemented/unverified; no live restrictions enabled.
