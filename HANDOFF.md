@@ -2,7 +2,7 @@
 
 Where the work stands right now. Read it first, update it last ([AGENTS.md §0](AGENTS.md#0-handoffmd-read-it-first-update-it-last)). Keep it short: **replace** what is out of date, don't prepend dated entries. The history up to 2026-12-21 is in [docs/archive/HANDOFF_HISTORY_2026-12.md](docs/archive/HANDOFF_HISTORY_2026-12.md); after that, history lives in the PRs and in the log of [docs/LAUNCH.md](docs/LAUNCH.md).
 
-Last updated: 2026-12-22 · main `3627700` (#668).
+Last updated: 2026-12-22 · main `ef4caf9`.
 
 ## The goal
 
@@ -11,7 +11,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 ## Where things stand
 
 - Live on Railway: #652 (optional Liquid Glass) and #654 (default light glass, shop cards, simpler barber home).
-- [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign: part 1 (#666, Google Play button on the landing, `/app` and every install card; the landing QR opens Google Play; `PLAY_URL` in `src/lib/support.ts`) and part 2 (#668, `PlayBanner` on «حسابي» and the barber desk home, hidden inside the apps and on iPhone/iPad, «اقفل» saved as `ehlaqly:play-banner-off`) are merged; the Railway deploy waits for the owner's OK. Part 3 (a notice to all users) waits for the owner to approve the text.
+- [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign: part 1 (#666, Google Play button on the landing, `/app` and every install card; the landing QR opens Google Play; `PLAY_URL` in `src/lib/support.ts`) and part 2 (#668, `PlayBanner` on «حسابي» and the barber desk home, hidden inside the apps and on iPhone/iPad, «اقفل» saved as `ehlaqly:play-banner-off`) are merged; the Railway deploy waits for the owner's OK. Part 3 (#669) is merged too: migration `20261221221311_platform_notice_link_and_cron.sql` adds the `ehlaqly-notices` minute cron (`platform_notices_tick`, scheduled admin notices never left before) and an internal link on notices; `/play` redirects to the Play listing. The owner approved the notice text 2026-12-21 («احلقلي دلوقتي على Google Play», link `/play`, everyone: 670 at the time). Order: staging then production migration, Railway deploy that serves `/play`, then schedule the notice.
 - Launch tracker: phase 01 4/4, 03 security 12/31, 04 quality 9/17, 07 0/3; phases 05–08 and 10 not started. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Open draft PRs (check `gh pr list` before choosing work, this list drifts):
   - #656 central appearance control (AC-01) · #657 Liquid Glass polish · #658 intro logo animation scoped to the intro.
