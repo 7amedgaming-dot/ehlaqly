@@ -5825,6 +5825,16 @@ describe('devices and sessions; export my data (R8.10, R8.11)', () => {
       await as(OWNER); await claims(S2);
       expect(await fails(`select require_owner($1)`, [shop])).toMatch(/اتعمله خروج/);
       expect(await fails(`select require_staff($1)`, [shop])).toMatch(/اتعمله خروج/);
+      // the role checks (till, shifts, staff file, admin) refuse it too, not only require_owner / require_staff
+      expect(await fails(`select require_shop_perm($1, 'pos')`, [shop])).toMatch(/اتعمله خروج/);
+      expect(await one(`select shop_role($1) as r, shop_can($1, 'pos') as c`, [shop])).toEqual({ r: null, c: false });
+      await as(ADMIN);
+      expect(await one(`select is_admin() as a, platform_can('accounts.delete') as p`)).toEqual({ a: false, p: false });
+      expect(await fails(`select recovery_email_remove()`)).toMatch(/اتعمله خروج/);
+      await claims(S1);
+      expect(await one(`select is_admin() as a, platform_can('accounts.delete') as p`)).toEqual({ a: true, p: true });
+      await as(OWNER);
+      expect(await one(`select shop_role($1) as r, shop_can($1, 'pos') as c`, [shop])).toEqual({ r: 'owner', c: true });
       await claims('not-a-uuid-at-all');
       expect(await one(`select session_alive() as a`)).toEqual({ a: false });
       await claims(S1);   // a live device keeps working
