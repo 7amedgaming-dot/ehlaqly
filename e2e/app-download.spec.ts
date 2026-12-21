@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+const PLAY = 'https://play.google.com/store/apps/details?id=com.ehlaqly.app';
+
 /** «نزّل التطبيق»: the landing links to /app, which opens the visitor's own device first, with a big button and pictured steps. */
 test('landing links to the download page; a computer visitor gets the computer steps first', async ({ page }) => {
   await page.goto('/');
@@ -18,11 +20,18 @@ test('landing links to the download page; a computer visitor gets the computer s
   await expect(android).not.toHaveAttribute('open', '');
   await page.locator('.dl-chips a[href="#android"]').click();
   await expect(android).toHaveAttribute('open', '');
+  // Google Play first, the APK stays a second choice
+  await expect(android.getByTestId('android-play')).toHaveAttribute('href', PLAY);
   await expect(android.getByRole('link', { name: /نزّل الأبليكيشن/ })).toHaveAttribute('href', '/ehlaqly.apk');
   await expect(android.locator('.dl-steps > li')).toHaveCount(5);
-  // Google Play is not public yet: «قريبًا», no store link
-  await expect(page.locator('#play').getByRole('button', { name: /قريبًا/ })).toBeDisabled();
-  await expect(page.locator('a[href*="play.google.com"]')).toHaveCount(0);
+  // the Google Play card is a real store link in the page's own button style, no more «قريبًا»
+  const play = page.getByTestId('play-badge');
+  await expect(play).toHaveAttribute('href', PLAY);
+  await expect(play).toHaveAttribute('target', '_blank');
+  await expect(play).toHaveAccessibleName('احصل عليه من Google Play');
+  await expect(play).toHaveClass(/\bbtn\b/);
+  await expect(page.locator('#play')).not.toContainText('قريبًا');
+  await expect(page.getByText('علامات تجارية مملوكة لشركة Google LLC')).toBeVisible();
 });
 
 for (const [device, userAgent, id] of [
@@ -40,7 +49,7 @@ for (const [device, userAgent, id] of [
       await expect(page.locator('#computer')).not.toHaveAttribute('open', '');
       const [a, b] = await Promise.all([mine.boundingBox(), page.locator('#computer').boundingBox()]);
       expect(a!.y).toBeLessThan(b!.y);
-      await expect(mine.locator('.dl-big')).toBeVisible();
+      await expect(mine.locator('.dl-big').first()).toBeVisible();
       await expect(mine.locator('.dl-steps svg[role="img"]')).toHaveCount(5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     } finally { await context.close(); }
