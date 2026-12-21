@@ -15,7 +15,7 @@ for (const tab of tabs) {
       if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
     });
     await context.addInitScript(() => {
-      if (!localStorage.getItem('ehlaqly:prefs')) localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', lang: 'ar' }));
+      if (!localStorage.getItem('ehlaqly:prefs')) localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', look: 2, lang: 'ar' }));
     });
     await page.setViewportSize({ width: 320, height: 900 });
     await openFixture(page, `/admin#${tab}`);

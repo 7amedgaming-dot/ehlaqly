@@ -11,7 +11,7 @@ for (const lang of ['ar', 'en'] as const) {
       if (name === 'platform_me') return route.fulfill({ json: { role: 'super_admin', perms, aal: 'aal2', aal_ok: true, recent_mfa: true } });
       if (Object.hasOwn(adminReplies, name)) return route.fulfill({ json: adminReplies[name] });
     });
-    await context.addInitScript((l) => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', lang: l })), lang);
+    await context.addInitScript((l) => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', look: 2, lang: l })), lang);
     await page.setViewportSize({ width: 320, height: 800 });
     await openFixture(page, '/admin#shops');
     await expect(page.locator('[role="tab"][aria-selected="true"]').first()).toBeVisible();

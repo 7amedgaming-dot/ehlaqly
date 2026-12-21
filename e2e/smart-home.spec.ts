@@ -66,7 +66,7 @@ test('smart home respects theme, language direction, reduced motion and mobile/d
   await context.addInitScript(({ id, initialPrefs }) => {
     if (!localStorage.getItem('ehlaqly:prefs')) localStorage.setItem('ehlaqly:prefs', JSON.stringify(initialPrefs));
     localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'dash');
-  }, { id: ID, initialPrefs: { theme: 'light', style: 'pro', lang: 'ar', text: 'md', motion: 'auto' } });
+  }, { id: ID, initialPrefs: { theme: 'light', style: 'pro', look: 2, lang: 'ar', text: 'md', motion: 'auto' } });
 
   await useFixture(context, 'barber', (name, route) => {
     const replies: Record<string, unknown> = {
@@ -157,7 +157,7 @@ test('system only hides customer-marketplace features', async ({ context, page }
       shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
       shop_dashboard: { day: '2026-12-12', sales: { invoices: 1, total: 100, average: 100 }, bookings: 0, served: 1, waiting: 0, requests: 0, free_slots: 0, next_free: null,
         upcoming: [], low_stock: [] },
-      shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
+      shop_team: { members: [], branches: [] }, shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
     };
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
