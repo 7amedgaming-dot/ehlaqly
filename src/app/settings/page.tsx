@@ -1,13 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useSession } from '@/lib/session';
 import { usePrefs } from '@/lib/prefs-context';
 import CustomerShell from '@/components/CustomerShell';
 import HomeLogo from '@/components/HomeLogo';
 import Icon from '@/components/Icon';
 import NotifyPrompt from '@/components/NotifyPrompt';
-import { DEFAULT_PREFS, RADII, notifyOn, type Prefs, type Topic } from '@/lib/prefs';
+import { DEFAULT_PREFS, PHONE_FRAME, RADII, inPhoneFrame, notifyOn, readView, writeView, type Prefs, type Topic, type View } from '@/lib/prefs';
+import { call, isAnonymous } from '@/lib/sb';
+import { askConfirm } from '@/components/Dialogs';
 import { HOME_OF } from '@/lib/auth';
 import LinkWays from '@/components/LinkWays';
 import FollowUs from '@/components/FollowUs';
@@ -50,6 +53,62 @@ const TOPICS: { k: Topic; label: string; hint: string; who: ('customer' | 'barbe
   { k: 'admin_payment', label: 'دفعات الاشتراك', hint: 'دفعة محتاجة تأكيد', who: ['admin'] },
 ];
 
+const VIEWS = [
+  { v: 'desktop', label: 'كمبيوتر', icon: 'monitor' },
+  { v: 'mobile', label: 'موبايل', icon: 'phone' },
+] as const;
+
+/** «طريقة العرض»: on a computer only (a wide screen, or already inside the /phone frame). */
+function ViewPick() {
+  const { t } = usePrefs();
+  const [view, setView] = useState<View | null>(null);
+  useEffect(() => { if (inPhoneFrame() || window.innerWidth >= 768) setView(inPhoneFrame() ? 'mobile' : readView()); }, []);
+  if (!view) return null;
+  const pick = (v: View) => {
+    if (v === view) return;
+    writeView(v);
+    const here = window.location.pathname + window.location.search;
+    if (v === 'mobile') window.location.assign(`${PHONE_FRAME}?u=${encodeURIComponent(here)}`);
+    else window.top!.location.assign(here);   // out of the frame, same page
+  };
+  return <div className="set-row col"><b>{t('طريقة العرض')}</b>
+    <div className="set-opts" role="group" aria-label={t('طريقة العرض')}>{VIEWS.map((x) => (
+      <button key={x.v} type="button" className="set-opt" aria-pressed={view === x.v} onClick={() => pick(x.v)}><Icon name={x.icon} size={20} />{t(x.label)}</button>
+    ))}</div>
+    <span className="muted small">{t('على الكمبيوتر: شوف التطبيق بشكل الموبايل أو بالشاشة كلها.')}</span></div>;
+}
+
+/** «نوع الحساب»: a customer becomes a barber and back (set_my_account_type; a shop owner or worker stays a barber). */
+function AccountType({ role }: { role: 'customer' | 'barber' }) {
+  const { t } = usePrefs();
+  const [anon, setAnon] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => { void isAnonymous().then(setAnon).catch(() => setAnon(false)); }, []);
+  if (anon !== false) return null;   // «دخول سريع» has no account to change
+  const to = role === 'customer' ? 'barber' : 'customer';
+  const change = async () => {
+    const ok = await askConfirm(t(to === 'barber' ? 'تحوّل حسابك لحساب حلاق؟ هتقدر تسجّل محلك وتدير شغلك.' : 'تحوّل حسابك لحساب زبون؟ هتحجز عند الحلاقين بدل ما تدير محل.'),
+      { title: t('غيّر نوع الحساب'), ok: t('غيّر'), cancel: t('إلغاء') });
+    if (!ok) return;
+    setBusy(true); setErr('');
+    try { await call('set_my_account_type', { p_role: to }); window.location.assign(HOME_OF[to]); }
+    catch (e) { setErr((e as Error).message); setBusy(false); }
+  };
+  return (
+    <section className="grid gap-2" aria-labelledby="s-kind">
+      <h2 id="s-kind" className="set-h">{t('نوع الحساب')}</h2>
+      <div className="set-group">
+        <div className="set-row"><div><b>{t(role === 'customer' ? 'حساب عادي (زبون)' : 'حساب حلاق')}</b>
+          <span className="muted">{t(to === 'barber' ? 'عندك محل؟ حوّل حسابك لحساب حلاق.' : 'مش بتدير محل؟ حوّل حسابك لحساب زبون.')}</span></div>
+          <button type="button" className="btn sm ghost" style={{ width: 'auto' }} disabled={busy} onClick={() => void change()}>
+            <Icon name={to === 'barber' ? 'scissors' : 'user'} size={18} />{t(to === 'barber' ? 'خليه حساب حلاق' : 'خليه حساب زبون')}</button></div>
+        {err && <p className="err-box" role="alert">{t(err)}</p>}
+      </div>
+    </section>
+  );
+}
+
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} className="toggle" onClick={() => onChange(!on)} />;
 }
@@ -91,6 +150,7 @@ function Settings() {
             ))}</div></div>
           <div className="set-row"><div><b>{t('قلّل الحركة')}</b><span className="muted">{t('من غير أنيميشن ولا تأثيرات')}</span></div>
             <Toggle label={t('قلّل الحركة')} on={prefs.motion === 'reduce'} onChange={(v) => set({ motion: v ? 'reduce' : 'auto' })} /></div>
+          <ViewPick />
         </div>
       </section>
 
@@ -143,6 +203,8 @@ function Settings() {
           </div>
         </section>
       )}
+
+      {me.loggedIn && (role === 'customer' || role === 'barber') && <AccountType role={role} />}
 
       <section className="set-group">
         {me.loggedIn && role !== 'admin' && <Link href="/delete-account" className="set-row"><span className="row"><Icon name="trash" size={20} />{t('مسح الحساب')}</span><Icon name="chevron" size={18} /></Link>}

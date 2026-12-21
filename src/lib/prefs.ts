@@ -90,6 +90,22 @@ export function writePrefs(p: Prefs) {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ }
 }
 
+/**
+ * «طريقة العرض» on a computer: the full desktop page, or the app inside a phone-sized frame (/phone).
+ * Kept on this device only (a phone never needs it), so it is not part of Prefs nor saved on the account.
+ */
+export type View = 'desktop' | 'mobile';
+const VIEW_KEY = 'ehlaqly:view';
+export const PHONE_FRAME = '/phone';
+export function readView(): View {
+  try { return localStorage.getItem(VIEW_KEY) === 'mobile' ? 'mobile' : 'desktop'; } catch { return 'desktop'; }
+}
+export function writeView(v: View) {
+  try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage unavailable */ }
+}
+/** Inside the /phone frame? */
+export const inPhoneFrame = () => typeof window !== 'undefined' && window.top !== window.self;
+
 /** Is this notification type on? (default on) */
 export const notifyOn = (p: Prefs, t: Topic) => p.notify[t] !== false;
 
@@ -123,4 +139,5 @@ if(p.lang==='en'){h.lang='en';h.dir='ltr';}
 var a=JSON.parse(localStorage.getItem('ehlaqly:appearance')||'null');
 if(a&&['system','light','dark'].indexOf(a.theme)>=0&&['current','classic','simple','pro','glass'].indexOf(a.style)>=0){
 if(a.theme==='system')h.removeAttribute('data-theme');else h.setAttribute('data-theme',a.theme);h.setAttribute('data-style',a.style);}
-}catch(e){}})();`;
+}catch(e){}
+try{var l=location;if(localStorage.getItem('${VIEW_KEY}')==='mobile'&&window.top===window.self&&innerWidth>=768&&l.pathname.indexOf('${PHONE_FRAME}')!==0)l.replace('${PHONE_FRAME}?u='+encodeURIComponent(l.pathname+l.search+l.hash));}catch(e){}})();`;
