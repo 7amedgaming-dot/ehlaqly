@@ -7,7 +7,7 @@ import { Loading } from '@/components/ui';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 
-type Template = { id: string | null; name: string; title_ar: string; title_en: string; body_ar: string; body_en: string };
+type Template = { id: string | null; name: string; title_ar: string; title_en: string; body_ar: string; body_en: string; url: string | null };
 type Audience = 'customers' | 'barbers' | 'everyone';
 type Scheduled = {
   id: string; audience: Audience; scheduled_at: string; cancelled_at: string | null; dispatched_at: string | null;
@@ -15,7 +15,7 @@ type Scheduled = {
 };
 type Notices = { templates: Template[]; schedule: Scheduled[] };
 
-const EMPTY: Template = { id: null, name: '', title_ar: '', title_en: '', body_ar: '', body_en: '' };
+const EMPTY: Template = { id: null, name: '', title_ar: '', title_en: '', body_ar: '', body_en: '', url: null };
 const AUDIENCE: Record<Audience, string> = { customers: 'الزبائن', barbers: 'أصحاب المحلات وفريقها', everyone: 'الزبائن والمحلات' };
 
 export default function AdminNotices() {
@@ -91,6 +91,7 @@ export default function AdminNotices() {
           <div className="grid gap-1" dir="rtl" lang="ar"><b>{chosen.title_ar}</b><span>{chosen.body_ar}</span></div>
           <div className="grid gap-1" dir="ltr" lang="en"><b>{chosen.title_en}</b><span>{chosen.body_en}</span></div>
         </div>}
+        {chosen?.url && <span className="small muted" dir="ltr">{chosen.url}</span>}
         <button type="submit" className="btn sm" disabled={busy || !chosen}>{t('جدول الإشعار')}</button>
       </form>
       <form className="grid gap-2" onSubmit={(event) => {
@@ -98,7 +99,7 @@ export default function AdminNotices() {
         void update(async () => {
           const id = await call<string>('admin_notice_template_save', {
             p_id: template.id, p_name: template.name, p_title_ar: template.title_ar, p_title_en: template.title_en,
-            p_body_ar: template.body_ar, p_body_en: template.body_en,
+            p_body_ar: template.body_ar, p_body_en: template.body_en, p_url: template.url ?? '',
           });
           setSelected(id);
           setTemplate(EMPTY);
@@ -130,6 +131,10 @@ export default function AdminNotices() {
             </div>;
           })}
         </div>
+        <label className="field">{t('رابط يفتح لما يدوس على الإشعار (اختياري)')}
+          <input className="input" dir="ltr" type="text" inputMode="url" maxLength={201} pattern="/[A-Za-z0-9/_?=&.%\-]*" placeholder="/play"
+            value={template.url ?? ''} onChange={(e) => setTemplate({ ...template, url: e.target.value })} />
+        </label>
         <button type="submit" className="btn sm ghost" disabled={busy}>{t('احفظ القالب')}</button>
       </form>
       {data.schedule.length > 0 && <ul className="grid gap-2">

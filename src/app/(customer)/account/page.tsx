@@ -15,6 +15,7 @@ import CustomerGuide from '@/components/CustomerGuide';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import InstallApp from '@/components/InstallApp';
+import PlayBanner from '@/components/PlayBanner';
 import { useT } from '@/lib/prefs-context';
 import { AccountDisclosure, AccountEnd, AccountRow, AccountSection, AccountSettings } from '@/components/AccountMenu';
 
@@ -75,6 +76,7 @@ export default function AccountPage() {
       <h1 className="sr-only">{t('حسابي')}</h1>
       <Hello me={me} onSaved={(name) => setMe((p) => (p ? { ...p, full_name: name } : p))} />
       {verified != null && <div className="account-verification"><VerifyPhone phone={me?.phone ?? null} verified={verified} onDone={() => setVerified(true)} /></div>}
+      <PlayBanner />
 
       <AccountSection title={t('حسابي')}>
         <AccountDisclosure icon="user" label={t('بياناتي الشخصية')}>

@@ -24,7 +24,7 @@ export type CspEnv = {
 
 export const CSP_REPORT_PATH = '/api/csp-report';
 
-export const CSP_ENFORCED = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'";
+export const CSP_ENFORCED = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'";
 
 const MAP_TILES = 'https://tiles.openfreemap.org';
 const META_SCRIPT = 'https://connect.facebook.net';
@@ -61,7 +61,7 @@ export function cspReportOnly(env: CspEnv): string {
     ['object-src', ["'none'"]],
     ['base-uri', ["'self'"]],
     ['form-action', ["'self'"]],
-    ['frame-ancestors', ["'none'"]],
+    ['frame-ancestors', ["'self'"]],
     ['report-uri', [CSP_REPORT_PATH]],
   ];
   return policy.map(([name, sources]) => [name, ...new Set(sources.filter((s): s is string => !!s))].join(' ')).join('; ');

@@ -1,5 +1,8 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'رابط يفتح لما يدوس على الإشعار (اختياري)': 'Link opened when the notification is tapped (optional)',
+  'احلقلي على Google Play': 'Ehlaqly on Google Play',
+  'نزّل التطبيق من Google Play: بيفتح بضغطة، وتوصلك الإشعارات أسرع، وبيتحدّث لوحده.': 'Get the app from Google Play: opens in one tap, faster notifications, and it updates itself.',
   'محلات تانية قريبة': 'More nearby shops',
   'الأقل سعرًا': 'Lowest price',
   'أقرب حلاق مفتوح': 'Nearest open barber',
@@ -4583,4 +4586,19 @@ export const EN: Record<string, string> = {
   "اتحفظ. بيسري على الطلبات الجديدة والمحلات اللي لسه في الفترة المجانية؛ اللي دفع بيفضل على شروطه لحد الدفعة الجاية.": "Saved. It applies to new orders and to shops still on their free trial; a shop that paid keeps its terms until its next payment.",
   "الباقات القديمة (مش مستخدمة)": "Old plans (not in use)",
   "كل المحلات على باقات V2. الأسعار والحدود هنا مش بتأثر على أي محل؛ عدّل من «أسعار باقات V2» فوق. «اخفيها من التسجيل» بس لسه بيخفي الباقة من شاشة التسجيل.": "Every shop is on V2 plans. Prices and limits here affect no shop; edit them in «V2 plan prices» above. Only «hide from sign-up» still hides the plan from the sign-up screen.",
+  "كمبيوتر": "Computer",
+  "موبايل": "Phone",
+  "عرض الموبايل": "Phone view",
+  "عرض الكمبيوتر": "Computer view",
+  "على الكمبيوتر: شوف التطبيق بشكل الموبايل أو بالشاشة كلها.": "On a computer: see the app as on a phone, or on the full screen.",
+  "غيّر نوع الحساب": "Change account type",
+  "تحوّل حسابك لحساب حلاق؟ هتقدر تسجّل محلك وتدير شغلك.": "Turn your account into a barber account? You can register your shop and run your work.",
+  "تحوّل حسابك لحساب زبون؟ هتحجز عند الحلاقين بدل ما تدير محل.": "Turn your account into a customer account? You will book with barbers instead of running a shop.",
+  "عندك محل؟ حوّل حسابك لحساب حلاق.": "Have a shop? Turn your account into a barber account.",
+  "مش بتدير محل؟ حوّل حسابك لحساب زبون.": "Not running a shop? Turn your account into a customer account.",
+  "خليه حساب حلاق": "Make it a barber account",
+  "خليه حساب زبون": "Make it a customer account",
+  "نوع الحساب ده مش بيتغيّر من هنا.": "This account type cannot be changed here.",
+  "الحلاق لازم يعمل حساب.": "A barber needs a full account.",
+  "إنت صاحب محل أو شغال في محل. سيب المحل الأول وبعدين غيّر نوع الحساب.": "You own or work in a shop. Leave the shop first, then change the account type.",
 };
