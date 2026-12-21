@@ -16,8 +16,8 @@
 .dl-mine { display: none; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .dl-sec[data-mine] .dl-mine { display: inline-block; }
 .dl-body { display: grid; gap: 10px; justify-items: center; text-align: center; padding-top: 16px; }
-.dl-soon { display: grid; gap: 10px; justify-items: center; text-align: center; }
-.dl-soon .dl-row { cursor: default; justify-self: stretch; text-align: start; }
+.dl-play { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.dl-play .dl-row { cursor: default; justify-self: stretch; text-align: start; }
 .btn.dl-big { width: 100%; max-width: 420px; min-height: 64px; font-size: 18px; }
 .dl-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; width: 100%; text-align: start; counter-reset: none; }
 .dl-steps li { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: center; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); }
