@@ -24,12 +24,12 @@ Owner request: central appearance control, shop activity and response history, c
 
 Worktree: C:/Users/Mohamed/.codex/worktrees/ehlaqly-central-control/ehlaqly.
 Branch: feat/admin-central-appearance, based on main 6118448.
-Discovery only; no runtime change, migration, live restriction or rollout.
-Next: implement AC-01 using existing audited configuration, then AC-02/03. Await owner choice about rule configuration; thresholds remain disabled until explicitly configured.
+AC-01 implemented locally: central appearance uses existing audited admin_set_flag, remote sync, offline cache, preserved personal settings, and locked appearance controls. Validation is in progress; no migration or live policy has been activated.
+Next: implement AC-01 using existing audited configuration, then AC-02/03. The owner approved the thresholds below. AC-02/03 must supply reliable evidence before any automatic restriction.
 
-## Proposed defaults — awaiting owner approval
+## Approved defaults
 
-These values are a proposal, not an enabled policy.
+Owner approved these defaults and implementation. Enable enforcement only after tests, staging and verified rollout.
 
 - Inactivity: warn after 7 consecutive days with no authenticated foreground activity by the owner or active authorized staff. Freeze discovery/new bookings after 14 days, with at least 72 hours since the warning. Legacy shops with no reliable activity history enter observation at rollout; never treat unknown history as inactivity.
 - Non-response: evaluate a rolling 7-day window, with at least 10 eligible online request groups. Warn at 40% unanswered expiry; freeze at 60% only if still above the threshold 48 hours after the warning and at least 3 additional eligible requests completed after it. An explicit rejection is a response, not non-response. Customer-cancelled, duplicate, future/unexpired requests and confirmed system outages are excluded.

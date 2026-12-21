@@ -543,3 +543,5 @@ A4-05 part 2 (2026-12-15): treasuries, opening balances, transfers, other income
 
 
 **2026-12-15 — A4-02/A4-03 simple finance workspace (candidate):** split `#books` into summary, expenses, treasuries, pending invoices and reports; preserve server RPCs, financial definitions, permission checks and export scope. Expense drafts survive section switching; treasury report uses the exact selected dates. Mobile E2E fixtures updated for navigation and existing financial safeguards. No migration. CI, merge and live acceptance pending; no live financial data changed.
+
+| AC-01–07 | Owner-approved central appearance, activity, response policy and suspension controls | Partial: AC-01 candidate; tests/release pending. See docs/تحكم الادمن.md. |
