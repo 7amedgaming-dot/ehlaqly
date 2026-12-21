@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
+import GooglePlayButton, { PlayLogo, PLAY_TRADEMARK } from '@/components/GooglePlayButton';
 import HeroBookingAnimation from '@/components/HeroBookingAnimation';
 import { SupportFooterLinks } from '@/components/SupportLinks';
 import { liveAreaPages, type LiveArea } from '@/lib/area-pages';
@@ -16,15 +17,13 @@ import RealShops from './landing/RealShops';
 import MarketingOffers from './landing/MarketingOffers';
 import { LANDING_FAQ } from './landing/faq';
 import DownloadQr from './landing/DownloadQr';
-import { SOCIAL, SUPPORT } from '@/lib/support';
+import { PLAY_URL, SOCIAL, SUPPORT } from '@/lib/support';
 import Image from 'next/image';
 import { useReportWebVitals } from 'next/web-vitals';
 import { lpClick, lpSaveSource, lpVital } from '@/lib/lp';
 import './landing/signature.css';
 
-// Native release gate: retain the existing owner-approved placeholder until distribution is verified.
 const SignatureDemo = dynamic(() => import('./landing/SignatureDemo'), { ssr: false });
-const APP_DOWNLOAD_READY = false;
 const APP_DOWNLOAD_HREF = '/app';
 type Copy = readonly [string, string];
 const benefits = [
@@ -120,14 +119,11 @@ export default function Landing() {
               <span className="signature-eyebrow"><span className="signature-dot"/>{tr(['منصة واحدة. تجربتين.','One platform. Two experiences.'])}</span>
               <h1>{title}</h1>
               <p>{tr(['منصة واحدة بتربط الزبائن بالحلاقين، وبتسهّل الحجز وإدارة المحلات والمبيعات والحسابات.','One platform connecting customers and barbers, making booking, shop operations, sales and accounting easier.'])}</p>
-              {/* owner 2026-12-19: two hero buttons only; «سجّل دلوقتي» asks the account type first (/login?pick=1) */}
+              {/* «سجّل دلوقتي» asks the account type first (/login?pick=1); owner 2026-12-21: Google Play is the main download, «حمّل التطبيق» stays for other devices */}
               <div className="signature-actions">
                 <Link href="/login?pick=1" className="btn lg" data-lp="register:hero">{tr(['سجّل دلوقتي','Sign up now'])}</Link>
-                {web && <details className="signature-install-more"><summary className="btn lg ghost"><Icon name="download" size={18}/>{tr(['حمّل التطبيق','Download the app'])}</summary><div className="signature-download-mini" data-lp="install:hero">
-                  <InstallApp hero />
-                  <Link href={APP_DOWNLOAD_HREF} className="btn sm" data-testid="hero-download-page"><Icon name="download" size={18}/>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link>
-                  {APP_DOWNLOAD_READY ? <Link href={APP_DOWNLOAD_HREF}>{t('حمّل التطبيق')}</Link> : <span className="signature-status">{tr(['Google Play · قريبًا','Google Play · coming soon'])}</span>}
-                </div></details>}
+                {web && <GooglePlayButton lang={en ? 'en' : 'ar'} testId="hero-play" lp="install:hero" />}
+                {web && <Link href={APP_DOWNLOAD_HREF} className="btn lg ghost" data-testid="hero-download-page" data-lp="install:hero"><Icon name="download" size={18}/>{tr(['حمّل التطبيق','Download the app'])}</Link>}
               </div>
             </div>
             <div className="signature-hero-product"><HeroBookingAnimation /></div>
@@ -186,7 +182,7 @@ export default function Landing() {
           <MarketingOffers />
         </section>
         <section id="download" className="signature-section signature-wrap">
-          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['احلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && <Link href={APP_DOWNLOAD_HREF} className="btn light" data-lp="install:download" data-testid="landing-download-page"><Icon name="download" size={18}/>{tr(['نزّل التطبيق','Download the app'])}</Link>}</div>{web && !APP_DOWNLOAD_READY && <p className="signature-small">{tr(['نسخة Google Play: لم يتم تفعيل رابط التحميل العام بعد.','Google Play: public download link not enabled yet.'])}</p>}</div>
+          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['احلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && <GooglePlayButton lang={en ? 'en' : 'ar'} className="btn" testId="download-play" lp="install:download" />}{web && <Link href={APP_DOWNLOAD_HREF} className="btn light" data-lp="install:download" data-testid="landing-download-page"><Icon name="download" size={18}/>{tr(['حمّل التطبيق','Download the app'])}</Link>}</div></div>
             <div className="signature-install" data-lp="install:download"><Icon name="monitor" size={48}/><InstallApp />{web && <DownloadQr />}</div>
           </div>
         </section>
@@ -201,9 +197,9 @@ export default function Landing() {
           <div><HomeLogo size={32}/><p>{tr(['حجز أسهل للزبون، وإدارة أذكى للحلاق.','Easier booking for customers, smarter management for barbers.'])}</p></div>
           <div><h3>{tr(['المنتج','Product'])}</h3><Link href="/explore">{tr(['للزبائن','Customers'])}</Link><Link href="/barbers">{tr(['للحلاقين','Barbers'])}</Link><a href="#services">{tr(['المميزات','Features'])}</a>{web&&<a href="#prices">{tr(['الباقات','Plans'])}</a>}<a href="#marketing">{tr(['خدمات التسويق','Marketing'])}</a></div>
           <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link><Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link><SupportFooterLinks/>{SOCIAL.facebook && <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">{tr(['فيسبوك','Facebook'])}</a>}{SOCIAL.instagram && <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer">{tr(['إنستجرام','Instagram'])}</a>}</div>
-          <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a></div>
+          <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a>{web && <><a href={PLAY_URL} target="_blank" rel="noopener noreferrer" className="signature-footer-play" data-testid="footer-play"><PlayLogo size={14} />Google Play</a><Link href={APP_DOWNLOAD_HREF}>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link></>}</div>
         </div>
-        <div className="signature-wrap signature-copyright">© Ehlaqly · {tr(['جميع الحقوق محفوظة','All rights reserved'])}</div>
+        <div className="signature-wrap signature-copyright">© Ehlaqly · {tr(['جميع الحقوق محفوظة','All rights reserved'])}{web && <> · {tr(PLAY_TRADEMARK)}</>}</div>
       </footer>
     </div>
   );
