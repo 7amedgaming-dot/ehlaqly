@@ -1,6 +1,6 @@
 # Ehlaqly (احلقلي)
 
-[Ehlaqly 2.0 execution plan](plan.md)
+[Ehlaqly 2.0 execution plan](docs/archive/plan.md)
 
 > **[النسخة العربية ← README.ar.md](README.ar.md)**
 >

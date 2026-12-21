@@ -87,7 +87,7 @@ export function MyVisitReview({ ticketId }: { ticketId: string }) {
   const date = (iso: string) => new Date(iso).toLocaleDateString(prefs.lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
   return (
     <section className="card grid gap-2">
-      <div className="between"><b>{t('تقييمك')}</b><span className="stars-row" aria-label={t('نجوم التقييم: {n}', { n: mine.stars })}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= mine.stars ? 'on' : ''} aria-hidden="true">★</i>)}</span></div>
+      <div className="between"><b>{t('تقييمك')}</b><span className="stars-row" role="img" aria-label={t('نجوم التقييم: {n}', { n: mine.stars })}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= mine.stars ? 'on' : ''} aria-hidden="true">★</i>)}</span></div>
       {mine.comment && <p style={{ margin: 0 }}>{mine.comment}</p>}
       {mine.tags.length > 0 && <div className="chips">{mine.tags.map((x) => <span key={x} className="pill app">{t(x)}</span>)}</div>}
       <span className="muted small">{mine.edited_at ? t('اتعدّل في {date}', { date: date(mine.edited_at) }) : date(mine.at)}</span>

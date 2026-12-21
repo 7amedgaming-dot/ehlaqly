@@ -2,7 +2,7 @@
 
 **2026-12-15 — marketing orders (branch `feat/marketing-orders`):** prices now live in `marketing_offers` (server); owners place an order (`marketing_order_create`, ref `MZ-<n>`, price/duration copied, idempotent, 5 open max), see «طلباتي التسويقية», cancel an unpaid new order, and continue on WhatsApp with the reference. Admin tab «طلبات التسويق» (perm `coupons`) records payment, status and dates; work can't start before payment; the owner gets a notification; `plans.edit` may edit package prices (new orders only). The old enquiry route and «سجّل استفسار» are removed.
 
-**2026-12-15 (owner):** the paid-ads calculator and the `meta` enquiry kind are removed from the UI, `/api/marketing/enquiry` and `marketing-request.ts`. Only fixed packages at final, all-inclusive prices remain. Unified status: [`EHLAQLY_COMMERCIAL_V2.md`](EHLAQLY_COMMERCIAL_V2.md).
+**2026-12-15 (owner):** the paid-ads calculator and the `meta` enquiry kind are removed from the UI, `/api/marketing/enquiry` and `marketing-request.ts`. Only fixed packages at final, all-inclusive prices remain. Unified status: [`EHLAQLY_COMMERCIAL_V2.md`](../EHLAQLY_COMMERCIAL_V2.md).
 
 2026-12-14 owner direction supersedes the proposed in-app checkout. Marketing customers complete order details and payment on WhatsApp. Package buttons now include the package, displayed EGP price and 30-day duration in Arabic/English messages. Campaign messages preserve estimated pricing. Existing optional saved enquiries remain available. Owner approved using current Vodafone Cash/InstaPay receiving accounts with separate marketing accounting. Application does not mark payments received from opening WhatsApp.
 
