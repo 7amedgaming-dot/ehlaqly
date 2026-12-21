@@ -840,6 +840,7 @@ a.kpi:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .admin-report-print tr { break-inside: avoid; }
   .admin-report-print th, .admin-report-print td { border-color: #bbb; color: #000; white-space: normal; }
 }
+#print-report { grid-template-columns: minmax(0, 1fr); }
 .range-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; }
 .range-seg button { border: 0; background: none; padding: 10px 4px; border-radius: 11px; font-weight: 700; color: var(--muted); }
 .range-seg button.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }

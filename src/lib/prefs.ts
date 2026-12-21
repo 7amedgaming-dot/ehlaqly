@@ -82,12 +82,22 @@ function cleanOrder(v: unknown): string[] {
   return out;
 }
 
+/**
+ * Every visit writes the settings back, so before 2026-12-20 the old default (light + «احترافي») was saved for people who
+ * never picked it. A copy without this mark holding exactly that pair is the old default, not a choice.
+ */
+const LOOK = 2;
+function dropOldDefault(raw: unknown): unknown {
+  const x = raw as { look?: unknown; style?: unknown; theme?: unknown } | null;
+  return x && x.look !== LOOK && x.style === 'pro' && x.theme === 'light' ? { ...x, style: undefined, theme: undefined } : raw;
+}
+
 export function readPrefs(): Prefs {
-  try { return cleanPrefs(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); } catch { return { ...DEFAULT_PREFS }; }
+  try { return cleanPrefs(dropOldDefault(JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'))); } catch { return { ...DEFAULT_PREFS }; }
 }
 
 export function writePrefs(p: Prefs) {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ ...p, look: LOOK })); } catch { /* storage unavailable */ }
 }
 
 /**
@@ -131,6 +141,7 @@ export function applyPrefs(p: Prefs) {
  * page never flashes the wrong theme, style or direction.
  */
 export const PREFS_BOOT = `(function(){try{var p=JSON.parse(localStorage.getItem('${PREFS_KEY}')||'{}'),h=document.documentElement;
+if(p.look!==${LOOK}&&p.style==='pro'&&p.theme==='light')p.style='';
 if(p.theme==='system')h.removeAttribute('data-theme');else h.setAttribute('data-theme',p.theme==='dark'?'dark':'light');
 h.setAttribute('data-style',['current','classic','simple','pro','glass'].indexOf(p.style)>=0?p.style:'${DEFAULT_PREFS.style}');
 h.setAttribute('data-text',['sm','lg','xl'].indexOf(p.text)>=0?p.text:'md');

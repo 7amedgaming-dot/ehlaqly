@@ -13,10 +13,11 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
 - Live on Railway: #652 (optional Liquid Glass) and #654 (default light glass, shop cards, simpler barber home).
+- Liquid Glass everywhere (phase 01, R3.6 / R6.2, branch `claude/liquid-glass-ui-design-7daa37`, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: apply it (staging, then production) right after the merge, before the deploy. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
 - Launch tracker: 41 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged to `main` 2026-12-22: #656, #659, #660, #661, #662, #663, #670, #672. The #672 migration `20261221225527_live_session_in_permissions.sql` is on staging and production.
-- Open PRs (check `gh pr list`, this list drifts): #657 Liquid Glass polish (its own session) · #658 intro logo animation · #646 shorter landing (LP3-08) · #655 commercial V2 acceptance tests · #673 WhatsApp templates editor · #675 newer GitHub Actions versions.
+- Open PRs (check `gh pr list`, this list drifts): #657 Liquid Glass polish (its commits are inside the branch above: close it once that one is merged) · #655 commercial V2 acceptance tests · #673 WhatsApp templates editor · #675 newer GitHub Actions versions.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
 - L03-22 (sign-in replies, password length) checked 2026-12-21: same reply for unknown account and wrong password; 8+ characters on every server path. Gap: the Supabase minimum password length is still the default, so `ChangePassword.tsx` and `/auth/reset` (which call Supabase directly) accept 6.
 - Subscription V2 gate stays OFF; #368 deferred.
@@ -53,7 +54,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## Next step
 
-1. Merge the open PRs once CI is green on their exact head (#646, #657, #658, #661, #663, #672), then apply the #672 migration (staging, then production) and deploy.
+1. Merge the open PRs once CI is green on their exact head and deploy.
 2. After #660 is deployed, read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
 3. Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
 4. The owner: the Supabase dashboard items in the table above.

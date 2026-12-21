@@ -5,15 +5,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
 }
 .look-picker .set-opt { min-width: 0; overflow-wrap: anywhere; }
-.look-picker .glass-choice { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; }
-.glass-choice .set-swatch { position: relative; width: 72px; flex: none; border-radius: 12px; }
+.glass-choice .set-swatch { position: relative; }
 .glass-choice .set-swatch::after {
-  content: ""; position: absolute; inset: 4px 18px; border-radius: 10px;
+  content: ""; position: absolute; inset: 5px 26%; border-radius: 10px;
   background: linear-gradient(140deg,#ffffff70,#ffffff17);
   border: 1px solid #ffffffb0; box-shadow: 0 3px 6px #0b2a5b45;
 }
-.glass-choice bdi { font-size: var(--fs-sm); }
-@media (max-width: 360px) { .look-picker .glass-choice { flex-wrap: wrap; } }
 
 @media screen {
   html[data-style="glass"] {

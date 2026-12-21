@@ -73,6 +73,7 @@
 | 2026-12-22 | L04-13 | Claude · docs/launch-03-evidence | تحقق جزئي | التجريبي (بيانات قليلة) · `explain analyze` بعد أول تشغيل: `shops_search` 31ms، `desk_boot` 12ms، `shop_dashboard` 23ms، `admin_stats` 23ms، `admin_shops` 6ms | أعد القياس على بيانات كتير في نسخة معزولة |
 | 2026-12-22 | L04-17 | Claude · docs/launch-03-evidence | تحقق جزئي | الإنتاج 77 MB من 500، منهم 45 MB سجل تشغيل cron (238,858 صف من 15 نوفمبر ومفيش تنظيف). الصور 27 MB. الـ cron وقف دقيقة واحدة في آخر 24 ساعة (`job startup timeout`) ورجع لوحده | موافقة المالك على مسح سجل cron الأقدم من 14 يوم. الـ egress من لوحة Supabase |
 | 2026-12-22 | L06-04 وL06-06 وL08-06 | Claude · docs/launch-03-evidence | تم | ehlaqly.com · آخر 5 تشغيلات uptime ناجحة، و`/api/health` سليم. http بيحوّل لـ https، و`ehlaqly.vercel.app` بيحوّل للدومين | كرّر الفحص وقت الإطلاق |
+| 2026-12-22 | L05-17 | Claude · claude/liquid-glass-ui-design-7daa37 | تحقق جزئي | Playwright على بيانات اختبار محلية · واجهة Liquid Glass لكل الشاشات: موبايل 390 وكمبيوتر 1366، فاتح وغامق، وعينة إنجليزي على 320. اتصلح تمرير أفقي في الحجوزات والتقارير ولوحة المحل | مراجعة على آيفون وأندرويد حقيقيين بعد النشر |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
