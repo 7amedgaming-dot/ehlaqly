@@ -149,9 +149,9 @@
 
 - [`EHLAQLY_COMMERCIAL_V2.md`](EHLAQLY_COMMERCIAL_V2.md) — المرجع الموحد لحالة وترتيب المراحل العشر.
 
-- `plan.md` — ترتيب التنفيذ؛ مطلوب رابط لهذا المرجع بعد دمجه.
+- `docs/archive/plan.md` — ترتيب التنفيذ؛ مطلوب رابط لهذا المرجع بعد دمجه.
 - `docs/SUBSCRIPTION_V2_PLAN.md` — أهداف الباقات وبوابات التفعيل.
-- `docs/MARKETING_HANDOFF.md` — سجل التسويق (قد يحتوي نقاطًا تاريخية).
+- `docs/archive/MARKETING_HANDOFF.md` — سجل التسويق (قد يحتوي نقاطًا تاريخية).
 - `src/lib/marketing-catalog.ts` — أسعار المعاينة، الكميات والحاسبة.
 - `src/lib/promotion-catalog.ts` — عروض التوثيق والإعلان للمعاينة.
 - `docs/IMPLEMENTATION_PLAN.md` — Marketing and account development.
