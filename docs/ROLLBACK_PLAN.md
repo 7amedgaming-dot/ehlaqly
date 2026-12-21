@@ -139,3 +139,20 @@ Four admin functions changed their arguments (the old version was dropped): `adm
 `admin_audit_log` (340), `admin_bookings` (342), `admin_shop_support_start` (348). An app older than
 those migrations shows an error on those admin screens only. So: rolling the app back one or two
 releases is safe; going back before 339 needs those admin screens avoided until the app is current again.
+
+### Monitoring plan for the first 72 hours after launch (L08-11)
+
+Draft. The owner still has to name who follows each row.
+
+| What | Where | How often | Act when |
+|---|---|---|---|
+| Site is up | GitHub e-mail from `uptime.yml` (every 3 hours), `/api/health` by hand | First day: every hour. Then every 3 hours | Any failure lasting 5 minutes |
+| New errors | Sentry, project `ehlaqly-web`, unresolved | First day: every 2 hours. Then twice a day | A new unhandled error on booking, sign-in or the barber desk |
+| Server | Railway → `ehlaqly` → Metrics and `logs{level=error "failed"}` | Twice a day | Memory over 1 GB, or repeated 5xx |
+| Database | Supabase → Reports and Logs | Twice a day | Repeated 5xx or 522, or the database over 400 MB of 500 |
+| Codes | BeOn balance, `BeOn send failed` in the Railway log | Twice a day | More than 3 failures in 10 minutes |
+| Bookings | Admin home and the support desk | Three times a day | Requests expiring without a reply, or an unanswered ticket |
+
+Expected noise: `npm error signal SIGTERM` on every deploy, `failed-to-find-server-action` (outside requests, the app has no
+server actions), and `executors/200.js` in Sentry (a browser extension).
+If a release is the cause, redeploy the previous one in Railway first and investigate after.
