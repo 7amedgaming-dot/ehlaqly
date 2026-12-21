@@ -1,5 +1,17 @@
 # Security audit: database functions, RLS and API routes
 
+## Launch 03 follow-up, 2026-12-22
+
+Read-only catalog review of Staging and Production (both gave the same result), a read of every route under `src/app/api`, and a check of the privileged workflow logs. No user data or credentials were recorded. This supersedes the rows below for the listed tasks.
+
+| Task | State | Evidence and remaining work |
+|---|---|---|
+| L03-01 to L03-05, L03-07, L03-08 | Checked | RLS on every table; `true` policies only on eight public reference tables; fixed search paths; visitor functions match `ANON_FUNCTIONS`; internal helpers and the four sensitive columns closed; two dynamic statements, both safe; bucket settings as designed. |
+| L03-06, L03-21 | Partial | #672 makes the shop-role and platform permission helpers refuse an ended session and a deleted or suspended account at once. Verified on both databases. Still open: a signed-in Staging run of logout and deletion. Functions that only read the caller's own data still answer until the token expires (one hour at most). |
+| L03-09, L03-10, L03-14 | Checked | Each route checks a user, a secret or a signature, or is public on purpose. Inputs are validated and clients get fixed messages. |
+| L03-27 | Checked | Actions pinned to the official release commits (#661). PR workflows use no secrets. Backup, staging-migration and Android logs contain no secret values. |
+| L03-29 | Checked | Owner-approved wording merged in #663. |
+
 ## Launch 03 review, 2026-12-19
 
 [PR #644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) includes main through 84c4e9a. All 961 tests, types and production build passed locally after the offline cache change. Database results refer to the isolated migration fixture in `src/lib/db.billing.test.ts`. No live user data, provider credentials or privileged logs were collected. Checked rows cover the stated scope only. Earlier dated entries below are historical.

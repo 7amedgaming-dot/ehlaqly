@@ -7,7 +7,8 @@ import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
 import HeaderTools from '@/components/HeaderTools';
 import { CustomerOnly } from '@/components/RoleGate';
-import { call, hasSession, sbAvailable } from '@/lib/sb';
+import { hasSession, sbAvailable } from '@/lib/sb';
+import { myBookings } from '@/lib/my-bookings';
 import { useLive } from '@/lib/live';
 import { useT } from '@/lib/prefs-context';
 import { showAccountTools } from './customer-header';
@@ -19,11 +20,10 @@ function useActiveCount() {
   useEffect(() => { if (sbAvailable) void hasSession().then(setSigned); }, []);
   const load = useCallback(async () => {
     if (!signed) return;
-    const list = await call<{ tab: string }[]>('my_bookings').catch(() => []);
+    const list = await myBookings<{ tab: string }>().catch(() => []);
     setN(list.filter((b) => b.tab === 'upcoming' || b.tab === 'in_progress').length);
   }, [signed]);
-  useLive(load, [{ table: 'mine' }], 60000, signed);
-  useEffect(() => { void load(); }, [load]);
+  useLive(load, [{ table: 'mine' }], 60000, signed);   // loads at once when signed in, then live
   return n;
 }
 

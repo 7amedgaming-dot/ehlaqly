@@ -8,12 +8,12 @@
 
 # Implementation plan
 
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](archive/SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
 
 How to build the master plan (see [`MASTER_REQUIREMENTS.md`](MASTER_REQUIREMENTS.md)) in the order of the plan's «القسم الرابع», on this codebase.
 
 > **Staging is the very last item of every plan** (owner's decision, 2026-12-02): a staging environment, backups with a tested restore, and the rollback plan come after all the other work, right before launch. Until then all work goes straight to `main` with DB tests.
-Status on 2026-12-02 (`9ae21de`): 135/220 requirements recorded Done; phases 09 and 10 marked complete, phases 01–08 partially complete, phases 11–15 unfinished. Earlier phase PRs merged; next implementation phase is 11. Baseline CI and the live migration ledger were checked against 9ae21de. See (removed 2026-12-02; see HANDOFF.md) for the scope of production checks. See `REMAINING_EXECUTION_PLAN.md`.
+Status on 2026-12-02 (`9ae21de`): 135/220 requirements recorded Done; phases 09 and 10 marked complete, phases 01–08 partially complete, phases 11–15 unfinished. Earlier phase PRs merged; next implementation phase is 11. Baseline CI and the live migration ledger were checked against 9ae21de. See (removed 2026-12-02; see HANDOFF.md) for the scope of production checks. See `archive/REMAINING_EXECUTION_PLAN.md`.
 
 ## Gate 0: what must happen before any feature phase
 
@@ -113,7 +113,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | B-03 | Per-shop plan (R25.3): an admin plan change applies to the running period with no invoice; the next renewal is quoted on the new plan. Per-shop limits sit on top of the plan, empty = the plan's value. Taken by the agent; the owner can change it | Done | 2026-12-05 |
 
 ## Current reconciliation and remaining execution
-- See `REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
+- See `archive/REMAINING_EXECUTION_PLAN.md` for all 85 unresolved requirement IDs and Phase 11 acceptance criteria.
 - The repository's direct-to-main workflow and deferred staging are recorded decisions; this reconciliation is isolated in a review branch. No merge, deploy or live migration is authorized by this review. Resolve any conflicting instructions with the owner before release.
 - Do not mark requirements Done solely because a PR merged or a build passed.
 
@@ -164,12 +164,12 @@ R10.10 uses the existing staff cancellation guard with a reason and the existing
 
 ## Approved update — 2026-12-07
 
-The [2.0 execution plan](../plan.md) supersedes the older queue entitlement. C-02 / R5.7, R6.1 and R11.1 need reconciliation for the Pro-only queue. Keep the plan keys, database prices, limits and historical data. Test application and appointment compatibility before any release of a migration changing entitlements. Paymob remains deferred.
+The [2.0 execution plan](archive/plan.md) supersedes the older queue entitlement. C-02 / R5.7, R6.1 and R11.1 need reconciliation for the Pro-only queue. Keep the plan keys, database prices, limits and historical data. Test application and appointment compatibility before any release of a migration changing entitlements. Paymob remains deferred.
 
 
 ## Barber Smart Home — 2026-12-13
 
-The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](BARBER_SMART_HOME_PLAN.md). A (#364), B (#384) and C (#388, security follow-up #389) are merged and deployed to Staging and Production. C adds per-person/per-shop home module order and visibility, permission-filtered favorites, permanent «كل الأقسام», and presentation-only simple/full mode. Main CI #49043877988 passed (87 Vitest files / 825 tests, 57 E2E, TypeScript, lint, audit and build); migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` are applied in both databases. Railway Staging `e3132460` and Production `677086be` are SUCCESS/Online on `923c015`; Supabase mutable-search-path advisor is back to baseline 43. Manual live browser walkthrough was not separately performed; Railway health and CI E2E are verified. Package D is next. No pricing, entitlement or Subscription V2 activation change.
+The owner-approved packages A–F are tracked in [BARBER_SMART_HOME_PLAN.md](archive/BARBER_SMART_HOME_PLAN.md). A (#364), B (#384) and C (#388, security follow-up #389) are merged and deployed to Staging and Production. C adds per-person/per-shop home module order and visibility, permission-filtered favorites, permanent «كل الأقسام», and presentation-only simple/full mode. Main CI #49043877988 passed (87 Vitest files / 825 tests, 57 E2E, TypeScript, lint, audit and build); migrations `20261212224957_barber_home_modules.sql` and `20261213000100_home_module_helper_search_path.sql` are applied in both databases. Railway Staging `e3132460` and Production `677086be` are SUCCESS/Online on `923c015`; Supabase mutable-search-path advisor is back to baseline 43. Manual live browser walkthrough was not separately performed; Railway health and CI E2E are verified. Package D is next. No pricing, entitlement or Subscription V2 activation change.
 
 ## Admin Dashboard 3.0 and documentation conflicts — 2026-12-12
 
@@ -179,8 +179,8 @@ Conflicts found while registering it. Not settled by guessing; each needs the ow
 
 | # | Conflict | Rule applied until the owner answers |
 |---|---|---|
-| D-01 | The old `docs/NEXT_SESSION_PROMPT.md` asked for a `Co-Authored-By` line; `AGENTS.md` §3 forbids AI signatures. | `AGENTS.md` wins: no AI signature. The prompt was rewritten. |
-| D-02 | `docs/REFACTOR_HANDOFF.md` says «لا دور في Business»; the owner's decision of 2026-12-07 (HANDOFF, IMPLEMENTATION_STATUS) keeps the queue on Pro and Business. | The newer, explicit owner decision (2026-12-07) stands; no entitlement change. Ask the owner whether the refactor line means something else. |
+| D-01 | The old `docs/archive/NEXT_SESSION_PROMPT.md` asked for a `Co-Authored-By` line; `AGENTS.md` §3 forbids AI signatures. | `AGENTS.md` wins: no AI signature. The prompt was rewritten. |
+| D-02 | `docs/archive/REFACTOR_HANDOFF.md` says «لا دور في Business»; the owner's decision of 2026-12-07 (HANDOFF, IMPLEMENTATION_STATUS) keeps the queue on Pro and Business. | The newer, explicit owner decision (2026-12-07) stands; no entitlement change. Ask the owner whether the refactor line means something else. |
 | D-03 | The old prompt lists Sign in with Apple as cancelled (2026-12-07); HANDOFF 2026-12-09 says the owner put it back on. | The newer decision (2026-12-09): button stays, waits for the owner's Services ID and key. |
 | D-04 | The old prompt says Railway deploys on its own after a merge; `AGENTS.md` §3 says someone presses Deploy. | Check the actual Railway deployment and SHA every time; assume neither. |
 
@@ -232,3 +232,5 @@ Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`
 
 
 **Owner decision 2026-12-15 — OTP cost reduction:** existing customer/barber sign-in uses country + mobile → password → authenticated server role; no signup OTP sent for ordinary login. New account still verifies by OTP; password recovery uses existing reset methods. Old unified verification cannot grant a session to an existing account. Preserve MFA and other security/ownership verification, signup, Google, booking return path and existing accounts. Candidate only; CI, integration and release pending.
+
+Central admin control AC-01: implementation under review on feat/admin-central-appearance. Reuses admin_set_flag/app_flags and platform-sensitive permission; no schema change. Central theme/style override, offline cache, user-preference restoration and clear locked controls. Unit tests pass; full suite/browser and release pending. Inactivity/response defaults in docs/تحكم الادمن.md are approved, but AC-02–07 remain unimplemented/unverified; no live restrictions enabled.

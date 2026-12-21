@@ -21,15 +21,15 @@
 | [00](#phase-00) | الدور ونطاق العمل | مرجع دائم |
 | [01](#phase-01) | مراجعة حالة المشروع | 4 / 4 |
 | [02](#phase-02) | قواعد العمل | 9 قواعد مستمرة |
-| [03](#phase-03) | الأمان والخصوصية | 11 / 31 |
+| [03](#phase-03) | الأمان والخصوصية | 24 / 31 |
 | [04](#phase-04) | الجودة والأداء والتكلفة | 9 / 17 |
 | [05](#phase-05) | اختبار رحلات المستخدم | 0 / 21 |
-| [06](#phase-06) | الأخطاء والمراقبة | 0 / 6 |
-| [07](#phase-07) | التحسينات والاقتراحات | 0 / 3 |
-| [08](#phase-08) | شروط الإطلاق | 0 / 11 |
+| [06](#phase-06) | الأخطاء والمراقبة | 2 / 6 |
+| [07](#phase-07) | التحسينات والاقتراحات | 1 / 3 |
+| [08](#phase-08) | شروط الإطلاق | 1 / 11 |
 | [09](#phase-09) | أسلوب التنفيذ والتسليم | مرجع دائم |
 | [10](#phase-10) | تقرير قرار الإطلاق | 0 / 2 |
-| | **الإجمالي الموثّق هنا** | **24 / 95** |
+| | **الإجمالي الموثّق هنا** | **41 / 95** |
 
 ## سجل التنفيذ
 
@@ -57,7 +57,22 @@
 | 2026-12-21 | L07-03 | Claude · feat/google-play-landing | جارٍ (1 من 3) | محلي على 5aa1a6d · زرار «نزّل من Google Play» بنفس ستايل أزرار احلقلي بدل «حمّل التطبيق» (طلب المالك 2026-12-21) في الصفحة الرئيسية و`/app` وكل كروت التثبيت، وكود QR بيفتح Google Play · نجح 21 سيناريو متصفح (landing-google-play، app-download، landing-install، unified-account) وtsc | الجزء 2: بانر داخل الحساب. الجزء 3: الإشعار بعد موافقة المالك |
 | 2026-12-21 | L07-03 | Claude · [#666](https://github.com/7amedgaming-dot/ehlaqly/pull/666) · feat/google-play-banner | جارٍ (2 من 3) | الجزء 1 مدموج 2eccf92 (النشر على Railway مستني موافقة) · الجزء 2: كارت «احلقلي على Google Play» في «حسابي» وأول شاشة الحلاق، مع «اقفل» محفوظ على الجهاز. مش بيظهر جوه التطبيق ولا على الآيفون · نجح play-banner وunified-account و963 اختبار وحدة | الجزء 3: إشعار لـ 670 مستخدم بعد موافقة المالك على النص |
 | 2026-12-21 | L07-03 | Claude · [#668](https://github.com/7amedgaming-dot/ehlaqly/pull/668) · feat/platform-notice-link | جارٍ (3 من 3) | الجزء 2 مدموج 3627700 · الجزء 3: الإشعارات المجدولة مكانتش بتتبعت (مفيش cron). ترحيل يضيف cron كل دقيقة ورابط داخلي للإشعار، و`/play` بيحوّل لصفحة Google Play. المالك وافق على النص في الشات 2026-12-21 · 670 مستلم (557 زبون، 113 حلاق) بقراءة فقط من الإنتاج | دمج، ترحيل staging ثم الإنتاج، نشر Railway (مستني موافقة المالك)، وبعدها جدولة الإشعار |
+| 2026-12-21 | L07-03 | Claude · [#669](https://github.com/7amedgaming-dot/ehlaqly/pull/669) | تم | الإنتاج 920c2fc · الترحيلان على staging والإنتاج (0 معلّق) · ehlaqly.com/play بيحوّل لـ Google Play و`/app` فيها الأزرار الجديدة · الإشعار اللي وافق عليه المالك اتبعت 23:01 UTC: 670 إشعار (557 زبون، 113 حلاق)، 0 فشل · cron `ehlaqly-notices` شغال | تابع التنزيلات من Google Play Console |
 | 2026-12-19 | L03-24 | المالك · #644 | مؤجّل | تأجيل القرار لوقت الإطلاق دون تعديل الإعدادات | راجعه عند المرحلة 08 |
+| 2026-12-21 | L03-17 | Claude · [#660](https://github.com/7amedgaming-dot/ehlaqly/pull/660) | جارٍ | 5aa1a6d · CSP كاملة في وضع Report-Only على الإنتاج فقط، والتقارير تروح `/api/csp-report` وتتسجل في سجلات Railway. نجح CI | بعد النشر راجع سطور `csp report-only:` أسبوع، وبعدها فعّل السياسة |
+| 2026-12-21 | L03-22 | Claude · مراجعة بدون تعديل | متعطّل | ehlaqly.com · رقم وإيميل وهميين رجعوا نفس رسالة كلمة السر الغلط. كل مسارات السيرفر بترفض كلمة سر أقل من 8 | فاضل ضبط Minimum password length = 8 في Supabase Auth، لأن `ChangePassword` و`/auth/reset` بيكلموا Supabase مباشرة. مستني المالك |
+| 2026-12-21 | L03-27 | Claude · [#661](https://github.com/7amedgaming-dot/ehlaqly/pull/661) | جارٍ | 18 سطر `uses:` اتثبتوا على SHA، وصلاحيات Android بقت `contents: read`، وDependabot شهري. نجح CI، و`ios-build` اتلغى لأنه ملقاش جهاز macOS | الدمج |
+| 2026-12-21 | L03-29 | Claude · [#663](https://github.com/7amedgaming-dot/ehlaqly/pull/663) | جارٍ | 7 جمل في الشروط والخصوصية اتعدلت عشان تطابق الكود (التحويل اليدوي، مفيش تجديد تلقائي، المسح بعد 30 يوم، عدد مرات الغياب، BeOn). المالك وافق على الصياغة، ونجح CI | الدمج والنشر. `TERMS_VERSION` اتساب 2026-11، وقرار إعادة الموافقة للمالك |
+| 2026-12-21 | L03-30 | Claude · [#664](https://github.com/7amedgaming-dot/ehlaqly/pull/664) | جارٍ | فلتر Sentry بقى يخفي `/share/<token>` و`token_hash` وحقول `p_phone`/`p_name`/`p_address` والأرقام بالعربي أو بمسافات. 6/6 اختبارات نجحت في محرك JS بالمتصفح، وCI بيشغّل Vitest | الدمج. المالك يفعّل «Prevent Storing of IP Addresses» في Sentry |
+| 2026-12-21 | L03-31 | Claude · مراجعة بدون تعديل | تم | ehlaqly.com · `/api/place` و`/api/nearby` و`/api/places/photo` بـ `no-store`، والمتخزّن `google_place_id` بس، والـ service worker بيخزن ملفات البناء بس. البحث الحي فيه 99 محل ومفيش محل تجريبي، وعرض الصفحة الرئيسية مكتوب عليه «بيانات تجريبية» | لا شيء |
+| 2026-12-22 | L03-01 إلى L03-05 وL03-07 وL03-08 | Claude · docs/launch-03-evidence | تم | التجريبي والإنتاج (قراءة فقط) · مراجعة كتالوج القاعدتين بنفس النتيجة: كل الجداول عليها RLS، و`true` على 8 جداول مرجعية عامة بس، وكل SECURITY DEFINER فيها `search_path`، ودوال الزائر 188 = القائمة المعتمدة، والأعمدة الحساسة مقفولة، والـ SQL الديناميكي في دالتين آمنتين، والـ buckets من غير رفع مباشر | أعد المراجعة على إصدار الإطلاق |
+| 2026-12-22 | L03-06 وL03-21 | Claude · [#672](https://github.com/7amedgaming-dot/ehlaqly/pull/672) | جارٍ | 5ab18dc · صلاحيات أدوار المحل والأدمن بقت ترفض الجلسة المقفولة والحساب المحذوف أو الموقوف في نفس اللحظة. الترحيل `20261221225527` على التجريبي ثم الإنتاج، واتأكدت على الاتنين بمعاملة قراءة فقط | فاضل تجربة خروج وحذف بحساب داخل على التجريبي. دوال قراءة بيانات الشخص نفسه (زي `my_bookings`) لسه بتشتغل لحد ما الـ token يخلص (ساعة بالكتير) |
+| 2026-12-22 | L03-09 وL03-10 وL03-14 | Claude · docs/launch-03-evidence | تم | قراءة مسارات `src/app/api`: كل مسار بيتحقق من المستخدم أو السر أو التوقيع، أو عام عن قصد ومعاه حد للمحاولات أو من غير بيانات. المدخلات بتتفحص والأخطاء للعميل رسايل ثابتة أو رسايل P0001 | مفيش |
+| 2026-12-22 | L03-27 | Claude · [#661](https://github.com/7amedgaming-dot/ehlaqly/pull/661) | تم | aa9198a · كل الـ actions مثبتة على SHA مطابق للإصدار الرسمي. مفيش `pull_request_target`، والـ workflows بتاعة الـ PR من غير secrets. سجلات النسخ الاحتياطي وترحيل التجريبي والأندرويد مفيهاش مفاتيح (أطوال بس) | تحديث الإصدارات في [#675](https://github.com/7amedgaming-dot/ehlaqly/pull/675) |
+| 2026-12-22 | L03-29 | Claude · [#663](https://github.com/7amedgaming-dot/ehlaqly/pull/663) | تم | aadf4b3 · الصياغة اللي وافق عليها المالك مدموجة | النشر مع الدفعة الجاية |
+| 2026-12-22 | L04-13 | Claude · docs/launch-03-evidence | تحقق جزئي | التجريبي (بيانات قليلة) · `explain analyze` بعد أول تشغيل: `shops_search` 31ms، `desk_boot` 12ms، `shop_dashboard` 23ms، `admin_stats` 23ms، `admin_shops` 6ms | أعد القياس على بيانات كتير في نسخة معزولة |
+| 2026-12-22 | L04-17 | Claude · docs/launch-03-evidence | تحقق جزئي | الإنتاج 77 MB من 500، منهم 45 MB سجل تشغيل cron (238,858 صف من 15 نوفمبر ومفيش تنظيف). الصور 27 MB. الـ cron وقف دقيقة واحدة في آخر 24 ساعة (`job startup timeout`) ورجع لوحده | موافقة المالك على مسح سجل cron الأقدم من 14 يوم. الـ egress من لوحة Supabase |
+| 2026-12-22 | L06-04 وL06-06 وL08-06 | Claude · docs/launch-03-evidence | تم | ehlaqly.com · آخر 5 تشغيلات uptime ناجحة، و`/api/health` سليم. http بيحوّل لـ https، و`ehlaqly.vercel.app` بيحوّل للدومين | كرّر الفحص وقت الإطلاق |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
@@ -81,7 +96,7 @@
 
 ## 01 · مراجعة حالة المشروع
 
-- [x] **L01-01** اقرأ بالترتيب: `CLAUDE.md` ← `AGENTS.md` ← `HANDOFF.md` ← `AI_CONTINUE_PROMPT.md` ← `docs/MASTER_REQUIREMENTS.md` ← `docs/SECURITY_AUDIT.md`.
+- [x] **L01-01** اقرأ بالترتيب: `CLAUDE.md` ← `AGENTS.md` ← `HANDOFF.md` ← `docs/archive/AI_CONTINUE_PROMPT.md` ← `docs/MASTER_REQUIREMENTS.md` ← `docs/SECURITY_AUDIT.md`.
 - [x] **L01-02** شوف الحالة الحقيقية الحالية، مش الـ docs بس:
    - `git fetch && git log origin/main -20`
    - `gh pr list --state open` و `gh issue list --state open`
@@ -116,27 +131,27 @@
 اعمل كل بند، وسجّل النتيجة (✅ / ❌ + الدليل) في `docs/SECURITY_AUDIT.md`.
 
 ### 03.1 الداتابيز (Supabase / Postgres)
-- [ ] **L03-01** كل جدول عليه **RLS enabled**، ومفيش policy بتقول `using (true)` على بيانات خاصة.
-- [ ] **L03-02** كل `SECURITY DEFINER` function: فيها `set search_path`، وبتتحقق من الصلاحية أول سطر (`require_user` / `require_staff` / `require_owner` / `is_admin` / `require_shop_perm`).
-- [ ] **L03-03** الـ grants مقفولة افتراضياً: كل function جديدة عليها `grant execute` بالاسم بس للأدوار اللي محتاجاها. الـ helpers الداخلية (`*_tick`, `settle_invoice`, `notify_user`, triggers) مسحوب منها `public/anon/authenticated`.
-- [ ] **L03-04** قائمة `ANON_FUNCTIONS` في `db.billing.test.ts` مطابقة للواقع. قارنها بتقرير الصلاحيات المعتمد، ولا تنشر تفاصيل الصلاحيات الحساسة.
-- [ ] **L03-05** الأعمدة الحساسة مش ظاهرة للمتصفح: `shops.invite_code`, `chairs.profile_id`, `chairs.commission_pct`, `reviews.customer_id`. اختبرها باختبارات الصلاحيات المعتمدة على Staging.
+- [x] **L03-01** كل جدول عليه **RLS enabled**، ومفيش policy بتقول `using (true)` على بيانات خاصة.
+- [x] **L03-02** كل `SECURITY DEFINER` function: فيها `set search_path`، وبتتحقق من الصلاحية أول سطر (`require_user` / `require_staff` / `require_owner` / `is_admin` / `require_shop_perm`).
+- [x] **L03-03** الـ grants مقفولة افتراضياً: كل function جديدة عليها `grant execute` بالاسم بس للأدوار اللي محتاجاها. الـ helpers الداخلية (`*_tick`, `settle_invoice`, `notify_user`, triggers) مسحوب منها `public/anon/authenticated`.
+- [x] **L03-04** قائمة `ANON_FUNCTIONS` في `db.billing.test.ts` مطابقة للواقع. قارنها بتقرير الصلاحيات المعتمد، ولا تنشر تفاصيل الصلاحيات الحساسة.
+- [x] **L03-05** الأعمدة الحساسة مش ظاهرة للمتصفح: `shops.invite_code`, `chairs.profile_id`, `chairs.commission_pct`, `reviews.customer_id`. اختبرها باختبارات الصلاحيات المعتمدة على Staging.
 - [ ] **L03-06** الحسابات المحذوفة والموقوفة مرفوضة في كل RPC (راجع دليل [#356 المغلقة](https://github.com/7amedgaming-dot/ehlaqly/issues/356) وأعد اختبار التسجيل عبر Google على Staging عند الحاجة).
-- [ ] **L03-07** مفيش SQL injection في أي `execute format(...)`: كل متغير بـ `%L` / `%I`.
-- [ ] **L03-08** الـ Storage buckets: `booking-chat` private بجد، `shop-photos` الرفع بس من `/api/shop-photo`.
+- [x] **L03-07** مفيش SQL injection في أي `execute format(...)`: كل متغير بـ `%L` / `%I`.
+- [x] **L03-08** الـ Storage buckets: `booking-chat` private بجد، `shop-photos` الرفع بس من `/api/shop-photo`.
 
 ### 03.2 الـ API routes (`src/app/api/*`)
-- [ ] **L03-09** كل route بيتحقق من المستخدم بـ `requestUser` (أو secret للـ cron) قبل أي حاجة.
-- [ ] **L03-10** الـ input validation على كل body/query (أطوال، أنواع، أرقام تليفون، UUIDs).
+- [x] **L03-09** كل route بيتحقق من المستخدم بـ `requestUser` (أو secret للـ cron) قبل أي حاجة.
+- [x] **L03-10** الـ input validation على كل body/query (أطوال، أنواع، أرقام تليفون، UUIDs).
 - [x] **L03-11** Rate limiting على: OTP send/verify، signin، password reset، رفع الصور، marketing enquiry. اتأكد إن `OTP_GLOBAL_DAILY` شغال.
 - [x] **L03-12** `/api/push/flush` مش بيشتغل من غير header `x-cron-secret` صح.
 - [x] **L03-13** رفع الملفات: نوع الملف بيتحقق منه من المحتوى (magic bytes) مش الامتداد بس، وفيه حد أقصى للحجم.
-- [ ] **L03-14** رسائل الأخطاء ما بتسرّبش stack traces أو تفاصيل الداتابيز للعميل.
+- [x] **L03-14** رسائل الأخطاء ما بتسرّبش stack traces أو تفاصيل الداتابيز للعميل.
 - [x] **L03-15** الـ service role key مستخدم في `src/lib/server/` بس (`import 'server-only'`).
 
 ### 03.3 الـ Client والـ Headers
 - [x] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
-- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
+- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في archive/refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
 - [x] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
 - [x] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
 - [x] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
@@ -144,19 +159,19 @@
 ### 03.4 الـ Auth
 - [ ] **L03-21** الجلسة بتتقفل بجد بعد logout / حذف الحساب (`session_ended`).
 - [ ] **L03-22** Passwords 8+، ورسائل الدخول ما بتكشفش إذا كان الرقم مسجّل ولا لأ.
-- [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في refactor.md).
+- [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في archive/refactor.md).
 - [ ] **L03-24** قرار التحقق بخطوتين للأدمن مؤجّل لوقت الإطلاق بطلب المالك يوم 19 ديسمبر. التوصية تجربة التسجيل والدخول والاستعادة على التجريبي قبل التفعيل.
 
 ### 03.5 الاعتماديات والـ Supply chain
 - [x] **L03-25** `npm audit --audit-level=high` نضيف.
 - [x] **L03-26** مفيش package مش مستخدم (قلّل `node_modules`).
-- [ ] **L03-27** GitHub Actions: الـ secrets مش بتطلع في logs، والـ workflows اللي بتشتغل على PRs من forks ما عندهاش وصول للـ secrets.
+- [x] **L03-27** GitHub Actions: الـ secrets مش بتطلع في logs، والـ workflows اللي بتشتغل على PRs من forks ما عندهاش وصول للـ secrets.
 - [ ] **L03-28** Android (`android-app/`): مفيش keys في الـ APK، و`google-services.json` مش متسرّب.
 
 ### 03.6 الخصوصية والقانون
-- [ ] **L03-29** الصفحات القانونية (شروط، خصوصية، حذف الحساب) موجودة ومحدّثة ومطابقة للي التطبيق بيعمله فعلاً.
+- [x] **L03-29** الصفحات القانونية (شروط، خصوصية، حذف الحساب) موجودة ومحدّثة ومطابقة للي التطبيق بيعمله فعلاً.
 - [ ] **L03-30** Sentry (`sentry-scrub`): مفيش أرقام تليفونات أو أسماء أو tokens بتتبعت.
-- [ ] **L03-31** Google data ما بتتخزنش (C-policy)، ومفيش بيانات محلات مزيّفة معروضة على إنها حقيقية.
+- [x] **L03-31** Google data ما بتتخزنش (C-policy)، ومفيش بيانات محلات مزيّفة معروضة على إنها حقيقية.
 
 ---
 
@@ -245,9 +260,9 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 - [ ] **L06-01** Sentry شغّال على Production: افتح آخر 14 يوم، صنّف كل error (bug حقيقي / متوقع / ضوضاء)، وافتح issue لكل bug حقيقي.
 - [ ] **L06-02** Railway logs: دوّر على `error`, `failed`, `500`, `timeout` في آخر 7 أيام.
 - [ ] **L06-03** Supabase logs: Postgres errors، Auth errors، الـ API 4xx/5xx الكتير.
-- [ ] **L06-04** `uptime.yml`: آخر تشغيلات كلها خضرا؟
+- [x] **L06-04** `uptime.yml`: آخر تشغيلات كلها خضرا؟
 - [ ] **L06-05** `backup.yml`: آخر backup نجح؟ وآخر restore drill إمتى؟ (اختبر الاستعادة في قاعدة معزولة قبل الإطلاق من دون الكتابة فوق بيانات Staging.)
-- [ ] **L06-06** Health: `curl https://ehlaqly.com/api/health`.
+- [x] **L06-06** Health: `curl https://ehlaqly.com/api/health`.
 
 **لكل خطأ تلاقيه:**
 1. سجّله في `BUG_REPORT.md`: رقم (B-xx)، الخطورة (P0–P3)، خطوات إعادة الإنتاج، السبب الجذري، الإصلاح، الدليل.
@@ -270,7 +285,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 
 - [ ] **L07-01** اجمع أدلة المحاور الثمانية السابقة في ملف الاقتراحات.
 - [ ] **L07-02** رتّب الاقتراحات حسب الأثر والحجم وافصل ما ينتظر قرار المالك.
-- [ ] **L07-03** حملة Google Play: شارة Google Play الرسمية في الصفحة الرئيسية و`/app`، وبانر «نزّل التطبيق» جوه الحساب، وإشعار لكل المستخدمين بعد موافقة المالك على النص.
+- [x] **L07-03** حملة Google Play: شارة Google Play الرسمية في الصفحة الرئيسية و`/app`، وبانر «نزّل التطبيق» جوه الحساب، وإشعار لكل المستخدمين بعد موافقة المالك على النص.
 
 **ما تنفّذش أي اقتراح بيغيّر هوية أو قرار معتمد من غير موافقة المالك.**
 
@@ -287,7 +302,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 - [ ] **L08-03** Production شغّال على آخر SHA متوقّع، و`/`, `/api/health`, `/login`, `/explore`, `/barber`, `/admin` بيردّوا 200.
 - [ ] **L08-04** Backup طازة قبل الإطلاق مباشرة + `docs/ROLLBACK_PLAN.md` متراجع ومجرّب.
 - [ ] **L08-05** مفاتيح الخدمات الخارجية شغالة على Production: BeOn (OTP)، Resend (إيميل)، VAPID/FCM (push)، Sentry.
-- [ ] **L08-06** الـ DNS، SSL، `ehlaqly.vercel.app` بيحوّل صح.
+- [x] **L08-06** الـ DNS، SSL، `ehlaqly.vercel.app` بيحوّل صح.
 - [ ] **L08-07** بيانات التجربة: قرار المالك إيه اللي يتشال (ما تمسحش من غير موافقته).
 - [ ] **L08-08** قرار Supabase Pro (أول محل بيدفع) و Railway plan.
 - [ ] **L08-09** رقم الدعم والإيميل صح في التطبيق.
@@ -303,7 +318,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 1. حط خطة مرقّمة الأول، وابدأ بالأمان ثم الأخطاء ثم الاختبار ثم التحسين.
 2. مرحلة واحدة = PR واحد. ما تخلطش أمان مع UI في نفس الـ PR.
 3. **مفيش حاجة "خلصت" من غير تحقق حقيقي**: test أخضر، أو تشغيل على Staging، أو screenshot، أو query.
-4. حدّث كل ساعة وفي آخر كل جلسة: `HANDOFF.md`, `DEVELOPMENT_PROGRESS.md`, `TESTING_REPORT.md`, `BUG_REPORT.md`, `docs/SECURITY_AUDIT.md`, `docs/MASTER_REQUIREMENTS.md`.
+4. حدّث كل ساعة وفي آخر كل جلسة: `HANDOFF.md` (مختصر، استبدل ما تقادم) وهذا الملف. أضف إلى `TESTING_REPORT.md` و`BUG_REPORT.md` و`docs/SECURITY_AUDIT.md` و`docs/MASTER_REQUIREMENTS.md` فقط ما يخصها. ملفات `docs/archive/` تاريخ فقط ولا تُحدَّث.
 5. لو اتعطلت أو محتاج قرار: اسأل المالك بسؤال واحد واضح بالعربي، ومعاه اقتراحك.
 
 ---

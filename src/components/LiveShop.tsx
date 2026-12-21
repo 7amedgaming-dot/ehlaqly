@@ -25,11 +25,9 @@ import { useOptionalSession } from '@/lib/session';
 import type { BookingAttempt } from '@/lib/booking-attempt';
 import { placeBooking, useSlotAvailability } from '@/lib/booking';
 import { track } from '@/lib/pixel';
-import dynamic from 'next/dynamic';
+import ShopMap from '@/components/shop/ShopMap';
 import { directionsUrl } from '@/lib/maps';
 import { approximate } from '@/lib/location';
-
-const MapView = dynamic(() => import('@/components/MapView'), { ssr: false });
 
 type Svc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 export type PublicShop = {
@@ -418,7 +416,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
       <LiveReviews shopId={shop.id} avg={Number(shop.rating_avg)} count={shop.rating_count} />
 
       <section className="shop-map">
-        <MapView label={t('مكان {name} على الخريطة', { name: shop.name })} height={220}
+        <ShopMap label={t('مكان {name} على الخريطة', { name: shop.name })} height={220}
           points={[{ id: shop.id, lat: shop.lat, lng: shop.lng, kind: 'ehlaqly' }]} />
       </section>
 
