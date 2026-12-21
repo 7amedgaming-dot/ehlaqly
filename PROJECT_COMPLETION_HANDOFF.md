@@ -251,3 +251,7 @@ This section supersedes the historical progress and blockers below. Repository: 
 
 ## Historical handoff (superseded where it conflicts above)
 
+
+### Six-plan browser regression
+
+Added `e2e/subscription-v2-acceptance.spec.ts` using the local fixture gateway. It checks the six plan cards, monthly and annual prices, first-payment amounts and selection. The focused Playwright test passed locally. This covers synthetic UI data only. Authenticated Staging acceptance and the recent-backup restore drill remain open.
