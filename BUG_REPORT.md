@@ -4,6 +4,7 @@ One row per finding. Status: 🔴 open · 🟡 open, low impact · ✅ fixed (wi
 
 | ID | Found | Area | Finding | Impact | Status / next step |
 | --- | --- | --- | --- | --- | --- |
+| B-10 | 2026-12-22 | Shop page, glass look | Open a shop on a phone (320 to 412 px). The floating bottom bar covered 13 px of «احجز دورك دلوقتي». | Harder to tap the main button | ✅ Fixed: the button and the save bar sit above the bar. Checked by `e2e/shop-gallery.spec.ts`. |
 | B-08 | 2026-12-20 | Customer startup | Open Explore or Bookings in a signed-in Pixel 7 fixture. Four identical my_bookings requests were recorded. | Redundant reads | ✅ Fixed in #659: one `my_bookings` request per screen open. |
 | B-07 | 2026-12-20 | Public pricing | Lighthouse showed the /barber prefix excluded /barbers. The skip link lacked a main target. | Search visibility and keyboard navigation | ✅ #648 adds a specific allow rule and focusable main. Both browser checks passed. |
 | B-06 | 2026-12-15 | Barber desk (Basic) | Right after «تم تقديم الخدمة» on the requests view, the summary still showed «٠ زبون خلص»; the home numbers were right after a reload. Seen once on Staging. | Cosmetic, stale counter until refresh | ✅ `HomeSummary` only reloaded on a realtime event or the 60 s poll; it now also reloads when the desk's own request / confirmed / queue counts change (after accept or finish). |

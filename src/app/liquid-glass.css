@@ -324,6 +324,9 @@
     max-width: 458px;
   }
   html[data-style="glass"] .c-main { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  /* the glass bar floats and is taller: keep the booking button and the save bar above it */
+  html[data-style="glass"] .book-sticky { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  html[data-style="glass"] .save-bar { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   html[data-style="glass"] :is(.c-app .bottom-nav,.desk .desk-nav) {
     --sign: 1; padding: 5px; grid-template-columns: repeat(var(--tab-count, 3), minmax(0,1fr));
   }
