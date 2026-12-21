@@ -1,5 +1,6 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'رابط يفتح لما يدوس على الإشعار (اختياري)': 'Link opened when the notification is tapped (optional)',
   'احلقلي على Google Play': 'Ehlaqly on Google Play',
   'نزّل التطبيق من Google Play: بيفتح بضغطة، وتوصلك الإشعارات أسرع، وبيتحدّث لوحده.': 'Get the app from Google Play: opens in one tap, faster notifications, and it updates itself.',
   'محلات تانية قريبة': 'More nearby shops',
