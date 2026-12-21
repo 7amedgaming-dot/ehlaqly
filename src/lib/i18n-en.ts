@@ -1,5 +1,6 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'رابط يفتح لما يدوس على الإشعار (اختياري)': 'Link opened when the notification is tapped (optional)',
   'محلات تانية قريبة': 'More nearby shops',
   'الأقل سعرًا': 'Lowest price',
   'أقرب حلاق مفتوح': 'Nearest open barber',
