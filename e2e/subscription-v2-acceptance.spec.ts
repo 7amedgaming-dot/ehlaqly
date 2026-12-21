@@ -73,4 +73,3 @@ test('V2 displays all six plans and their monthly and annual prices', async ({ c
     }
     expect(ordered).toEqual([]);
 });
-
