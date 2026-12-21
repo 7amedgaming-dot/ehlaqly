@@ -24,6 +24,28 @@ describe('scrub (Sentry error reports)', () => {
   it('passes null through', () => {
     expect(scrub(null)).toBeNull();
   });
+
+  it('hides share links, reset links, RPC arguments and phones written other ways (L03-30)', () => {
+    const out = scrub({
+      request: { url: 'https://ehlaqly.com/share/s3cr3t-T0ken_x?x=1' },
+      breadcrumbs: [{ category: 'navigation', data: { from: '/share/abcDEF123', to: '/auth/reset?token_hash=pkce_abc123&type=recovery' } }],
+      extra: { args: { p_name: 'Sample Customer', p_phone: '0100 000 0000', p_shop: 'shop-uuid', p_address: '12 Sample St', recovery_email: 'x' } },
+      message: 'ok for ٠١٠١٢٣٤٥٦٧٨ and 010 1234 5678 and 010-1234-5678 and +20 not-a-phone',
+    });
+    const text = JSON.stringify(out);
+    for (const secret of ['s3cr3t-T0ken_x', 'abcDEF123', 'pkce_abc123', 'Sample Customer', '0100 000 0000', '12 Sample St', '٠١٠١٢٣٤٥٦٧٨', '1234 5678', '1234-5678']) {
+      expect(text).not.toContain(secret);
+    }
+    expect(out.request.url).toBe('https://ehlaqly.com/share/[hidden]?x=1');
+    expect(out.breadcrumbs[0].data.to).toBe('/auth/reset?token_hash=[hidden]&type=recovery');
+    expect(out.extra.args.p_shop).toBe('shop-uuid');
+    expect(out.message).toBe('ok for [phone] and [phone] and [phone] and +20 not-a-phone');
+  });
+
+  it('keeps public shop paths and error codes', () => {
+    const event = { url: '/s/maadi-barber', data: { code: '23505', shop_name: 'Example Shop', status: 502 }, message: 'shares 3 /shared-x' };
+    expect(scrub(event)).toEqual(event);
+  });
 });
 
 it('removes structured identity and credential values in events and breadcrumbs without mutating their source', () => {
