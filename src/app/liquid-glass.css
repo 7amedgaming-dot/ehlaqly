@@ -50,29 +50,84 @@
   }
   html[data-style="glass"] :is(.shop-card,.set-group,.auth-card,.quick-card,.unified-login) { border-radius: var(--r-card); }
   html[data-style="glass"] :is(.compact-search,.area-btn,.chip,.fav-btn,.icon-btn) { border-radius: var(--r-pill); }
-  html[data-style="glass"] .compact-nearby .shop-card { padding: var(--s-3); gap: var(--s-3); }
-  html[data-style="glass"] .shop-card-top:has(.shop-thumb img) { flex-direction: column; align-items: stretch; }
-  html[data-style="glass"] .shop-card .shop-thumb:has(img) {
-    inline-size: 100%; block-size: clamp(7rem, 25vw, 11rem); border-radius: var(--r-ctl);
+  /* Real covers with an opaque navy fallback. Only the floating navigation uses live blur. */
+  html[data-style="glass"] .home-hero:has(.lg-shop) { grid-template-columns: minmax(0, 1fr); }
+  html[data-style="glass"] .nearby-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 16px;
   }
-  html[data-style="glass"] .hero-card.near {
-    position: relative; isolation: isolate; overflow: hidden; min-height: 192px; color: white;
-    padding: var(--s-5); gap: var(--s-2); background: var(--brand-deep); box-shadow: var(--sh-2);
-    --cover-dir: to left;
+  html[data-style="glass"] .shop-card.lg-shop {
+    --gutter: clamp(13px, 2vw, 18px);
+    display: grid; position: relative; isolation: isolate; gap: 0; padding: 0;
+    grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr auto;
+    overflow: hidden; min-width: 0; overflow-wrap: anywhere; align-content: stretch;
+    background: var(--lg-tint), var(--glass); box-shadow: var(--lg-edge), var(--sh-1);
   }
-  html[data-style="glass"][dir="rtl"] .hero-card.near { --cover-dir: to right; }
-  html[data-style="glass"] .glass-cover {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
+  .lg-photo, .lg-tools { grid-area: 1 / 1; }
+  .lg-photo {
+    position: relative; overflow: hidden; min-height: 140px; max-height: 210px; aspect-ratio: 2.1; width: 100%;
+    background: radial-gradient(ellipse at 85% 0%, #16447e, transparent 78%), linear-gradient(145deg,#162f54,#0b1830);
   }
-  html[data-style="glass"] .hero-card.near::before {
-    position: absolute; z-index: -1; inset: 0; content: "";
-    background: linear-gradient(var(--cover-dir), #0b2a5b8c, #0b2a5be8 62%, var(--brand-deep)),
-      radial-gradient(ellipse at 50% 0%, #0b5bd3aa, transparent);
+  .lg-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .lg-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#04132a50,transparent 50%); }
+  .lg-tools, .lg-title, .lg-book, .lg-extra, .lg-location {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  html[data-style="glass"] .hero-card.near .hero-cta {
-    justify-self: start; padding: 8px 16px; background: white; color: var(--brand-deep); border-radius: var(--r-ctl);
+  .lg-tools { align-self: start; padding: 10px; color: white; }
+  .lg-tag, .lg-tools .fav-btn {
+    position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+    border-radius: 99px; padding: 4px 11px; color: white; font-size: 13px; font-weight: 700;
+    border: 1px solid #ffffff54; background: #08182fc9; box-shadow: inset 0 1px 2px #ffffff1a;
   }
-  html[data-style="glass"] .btn:not(.ghost,.danger,.ok,.light,.big-ok,.big-no,.wa-btn,.social) {
+  .lg-tools .fav-btn { z-index: 2; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .lg-tools .fav-btn.on { background: white; border-color: white; }
+  .lg-info { display: grid; gap: 6px; align-content: start; margin: 14px var(--gutter) 12px; }
+  .lg-title { flex-wrap: nowrap; }
+  .lg-details { color: inherit; font-size: 18px; line-height: 1.45; text-decoration: none; min-width: 0; }
+  .lg-details::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .lg-details:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -4px; border-radius: var(--r-card); }
+  .lg-distance { flex: none; max-width: 45%; }
+  .lg-location, .lg-distance, .lg-extra { color: var(--muted); font-size: 13px; }
+  .lg-location, .lg-extra { justify-content: flex-start; gap: 4px 12px; }
+  .lg-location > * { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; min-width: 0; }
+  .lg-location svg { flex: none; }
+  .lg-location a, .lg-cta, .lg-shop .google-credit a { position: relative; z-index: 2; }
+  .lg-location a:hover { text-decoration: underline; }
+  .lg-location .lg-open { color: var(--ok); }
+  .lg-extra { font-size: 12px; }
+  .lg-extra .badge-ok { margin: 0; }
+  .lg-book { margin: 0 var(--gutter) 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .lg-book b { font-size: 15px; flex: 1 1 6rem; }
+  .lg-shop .lg-book .lg-cta {
+    min-height: 54px; min-width: min(100%, 9rem); width: auto; flex: 1 1 48%; font-size: 16px; padding: 10px 12px;
+  }
+  .lg-shop .google-credit { margin: 0 var(--gutter) 12px; }
+  html[data-style="glass"] .lg-shop.near {
+    --gutter: clamp(18px, 3vw, 32px); color: white; background: var(--brand-deep);
+    box-shadow: var(--sh-2); border-radius: 26px; min-height: 265px;
+  }
+  .lg-shop.near .lg-photo { grid-area: auto; position: absolute; inset: 0; max-height: none; height: 100%; aspect-ratio: auto; z-index: -1; }
+  .lg-shop.near .lg-photo::after {
+    background: linear-gradient(var(--toward, to right), #071934f7, #092552cb 46%, #081b3833),
+      linear-gradient(0deg, #08193388, transparent);
+  }
+  [dir="rtl"] .lg-shop.near { --toward: to left; }
+  .lg-shop.near .lg-tools { padding: 16px var(--gutter) 0; }
+  .lg-shop.near .lg-info { margin-block: 6px 16px; }
+  .lg-shop.near .lg-details { font-size: clamp(23px, 3vw, 34px); }
+  .lg-shop.near :is(.lg-location,.lg-extra,.google-credit) { color: #e5eeff; font-size: 14px; }
+  .lg-shop.near .lg-location { display: grid; justify-items: start; }
+  .lg-shop.near .lg-open { color: #adffe4; }
+  .lg-shop.near .lg-book {
+    border: 0; padding: 0; margin-bottom: 22px; justify-content: flex-end; flex-direction: row-reverse; gap: 16px;
+  }
+  .lg-shop.near .lg-book b { font-size: 18px; flex: 0 1 auto; }
+  html[data-style="glass"] .lg-shop.near .lg-book .btn.lg-cta:not(.ghost) {
+    background: #fff; color: var(--brand-deep); flex: 0 1 184px; min-height: 58px; font-size: 18px;
+  }
+  html[data-style="glass"] .home-filters { flex-wrap: wrap; overflow: visible; }
+  html[data-style="glass"] .home-filters .chip { min-height: 42px; }
+  html[data-style="glass"] .home-filters .chip.on { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+  html[data-style="glass"] .btn:not(.unified-primary,.ghost,.danger,.ok,.light,.big-ok,.big-no,.wa-btn,.social) {
     background-color: var(--brand); color: white; border-radius: var(--r-ctl);
     background-image: linear-gradient(155deg, #ffffff20, transparent 55%, #0b2a5b50);
     box-shadow: inset 0 1px 1px #ffffff73, 0 5px 14px var(--lg-halo);
@@ -80,6 +135,32 @@
   html[data-style="glass"] :is(.sheet,.toast,.dash-top,.admin-tabs,.bottom-nav,.desk-nav,.save-bar,.pos-tabs) {
     background: var(--lg-tint), var(--glass); box-shadow: var(--lg-edge), var(--sh-2);
   }
+  html[data-style="glass"] [data-smart-home] :is(.quick-acts,.desk-today-actions,.dash-tiles) {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%, 92px),1fr));
+  }
+  html[data-style="glass"] [data-smart-home] .dash-tiles {
+    grid-template-columns: repeat(auto-fill,minmax(min(100%, 94px),1fr));
+  }
+  html[data-style="glass"] [data-smart-home] :is(.quick-act,.dash-tile) {
+    min-width: 0; border: 1px solid var(--line); border-radius: 16px; padding: 10px 5px;
+    background: var(--lg-tint),var(--surface-2); box-shadow: var(--lg-edge);
+    overflow-wrap: anywhere; font-size: 14px;
+  }
+  html[data-style="glass"] [data-smart-home] .quick-act:is(:first-child,.on) {
+    background: linear-gradient(145deg,var(--brand),#09469f); color: white; border-color: transparent;
+  }
+  html[data-style="glass"] [data-smart-home] .quick-act:is(:first-child,.on) svg { color: white; }
+  html[data-style="glass"] .desk-today-actions .btn.ghost { flex-wrap: wrap; font-size: 13px; padding: 8px; }
+  /* A transfer form can sit inside another card on the promotion screen. */
+  html[data-style="glass"] .card:has(> .pay-steps) {
+    min-inline-size: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere;
+  }
+  html[data-style="glass"] .card:has(> .pay-steps) :is(.field,.input,.grid,.order-sum,.pay-steps,.pay-box,li) {
+    min-inline-size: 0; max-inline-size: 100%; grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-style="glass"] .pay-steps .copy-row { flex-wrap: wrap; gap: 6px; }
+  html[data-style="glass"] .pay-steps .copy-row .num { overflow-wrap: anywhere; }
+  html[data-style="glass"] .card:has(> .pay-steps) .order-row { flex-wrap: wrap; }
   html[data-style="glass"] .sheet { border: 1px solid var(--line); }
   html[data-style="glass"] .bottom-nav a::before { display: none; }
   html[data-style="glass"] :is(.bottom-nav,.desk-nav) { isolation: isolate; border: 1px solid var(--line); border-radius: 24px; }
@@ -109,6 +190,11 @@
 
 /* Match each shell's real mobile/desktop breakpoint and preserve the raised POS button. */
 @media screen and (max-width: 47.99rem) {
+  html[data-style="glass"] [data-smart-home] :is(.quick-acts,.desk-today-actions) {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%, 76px),1fr)); gap: 6px;
+  }
+  html[data-style="glass"] [data-smart-home] .quick-act { font-size: 13px; }
+  html[data-style="glass"] .desk { padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   html[data-style="glass"] .c-app .bottom-nav {
     bottom: calc(9px + env(safe-area-inset-bottom, 0px));
     width: calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
@@ -165,6 +251,10 @@ html[data-style="glass"] .glass-fold {
 html[data-style="glass"] .glass-fold[aria-expanded="false"] span { display: none; }
 html[data-style="glass"] .glass-fold[aria-expanded="true"] svg { rotate: 180deg; }
 @media screen and (prefers-reduced-motion: no-preference) {
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.quick-act,.dash-tile,.lg-cta,.fav-btn) {
+    transition: transform .18s ease-out, box-shadow .2s ease-out, background-color .2s ease-out;
+  }
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.quick-act,.dash-tile,.fav-btn):active { transform: scale(.97); }
   html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav,.desk-nav)::before {
     transition: transform .32s cubic-bezier(.2,1.18,.35,1);
   }

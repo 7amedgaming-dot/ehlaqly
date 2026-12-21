@@ -1,5 +1,13 @@
 /** English for every Arabic string passed to t(). Keys are the Arabic text exactly as in the code. */
 export const EN: Record<string, string> = {
+  'محلات تانية قريبة': 'More nearby shops',
+  'الأقل سعرًا': 'Lowest price',
+  'أقرب حلاق مفتوح': 'Nearest open barber',
+  'دوّر في الأقسام': 'Search sections',
+  'مفيش قسم بالاسم ده': 'No matching sections',
+  'باقي الأرقام': 'More numbers',
+  'أرقام أقل': 'Fewer numbers',
+  'السعر حسب الخدمة': 'Price varies by service',
   '١. اختار طريقة الدفع': '1. Choose how to pay',
   'عندك كوبون؟': 'Have a coupon?',
   'انسخ رقم الاستلام أو افتح لينك الدفع:': 'Copy the receiving number or open the payment link:',

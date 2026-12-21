@@ -127,14 +127,18 @@ for (const role of ['customer', 'barber'] as const) {
   }
 }
 
-test('Glass is opt-in, saved separately from night mode and reversible from My Account', async ({ page, context }) => {
+test('Glass is the light default, saved separately from night mode and reversible from My Account', async ({ page, context }) => {
   await setupFixture(context, 'customer');
   await page.setViewportSize({ width: 375, height: 812 });
   await openFixture(page, '/account');
   const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-style', 'pro');
+  await expect(html).toHaveAttribute('data-style', 'glass');
+  await expect(html).toHaveAttribute('data-theme', 'light');
   await page.getByRole('link', { name: 'المظهر', exact: true }).click();
   const glass = page.getByRole('button', { name: /Liquid Glass/ });
+  await expect(glass).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.look-picker').getByRole('button', { name: 'احترافي', exact: true }).click();
+  await expect(html).toHaveAttribute('data-style', 'pro');
   await glass.click();
   await expect(html).toHaveAttribute('data-style', 'glass');
   await expect(html).toHaveAttribute('data-theme', 'light');
