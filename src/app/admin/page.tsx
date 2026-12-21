@@ -132,6 +132,8 @@ function AdminPage() {
     return () => { window.removeEventListener('hashchange', read); window.removeEventListener('popstate', read); };
   }, []);
   useEffect(() => { if (me && !tabs.some((t) => t.k === tab)) setTabRaw(tabs[0]?.k ?? 'security'); }, [me, tab, tabs]);
+  // on a phone the tabs are one scrolling row: keep the open one in sight
+  useEffect(() => { document.querySelector('.admin-tabs .tool-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [me, tab]);
   // the shop side panel opens from the search box or from a shop card («التفاصيل»), over any section
   const [detailShop, setDetailShop] = useState<string | null>(null);
   useEffect(() => {

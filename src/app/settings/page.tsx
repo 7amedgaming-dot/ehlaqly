@@ -140,7 +140,7 @@ function Settings() {
           <div className="set-row col"><b>{t('شكل الواجهة')}</b>
             <div className="set-opts look-picker" role="group" aria-label={t('شكل الواجهة')}>{STYLES.map((x) => (
               <button key={x.v} type="button" className={x.v === 'glass' ? 'set-opt glass-choice' : 'set-opt'} aria-pressed={prefs.style === x.v} onClick={() => set({ style: x.v })}>
-                <span className="set-swatch" aria-hidden="true">{x.sw.map((c) => <i key={c + x.v} style={{ background: c }} />)}</span>{t(x.label)}
+                <span className="set-swatch" aria-hidden="true">{x.sw.map((c, i) => <i key={i} style={{ background: c }} />)}</span>{t(x.label)}
                 {x.v === 'glass' && <bdi lang="en">Liquid Glass</bdi>}</button>
             ))}</div></div>
           <div className="set-row col"><b>{t('حجم الخط')}</b>
