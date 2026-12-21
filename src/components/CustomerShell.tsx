@@ -45,7 +45,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
         <header className="c-top">
           <HomeLogo size={30} />
           {glass.toggle}
-          <nav style={glass.style} className="bottom-nav three" aria-label={t('القائمة')}>
+          <nav {...glass.nav} className="bottom-nav three" aria-label={t('القائمة')}>
             {tabs.map((tb) => (
               <Link key={tb.href} href={tb.href} title={glass.compact ? tb.label : undefined} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
                 {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
