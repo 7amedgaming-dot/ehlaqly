@@ -9,7 +9,7 @@
 > 2026-12-16 · Phase 12 · #501. Upgrade/downgrade order follows the shop's catalog (migration 20261216052055): subscription_v2.plan_rank uses the selected offer's sort for enrolled shops (startup 1, start 2, plus 3, pro 4, chain 5) and plans.sort otherwise; plan_change_quote and require_downgrade_staff_limit use it. Launch readiness item 2 done.
 
 > 2026-12-16 · Phase 12 · #501. Business includes main + 2 branches for enrolled shops (migration 20261216051757): subscription_v2.included_branch_ids picks the oldest active branches covered by the paid version or selected offer; branch_fee_lines skips them and effective_subscription does not cap them at branch_paid_until. Legacy shops get an empty list, so their branch fees are unchanged. Launch readiness item 1 done.
-> 2026-12-16 · Phase 12 · #501. V2 launch SQL prepared, not applied: supabase/launch/subscription_v2_new_shops_launch.sql (outside migrations). The PGlite launch simulation passes: existing shops are unchanged, and a new shop is enrolled at the approved prices. Readiness gaps are listed in SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md «Launch readiness»: Business 3 included shops, V2 plan rank, trial plan choice, other direct plans readers, app wording/screens, owner approval.
+> 2026-12-16 · Phase 12 · #501. V2 launch SQL prepared, not applied: supabase/launch/subscription_v2_new_shops_launch.sql (outside migrations). The PGlite launch simulation passes: existing shops are unchanged, and a new shop is enrolled at the approved prices. Readiness gaps are listed in archive/SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md «Launch readiness»: Business 3 included shops, V2 plan rank, trial plan choice, other direct plans readers, app wording/screens, owner approval.
 
 > 2026-12-16 · Phase 12 · #501. #555 released (Staging, backup 49722203685, Production; plans hash unchanged, 0 quote diffs). plans_public now follows enrollment (migration 20261216045849): the owner of an enrolled shop sees the selected V2 offers with the shop's own quotes; visitors see V2 offers only after enrollment of new shops is launched; everyone else keeps the exact legacy catalog. Still open: plans rows for V2-only keys (startup, plus) and offer selection in the launch migration, admin views, signup UI review.
 
@@ -21,7 +21,7 @@
 
 # Master requirements register
 
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](archive/SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
 
 Source: the owner's master plan `Ehlaqly_Master_Plan.md` (15 phases, sections 3–31), handed over on 2026-12-01.
 This file is step 1 of the plan's «القسم الرابع»: an audit of the code as it is on `main` at `f4b84d4`, and a numbered register.
@@ -31,7 +31,7 @@ No app code, database or migration was changed for this step.
 
 Read it together with:
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the order of work, and what the owner must decide first.
-- [`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md): one line per phase.
+- [`archive/PROGRESS_TRACKER.md`](archive/PROGRESS_TRACKER.md): one line per phase.
 
 ## ⚠️ Read first
 
@@ -67,7 +67,7 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R3.3 | Remove the settings icon from the header; move sign-out and notifications to «المزيد» | Done: no gear in the header; «الإعدادات والإشعارات» and «خروج» in the barber «المزيد», settings in the customer «حسابي» | ✅ Done | `src/components/HeaderTools.tsx`, `src/app/barber/page.tsx` |
 | R3.4 | One set of design tokens and shared components (fonts, buttons, icons, cards, radii, spacing) | Done: one scale for corners, spacing, type and tap size on `:root` (`--r-*`, `--s-*`, `--fs-*`, `--tap`) used by the core classes; shared `Button`, `Card`, `Field`, `Loading`, `Empty`, `ErrorNote`, `Loaded` / `useLoad` in one file; one icon set | ✅ Done | `src/components/ui.tsx`; `src/app/globals.css` (tokens) |
 | R3.5 | Arabic and English, RTL / LTR | Done: every client screen goes through `t()` (a codemod wrapped about 2,000 texts); English for every string, area, service, payment method and day; numbers, dates and hours follow the language (`uiLocale`, `hourWords`); `<html lang dir>` flips RTL / LTR. Two tests keep it: no Arabic JSX text outside `t()`, and an English line for every `t()` text. The legal and SEO server pages (`/terms`, `/privacy`, `/barbers`, `/area/*`) stay Arabic by design | ✅ Done | `src/lib/i18n.ts`, `src/lib/i18n-en.ts`, `src/lib/i18n-coverage.test.ts` |
-| R3.6 | Light default; optional dark or device theme | Default light before first paint; saved explicit choices preserved; login theme controls in #476. | ✅ Done | `src/lib/prefs.ts`, `src/lib/prefs-default.test.ts`, `e2e/unified-phone-login.spec.ts` |
+| R3.6 | Light default; optional dark or device theme | Default light before first paint; saved explicit choices preserved; login theme controls in #476. Light Liquid Glass by default (2026-12-20), preserving saved preferences. Shop spotlight, larger booking buttons, compact desk summary and section search covered by area-city, smart-home and unified-account specs. | ✅ Done | `src/lib/prefs.ts`, `src/lib/prefs-default.test.ts`, `e2e/unified-phone-login.spec.ts` |
 | R3.7 | Text size small / medium / large | Exists (sm / md / lg / xl) | ✅ Done | `src/lib/prefs.ts:10` |
 | R3.8 | Responsive on phone, tablet and computer; safe areas; navigation never covers content | Done: checked at 360, 768 and 1280 px (no sideways overflow on home, login, settings, bookings, account, shop page); safe-area insets on the frame and both bottom bars; content padded above the bars; the load-error bar sits above the bar | ✅ Done | `src/app/globals.css` (`.c-main`, `.c-pad`, `.ui-load-err`), `src/app/barber/barber.css` |
 | R3.9 | Loading, empty and error states on every screen | Done: one loading spinner, empty state and error note with «جرّب تاني»; a failed load no longer looks empty («مفيش مصاريف») or loads forever: `softFail` / `loadFailed` show one error bar app-wide with a retry (37 lists and the desk, invite, offers and team panels) | ✅ Done | `src/components/ui.tsx` (`Loading`, `Empty`, `ErrorNote`, `LoadErrorHost`) |
@@ -342,6 +342,9 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R22.10 | **Customer signs in by phone only** | Partial (owner's decision 2026-12-01): new customer accounts by phone only; Google still signs in an existing account and can be linked after a phone sign-up; «دخول سريع» stays. Owner's decision 2026-12-09: two ways to book, a full account or name + phone with no account; the no-account way needs a WhatsApp code once per device (`enforce_guest_booking_limits`, hint `phone_unverified`; admin switch `guest_booking_code_off`), a number with an account is sent to sign in, and a proven number merges every guest of that number into one account (`merge_guest_account`, `mergeGuests`) | ✅ Done | `src/app/auth/callback/page.tsx`, `src/components/CustomerEntry.tsx`, `src/components/GuestCodeSheet.tsx`, `supabase/migrations/20261212000352_guest_code_and_merge.sql` |
 | R22.11 | Name + phone on first booking; optional photo; notification choices; delete account | Exists mostly | ✅ Done | `CustomerEntry.tsx`; `delete_my_account` |
 | R22.12 | No external ads, no home visits, no System shops | Done: no ads; home visits removed (R4); System shops hidden by `shop_listed()` | ✅ Done | `20261212000127_plans_v2_system_tier`, R4.1 |
+| R22.13 | No «دخول سريع» on the barber login (owner 2026-12-22) | Barber login shows phone, Google and e-mail only; customer login keeps «دخول سريع» | ✅ Done | `UnifiedPhoneEntry.tsx`, `e2e/unified-phone-login.spec.ts` (#667) |
+| R22.14 | Change account type from the settings (owner 2026-12-22) | «الإعدادات» → «نوع الحساب»: customer ↔ barber by the person; refused for «دخول سريع» guests, admins and anyone who owns or works in a live shop | ✅ Done | `set_my_account_type` (`20261221223651_set_my_account_type.sql`), `src/app/settings/page.tsx` (#667) |
+| R22.15 | Computer or phone view on a computer (owner 2026-12-22) | «الإعدادات» → «الشكل» → «طريقة العرض» (wide screens only): «موبايل» shows the app in a phone-sized frame at `/phone`, kept per device; framing allowed same-origin only (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`) | ✅ Done | `src/app/phone/page.tsx`, `src/lib/prefs.ts`, `next.config.ts` (#667) |
 
 ## 23. Reviews — Phase 14
 
@@ -436,7 +439,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 
 | ID | Requirement | Status |
 |---|---|---|
-| A3.1 | Verify the critical fixes (security, RLS, migrations, push retry, offline sales, concurrent bookings, location, session restore) | ✅ Verified 2026-12-14 on staging and production: read-only catalog check, 223/223 migrations applied in both, main CI `49181828753`; evidence table in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md). Residuals stay in refactor.md (Auth rate limits, proxy IP, nonce CSP). |
+| A3.1 | Verify the critical fixes (security, RLS, migrations, push retry, offline sales, concurrent bookings, location, session restore) | ✅ Verified 2026-12-14 on staging and production: read-only catalog check, 223/223 migrations applied in both, main CI `49181828753`; evidence table in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md). Residuals stay in archive/refactor.md (Auth rate limits, proxy IP, nonce CSP). |
 | A3.2 | Every admin page from 320 px to 1920 px+, RTL / LTR, light / dark | ✅ Sections (2026-12-14): all 13 admin tabs pass the E2E matrix; open detail panels and dialogs not covered |
 | A3.3 | Public numeric Shop ID from 1000, unique, fixed, for old / new shops and branches; UUID kept; never reused | ✅ `shops.shop_code` (migration `20261214041803_shop_public_code.sql`): sequence from 1000, backfill by `created_at, id`, unique, set only by an insert trigger, update refused (hint `shop_code_fixed`), never reused after `admin_purge_shop`. A branch is its own `shops` row, so it has its own code. No browser grant yet (A3.4). Test: «public shop code from 1000» in `db.billing.test.ts`. Merged #426 (`73e41eb`); applied on staging and production 2026-12-14 (production 60 shops → 1000–1059). |
 | A3.4 | Shop ID shown and searchable (Arabic and Latin digits) without bypassing visibility or permissions | 🟡 Part 1 (2026-12-14, owner: shown before booking): `shop_public`, `shops_search`, `admin_search`, `admin_shops` return and search `shop_code` (Arabic/Latin digits via `digits_norm`); code search ignores distance but keeps every visibility rule; shown on the shop page, search cards, admin Ctrl+K and shops list. Migration `20261214043512_shop_code_show_and_search.sql`, test «shop code shown and searched». Released 2026-12-14 (#430 `6e67203`, migrated and deployed on staging and production). Part 2 (2026-12-14, migration `20261214052730_shop_code_on_bookings_receipts_support.sql`, test «shop code on bookings, receipts, share and support»): customer bookings, ticket, share page, receipt header, admin booking/shop detail and support tickets. |
@@ -489,7 +492,7 @@ These come before any phase. Fixes are allowed under the freeze. Each one needs 
 | S-06 | Process | No admin 2FA and no protected audit log. Needed before the admin can change plans, money and accounts more widely | R26.3, R26.4 | Built in phase 15 (`20261212000221_platform_roles_mfa_audit`). Owner: enroll 2FA in «الأمان», then turn «2FA required» on |
 
 ## Reconciliation checkpoint — 2026-12-02
-At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. Phase 09 (24/24) and 10 (9/9) are recorded complete; this is not an independent runtime or production verification. See `REMAINING_EXECUTION_PLAN.md` for the complete unresolved-ID list and next work packages; keep this register as the source of truth. Phase 11 is next, with branch-dependent work coordinated with Phase 12. No requirement flags were changed by this reconciliation.
+At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. Phase 09 (24/24) and 10 (9/9) are recorded complete; this is not an independent runtime or production verification. See `archive/REMAINING_EXECUTION_PLAN.md` for the complete unresolved-ID list and next work packages; keep this register as the source of truth. Phase 11 is next, with branch-dependent work coordinated with Phase 12. No requirement flags were changed by this reconciliation.
 
 
 ## Owner updates approved 2026-12-02
@@ -510,7 +513,7 @@ Phase 05 evidence: sign-in, linking and OAuth callback share the same internal r
 
 ## Release 2.0 decisions — 2026-12-07
 
-The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
+The new conversation approved 75 decisions. See [the approved 2.0 plan](archive/EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](archive/IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
 
 ## Ads measurement — 2026-12-08
 
@@ -543,3 +546,5 @@ A4-05 part 2 (2026-12-15): treasuries, opening balances, transfers, other income
 
 
 **2026-12-15 — A4-02/A4-03 simple finance workspace (candidate):** split `#books` into summary, expenses, treasuries, pending invoices and reports; preserve server RPCs, financial definitions, permission checks and export scope. Expense drafts survive section switching; treasury report uses the exact selected dates. Mobile E2E fixtures updated for navigation and existing financial safeguards. No migration. CI, merge and live acceptance pending; no live financial data changed.
+
+| AC-01–07 | Owner-approved central appearance, activity, response policy and suspension controls | Partial: AC-01 candidate; tests/release pending. See docs/تحكم الادمن.md. |

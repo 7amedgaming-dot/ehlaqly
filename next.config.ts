@@ -1,5 +1,14 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { CSP_ENFORCED, cspReportOnly } from './src/lib/csp';
+
+// Full source allowlist, reported only (L03-17): see src/lib/csp.ts. Built from the same public settings the
+// browser bundle uses, so each environment lists its own database and Sentry host.
+const cspReport = cspReportOnly({
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  metaPixel: /^\d+$/.test(process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? ''),
+});
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -14,21 +23,26 @@ const nextConfig: NextConfig = {
       { source: '/screen/:slug', destination: '/s/:slug', permanent: false },
       // home visits were removed (2026-11-30): old links and notifications land on «حجوزاتي»
       { source: '/visit', destination: '/bookings', permanent: false },
+      // short internal link to the Google Play listing (notifications may only carry internal paths)
+      { source: '/play', destination: 'https://play.google.com/store/apps/details?id=com.ehlaqly.app', permanent: false },
     ];
   },
   // The Android app file downloads as an app (not as a zip or text) from /app.
   async headers() {
     return [{
-      // Browser security for every page: no framing by other sites, no MIME sniffing, a strict referrer,
+      // Browser security for every page: no framing by other sites (same-origin only, for the «موبايل» view
+      // frame at /phone), no MIME sniffing, a strict referrer,
       // and only the device features the app uses (location for nearby barbers).
       source: '/:path*',
       headers: [
         { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
-        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()' },
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+        { key: 'Content-Security-Policy', value: CSP_ENFORCED },
+        // production only: the dev server needs eval and would report it on every page
+        ...(process.env.NODE_ENV === 'production' ? [{ key: 'Content-Security-Policy-Report-Only', value: cspReport }] : []),
         { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
       ],
     }, {

@@ -53,3 +53,40 @@ button.metric { cursor: pointer; }
 .chair b { color: var(--ink); }
 .home :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .next button:focus-visible { outline-color: var(--accent-ink); }
+
+.summaryHead, .summaryHead button, .find {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.summaryHead { justify-content: space-between; flex-wrap: wrap; }
+.summaryHead button { min-height: 44px; color: var(--accent); font-weight: 700; font-size: var(--fs-sm); }
+.summaryHead button[aria-expanded="true"] svg { rotate: 180deg; }
+.find { border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface-2); padding-inline: 12px; color: var(--muted); }
+.find input { width: 100%; min-width: 0; background: transparent; color: var(--ink); min-height: 46px; font-size: 16px; }
+.find:focus-within { outline: 2px solid var(--accent); }
+.find input::placeholder { color: var(--muted); }
+:global(html[data-style="glass"]) .home { gap: 12px; overflow-wrap: anywhere; }
+:global(html[data-style="glass"]) .metrics {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 128px),1fr));
+}
+:global(html[data-style="glass"]) .metric {
+  min-height: 80px; padding: 10px; border-radius: 16px; align-items: center;
+  grid-template-columns: auto minmax(0, 1fr); gap: 3px 8px;
+  box-shadow: var(--lg-edge); background-image: var(--lg-tint);
+}
+:global(html[data-style="glass"]) .metric b { font-size: 22px; line-height: 1.25; }
+:global(html[data-style="glass"]) .metric span { grid-column: 1 / -1; font-size: 13px; }
+:global(html[data-style="glass"]) .urgent svg { color: var(--warn); }
+:global(html[data-style="glass"]) .next {
+  border-radius: var(--r-card); padding: clamp(15px, 2vw, 22px);
+  background: radial-gradient(ellipse at 20% 0%, #1455ae, transparent 70%), linear-gradient(140deg,#0a1d39,var(--brand-deep));
+  box-shadow: var(--lg-edge), var(--sh-2); color: white;
+}
+:global(html[data-style="glass"]) .next > div { flex-wrap: wrap; }
+:global(html[data-style="glass"]) .next .nextActions button[class] {
+  background: white; color: var(--brand-deep); flex: 1 1 150px; padding: 10px; min-height: 48px;
+}
+:global(html[data-style="glass"]) .next button:focus-visible { outline-color: white; }
+@media (max-width: 480px) {
+  :global(html[data-style="glass"]) .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :global(html[data-style="glass"]) .metric:only-child { grid-column: 1 / -1; }
+}

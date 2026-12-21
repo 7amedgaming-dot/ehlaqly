@@ -1,3 +1,5 @@
+> 2026-12-20 · R3.6 / R6.2 · [x] #652 optional style deployed. [x] Default light glass, photo cards and simpler barber dashboard implemented. [ ] Verify updated release on production.
+
 > 2026-12-16 · Phase 12 · #501 / #368. Commercial 2 and 3 complete (100% each). #578 (5ece26b) CI 49892305671, migration 20261216195639 applied Staging → backup 49893686329 → Production. Exact profit and posting verified under rollback on Staging. Signed-in Staging browser acceptance with seed accounts and billing RPCs routed through a rolled-back transaction for a temporary new paid shop: mobile proof and balance refresh, desktop upgrade and renewal. No real money, persisted test shops or legacy changes. Commercial 7 at 85% pending release of 20261216201428. Owner approved Q-06/Q-07. Server catalog, owner, marketing and payment panels, paid badge and separate sponsored slot. Next: CI, Staging, backup, Production, acceptance.
 
 > 2026-12-16 · Phase 12 · R19/R20 · #501 / #368. #572 released at 5c88cd6, including #562 and #565. CI 49887013287 (667f10a) and 49888109240 (main) passed. Staging → encrypted backup 49888331433 → Railway Production 7ce62556. Both environments returned 200 on /api/health, /barbers and /barber. Local tsc, migration order, lint (warnings only), build, 917 tests and 6 checkout cases at each of desktop and mobile passed. QuotaAddon refreshes on focus or request. Subscribe ignores stale coupon replies. Staging SQL rehearsal using owner/admin contexts and a temporary new shop verified all 6 add-on invoice amounts, transfer proof, one grant after repeated approval, alerts at 70/90/100, no overrun or rollover, renewal and upgrade. Rolled back and confirmed the shop was gone. No real transfer or legacy edits. Signed-in acceptance and ledger work completed with #578.
@@ -158,7 +160,7 @@ R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped
 
 ## Release 2.0
 
-Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the 2.0 scope (now 92 decisions). Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
+Follow [the current execution order](plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the 2.0 scope (now 92 decisions). Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
 
 
 ## Barber Smart Home — approved 2026-12-12
@@ -176,7 +178,7 @@ Historical staging-only follow-up (pre-existing, not caused by Package B): `acco
 
 ## Admin Dashboard 3.0 — registered 2026-12-12
 
-Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.
+Starts after the gate in [ADMIN_3_MASTER_PLAN.md](../ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.
 
 - [x] A3.1 critical fixes verified on staging and production (2026-12-14: read-only catalog check, 223/223 migrations in both; table in ADMIN_3_MASTER_PLAN.md)
 - [x] A3.3 public Shop ID from 1000 (`shops.shop_code`, migration `20261214041803_shop_public_code.sql`)
@@ -194,13 +196,13 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 
 - [ ] MD-01. Finish staging database backup/restore verification.
 - [ ] MD-02. Review the shared account implementation, native validation, and release gate.
-- [ ] MD-03–15. Follow the [implementation order](IMPLEMENTATION_PLAN.md#marketing-and-account-development).
+- [ ] MD-03–15. Follow the [implementation order](../IMPLEMENTATION_PLAN.md#marketing-and-account-development).
 
 ## Admin OS 4.0 — 2026-12-14
 
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
 
-- [ ] Landing 3.0 (owner 2026-12-14): LP3-01 … LP3-11 in [`LANDING_PAGE_V3_PLAN.md`](LANDING_PAGE_V3_PLAN.md); §6 decisions 1–4 taken 2026-12-18, 5–7 (Meta Pixel, OG image, MEDIA ZONE catalog) open.
+- [ ] Landing 3.0 (owner 2026-12-14): LP3-01 … LP3-11 in [`LANDING_PAGE_V3_PLAN.md`](../LANDING_PAGE_V3_PLAN.md); §6 decisions 1–4 taken 2026-12-18, 5–7 (Meta Pixel, OG image, MEDIA ZONE catalog) open.
 
 
 ## Unified Smart Login 2.0
@@ -215,3 +217,5 @@ Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`
 
 
 **2026-12-15 — #522 admin mobile and KPI navigation (candidate):** mobile header no longer sticky below desktop width; compact cards/search/touch navigation, all 11 overview KPI destinations (permission checked), current pending amount and actionable review-only screen from the same existing RPC, existing confirm/reject/receipt flow preserved, paid history dates and booking source/status/range, shop snapshot filters and browser hash/back/refresh. E2E extends `admin-stats-money` with a synthetic 2900 EGP payment, real tap and review screen. No SQL, live writes or pricing changes. Not locally tested (GitHub DNS unavailable), CI/merge/deploy/device verification pending. Exact count reconciliation still open: capped shop/customer lists, test-shop exclusion in booking history, period-issued pending invoices versus global review queue, shop sales, region/chart/ops/marketing drill-downs and all top-header actions. Customer card currently opens existing customer search, not a paginated customer list. Keep #522 open until these and live mobile acceptance are verified.
+
+- [ ] AC-01–07: central admin control; approved scope and current evidence in [تحكم الادمن](تحكم الادمن.md). AC-01 code under validation; no release yet.

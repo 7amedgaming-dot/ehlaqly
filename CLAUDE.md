@@ -2,7 +2,7 @@
 
 For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
 
-> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, PR rules, the README checklist, who to ask when stuck), then [`HANDOFF.md`](HANDOFF.md) (where the work stands; update it every hour of work and at the end of every session).
+> **AI agents: read [`AGENTS.md`](AGENTS.md) first** (workflow, PR rules, the README checklist, who to ask when stuck), then [`HANDOFF.md`](HANDOFF.md) (where the work stands; update it every hour of work and at the end of every session; keep it short). [docs/README.md](docs/README.md) is the map of every doc; `docs/archive/` is history only.
 > Check `origin/main`, open PRs and open issues before choosing work: the live state moves faster than these docs.
 
 Egyptian barber-booking app: customers find nearby barbers and book a turn now or at a chosen time. Barbers pay a monthly plan; customers never pay احلقلي.
@@ -10,13 +10,13 @@ Live: https://ehlaqly.com (Railway; ehlaqly.vercel.app only redirects there). Re
 
 ## Plan and tracking files
 - [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md): every requirement as a checklist (✅ / ⬜), conflicts C-00 … C-16, security findings S-01 … S-06. **The source of truth**: update its row in the same commit as the work. On a conflict with a live rule the plan wins (#105).
-- [`docs/REMAINING_EXECUTION_PLAN.md`](docs/REMAINING_EXECUTION_PLAN.md) (what is left), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) (order of work, owner decisions, doc conflicts D-01 …), [`docs/PROGRESS_TRACKER.md`](docs/PROGRESS_TRACKER.md) (one line per phase + log), [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
-- Session trackers: `HANDOFF.md`, `AI_CONTINUE_PROMPT.md` (what the owner already authorized), `PROJECT_COMPLETION_HANDOFF.md`, `docs/MASTER_EXECUTION_TRACKER.md`, `plan.md`.
+- [`docs/LAUNCH.md`](docs/LAUNCH.md): the launch tasks and their dated log, **the one task tracker**. [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) (order of work, owner decisions, doc conflicts D-01 …), [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md).
+- Session state: `HANDOFF.md` only. The old trackers (`PROGRESS_TRACKER`, `REMAINING_EXECUTION_PLAN`, `MASTER_EXECUTION_TRACKER`, `PROJECT_COMPLETION_HANDOFF`, `plan.md`, `AI_CONTINUE_PROMPT` …) are in `docs/archive/`; `docs/archive/AI_CONTINUE_PROMPT.md` still records what the owner authorized.
 - Work streams, each with its own plan doc:
-  - Ehlaqly 2.0, 92 owner decisions: `docs/EHLAQLY_V2_MASTER_PLAN.md`, `docs/IMPLEMENTATION_STATUS.md` (89 done; 76 Apple sign-in deferred, 81 GPS on a real device partial; 72 Google shops on home cancelled).
-  - Barber Smart Home A–F: `docs/BARBER_SMART_HOME_PLAN.md`. A–E done; F open (plan/role matrix, branch switching, performance, signed-in visual review).
-  - Subscription V2: `docs/SUBSCRIPTION_V2_PLAN.md` / `_HANDOFF` / `_TEST_REPORT`. Private schema `subscription_v2`, **gate hard OFF**; phase 02b-2b-2b-2 and 03–12 open; issue #368 deferred until the new plans are ready.
-  - Admin 3.0 (A3.1–A3.11, pending; A3.6/A3.7 are money decisions): `docs/ADMIN_3_MASTER_PLAN.md`. Refactor: `docs/refactor.md` (closed 62/64; left: Supabase Auth rate-limit review, nonce CSP). Commercial rules: `docs/EHLAQLY_COMMERCIAL_RULES.md`. Marketing (MEDIA ZONE): MD-03 … MD-15 open, catalog is a preview only.
+  - Ehlaqly 2.0, 92 owner decisions: `docs/archive/EHLAQLY_V2_MASTER_PLAN.md`, `docs/archive/IMPLEMENTATION_STATUS.md` (89 done; 76 Apple sign-in deferred, 81 GPS on a real device partial; 72 Google shops on home cancelled).
+  - Barber Smart Home A–F: `docs/archive/BARBER_SMART_HOME_PLAN.md`. A–E done; F open (plan/role matrix, branch switching, performance, signed-in visual review).
+  - Subscription V2: `docs/SUBSCRIPTION_V2_PLAN.md` (handoff and test report in `docs/archive/`). Private schema `subscription_v2`, **gate hard OFF**; phase 02b-2b-2b-2 and 03–12 open; issue #368 deferred until the new plans are ready.
+  - Admin 3.0 (A3.1–A3.11, pending; A3.6/A3.7 are money decisions): `docs/ADMIN_3_MASTER_PLAN.md`. Refactor: `docs/archive/refactor.md` (closed 62/64; left: Supabase Auth rate-limit review, nonce CSP). Commercial rules: `docs/EHLAQLY_COMMERCIAL_RULES.md`. Marketing (MEDIA ZONE): MD-03 … MD-15 open, catalog is a preview only.
 - No open P0. #356 (deleted-account isolation) closed 2026-12-16 by #570.
 - One phase (or part) at a time, one PR each: branch from `main`, PR, CI green on the exact head, squash-merge, then deploy and apply migrations (AGENTS.md §3). **Staging, backups and the rollback plan are the very last item of every plan.**
 
@@ -52,7 +52,7 @@ node scripts/new-migration.cjs <name>               # new migration with a times
 - PowerShell: `npx.ps1` is blocked, use `npx.cmd`.
 - Stop the old `next start -p 3100` before rebuilding (stale servers serve mismatched chunks → ChunkLoadError).
 - Worktrees under `.claude/worktrees/*` have no `node_modules`: link the main one (`New-Item -ItemType Junction node_modules -Target S:\Repos\ehlaqly\node_modules`); Turbopack refuses the link, so build locally with `npx next build --webpack` (CI runs the normal build).
-- CI (`ci.yml`, required check `check`; skipped for docs-only changes `**/*.md`/`docs/**`, not re-run on label changes): migration order vs base, `npm audit --audit-level=high`, tsc, lint, vitest, plus the Playwright job (the only build: `npm run build` inside it). Other workflows: `backup.yml`, `uptime.yml` (every 3 hours: `/`, `/api/health`, `/login`), `staging-migrations.yml` (manual, main only), `android.yml`, `ios.yml`, `landing-webkit.yml` (PRs only; manual on main). The repo is public since 2026-12-14 (Actions minutes free); keep secrets out of commits, issues and logs. `main` is not branch-protected: never push to it, merge only green PRs.
+- CI (`ci.yml`, required check `check`; skipped for docs-only changes `**/*.md`/`docs/**`, not re-run on label changes): migration order vs base, `npm audit --audit-level=high`, tsc, lint, vitest, plus the Playwright job (the only build: `npm run build` inside it). Other workflows: `backup.yml`, `uptime.yml` (every 3 hours: `/`, `/api/health`, `/login`, and `/api/nearby`, the one that reaches the database), `staging-migrations.yml` (manual, main only), `android.yml`, `ios.yml`, `landing-webkit.yml` (PRs only; manual on main). The repo is public since 2026-12-14 (Actions minutes free); keep secrets out of commits, issues and logs. `main` is not branch-protected: never push to it, merge only green PRs.
 
 ## Layout
 - `supabase/migrations/`: the schema and every business rule, in file-name order (~223 files). Never edit an applied migration; add a new one with `new-migration.cjs` (older files carry future dates, so "current UTC" alone can sort too early). CI fails a PR whose migration sorts before `main`'s latest or clashes with another timestamp; `db-migrate.cjs` refuses any branch but an up-to-date `main`.
@@ -77,7 +77,7 @@ node scripts/new-migration.cjs <name>               # new migration with a times
 - Receipts (فواتير): the shop's own cashier book-keeping (never deleted, only voided), never counted on the plan. Offline quick sales are queued per account + shop.
 - Guests book with name + phone and a WhatsApp code once per device (`enforce_guest_booking_limits`, hint `phone_unverified`; admin switch `guest_booking_code_off`).
 - Booking chat, reminders and «I've arrived»: `BookingChat.tsx`, private bucket `booking-chat`. Shop photos: public bucket `shop-photos`, uploaded only through `/api/shop-photo`.
-- Location 2.0: `shops_search`, governorate + city on the shop place, `location_listed` (hint `location_unverified`), OSM listings imported into `listings` (`scripts/import-osm.cjs`, `docs/OSM_IMPORT_GUIDE.md`). Google Places is off (`GOOGLE_NEARBY_ENABLED=0`, no key); Google data is fetched per view, never stored.
+- Location 2.0: `shops_search`, governorate + city on the shop place, `location_listed` (hint `location_unverified`), OSM listings imported into `listings` (`scripts/import-osm.cjs`, `docs/OSM_IMPORT_GUIDE.md`). Google Places is off: `GOOGLE_MAPS_API_KEY` is empty, and that key is the only switch (setting it turns Google on for every visitor at once; there is no flag); Google data is fetched per view, never stored.
 - Push: `notify_user` writes `notifications`; a statement trigger calls `/api/push/flush` through `pg_net` (Vault `cron_secret` + `push_flush_url`) and pg_cron retries every minute; the route requires header `x-cron-secret` = `CRON_SECRET` (`push_claim` / `push_finish`). Cron `ehlaqly-hours` runs `shops_hours_tick` every minute.
 - Phones stored Egyptian-local `01…` or E.164 `+…`; sign-in email is `<e164 digits>@phone.ehlaqly.app` (alias sign-ups need `app_metadata.made_by=ehlaqly-server`).
 - Removed by the owner, don't bring back unless asked: home visits («حلاقة في البيت», 2026-11-30; `/visit` → `/bookings`, `home_*` RPCs closed), TV/queue screen, QR on the booking ticket, coupon code on the shop invoice, supplies consumption, Google shops on the customer home, a public «اتصال» button on the shop page.
@@ -105,7 +105,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 - Never put the service role key, `GOOGLE_MAPS_API_KEY`, `WHATSAPP_*`, `BEON_*`, `PAYMOB_*`, `CRON_SECRET` or Firebase keys in client code or `NEXT_PUBLIC_*`.
 - Don't enter the owner's passwords, payment details or ID documents; don't accept terms or add billing.
 - No fake shops or scraped Google data shown as real.
-- Needs an explicit yes from the owner: deleting test data, any hard delete, any cost, new money decisions. Routine code, merges after exact-head CI, staging-first migrations, production migrations/deploys and backup checks are already authorized (`AI_CONTINUE_PROMPT.md`).
+- Needs an explicit yes from the owner: deleting test data, any hard delete, any cost, new money decisions. Routine code, merges after exact-head CI, staging-first migrations, production migrations/deploys and backup checks are already authorized (`docs/archive/AI_CONTINUE_PROMPT.md`).
 
 ## Current state (2026-12-13; check before stating, it drifts)
 - **Not launched: in development.** ehlaqly.com is live for testing; accounts and shops are the team's and testers' (around 40 trial subscriptions). Built to be sold: production standards, no shortcuts. Never delete the team's accounts in tests or scripts.
