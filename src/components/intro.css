@@ -28,15 +28,16 @@
 }
 @keyframes intro-spin { to { transform: translateY(76.37px); } }
 
-/* 2. the logo builds around the stem */
+/* 2. the logo builds around the stem. Scoped to the intro's own mark: every other LogoMark (site header,
+   footer, cards) must show the finished logo at once instead of replaying this build. */
 .intro-mark > * { transform-box: fill-box; transform-origin: center; }
-.lm-tile, .lm-gap { animation: intro-tile .5s cubic-bezier(.2, .9, .3, 1.2) 1.2s both; }
-.lm-stem, .lm-base { animation: intro-fade .25s ease-out 1.6s both; }
-.lm-seat { animation: intro-rise .4s cubic-bezier(.2, .9, .3, 1.2) 1.7s both; }
-.lm-back { animation: intro-rise .4s cubic-bezier(.2, .9, .3, 1.2) 1.85s both; }
-.lm-pin { stroke-dasharray: 100; stroke-dashoffset: 0; animation: intro-draw .6s ease-in-out 1.95s both; }
-.lm-arc { animation: intro-fade .35s ease-out 2.3s both; }
-.lm-dot { animation: intro-pop .45s cubic-bezier(.2, 1.4, .4, 1) 2.45s both; }
+.intro-mark :is(.lm-tile, .lm-gap) { animation: intro-tile .5s cubic-bezier(.2, .9, .3, 1.2) 1.2s both; }
+.intro-mark :is(.lm-stem, .lm-base) { animation: intro-fade .25s ease-out 1.6s both; }
+.intro-mark .lm-seat { animation: intro-rise .4s cubic-bezier(.2, .9, .3, 1.2) 1.7s both; }
+.intro-mark .lm-back { animation: intro-rise .4s cubic-bezier(.2, .9, .3, 1.2) 1.85s both; }
+.intro-mark .lm-pin { stroke-dasharray: 100; stroke-dashoffset: 0; animation: intro-draw .6s ease-in-out 1.95s both; }
+.intro-mark .lm-arc { animation: intro-fade .35s ease-out 2.3s both; }
+.intro-mark .lm-dot { animation: intro-pop .45s cubic-bezier(.2, 1.4, .4, 1) 2.45s both; }
 @keyframes intro-tile { from { opacity: 0; transform: scale(.4); } }
 @keyframes intro-fade { from { opacity: 0; } }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(16px); } }

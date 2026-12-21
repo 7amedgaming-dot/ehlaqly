@@ -47,9 +47,10 @@ const features = [
   ['clock','العمل بدون إنترنت','Offline support','العمليات المدعومة تتزامن عند رجوع الاتصال.','Supported operations sync when you reconnect.'],
 ] as const;
 const audiences = [
-  { id:'barbers', icon:'monitor', title:['للحلاقين','For barbers'], desc:['كل تفاصيل محلك في مكان واحد.','Everything your shop needs, in one place.'], items:[['نظّم الحجوزات والدور','Organize bookings and queues'],['إدارة المبيعات والحسابات','Manage sales and accounts'],['إدارة العمال والمرتبات','Manage staff and payroll'],['المنتجات والمخزون','Products and inventory']], href:'/login?as=barber', action:['سجل محلك الآن','Register your shop'] },
-  { id:'customers', icon:'phone', title:['للزبائن','For customers'], desc:['احجز من مكانك وتابع حالة حجزك.','Book from anywhere and track your appointment.'], items:[['اكتشف أقرب حلاق','Discover nearby barbers'],['احجز موعدك بسهولة','Book an appointment'],['تابع دورك وإشعاراتك','Track your turn and notifications'],['قيّم تجربتك بعد الزيارة','Review your visit']], href:'/explore', action:['احجز الآن','Book now'] },
+  { id:'barbers', icon:'monitor', title:['للحلاقين','For barbers'], desc:['كل تفاصيل محلك في مكان واحد.','Everything your shop needs, in one place.'], href:'/login?as=barber', action:['سجل محلك الآن','Register your shop'] },
+  { id:'customers', icon:'phone', title:['للزبائن','For customers'], desc:['احجز من مكانك وتابع حالة حجزك.','Book from anywhere and track your appointment.'], href:'/explore', action:['احجز دلوقتي','Book now'] },
 ] as const;
+// LP3-08: each audience card shows its own steps (was a separate «how it works» section)
 const journeys = {
   customer: [['فتح التطبيق','Open the app'],['اختيار الحلاق','Choose a barber'],['إرسال طلب الحجز','Send a booking request'],['تأكيد الموعد','Confirm the appointment']],
   barber: [['تسجيل المحل','Register your shop'],['اختيار الباقة','Choose a plan'],['إعداد المحل والسيستم','Set up your shop'],['بدء إدارة المحل','Start managing your shop']],
@@ -80,7 +81,6 @@ export default function Landing() {
   const web = ios === false && !inApp;
   const [menu, setMenu] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
-  const [journey, setJourney] = useState<'customer'|'barber'>('customer');
   const [areaLinks, setAreaLinks] = useState<ReturnType<typeof liveAreaPages>>([]);
   const menuRef = useRef<HTMLButtonElement>(null);
   useReportWebVitals(lpVital);
@@ -94,7 +94,6 @@ export default function Landing() {
   }, [menu]);
   const title = tr(['حلاقتك أسهل.. وشغلك أذكى.','Easier haircuts. Smarter business.']);
   const register = tr(['سجل محلك الآن','Register your shop']);
-  const book = tr(['احجز حلاقتك الآن','Book your haircut']);
   return (
     <div className="lp lp2 signature" id="top" onClick={lpClick}>
       <header className="signature-header">
@@ -138,7 +137,7 @@ export default function Landing() {
             {audiences.map(a => <article id={a.id} className={'signature-audience '+a.id} key={a.id}>
               <div className="signature-audience-top"><span className="signature-icon"><Icon name={a.icon} size={32}/></span><span className="signature-index">{a.id === 'barbers' ? '01' : '02'}</span></div>
               <h3>{tr(a.title)}</h3><p>{tr(a.desc)}</p>
-              <ul>{a.items.map(item => <li key={item[0]}><Icon name="check" size={18}/>{tr(item)}</li>)}</ul>
+              <ol className="signature-timeline">{journeys[a.id === 'barbers' ? 'barber' : 'customer'].map((step,i) => <li key={step[0]}><span className="signature-step">{i+1}</span><b>{tr(step)}</b></li>)}</ol>
               <Link href={a.href} className="btn ghost" data-lp={(a.id === 'barbers' ? 'register' : 'book') + ':audience'}>{tr(a.action)}</Link>
             </article>)}
           </div>
@@ -161,24 +160,18 @@ export default function Landing() {
         <RealShops />
         <section id="services" className="signature-section signature-band">
           <div className="signature-wrap"><div className="signature-heading"><span className="signature-eyebrow">02 / FEATURES</span><h2>{tr(['كل أدوات شغلك في مكان واحد','Everything you need, in one place'])}</h2><p>{tr(['المميزات حسب الباقة والصلاحيات المتاحة لكل محل.','Features depend on the shop’s active plan and permissions.'])}</p></div>
-            <div className="signature-bento">{features.map(([icon, ar, english, d, de],i) => <article key={ar} className={'signature-feature'+(i === 0 || i === 3 || i === 9 ? ' wide' : '')}><span className="signature-icon"><Icon name={icon} size={30}/></span><span className="signature-index">{String(i+1).padStart(2,'0')}</span><h3>{en ? english : ar}</h3><p>{en ? de : d}</p></article>)}</div>
+            <div className="signature-bento">{features.slice(0,6).map(([icon, ar, english, d, de],i) => <article key={ar} className={'signature-feature'+(i === 0 || i === 3 || i === 9 ? ' wide' : '')}><span className="signature-icon"><Icon name={icon} size={30}/></span><span className="signature-index">{String(i+1).padStart(2,'0')}</span><h3>{en ? english : ar}</h3><p>{en ? de : d}</p></article>)}</div>
+            {/* LP3-08: six on show, the rest one tap away */}
+            <details className="signature-more"><summary className="btn ghost">{tr(['شوف كل المميزات','See all features'])}</summary><div className="signature-bento">{features.slice(6).map(([icon, ar, english, d, de],j) => { const i = j + 6; return <article key={ar} className={'signature-feature'+(i === 0 || i === 3 || i === 9 ? ' wide' : '')}><span className="signature-icon"><Icon name={icon} size={30}/></span><span className="signature-index">{String(i+1).padStart(2,'0')}</span><h3>{en ? english : ar}</h3><p>{en ? de : d}</p></article>; })}</div></details>
           </div>
         </section>
         <section id="demo" className="signature-section signature-wrap">
-          <div className="signature-heading"><span className="signature-eyebrow">PRODUCT / DEMO</span><h2>{tr(['اكتشف احلقلي من الداخل','Explore Ehlaqly from within'])}</h2><p>{tr(['شوف مكونات التطبيق الحقيقية ببيانات تجريبية معزولة. المعاينة للعرض فقط، ومفيش حجز أو بيع فعلي.','See real product components with isolated sample data. Read-only preview, no real bookings or sales.'])}</p></div>
+          <div className="signature-heading"><span className="signature-eyebrow">PRODUCT / DEMO</span><h2>{tr(['شوف احلقلي من جوّه','See Ehlaqly from the inside'])}</h2><p>{tr(['شوف مكونات التطبيق الحقيقية ببيانات تجريبية معزولة. المعاينة للعرض فقط، ومفيش حجز أو بيع فعلي.','See real product components with isolated sample data. Read-only preview, no real bookings or sales.'])}</p></div>
           {demoOpen ? <SignatureDemo/> : <button type="button" className="btn lg signature-demo-launch" data-lp="demo_open:demo" onClick={()=>setDemoOpen(true)}>{tr(['ابدأ معاينة المنتج','Open product demo'])}</button>}
-        </section>
-        <section id="how" className="signature-section signature-wrap">
-          <div className="signature-heading"><span className="signature-eyebrow">03 / HOW IT WORKS</span><h2>{tr(['خطوات بسيطة، بداية أسهل','Simple steps to get started'])}</h2></div>
-          <div className="signature-switch" aria-label={tr(['اختيار الرحلة','Choose journey'])}>
-            {(['customer','barber'] as const).map(k => <button key={k} type="button" aria-pressed={journey===k} onClick={() => setJourney(k)}>{k==='customer'?tr(['رحلة الزبون','Customer journey']):tr(['رحلة الحلاق','Barber journey'])}</button>)}
-          </div>
-          <ol className="signature-timeline">{journeys[journey].map((step,i) => <li key={step[0]}><span className="signature-step">{i+1}</span><b>{tr(step)}</b></li>)}</ol>
-          <Link className="signature-text-link" href={journey==='customer'?'/explore':'/login?as=barber'} data-lp={(journey==='customer'?'book':'register')+':journey'}>{journey==='customer'?book:register}<Icon name="chevron" size={18}/></Link>
         </section>
         {web && <SignaturePlans />}
         <section id="marketing" className="signature-section signature-wrap">
-          <div className="signature-marketing"><div><span className="signature-eyebrow">04 / GROWTH · MEDIA ZONE</span><h2>{tr(['كبّر شغلك مع احلقلي','Grow with Ehlaqly'])}</h2><p>{tr(['استفسر عن خدمات إدارة السوشيال ميديا والتصميم والمحتوى والمونتاج والإعلانات الممولة بالتعاون مع MEDIA ZONE.','Enquire about social media management, design, content, editing and advertising with MEDIA ZONE.'])}</p><p className="signature-small">{tr(['الخدمات عبر الاستفسار؛ التفعيل والشراء المباشر حسب الإتاحة.','Enquiries only; activation and direct purchases are subject to availability.'])}</p></div><Link href="/login?as=barber" className="btn ghost" data-lp="register:marketing">{tr(['ادخل لحساب الحلاق','Open barber account'])}</Link></div>
+          <div className="signature-marketing"><div><span className="signature-eyebrow">03 / GROWTH · MEDIA ZONE</span><h2>{tr(['كبّر شغلك مع احلقلي','Grow with Ehlaqly'])}</h2><p>{tr(['استفسر عن خدمات إدارة السوشيال ميديا والتصميم والمحتوى والمونتاج والإعلانات الممولة بالتعاون مع MEDIA ZONE.','Enquire about social media management, design, content, editing and advertising with MEDIA ZONE.'])}</p><p className="signature-small">{tr(['اطلب أي باقة على واتساب، وفريق MEDIA ZONE هيرد عليك.','Ask for any package on WhatsApp and the MEDIA ZONE team will reply.'])}</p></div><Link href="/login?as=barber" className="btn ghost" data-lp="register:marketing">{tr(['ادخل لحساب الحلاق','Open barber account'])}</Link></div>
           <MarketingOffers />
         </section>
         <section id="download" className="signature-section signature-wrap">
@@ -187,10 +180,10 @@ export default function Landing() {
           </div>
         </section>
         <section id="help" className="signature-section signature-wrap">
-          <div className="signature-heading"><span className="signature-eyebrow">06 / FAQ</span><h2>{tr(['أسئلة شائعة','Frequently asked questions'])}</h2></div>
+          <div className="signature-heading"><span className="signature-eyebrow">05 / FAQ</span><h2>{tr(['أسئلة شائعة','Frequently asked questions'])}</h2></div>
           <div className="signature-faq">{faq.filter((_,i)=>web||i!==3&&i!==4).map(([q,a])=><details key={q[0]}><summary>{tr(q)}<Icon name="plus" size={20}/></summary><p>{tr(a)}</p></details>)}</div>
         </section>
-        {areaLinks.length>0 && <section className="signature-wrap signature-section"><h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2><div className="area-links">{areaLinks.map(a=><Link key={a.slug} href={'/area/'+a.slug} className="chip">{t('حلاق في {area}',{area:t(a.name)})}</Link>)}</div></section>}
+        {areaLinks.length>0 && <section className="signature-wrap signature-section"><details className="signature-more"><summary><h2 className="lp-h3">{t('حلاقين حسب المنطقة')}</h2></summary><div className="area-links">{areaLinks.map(a=><Link key={a.slug} href={'/area/'+a.slug} className="chip">{t('حلاق في {area}',{area:t(a.name)})}</Link>)}</div></details></section>}
       </main>
       <footer className="signature-footer">
         <div className="signature-wrap signature-footer-grid">
