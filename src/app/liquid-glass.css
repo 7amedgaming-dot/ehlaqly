@@ -28,19 +28,27 @@
     --lg-halo: rgb(11 91 211 / .14);
     --lg-lens: linear-gradient(145deg, #fffffffa, #d5e6ffba);
     --lg-tint: linear-gradient(140deg, #fff7, transparent 60%);
+    --lg-glow-2: rgb(124 170 255 / .16);
+    --glass-card: var(--surface);
+    --lg-sheen: linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 42px);
   }
   html[data-style="glass"][data-theme="dark"] {
     --bg: #080E1A; --surface: #141E30; --surface-2: #1C2A43;
     --ink: #F4F7FF; --muted: #B1C1DB; --line: #344761;
     --accent: #94C2FF; --accent-ink: #071D40; --accent-soft: #183763;
+    --lg-glow-2: rgb(70 120 220 / .14);
+    --lg-sheen: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / 0) 42px);
     --lg-halo: rgb(11 91 211 / .26);
     --lg-lens: linear-gradient(145deg, #ffffff31, #ffffff09 63%, #ffffff20);
     --lg-tint: linear-gradient(140deg, #ffffff0d, transparent 60%);
     --lg-edge: inset 0 1px 1px rgb(255 255 255 / .18), inset 0 -1px 1px rgb(255 255 255 / .05);
   }
+  /* Ambient light behind the glass: three soft brand glows, so translucent surfaces have something to show. */
   html[data-style="glass"] :is(body,.onb,.dash,.c-app) {
-    background: radial-gradient(ellipse 70% 32rem at 95% 0, var(--lg-halo), transparent),
-      radial-gradient(ellipse 65% 28rem at 0 90%, var(--lg-halo), transparent), var(--bg);
+    background:
+      radial-gradient(ellipse 70% 32rem at 95% 0, var(--lg-halo), transparent),
+      radial-gradient(ellipse 55% 24rem at 8% 38%, var(--lg-glow-2), transparent),
+      radial-gradient(ellipse 65% 28rem at 0 92%, var(--lg-halo), transparent), var(--bg);
   }
   /* Keep alerts, payment states, receipt content and data tables semantic. No per-card blur. */
   html[data-style="glass"] :where(.card,.shop-card,.barber-card,.auth-card,.quick-card,.kpi,.set-group,
@@ -60,8 +68,37 @@
     display: grid; position: relative; isolation: isolate; gap: 0; padding: 0;
     grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr auto;
     overflow: hidden; min-width: 0; overflow-wrap: anywhere; align-content: stretch;
-    background: var(--lg-tint), var(--glass); box-shadow: var(--lg-edge), var(--sh-1);
+    background: var(--lg-tint), var(--glass-card); box-shadow: var(--lg-edge), var(--sh-1);
+    border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   }
+  /* A light sheen along the top edge: the "glass" highlight, above the photo but never catching taps. */
+  html[data-style="glass"] .shop-card.lg-shop:not(.near)::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    border-radius: inherit; background: var(--lg-sheen); mix-blend-mode: soft-light;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    html[data-style="glass"]:not([data-motion="reduce"]) .shop-card.lg-shop:not(.near) {
+      transition: transform .2s ease-out, box-shadow .2s ease-out;
+    }
+    html[data-style="glass"]:not([data-motion="reduce"]) .shop-card.lg-shop:not(.near):hover {
+      transform: translateY(-3px); box-shadow: var(--lg-edge), var(--sh-2);
+    }
+  }
+  /* No photo: a branded panel with the shop's first letter instead of an empty block. */
+  .lg-ph {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+    color: #ffffffd9;
+    background:
+      radial-gradient(circle at 20% 120%, #0b5bd380, transparent 55%),
+      repeating-linear-gradient(135deg, #ffffff08 0 12px, transparent 12px 24px);
+  }
+  .lg-ph b { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+  .lg-ph svg { opacity: .7; }
+  .lg-shop.near .lg-ph { justify-content: flex-end; padding-inline-end: 8%; opacity: .5; }
+  .lg-shop.near .lg-ph b { font-size: 88px; }
+  /* Readable fields on the dark glass: placeholders and selects were close to the background. */
+  html[data-style="glass"] :is(.input,.compact-search,select)::placeholder { color: var(--muted); opacity: 1; }
+  html[data-style="glass"][data-theme="dark"] :is(.input,select) { background-color: var(--surface-2); color: var(--ink); }
   .lg-photo, .lg-tools { grid-area: 1 / 1; }
   .lg-photo {
     position: relative; overflow: hidden; min-height: 140px; max-height: 210px; aspect-ratio: 2.1; width: 100%;
@@ -173,6 +210,8 @@
     --bg: #080E1A; --surface: #141E30; --surface-2: #1C2A43;
     --ink: #F4F7FF; --muted: #B1C1DB; --line: #344761;
     --accent: #94C2FF; --accent-ink: #071D40; --accent-soft: #183763;
+    --lg-glow-2: rgb(70 120 220 / .14);
+    --lg-sheen: linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / 0) 42px);
     --lg-halo: rgb(11 91 211 / .26);
     --lg-lens: linear-gradient(145deg, #ffffff31, #ffffff09 63%, #ffffff20);
     --lg-tint: linear-gradient(140deg, #ffffff0d, transparent 60%);
@@ -181,9 +220,89 @@
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, white 80%, transparent)) {
   @media screen {
-    html[data-style="glass"] { --glass: color-mix(in srgb, var(--surface) 89%, transparent); }
+    html[data-style="glass"] {
+      --glass: color-mix(in srgb, var(--surface) 89%, transparent);
+      /* cards stay unblurred for speed; a little translucency lets the ambient light through */
+      --glass-card: color-mix(in srgb, var(--surface) 84%, transparent);
+    }
     html[data-style="glass"] :is(.sheet,.toast,.dash-top,.admin-tabs,.bottom-nav,.desk-nav,.save-bar,.pos-tabs) {
       -webkit-backdrop-filter: saturate(155%) blur(18px); backdrop-filter: saturate(155%) blur(18px);
+    }
+  }
+}
+
+/* Landing and sign-in in Glass: the first screens a visitor sees.
+   Live blur only on the floating header and the sign-in card (one element each); panels use translucency + sheen. */
+@media screen {
+  html[data-style="glass"] .signature {
+    --sig-border: color-mix(in srgb, var(--line) 60%, rgb(255 255 255 / .5));
+    --sig-panel: var(--glass-card);
+    background:
+      radial-gradient(ellipse 60% 40rem at 100% 0, var(--lg-halo), transparent),
+      radial-gradient(ellipse 50% 36rem at 0 30%, var(--lg-glow-2), transparent),
+      radial-gradient(ellipse 60% 40rem at 100% 70%, var(--lg-glow-2), transparent),
+      var(--bg);
+  }
+  html[data-style="glass"] .signature-hero {
+    background:
+      radial-gradient(ellipse 45% 60% at 75% 30%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+      radial-gradient(ellipse 40% 50% at 15% 80%, var(--lg-glow-2), transparent 70%);
+  }
+  html[data-style="glass"] .signature-nav-shell {
+    background: var(--lg-tint), color-mix(in srgb, var(--surface) 72%, transparent);
+    border-color: rgb(255 255 255 / .55); border-radius: 22px;
+    box-shadow: var(--lg-edge), 0 10px 36px rgb(11 42 91 / .12);
+  }
+  html[data-style="glass"][data-theme="dark"] .signature-nav-shell { border-color: rgb(255 255 255 / .12); }
+  html[data-style="glass"] .signature-band { background: transparent; }
+  html[data-style="glass"] :is(.signature-audience:not(.barbers),.signature-feature,.signature-plan,.signature-marketing,
+    .signature-shop-wins figure,.signature-start,.signature-real-shops a,.signature-mz-card,.signature-demo-device,.signature-control) {
+    background: var(--lg-tint), var(--sig-panel);
+    box-shadow: var(--lg-edge), var(--sh-1);
+  }
+  html[data-style="glass"] .signature-feature.wide {
+    background: var(--lg-tint), linear-gradient(135deg, var(--sig-panel), color-mix(in srgb, var(--accent-soft) 80%, transparent));
+  }
+  /* the two navy panels keep their colour and gain the glass edge */
+  html[data-style="glass"] :is(.signature-audience.barbers,.signature-download) {
+    background: linear-gradient(160deg, rgb(255 255 255 / .14), transparent 40%), linear-gradient(145deg, #0d2850, #1550a3);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / .35), 0 18px 40px rgb(11 42 91 / .28);
+  }
+  html[data-style="glass"] .signature-step {
+    background: var(--lg-lens); box-shadow: var(--lg-edge), 0 3px 10px rgb(11 42 91 / .12);
+  }
+  html[data-style="glass"] .signature-footer { background: var(--lg-tint), var(--glass-card); }
+
+  /* sign-in */
+  html[data-style="glass"] .onb.login-screen {
+    background:
+      radial-gradient(circle at 85% 8%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 42%),
+      radial-gradient(circle at 10% 55%, var(--lg-glow-2), transparent 45%),
+      radial-gradient(circle at 80% 95%, var(--lg-halo), transparent 45%),
+      var(--bg);
+  }
+  html[data-style="glass"] .login-screen .auth-card {
+    background: var(--lg-tint), color-mix(in srgb, var(--surface) 76%, transparent);
+    border: 1px solid rgb(255 255 255 / .6); border-radius: 28px;
+    box-shadow: var(--lg-edge), 0 24px 60px rgb(11 42 91 / .16);
+  }
+  html[data-style="glass"][data-theme="dark"] .login-screen .auth-card { border-color: rgb(255 255 255 / .12); }
+  html[data-style="glass"] .login-screen .unified-hero-logo {
+    filter: drop-shadow(0 10px 24px color-mix(in srgb, var(--brand) 45%, transparent));
+  }
+  html[data-style="glass"] .login-screen .auth-card .btn.ghost {
+    background: color-mix(in srgb, var(--surface) 60%, transparent); border-color: var(--line);
+    box-shadow: var(--lg-edge);
+  }
+  html[data-style="glass"] .login-theme {
+    background: var(--lg-tint), color-mix(in srgb, var(--surface) 70%, transparent);
+    border-radius: 16px; box-shadow: var(--lg-edge), var(--sh-1);
+  }
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media screen {
+    html[data-style="glass"] :is(.signature-nav-shell,.login-screen .auth-card) {
+      -webkit-backdrop-filter: saturate(160%) blur(20px); backdrop-filter: saturate(160%) blur(20px);
     }
   }
 }
@@ -194,6 +313,11 @@
     grid-template-columns: repeat(auto-fit,minmax(min(100%, 76px),1fr)); gap: 6px;
   }
   html[data-style="glass"] [data-smart-home] .quick-act { font-size: 13px; }
+  /* shorter list cards on phones: more than one shop per screen */
+  html[data-style="glass"] .lg-shop:not(.near) .lg-photo { aspect-ratio: 2.5; min-height: 112px; max-height: 160px; }
+  html[data-style="glass"] .lg-shop:not(.near) .lg-info { margin-block: 10px 8px; gap: 4px; }
+  html[data-style="glass"] .lg-shop:not(.near) .lg-book { padding-top: 10px; margin-bottom: 12px; }
+  html[data-style="glass"] .lg-shop:not(.near) .lg-book .lg-cta { min-height: 48px; }
   html[data-style="glass"] .desk { padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   html[data-style="glass"] .c-app .bottom-nav {
     bottom: calc(9px + env(safe-area-inset-bottom, 0px));
@@ -208,11 +332,20 @@
   html[data-style="glass"] :is(.bottom-nav,.desk-nav)::before {
     content: ""; position: absolute; z-index: -1; pointer-events: none; opacity: var(--lens-opacity, 0);
     inset-block: 5px; inset-inline-start: 5px; width: calc((100% - 10px) / var(--tab-count, 3));
-    transform: translateX(calc(100% * var(--sign) * var(--tab-index, 0)));
+    /* separate translate and scale: the lens travels on a spring and squashes/stretches on its own clock */
+    translate: calc(100% * var(--sign) * var(--tab-index, 0)) 0;
+    scale: var(--lens-sx, 1) var(--lens-sy, 1);
     border-radius: 18px; background: var(--lg-lens);
     border: 1px solid #ffffff54; border-top-color: #ffffffbf; border-left-color: #ffffff92;
-    box-shadow: var(--lg-edge), 0 3px 10px #071b3b24;
+    box-shadow: var(--lg-edge), inset 0 0 0 .5px #ffffff40, 0 3px 10px #071b3b24;
   }
+  /* held under a finger: the lens lifts a little, like a drop of glass picked up */
+  html[data-style="glass"] [data-lens-drag]::before {
+    box-shadow: var(--lg-edge), inset 0 0 0 .5px #ffffff60, 0 10px 26px #071b3b38;
+    border-top-color: #ffffffe6;
+  }
+  html[data-style="glass"] :is(.c-app .bottom-nav,.desk .desk-nav) { touch-action: none; -webkit-user-select: none; user-select: none; }
+  html[data-style="glass"] :is(.bottom-nav a,.desk .desk-nav > button:not(.side-only)) { -webkit-tap-highlight-color: transparent; }
   html[data-style="glass"] :is(.bottom-nav a,.desk .desk-nav button) { min-width: 0; overflow-wrap: anywhere; }
 }
 @media screen and (min-width: 48rem) {
@@ -256,8 +389,21 @@ html[data-style="glass"] .glass-fold[aria-expanded="true"] svg { rotate: 180deg;
   }
   html[data-style="glass"]:not([data-motion="reduce"]) :is(.quick-act,.dash-tile,.fav-btn):active { transform: scale(.97); }
   html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav,.desk-nav)::before {
-    transition: transform .32s cubic-bezier(.2,1.18,.35,1);
+    transition: translate .42s cubic-bezier(.2,1.18,.35,1), scale .3s cubic-bezier(.3,1.5,.5,1), box-shadow .2s ease-out;
+    /* a soft spring where linear() is supported; older browsers keep the curve above */
+    transition: translate .58s linear(0, .06, .22 8%, .66 18%, .92 28%, 1.03 38%, 1.05 45%, 1.02 58%, .995 72%, 1),
+      scale .34s cubic-bezier(.3,1.5,.5,1), box-shadow .2s ease-out;
   }
+  /* while dragged the lens tracks the finger closely, with just enough lag to feel liquid */
+  html[data-style="glass"]:not([data-motion="reduce"]) [data-lens-drag]::before {
+    transition: translate .09s ease-out, scale .2s ease-out, box-shadow .2s ease-out;
+  }
+  /* the chosen tab's icon grows into the lens; a press dips it */
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav a,.desk .desk-nav > button:not(.side-only,.main)) :is(svg,.ico) {
+    transition: scale .4s cubic-bezier(.3,1.6,.5,1);
+  }
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav a.on,.desk .desk-nav > button.on:not(.side-only,.main)) :is(svg,.ico) { scale: 1.1; }
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav a,.desk .desk-nav > button:not(.side-only,.main)):active :is(svg,.ico) { scale: .88; }
   html[data-style="glass"]:not([data-motion="reduce"]) .fav-btn.on svg { animation: glass-heart .34s ease-out; }
   html[data-style="glass"]:not([data-motion="reduce"]) .btn:active:not(:disabled) { transform: scale(.97); }
   html[data-style="glass"]:not([data-motion="reduce"]) input[autocomplete="one-time-code"] { animation: glass-code .24s ease-out; }
@@ -265,8 +411,11 @@ html[data-style="glass"] .glass-fold[aria-expanded="true"] svg { rotate: 180deg;
 @keyframes glass-heart { 50% { transform: scale(1.22); } }
 @keyframes glass-code { from { letter-spacing: 0; opacity: .6; } }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  html[data-style="glass"] { --glass: var(--surface); }
-  html[data-style="glass"] :is(.sheet,.toast,.dash-top,.admin-tabs,.bottom-nav,.desk-nav,.save-bar,.pos-tabs) {
+  html[data-style="glass"] { --glass: var(--surface); --glass-card: var(--surface); }
+  html[data-style="glass"] .shop-card.lg-shop::before { display: none; }
+  html[data-style="glass"] :is(.sheet,.toast,.dash-top,.admin-tabs,.bottom-nav,.desk-nav,.save-bar,.pos-tabs,
+    .signature-nav-shell,.login-screen .auth-card) {
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
+  html[data-style="glass"] :is(.signature-nav-shell,.login-screen .auth-card,.login-theme) { background: var(--surface); }
 }
