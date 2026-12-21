@@ -13,4 +13,6 @@ async function publicLookup<T>(fn: string, args: Record<string, string>): Promis
 }
 
 export const publicShopLink = cache((slug: string) => publicLookup<ShopLinkData>('shop_public', { p_slug: slug }));
-export const publicBarberLink = (id: string) => publicLookup<unknown>('barber_public', { p_chair: id });
+/** The shop's week of opening hours (shop_hours_get is open to visitors), so the first paint already says «open until …». */
+export const publicShopHours = (shopId: string) => publicLookup<unknown>('shop_hours_get', { p_shop: shopId });
+export const publicBarberLink =(id: string) => publicLookup<unknown>('barber_public', { p_chair: id });
