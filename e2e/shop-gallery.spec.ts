@@ -56,6 +56,9 @@ for (const width of [320, 360, 375]) {
     await openFixture(page, '/s/fixture');
     await expect(page.locator('.book-steps')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `width ${width}`).toBeLessThanOrEqual(0);
+    // the floating bottom bar never covers the fixed booking button
+    const button = (await page.locator('.book-sticky .btn').boundingBox())!, bar = (await page.locator('.bottom-nav').boundingBox())!;
+    expect(button.y + button.height, `button above the bar at ${width}`).toBeLessThanOrEqual(bar.y);
     await context.close();
   });
 }
