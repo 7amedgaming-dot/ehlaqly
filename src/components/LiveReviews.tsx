@@ -8,7 +8,7 @@ import type { ReviewSort } from './visit-review';
 
 type Review = { id: string; stars: number; comment: string; tags: string[]; tags_en?: string[]; at: string; edited_at?: string | null; name: string };
 const Stars = ({ n }: { n: number }) => (
-  <span className="stars-row" aria-label={`${n} من 5 نجوم`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} aria-hidden="true">★</i>)}</span>
+  <span className="stars-row" role="img" aria-label={`${n} من 5 نجوم`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} aria-hidden="true">★</i>)}</span>
 );
 const SORTS: { k: ReviewSort; label: string }[] = [{ k: 'new', label: 'الأحدث' }, { k: 'high', label: 'الأعلى' }, { k: 'low', label: 'الأقل' }];
 
