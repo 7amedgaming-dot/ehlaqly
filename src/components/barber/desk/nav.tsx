@@ -42,7 +42,7 @@ export function DeskNav({ tab, setTab, items, badge, sections, favorites, sub, s
     </button>
   );
   return (
-    <nav style={glass.style} data-compact-nav={glass.compact || undefined} className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
+    <nav {...glass.nav} data-compact-nav={glass.compact || undefined} className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
       {items.map((i) => (
         <button key={i.k} title={glass.compact ? t(i.label) : undefined} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k as Tab)}
           aria-current={on(i.k) ? 'page' : undefined} aria-label={i.k === 'requests' && badge > 0 ? t('{label}، {n} طلب جديد', { label: t(i.label), n: badge }) : t(i.label)}>
