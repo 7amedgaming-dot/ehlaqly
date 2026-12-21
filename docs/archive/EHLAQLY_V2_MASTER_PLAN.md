@@ -2,7 +2,7 @@
 
 7 ديسمبر 2026 · [مرجع المحادثة](chatgpt-conversation://6b1640e7-f7c4-83ea-91de-7ef634d239d2).
 
-[القرارات الـ92 ومعايير القبول](IMPLEMENTATION_STATUS.md) · [ترتيب التنفيذ](../plan.md) · [قائمة الاختبار](QA_CHECKLIST.md) · [بوابة النشر](DEPLOYMENT_CHECKLIST.md).
+[القرارات الـ92 ومعايير القبول](IMPLEMENTATION_STATUS.md) · [ترتيب التنفيذ](plan.md) · [قائمة الاختبار](QA_CHECKLIST.md) · [بوابة النشر](DEPLOYMENT_CHECKLIST.md).
 
 ## الصلاحيات المعتمدة
 

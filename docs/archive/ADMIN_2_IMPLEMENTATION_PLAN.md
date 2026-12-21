@@ -45,8 +45,7 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | # | Task | Priority | Status | Files | Tests | Live |
 |---|------|----------|--------|-------|-------|------|
 | §10 | CRM: stage from what the shop did (sign-up not finished, review, trial used or not, paying, ending in 7 days, ended, inactive 30 days); owner, priority, next follow-up, lost reason; contact notes with outcome (write-once); due-today filter; board and table; WhatsApp templates that open a ready chat (never auto-send), editable by RPC | P1 | ✅ | `AdminCrm.tsx`, «متابعة المحلات» tab, migration `admin_crm` | DB test «shop CRM» | after merge + migration |
-| §10 | CRM WhatsApp templates editor screen | P2 | ✅ | `AdminTemplates.tsx`, `AdminCrm.tsx` | e2e `admin-templates` | after merge (no migration) |
-| §10 | CRM extras: bulk assign, CSV export, automatic tasks | P2 | ⬜ | | | |
+| §10 | CRM extras: templates editor screen, bulk assign, CSV export, automatic tasks | P2 | ⬜ | | | |
 | §16 | Bookings: filters (shop, type, dates, late), barber / services / expected wait in the list, details drawer with timeline and admin actions (customer = first name + last 4 digits), admin cancel with a reason (shops.edit + fresh 2FA, customer and shop notified, audited), performance report (1 / 7 / 30 days) | P1 | ✅ | `AdminBookings.tsx`, migration `admin_bookings_center` | DB test «admin bookings centre» | after merge + migration |
 | §16 | Calendar view, CSV export | P2 | ⬜ | | | |
 | §17 | Reviews: search by shop or customer, filter by stars and visible / hidden / reported, verified-booking badge, open report count, average and per-star summary, moderation trail per review, written policy (no hide for a low rating alone), «show older» paging; hide/show with reason (existing, audited), no delete | P1 | ✅ | `AdminReviews` in `AdminDashboard.tsx`, migration `admin_reviews_and_accounts` | DB test «reviews moderation» | after merge + migration |
@@ -68,8 +67,7 @@ A row is ✅ only when it works end to end (screen + database), has its test, an
 | # | Task | Priority | Status | Files | Tests | Live |
 |---|------|----------|--------|-------|-------|------|
 | §21 | Support desk: ticket number, category, priority, assignee, 6 stages kept in step with the customer's open / resolved, internal notes, ready replies (editable by RPC), search and filters, first-response and resolution report; customer side unchanged | P1 | ✅ | `AdminSupportDesk.tsx`, migration `support_desk` | DB test «support desk» | after merge + migration |
-| §21 | Ready-replies editor screen | P2 | ✅ | `AdminTemplates.tsx`, `AdminSupportDesk.tsx` | e2e `admin-templates`; DB test «support desk» | after merge (no migration) |
-| §21 | Attachments | P2 | ⬜ | | | |
+| §21 | Attachments, ready-replies editor screen | P2 | ⬜ | | | |
 | §23 | Support chatbot management | Cancelled by owner 2026-12-13 | Removal pending CI/release | Bot-specific screens removed; historical FAQ data and RPCs preserved; support desk remains. | `e2e/workflows.spec.ts` | after green CI and rollout |
 | §22 | Shop support session: chosen length 5–60 min (auto end), owner notified + banner on the desk while it runs + owner can end it, every view audited (`support_view`), session history; still read only, no money figures, no password, fresh 2FA | P1 | ✅ | `AdminShopSupport.tsx`, `barber/page.tsx` (SupportSessionBanner), migration `shop_support_session_controls` | DB test «shop support session controls» | after merge + migration |
 
