@@ -1,2 +1,2 @@
-.install-card .install-apk{width:auto}.install-card .btn{white-space:normal}
-@media(max-width:600px){.install-card{grid-template-columns:auto minmax(0,1fr)}.install-card>.btn{grid-column:1/-1;width:100%}}
+/* every install button is one full-width row, same size (owner 2026-12-21) */
+.install-card{grid-template-columns:auto minmax(0,1fr)}.install-card>.btn,.install-card>ol{grid-column:1/-1;width:100%}.install-card .btn{white-space:normal}
