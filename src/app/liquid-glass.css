@@ -313,11 +313,10 @@
     grid-template-columns: repeat(auto-fit,minmax(min(100%, 76px),1fr)); gap: 6px;
   }
   html[data-style="glass"] [data-smart-home] .quick-act { font-size: 13px; }
-  /* shorter list cards on phones: more than one shop per screen */
+  /* shorter list cards on phones: more than one shop per screen. The booking button keeps its approved 54px. */
   html[data-style="glass"] .lg-shop:not(.near) .lg-photo { aspect-ratio: 2.5; min-height: 112px; max-height: 160px; }
   html[data-style="glass"] .lg-shop:not(.near) .lg-info { margin-block: 10px 8px; gap: 4px; }
   html[data-style="glass"] .lg-shop:not(.near) .lg-book { padding-top: 10px; margin-bottom: 12px; }
-  html[data-style="glass"] .lg-shop:not(.near) .lg-book .lg-cta { min-height: 48px; }
   html[data-style="glass"] .desk { padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
   html[data-style="glass"] .c-app .bottom-nav {
     bottom: calc(9px + env(safe-area-inset-bottom, 0px));
