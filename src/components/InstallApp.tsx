@@ -1,4 +1,5 @@
 'use client';
+import GooglePlayButton from '@/components/GooglePlayButton';
 import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import './install-app.css';
@@ -103,8 +104,8 @@ export async function promptPwaInstall(): Promise<boolean> {
   } catch { return false; }
 }
 
-/** Separate the installable web shortcut from the Android APK; never show a Windows EXE or a fake Play listing. */
-export default function InstallApp({ compact, hero }: { compact?: boolean; hero?: boolean }) {
+/** Google Play first (not on iPhone), then the web shortcut, then the Android APK; never a Windows EXE. */
+export default function InstallApp({ compact }: { compact?: boolean }) {
   const t = useT();
   const [, setTick] = useState(0);
   const [ready, setReady] = useState(false);
@@ -139,14 +140,14 @@ export default function InstallApp({ compact, hero }: { compact?: boolean; hero?
       </>}
     </ol>
   );
-  const apk = !ios && (hero || android) && <a className="btn sm ghost install-apk" href="/app"><Icon name="phone" size={18}/>{t('حمّل احلقلي APK')} <small>Android</small></a>;
+  const play = !ios && <GooglePlayButton label={t('نزّل من Google Play')} className="btn sm" testId="install-play" />;
+  const apk = !ios && android && <a className="btn sm ghost install-apk" href="/app"><Icon name="phone" size={18}/>{t('حمّل احلقلي APK')} <small>Android</small></a>;
   const button = <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void install()} aria-expanded={deferred ? undefined : showSteps}><Icon name={ios || android ? 'plus' : 'monitor'} size={18}/>{shortcut}</button>;
-  if (hero) return <div className="signature-install-actions" data-testid="hero-install-actions">{apk}{button}{steps}</div>;
   return (
     <div className={`install-card${compact ? ' compact' : ''}`}>
       <img src="/icons/icon-192.png" alt="" width={44} height={44} />
       <div className="install-text"><b>{t('نزّل أبليكيشن احلقلي')}</b><span>{t('يفتح أسرع، ويوصلك إشعار لما دورك يقرّب.')}</span></div>
-      {button}{apk}{steps}
+      {play}{button}{apk}{steps}
     </div>
   );
 }

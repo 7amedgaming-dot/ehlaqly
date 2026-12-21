@@ -91,19 +91,11 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 
 .signature-demo-launch{width:auto}.signature-demo{display:grid;grid-template-columns:minmax(160px,.32fr) minmax(0,1fr);gap:16px}.signature-demo-tabs{display:flex;flex-direction:column;gap:6px}.signature-demo-tabs button{padding:13px 15px;text-align:start;font:inherit;border:1px solid var(--sig-border);border-radius:12px;color:var(--ink);background:var(--surface);cursor:pointer}.signature-demo-tabs button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}.signature-demo-device{border:8px solid #14233c;border-radius:24px;overflow:hidden;box-shadow:0 20px 45px rgb(0 0 0/.13);background:var(--surface);min-width:0}.signature-demo-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);font-size:13px}.signature-demo-top>span:last-child{margin-inline-start:auto;color:var(--muted);font-size:11px}.signature-demo-content{padding:clamp(12px,3vw,28px);min-height:340px;display:grid;align-content:start;gap:12px;background:var(--bg)}.signature-demo-content[data-demo-screen=customer]{max-width:460px;margin-inline:auto}.signature-demo-content .receipt{max-width:100%;width:100%}.signature-demo-content .dash-kpis{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.signature-demo-content .mg-row:disabled,.signature-demo-content .quick-sale :disabled{opacity:.8}.signature-compare{overflow-x:auto;margin-block:18px}.signature-compare table{border-collapse:collapse;width:100%;min-width:420px}.signature-compare th,.signature-compare td{padding:12px;border-bottom:1px solid var(--line);text-align:start}.signature-compare td{text-align:center}@media(max-width:700px){.signature-demo{grid-template-columns:1fr}.signature-demo-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.signature-demo-tabs button{padding:9px;font-size:13px}.signature-demo-device{border-width:5px;border-radius:16px}.signature-demo-content{padding:10px}.signature-demo-top{padding:10px}.signature-demo-content .bchairs{grid-template-columns:1fr}}
 /* Explicit installation actions below the primary hero CTAs. */
-.signature-install-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}.signature-install-actions .btn{width:auto;min-height:44px;white-space:normal;gap:6px;text-align:start}.signature-install-actions .btn small{font-size:10px;opacity:.85}.signature-install-actions .ios-steps{width:100%;color:var(--muted);font-size:13px;padding-block:8px}@media(max-width:600px){.signature-install-actions .btn{flex:1 1 140px;justify-content:center}}
 
 .signature-download-qr{min-height:166px;text-align:center}.signature-download-qr a{display:grid;justify-items:center;gap:8px;color:white;font-size:12px;text-decoration:none}.signature-download-qr img{width:128px;height:128px;border-radius:12px;background:#fff}.signature-download-qr a:focus-visible{outline-color:white}
 /* LP3-02: the hero keeps one install button; its options open under it */
-.signature-install-more{margin-top:0}
-.signature-actions:has(.signature-install-more[open]){align-items:flex-start}
-.signature-install-more>summary{list-style:none;display:inline-flex;width:fit-content;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-.signature-install-more>summary::-webkit-details-marker{display:none}
-.signature-install-more .signature-download-mini{margin-top:12px}
 /* owner 2026-12-19: «حمّل التطبيق» is the same size as «سجّل دلوقتي» (48px high; full width on phones) */
-.signature-hero .signature-actions>.btn,.signature-hero .signature-install-more>summary{box-sizing:border-box;height:52px;min-width:190px;justify-content:center}
-@media(max-width:600px){.signature-actions .signature-install-more,.signature-actions .signature-install-more>summary{width:100%}}
-.signature-install-more:not(:has([data-testid="hero-install-actions"])){display:none}
+.signature-hero .signature-actions>.btn{box-sizing:border-box;height:52px;min-width:190px;justify-content:center}
 /* LP3-03: why Ehlaqly for a shop — three outcomes with real demo screens, then the real start steps */
 .signature-shop-wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .signature-shop-wins figure{margin:0;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--sig-border);border-radius:var(--sig-radius);background:var(--sig-panel)}
@@ -129,4 +121,4 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 /* LP3-06: customer quick search under the hero buttons */
 /* LP3-07: MEDIA ZONE packages */
 .signature-mz{display:grid;gap:12px;margin-top:20px}.signature-mz-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.signature-mz-card{display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid var(--sig-border);border-radius:18px;background:var(--surface)}.signature-mz-card h3{margin:0;font-size:20px}.signature-mz-card strong{font-size:18px}.signature-mz-card small{font-size:12px;color:var(--muted)}.signature-mz-card ul{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:13px}.signature-mz-card .btn{margin-top:auto;align-self:flex-start}
-.signature-play{margin-top:14px}
+.signature-footer-play{display:inline-flex;align-items:center;gap:6px}

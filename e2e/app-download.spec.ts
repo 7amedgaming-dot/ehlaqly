@@ -24,12 +24,12 @@ test('landing links to the download page; a computer visitor gets the computer s
   await expect(android.getByTestId('android-play')).toHaveAttribute('href', PLAY);
   await expect(android.getByRole('link', { name: /نزّل الأبليكيشن/ })).toHaveAttribute('href', '/ehlaqly.apk');
   await expect(android.locator('.dl-steps > li')).toHaveCount(5);
-  // the Google Play card is a real store link with the official badge, no more «قريبًا»
+  // the Google Play card is a real store link in the page's own button style, no more «قريبًا»
   const play = page.getByTestId('play-badge');
   await expect(play).toHaveAttribute('href', PLAY);
   await expect(play).toHaveAttribute('target', '_blank');
-  await expect(play.getByRole('img', { name: 'احصل عليه من Google Play' })).toHaveAttribute('src', '/badges/google-play-ar.png');
-  await expect.poll(() => play.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await expect(play).toHaveText('نزّل من Google Play');
+  await expect(play).toHaveClass(/\bbtn\b/);
   await expect(page.locator('#play')).not.toContainText('قريبًا');
   await expect(page.getByText('علامات تجارية مملوكة لشركة Google LLC')).toBeVisible();
 });
@@ -49,7 +49,7 @@ for (const [device, userAgent, id] of [
       await expect(page.locator('#computer')).not.toHaveAttribute('open', '');
       const [a, b] = await Promise.all([mine.boundingBox(), page.locator('#computer').boundingBox()]);
       expect(a!.y).toBeLessThan(b!.y);
-      await expect(mine.locator('.dl-big')).toBeVisible();
+      await expect(mine.locator('.dl-big').first()).toBeVisible();
       await expect(mine.locator('.dl-steps svg[role="img"]')).toHaveCount(5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     } finally { await context.close(); }

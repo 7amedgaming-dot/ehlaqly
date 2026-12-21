@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import InstallApp from '@/components/InstallApp';
 import HomeLogo from '@/components/HomeLogo';
-import GooglePlayBadge, { PLAY_TRADEMARK } from '@/components/GooglePlayBadge';
+import GooglePlayButton, { PLAY_LABEL, PLAY_TRADEMARK } from '@/components/GooglePlayButton';
 import HeroBookingAnimation from '@/components/HeroBookingAnimation';
 import { SupportFooterLinks } from '@/components/SupportLinks';
 import { liveAreaPages, type LiveArea } from '@/lib/area-pages';
@@ -122,12 +122,8 @@ export default function Landing() {
               {/* owner 2026-12-19: two hero buttons only; «سجّل دلوقتي» asks the account type first (/login?pick=1) */}
               <div className="signature-actions">
                 <Link href="/login?pick=1" className="btn lg" data-lp="register:hero">{tr(['سجّل دلوقتي','Sign up now'])}</Link>
-                {web && <details className="signature-install-more"><summary className="btn lg ghost"><Icon name="download" size={18}/>{tr(['حمّل التطبيق','Download the app'])}</summary><div className="signature-download-mini" data-lp="install:hero">
-                  <InstallApp hero />
-                  <Link href={APP_DOWNLOAD_HREF} className="btn sm" data-testid="hero-download-page"><Icon name="download" size={18}/>{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link>
-                </div></details>}
+                {web && <GooglePlayButton label={tr(PLAY_LABEL)} className="btn lg ghost" testId="hero-play" lp="install:hero" />}
               </div>
-              {web && <div className="signature-play"><GooglePlayBadge lang={en ? 'en' : 'ar'} testId="hero-play" lp="install:hero" /></div>}
             </div>
             <div className="signature-hero-product"><HeroBookingAnimation /></div>
           </div>
@@ -185,7 +181,7 @@ export default function Landing() {
           <MarketingOffers />
         </section>
         <section id="download" className="signature-section signature-wrap">
-          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['احلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && <Link href={APP_DOWNLOAD_HREF} className="btn light" data-lp="install:download" data-testid="landing-download-page"><Icon name="download" size={18}/>{tr(['نزّل التطبيق','Download the app'])}</Link>}</div>{web && <div className="signature-play"><GooglePlayBadge lang={en ? 'en' : 'ar'} testId="download-play" lp="install:download" /></div>}</div>
+          <div className="signature-download"><div><span className="signature-eyebrow">05 / ACCESS</span><h2>{tr(['احلقلي معاك في أي مكان','Ehlaqly, wherever you are'])}</h2><p>{tr(['استخدم نسخة الويب أو ثبّت التطبيق بالطريقة المناسبة لجهازك.','Use the web app or install it using the options supported by your device.'])}</p><div className="signature-actions"><Link href="/explore" className="btn light" data-lp="book:download">{tr(['افتح تطبيق الويب','Open web app'])}</Link>{web && <GooglePlayButton label={tr(PLAY_LABEL)} className="btn light" testId="download-play" lp="install:download" />}</div></div>
             <div className="signature-install" data-lp="install:download"><Icon name="monitor" size={48}/><InstallApp />{web && <DownloadQr />}</div>
           </div>
         </section>
@@ -197,10 +193,10 @@ export default function Landing() {
       </main>
       <footer className="signature-footer">
         <div className="signature-wrap signature-footer-grid">
-          <div><HomeLogo size={32}/><p>{tr(['حجز أسهل للزبون، وإدارة أذكى للحلاق.','Easier booking for customers, smarter management for barbers.'])}</p>{web && <GooglePlayBadge lang={en ? 'en' : 'ar'} testId="footer-play" />}</div>
+          <div><HomeLogo size={32}/><p>{tr(['حجز أسهل للزبون، وإدارة أذكى للحلاق.','Easier booking for customers, smarter management for barbers.'])}</p></div>
           <div><h3>{tr(['المنتج','Product'])}</h3><Link href="/explore">{tr(['للزبائن','Customers'])}</Link><Link href="/barbers">{tr(['للحلاقين','Barbers'])}</Link><a href="#services">{tr(['المميزات','Features'])}</a>{web&&<a href="#prices">{tr(['الباقات','Plans'])}</a>}<a href="#marketing">{tr(['خدمات التسويق','Marketing'])}</a></div>
           <div><h3>{tr(['المساعدة','Help'])}</h3><a href="#help">{tr(['الأسئلة الشائعة','FAQ'])}</a><Link href="/about">{t('عن احلقلي')}</Link><Link href="/account">{tr(['أدلة الاستخدام داخل حسابي','Guides in My account'])}</Link><SupportFooterLinks/>{SOCIAL.facebook && <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer">{tr(['فيسبوك','Facebook'])}</a>}{SOCIAL.instagram && <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer">{tr(['إنستجرام','Instagram'])}</a>}</div>
-          <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a></div>
+          <div><h3>{tr(['الخصوصية والوصول','Privacy & access'])}</h3><Link href="/terms">{t('الشروط')}</Link><Link href="/privacy">{t('سياسة الخصوصية')}</Link><Link href="/delete-account">{t('مسح الحساب')}</Link><a href="#download">{tr(['خيارات التثبيت','Install options'])}</a>{web && <><GooglePlayButton label="Google Play" className="signature-footer-play" testId="footer-play" /><Link href={APP_DOWNLOAD_HREF} data-testid="landing-download-page">{tr(['خطوات التنزيل لكل جهاز','Download steps for every device'])}</Link></>}</div>
         </div>
         <div className="signature-wrap signature-copyright">© Ehlaqly · {tr(['جميع الحقوق محفوظة','All rights reserved'])}{web && <> · {tr(PLAY_TRADEMARK)}</>}</div>
       </footer>
