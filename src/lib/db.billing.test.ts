@@ -12625,3 +12625,43 @@ describe('admin effective plan limits', () => {
     }
   });
 });
+
+describe('account type from the settings (20261221223651_set_my_account_type.sql)', () => {
+  const K1 = '00000000-0000-0000-0000-00000000ac71', K2 = '00000000-0000-0000-0000-00000000ac72';
+  const asAnon = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: uid, is_anonymous: true })]); };
+  const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  const role = async (uid: string) => (await one<{ r: string }>('select role as r from profiles where id = $1', [uid]))!.r;
+  beforeAll(async () => {
+    await db.query('insert into auth.users (id) values ($1), ($2) on conflict do nothing', [K1, K2]);
+    await asReal(K1); await one(`select ensure_profile('زبون بيتحول', '01299990071')`);
+  });
+  afterAll(async () => { await asReal(ADMIN); });
+
+  it('a customer becomes a barber and back; bad values and admins are refused', async () => {
+    await asReal(K1);
+    expect((await one<{ r: string }>(`select set_my_account_type('barber') as r`))!.r).toBe('barber');
+    expect(await role(K1)).toBe('barber');
+    expect((await one<{ r: string }>(`select set_my_account_type('barber') as r`))!.r).toBe('barber');   // no change
+    expect((await one<{ r: string }>(`select set_my_account_type('customer') as r`))!.r).toBe('customer');
+    expect(await fails(`select set_my_account_type('admin')`)).toMatch(/نوع الحساب/);
+    expect(await fails(`select set_my_account_type(null)`)).toMatch(/نوع الحساب/);
+    await asReal(ADMIN);
+    expect(await fails(`select set_my_account_type('customer')`)).toMatch(/مش بيتغيّر/);
+  });
+
+  it('a quick-entry guest stays a customer, and a shop owner stays a barber', async () => {
+    await asAnon(K2); await one(`select ensure_profile('ضيف', '01299990072')`);
+    expect(await fails(`select set_my_account_type('barber')`)).toMatch(/لازم يعمل حساب/);
+    expect(await role(K2)).toBe('customer');
+    const owner = (await one<{ o: string }>(`select owner_id as o from shops where deleted_at is null and owner_id is not null limit 1`))!.o;
+    await asReal(owner);
+    expect(await fails(`select set_my_account_type('customer')`)).toMatch(/سيب المحل/);
+    expect(await role(owner)).toBe('barber');
+  });
+
+  it('is open to signed-in users only', async () => {
+    expect((await one<{ a: boolean; u: boolean }>(
+      `select has_function_privilege('anon', 'set_my_account_type(text)', 'execute') as a, has_function_privilege('authenticated', 'set_my_account_type(text)', 'execute') as u`))!)
+      .toEqual({ a: false, u: true });
+  });
+});

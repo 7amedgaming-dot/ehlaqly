@@ -9678,6 +9678,7 @@ export type Database = {
         Returns: boolean
       }
       session_alive: { Args: Record<PropertyKey, never>; Returns: boolean }
+      set_my_account_type: { Args: { p_role: string }; Returns: string }
       set_request_style: {
         Args: { p_items: Json; p_request: string }
         Returns: undefined

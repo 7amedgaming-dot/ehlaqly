@@ -44,7 +44,7 @@ test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
   });
   await page.goto('/login?as=barber&mode=signin');
   await expect(page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveCount(0);   // customers only
   await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
   await page.locator('#unified-phone').fill('01001234567');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
@@ -76,7 +76,7 @@ test('original brand, flat welcome and persistent theme on customer and barber l
   await page.goto('/login?as=barber');
   await expect(page.getByRole('button', { name: 'سجّل محلك', exact: true })).toHaveCount(0);
   await expect(page.locator('.unified-hero-logo')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
+  await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveCount(0);   // customers only
   await page.getByRole('button', { name: 'فاتح', exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.getByRole('button', { name: 'الدخول بالإيميل', exact: true }).click();
