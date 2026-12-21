@@ -1,4 +1,4 @@
-> 2026-12-20 · R3.6 / R6.2 follow-up · [x] Implement optional Liquid Glass under Account → Appearance. [ ] Check CI and deployed phone/desktop appearance. No database change.
+> 2026-12-20 · R3.6 / R6.2 · [x] #652 optional style deployed. [x] Default light glass, photo cards and simpler barber dashboard implemented. [ ] Verify updated release on production.
 
 > 2026-12-16 · Phase 12 · #501 / #368. Commercial 2 and 3 complete (100% each). #578 (5ece26b) CI 49892305671, migration 20261216195639 applied Staging → backup 49893686329 → Production. Exact profit and posting verified under rollback on Staging. Signed-in Staging browser acceptance with seed accounts and billing RPCs routed through a rolled-back transaction for a temporary new paid shop: mobile proof and balance refresh, desktop upgrade and renewal. No real money, persisted test shops or legacy changes. Commercial 7 at 85% pending release of 20261216201428. Owner approved Q-06/Q-07. Server catalog, owner, marketing and payment panels, paid badge and separate sponsored slot. Next: CI, Staging, backup, Production, acceptance.
 
