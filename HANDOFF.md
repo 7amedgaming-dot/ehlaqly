@@ -11,12 +11,14 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (24 / 94 it
 ## Where things stand
 
 - Live on Railway: #652 (optional Liquid Glass) and #654 (default light glass, shop cards, simpler barber home).
-- Launch tracker: phase 01 4/4, 03 security 11/31, 04 quality 9/17; phases 05–08 and 10 not started. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
+- Launch tracker: phase 01 4/4, 03 security 12/31, 04 quality 9/17; phases 05–08 and 10 not started. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Open draft PRs (check `gh pr list` before choosing work, this list drifts):
   - #656 central appearance control (AC-01) · #657 Liquid Glass polish · #658 intro logo animation scoped to the intro.
   - #659 one `my_bookings` request per screen (B-08) · #651 the earlier B-08 attempt.
   - #660 full Content-Security-Policy in **Report-Only** (L03-17) · #661 GitHub Actions pinned to SHAs + Dependabot (L03-27).
+  - #663 terms and privacy wording matches the app (L03-29, owner approved the wording) · #664 Sentry scrubber hides share links, reset tokens and RPC personal fields (L03-30).
   - #655 commercial V2 release acceptance tests · #650, #646 (not draft).
+- L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
 - L03-22 (sign-in replies, password length) checked 2026-12-21: same reply for unknown account and wrong password; 8+ characters on every server path. Gap: the Supabase minimum password length is still the default, so `ChangePassword.tsx` and `/auth/reset` (which call Supabase directly) accept 6.
 - Subscription V2 gate stays OFF; #368 deferred.
 
@@ -28,6 +30,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (24 / 94 it
 | R9.5 / R26.3 | Owner access to Google/Supabase identity settings and admin MFA enrollment. |
 | R27.8 / R30.1 / R31.2 | Staging acceptance, backup/restore and rollback readiness, and owner release approval. |
 | Supabase dashboard: Auth rate limits, leaked-password protection, minimum password length 8, Advisors | The owner signing in to the Supabase dashboard (deferred 2026-12-21). |
+| Sentry: «Prevent Storing of IP Addresses» (L03-30) | The owner turning it on in the Sentry project's Security & Privacy settings. |
 | Enforcing CSP | #660 deployed, about a week of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
 | Admin Dashboard 3.0 A3.6 / A3.7 | Owner money rules. |
 | Barber Smart Home F | Signed-in and device acceptance ([plan](docs/archive/BARBER_SMART_HOME_PLAN.md)). |
@@ -48,7 +51,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (24 / 94 it
 
 ## Next step
 
-1. Merge the open security drafts once CI is green on their exact head: #660, #661, then #659 and #658.
+1. Merge the open security drafts once CI is green on their exact head: #660, #661, #663, #664, then #659 and #658.
 2. After #660 is deployed, read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
 3. Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
 4. The owner: the Supabase dashboard items in the table above.
