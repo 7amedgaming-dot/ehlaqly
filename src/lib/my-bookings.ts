@@ -1,20 +1,19 @@
-import { call } from '@/lib/sb';
+import { call, sb } from '@/lib/sb';
 
-/**
- * The signed-in customer's bookings (my_bookings), shared by every part of the screen that reads them:
- * the «حجوزاتي» tab dot, the home banner, «احجز تاني» and the bookings page. Calls made while a request
- * is still running get that same answer, so opening a screen, or one realtime change, costs one request
- * instead of one per part (B-08). Nothing is kept once the answer arrives: the next call always asks
- * the database again, and no account data outlives the request.
- */
-let running: Promise<unknown[]> | null = null;
+/** Share concurrent booking reads for the same signed-in account. Results expire when the request settles. */
+let running: { userId: string; promise: Promise<unknown[]> } | null = null;
 
-export function myBookings<T>(): Promise<T[]> {
-  if (!running) {
-    const p = call<unknown[]>('my_bookings');
-    running = p;
-    const clear = () => { if (running === p) running = null; };
-    p.then(clear, clear);
+export async function myBookings<T>(): Promise<T[]> {
+  const { data, error } = await sb().auth.getSession();
+  if (error) throw error;
+  const userId = data.session?.user.id;
+  if (!userId) return [];
+  if (!running || running.userId !== userId) {
+    const promise = call<unknown[]>('my_bookings');
+    const request = { userId, promise };
+    running = request;
+    const clear = () => { if (running === request) running = null; };
+    promise.then(clear, clear);
   }
-  return running as Promise<T[]>;
+  return running.promise as Promise<T[]>;
 }
