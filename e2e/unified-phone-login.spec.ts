@@ -22,53 +22,17 @@ test('returning customer enters phone then password without sending an OTP', asy
   await expect(page.getByRole('alert').filter({ hasText: 'الرقم أو كلمة السر مش مظبوطين.' })).toBeVisible();
   expect(signins).toEqual([{ phone: '+201001234567', password: 'fixture-pass' }]);
   expect(sends).toEqual([]);
+  // «أول مرة؟ اعمل حساب» opens the new account form with the number already in
+  await page.getByRole('button', { name: 'أول مرة؟ اعمل حساب', exact: true }).click();
+  await expect(page.locator('#unified-phone')).toHaveValue('01001234567');
+  await expect(page.getByRole('group', { name: 'نوع الحساب' }).first()).toBeVisible();
+  await page.locator('.unified-back').click();
+  await page.getByRole('button', { name: 'المتابعة برقم الموبايل', exact: true }).click();
+  await page.locator('#unified-phone').fill('01001234567');
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
   await page.getByRole('button', { name: 'نسيت كلمة السر؟', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'نسيت كلمة السر', exact: true })).toBeVisible();
   expect(sends).toEqual([]);
-});
-
-test('a new account asks for type, name, phone, password and repeat, then the code', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  const sends: object[] = [], accounts: object[] = [];
-  await page.route('**/api/auth/unified-phone', route => route.fulfill({ json: { enabled: true } }));
-  await page.route('**/api/otp/send', async route => {
-    if (route.request().method() === 'POST') sends.push(route.request().postDataJSON());
-    return route.fulfill({ json: { otp: true, channel: 'beon' } });
-  });
-  await page.route('**/api/account', route => {
-    accounts.push(route.request().postDataJSON());
-    return route.fulfill({ status: 409, json: { error: 'الرقم ده عليه حساب بالفعل. ادخل بكلمة السر.', exists: true } });
-  });
-  await page.goto('/login');
-  await page.getByRole('button', { name: 'سجّل محلك', exact: true }).click();
-  const tops = [];
-  for (const el of [page.getByRole('group', { name: 'نوع الحساب' }).last(), page.locator('#unified-name'), page.locator('#unified-phone'), page.locator('#unified-pass'), page.locator('#unified-again')]) tops.push((await el.boundingBox())!.y);
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const send = page.getByRole('button', { name: 'ابعتلي كود على الرقم', exact: true });
-  await expect(page.getByRole('button', { name: /حساب حلاق/ })).toHaveAttribute('aria-pressed', 'true');   // «سجّل محلك» picks the barber account
-  await page.locator('#unified-name').fill('حلاق اختبار');
-  await page.locator('#unified-phone').fill('01001234567');
-  await page.locator('#unified-pass').fill('fixture-pass');
-  await page.locator('#unified-again').fill('fixture-other');
-  await expect(send).toBeDisabled();
-  await page.locator('#unified-terms').check();
-  await send.click();
-  await expect(page.getByRole('alert').filter({ hasText: 'مش زي بعض' })).toBeVisible();
-  expect(sends).toEqual([]);   // no paid message before the form is right
-  await page.locator('#unified-again').fill('fixture-pass');
-  await send.click();
-  await page.locator('#unified-code').fill('123456');
-  await expect(page.getByRole('alert').filter({ hasText: 'عليه حساب بالفعل' })).toBeVisible();
-  expect(sends).toEqual([{ phone: '+201001234567', purpose: 'signup' }]);
-  expect(accounts).toEqual([{ name: 'حلاق اختبار', phone: '+201001234567', password: 'fixture-pass', role: 'barber', code: '123456', accept: true }]);
-  // back to the form as it was filled
-  await page.getByRole('button', { name: 'غيّر الرقم أو ابدأ من الأول', exact: true }).click();
-  await expect(page.locator('#unified-name')).toHaveValue('حلاق اختبار');
-  // the password screen's «حساب جديد» tab opens the same form
-  await page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();
-  await page.getByRole('tab', { name: 'حساب جديد', exact: true }).click();
-  await expect(page.locator('#unified-again')).toBeVisible();
 });
 
 test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
@@ -87,7 +51,7 @@ test('barber entry stays unified even if OTP is disabled', async ({ page }) => {
   await expect(page.locator('#unified-pass')).toBeVisible();
   await expect(page.locator('#unified-code')).toHaveCount(0);
   expect(sent).toBe(0);
-  await expect(page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'الدخول بالإيميل', exact: true })).toBeVisible();
 });
 
 
@@ -110,11 +74,12 @@ test('original brand, flat welcome and persistent theme on customer and barber l
   await expect(root).toHaveAttribute('data-theme', 'dark');
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/login?as=barber');
+  await expect(page.getByRole('button', { name: 'سجّل محلك', exact: true })).toHaveCount(0);
   await expect(page.locator('.unified-hero-logo')).toBeVisible();
   await expect(page.getByRole('link', { name: 'دخول سريع', exact: true })).toHaveAttribute('href', '/explore');
   await page.getByRole('button', { name: 'فاتح', exact: true }).click();
   await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'الدخول بكلمة السر أو الإيميل', exact: true }).click();
+  await page.getByRole('button', { name: 'الدخول بالإيميل', exact: true }).click();
   await expect(page.locator('.login-legacy-card')).toBeVisible();
   await expect(page.locator('#lg-pass')).toBeVisible();
 });

@@ -7,6 +7,7 @@ import { openBookingChat } from '@/components/BookingChat';
 import { call, type RpcName } from '@/lib/sb';
 import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
+import { matchesSearch } from '@/lib/search-text';
 import { useT } from '@/lib/prefs-context';
 import type { Sales } from './SalesReport';
 import { cairoDay, money, n, type Prefill } from './pos-lib';
@@ -98,7 +99,15 @@ export default function Dashboard({
     { k: 'drinks', label: t('المشروبات'), icon: 'drop' },
     ...(chain ? [{ k: 'custom' as Go, label: t('تخصيص'), icon: 'sliders' }] : []),
   ];
-  const tiles = all.filter((item) => show(item.k));
+  const [sectionSearch, setSectionSearch] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const sections: DeskTile[] = [
+    ...all.filter(item => show(item.k)).map(item => ({ key: item.k, label: item.label, icon: item.icon, open: () => onGo(item.k) })),
+    ...shortcuts,
+  ];
+  const searchable = sections.length > 4;
+  const matches = searchable && sectionSearch.trim()
+    ? sections.filter(item => matchesSearch(tr(item.label), sectionSearch)) : sections;
   const s = d?.sales;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(id); }, []);
@@ -173,11 +182,21 @@ export default function Dashboard({
     { key: 'served', icon: 'check', value: d?.served, label: 'زبون خلص' },
   ];
 
+  // Keep all actionable counts in the compact overview. Never hide an outstanding request.
+  const liveMetrics = metrics.filter(m => typeof m.value === 'number' && Number.isFinite(m.value));
+  const primary = liveMetrics.filter(m => m.target);
+  const compact = view === 'easy' && primary.length > 0 && liveMetrics.length > primary.length;
+  const summary = compact && !expanded ? primary : liveMetrics;
   const modules: Record<HomeModuleKey, ReactNode> = {
     summary: <section className={`card grid gap-2 ${styles.full}`} aria-labelledby="smart-home-summary">
-      <h2 className="h3" id="smart-home-summary">{t('ملخص النهارده')}</h2>
-      <div className={styles.metrics}>
-        {metrics.filter(m => typeof m.value === 'number' && Number.isFinite(m.value)).map(m => {
+      <div className={styles.summaryHead}>
+        <h2 className="h3" id="smart-home-summary">{t('ملخص النهارده')}</h2>
+        {compact && <button type="button" aria-expanded={expanded} aria-controls="home-metrics" onClick={() => setExpanded(v => !v)}>
+          {expanded ? t('أرقام أقل') : t('باقي الأرقام')}<Icon name="chevronDown" size={16} />
+        </button>}
+      </div>
+      <div className={styles.metrics} id="home-metrics">
+        {summary.map(m => {
           const body = <><Icon name={m.icon} size={24} /><b className="num">{n(m.value!)}</b><span>{t(m.label)}</span></>;
           const cls = `${styles.metric}${m.urgent ? ' ' + styles.urgent : ''}`;
           return m.target ? <button type="button" key={m.key} className={cls} onClick={() => onGo(m.target!)}>{body}</button> : <div key={m.key} className={cls}>{body}</div>;
@@ -288,9 +307,14 @@ export default function Dashboard({
     </section>,
     sections: <section className={`card grid gap-2 ${styles.full}`} aria-labelledby="smart-home-sections">
       <h2 className="desk-h" id="smart-home-sections"><Icon name="sliders" size={20} />{t('كل الأقسام')}</h2>
+      {searchable && <label className={styles.find}>
+        <Icon name="search" size={19} />
+        <input type="search" aria-label={t('دوّر في الأقسام')} placeholder={t('دوّر في الأقسام')}
+          value={sectionSearch} onChange={event => setSectionSearch(event.target.value)} />
+      </label>}
+      {matches.length === 0 && searchable && <p role="status" className="muted">{t('مفيش قسم بالاسم ده')}</p>}
       <div className="dash-tiles">
-        {tiles.map((item) => <button key={item.k} className="dash-tile" onClick={() => onGo(item.k)}><Icon name={item.icon} size={26} /><span>{tr(item.label)}</span></button>)}
-        {shortcuts.map(tile => <button key={tile.key} className="dash-tile" onClick={tile.open}><Icon name={tile.icon} size={26} /><span>{t(tile.label)}</span></button>)}
+        {matches.map(tile => <button key={tile.key} type="button" className="dash-tile" onClick={tile.open}><Icon name={tile.icon} size={26} /><span>{t(tile.label)}</span></button>)}
       </div>
     </section>,
   };

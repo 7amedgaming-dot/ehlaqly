@@ -8901,6 +8901,33 @@ describe('scheduled platform group notices (R25.7)', () => {
       await db.query('rollback');
     }
   });
+
+  it('L07-03: carries the template link to every notice, and the tick sends due notices (internal only)', async () => {
+    await db.query('begin');
+    try {
+      expect(await one(`select
+        has_function_privilege('authenticated','platform_notices_tick()','execute') as member,
+        has_function_privilege('anon','admin_notice_template_save(uuid,text,text,text,text,text,text)','execute') as anon`))
+        .toEqual({ member: false, anon: false });
+      await as(ADMIN);
+      await db.query('savepoint bad_link');
+      expect(await fails(`select admin_notice_template_save(null,'Bad link','عنوان','Title','نص','Body','https://evil.example')`)).toMatch(/check constraint/);
+      await db.query('rollback to savepoint bad_link');
+      const play = '/play';   // next.config.ts redirects it to the Google Play listing
+      const t = (await one<{ id: string }>(`select admin_notice_template_save(null,'Play launch','احلقلي على Google Play','Ehlaqly on Google Play','نزّله دلوقتي','Get it now',$1) as id`, [play]))!.id;
+      const job = '00000000-0000-0000-0000-000000000c11';
+      await db.query(`select admin_notice_schedule($1,$2,'everyone',now() + interval '1 minute')`, [job, t]);
+      const reader = '00000000-0000-0000-0000-000000000c12';
+      await db.query('insert into auth.users(id) values ($1)', [reader]);
+      await db.query('insert into profiles(id) values ($1)', [reader]);
+      await db.query(`update platform_notice_schedule set scheduled_at=now() where id=$1`, [job]);
+      await db.query('select platform_notices_tick()');
+      expect(await one(`select url from notifications where user_id=$1 and kind='announcement'`, [reader])).toEqual({ url: play });
+      expect(await one(`select dispatched_at is not null as done, url from platform_notice_schedule where id=$1`, [job])).toEqual({ done: true, url: play });
+    } finally {
+      await db.query('rollback');
+    }
+  });
 });
 
 describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
@@ -12571,6 +12598,30 @@ describe('landing marketing offers (20261219135722_landing_marketing_offers.sql)
       expect((await list()).map((o) => o.key)).not.toContain(first.key);
     } finally {
       await db.query('update marketing_offers set orderable = true where key = $1', [first.key]);
+    }
+  });
+});
+
+
+describe('admin effective plan limits', () => {
+  it('shows the V2 limit and respects shop overrides in usage percentages', async () => {
+    await db.exec('begin');
+    try {
+      await db.exec(fs.readFileSync(path.join(DIR, LAUNCH), 'utf8'));
+      await as(ADMIN);
+      await db.query("update subscriptions set plan = 'start' where shop_id = $1", [shop]);
+      await db.query('insert into subscription_v2.shop_enrollments(shop_id) values ($1) on conflict do nothing', [shop]);
+      await db.query('delete from shop_plan_overrides where shop_id = $1', [shop]);
+      await setUsed(20);
+      const expected = (await one<{ n: number }>("select (subscription_v2.offer_plan('start')).monthly_tickets as n"))!.n;
+      const row = async () => (await one<{ rows: { id: string; limit: number; usage_pct: number; plan_limits: { monthly_tickets: number } }[] }>(
+        "select admin_shops() as rows"))!.rows.find((s) => s.id === shop)!;
+      expect(expected).toBe(100);
+      expect(await row()).toMatchObject({ limit: expected, usage_pct: 20, plan_limits: { monthly_tickets: expected } });
+      await db.query('insert into shop_plan_overrides(shop_id, monthly_tickets, reason, set_by) values ($1, 200, $2, $3)', [shop, 'Test override', ADMIN]);
+      expect(await row()).toMatchObject({ limit: 200, usage_pct: 10, plan_limits: { monthly_tickets: 200 } });
+    } finally {
+      await db.exec('rollback');
     }
   });
 });

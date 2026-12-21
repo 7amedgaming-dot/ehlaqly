@@ -21,15 +21,15 @@
 | [00](#phase-00) | الدور ونطاق العمل | مرجع دائم |
 | [01](#phase-01) | مراجعة حالة المشروع | 4 / 4 |
 | [02](#phase-02) | قواعد العمل | 9 قواعد مستمرة |
-| [03](#phase-03) | الأمان والخصوصية | 0 / 31 |
-| [04](#phase-04) | الجودة والأداء والتكلفة | 0 / 17 |
+| [03](#phase-03) | الأمان والخصوصية | 11 / 31 |
+| [04](#phase-04) | الجودة والأداء والتكلفة | 9 / 17 |
 | [05](#phase-05) | اختبار رحلات المستخدم | 0 / 21 |
 | [06](#phase-06) | الأخطاء والمراقبة | 0 / 6 |
-| [07](#phase-07) | التحسينات والاقتراحات | 0 / 2 |
+| [07](#phase-07) | التحسينات والاقتراحات | 0 / 3 |
 | [08](#phase-08) | شروط الإطلاق | 0 / 11 |
 | [09](#phase-09) | أسلوب التنفيذ والتسليم | مرجع دائم |
 | [10](#phase-10) | تقرير قرار الإطلاق | 0 / 2 |
-| | **الإجمالي الموثّق هنا** | **4 / 94** |
+| | **الإجمالي الموثّق هنا** | **24 / 95** |
 
 ## سجل التنفيذ
 
@@ -48,6 +48,16 @@
 | 2026-12-19 | L02-04 وL02-05 | Codex · #643 | تم التحقق محليًا | [اختبارات الأداة](../src/lib/seed-dev.test.ts) نجحت 3/3 بمحاكاة الشبكة والملفات. التهيئة والتنظيف يرفضان غير التجريبي. لا تغيير في بيانات المستخدمين | احتفظ بالحسابات القائمة. أي تنظيف يحتاج إذنًا محددًا ونسخة احتياطية |
 | 2026-12-19 | L02-06 وL02-07 | Codex · #643 | تمت المراجعة | لا تغييرات في الواجهة أو الأسعار أو الدفع. اختبارات إيقاف الزيارات المنزلية وPaymob في [ملف الفوترة](../src/lib/db.billing.test.ts) | راجع قرارات المالك في كل تغيير يمسّها |
 | 2026-12-19 | L02-08 وL02-09 | Codex · #643 | لا ينطبق على هذا التغيير | لا ترحيلات أو نشر للتطبيق. [أداة الترحيل](../scripts/db-migrate.cjs) تتحقق من الفرع قبل التطبيق | سجّل نتيجة فحص البيئتين والنسخ الاحتياطي ومعرّف النشر وقت الإصدار ضمن 08 |
+| 2026-12-19 | L03-01 إلى L03-31 | Codex · docs/launch-03 | جارٍ | مراجعة أدلة الحماية عند 65995de | تشغيل الاختبارات المعزولة وتوثيق حدود التحقق |
+| 2026-12-19 | L03-01 إلى L03-31 | Codex · [#644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) | تحقق جزئي | 84c4e9a مع تعديلات الطلب · 961 اختبارًا محليًا وبناء ناجح. [نتيجة كل بند](SECURITY_AUDIT.md#launch-03-review-2026-12-19) | طابق تقرير صلاحيات التجريبي مع L03-01 إلى L03-06 وتابع بقية البنود المفتوحة |
+| 2026-12-19 | L03-29 وL03-31 | Codex · #644 | تحقق جزئي | تصحيح وصف الموقع والخريطة ومنع حفظ تفاصيل الأماكن الخارجية في نسخة البحث. نجح اختبار nearby-cache | راجع سياسة الاحتفاظ وموافقات المحلات مع بيانات الإصدار |
+| 2026-12-19 | L03-01 إلى L03-31 | Codex · [#644](https://github.com/7amedgaming-dot/ehlaqly/pull/644) | نُشرت التعديلات، التحقق جزئي | 8c58d56 · نجح [فحص الفرع الرئيسي](https://github.com/7amedgaming-dot/ehlaqly/actions/runs/50499529624) ونشر Railway على التجريبي والإنتاج. 289 ترحيلًا مطبّقًا في كل بيئة. نجحت 9 صفحات ومسارات عامة وظهر نص الخصوصية الجديد | 11 من 31 مكتملة. تابع البنود المفتوحة من L03-01، وقرار L03-24 عند الإطلاق |
+| 2026-12-20 | L04-01 إلى L04-17 | Codex · docs/launch-04-checks | جارٍ | 97297b2 · بدأت فحوصات الجودة المحلية | طابق النتائج مع سجلات الترحيلات وأدلة الأداء |
+| 2026-12-20 | L04-01 إلى L04-17 | Codex · [#648](https://github.com/7amedgaming-dot/ehlaqly/pull/648) | تحقق جزئي | [تقرير الجودة](LAUNCH_04_REPORT.md) · 961 اختبارًا و148 سيناريو متصفح على 97297b2. قياس 28 صفحة و5 شاشات. نجح اختبارا الباقات بعد الإصلاح | أعد قياس الباقات بعد النشر وراجع طلبات الحجوزات المكررة. لا يزال قرار L03-24 مؤجّلًا |
+| 2026-12-21 | L07-03 | Claude · feat/google-play-landing | جارٍ (1 من 3) | محلي على 5aa1a6d · زرار «نزّل من Google Play» بنفس ستايل أزرار احلقلي بدل «حمّل التطبيق» (طلب المالك 2026-12-21) في الصفحة الرئيسية و`/app` وكل كروت التثبيت، وكود QR بيفتح Google Play · نجح 21 سيناريو متصفح (landing-google-play، app-download، landing-install، unified-account) وtsc | الجزء 2: بانر داخل الحساب. الجزء 3: الإشعار بعد موافقة المالك |
+| 2026-12-21 | L07-03 | Claude · [#666](https://github.com/7amedgaming-dot/ehlaqly/pull/666) · feat/google-play-banner | جارٍ (2 من 3) | الجزء 1 مدموج 2eccf92 (النشر على Railway مستني موافقة) · الجزء 2: كارت «احلقلي على Google Play» في «حسابي» وأول شاشة الحلاق، مع «اقفل» محفوظ على الجهاز. مش بيظهر جوه التطبيق ولا على الآيفون · نجح play-banner وunified-account و963 اختبار وحدة | الجزء 3: إشعار لـ 670 مستخدم بعد موافقة المالك على النص |
+| 2026-12-21 | L07-03 | Claude · [#668](https://github.com/7amedgaming-dot/ehlaqly/pull/668) · feat/platform-notice-link | جارٍ (3 من 3) | الجزء 2 مدموج 3627700 · الجزء 3: الإشعارات المجدولة مكانتش بتتبعت (مفيش cron). ترحيل يضيف cron كل دقيقة ورابط داخلي للإشعار، و`/play` بيحوّل لصفحة Google Play. المالك وافق على النص في الشات 2026-12-21 · 670 مستلم (557 زبون، 113 حلاق) بقراءة فقط من الإنتاج | دمج، ترحيل staging ثم الإنتاج، نشر Railway (مستني موافقة المالك)، وبعدها جدولة الإشعار |
+| 2026-12-19 | L03-24 | المالك · #644 | مؤجّل | تأجيل القرار لوقت الإطلاق دون تعديل الإعدادات | راجعه عند المرحلة 08 |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
@@ -118,28 +128,28 @@
 ### 03.2 الـ API routes (`src/app/api/*`)
 - [ ] **L03-09** كل route بيتحقق من المستخدم بـ `requestUser` (أو secret للـ cron) قبل أي حاجة.
 - [ ] **L03-10** الـ input validation على كل body/query (أطوال، أنواع، أرقام تليفون، UUIDs).
-- [ ] **L03-11** Rate limiting على: OTP send/verify، signin، password reset، رفع الصور، marketing enquiry. اتأكد إن `OTP_GLOBAL_DAILY` شغال.
-- [ ] **L03-12** `/api/push/flush` مش بيشتغل من غير header `x-cron-secret` صح.
-- [ ] **L03-13** رفع الملفات: نوع الملف بيتحقق منه من المحتوى (magic bytes) مش الامتداد بس، وفيه حد أقصى للحجم.
+- [x] **L03-11** Rate limiting على: OTP send/verify، signin، password reset، رفع الصور، marketing enquiry. اتأكد إن `OTP_GLOBAL_DAILY` شغال.
+- [x] **L03-12** `/api/push/flush` مش بيشتغل من غير header `x-cron-secret` صح.
+- [x] **L03-13** رفع الملفات: نوع الملف بيتحقق منه من المحتوى (magic bytes) مش الامتداد بس، وفيه حد أقصى للحجم.
 - [ ] **L03-14** رسائل الأخطاء ما بتسرّبش stack traces أو تفاصيل الداتابيز للعميل.
-- [ ] **L03-15** الـ service role key مستخدم في `src/lib/server/` بس (`import 'server-only'`).
+- [x] **L03-15** الـ service role key مستخدم في `src/lib/server/` بس (`import 'server-only'`).
 
 ### 03.3 الـ Client والـ Headers
-- [ ] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
-- [ ] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
-- [ ] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
-- [ ] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
-- [ ] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
+- [x] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
+- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
+- [x] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
+- [x] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
+- [x] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
 
 ### 03.4 الـ Auth
 - [ ] **L03-21** الجلسة بتتقفل بجد بعد logout / حذف الحساب (`session_ended`).
 - [ ] **L03-22** Passwords 8+، ورسائل الدخول ما بتكشفش إذا كان الرقم مسجّل ولا لأ.
 - [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في refactor.md).
-- [ ] **L03-24** Admin 2FA: المالك لغاه (risk مقبول). اكتب التوصية قبل الإطلاق واسأله تاني.
+- [ ] **L03-24** قرار التحقق بخطوتين للأدمن مؤجّل لوقت الإطلاق بطلب المالك يوم 19 ديسمبر. التوصية تجربة التسجيل والدخول والاستعادة على التجريبي قبل التفعيل.
 
 ### 03.5 الاعتماديات والـ Supply chain
-- [ ] **L03-25** `npm audit --audit-level=high` نضيف.
-- [ ] **L03-26** مفيش package مش مستخدم (قلّل `node_modules`).
+- [x] **L03-25** `npm audit --audit-level=high` نضيف.
+- [x] **L03-26** مفيش package مش مستخدم (قلّل `node_modules`).
 - [ ] **L03-27** GitHub Actions: الـ secrets مش بتطلع في logs، والـ workflows اللي بتشتغل على PRs من forks ما عندهاش وصول للـ secrets.
 - [ ] **L03-28** Android (`android-app/`): مفيش keys في الـ APK، و`google-services.json` مش متسرّب.
 
@@ -165,27 +175,27 @@ NEXT_TELEMETRY_DISABLED=1 npx next build
 node scripts/db-migrate.cjs --check            # Production
 node scripts/db-migrate.cjs --check --staging  # Staging
 ```
-- [ ] **L04-01** سجّل نتائج TypeScript وLint واختبارات الوحدات وعالج التحذيرات الجديدة.
-- [ ] **L04-02** سجّل نتيجة اختبارات المتصفح والبناء على نفس الإصدار.
-- [ ] **L04-03** راجع نتيجة فحص الترحيلات في البيئتين وسجّل الإصدار دون بيانات الاتصال.
+- [x] **L04-01** سجّل نتائج TypeScript وLint واختبارات الوحدات وعالج التحذيرات الجديدة.
+- [x] **L04-02** سجّل نتيجة اختبارات المتصفح والبناء على نفس الإصدار.
+- [x] **L04-03** راجع نتيجة فحص الترحيلات في البيئتين وسجّل الإصدار دون بيانات الاتصال.
 
 ### 04.2 مراجعة الكود
 - [ ] **L04-04** الـ SQL و الـ TypeScript متطابقين في قواعد البيزنس (الحجز، الطابور، الباقات، الحدود).
 - [ ] **L04-05** `node scripts/db-map.cjs NAME` قبل أي تعديل في function: آخر نسخة بس هي اللي بتتنسخ.
 - [ ] **L04-06** مفيش سعر أو حد مكتوب hardcoded في الـ UI (المصدر الوحيد `plans`).
-- [ ] **L04-07** كل نص في الـ client بيعدّي على `t()` (`i18n-coverage.test.ts`).
-- [ ] **L04-08** كل error code الـ UI بيعتمد عليه موجود في `ErrorCode` (`src/lib/errors.ts`).
-- [ ] **L04-09** Dead code، TODOs قديمة، feature flags متروكة: اعمل قائمة.
+- [x] **L04-07** كل نص في الـ client بيعدّي على `t()` (`i18n-coverage.test.ts`).
+- [x] **L04-08** كل error code الـ UI بيعتمد عليه موجود في `ErrorCode` (`src/lib/errors.ts`).
+- [x] **L04-09** Dead code، TODOs قديمة، feature flags متروكة: اعمل قائمة.
 
 ### 04.3 الأداء
-- [ ] **L04-10** قيس عدد طلبات Supabase عند فتح كل شاشة رئيسية (`/explore`, `/s/[slug]`, `/barber`, `/admin`, `/bookings`) على موبايل (Pixel 7 emulation). دوّر على التكرار (آخر قياس: `shops` ×4, `profiles` ×2 على `/barber` لسه ما اتحققش منهم).
+- [x] **L04-10** قيس عدد طلبات Supabase عند فتح كل شاشة رئيسية (`/explore`, `/s/[slug]`, `/barber`, `/admin`, `/bookings`) على موبايل (Pixel 7 emulation). دوّر على التكرار (آخر قياس: `shops` ×4, `profiles` ×2 على `/barber` لسه ما اتحققش منهم).
 - [ ] **L04-11** Lighthouse على الصفحة الرئيسية وصفحة المحل وصفحة الباقات: Performance / Accessibility / SEO / Best Practices. الهدف ≥ 90 موبايل.
-- [ ] **L04-12** حجم الـ JS bundle لكل route. أي route فوق 250KB gzip = اشرح ليه.
+- [x] **L04-12** حجم الـ JS bundle لكل route. أي route فوق 250KB gzip = اشرح ليه.
 - [ ] **L04-13** Indexes: على نسخة اختبار معزولة استخدم `explain analyze` على أتقل الـ RPCs (`shops_search`, `desk_boot`, `shop_dashboard`, `admin_*`).
 - [ ] **L04-14** الـ realtime channels والـ polling: مفيش استهلاك زيادة (Supabase Free).
 
 ### 04.4 تقليل التكلفة والاستهلاك
-- [ ] **L04-15** GitHub Actions: workflows مش بتشتغل على حاجات docs-only، وفيه caching.
+- [x] **L04-15** GitHub Actions: workflows مش بتشتغل على حاجات docs-only، وفيه caching.
 - [ ] **L04-16** Railway: حجم الـ image، الـ memory، الـ Staging بينام.
 - [ ] **L04-17** Supabase: حجم الداتابيز، الـ egress، الـ storage، عدد الـ realtime connections، الـ cron jobs.
 
@@ -260,6 +270,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 
 - [ ] **L07-01** اجمع أدلة المحاور الثمانية السابقة في ملف الاقتراحات.
 - [ ] **L07-02** رتّب الاقتراحات حسب الأثر والحجم وافصل ما ينتظر قرار المالك.
+- [ ] **L07-03** حملة Google Play: شارة Google Play الرسمية في الصفحة الرئيسية و`/app`، وبانر «نزّل التطبيق» جوه الحساب، وإشعار لكل المستخدمين بعد موافقة المالك على النص.
 
 **ما تنفّذش أي اقتراح بيغيّر هوية أو قرار معتمد من غير موافقة المالك.**
 
@@ -268,6 +279,8 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 <a id="phase-08"></a>
 
 ## 08 · شروط الإطلاق
+
+راجع قرار التحقق بخطوتين للأدمن L03-24 مع المالك عند الإطلاق قبل كتابة التقرير النهائي.
 
 - [ ] **L08-01** كل P0 و P1 مقفولين.
 - [ ] **L08-02** كل migrations متطبّقة على Production و Staging ومتطابقين (`--check`).

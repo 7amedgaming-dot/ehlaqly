@@ -2,6 +2,11 @@ import { expect, test } from '@playwright/test';
 
 test('barber hero and SEO have no starting price and internal plans are separate', async ({ page }) => {
   await page.goto('/barbers');
+  const main = page.getByRole('main');
+  await expect(main).toHaveAttribute('id', 'main');
+  await page.locator('a[href="#main"]').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(main).toBeFocused();
   const hero = page.locator('.lp-hero');
   await expect(hero).toBeVisible();
   await expect(hero).not.toContainText(/جنيه|١٥٠|150/);
@@ -17,4 +22,12 @@ test('barber hero and SEO have no starting price and internal plans are separate
   await expect(internal).not.toContainText('أول شهر ببلاش');
   await expect(page.getByText('مخفي الاختبار')).toHaveCount(0);
   await expect(page.getByText('كل الباقات:', { exact: false })).toHaveCount(0);
+});
+
+test('robots explicitly allows public pricing while keeping the barber workspace excluded', async ({ request }) => {
+  const response = await request.get('/robots.txt');
+  expect(response.ok()).toBe(true);
+  const rules = (await response.text()).split(/\r?\n/);
+  expect(rules).toContain('Allow: /barbers');
+  expect(rules).toContain('Disallow: /barber');
 });

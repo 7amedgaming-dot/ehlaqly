@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cleanPrefs, DEFAULT_PREFS, PREFS_BOOT } from './prefs';
 
-// Owner's decision (2026-12-08): the app opens light and «احترافي»; dark and the other styles stay a choice.
 describe('default look', () => {
-  it('is light and pro with nothing saved', () => {
+  it('is light and glass with nothing saved', () => {
     expect(DEFAULT_PREFS.theme).toBe('light');
-    expect(DEFAULT_PREFS.style).toBe('pro');
-    expect(cleanPrefs({})).toMatchObject({ theme: 'light', style: 'pro' });
+    expect(DEFAULT_PREFS.style).toBe('glass');
+    expect(cleanPrefs({})).toMatchObject({ theme: 'light', style: 'glass' });
   });
 
   it('keeps a choice the person made', () => {
@@ -14,7 +13,7 @@ describe('default look', () => {
     expect(cleanPrefs({ theme: 'system', style: 'current' })).toMatchObject({ theme: 'system', style: 'current' });
   });
 
-  it('the boot script paints light and pro before the first frame', () => {
+  it('the boot script paints light and glass before the first frame', () => {
     const attrs: Record<string, string> = {};
     const html = {
       setAttribute: (k: string, v: string) => { attrs[k] = v; },
@@ -26,8 +25,21 @@ describe('default look', () => {
       new Function('localStorage', 'document', PREFS_BOOT)(store, { documentElement: html });
       return { ...attrs };
     };
-    expect(run(null)).toMatchObject({ 'data-theme': 'light', 'data-style': 'pro' });
+    expect(run(null)).toMatchObject({ 'data-theme': 'light', 'data-style': 'glass' });
+    for (const style of ['pro', 'classic', 'simple', 'current']) {
+      expect(run({ style })['data-style']).toBe(style);
+      expect(cleanPrefs({ style }).style).toBe(style);
+    }
     expect(run({ theme: 'dark', style: 'current' })).toMatchObject({ 'data-theme': 'dark', 'data-style': 'current' });
+    for (const theme of ['light', 'dark', 'system']) {
+      const prefs = cleanPrefs({ style: 'glass', theme, lang: 'en', motion: 'reduce' });
+      expect(prefs).toMatchObject({ style: 'glass', theme });
+      const firstFrame = run(prefs);
+      expect(firstFrame).toMatchObject({ 'data-style': 'glass', 'data-motion': 'reduce' });
+      expect(firstFrame['data-theme']).toBe(theme === 'system' ? undefined : theme);
+    }
+    expect(run({ style: 'unsupported' })['data-style']).toBe('glass');
+    expect(cleanPrefs({ style: 'unsupported' }).style).toBe('glass');
     expect(run({ theme: 'system' })['data-theme']).toBeUndefined();
   });
 });

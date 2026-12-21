@@ -40,6 +40,19 @@ test('smart home uses real upcoming and chair state, with responsive layout', as
   await expect(chairs.getByText('استراحة', { exact: true })).toBeVisible();
   await expect(chairs.getByText('خارج الخدمة', { exact: true })).toBeVisible();
   await expect(home.getByRole('region', { name: 'محتاج اهتمامك' }).getByText(/شامبو/)).toBeVisible();
+  const summary = home.getByRole('region', { name: 'ملخص النهارده' });
+  await expect(summary.getByRole('button', { name: /طلب مستني ردك/ })).toBeVisible();
+  await summary.getByRole('button', { name: 'باقي الأرقام' }).click();
+  await expect(summary.getByText('زبون خلص')).toBeVisible();
+  await summary.getByRole('button', { name: 'أرقام أقل' }).click();
+  await expect(summary.getByText('زبون خلص')).toHaveCount(0);
+  const sections = home.getByRole('region', { name: 'كل الأقسام', exact: true });
+  const find = sections.getByRole('searchbox');
+  await find.fill('الطلبات');
+  await expect(sections.getByRole('button', { name: 'الطلبات', exact: true })).toBeVisible();
+  await expect(sections.getByRole('button', { name: 'بيع', exact: true })).toHaveCount(0);
+  await find.clear();
+  await expect(sections.getByRole('button', { name: 'بيع', exact: true })).toBeVisible();
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await home.evaluate(el => el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
