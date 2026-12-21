@@ -81,7 +81,7 @@ export default function LoginPage() {
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [social, setSocial] = useState<Record<Social, boolean> | null>(null);
+  const [social, setSocial] = useState<Record<Social, boolean>>({ google: true, apple: false, facebook: false });
   const [otp, setOtp] = useState<boolean | null>(null);
   const [mailOn, setMailOn] = useState(false);   // «نسيت كلمة السر» by e-mail available?   // WhatsApp codes on? (off → sign up straight away)
   const [reverse, setReverse] = useState(false);           // check by a WhatsApp message the person sends us
@@ -110,7 +110,8 @@ export default function LoginPage() {
     if (legacy) { setMode(p.get('mode') === 'signup' ? 'new' : p.get('mode') === 'forgot' ? 'forgot' : 'have'); setFull(true); }
     const lk = p.get('link');
     if (!isEhlaqlyIos(navigator.userAgent) && (lk === 'google' || lk === 'facebook' || lk === 'apple')) setLinkAfter(lk);
-    void socialProviders().then(setSocial);
+    // Show Google immediately; hide it if Supabase explicitly reports it is disabled.
+    void socialProviders(true).then(setSocial);
     void fetch('/api/otp/send').then((r) => r.json()).then((j: { otp?: boolean; reverse?: boolean; email?: boolean; channel?: ServerAuth['channel'] }) => {
       setOtp(!!j.otp); setReverse(!!j.reverse); setMailOn(!!j.email);
       setSrv({ otp: !!j.otp, channel: j.channel ?? null, reverse: !!j.reverse, email: !!j.email });
