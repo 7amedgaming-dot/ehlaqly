@@ -1,0 +1,206 @@
+/*
+ * Liquid Glass, the component layer. Tokens, navigation and shop cards live in liquid-glass.css.
+ * Rules of the material:
+ *  - cards are translucent and unblurred: the light behind them is already soft, so blur would only cost frames;
+ *  - live blur is for what floats over content (bars, sheets, menus);
+ *  - status colours, receipts and data tables keep their meaning, only their frame changes;
+ *  - everything here is scoped to data-style="glass", so the other looks are untouched.
+ */
+@media screen {
+  /* ---------- light: the edge catches it, and it follows the pointer (GlassLight.tsx sets --gx / --gy) ---------- */
+  html[data-style="glass"] :where(.card,.shop-card,.auth-card,.quick-card,.kpi,.set-group,.desk-head,.who-card,.plan-card,.tier-card,
+    .best,.status-card,.summary,.bill,.tk,.role-card,.install-card,.shop-quick > *,.price-tile,.opt-fold,.svc,.svc-tile,.src-tile,.style-chip,
+    .bchair,.qitem,.receipt-row,.mg-row,.more-filters,.people-pick,.pay-tile,.pay-box,.area-shop,.home-stats div,.filter-tile,.google-review-link,
+    .plan-q-opt,.crm-card,.empty-ico,.book-step,.person-tab,.group-ticket,.signature-audience:not(.barbers),.signature-feature,.signature-plan,
+    .signature-marketing,.signature-start,.signature-mz-card,.signature-shop-wins figure) {
+    background-image: radial-gradient(circle 15rem at var(--gx, 50%) var(--gy, -16rem), var(--lg-shine), transparent), var(--lg-tint);
+    box-shadow: var(--lg-edge), var(--sh-1);
+  }
+  /* small tiles sit inside cards: the edge only, no second drop shadow */
+  html[data-style="glass"] :where(.card,.sheet,.opt-fold,.summary) :where(.kpi,.svc,.svc-tile,.src-tile,.price-tile,.crm-card,.mg-row,.receipt-row,.pay-tile,.card) {
+    box-shadow: var(--lg-edge);
+  }
+  html[data-style="glass"] :is(.best,.role-card,.who-card,.plan,.plan-card,.tier-card,.shop-row,.price-tile,.opt-fold,.shop-quick > *) { border-radius: var(--r-card); }
+  html[data-style="glass"] :is(.svc,.svc-tile,.src-tile,.pay-tile,.style-chip,.book-step,.person-tab,.group-ticket,.tk-grid div,.sum-big > div,.bk-no,.bk-stats > div,
+    .kpis div,.facts span,.note,.err-box,.copy-row,.crm-col,.crm-card,.check,.set-opt) { border-radius: 18px; }
+  html[data-style="glass"] .note { box-shadow: none; }
+  html[data-style="glass"] :is(.svc,.svc-tile,.pay-tile,.group-ticket,.plan-q-opt,.book-step,.person-tab).on {
+    background-color: var(--accent-soft); box-shadow: var(--lg-edge), 0 0 0 1px var(--accent), 0 10px 22px -12px var(--accent);
+  }
+
+  /* ---------- buttons: capsules of coloured or clear glass ---------- */
+  html[data-style="glass"] .btn { border-radius: var(--r-pill); }
+  html[data-style="glass"] .btn:not(.unified-primary,.ghost,.danger,.ok,.light,.big-ok,.big-no,.wa-btn,.social) {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / .3), rgb(255 255 255 / .04) 46%, rgb(255 255 255 / 0) 60%, rgb(120 185 255 / .3));
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / .6), inset 0 0 0 1px rgb(255 255 255 / .14), 0 10px 22px -10px rgb(11 91 211 / .7);
+  }
+  html[data-style="glass"] .btn.ghost:not(.social), html[data-style="glass"] .btn.social {
+    background: var(--lg-tint), var(--surface); border: 1px solid var(--line); box-shadow: var(--lg-edge), 0 6px 16px -10px rgb(11 42 91 / .35);
+  }
+  html[data-style="glass"] :is(.btn.ok,.btn.big-ok,.ia.ok) {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / .24), transparent 55%, rgb(255 255 255 / .12)); box-shadow: inset 0 1px 1px rgb(255 255 255 / .5), 0 10px 20px -12px var(--ok);
+  }
+  html[data-style="glass"] :is(.btn.danger,.btn.big-no) { box-shadow: inset 0 1px 1px rgb(255 255 255 / .35); }
+  html[data-style="glass"] :is(.chip,.tool-tab,.icon-btn,.icon-link,.open-switch,.role-switch,.role-switch a,.fav-btn,.badge) { border-radius: var(--r-pill); }
+  html[data-style="glass"] :is(.chip,.icon-btn,.fav-btn,.area-btn,.compact-search,.tool-tab):not(.on) { box-shadow: var(--lg-edge), 0 4px 12px -8px rgb(11 42 91 / .4); }
+  html[data-style="glass"] :is(.chip,.tool-tab,.src-tile,.filter-tile,.style-chip).on {
+    background: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 55%, rgb(120 185 255 / .28)), var(--brand);
+    color: #fff; border-color: transparent; box-shadow: inset 0 1px 1px rgb(255 255 255 / .55), 0 8px 18px -10px rgb(11 91 211 / .8);
+  }
+  html[data-style="glass"] :is(.tool-tab,.src-tile,.filter-tile).on svg { color: #fff; }
+
+  /* ---------- fields: pressed into the glass ---------- */
+  html[data-style="glass"] .input {
+    background-color: color-mix(in srgb, var(--solid) 62%, transparent); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: inset 0 2px 5px -2px rgb(11 42 91 / .18), inset 0 -1px 0 var(--lg-rim);
+  }
+  html[data-style="glass"] .input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+  html[data-style="glass"] .compact-search .input { background: transparent; box-shadow: none; border: 0; }
+
+  /* ---------- switches: a clear drop that stretches while pressed ---------- */
+  html[data-style="glass"] .toggle { width: 58px; height: 30px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 34%, transparent); box-shadow: inset 0 1px 3px rgb(11 42 91 / .3); }
+  html[data-style="glass"] .toggle::after {
+    width: 34px; height: 24px; border-radius: 99px; background: linear-gradient(180deg, #fff, #eef4ff);
+    box-shadow: 0 2px 7px rgb(7 27 59 / .3), inset 0 -2px 3px rgb(11 91 211 / .1);
+  }
+  html[data-style="glass"] .toggle[aria-checked="true"] { background: var(--ok); }
+  html[data-style="glass"] .toggle[aria-checked="true"]::after { inset-inline-start: 21px; }
+  html[data-style="glass"] .switch i::after { background: #fff; box-shadow: 0 1px 4px rgb(7 27 59 / .35); }
+  html[data-style="glass"] .open-switch .knob { box-shadow: inset 0 2px 2px rgb(255 255 255 / .45), 0 3px 8px -2px rgb(7 27 59 / .4); }
+
+  /* ---------- segmented controls ---------- */
+  html[data-style="glass"] :is(.seg-tabs,.signature-switch,.role-switch,.login-theme) {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; box-shadow: inset 0 2px 5px -2px rgb(11 42 91 / .22);
+  }
+  html[data-style="glass"] :is(.seg-tabs,.signature-switch,.role-switch,.login-theme) :is(button,a) { border-radius: 99px; }
+  html[data-style="glass"] :is(.seg-tabs button.on,.role-switch a.on,.signature-switch button[aria-pressed="true"]) {
+    background: var(--lg-lens); color: var(--ink); box-shadow: var(--lg-edge), 0 4px 12px -4px rgb(7 27 59 / .3);
+  }
+
+  /* ---------- top bars: a floating strip of glass, content slides under it ---------- */
+  html[data-style="glass"] .dash-top {
+    top: calc(8px + env(safe-area-inset-top, 0px)); margin: 8px max(10px, env(safe-area-inset-left, 0px)) 0; border: 1px solid var(--lg-rim); border-radius: 28px;
+  }
+  html[data-style="glass"] .dash-top .dash-inner { padding-inline: 14px; }
+  html[data-style="glass"] .lp-top { background: transparent; border: 0; }
+
+  /* ---------- sheets, toasts, menus ---------- */
+  html[data-style="glass"] .sheet-back { background: rgb(6 18 40 / .34); }
+  html[data-style="glass"] :is(.sheet,.toast,.tour-card,.ui-load-err,.admin-search-list,.loc-permission) { border: 1px solid var(--lg-rim); box-shadow: var(--lg-edge), var(--sh-3); }
+  html[data-style="glass"] .toast { border-radius: 24px; }
+  html[data-style="glass"] .sheet { --glass: color-mix(in srgb, var(--solid) 82%, transparent); border-radius: 34px; margin: 8px; width: min(480px, 100% - 16px); }
+  html[data-style="glass"] .sheet.drawer { border-radius: 34px; }
+  html[data-style="glass"] :is(.admin-search-list,.ui-load-err,.tour-card,.pos-bar,.table-wrap th,.signature-nav) { background: var(--solid); }
+  html[data-style="glass"] .admin-search-list { border-radius: 24px; }
+
+  /* over a photo or a picture of the app, glass needs a body of its own */
+  html[data-style="glass"] .gallery-tools :is(.icon-btn,.fav-btn) { background: color-mix(in srgb, var(--solid) 84%, transparent); }
+  html[data-style="glass"] .eh-hero-scene { --surface: var(--solid); --surface-2: var(--solid-2); }
+  /* the page behind the preview is light, not one flat colour: fade the devices at the loop's seam instead of washing over them */
+  html[data-style="glass"] .eh-loop-wash { display: none; }
+  html[data-style="glass"] .eh-hero-scene.is-playing .eh-devices { animation: glass-loop 15s linear infinite; }
+  /* the confirmed-booking banner stays deep blue in both themes */
+  html[data-style="glass"] .banner { background: linear-gradient(180deg, rgb(255 255 255 / .16), transparent 45%), linear-gradient(140deg, #14458F, #0B2A5B); color: #fff; border-radius: var(--r-card); box-shadow: var(--lg-edge), var(--sh-1); }
+
+  /* ---------- tables read better with room around them ---------- */
+  html[data-style="glass"] .table-wrap { border-radius: 20px; }
+  html[data-style="glass"] tbody tr { transition: background-color .15s ease; }
+  @media (hover: hover) { html[data-style="glass"] tbody tr:hover { background: var(--surface-2); } }
+
+  /* ---------- icon tiles: small app icons ---------- */
+  html[data-style="glass"] :is(.who-ico,.role-ico,.quick-ico,.signature-icon,.notify-ico) {
+    color: #fff; border-radius: 30%;
+    background: linear-gradient(180deg, rgb(255 255 255 / .38), transparent 52%, rgb(130 195 255 / .35)), linear-gradient(150deg, #2B7DF2, var(--brand) 60%, #0846A8);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / .75), inset 0 0 0 1px rgb(255 255 255 / .16), 0 10px 20px -10px rgb(11 91 211 / .75);
+  }
+  html[data-style="glass"] :is(.svc-ico,.pay-ico) { border-radius: 14px; box-shadow: var(--lg-edge); }
+
+  /* ---------- progress ---------- */
+  html[data-style="glass"] .bar { height: 10px; box-shadow: inset 0 1px 3px rgb(11 42 91 / .22); }
+  html[data-style="glass"] .bar i { background-image: linear-gradient(180deg, rgb(255 255 255 / .45), transparent 60%); }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media screen {
+    html[data-style="glass"] :is(.sheet,.toast) { -webkit-backdrop-filter: saturate(190%) blur(30px); backdrop-filter: saturate(190%) blur(30px); }
+    html[data-style="glass"] .pos-bar { background: var(--lg-tint), var(--glass); -webkit-backdrop-filter: saturate(190%) blur(22px); backdrop-filter: saturate(190%) blur(22px); }
+  }
+}
+
+/* The highlight glides from button to button, like iOS. CSS only: browsers without anchor positioning keep the plain fills above. */
+@supports (anchor-scope: all) {
+  @media screen {
+    html[data-style="glass"] :is(.seg-tabs,.range-seg,.pos-tabs,.tool-tabs,.set-opts) { anchor-scope: --seg-on; isolation: isolate; }
+    html[data-style="glass"] :is(.seg-tabs,.range-seg,.tool-tabs:not(.admin-tabs),.set-opts) { position: relative; }
+    html[data-style="glass"] :is(.seg-tabs button.on,.range-seg button.on,.pos-tabs button.on,.tool-tabs .tool-tab.on,.set-opts .set-opt[aria-pressed="true"]) {
+      anchor-name: --seg-on; background: transparent; border-color: transparent; box-shadow: none;
+    }
+    html[data-style="glass"] :is(.seg-tabs,.range-seg,.pos-tabs):has(> button.on)::before,
+    html[data-style="glass"] .tool-tabs:has(.tool-tab.on)::before,
+    html[data-style="glass"] .set-opts:has(> [aria-pressed="true"])::before {
+      content: ""; position: absolute; z-index: -1; pointer-events: none;
+      top: anchor(--seg-on top); bottom: anchor(--seg-on bottom); left: anchor(--seg-on left); right: anchor(--seg-on right);
+      border-radius: var(--thumb-r, 99px); background: var(--thumb, var(--lg-lens)); box-shadow: var(--thumb-edge, var(--lg-edge), 0 4px 12px -4px rgb(7 27 59 / .3));
+    }
+    html[data-style="glass"] :is(.range-seg,.pos-tabs) { --thumb-r: 14px; }
+    html[data-style="glass"] .set-opts { --thumb-r: 18px; --thumb: var(--accent-soft); --thumb-edge: inset 0 0 0 1.5px var(--accent); }
+    html[data-style="glass"] .tool-tabs {
+      --thumb: linear-gradient(180deg, rgb(255 255 255 / .28), transparent 55%, rgb(120 185 255 / .28)), var(--brand);
+      --thumb-edge: inset 0 1px 1px rgb(255 255 255 / .55), 0 8px 18px -10px rgb(11 91 211 / .8);
+    }
+  }
+}
+
+/* ---------- customer and barber frames ---------- */
+@media screen and (max-width: 47.99rem) {
+  html[data-style="glass"] :is(.c-app .bottom-nav,.desk .desk-nav) { border-color: var(--lg-rim); border-radius: 34px; padding: 6px; }
+  html[data-style="glass"] :is(.bottom-nav,.desk-nav)::before { inset-block: 6px; inset-inline-start: 6px; width: calc((100% - 12px) / var(--tab-count, 3)); border-radius: 28px; }
+  /* pages slide in from the side: nothing may widen the page meanwhile */
+  html[data-style="glass"] :is(.c-app,.desk,.admin-main) { overflow-x: clip; }
+  html[data-style="glass"] :is(.pos-bar,.desk .save-bar) { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); border-radius: 28px; }
+}
+@media screen and (max-width: 1023.98px) {
+  /* the admin tabs are capsules already: a pane behind them would only show its cut edges */
+  html[data-style="glass"] .admin-dash .admin-tabs { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media screen and (min-width: 1024px) {
+  /* the side rail is one floating pane, not a column with a line */
+  html[data-style="glass"] .c-top { top: 14px; margin: 14px 0 14px 0; margin-inline-start: 14px; min-height: calc(100dvh - 28px); border: 1px solid var(--lg-rim); border-radius: 32px; box-shadow: var(--lg-edge), var(--sh-2); }
+  html[data-style="glass"] .c-top .bottom-nav a { border-radius: 20px; }
+  html[data-style="glass"] .admin-main > .admin-tabs .tool-tab:not(.on) { box-shadow: none; }
+}
+
+/* ---------- motion ---------- */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* the light behind the glass drifts as the page scrolls, so every surface changes with it */
+  @supports (animation-timeline: scroll()) {
+    html[data-style="glass"]:not([data-motion="reduce"]) body::before { animation: glass-drift linear both; animation-timeline: scroll(root); }
+    html[data-style="glass"]:not([data-motion="reduce"]) :is(.signature-feature,.signature-audience,.signature-plan,.signature-mz-card,.signature-shop-wins figure) {
+      animation: glass-settle linear both; animation-timeline: view(); animation-range: entry 0% entry 70%;
+    }
+  }
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.btn,.chip,.icon-btn,.fav-btn,.tool-tab,.svc,.svc-tile,.who-card,.role-card,.shop-quick > *,.quick-act,.dash-tile,.book-step,.account-row) {
+    transition: transform .42s cubic-bezier(.3,1.7,.5,1), box-shadow .22s ease-out, background-color .2s ease, border-color .2s ease, color .2s ease;
+  }
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.btn,.chip,.icon-btn,.fav-btn,.tool-tab,.svc,.svc-tile,.who-card,.role-card,.shop-quick > *,.quick-act,.dash-tile,.book-step):active:not(:disabled) {
+    transform: scale(.955); transition-duration: .09s;
+  }
+  html[data-style="glass"]:not([data-motion="reduce"]) :is(.seg-tabs,.range-seg,.pos-tabs,.tool-tabs,.set-opts)::before {
+    transition: left .45s cubic-bezier(.3,1.3,.4,1), right .45s cubic-bezier(.3,1.3,.4,1), top .45s cubic-bezier(.3,1.3,.4,1), bottom .45s cubic-bezier(.3,1.3,.4,1);
+  }
+  html[data-style="glass"]:not([data-motion="reduce"]) .toggle::after { transition: inset-inline-start .34s cubic-bezier(.3,1.5,.5,1), width .2s ease-out; }
+  html[data-style="glass"]:not([data-motion="reduce"]) .toggle:active::after { width: 38px; }
+  html[data-style="glass"]:not([data-motion="reduce"]) .toggle[aria-checked="true"]:active::after { inset-inline-start: 17px; }
+  html[data-style="glass"]:not([data-motion="reduce"]) .sheet-back { animation: glass-fade .22s ease-out both; }
+  html[data-style="glass"]:not([data-motion="reduce"]) .sheet { animation: glass-sheet .46s cubic-bezier(.25,1.2,.4,1) both; }
+}
+@keyframes glass-drift { from { transform: translateY(0); } to { transform: translateY(-9vh) scale(1.06); } }
+@keyframes glass-settle { from { transform: translateY(26px) scale(.975); } to { transform: none; } }
+@keyframes glass-loop { 0%, 100% { opacity: 0; } 2%, 97% { opacity: 1; } }
+@keyframes glass-fade { from { opacity: 0; } }
+@keyframes glass-sheet { from { transform: translateY(40px) scale(.97); opacity: 0; } }
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html[data-style="glass"] :is(.sheet,.toast,.pos-bar) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--solid); }
+  html[data-style="glass"] .input { background-color: var(--solid); }
+}

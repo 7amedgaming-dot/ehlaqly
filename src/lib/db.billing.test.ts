@@ -12689,3 +12689,23 @@ describe('account type from the settings (20261221223651_set_my_account_type.sql
       .toEqual({ a: false, u: true });
   });
 });
+
+describe('old automatic look falls back to the glass default (R3.6)', () => {
+  it('drops only the old light + pro pair and keeps every other setting', async () => {
+    const saved = {
+      '00000000-0000-0000-0000-00000c0e0101': [{ theme: 'light', style: 'pro', lang: 'en' }, { lang: 'en' }],
+      '00000000-0000-0000-0000-00000c0e0102': [{ theme: 'dark', style: 'pro' }, { theme: 'dark', style: 'pro' }],
+      '00000000-0000-0000-0000-00000c0e0103': [{ theme: 'light', style: 'classic' }, { theme: 'light', style: 'classic' }],
+    };
+    for (const [id, [before]] of Object.entries(saved)) {
+      await db.query('insert into auth.users(id) values ($1)', [id]);
+      await db.query('insert into profiles(id) values ($1) on conflict do nothing', [id]);
+      await db.query('insert into user_settings(user_id,prefs) values ($1,$2)', [id, JSON.stringify(before)]);
+    }
+    await db.exec(fs.readFileSync(path.join(DIR, '20261221233041_glass_default_for_old_saved_look.sql'), 'utf8'));
+    for (const [id, [, after]] of Object.entries(saved)) {
+      expect(await one('select prefs from user_settings where user_id = $1', [id])).toEqual({ prefs: after });
+    }
+    await db.query('delete from user_settings where user_id = any($1::uuid[])', [Object.keys(saved)]);
+  });
+});

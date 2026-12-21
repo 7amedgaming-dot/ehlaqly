@@ -73,7 +73,7 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
     <div className="grid gap-3" id="print-report">
       <h2 className="desk-h"><Icon name="chart" size={22} />{t('التقارير')}</h2>
       <div className="range-seg no-print" role="tablist">
-        {RANGES.map(([k, l]) => <button key={k} role="tab" aria-selected={r === k} className={r === k ? 'on' : ''} onClick={() => setR(k)}>{l}</button>)}
+        {RANGES.map(([k, l]) => <button key={k} role="tab" aria-selected={r === k} className={r === k ? 'on' : ''} onClick={() => setR(k)}>{t(l)}</button>)}
       </div>
       {err && <p className="err">{err}</p>}
       {!people || !sales ? !err && <div className="empty">{t('بنحسب...')}</div> : (

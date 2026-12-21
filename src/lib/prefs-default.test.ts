@@ -21,7 +21,7 @@ describe('default look', () => {
     };
     const run = (saved: object | null) => {
       for (const k of Object.keys(attrs)) delete attrs[k];
-      const store = { getItem: () => (saved ? JSON.stringify(saved) : null) };
+      const store = { getItem: (k: string) => (saved && k === 'ehlaqly:prefs' ? JSON.stringify(saved) : null) };
       new Function('localStorage', 'document', PREFS_BOOT)(store, { documentElement: html });
       return { ...attrs };
     };
@@ -38,6 +38,9 @@ describe('default look', () => {
       expect(firstFrame).toMatchObject({ 'data-style': 'glass', 'data-motion': 'reduce' });
       expect(firstFrame['data-theme']).toBe(theme === 'system' ? undefined : theme);
     }
+    // the old default saved without a choice becomes glass; a choice made since then stays
+    expect(run({ theme: 'light', style: 'pro' })['data-style']).toBe('glass');
+    expect(run({ theme: 'light', style: 'pro', look: 2 })['data-style']).toBe('pro');
     expect(run({ style: 'unsupported' })['data-style']).toBe('glass');
     expect(cleanPrefs({ style: 'unsupported' }).style).toBe('glass');
     expect(run({ theme: 'system' })['data-theme']).toBeUndefined();

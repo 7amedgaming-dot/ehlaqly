@@ -49,6 +49,8 @@ export default function ShopCard({ sh, distance, place, preview, spotlight = fal
     return (
       <article className={`shop-card lg-shop${spotlight ? ' hero-card near' : ''}${sh.featured ? ' featured' : ''}`}>
         <div className="lg-photo" aria-hidden="true">
+          {/* branded stand-in, covered by the photo when there is one (or shown again if it fails to load) */}
+          <span className="lg-ph"><Icon name="store" size={spotlight ? 40 : 30} /><b>{Array.from(sh.name.trim())[0] ?? ''}</b></span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {photo && <img src={photo} alt="" loading={spotlight ? 'eager' : 'lazy'} onError={e => { e.currentTarget.hidden = true; }} />}
         </div>

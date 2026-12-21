@@ -140,9 +140,8 @@ function Settings() {
             ))}</div></div>
           <div className="set-row col"><b>{t('شكل الواجهة')}</b>
             <div className="set-opts look-picker" role="group" aria-label={t('شكل الواجهة')}>{STYLES.map((x) => (
-              <button key={x.v} type="button" className={x.v === 'glass' ? 'set-opt glass-choice' : 'set-opt'} disabled={appearanceLocked} aria-pressed={prefs.style === x.v} title={appearanceLocked ? t('المظهر محدد من الإدارة') : undefined} onClick={() => set({ style: x.v })}>
-                <span className="set-swatch" aria-hidden="true">{x.sw.map((c) => <i key={c + x.v} style={{ background: c }} />)}</span>{t(x.label)}
-                {x.v === 'glass' && <bdi lang="en">Liquid Glass</bdi>}</button>
+              <button key={x.v} type="button" className={x.v === 'glass' ? 'set-opt glass-choice' : 'set-opt'} disabled={appearanceLocked} aria-label={x.v === 'glass' ? `${t(x.label)} Liquid Glass` : undefined} aria-pressed={prefs.style === x.v} title={appearanceLocked ? t('المظهر محدد من الإدارة') : undefined} onClick={() => set({ style: x.v })}>
+                <span className="set-swatch" aria-hidden="true">{x.sw.map((c, i) => <i key={i} style={{ background: c }} />)}</span>{t(x.label)}</button>
             ))}</div></div>
           <div className="set-row col"><b>{t('حجم الخط')}</b>
             <div className="set-opts">{TEXTS.map((x) => (
