@@ -17,7 +17,7 @@ const PLANS = [
 test('V2 displays all six plans and their monthly and annual prices', async ({ context, page }) => {
     const current: string = 'pro';
     const ordered: unknown[] = [];
-    let deal = false;
+    const deal = false;
     await context.addInitScript(({ id }) => {
       localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'shop');
       sessionStorage.setItem('ehlaqly:shop-section', 'plan');
@@ -73,3 +73,4 @@ test('V2 displays all six plans and their monthly and annual prices', async ({ c
     }
     expect(ordered).toEqual([]);
 });
+
