@@ -286,6 +286,8 @@ Complete the approved Ehlaqly 2.0 requirements and Smart Home A–F while preser
 
 ## What changed (this round)
 
+- **2026-12-22, PR #667 merged (`920c2fc1`) and live (R22.13–R22.15):** barber login without «دخول سريع»; settings «نوع الحساب» (`set_my_account_type`, migration `20261221223651`, applied on staging then production; authenticated yes, anon no); settings «طريقة العرض» computer/phone, phone view framed at `/phone` (headers now `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, owner approved). Railway active deployment is #667; live check: `/api/health` ok, `/phone` 200, barber login has no «دخول سريع» after a reload (installed apps may show the old build until the service worker updates). Not checked: switching account type on a real account.
+
 **2026-12-15 owner decision — phase 12 payment proof simplification (candidate branch `fix/phase-12-transfer-proof-two-fields`):** `Subscribe.tsx` now asks only for sender mobile and screenshot for both manual payment methods; sends an empty legacy `p_ref` argument to preserve the existing RPC contract. English translation, manual payment documentation and browser fixture tests updated. Existing receipt uniqueness, admin review, historic references, invoice amounts and V2 gate unchanged. Candidate not tested, merged or deployed; defer PR until open phase work clears and run exact-head CI. No database migration.
 
 - **Transfer consent checkbox removed (owner's decision, 2026-12-15):** the «موافق إن رقمي وصورة التحويل…» box added by #468 is gone from «الاشتراك»; don't bring it back unless asked. The steps, «طلبك» card and the line that says who sees the transfer image stay. UI only, no migration.
