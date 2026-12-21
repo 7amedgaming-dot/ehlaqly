@@ -21,15 +21,15 @@
 | [00](#phase-00) | الدور ونطاق العمل | مرجع دائم |
 | [01](#phase-01) | مراجعة حالة المشروع | 4 / 4 |
 | [02](#phase-02) | قواعد العمل | 9 قواعد مستمرة |
-| [03](#phase-03) | الأمان والخصوصية | 12 / 31 |
+| [03](#phase-03) | الأمان والخصوصية | 24 / 31 |
 | [04](#phase-04) | الجودة والأداء والتكلفة | 9 / 17 |
 | [05](#phase-05) | اختبار رحلات المستخدم | 0 / 21 |
-| [06](#phase-06) | الأخطاء والمراقبة | 0 / 6 |
+| [06](#phase-06) | الأخطاء والمراقبة | 2 / 6 |
 | [07](#phase-07) | التحسينات والاقتراحات | 1 / 3 |
-| [08](#phase-08) | شروط الإطلاق | 0 / 11 |
+| [08](#phase-08) | شروط الإطلاق | 1 / 11 |
 | [09](#phase-09) | أسلوب التنفيذ والتسليم | مرجع دائم |
 | [10](#phase-10) | تقرير قرار الإطلاق | 0 / 2 |
-| | **الإجمالي الموثّق هنا** | **25 / 95** |
+| | **الإجمالي الموثّق هنا** | **41 / 95** |
 
 ## سجل التنفيذ
 
@@ -65,6 +65,14 @@
 | 2026-12-21 | L03-29 | Claude · [#663](https://github.com/7amedgaming-dot/ehlaqly/pull/663) | جارٍ | 7 جمل في الشروط والخصوصية اتعدلت عشان تطابق الكود (التحويل اليدوي، مفيش تجديد تلقائي، المسح بعد 30 يوم، عدد مرات الغياب، BeOn). المالك وافق على الصياغة، ونجح CI | الدمج والنشر. `TERMS_VERSION` اتساب 2026-11، وقرار إعادة الموافقة للمالك |
 | 2026-12-21 | L03-30 | Claude · [#664](https://github.com/7amedgaming-dot/ehlaqly/pull/664) | جارٍ | فلتر Sentry بقى يخفي `/share/<token>` و`token_hash` وحقول `p_phone`/`p_name`/`p_address` والأرقام بالعربي أو بمسافات. 6/6 اختبارات نجحت في محرك JS بالمتصفح، وCI بيشغّل Vitest | الدمج. المالك يفعّل «Prevent Storing of IP Addresses» في Sentry |
 | 2026-12-21 | L03-31 | Claude · مراجعة بدون تعديل | تم | ehlaqly.com · `/api/place` و`/api/nearby` و`/api/places/photo` بـ `no-store`، والمتخزّن `google_place_id` بس، والـ service worker بيخزن ملفات البناء بس. البحث الحي فيه 99 محل ومفيش محل تجريبي، وعرض الصفحة الرئيسية مكتوب عليه «بيانات تجريبية» | لا شيء |
+| 2026-12-22 | L03-01 إلى L03-05 وL03-07 وL03-08 | Claude · docs/launch-03-evidence | تم | التجريبي والإنتاج (قراءة فقط) · مراجعة كتالوج القاعدتين بنفس النتيجة: كل الجداول عليها RLS، و`true` على 8 جداول مرجعية عامة بس، وكل SECURITY DEFINER فيها `search_path`، ودوال الزائر 188 = القائمة المعتمدة، والأعمدة الحساسة مقفولة، والـ SQL الديناميكي في دالتين آمنتين، والـ buckets من غير رفع مباشر | أعد المراجعة على إصدار الإطلاق |
+| 2026-12-22 | L03-06 وL03-21 | Claude · [#672](https://github.com/7amedgaming-dot/ehlaqly/pull/672) | جارٍ | 5ab18dc · صلاحيات أدوار المحل والأدمن بقت ترفض الجلسة المقفولة والحساب المحذوف أو الموقوف في نفس اللحظة. الترحيل `20261221225527` على التجريبي ثم الإنتاج، واتأكدت على الاتنين بمعاملة قراءة فقط | فاضل تجربة خروج وحذف بحساب داخل على التجريبي. دوال قراءة بيانات الشخص نفسه (زي `my_bookings`) لسه بتشتغل لحد ما الـ token يخلص (ساعة بالكتير) |
+| 2026-12-22 | L03-09 وL03-10 وL03-14 | Claude · docs/launch-03-evidence | تم | قراءة مسارات `src/app/api`: كل مسار بيتحقق من المستخدم أو السر أو التوقيع، أو عام عن قصد ومعاه حد للمحاولات أو من غير بيانات. المدخلات بتتفحص والأخطاء للعميل رسايل ثابتة أو رسايل P0001 | مفيش |
+| 2026-12-22 | L03-27 | Claude · [#661](https://github.com/7amedgaming-dot/ehlaqly/pull/661) | تم | aa9198a · كل الـ actions مثبتة على SHA مطابق للإصدار الرسمي. مفيش `pull_request_target`، والـ workflows بتاعة الـ PR من غير secrets. سجلات النسخ الاحتياطي وترحيل التجريبي والأندرويد مفيهاش مفاتيح (أطوال بس) | تحديث الإصدارات في [#675](https://github.com/7amedgaming-dot/ehlaqly/pull/675) |
+| 2026-12-22 | L03-29 | Claude · [#663](https://github.com/7amedgaming-dot/ehlaqly/pull/663) | تم | aadf4b3 · الصياغة اللي وافق عليها المالك مدموجة | النشر مع الدفعة الجاية |
+| 2026-12-22 | L04-13 | Claude · docs/launch-03-evidence | تحقق جزئي | التجريبي (بيانات قليلة) · `explain analyze` بعد أول تشغيل: `shops_search` 31ms، `desk_boot` 12ms، `shop_dashboard` 23ms، `admin_stats` 23ms، `admin_shops` 6ms | أعد القياس على بيانات كتير في نسخة معزولة |
+| 2026-12-22 | L04-17 | Claude · docs/launch-03-evidence | تحقق جزئي | الإنتاج 77 MB من 500، منهم 45 MB سجل تشغيل cron (238,858 صف من 15 نوفمبر ومفيش تنظيف). الصور 27 MB. الـ cron وقف دقيقة واحدة في آخر 24 ساعة (`job startup timeout`) ورجع لوحده | موافقة المالك على مسح سجل cron الأقدم من 14 يوم. الـ egress من لوحة Supabase |
+| 2026-12-22 | L06-04 وL06-06 وL08-06 | Claude · docs/launch-03-evidence | تم | ehlaqly.com · آخر 5 تشغيلات uptime ناجحة، و`/api/health` سليم. http بيحوّل لـ https، و`ehlaqly.vercel.app` بيحوّل للدومين | كرّر الفحص وقت الإطلاق |
 
 عند إضافة صف استخدم الصيغة التالية وغيّر القيم بين الأقواس.
 
@@ -123,22 +131,22 @@
 اعمل كل بند، وسجّل النتيجة (✅ / ❌ + الدليل) في `docs/SECURITY_AUDIT.md`.
 
 ### 03.1 الداتابيز (Supabase / Postgres)
-- [ ] **L03-01** كل جدول عليه **RLS enabled**، ومفيش policy بتقول `using (true)` على بيانات خاصة.
-- [ ] **L03-02** كل `SECURITY DEFINER` function: فيها `set search_path`، وبتتحقق من الصلاحية أول سطر (`require_user` / `require_staff` / `require_owner` / `is_admin` / `require_shop_perm`).
-- [ ] **L03-03** الـ grants مقفولة افتراضياً: كل function جديدة عليها `grant execute` بالاسم بس للأدوار اللي محتاجاها. الـ helpers الداخلية (`*_tick`, `settle_invoice`, `notify_user`, triggers) مسحوب منها `public/anon/authenticated`.
-- [ ] **L03-04** قائمة `ANON_FUNCTIONS` في `db.billing.test.ts` مطابقة للواقع. قارنها بتقرير الصلاحيات المعتمد، ولا تنشر تفاصيل الصلاحيات الحساسة.
-- [ ] **L03-05** الأعمدة الحساسة مش ظاهرة للمتصفح: `shops.invite_code`, `chairs.profile_id`, `chairs.commission_pct`, `reviews.customer_id`. اختبرها باختبارات الصلاحيات المعتمدة على Staging.
+- [x] **L03-01** كل جدول عليه **RLS enabled**، ومفيش policy بتقول `using (true)` على بيانات خاصة.
+- [x] **L03-02** كل `SECURITY DEFINER` function: فيها `set search_path`، وبتتحقق من الصلاحية أول سطر (`require_user` / `require_staff` / `require_owner` / `is_admin` / `require_shop_perm`).
+- [x] **L03-03** الـ grants مقفولة افتراضياً: كل function جديدة عليها `grant execute` بالاسم بس للأدوار اللي محتاجاها. الـ helpers الداخلية (`*_tick`, `settle_invoice`, `notify_user`, triggers) مسحوب منها `public/anon/authenticated`.
+- [x] **L03-04** قائمة `ANON_FUNCTIONS` في `db.billing.test.ts` مطابقة للواقع. قارنها بتقرير الصلاحيات المعتمد، ولا تنشر تفاصيل الصلاحيات الحساسة.
+- [x] **L03-05** الأعمدة الحساسة مش ظاهرة للمتصفح: `shops.invite_code`, `chairs.profile_id`, `chairs.commission_pct`, `reviews.customer_id`. اختبرها باختبارات الصلاحيات المعتمدة على Staging.
 - [ ] **L03-06** الحسابات المحذوفة والموقوفة مرفوضة في كل RPC (راجع دليل [#356 المغلقة](https://github.com/7amedgaming-dot/ehlaqly/issues/356) وأعد اختبار التسجيل عبر Google على Staging عند الحاجة).
-- [ ] **L03-07** مفيش SQL injection في أي `execute format(...)`: كل متغير بـ `%L` / `%I`.
-- [ ] **L03-08** الـ Storage buckets: `booking-chat` private بجد، `shop-photos` الرفع بس من `/api/shop-photo`.
+- [x] **L03-07** مفيش SQL injection في أي `execute format(...)`: كل متغير بـ `%L` / `%I`.
+- [x] **L03-08** الـ Storage buckets: `booking-chat` private بجد، `shop-photos` الرفع بس من `/api/shop-photo`.
 
 ### 03.2 الـ API routes (`src/app/api/*`)
-- [ ] **L03-09** كل route بيتحقق من المستخدم بـ `requestUser` (أو secret للـ cron) قبل أي حاجة.
-- [ ] **L03-10** الـ input validation على كل body/query (أطوال، أنواع، أرقام تليفون، UUIDs).
+- [x] **L03-09** كل route بيتحقق من المستخدم بـ `requestUser` (أو secret للـ cron) قبل أي حاجة.
+- [x] **L03-10** الـ input validation على كل body/query (أطوال، أنواع، أرقام تليفون، UUIDs).
 - [x] **L03-11** Rate limiting على: OTP send/verify، signin، password reset، رفع الصور، marketing enquiry. اتأكد إن `OTP_GLOBAL_DAILY` شغال.
 - [x] **L03-12** `/api/push/flush` مش بيشتغل من غير header `x-cron-secret` صح.
 - [x] **L03-13** رفع الملفات: نوع الملف بيتحقق منه من المحتوى (magic bytes) مش الامتداد بس، وفيه حد أقصى للحجم.
-- [ ] **L03-14** رسائل الأخطاء ما بتسرّبش stack traces أو تفاصيل الداتابيز للعميل.
+- [x] **L03-14** رسائل الأخطاء ما بتسرّبش stack traces أو تفاصيل الداتابيز للعميل.
 - [x] **L03-15** الـ service role key مستخدم في `src/lib/server/` بس (`import 'server-only'`).
 
 ### 03.3 الـ Client والـ Headers
@@ -157,11 +165,11 @@
 ### 03.5 الاعتماديات والـ Supply chain
 - [x] **L03-25** `npm audit --audit-level=high` نضيف.
 - [x] **L03-26** مفيش package مش مستخدم (قلّل `node_modules`).
-- [ ] **L03-27** GitHub Actions: الـ secrets مش بتطلع في logs، والـ workflows اللي بتشتغل على PRs من forks ما عندهاش وصول للـ secrets.
+- [x] **L03-27** GitHub Actions: الـ secrets مش بتطلع في logs، والـ workflows اللي بتشتغل على PRs من forks ما عندهاش وصول للـ secrets.
 - [ ] **L03-28** Android (`android-app/`): مفيش keys في الـ APK، و`google-services.json` مش متسرّب.
 
 ### 03.6 الخصوصية والقانون
-- [ ] **L03-29** الصفحات القانونية (شروط، خصوصية، حذف الحساب) موجودة ومحدّثة ومطابقة للي التطبيق بيعمله فعلاً.
+- [x] **L03-29** الصفحات القانونية (شروط، خصوصية، حذف الحساب) موجودة ومحدّثة ومطابقة للي التطبيق بيعمله فعلاً.
 - [ ] **L03-30** Sentry (`sentry-scrub`): مفيش أرقام تليفونات أو أسماء أو tokens بتتبعت.
 - [x] **L03-31** Google data ما بتتخزنش (C-policy)، ومفيش بيانات محلات مزيّفة معروضة على إنها حقيقية.
 
@@ -252,9 +260,9 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 - [ ] **L06-01** Sentry شغّال على Production: افتح آخر 14 يوم، صنّف كل error (bug حقيقي / متوقع / ضوضاء)، وافتح issue لكل bug حقيقي.
 - [ ] **L06-02** Railway logs: دوّر على `error`, `failed`, `500`, `timeout` في آخر 7 أيام.
 - [ ] **L06-03** Supabase logs: Postgres errors، Auth errors، الـ API 4xx/5xx الكتير.
-- [ ] **L06-04** `uptime.yml`: آخر تشغيلات كلها خضرا؟
+- [x] **L06-04** `uptime.yml`: آخر تشغيلات كلها خضرا؟
 - [ ] **L06-05** `backup.yml`: آخر backup نجح؟ وآخر restore drill إمتى؟ (اختبر الاستعادة في قاعدة معزولة قبل الإطلاق من دون الكتابة فوق بيانات Staging.)
-- [ ] **L06-06** Health: `curl https://ehlaqly.com/api/health`.
+- [x] **L06-06** Health: `curl https://ehlaqly.com/api/health`.
 
 **لكل خطأ تلاقيه:**
 1. سجّله في `BUG_REPORT.md`: رقم (B-xx)، الخطورة (P0–P3)، خطوات إعادة الإنتاج، السبب الجذري، الإصلاح، الدليل.
@@ -294,7 +302,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 - [ ] **L08-03** Production شغّال على آخر SHA متوقّع، و`/`, `/api/health`, `/login`, `/explore`, `/barber`, `/admin` بيردّوا 200.
 - [ ] **L08-04** Backup طازة قبل الإطلاق مباشرة + `docs/ROLLBACK_PLAN.md` متراجع ومجرّب.
 - [ ] **L08-05** مفاتيح الخدمات الخارجية شغالة على Production: BeOn (OTP)، Resend (إيميل)، VAPID/FCM (push)، Sentry.
-- [ ] **L08-06** الـ DNS، SSL، `ehlaqly.vercel.app` بيحوّل صح.
+- [x] **L08-06** الـ DNS، SSL، `ehlaqly.vercel.app` بيحوّل صح.
 - [ ] **L08-07** بيانات التجربة: قرار المالك إيه اللي يتشال (ما تمسحش من غير موافقته).
 - [ ] **L08-08** قرار Supabase Pro (أول محل بيدفع) و Railway plan.
 - [ ] **L08-09** رقم الدعم والإيميل صح في التطبيق.
