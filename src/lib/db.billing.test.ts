@@ -9915,6 +9915,10 @@ describe('support desk (20261212000347_support_desk.sql)', () => {
     const r = (await one<{ r: { opened: number; first_response_min: number | null } }>(`select admin_support_report(${CAIRO_TODAY} - 1, ${CAIRO_TODAY}) as r`))!.r;
     expect(r.opened).toBeGreaterThanOrEqual(1);
     expect((await one<{ c: unknown[] }>(`select admin_support_canned() as c`))!.c.length).toBeGreaterThan(2);
+    expect(await fails(`select admin_support_canned_save('[{"key":"a","title":"x","text":"short"}]')`)).toMatch(/كل رد/);
+    await db.query(`select admin_support_canned_save('[{"key":"a","title":"ترحيب","text":"أهلًا بيك"}]')`);
+    expect((await one<{ c: unknown[] }>(`select admin_support_canned() as c`))!.c).toEqual([{ key: 'a', title: 'ترحيب', text: 'أهلًا بيك' }]);
+    await db.query(`delete from app_settings where key = 'support_canned'`);
   });
 });
 
