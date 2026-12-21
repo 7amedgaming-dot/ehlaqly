@@ -78,7 +78,7 @@
 
 ## 01 · مراجعة حالة المشروع
 
-- [x] **L01-01** اقرأ بالترتيب: `CLAUDE.md` ← `AGENTS.md` ← `HANDOFF.md` ← `AI_CONTINUE_PROMPT.md` ← `docs/MASTER_REQUIREMENTS.md` ← `docs/SECURITY_AUDIT.md`.
+- [x] **L01-01** اقرأ بالترتيب: `CLAUDE.md` ← `AGENTS.md` ← `HANDOFF.md` ← `docs/archive/AI_CONTINUE_PROMPT.md` ← `docs/MASTER_REQUIREMENTS.md` ← `docs/SECURITY_AUDIT.md`.
 - [x] **L01-02** شوف الحالة الحقيقية الحالية، مش الـ docs بس:
    - `git fetch && git log origin/main -20`
    - `gh pr list --state open` و `gh issue list --state open`
@@ -133,7 +133,7 @@
 
 ### 03.3 الـ Client والـ Headers
 - [x] **L03-16** `grep -r "NEXT_PUBLIC_" src` : مفيش أي secret بيبدأ بـ `NEXT_PUBLIC_`.
-- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
+- [x] **L03-17** Security headers على ehlaqly.com: `Content-Security-Policy` (nonce CSP لسه مفتوح في archive/refactor.md)، `Strict-Transport-Security`، `X-Content-Type-Options`، `Referrer-Policy`، `Permissions-Policy`، `frame-ancestors`. افحصها بـ `curl -I`.
 - [x] **L03-18** مفيش `dangerouslySetInnerHTML` على بيانات المستخدم.
 - [x] **L03-19** الـ Service Worker (`public/sw.js`) ما بيكاشّش ردود فيها بيانات شخصية.
 - [x] **L03-20** Open redirects: أي `?next=` / `?redirect=` بيقبل paths داخلية بس.
@@ -141,7 +141,7 @@
 ### 03.4 الـ Auth
 - [ ] **L03-21** الجلسة بتتقفل بجد بعد logout / حذف الحساب (`session_ended`).
 - [ ] **L03-22** Passwords 8+، ورسائل الدخول ما بتكشفش إذا كان الرقم مسجّل ولا لأ.
-- [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في refactor.md).
+- [ ] **L03-23** Supabase Auth rate limits متراجعة (بند مفتوح في archive/refactor.md).
 - [ ] **L03-24** قرار التحقق بخطوتين للأدمن مؤجّل لوقت الإطلاق بطلب المالك يوم 19 ديسمبر. التوصية تجربة التسجيل والدخول والاستعادة على التجريبي قبل التفعيل.
 
 ### 03.5 الاعتماديات والـ Supply chain
@@ -299,7 +299,7 @@ node scripts/db-migrate.cjs --check --staging  # Staging
 1. حط خطة مرقّمة الأول، وابدأ بالأمان ثم الأخطاء ثم الاختبار ثم التحسين.
 2. مرحلة واحدة = PR واحد. ما تخلطش أمان مع UI في نفس الـ PR.
 3. **مفيش حاجة "خلصت" من غير تحقق حقيقي**: test أخضر، أو تشغيل على Staging، أو screenshot، أو query.
-4. حدّث كل ساعة وفي آخر كل جلسة: `HANDOFF.md`, `DEVELOPMENT_PROGRESS.md`, `TESTING_REPORT.md`, `BUG_REPORT.md`, `docs/SECURITY_AUDIT.md`, `docs/MASTER_REQUIREMENTS.md`.
+4. حدّث كل ساعة وفي آخر كل جلسة: `HANDOFF.md` (مختصر، استبدل ما تقادم) وهذا الملف. أضف إلى `TESTING_REPORT.md` و`BUG_REPORT.md` و`docs/SECURITY_AUDIT.md` و`docs/MASTER_REQUIREMENTS.md` فقط ما يخصها. ملفات `docs/archive/` تاريخ فقط ولا تُحدَّث.
 5. لو اتعطلت أو محتاج قرار: اسأل المالك بسؤال واحد واضح بالعربي، ومعاه اقتراحك.
 
 ---
