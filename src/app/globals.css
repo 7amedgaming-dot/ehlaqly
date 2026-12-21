@@ -2007,3 +2007,11 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 .admin-dash a.kpi { cursor: pointer; }
 .admin-dash a.kpi:hover { border-color: var(--accent); }
 .admin-dash a.kpi:active { transform: scale(.99); }
+/* «Get it on Google Play» in احلقلي's colours: mark + two lines like the known badge */
+.play-btn { gap: 10px; direction: ltr; }
+.play-btn .play-logo { flex: none; }
+.play-btn .play-txt { display: grid; line-height: 1.1; text-align: start; }
+.play-btn .play-txt small { font-size: .62em; font-weight: 700; opacity: .9; }
+.play-btn .play-txt b { font-size: 1.1em; letter-spacing: -.01em; }
+.play-banner { display: grid; gap: 8px; }
+.play-banner p { margin: 0; }
