@@ -1,4 +1,5 @@
 import { uiLocale } from '@/lib/i18n';
+import PlayBanner from '@/components/PlayBanner';
 import Icon from '@/components/Icon';
 import { styleName } from '@/lib/catalog';
 import type { DeskInfo } from '@/components/barber/ReceiptDesk';
@@ -69,6 +70,7 @@ export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, acce
   const t = useT();
   return (
     <>
+      <PlayBanner />
       {simple && has('money') && <button className="btn ghost" type="button" onClick={() => onGo('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
       {canAutoAccept && (
         <p className="small muted row"><Icon name={shop.auto_accept ? 'check' : 'bell'} size={16} />
