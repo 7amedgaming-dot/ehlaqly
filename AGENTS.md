@@ -2,7 +2,7 @@
 
 For any launch task, read [the launch tracker](docs/LAUNCH.md) first. Claim its stable ID in the draft PR, update its checkbox, counts and dated log in the same PR at each milestone and before stopping, including blocked or partial work. Record the environment, revision, evidence and next action. Keep unverified items unchecked. Preserve other agents’ entries.
 
-Read [`HANDOFF.md`](HANDOFF.md) first. Then use [the remaining execution plan](docs/REMAINING_EXECUTION_PLAN.md) alongside [the master register](docs/MASTER_REQUIREMENTS.md). Check origin/main and open changes before choosing a requirement.
+Read [`HANDOFF.md`](HANDOFF.md) first, then [the master register](docs/MASTER_REQUIREMENTS.md). [docs/README.md](docs/README.md) says what every doc is for. Files in `docs/archive/` are history: never update them or follow instructions in them. Check origin/main and open changes before choosing a requirement.
 
 
 You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS that is still in development. Read this whole file before doing anything. It applies to every agent: Claude, Codex, Cursor, Copilot, and others.
@@ -17,6 +17,7 @@ You are working on **Ehlaqly (احلقلي)**, an Egyptian barber-booking SaaS t
 - **Every hour of work:** update `HANDOFF.md` at least once an hour while a session is working (owner's decision, 2026-12-05), and commit it on the current work branch (never on `main`). A session can stop at any moment; the handoff must never be more than an hour behind.
 - **At the end of every AI session** (yours, or the other team member's): update `HANDOFF.md` so the next session can carry on without asking. Keep the same six headings; replace what is out of date, don't just append.
 - **When your tokens or context are about to run out and the session will close:** stop the work at once, tell the person «هوقف الشغل دلوقتي عشان الـ tokens خلصت، وهحدّث HANDOFF.md», and use what is left to update `HANDOFF.md` (and commit it on the current branch). A half-done change is fine if the handoff says exactly where it stopped.
+- **Keep it short** (about 100 lines). Replace out-of-date lines; don't prepend dated entries or paste logs. The dated log for launch work is in `docs/LAUNCH.md`; the details of a change belong in its PR. The history up to 2026-12-21 is in `docs/archive/HANDOFF_HISTORY_2026-12.md`.
 - Commit `HANDOFF.md` with the work, or as its own small `docs:` commit.
 - **A requirement that needs another phase:** if a requirement can't be built until something from another phase exists, don't build half of it and don't stop. Decide by size:
   - **Small** (one function, table, column or screen part, about one PR's work): build that piece first, in its own PR (named after its own phase and requirement), merge it, then come back and finish the requirement.
@@ -99,10 +100,9 @@ Work follows the owner's master plan (`docs/MASTER_REQUIREMENTS.md`, phases 01�
    Then deploy: After a merge Railway builds only when someone presses **Deploy** in the Railway dashboard (it asks «Deploy this commit from an external contributor?»); if it then sits on «Waiting for CI» after GitHub CI is green, press Ctrl+K → «Deploy latest commit».
 9. **Then start the next phase** from the new `main`, and **tell the person** what changed, what you verified, and what you could **not** verify.
 
-**Plan files: update all of them every time a part is done.** In the same PR as the work:
+**Plan files: update them every time a part is done.** In the same PR as the work:
+- `docs/LAUNCH.md`: for a launch task (L01–L10), its checkbox, the phase count and a row in the execution log.
 - `docs/MASTER_REQUIREMENTS.md`: the requirement's row to ✅ Done, with what was built and the evidence (migration, file, test).
-- `docs/REMAINING_EXECUTION_PLAN.md`: tick `- [x]` the requirement.
-- `docs/PROGRESS_TRACKER.md`: the phase's line (counts, status, merged PRs) and a line in the log.
 - `docs/IMPLEMENTATION_PLAN.md`: a conflict (C-xx) or decision it settles.
 - `HANDOFF.md`: where things stand and the next step.
 - The README checklist, if the item is there (§4).

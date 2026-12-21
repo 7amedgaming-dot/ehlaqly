@@ -160,7 +160,7 @@ R10.14 and R10.3 shipped in #168 and #169. R10.6 shipped in #170. R10.10 shipped
 
 ## Release 2.0
 
-Follow [the current execution order](../plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the 2.0 scope (now 92 decisions). Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
+Follow [the current execution order](plan.md) and [per-decision acceptance checks](IMPLEMENTATION_STATUS.md) for the 2.0 scope (now 92 decisions). Decision 46 is implemented and tested on the review branch. The next part addresses queue entitlement and preserving existing appointments. The checklist above records the preceding plan.
 
 
 ## Barber Smart Home — approved 2026-12-12
@@ -178,7 +178,7 @@ Historical staging-only follow-up (pre-existing, not caused by Package B): `acco
 
 ## Admin Dashboard 3.0 — registered 2026-12-12
 
-Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.
+Starts after the gate in [ADMIN_3_MASTER_PLAN.md](../ADMIN_3_MASTER_PLAN.md) (refactor plan, A3.1, the owner's money rules for A3.6 / A3.7). One part per PR, database first.
 
 - [x] A3.1 critical fixes verified on staging and production (2026-12-14: read-only catalog check, 223/223 migrations in both; table in ADMIN_3_MASTER_PLAN.md)
 - [x] A3.3 public Shop ID from 1000 (`shops.shop_code`, migration `20261214041803_shop_public_code.sql`)
@@ -196,13 +196,13 @@ Starts after the gate in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md) (refac
 
 - [ ] MD-01. Finish staging database backup/restore verification.
 - [ ] MD-02. Review the shared account implementation, native validation, and release gate.
-- [ ] MD-03–15. Follow the [implementation order](IMPLEMENTATION_PLAN.md#marketing-and-account-development).
+- [ ] MD-03–15. Follow the [implementation order](../IMPLEMENTATION_PLAN.md#marketing-and-account-development).
 
 ## Admin OS 4.0 — 2026-12-14
 
 Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`. First candidate A4-01/A4-02: preserve #books and books permission, label السيستم, Cairo date presets, guard expense input and concurrent clicks; isolated E2E added. No new financial ledger or schema, no live financial writes; CI and release pending. Server-side idempotency, manual revenue, treasuries, accounting reconciliation and advanced metrics remain subsequent phases.
 
-- [ ] Landing 3.0 (owner 2026-12-14): LP3-01 … LP3-11 in [`LANDING_PAGE_V3_PLAN.md`](LANDING_PAGE_V3_PLAN.md); §6 decisions 1–4 taken 2026-12-18, 5–7 (Meta Pixel, OG image, MEDIA ZONE catalog) open.
+- [ ] Landing 3.0 (owner 2026-12-14): LP3-01 … LP3-11 in [`LANDING_PAGE_V3_PLAN.md`](../LANDING_PAGE_V3_PLAN.md); §6 decisions 1–4 taken 2026-12-18, 5–7 (Meta Pixel, OG image, MEDIA ZONE catalog) open.
 
 
 ## Unified Smart Login 2.0
@@ -217,3 +217,5 @@ Owner approved EHLAQLY ADMIN OS 4.0 on 2026-12-14; see `docs/ADMIN_DASHBOARD.md`
 
 
 **2026-12-15 — #522 admin mobile and KPI navigation (candidate):** mobile header no longer sticky below desktop width; compact cards/search/touch navigation, all 11 overview KPI destinations (permission checked), current pending amount and actionable review-only screen from the same existing RPC, existing confirm/reject/receipt flow preserved, paid history dates and booking source/status/range, shop snapshot filters and browser hash/back/refresh. E2E extends `admin-stats-money` with a synthetic 2900 EGP payment, real tap and review screen. No SQL, live writes or pricing changes. Not locally tested (GitHub DNS unavailable), CI/merge/deploy/device verification pending. Exact count reconciliation still open: capped shop/customer lists, test-shop exclusion in booking history, period-issued pending invoices versus global review queue, shop sales, region/chart/ops/marketing drill-downs and all top-header actions. Customer card currently opens existing customer search, not a paginated customer list. Keep #522 open until these and live mobile acceptance are verified.
+
+- [ ] AC-01–07: central admin control; approved scope and current evidence in [تحكم الادمن](تحكم الادمن.md). AC-01 code under validation; no release yet.
