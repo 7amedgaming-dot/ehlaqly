@@ -6,6 +6,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminOps from '@/components/AdminOps';
+import AdminSignupSources from '@/components/AdminSignupSources';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 import { adminBucketLabel, adminPeriodDates, cairoToday, type AdminBucket } from '@/lib/admin-period';
@@ -179,6 +180,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
           {s.by_area.map((a) => <div key={a.area} className="between"><span>{a.area}</span><b className="num">{n(a.n)}</b></div>)}
         </section>
       )}
+      <AdminSignupSources from={range[0]} to={range[1]} />
     </section>
   );
 }

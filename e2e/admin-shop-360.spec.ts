@@ -19,6 +19,7 @@ for (const lang of ['ar', 'en'] as const) {
     const panel = page.getByRole('dialog');
     const tabs = panel.getByRole('tablist');
     await expect(tabs.getByRole('tab')).toHaveCount(5);
+    await expect(panel.getByText('facebook · landing')).toBeVisible();
     for (const [i, text] of [[1, /أحمد عبد العزيز|أحمد/], [2, /حلاقة ممتازة/], [3, /الباقة الاحترافية/], [4, /محمد عبد الرحمن/]] as const) {
       await tabs.getByRole('tab').nth(i).click();
       await expect(tabs.getByRole('tab').nth(i)).toHaveAttribute('aria-selected', 'true');

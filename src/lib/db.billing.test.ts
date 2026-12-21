@@ -12532,6 +12532,20 @@ describe('landing signup source and speed (20261218001225_landing_source_and_vit
       await db.query(`select shop_set_signup_source($1, '{"utm_source":"facebook","ref":"landing"}'::jsonb)`, [shop]);
       await db.query(`select shop_set_signup_source($1, '{"utm_source":"google"}'::jsonb)`, [shop]);
       expect(await one(`select signup_source from shops where id = $1`, [shop])).toEqual({ signup_source: { utm_source: 'facebook', ref: 'landing' } });
+      // the admin sees it on the shop and in the period's table, whose total equals «محل جديد» on the home
+      const day = `(select (created_at at time zone 'Africa/Cairo')::date from shops where id = '${shop}')`;
+      type Src = { source: string | null; campaign: string | null; shops: number };
+      const sources = `select admin_signup_sources(${day}, ${day}) as r`;
+      expect(await fails(sources)).toMatch(/مش مسموح/);
+      await as(ADMIN);
+      expect((await one<{ d: { signup_source: object } }>(`select admin_shop_detail($1) as d`, [shop]))!.d.signup_source).toEqual({ utm_source: 'facebook', ref: 'landing' });
+      const rows = (await one<{ r: Src[] }>(sources))!.r;
+      expect(rows.filter((r) => r.source === 'facebook')).toMatchObject([{ campaign: null, shops: 1 }]);
+      const home = (await one<{ n: number }>(`select (admin_stats(${day}, ${day}) ->> 'shops_new')::int as n`))!.n;
+      expect(rows.reduce((a, r) => a + r.shops, 0)).toBe(home);
+      expect(await fails(`select admin_signup_sources(${day}, ${day} - 1)`)).toMatch(/الفترة/);
+      expect(await one(`select has_function_privilege('anon','public.admin_signup_sources(date,date)','EXECUTE') as a,
+        has_function_privilege('authenticated','public.admin_signup_sources(date,date)','EXECUTE') as u`)).toEqual({ a: false, u: true });
     } finally { await as(null); await db.query('update shops set signup_source = null where id = $1', [shop]); }
   });
   it('browsers cannot read the source or the speed counts, nor count speed directly', async () => {
