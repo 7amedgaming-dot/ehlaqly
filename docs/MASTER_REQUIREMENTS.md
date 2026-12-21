@@ -9,7 +9,7 @@
 > 2026-12-16 · Phase 12 · #501. Upgrade/downgrade order follows the shop's catalog (migration 20261216052055): subscription_v2.plan_rank uses the selected offer's sort for enrolled shops (startup 1, start 2, plus 3, pro 4, chain 5) and plans.sort otherwise; plan_change_quote and require_downgrade_staff_limit use it. Launch readiness item 2 done.
 
 > 2026-12-16 · Phase 12 · #501. Business includes main + 2 branches for enrolled shops (migration 20261216051757): subscription_v2.included_branch_ids picks the oldest active branches covered by the paid version or selected offer; branch_fee_lines skips them and effective_subscription does not cap them at branch_paid_until. Legacy shops get an empty list, so their branch fees are unchanged. Launch readiness item 1 done.
-> 2026-12-16 · Phase 12 · #501. V2 launch SQL prepared, not applied: supabase/launch/subscription_v2_new_shops_launch.sql (outside migrations). The PGlite launch simulation passes: existing shops are unchanged, and a new shop is enrolled at the approved prices. Readiness gaps are listed in SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md «Launch readiness»: Business 3 included shops, V2 plan rank, trial plan choice, other direct plans readers, app wording/screens, owner approval.
+> 2026-12-16 · Phase 12 · #501. V2 launch SQL prepared, not applied: supabase/launch/subscription_v2_new_shops_launch.sql (outside migrations). The PGlite launch simulation passes: existing shops are unchanged, and a new shop is enrolled at the approved prices. Readiness gaps are listed in archive/SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md «Launch readiness»: Business 3 included shops, V2 plan rank, trial plan choice, other direct plans readers, app wording/screens, owner approval.
 
 > 2026-12-16 · Phase 12 · #501. #555 released (Staging, backup 49722203685, Production; plans hash unchanged, 0 quote diffs). plans_public now follows enrollment (migration 20261216045849): the owner of an enrolled shop sees the selected V2 offers with the shop's own quotes; visitors see V2 offers only after enrollment of new shops is launched; everyone else keeps the exact legacy catalog. Still open: plans rows for V2-only keys (startup, plus) and offer selection in the launch migration, admin views, signup UI review.
 
@@ -21,7 +21,7 @@
 
 # Master requirements register
 
-> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
+> 2026-12-16 · Phase 12 · R19/R20 · #501 / #547. Owner confirmed [new shops only](archive/SUBSCRIPTION_V2_NEW_SHOPS_ONLY.md). All earlier instructions to migrate existing shops are withdrawn. 2026-12-16 · R19/R20 · #501. Guard #547 merged. New-shop enrollment migration 20261216033824 and PGlite regression added. Enrollment remains OFF. 0 of 6 new plans publicly activated (0%). No change to overall completion. Admin #527 empty state merged in #548. No full requirement closed.
 
 Source: the owner's master plan `Ehlaqly_Master_Plan.md` (15 phases, sections 3–31), handed over on 2026-12-01.
 This file is step 1 of the plan's «القسم الرابع»: an audit of the code as it is on `main` at `f4b84d4`, and a numbered register.
@@ -31,7 +31,7 @@ No app code, database or migration was changed for this step.
 
 Read it together with:
 - [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md): the order of work, and what the owner must decide first.
-- [`PROGRESS_TRACKER.md`](PROGRESS_TRACKER.md): one line per phase.
+- [`archive/PROGRESS_TRACKER.md`](archive/PROGRESS_TRACKER.md): one line per phase.
 
 ## ⚠️ Read first
 
@@ -439,7 +439,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 
 | ID | Requirement | Status |
 |---|---|---|
-| A3.1 | Verify the critical fixes (security, RLS, migrations, push retry, offline sales, concurrent bookings, location, session restore) | ✅ Verified 2026-12-14 on staging and production: read-only catalog check, 223/223 migrations applied in both, main CI `49181828753`; evidence table in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md). Residuals stay in refactor.md (Auth rate limits, proxy IP, nonce CSP). |
+| A3.1 | Verify the critical fixes (security, RLS, migrations, push retry, offline sales, concurrent bookings, location, session restore) | ✅ Verified 2026-12-14 on staging and production: read-only catalog check, 223/223 migrations applied in both, main CI `49181828753`; evidence table in [ADMIN_3_MASTER_PLAN.md](ADMIN_3_MASTER_PLAN.md). Residuals stay in archive/refactor.md (Auth rate limits, proxy IP, nonce CSP). |
 | A3.2 | Every admin page from 320 px to 1920 px+, RTL / LTR, light / dark | ✅ Sections (2026-12-14): all 13 admin tabs pass the E2E matrix; open detail panels and dialogs not covered |
 | A3.3 | Public numeric Shop ID from 1000, unique, fixed, for old / new shops and branches; UUID kept; never reused | ✅ `shops.shop_code` (migration `20261214041803_shop_public_code.sql`): sequence from 1000, backfill by `created_at, id`, unique, set only by an insert trigger, update refused (hint `shop_code_fixed`), never reused after `admin_purge_shop`. A branch is its own `shops` row, so it has its own code. No browser grant yet (A3.4). Test: «public shop code from 1000» in `db.billing.test.ts`. Merged #426 (`73e41eb`); applied on staging and production 2026-12-14 (production 60 shops → 1000–1059). |
 | A3.4 | Shop ID shown and searchable (Arabic and Latin digits) without bypassing visibility or permissions | 🟡 Part 1 (2026-12-14, owner: shown before booking): `shop_public`, `shops_search`, `admin_search`, `admin_shops` return and search `shop_code` (Arabic/Latin digits via `digits_norm`); code search ignores distance but keeps every visibility rule; shown on the shop page, search cards, admin Ctrl+K and shops list. Migration `20261214043512_shop_code_show_and_search.sql`, test «shop code shown and searched». Released 2026-12-14 (#430 `6e67203`, migrated and deployed on staging and production). Part 2 (2026-12-14, migration `20261214052730_shop_code_on_bookings_receipts_support.sql`, test «shop code on bookings, receipts, share and support»): customer bookings, ticket, share page, receipt header, admin booking/shop detail and support tickets. |
@@ -492,7 +492,7 @@ These come before any phase. Fixes are allowed under the freeze. Each one needs 
 | S-06 | Process | No admin 2FA and no protected audit log. Needed before the admin can change plans, money and accounts more widely | R26.3, R26.4 | Built in phase 15 (`20261212000221_platform_roles_mfa_audit`). Owner: enroll 2FA in «الأمان», then turn «2FA required» on |
 
 ## Reconciliation checkpoint — 2026-12-02
-At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. Phase 09 (24/24) and 10 (9/9) are recorded complete; this is not an independent runtime or production verification. See `REMAINING_EXECUTION_PLAN.md` for the complete unresolved-ID list and next work packages; keep this register as the source of truth. Phase 11 is next, with branch-dependent work coordinated with Phase 12. No requirement flags were changed by this reconciliation.
+At `9ae21de`, the numbered R-register has 220 rows: 135 marked Done, 85 To do. Phase 09 (24/24) and 10 (9/9) are recorded complete; this is not an independent runtime or production verification. See `archive/REMAINING_EXECUTION_PLAN.md` for the complete unresolved-ID list and next work packages; keep this register as the source of truth. Phase 11 is next, with branch-dependent work coordinated with Phase 12. No requirement flags were changed by this reconciliation.
 
 
 ## Owner updates approved 2026-12-02
@@ -513,7 +513,7 @@ Phase 05 evidence: sign-in, linking and OAuth callback share the same internal r
 
 ## Release 2.0 decisions — 2026-12-07
 
-The new conversation approved 75 decisions. See [the approved 2.0 plan](EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
+The new conversation approved 75 decisions. See [the approved 2.0 plan](archive/EHLAQLY_V2_MASTER_PLAN.md) and [the evidence for each decision](archive/IMPLEMENTATION_STATUS.md). Existing R identifiers remain historical traceability. R5.7, R6.1 and R11.1 describe older queue entitlements. The 2.0 target grants the queue only to Pro and preserves appointments and historical data. Decision 46 (R3.4), as amended by the owner, uses self-hosted Montserrat Arabic Bold for Arabic and English and has isolated Playwright coverage.
 
 ## Ads measurement — 2026-12-08
 
