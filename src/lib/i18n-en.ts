@@ -4594,9 +4594,5 @@ export const EN: Record<string, string> = {
   "المظهر محدد من الإدارة": "Appearance is managed by the administrator",
   "داكن": "Dark",
   "حسب الجهاز": "Follow device",
-  "الحالي": "Current",
   "كلاسيكي": "Classic",
-  "بسيط": "Simple",
-  "احترافي": "Professional",
-  "زجاجي": "Glass",
 };
