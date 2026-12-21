@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
+import GooglePlayBadge, { PLAY_TRADEMARK } from '@/components/GooglePlayBadge';
 import { SITE } from '@/lib/site';
 import { CopyLinkButton, OpenMyDevice, PwaInstallButton } from './AppDownloadClient';
 import * as S from './shots';
 import './app-download.css';
 
-/** Download page: one section per device (computer PWA, Android APK from /ehlaqly.apk, iPhone via Safari).
- *  Arabic only, like the SEO pages. Google Play stays «قريبًا» until the store listing is public. */
+/** Download page: one section per device (computer PWA, Android from Google Play or the APK at /ehlaqly.apk,
+ *  iPhone via Safari). Arabic only, like the SEO pages. */
 export const metadata: Metadata = {
   title: 'نزّل تطبيق احلقلي: كمبيوتر، أندرويد، آيفون',
   description: 'نزّل تطبيق احلقلي على الكمبيوتر أو الأندرويد أو الآيفون بخطوات سهلة بالصور: احجز دورك عند الحلاق وتوصلك إشعارات لما المحل يرد ولما دورك يقرّب.',
@@ -79,8 +80,10 @@ export default function AppDownload() {
           <Steps id="computer-steps" steps={PC} />
         </Section>
 
-        <Section id="android" icon="phone" title="أندرويد (APK)" sub="أي موبايل أندرويد 5 أو أحدث">
-          <a className="btn lg dl-big" href="/ehlaqly.apk" download="ehlaqly.apk"><Icon name="download" size={22} />نزّل الأبليكيشن (أندرويد)</a>
+        <Section id="android" icon="phone" title="أندرويد" sub="من Google Play، أو ملف APK لأي موبايل أندرويد 5 أو أحدث">
+          <GooglePlayBadge testId="android-play" />
+          <span className="muted small">الأسهل: نزّله من Google Play وهيتحدّث لوحده. مش عايز المتجر؟ نزّله ملف APK:</span>
+          <a className="btn lg dl-big" href="/ehlaqly.apk" download="ehlaqly.apk"><Icon name="download" size={22} />نزّل الأبليكيشن (APK)</a>
           <span className="muted small">حجمه 1.3 ميجا · رسمي من احلقلي، وأي تحديث بيوصله لوحده.</span>
           <Steps id="android-steps" steps={ANDROID} />
         </Section>
@@ -91,17 +94,18 @@ export default function AppDownload() {
           <Steps id="iphone-steps" steps={IPHONE} />
         </Section>
 
-        <section id="play" className="card dl-sec dl-soon">
+        <section id="play" className="card dl-sec dl-play">
           <div className="dl-row">
             <span className="dl-ic"><Icon name="store" size={26} /></span>
-            <span className="dl-head"><b>Google Play</b><small>قريبًا: الأبليكيشن لسه في مرحلة التجربة على المتجر.</small></span>
+            <span className="dl-head"><b>Google Play</b><small>احلقلي متاح على Google Play لأي موبايل أندرويد.</small></span>
           </div>
-          <button type="button" className="btn lg ghost dl-big" disabled>Google Play · قريبًا</button>
-          <span className="muted small">لحد ما ينزل على المتجر، نزّله APK من قسم «أندرويد» اللي فوق، هو نفس الأبليكيشن.</span>
+          <GooglePlayBadge testId="play-badge" />
+          <span className="muted small">مجاني للزبون، وبيتحدّث لوحده من المتجر. ملف APK لسه موجود في قسم «أندرويد» اللي فوق لو محتاجه.</span>
         </section>
       </div>
 
       <p className="note"><Icon name="shield" size={18} /><span>كل الطرق دي رسمية من احلقلي ومجانية للزبون. محتاج مساعدة؟ كلّمنا من «الدعم والمساعدة» تحت في الصفحة الرئيسية.</span></p>
+      <p className="muted small" style={{ textAlign: 'center' }}>{PLAY_TRADEMARK[0]}</p>
     </main>
   );
 }

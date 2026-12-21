@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { SOCIAL } from '@/lib/support';
+import { PLAY_URL, SOCIAL } from '@/lib/support';
 import { nativeApp } from '@/lib/native';
 import { isEhlaqlyIos } from '@/lib/ios-app';
 import { useT } from '@/lib/prefs-context';
@@ -16,7 +16,6 @@ const OPENS_KEY = 'ehlaqly:opens';           // how many times this device opene
 const COUNTED_KEY = 'ehlaqly:open-counted';  // this open is already counted (sessionStorage)
 const DONE_KEY = 'ehlaqly:rate-asked';       // the sheet was shown once; never again
 const SHOW_ON = 3;
-const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.ehlaqly.app';
 
 /** Counts this app open (once) and says whether this is the open to ask on. */
 export function shouldAsk(store: { local: Storage; session: Storage }): boolean {

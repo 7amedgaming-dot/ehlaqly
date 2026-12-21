@@ -2007,3 +2007,7 @@ html[dir] .account-disclosure[open] > .account-row .account-arrow { transform: r
 .admin-dash a.kpi { cursor: pointer; }
 .admin-dash a.kpi:hover { border-color: var(--accent); }
 .admin-dash a.kpi:active { transform: scale(.99); }
+
+/* Google Play badge (official artwork, unchanged; it carries its own clear space) */
+.play-badge { display: inline-block; line-height: 0; border-radius: 8px; }
+.play-badge img { display: block; height: auto; max-width: 100%; }
