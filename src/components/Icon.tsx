@@ -78,7 +78,6 @@ const P: Record<string, React.ReactNode> = {
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
   whatsapp: <><path d="M4 19.5l1.2-4A8 8 0 1 1 8 19z" /><path d="M9 8.5c.6-.4 1 .4 1.5 1.4l-.8 1c.7 1.4 1.6 2.2 2.9 2.7l1-.8c1 .5 1.9.9 1.4 1.5-.4.8-1.3 1.2-2.3.9-2.7-.8-4.8-2.8-5.3-5-.2-.8.5-1.6 1.6-1.7z" /></>,
   facebook: <path d="M14 21v-8h3l.5-3H14V8c0-1 .5-1.5 1.5-1.5h2V3.5h-2.7c-3 0-4.6 1.7-4.6 4.5v2H7v3h3.2v8" />,
-  googleplay: <><path d="M5 4.2v15.6a1 1 0 0 0 1.5.9l13.4-7.8a1 1 0 0 0 0-1.8L6.5 3.3A1 1 0 0 0 5 4.2z" /><path d="M5.4 3.6 14.6 12l-9.2 8.4" /></>,
   instagram: <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,

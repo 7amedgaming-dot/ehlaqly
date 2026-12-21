@@ -28,7 +28,7 @@ test('landing links to the download page; a computer visitor gets the computer s
   const play = page.getByTestId('play-badge');
   await expect(play).toHaveAttribute('href', PLAY);
   await expect(play).toHaveAttribute('target', '_blank');
-  await expect(play).toHaveText('نزّل من Google Play');
+  await expect(play).toHaveAccessibleName('احصل عليه من Google Play');
   await expect(play).toHaveClass(/\bbtn\b/);
   await expect(page.locator('#play')).not.toContainText('قريبًا');
   await expect(page.getByText('علامات تجارية مملوكة لشركة Google LLC')).toBeVisible();

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import HomeLogo from '@/components/HomeLogo';
-import GooglePlayButton, { PLAY_LABEL, PLAY_TRADEMARK } from '@/components/GooglePlayButton';
+import GooglePlayButton, { PLAY_TRADEMARK } from '@/components/GooglePlayButton';
 import { SITE } from '@/lib/site';
 import { CopyLinkButton, OpenMyDevice, PwaInstallButton } from './AppDownloadClient';
 import * as S from './shots';
@@ -81,7 +81,7 @@ export default function AppDownload() {
         </Section>
 
         <Section id="android" icon="phone" title="أندرويد" sub="من Google Play، أو ملف APK لأي موبايل أندرويد 5 أو أحدث">
-          <GooglePlayButton label={PLAY_LABEL[0]} className="btn lg dl-big" testId="android-play" />
+          <GooglePlayButton className="btn lg dl-big" testId="android-play" />
           <span className="muted small">الأسهل: نزّله من Google Play وهيتحدّث لوحده. مش عايز المتجر؟ نزّله ملف APK:</span>
           <a className="btn lg ghost dl-big" href="/ehlaqly.apk" download="ehlaqly.apk"><Icon name="download" size={22} />نزّل الأبليكيشن (APK)</a>
           <span className="muted small">حجمه 1.3 ميجا · رسمي من احلقلي، وأي تحديث بيوصله لوحده.</span>
@@ -99,7 +99,7 @@ export default function AppDownload() {
             <span className="dl-ic"><Icon name="store" size={26} /></span>
             <span className="dl-head"><b>Google Play</b><small>احلقلي متاح على Google Play لأي موبايل أندرويد.</small></span>
           </div>
-          <GooglePlayButton label={PLAY_LABEL[0]} className="btn lg dl-big" testId="play-badge" />
+          <GooglePlayButton className="btn lg dl-big" testId="play-badge" />
           <span className="muted small">مجاني للزبون، وبيتحدّث لوحده من المتجر. ملف APK لسه موجود في قسم «أندرويد» اللي فوق لو محتاجه.</span>
         </section>
       </div>

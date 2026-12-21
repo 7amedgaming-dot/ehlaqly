@@ -6,7 +6,7 @@ import './install-app.css';
 import { sb, sbAvailable } from '@/lib/sb';
 import { enablePush, savePushDevice } from '@/lib/push';
 import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
-import { useT } from '@/lib/prefs-context';
+import { usePrefs, useT } from '@/lib/prefs-context';
 import { isEhlaqlyIos } from '@/lib/ios-app';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -106,7 +106,7 @@ export async function promptPwaInstall(): Promise<boolean> {
 
 /** Google Play first (not on iPhone), then the web shortcut, then the Android APK; never a Windows EXE. */
 export default function InstallApp({ compact }: { compact?: boolean }) {
-  const t = useT();
+  const { t, prefs: { lang } } = usePrefs();
   const [, setTick] = useState(0);
   const [ready, setReady] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
@@ -140,7 +140,7 @@ export default function InstallApp({ compact }: { compact?: boolean }) {
       </>}
     </ol>
   );
-  const play = !ios && <GooglePlayButton label={t('نزّل من Google Play')} className="btn sm" testId="install-play" />;
+  const play = !ios && <GooglePlayButton lang={lang === 'en' ? 'en' : 'ar'} className="btn sm" testId="install-play" />;
   const apk = !ios && android && <a className="btn sm ghost install-apk" href="/app"><Icon name="phone" size={18}/>{t('حمّل احلقلي APK')} <small>Android</small></a>;
   const button = <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void install()} aria-expanded={deferred ? undefined : showSteps}><Icon name={ios || android ? 'plus' : 'monitor'} size={18}/>{shortcut}</button>;
   return (
