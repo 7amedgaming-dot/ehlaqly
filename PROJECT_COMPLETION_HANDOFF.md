@@ -230,3 +230,24 @@ Added manual `.github/workflows/staging-migrations.yml`, staging-only credential
 - Open issues: only `#368` (Subscription V2 UX — explicitly blocked until V2 catalog/checkout and owner commercial approval). Both P0 issues `#356` and `#361` are closed. Refactor is closed at code level (62/64).
 - Smart Home Package D implemented in PR `#391` (`feat/smart-home-package-d`): adds `20261213005200_barber_home_timeline.sql` (extends `shop_dashboard` upcoming items with `chair_id`, `barber`, `group_id`, `arrival`, `late_min`, `can_chat`, limit 20, keeping `require_staff` and `authenticated`-only grants), Cairo timezone schedule/countdown helpers, real status/arrival pills, and strictly permission/state-gated `shop_arrived` / `shop_start_next` / `shop_call_simple` / `openBookingChat` actions, plus unit, PGlite DB, and Playwright E2E tests.
 - Next rollout after `#391` CI passes and merges: apply `20261213005200_barber_home_timeline.sql` to Staging first -> deploy Staging -> verify -> apply to Production -> deploy Production -> verify live. Subscription V2 gate stays OFF; no pricing or commercial changes.
+# Commercial V2 continuation — verified against main `6118448`
+
+This section supersedes the historical progress and blockers below. Repository: `7amedgaming-dot/ehlaqly`.
+
+- Commercial progress is **97.5%**, rounded to 98%, the equal-weight average of `95,100,100,100,100,100,100,100,100,80`. This is not whole-project launch readiness. Do not raise the counter without closing the documented acceptance gates.
+- #649 is merged at `6118448ef1daf6af01581286a557c3f00126088b`. Direct database reads confirm its migration and effective-plan lookup in both environments; Production shop codes 1088–1091 resolve to 100. Repository migrations: 290; Production ledger: 290; Staging: 291, including its historical extra row. Exact filename comparison remains to be recorded.
+- Railway reports SUCCESS for this SHA in both environments: Production `b5a7e82e-2531-4660-967b-cce0ec416f36`, Staging `efd63cd6-bf03-4feb-b1dc-f15dc2b24c7e`. #650 is documentation-only with no reported checks, consistent with the repository's Markdown path exclusions; still open at review.
+- Latest observed nightly backup run `50564621743` succeeded. This proves backup creation, not restoration. The documented private key path is unavailable. Never ask for the key in chat or overwrite a shared database to test recovery.
+- Existing browser has no signed-in Staging barber session. `/barber` displays the sign-in gate. Authenticated acceptance remains open. No test credentials were found in the current checkout; do not create or reset them without the appropriate authorization.
+- Current work branch: `test/commercial-v2-release-acceptance`. Focus: commercial stages 1/10, subscription plan item 12, launch L05-13/L05-14. Add six-plan V2 browser regression coverage, run checks, and record exact results. Existing `e2e/plans.spec.ts` primarily covers the legacy four-plan catalog.
+- Avoid duplicating concurrent #651 (booking read performance) and #646 (landing layout). Do not reapply old account-deletion or V2 cutover work. The approved later V2 decision is recorded in the commercial plan; do not revive superseded new-shops-only restrictions.
+
+## Exact next steps
+
+1. Finish and run local six-plan subscription browser regression, TypeScript, unit/DB tests, lint and migration ordering; obtain exact-head CI before merging application/test changes.
+2. Use an existing authorized Staging barber login to verify subscription and promotion screens against live data. Keep real payments, pricing and subscriptions unchanged. Synthetic fixture tests cannot close this gate.
+3. When the owner makes the documented backup key available locally, rehearse a recent backup in an isolated disposable database and verify schema, grants and business records. Preserve Staging and Production.
+4. Reconcile the commercial plan and this handoff after every milestone; push updates. Keep stages 1=95%, 10=80% until their full remaining acceptance is evidenced.
+
+## Historical handoff (superseded where it conflicts above)
+
