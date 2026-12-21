@@ -14,7 +14,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - Live on Railway: #652 (optional Liquid Glass) and #654 (default light glass, shop cards, simpler barber home).
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
-- Launch tracker: 41 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
+- Launch tracker: 43 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged to `main` 2026-12-22: #656, #659, #660, #661, #662, #663, #670, #672. The #672 migration `20261221225527_live_session_in_permissions.sql` is on staging and production.
 - Open PRs (check `gh pr list`, this list drifts): #657 Liquid Glass polish (its own session) · #658 intro logo animation · #646 shorter landing (LP3-08) · #655 commercial V2 acceptance tests · #673 WhatsApp templates editor · #675 newer GitHub Actions versions.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
