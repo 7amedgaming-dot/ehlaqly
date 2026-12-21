@@ -9,6 +9,7 @@ import { uiLocale } from '@/lib/i18n';
 import { bookingWhatsApp } from '@/lib/phone';
 import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
+import AdminTemplates from './AdminTemplates';
 import Icon from './Icon';
 import { CRM_KINDS, CRM_OUTCOMES } from './admin-labels';
 
@@ -65,6 +66,7 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
           <option value="">{t('كل الفريق')}</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         {view === 'table' && <select className="input sm" aria-label={t('المرحلة')} value={stage} onChange={(e) => setStage(e.target.value)}>
           <option value="">{t('كل المراحل')}</option>{CRM_STAGES.map(([k, l]) => <option key={k} value={k}>{t(l)} ({data?.counts[k] ?? 0})</option>)}</select>}
+        {canEdit && <AdminTemplates kind="crm" />}
       </div>
       {err && <p className="err">{err}</p>}
       {!data ? <Loading /> : view === 'board' ? (
