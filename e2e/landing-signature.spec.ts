@@ -15,9 +15,13 @@ test('signature landing preserves the booking scene, navigation, preferences and
   await page.getByRole('button',{name:'تغيير اللغة إلى الإنجليزية'}).click();
   await expect(page.locator('html')).toHaveAttribute('dir','ltr');
   await expect(page.getByRole('heading',{name:'Easier haircuts. Smarter business.'})).toBeVisible();
-  await page.getByRole('button',{name:'Barber journey'}).click();
-  await expect(page.locator('.signature-timeline')).toContainText('Register your shop');
-  await expect(page.locator('.signature-feature')).toHaveCount(12);
+  // LP3-08: each audience card carries its steps; six features on show, all twelve behind «See all features»
+  await expect(page.locator('#barbers .signature-timeline')).toContainText('Register your shop');
+  await expect(page.locator('#customers .signature-timeline')).toContainText('Choose a barber');
+  await expect(page.locator('.signature-feature:visible')).toHaveCount(6);
+  await page.getByText('See all features').click();
+  await expect(page.locator('.signature-feature:visible')).toHaveCount(12);
+  await expect(page.locator('.signature-faq details')).toHaveCount(5);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.setViewportSize({width:1440,height:900});
   await expect(page.locator('#signature-nav')).toBeVisible();
