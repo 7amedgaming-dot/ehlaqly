@@ -342,6 +342,9 @@ Every Pending item that is a new feature is also held by the freeze (C-00). The 
 | R22.10 | **Customer signs in by phone only** | Partial (owner's decision 2026-12-01): new customer accounts by phone only; Google still signs in an existing account and can be linked after a phone sign-up; «دخول سريع» stays. Owner's decision 2026-12-09: two ways to book, a full account or name + phone with no account; the no-account way needs a WhatsApp code once per device (`enforce_guest_booking_limits`, hint `phone_unverified`; admin switch `guest_booking_code_off`), a number with an account is sent to sign in, and a proven number merges every guest of that number into one account (`merge_guest_account`, `mergeGuests`) | ✅ Done | `src/app/auth/callback/page.tsx`, `src/components/CustomerEntry.tsx`, `src/components/GuestCodeSheet.tsx`, `supabase/migrations/20261212000352_guest_code_and_merge.sql` |
 | R22.11 | Name + phone on first booking; optional photo; notification choices; delete account | Exists mostly | ✅ Done | `CustomerEntry.tsx`; `delete_my_account` |
 | R22.12 | No external ads, no home visits, no System shops | Done: no ads; home visits removed (R4); System shops hidden by `shop_listed()` | ✅ Done | `20261212000127_plans_v2_system_tier`, R4.1 |
+| R22.13 | No «دخول سريع» on the barber login (owner 2026-12-22) | Barber login shows phone, Google and e-mail only; customer login keeps «دخول سريع» | ✅ Done | `UnifiedPhoneEntry.tsx`, `e2e/unified-phone-login.spec.ts` (#667) |
+| R22.14 | Change account type from the settings (owner 2026-12-22) | «الإعدادات» → «نوع الحساب»: customer ↔ barber by the person; refused for «دخول سريع» guests, admins and anyone who owns or works in a live shop | ✅ Done | `set_my_account_type` (`20261221223651_set_my_account_type.sql`), `src/app/settings/page.tsx` (#667) |
+| R22.15 | Computer or phone view on a computer (owner 2026-12-22) | «الإعدادات» → «الشكل» → «طريقة العرض» (wide screens only): «موبايل» shows the app in a phone-sized frame at `/phone`, kept per device; framing allowed same-origin only (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`) | ✅ Done | `src/app/phone/page.tsx`, `src/lib/prefs.ts`, `next.config.ts` (#667) |
 
 ## 23. Reviews — Phase 14
 
@@ -543,3 +546,5 @@ A4-05 part 2 (2026-12-15): treasuries, opening balances, transfers, other income
 
 
 **2026-12-15 — A4-02/A4-03 simple finance workspace (candidate):** split `#books` into summary, expenses, treasuries, pending invoices and reports; preserve server RPCs, financial definitions, permission checks and export scope. Expense drafts survive section switching; treasury report uses the exact selected dates. Mobile E2E fixtures updated for navigation and existing financial safeguards. No migration. CI, merge and live acceptance pending; no live financial data changed.
+
+| AC-01–07 | Owner-approved central appearance, activity, response policy and suspension controls | Partial: AC-01 candidate; tests/release pending. See docs/تحكم الادمن.md. |

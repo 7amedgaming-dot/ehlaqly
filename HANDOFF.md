@@ -46,6 +46,8 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 ## What changed (this round)
 
 - Docs cleanup: 31 finished plans, reports and old prompts moved to [docs/archive/](docs/archive/); this file cut from 104 KB to the current state; agents now update one launch tracker, not five.
+- **2026-12-22, PR #667 merged (`920c2fc1`) and live (R22.13–R22.15):** barber login without «دخول سريع»; settings «نوع الحساب» (`set_my_account_type`, migration `20261221223651`, applied on staging then production; authenticated yes, anon no); settings «طريقة العرض» computer/phone, phone view framed at `/phone` (headers now `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, owner approved). Railway active deployment is #667; live check: `/api/health` ok, `/phone` 200, barber login has no «دخول سريع» after a reload (installed apps may show the old build until the service worker updates). Not checked: switching account type on a real account.
+- **2026-12-22, central appearance AC-01 (#656) merged, flag not activated:** the admin can set one theme/style for everyone through `admin_set_flag` / `app_flags`; no schema change. AC-02 to AC-07 are not implemented; no live restrictions.
 
 ## What failed and why
 
@@ -53,7 +55,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## Next step
 
-1. Merge the open PRs once CI is green on their exact head: #660, #661, #663, #664, #665, #670, then #659 and #658. Deploy #666/#668 with the owner's OK.
+1. Merge the open PRs once CI is green on their exact head (#646, #657, #658, #661, #663, #672), then apply the #672 migration (staging, then production) and deploy.
 2. After #660 is deployed, read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
 3. Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
 4. The owner: the Supabase dashboard items in the table above.
