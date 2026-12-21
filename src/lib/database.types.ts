@@ -3384,6 +3384,7 @@ export type Database = {
           template_id: string
           title_ar: string
           title_en: string
+          url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3400,6 +3401,7 @@ export type Database = {
           template_id: string
           title_ar: string
           title_en: string
+          url?: string | null
         }
         Update: {
           audience?: string
@@ -3415,6 +3417,7 @@ export type Database = {
           template_id?: string
           title_ar?: string
           title_en?: string
+          url?: string | null
         }
         Relationships: [
           {
@@ -3441,6 +3444,7 @@ export type Database = {
           name: string
           title_ar: string
           title_en: string
+          url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3450,6 +3454,7 @@ export type Database = {
           name: string
           title_ar: string
           title_en: string
+          url?: string | null
         }
         Update: {
           body_ar?: string
@@ -3458,6 +3463,7 @@ export type Database = {
           name?: string
           title_ar?: string
           title_en?: string
+          url?: string | null
         }
         Relationships: []
       }
@@ -7878,6 +7884,7 @@ export type Database = {
           p_name: string
           p_title_ar: string
           p_title_en: string
+          p_url?: string
         }
         Returns: string
       }
@@ -9440,6 +9447,7 @@ export type Database = {
         Returns: string
       }
       platform_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_notices_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       platform_piasters: {
         Args: { p_amount: number; p_zero?: boolean }
         Returns: number

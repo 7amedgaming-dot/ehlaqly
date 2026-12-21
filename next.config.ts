@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
       { source: '/screen/:slug', destination: '/s/:slug', permanent: false },
       // home visits were removed (2026-11-30): old links and notifications land on «حجوزاتي»
       { source: '/visit', destination: '/bookings', permanent: false },
+      // short internal link to the Google Play listing (notifications may only carry internal paths)
+      { source: '/play', destination: 'https://play.google.com/store/apps/details?id=com.ehlaqly.app', permanent: false },
     ];
   },
   // The Android app file downloads as an app (not as a zip or text) from /app.

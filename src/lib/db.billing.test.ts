@@ -8901,6 +8901,33 @@ describe('scheduled platform group notices (R25.7)', () => {
       await db.query('rollback');
     }
   });
+
+  it('L07-03: carries the template link to every notice, and the tick sends due notices (internal only)', async () => {
+    await db.query('begin');
+    try {
+      expect(await one(`select
+        has_function_privilege('authenticated','platform_notices_tick()','execute') as member,
+        has_function_privilege('anon','admin_notice_template_save(uuid,text,text,text,text,text,text)','execute') as anon`))
+        .toEqual({ member: false, anon: false });
+      await as(ADMIN);
+      await db.query('savepoint bad_link');
+      expect(await fails(`select admin_notice_template_save(null,'Bad link','عنوان','Title','نص','Body','https://evil.example')`)).toMatch(/check constraint/);
+      await db.query('rollback to savepoint bad_link');
+      const play = '/play';   // next.config.ts redirects it to the Google Play listing
+      const t = (await one<{ id: string }>(`select admin_notice_template_save(null,'Play launch','احلقلي على Google Play','Ehlaqly on Google Play','نزّله دلوقتي','Get it now',$1) as id`, [play]))!.id;
+      const job = '00000000-0000-0000-0000-000000000c11';
+      await db.query(`select admin_notice_schedule($1,$2,'everyone',now() + interval '1 minute')`, [job, t]);
+      const reader = '00000000-0000-0000-0000-000000000c12';
+      await db.query('insert into auth.users(id) values ($1)', [reader]);
+      await db.query('insert into profiles(id) values ($1)', [reader]);
+      await db.query(`update platform_notice_schedule set scheduled_at=now() where id=$1`, [job]);
+      await db.query('select platform_notices_tick()');
+      expect(await one(`select url from notifications where user_id=$1 and kind='announcement'`, [reader])).toEqual({ url: play });
+      expect(await one(`select dispatched_at is not null as done, url from platform_notice_schedule where id=$1`, [job])).toEqual({ done: true, url: play });
+    } finally {
+      await db.query('rollback');
+    }
+  });
 });
 
 describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
@@ -12599,7 +12626,7 @@ describe('admin effective plan limits', () => {
   });
 });
 
-describe('account type from the settings (20261221220732_set_my_account_type.sql)', () => {
+describe('account type from the settings (20261221223651_set_my_account_type.sql)', () => {
   const K1 = '00000000-0000-0000-0000-00000000ac71', K2 = '00000000-0000-0000-0000-00000000ac72';
   const asAnon = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: uid, is_anonymous: true })]); };
   const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
