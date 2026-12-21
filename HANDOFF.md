@@ -14,7 +14,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - Live on Railway: #652 (optional Liquid Glass) and #654 (default light glass, shop cards, simpler barber home).
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
-- Launch tracker: 41 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
+- Launch tracker: 43 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged to `main` 2026-12-22: #656, #659, #660, #661, #662, #663, #670, #672. The #672 migration `20261221225527_live_session_in_permissions.sql` is on staging and production.
 - Open PRs (check `gh pr list`, this list drifts): #657 Liquid Glass polish (its own session) · #658 intro logo animation · #646 shorter landing (LP3-08) · #655 commercial V2 acceptance tests · #673 WhatsApp templates editor · #675 newer GitHub Actions versions.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
@@ -46,6 +46,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - Docs cleanup: 31 finished plans, reports and old prompts moved to [docs/archive/](docs/archive/); this file cut from 104 KB to the current state; agents now update one launch tracker, not five.
 - **2026-12-22, PR #667 merged (`920c2fc1`) and live (R22.13–R22.15):** barber login without «دخول سريع»; settings «نوع الحساب» (`set_my_account_type`, migration `20261221223651`, applied on staging then production; authenticated yes, anon no); settings «طريقة العرض» computer/phone, phone view framed at `/phone` (headers now `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, owner approved). Railway active deployment is #667; live check: `/api/health` ok, `/phone` 200, barber login has no «دخول سريع» after a reload (installed apps may show the old build until the service worker updates). Not checked: switching account type on a real account.
 - **2026-12-22, central appearance AC-01 (#656) merged, flag not activated:** the admin can set one theme/style for everyone through `admin_set_flag` / `app_flags`; no schema change. AC-02 to AC-07 are not implemented; no live restrictions.
+- **2026-12-22, PR #673 (open; R25.1, R25.8):** `AdminTemplates.tsx` edits the CRM WhatsApp templates (`shops.edit`) and the support desk's ready replies (`support.tickets`) through the existing save RPCs. No migration. The list is saved whole, so with two editors open the last save wins. After the merge: deploy, then check «عدّل رسايل واتساب» and «عدّل الردود الجاهزة» live. Still open from Admin 2.0: show `shops.signup_source` to the admin, CSV export for bookings and the CRM.
 
 ## What failed and why
 

@@ -18,6 +18,7 @@ What each document is for. **Update only the trackers**; the rest are references
 | [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Database functions, RLS, API routes, Launch 03 review. |
 | [../BUG_REPORT.md](../BUG_REPORT.md) | Known bugs B-xx. |
 | [../TESTING_REPORT.md](../TESTING_REPORT.md) | What was tested, where, and the result. |
+| [LAUNCH_SUGGESTIONS.md](LAUNCH_SUGGESTIONS.md) | Prioritized launch suggestions; items 1 to 4 wait for the owner. |
 | [LAUNCH_04_REPORT.md](LAUNCH_04_REPORT.md), [LAUNCH_READINESS.md](LAUNCH_READINESS.md) | Launch quality report and the first readiness review. |
 | [LP3_WEEK_ONE_BASELINE.md](LP3_WEEK_ONE_BASELINE.md) | Landing CTA baseline. |
 
