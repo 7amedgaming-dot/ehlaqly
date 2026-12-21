@@ -148,14 +148,15 @@ export async function signInEmail(email: string, password: string) {
 
 export type Social = 'google' | 'apple' | 'facebook';
 /** Which social sign-ins are switched on in Supabase right now. */
-export async function socialProviders(): Promise<Record<Social, boolean>> {
+export async function socialProviders(googleOnNetworkError = false): Promise<Record<Social, boolean>> {
   const off = { google: false, apple: false, facebook: false };
   if (!url || !key) return off;
   try {
     const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    if (!r.ok) throw new Error('تعذر تحميل طرق الدخول.');
     const j = (await r.json()) as { external?: Record<string, boolean> };
     return { google: !!j.external?.google, apple: !!j.external?.apple, facebook: !!j.external?.facebook };
-  } catch { return off; }
+  } catch { return { ...off, google: googleOnNetworkError }; }
 }
 
 /** Social sign-in. Comes back to /auth/callback, which sends the person on to `next`. */
