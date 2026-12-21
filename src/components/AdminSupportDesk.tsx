@@ -8,6 +8,7 @@ import { call } from '@/lib/sb';
 import { fmtCode, uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
+import AdminTemplates from './AdminTemplates';
 import Icon from './Icon';
 
 type Row = { id: string; no: number; subject: string; stage: string; priority: string; category: string; assignee: string | null; assignee_name: string | null;
@@ -44,7 +45,7 @@ export default function AdminSupportDesk() {
   useEffect(() => { const h = setTimeout(() => void load(), 250); return () => clearTimeout(h); }, [load]);
   return (
     <section className="card grid gap-3">
-      <h2 className="h3 row"><Icon name="chat" size={22} />{t('طلبات الدعم')}</h2>
+      <div className="between wrap"><h2 className="h3 row"><Icon name="chat" size={22} />{t('طلبات الدعم')}</h2><AdminTemplates kind="support" /></div>
       {report && <div className="kpi-grid">
         <div className="kpi"><b className="num">{report.opened}</b><span>{t('طلب في آخر 30 يوم')}</span></div>
         <div className={`kpi${report.waiting_first_reply ? ' warn' : ''}`}><b className="num">{report.waiting_first_reply}</b><span>{t('مستنية أول رد')}</span></div>
