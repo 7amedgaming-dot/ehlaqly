@@ -22,6 +22,8 @@ test('signature landing preserves the booking scene, navigation, preferences and
   await page.getByText('See all features').click();
   await expect(page.locator('.signature-feature:visible')).toHaveCount(12);
   await expect(page.locator('.signature-faq details')).toHaveCount(5);
+  // the sideways strip has no links inside, so the strip itself takes keyboard focus
+  await expect(page.locator('.signature-shop-wins')).toHaveAttribute('tabindex','0');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.setViewportSize({width:1440,height:900});
   await expect(page.locator('#signature-nav')).toBeVisible();
