@@ -128,7 +128,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     void sb().from('shops').select('desk_view_default').eq('id', shop.id).maybeSingle().then(({ data }) => setViewDefault(data?.desk_view_default ?? null));
   }, [shop.id]);
   const view = resolveView(prefs.desk, viewDefault);
-  const baseBar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue'));
+  const baseBar = deskNav(shop.plan, simple ? 'simple' : 'system', show('queue')).filter((i) => roleAllows(access, i.k));
   const barItems = pinNav(baseBar, prefs.bar, MORE,
     (k) => baseBar.some((b) => b.k === k) || (k === 'dash' || k === 'stats' ? simple : show(k as Go)));
   const bar = barItems.map((i) => i.k);
@@ -349,15 +349,15 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
         owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts} favorites={homeFavorites} view={view} onView={(v) => setPrefs({ desk: v })}
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
-        accepted={accepted} queue={st?.queue} onAct={act}
+        accepted={accepted} queue={st?.queue} onAct={roleAllows(access, 'queue') ? act : undefined}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
         order={home?.order ?? null} onOrder={(o) => setHome((x) => (x ? { ...x, order: o } : x))}
         moduleHide={home?.module_hide} moduleOrder={home?.module_order}
         onModuleHide={(h) => setHome((x) => (x ? { ...x, module_hide: h } : x))}
         onModuleOrder={(o) => setHome((x) => (x ? { ...x, module_order: o } : x))} />}
       {!tour && tab !== 'requests' && <FirstHint tab={tab} />}
-      {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} />}
-      {tab === 'stats' && has('money') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
+      {tab === 'log' && <RequestLog key={logView} shopId={shop.id} start={logView} canUnblock={roleAllows(access, 'queue')} />}
+      {tab === 'stats' && has('money') && roleAllows(access, 'pos') && <WalkIn shopId={shop.id} info={info} onChange={() => setStatsTick((x) => x + 1)} />}
       {tab === 'stats' && <SimpleStats shopId={shop.id} refresh={statsTick} />}
       {tab === 'stats' && shop.owner && has('money') && <StartExpenses shopId={shop.id} />}
       {tab === 'accounts' && !simple && show('accounts') && <Accounts key={accStart} shopId={shop.id} start={accStart} />}
