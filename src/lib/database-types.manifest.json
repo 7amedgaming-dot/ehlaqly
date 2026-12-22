@@ -311,7 +311,8 @@
     "20261222142622_search_stats_speed.sql": "d2b862c161ce750ba378daa69ead64efef35879f",
     "20261222215417_admin_notice_delivery.sql": "a5dbd779dfe240ba10c82636d06bbd7ab56186fb",
     "20261222221639_payment_mail_retry_limit.sql": "de674fc5d8d401de8fa896085b7415a81dec37e0",
-    "20261222221943_no_show_objections.sql": "ea2c61492356ba02b45279be0310052b0765280f"
+    "20261222221943_no_show_objections.sql": "ea2c61492356ba02b45279be0310052b0765280f",
+    "20261222223833_realtime_drop_unused_tables.sql": "43ba698c2294c40e782aaa32ae422cdbb3627ba1"
   },
   "migration_count": 308
 }
