@@ -20,7 +20,7 @@ export type State = {
 
 export const REASONS = ['المحل زحمة دلوقتي', 'زحمة، تعالى بعد ساعة', 'الحلاق مش موجود', 'هنقفل قريب'];
 
-export const svcName = (k: string[]) => svcList(k);
+export const svcName = (k: string[], t?: (ar: string) => string) => svcList(k, t);
 
 export const dayTime = (iso: string) => new Date(iso).toLocaleString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 

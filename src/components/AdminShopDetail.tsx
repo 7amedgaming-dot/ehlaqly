@@ -19,6 +19,7 @@ type Detail = {
   subscription: { plan: string | null; state: string; period_end: string | null; trial_ends_at: string | null };
   team: number; chairs: number; branches: number; bookings_total: number; bookings_30d: number;
   last_booking_at: string | null; last_sale_at: string | null; rating_avg: number; rating_count: number;
+  signup_source?: Record<string, string> | null;
   setup: { photo: boolean; hours: boolean; services: boolean; phone: boolean };
   invoices?: { id: string; number: number | null; plan: string; cycle: string; egp: number; status: string; created_at: string }[];
 };
@@ -57,6 +58,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [onClose]);
+  const source = ['utm_source', 'utm_medium', 'utm_campaign', 'ref'].map((k) => d?.signup_source?.[k]).filter(Boolean).join(' · ');
   const INV: Record<string, string> = { pending: tr('مستنية'), paid: tr('مدفوعة'), failed: tr('اترفضت'), void: tr('اتلغت') };
   const SETUP: [keyof Detail['setup'], string][] = [['photo', 'صورة المحل'], ['hours', 'مواعيد الشغل'], ['services', 'الخدمات والأسعار'], ['phone', 'رقم صاحب المحل']];
   return (
@@ -84,6 +86,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
           <dl className="kv">
             <dt>{tr('المنطقة')}</dt><dd>{d.area || '—'}</dd>
             <dt>{tr('اتسجّل')}</dt><dd>{when(d.created_at)}</dd>
+            <dt>{tr('مصدر التسجيل')}</dt><dd>{source ? <bdi dir="ltr">{source}</bdi> : tr('مش معروف')}</dd>
             <dt>{tr('الباقة')}</dt><dd>{tr(STATE[d.subscription.state] ?? d.subscription.state)}{d.subscription.plan ? ` · ${d.subscription.plan}` : ''}</dd>
             <dt>{tr('الاشتراك لحد')}</dt><dd>{when(d.subscription.period_end ?? d.subscription.trial_ends_at)}</dd>
           </dl>

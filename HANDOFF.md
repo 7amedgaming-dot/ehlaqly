@@ -2,7 +2,7 @@
 
 Where the work stands right now. Read it first, update it last ([AGENTS.md §0](AGENTS.md#0-handoffmd-read-it-first-update-it-last)). Keep it short: **replace** what is out of date, don't prepend dated entries. The history up to 2026-12-21 is in [docs/archive/HANDOFF_HISTORY_2026-12.md](docs/archive/HANDOFF_HISTORY_2026-12.md); after that, history lives in the PRs and in the log of [docs/LAUNCH.md](docs/LAUNCH.md).
 
-Last updated: 2026-12-22 · main `ed68199`.
+Last updated: 2026-12-22 · main `a05fbbf`.
 
 ## The goal
 
@@ -12,10 +12,10 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
-- Live on Railway since 2026-12-22: `194c83a` (everything on `main` up to #682; roll back to the #679 deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
+- Live on Railway since 2026-12-22: `a05fbbf` (everything on `main` up to #695; roll back to the #689 deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
 - Liquid Glass everywhere (phase 01, R3.6 / R6.2, PR #682, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: applied on staging (6 rows) and production (17 rows) on 2026-12-22. Live check of the public pages passed: light glass by default, no page errors, no sideways scroll. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
-- Launch tracker: 43 / 95 (phase 03 security 24/31, 04 quality 9/17). See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
+- Launch tracker: 50 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged and live 2026-12-22: #646, #656, #658, #659, #660, #661, #662, #663, #670, #672, #673, #675, #677, #679. All migrations are on staging and production.
 - Open PRs (check `gh pr list`, this list drifts): #657 (its work shipped in #682; only merges of `main` were added since, so it can be closed).
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
@@ -34,7 +34,6 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 | Enforcing CSP | About a week from 2026-12-22 of `csp report-only:` lines in the Railway logs reviewed. Nonce CSP stays deferred. |
 | Admin Dashboard 3.0 A3.6 / A3.7 | Owner money rules. |
 | Barber Smart Home F | Signed-in and device acceptance ([plan](docs/archive/BARBER_SMART_HOME_PLAN.md)). |
-| Daily automatic pruning of the production cron log (rows older than 14 days were deleted once on 2026-12-22, about 7,300 new rows a day) | The owner's OK, then one line in `housekeeping()`. |
 
 ## Files involved
 
@@ -50,6 +49,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - **2026-12-22, PR #667 merged (`920c2fc1`) and live (R22.13–R22.15):** barber login without «دخول سريع»; settings «نوع الحساب» (`set_my_account_type`, migration `20261221223651`, applied on staging then production; authenticated yes, anon no); settings «طريقة العرض» computer/phone, phone view framed at `/phone` (headers now `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`, owner approved). Railway active deployment is #667; live check: `/api/health` ok, `/phone` 200, barber login has no «دخول سريع» after a reload (installed apps may show the old build until the service worker updates). Not checked: switching account type on a real account.
 - **2026-12-22, central appearance AC-01 (#656) merged, flag not activated:** the admin can set one theme/style for everyone through `admin_set_flag` / `app_flags`; no schema change. AC-02 to AC-07 are not implemented; no live restrictions.
 - **2026-12-22, PR #673 merged and live (R25.1, R25.8):** `AdminTemplates.tsx` edits the CRM WhatsApp templates (`shops.edit`) and the support desk's ready replies (`support.tickets`) through the existing save RPCs. No migration. The list is saved whole, so with two editors open the last save wins. Still to check signed in: «عدّل رسايل واتساب» and «عدّل الردود الجاهزة» live. Still open from Admin 2.0: show `shops.signup_source` to the admin, CSV export for bookings and the CRM.
+- **2026-12-22, sign-up source for the admin (R25.2, open PR #685):** migration `20261222000508_admin_signup_sources.sql` adds `admin_signup_sources(from, to)` (new shops per source and campaign, `stats` permission) and puts `signup_source` in `admin_shop_detail`. Shown on the admin home and in the shop's details. After the merge: migration on staging, backup, production, then deploy. Still open from Admin 2.0: CSV export for bookings and the CRM.
 
 ## What failed and why
 
@@ -59,5 +59,5 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 1. Check the glass screens and the slides on a real iPhone and Android phone, signed in as customer, barber and admin (L05-17).
 2. Read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
-3. Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
+3. Started 2026-12-22 (booking, invoice and review done; next: reminders, other shop roles, admin team roles, plan payment). Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
 4. The owner: the Supabase dashboard items in the table above.
