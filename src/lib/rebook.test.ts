@@ -16,6 +16,13 @@ describe('re-book link', () => {
     expect(parseAgain(null, ['hair'])).toBeNull();
   });
 
+  it('keeps a service the shop added itself', () => {
+    const link = againParam([['hair', 'c8700542b:تحديد'], ['cff1dd50d:حمام كريم']]);
+    expect(link).toBe('hair.c8700542b~cff1dd50d');
+    expect(parseAgain(link, ['hair', 'c8700542b:تحديد', 'cff1dd50d:حمام كريم'])).toEqual([['hair', 'c8700542b:تحديد'], ['cff1dd50d:حمام كريم']]);
+    expect(parseAgain(link, ['hair'])).toEqual([['hair'], []]);
+  });
+
   it('never opens more people than a booking allows', () => {
     const many = Array.from({ length: MAX_PEOPLE + 3 }, () => 'hair').join('~');
     expect(parseAgain(many, ['hair'])).toHaveLength(MAX_PEOPLE);

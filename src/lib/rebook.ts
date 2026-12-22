@@ -1,12 +1,15 @@
 import { MAX_PEOPLE } from '@/lib/catalog';
 
+/** A service the shop added has the key «c8700542b:تحديد»: the part before the colon is unique and is what travels. */
+const short = (key: string) => key.split(':')[0];
+
 /**
  * «احجز تاني»: the shop page opens with the same people and services as an old booking.
  * Only the choice travels in the link (`?again=hair.beard~kids`); prices and lengths always come
  * from the shop's current list, so a re-booking is at today's prices.
  */
 export function againParam(services: string[][]): string {
-  return services.slice(0, MAX_PEOPLE).map((m) => m.filter((k) => /^[a-z0-9_]{1,40}$/.test(k)).join('.')).join('~');
+  return services.slice(0, MAX_PEOPLE).map((m) => m.map(short).filter((k) => /^[a-z0-9_]{1,40}$/.test(k)).join('.')).join('~');
 }
 
 export function rebookLink(slug: string, services: string[][]): string {
@@ -17,8 +20,8 @@ export function rebookLink(slug: string, services: string[][]): string {
 /** The people and services from `?again=`, keeping only services the shop still offers. Null = nothing usable. */
 export function parseAgain(raw: string | null | undefined, offered: Iterable<string>): string[][] | null {
   if (!raw) return null;
-  const ok = new Set(offered);
-  const people = raw.split('~').slice(0, MAX_PEOPLE).map((p) => [...new Set(p.split('.').filter((k) => ok.has(k)))]);
+  const ok = new Map([...offered].map((k) => [short(k), k]));
+  const people = raw.split('~').slice(0, MAX_PEOPLE).map((p) => [...new Set(p.split('.').flatMap((k) => ok.get(k) ?? []))]);
   return people.length && people.some((m) => m.length) ? people : null;
 }
 
