@@ -12,6 +12,8 @@ type Audience = 'customers' | 'barbers' | 'everyone';
 type Scheduled = {
   id: string; audience: Audience; scheduled_at: string; cancelled_at: string | null; dispatched_at: string | null;
   processing: boolean; queued: number; title_ar: string; title_en: string;
+  /** null: sent before delivery was recorded, or its rows were pruned after 90 days */
+  delivery?: { reached: number; no_device: number; failed: number; waiting: number } | null;
 };
 type Notices = { templates: Template[]; schedule: Scheduled[] };
 
@@ -143,6 +145,10 @@ export default function AdminNotices() {
           <span className="small muted">{t(AUDIENCE[x.audience])} · {date(x.scheduled_at)} · {
             t(x.cancelled_at ? 'اتلغى' : x.dispatched_at ? 'اتضاف لطابور الإرسال' : x.processing ? 'جاري التجهيز' : 'متجدول')
           }{x.queued > 0 && ` · ${x.queued.toLocaleString(uiLocale())}`}</span>
+          {x.delivery && <span className="small">{t('وصل لجهاز: {reached} · من غير جهاز مسجّل: {none} · فشل: {failed} · مستني: {waiting}', {
+            reached: x.delivery.reached.toLocaleString(uiLocale()), none: x.delivery.no_device.toLocaleString(uiLocale()),
+            failed: x.delivery.failed.toLocaleString(uiLocale()), waiting: x.delivery.waiting.toLocaleString(uiLocale()),
+          })}</span>}
           {!x.cancelled_at && !x.dispatched_at && +new Date(x.scheduled_at) > Date.now() &&
             <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void (async () => {
               if (!await askConfirm(t('تلغي جدولة الإشعار ده؟ مش هيتبعت.'), { title: t('الغي الجدولة'), ok: t('الغي الجدولة'), cancel: t('إلغاء') })) return;

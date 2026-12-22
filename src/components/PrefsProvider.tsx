@@ -18,6 +18,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   const [appearance, setAppearance] = useState<Appearance | null>(null);
   const appearanceRef = useRef<Appearance | null>(null);
+  const [maintenance, setMaintenance] = useState<string | null>(null);
   useEffect(() => {
     if (!sbAvailable) return;
     let live = true, pending = false;
@@ -27,6 +28,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       try {
         const flags = await call<Record<string, unknown>>('app_flags');
         if (live) {
+          const m = flags?.maintenance as { on?: boolean; message?: string } | undefined;
+          setMaintenance(m?.on ? m.message ?? null : null);
           const policy = readAppearance(flags?.[APPEARANCE_FLAG]);
           appearanceRef.current = policy; setAppearance(policy); cacheAppearance(policy);
           applyPrefs(effectiveAppearance(ref.current, policy));
@@ -98,6 +101,6 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const t = useCallback((ar: string | null | undefined, vars?: Vars) => translate(prefs.lang, ar, vars), [prefs.lang, enReady]);
 
   // one value per real change, so a re-render of this provider does not re-render every consumer
-  const value = useMemo<PrefsValue>(() => ({ prefs: effectiveAppearance(prefs, appearance), appearanceLocked: !!appearance, setPrefs, synced, t }), [prefs, appearance, setPrefs, synced, t]);
+  const value = useMemo<PrefsValue>(() => ({ prefs: effectiveAppearance(prefs, appearance), appearanceLocked: !!appearance, maintenance, setPrefs, synced, t }), [prefs, appearance, maintenance, setPrefs, synced, t]);
   return <PrefsCtx.Provider value={value}><GlassLight on={value.prefs.style === 'glass'} />{children}</PrefsCtx.Provider>;
 }
