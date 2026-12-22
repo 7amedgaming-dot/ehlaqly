@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, myProfile, sb } from '@/lib/sb';
+import { useLive } from '@/lib/live';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY } from '@/lib/catalog';
 import { launchOffer, offerText, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
@@ -264,12 +265,8 @@ export function JoinOrRegister({ onDone }: { onDone: () => void }) {
     previous.current = list;
     setRequests(list);
   }, [onDone]);
-  useEffect(() => {
-    const refresh = () => { if (!document.hidden) void load().catch(() => setErr('ماقدرناش نحمّل طلبات الانضمام. اتأكد من النت.')); };
-    refresh();
-    const timer = setInterval(refresh, 15000);
-    return () => clearInterval(timer);
-  }, [load]);
+  // the shop's answer notifies the applicant, so it shows at once
+  useLive(() => load().catch(() => setErr('ماقدرناش نحمّل طلبات الانضمام. اتأكد من النت.')), [{ table: 'mine' }], 60000);
   const join = async () => {
     setErr(null); setResult(null); setBusy(true);
     try {
