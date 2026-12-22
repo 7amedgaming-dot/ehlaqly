@@ -23,10 +23,10 @@ createServer((req, res) => {
   } else if (req.method === 'POST' && req.url === '/rest/v1/rpc/plans_public') {
     req.resume();
     // Public SSR catalogue fixture, not production prices.
-    const quote = egp => ({ month: { egp, intro_pct: 0 }, year: { egp: egp * 10, intro_pct: 0 } });
+    const quote = (egp, intro) => ({ trial: { days: 7 }, month: { egp, intro_egp: intro ?? null, intro_pct: intro ? 50 : 0 }, year: { egp: egp * 10, intro_pct: 0 } });
     res.end(JSON.stringify([
       { key: 'system', name: 'سيستم الاختبار', tier: 3, mode: 'system', public_listing: false, public_offer: false, monthly_tickets: null, max_staff: 5, max_chairs: 5, ...quote(150) },
-      { key: 'start', name: 'أساسي الاختبار', tier: 3, mode: 'simple', public_listing: true, monthly_tickets: 100, max_staff: 2, ...quote(500) },
+      { key: 'start', name: 'أساسي الاختبار', tier: 3, mode: 'simple', public_listing: true, monthly_tickets: 100, max_staff: 2, ...quote(500, 250) },
       { key: 'pro', name: 'مخفي الاختبار', tier: 2, mode: 'system', signup_hidden: true, monthly_tickets: 500, ...quote(1000) },
     ]));
   } else {

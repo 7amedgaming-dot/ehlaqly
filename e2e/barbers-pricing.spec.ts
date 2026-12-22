@@ -19,7 +19,10 @@ test('barber hero and SEO have no starting price and internal plans are separate
   await expect(internal.locator('.plan')).toHaveCount(1);
   await expect(internal).toContainText('سيستم الاختبار');
   await expect(internal).toContainText('مش بيظهر للزباين ولا بياخد حجوزات أونلاين');
-  await expect(internal).not.toContainText('أول شهر ببلاش');
+  await expect(hero.getByTestId('offer')).toContainText('جرّب إحلقلي ٧ أيام مجانًا، ووفّر ٥٠% على أول شهر اشتراك!');
+  await expect(booking).toContainText('٧ أيام ببلاش، وأول شهر مدفوع بـ ٢٥٠ جنيه');
+  await expect(internal).toContainText('٧ أيام ببلاش');
+  await expect(internal).not.toContainText('أول شهر مدفوع');
   await expect(page.getByText('مخفي الاختبار')).toHaveCount(0);
   await expect(page.getByText('كل الباقات:', { exact: false })).toHaveCount(0);
 });

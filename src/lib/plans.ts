@@ -17,16 +17,45 @@ export type PublicPlan = {
   features?: string[]; color?: string | null;
   /** Admin-written card text and «hide from sign-up» (Admin 2.0 §11). */
   description?: string | null; signup_hidden?: boolean;
+  /** The free period a new shop gets on this plan now, by the database clock: `until` while the launch offer runs
+   * (`last_day` = its last sign-up day), otherwise `days`. null for an owner who already used it. */
+  trial?: { days: number; until?: string; last_day?: string } | null;
   month: PlanQuote; year: PlanQuote;
 };
 
-/** The launch offer line with the first paid month's own amount. «بنص السعر» misled once the 50% came off the price
- * before the plan's discount (owner 2026-12-18: Basic shows 450, first paid month 250). Empty for System. */
-export function launchOffer(p: PublicPlan): string {
-  if (p.public_offer === false) return '';
-  const { intro_pct: pct, intro_egp: intro } = p.month;
-  if (!pct || intro == null) return 'أول شهر ببلاش';
-  return `أول شهر ببلاش، والتاني بـ ${intro.toLocaleString(uiLocale())} جنيه`;
+const offerDay = (iso: string, locale: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** One plan's offer: the free period, then the first paid month's own amount («بنص السعر» misled, owner 2026-12-18).
+ * System has no first-month discount, so only its free days show. Empty when there is nothing to offer. */
+export function launchOffer(p: PublicPlan, locale = uiLocale()): string {
+  const en = locale.startsWith('en');
+  const parts: string[] = [];
+  if (p.trial?.until) parts.push(en ? `Free until ${offerDay(p.trial.until, locale)}` : `ببلاش لحد ${offerDay(p.trial.until, locale)}`);
+  else if (p.trial) parts.push(en ? `${p.trial.days} days free` : `${p.trial.days.toLocaleString(locale)} أيام ببلاش`);
+  if (p.month.intro_pct && p.month.intro_egp != null) {
+    const egp = p.month.intro_egp.toLocaleString(locale);
+    parts.push(en ? `first paid month EGP ${egp}` : `أول شهر مدفوع بـ ${egp} جنيه`);
+  }
+  return parts.join(en ? ', ' : '، و');
+}
+
+/** The offer new shops see on the landing, /barbers and sign-up. Built from plans_public, so it changes by itself on the
+ * day the launch offer ends. null when no plan has an offer. */
+export function offerText(plans: PublicPlan[], locale = uiLocale()): { title: string; note: string } | null {
+  const p = plans.find((x) => x.key !== 'system' && x.trial && x.month.intro_pct > 0);
+  if (!p?.trial) return null;
+  const en = locale.startsWith('en');
+  const pct = p.month.intro_pct.toLocaleString(locale), days = p.trial.days.toLocaleString(locale);
+  if (p.trial.until && p.trial.last_day) {
+    const until = offerDay(p.trial.until, locale), last = offerDay(p.trial.last_day, locale);
+    return en
+      ? { title: `Register your shop by ${last} and use Ehlaqly free until ${until}`, note: `Then ${pct}% off the original price for the first paid month. System Only: ${days} days free, without these offers.` }
+      : { title: `سجّل محلك لحد ${last} واستخدم إحلقلي مجانًا لحد ${until}`, note: `وبعدها خصم ${pct}% من السعر الأصلي على أول شهر مدفوع. باقة System Only ليها ${days} أيام مجانًا بس.` };
+  }
+  return en
+    ? { title: `Try Ehlaqly free for ${days} days and save ${pct}% on your first month!`, note: 'The discount is on the original price of the first paid month and does not include System Only.' }
+    : { title: `جرّب إحلقلي ${days} أيام مجانًا، ووفّر ${pct}% على أول شهر اشتراك!`, note: 'الخصم على السعر الأصلي لأول شهر مدفوع، وباقة System Only مش داخلة في الخصم.' };
 }
 
 /** «لحد 2٬000 عميل في الشهر» or «عملاء من غير حد». */

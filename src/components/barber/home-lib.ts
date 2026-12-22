@@ -127,7 +127,7 @@ export function subBanner(sub: HomeStatus['sub']): { level: 'soon' | 'close' | '
 
 /** The banner's sentence (a t() key) and its number: «… بيخلص النهارده / بكرة / بعد يومين / بعد {n} أيام». */
 export function subBannerText(b: { days: number; trial: boolean }): [string, { n: string } | undefined] {
-  const what = b.trial ? 'الشهر المجاني' : 'الاشتراك';
+  const what = b.trial ? 'الفترة المجانية بتخلص' : 'الاشتراك بيخلص';
   const when = b.days <= 0 ? 'النهارده' : b.days === 1 ? 'بكرة' : b.days === 2 ? 'بعد يومين' : 'بعد {n} أيام';
-  return [`${what} بيخلص ${when}.`, b.days > 2 ? { n: b.days.toLocaleString(uiLocale()) } : undefined];
+  return [`${what} ${when}.`, b.days > 2 ? { n: b.days.toLocaleString(uiLocale()) } : undefined];
 }

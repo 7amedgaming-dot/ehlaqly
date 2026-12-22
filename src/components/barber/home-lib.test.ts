@@ -34,7 +34,7 @@ describe('barber home helpers', () => {
     expect(subBanner(sub('ended', null))).toBeNull();
     expect(subBanner(null)).toBeNull();
     expect(subBannerText({ days: 0, trial: false })).toEqual(['الاشتراك بيخلص النهارده.', undefined]);
-    expect(subBannerText({ days: 1, trial: true })).toEqual(['الشهر المجاني بيخلص بكرة.', undefined]);
+    expect(subBannerText({ days: 1, trial: true })).toEqual(['الفترة المجانية بتخلص بكرة.', undefined]);
     expect(subBannerText({ days: 2, trial: false })).toEqual(['الاشتراك بيخلص بعد يومين.', undefined]);
     expect(subBannerText({ days: 5, trial: false })).toEqual(['الاشتراك بيخلص بعد {n} أيام.', { n: '٥' }]);
   });

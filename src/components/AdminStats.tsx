@@ -85,7 +85,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
   const sections: ReportSection[] = [
     { title: t('الملخص'), headers: [t('المؤشر'), t('القيمة')], rows: [
       [t('كل المحلات'), s.shops], [t('محلات ظاهرة للزباين'), s.shops_live], [t('محلات مستنية التفعيل'), s.shops_pending],
-      [t('في الشهر المجاني'), s.shops_trial], [t('محل دافع'), s.shops_paying], [t('محل جديد'), s.shops_new],
+      [t('في الفترة المجانية'), s.shops_trial], [t('محل دافع'), s.shops_paying], [t('محل جديد'), s.shops_new],
       [t('كل الزباين'), s.customers], [t('زباين جدد'), s.customers_new], [t('الحجوزات'), s.bookings],
       [t('اتقبل'), s.accepted], [t('اترفض'), s.rejected], [t('حلاقة خلصت'), s.finished], [t('غياب'), s.no_shows],
       [t('نسبة القبول (%)'), acceptRate], [t('نسبة الغياب (%)'), noShowRate],
@@ -98,7 +98,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
   const cards: Record<AdminKpiKey, { label: string; node: ReactNode }> = {
     live: { label: t('محلات ظاهرة للزباين'), node: (<div key="live" data-kpi="live" className="kpi"><Icon name="store" size={22} /><b className="num">{n(s.shops_live)}</b><span>{t('محل ظاهر للزباين (من')} {n(s.shops)})</span></div>) },
     pending: { label: t('محل مستني التفعيل'), node: (<div key="pending" data-kpi="pending" className={`kpi${s.shops_pending ? ' warn' : ''}`}><Icon name="clock" size={22} /><b className="num">{n(s.shops_pending)}</b><span>{t('محل مستني التفعيل')}</span></div>) },
-    trial: { label: t('في الشهر المجاني'), node: (<div key="trial" data-kpi="trial" className="kpi"><Icon name="gift" size={22} /><b className="num">{n(s.shops_trial)}</b><span>{t('في الشهر المجاني')}</span></div>) },
+    trial: { label: t('في الفترة المجانية'), node: (<div key="trial" data-kpi="trial" className="kpi"><Icon name="gift" size={22} /><b className="num">{n(s.shops_trial)}</b><span>{t('في الفترة المجانية')}</span></div>) },
     paying: { label: t('محل دافع'), node: (<div key="paying" data-kpi="paying" className="kpi"><Icon name="wallet" size={22} /><b className="num">{n(s.shops_paying)}</b><span>{t('محل دافع')}</span></div>) },
     monthRevenue: { label: t('جنيه اشتراكات الشهر ده'), node: (<div key="monthRevenue" data-kpi="monthRevenue" className="kpi"><Icon name="cash" size={22} /><b className="num">{n(s.revenue_month_egp)}</b><span>{t('جنيه اشتراكات الشهر ده')}</span></div>) },
     payments: { label: t('دفعة مستنية تأكيد'), node: (<div key="payments" data-kpi="payments" className={`kpi${s.payments_waiting ? ' warn' : ''}`}><Icon name="bell" size={22} /><b className="num">{n(s.payments_waiting)}</b><span>{t('دفعة مستنية تأكيد')}</span></div>) },

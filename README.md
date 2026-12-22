@@ -70,7 +70,7 @@
 
 ### 🛠️ Management (`/admin`)
 - **Numbers:** customers, bookings, accept rate, no-shows, by day and by area.
-- **Shops waiting for activation:** activate (starts the free month), set the location.
+- **Shops waiting for activation:** activate (starts the free period), set the location.
 - **All shops:** state, plan, rating, the "verified" badge, "show everywhere".
 - **Plan payments:** Ehlaqly's payment numbers, confirm or reject payments, payment history.
 - **Reviews:** hide abusive or fake ones.
@@ -91,7 +91,7 @@
 | System shop (`pro`) | 2 | 2,000 | 1,000 EGP / month |
 | Big shop (`chain`) | 1 | unlimited | 5,000 EGP / month |
 
-- **Launch offer:** first month free from activation, first paid month at half price (`plans.discount_pct`), then the normal price.
+- **Offers:** shops registered by 30 Dec 2026 are free until 1 Feb 2027. From 31 Dec: 7 free days, first paid month at 50% off the original price, then the normal price. System Only: 7 free days, no discount. Once per owner.
 - **Yearly** costs 10 months.
 - **Payment:** Vodafone Cash or InstaPay to Ehlaqly's numbers; the shop sends the reference and the management confirms.
 - **What counts toward the plan:** every person in an Ehlaqly booking, once accepted. Cashier invoices don't count.
