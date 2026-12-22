@@ -124,6 +124,12 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-plan-pick input{width:110px;min-height:44px;padding:0 12px;border:1px solid var(--sig-border);border-radius:12px;font:inherit;background:var(--sig-panel);color:inherit}
 .signature-plan-pick p{margin:0;font-weight:700}
 .signature-plan.is-suggested{outline:2px solid var(--accent);outline-offset:-2px}
+.signature-offer{display:flex;align-items:flex-start;gap:14px;margin:0 0 22px;padding:16px 18px;border-radius:18px;background:var(--ok-soft);color:var(--ok)}
+.signature-offer>svg{flex:none}
+.signature-offer p{display:grid;gap:4px;margin:0;line-height:1.7}
+.signature-offer b{font-size:clamp(17px,2vw,22px)}
+.signature-offer span{color:var(--ink)}
+.signature-plan-offer{color:var(--ok);font-weight:700}
 .signature-plan-badge{align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px}
 /* LP3-05: real shops (owner consent) and real counts (shown only above the floor) */
 .signature-proof-counts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0 0 20px}

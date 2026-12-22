@@ -1183,22 +1183,21 @@ describe('private support tickets (R25.8)', () => {
 });
 
 describe('database: subscription', () => {
-  it('an activated shop gets a free first month with its tier limit', async () => {
+  it('an activated shop gets its free period with its tier limit', async () => {
     const r = await one<{ st: string; lim: number }>(`select sub_state($1) as st, ticket_limit($1) as lim`, [shop]);
     expect(r).toEqual({ st: 'trial', lim: 2000 });
-    // a month at least (longer before the launch day: the launch offer, R19.8), then it ends
-    expect(await one(`select trial_ends_at >= now() + interval '28 days' as month from subscriptions where shop_id = $1`, [shop])).toEqual({ month: true });
+    // 7 days at least (longer while the launch offer runs, R19.8), then it ends
+    expect(await one(`select trial_ends_at >= now() + interval '6 days 23 hours' as week from subscriptions where shop_id = $1`, [shop])).toEqual({ week: true });
     expect(await one(`select sub_state($1, (select trial_ends_at from subscriptions where shop_id = $1) + interval '1 second') as st`, [shop])).toEqual({ st: 'ended' });
   });
 
-  it('the trial starts again from the day the team activates the shop', async () => {
+  it('hiding a shop and activating it again never gives a second free period', async () => {
     await as(ADMIN);
     await db.query(`update subscriptions set trial_ends_at = now() + interval '2 days' where shop_id = $1`, [shop]);
     await db.query(`select admin_set_verified($1, false)`, [shop]);
     await db.query(`select admin_set_verified($1, true)`, [shop]);
     const r = await one<{ days: number }>(`select round(extract(epoch from trial_ends_at - now()) / 86400) as days from subscriptions where shop_id = $1`, [shop]);
-    expect(Number(r!.days)).toBeGreaterThanOrEqual(28);   // one calendar month
-    expect(Number(r!.days)).toBeLessThanOrEqual(31);
+    expect(Number(r!.days)).toBe(2);
     // Activating an already active shop again does not extend it.
     await db.query(`update subscriptions set trial_ends_at = now() + interval '3 days' where shop_id = $1`, [shop]);
     await db.query(`select admin_set_verified($1, true)`, [shop]);
@@ -1722,6 +1721,7 @@ describe('booking turn alerts', () => {
   it('alerts on manual start-next and when a system appointment joins the queue', async () => {
     await as(barber);
     const id = (await one<{ id: string }>(`select register_owner('حسن','01095100000','صالون المواعيد والدور','الدقي',30.03,31.21) as id`))!.id;
+    await db.query(`update subscriptions set trial_ends_at = now() + interval '7 days' where shop_id = $1`, [id]);   // the owner's second shop has no free period
     await one(`select shop_service_configure($1, 'hair', 'قصة', 80, true, '', null, 30)`, [id]);   // R9.10: bookings need a priced service
     await one(`select shop_choose_tier($1,'pro')`, [id]);
     await one(`select shop_update($1,p_auto_advance=>false)`, [id]);
@@ -1837,12 +1837,12 @@ describe('automatic shop approval', () => {
       .toEqual({ anon_info: false, signed_in_info: true, internal_issue: false });
   });
 
-  it('starts one month at automatic approval using just name, location and contact', async () => {
+  it('starts the free period at automatic approval using just name, location and contact', async () => {
     await db.query('insert into auth.users values ($1), ($2)', [owner, other]);
     await as(owner);
     valid = (await one<{ id: string }>(`select register_owner('سمير', '01096010000', 'صالون سمير', 'المعادي', 29.96, 31.25) as id`))!.id;
     expect(await status(valid)).toEqual({ is_verified: true, issue: null });
-    expect(await one(`select trial_ends_at >= now() + interval '28 days' as month from subscriptions where shop_id = $1`, [valid])).toEqual({ month: true });
+    expect(await one(`select trial_ends_at >= now() + interval '6 days 23 hours' as week from subscriptions where shop_id = $1`, [valid])).toEqual({ week: true });
     expect(await one(`select count(*)::int as n from shop_services where shop_id = $1`, [valid])).toEqual({ n: 0 });
   });
 
@@ -4919,13 +4919,13 @@ describe('phase 02: the four plans and their limits (plans_v2_system_tier)', () 
     }
   });
 
-  it('System is not part of the free trial', async () => {
+  it('System takes no free days once its own 7 are over', async () => {
     const before = await planOf();
     const st = (await one<{ s: string }>(`select status as s from subscriptions where shop_id = $1`, [shop]))!.s;
     try {
-      await db.query(`update subscriptions set status = 'trial' where shop_id = $1`, [shop]);
+      await db.query(`update subscriptions set status = 'trial', trial_started_at = now() - interval '8 days' where shop_id = $1`, [shop]);
       await as(OWNER);
-      expect(await fails(`select shop_choose_tier($1, 'system')`, [shop])).toMatch(/مش ضمن التجربة المجانية/);
+      expect(await fails(`select shop_choose_tier($1, 'system')`, [shop])).toMatch(/الأيام المجانية لباقة .* خلصت/);
     } finally {
       await db.query(`update subscriptions set status = $2, plan = $3 where shop_id = $1`, [shop, st, before]);
     }
@@ -5827,7 +5827,9 @@ describe('the barber home: numbers, cards, visibility, subscription end (barber_
     expect((await status()).hidden_reasons).toEqual(['held', 'subscription']);
     await as(H_WORKER);
     expect((await status()).sub).toBeNull();
-    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [hs]);   // activating again starts a new free month
+    await as(ADMIN); await db.query(`select admin_set_verified($1, true)`, [hs]);
+    expect((await status()).hidden_reasons).toEqual(['subscription']);   // activating again starts no new free period
+    await db.query(`update subscriptions set trial_ends_at = now() + interval '7 days' where shop_id = $1`, [hs]);
     expect(await status()).toMatchObject({ visible: true, hidden_reasons: [] });
     await as(C3);
     expect(await fails(`select shop_home_status($1)`, [hs])).toMatch(/مسموح/);
@@ -7322,7 +7324,7 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
       auto_renew = x.auto_renew, temp_until = null, temp_used_at = null, temp_invoice = null
       from jsonb_populate_record(null::subscriptions, $2::jsonb) x where s.shop_id = $1`, [shopT, JSON.stringify(saved)]);
   });
-  it('launch offer: approved before launch → free until the admin date; after launch → one month; only lengthens (R19.8)', async () => {
+  it('launch offer: approved before launch → free until the admin date; after launch → 7 days; only lengthens (R19.8)', async () => {
     const LO = '00000000-0000-0000-0000-0000000b0907';
     await db.query('insert into auth.users (id) values ($1)', [LO]);
     const cairo = (d: string) => `(('${d}')::date)::timestamp at time zone 'Africa/Cairo'`;
@@ -7343,15 +7345,19 @@ describe('review fixes 2026-12-02 (trial_kept_on_early_payment)', () => {
     expect(await one(`select trial_ends_at = ${cairo(later)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
     await db.query(`select admin_set_launch_offer($1::date, $2::date)`, [free, launch]);
     expect(await one(`select trial_ends_at = ${cairo(later)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
-    // after the launch day: a newly approved shop gets one month, and apply() changes nothing
+    // after the launch day apply() changes nothing; a shop registered before it still gets the launch terms on a late approval
     const past = (await one<{ d: string }>(`select ((now() at time zone 'Africa/Cairo')::date - 1)::text as d`))!.d;
     expect((await one<{ n: number }>(`select admin_set_launch_offer($1::date, $2::date) as n`, [free, past]))!.n).toBe(0);
-    await db.query(`update shops set approval_trial_started = false, is_verified = false where id = $1`, [s1]);
-    await db.query(`update subscriptions set trial_ends_at = now() where shop_id = $1`, [s1]);
-    await db.query(`select admin_set_verified($1, true)`, [s1]);
+    const again = async (created: string) => {
+      await db.query(`update shops set approval_trial_started = false, is_verified = false, created_at = ${created} where id = $1`, [s1]);
+      await db.query(`update subscriptions set trial_ends_at = now() where shop_id = $1`, [s1]);
+      await db.query(`select admin_set_verified($1, true)`, [s1]);
+    };
+    await again(`now() - interval '3 days'`);
+    expect(await one(`select trial_ends_at = ${cairo(free)} as ok from subscriptions where shop_id = $1`, [s1])).toEqual({ ok: true });
+    await again('now()');
     const days = (await one<{ d: number }>(`select extract(epoch from trial_ends_at - now()) / 86400 as d from subscriptions where shop_id = $1`, [s1]))!.d;
-    expect(Number(days)).toBeGreaterThan(27);
-    expect(Number(days)).toBeLessThan(32);
+    expect(Number(days)).toBeCloseTo(7, 2);
     // the first paid month is still half price (the existing first-month discount)
     expect((await one<{ q: { first_month: boolean } }>(`select plan_quote_for($1, 'pro', 'month') as q`, [s1]))!.q.first_month).toBe(true);
     expect(await fails(`select admin_set_launch_offer(null, current_date)`)).toMatch(/التواريخ/);
@@ -10539,7 +10545,9 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
     `select id from eg_cities where governorate = $1 and name = $2`, [gov, name]))!.id;
   const mk = async (name: string, area: string, lat: number, lng: number) => {
     await as(OWNER);
-    return (await one<{ id: string }>(`select register_owner('سامح', '01037100000', $1, $2, $3, $4) as id`, [name, area, lat, lng]))!.id;
+    const id = (await one<{ id: string }>(`select register_owner('سامح', '01037100000', $1, $2, $3, $4) as id`, [name, area, lat, lng]))!.id;
+    await db.query(`update subscriptions set trial_ends_at = now() + interval '7 days' where shop_id = $1`, [id]);   // one owner, many shops: only the first has a free period
+    return id;
   };
   const issue = async (id: string) => (await one<{ i: string | null }>(`select location_issue($1) as i`, [id]))!.i;
   const status = async (id: string) => (await one<{ s: string }>(`select location_status as s from shops where id = $1`, [id]))!.s;
@@ -12564,6 +12572,210 @@ describe('Subscription V2 tiered discounts and the move of existing shops (20261
       expect(await one(`select count(*)::int as n from shops s where s.main_shop_id is null and s.deleted_at is null
         and not subscription_v2.is_v2_shop(s.id)`)).toEqual({ n: 0 });
     } finally { await db.query('rollback'); await as(null); }
+  });
+});
+
+describe('offer from 31 Dec 2026: 7 free days, first paid month at 50% (offer_7_days_half_first_month, owner 2026-12-22)', () => {
+  const sql = (f: string) => fs.readFileSync(path.join(DIR, f), 'utf8');
+  const cairoDay = (n: number) => `(((now() at time zone 'Africa/Cairo')::date + ${n})::timestamp at time zone 'Africa/Cairo')`;
+  let who = 0;
+  /** Everything runs on the V2 catalogue (as in production) and is rolled back. launch: days from today to the switch. */
+  const run = async (launch: number, body: () => Promise<void>) => {
+    await db.query('begin');
+    try {
+      await as(null);
+      await db.query(`update subscriptions set next_plan_invoice = null`);
+      await db.query(`update invoices set status = 'void' where status = 'pending'`);
+      await db.query(`update invoices set period_end = now() - interval '1 minute' where status = 'paid' and period_end > now()`);
+      for (const f of [LAUNCH, MOVE, '20261217221034_v2_intro_from_list_price.sql']) await db.exec(sql(f));
+      await db.query(`update app_settings set value = value || jsonb_build_object('free_until', (now() at time zone 'Africa/Cairo')::date + 40,
+        'launch_on', (now() at time zone 'Africa/Cairo')::date + $1::int, 'once_from', now()) where key = 'launch_offer'`, [launch]);
+      await as(ADMIN);
+      await db.query(`select admin_set_pay_targets('01012345678', 'ehlaqly@instapay')`);
+      await body();
+    } finally { await db.query('rollback'); await as(null); }
+  };
+  const user = async () => {
+    who += 1;
+    const id = `00000000-0000-0000-0000-0000000f7d${String(who).padStart(2, '0')}`;
+    await db.query('insert into auth.users values ($1)', [id]);
+    return id;
+  };
+  const open = async (owner: string, phone = `010977${String(who).padStart(5, '0')}`) => {
+    await as(owner);
+    who += 1;
+    return (await one<{ id: string }>(`select register_owner('صاحب العرض', $1, $2, 'المعادي', 29.96, 31.25) as id`, [phone, `صالون العرض ${'ابجدهوزحطيكلمنسعفصقرشت'[who % 22]}${'ابجدهوزحطيكلمنسعفصقرشت'[(who * 7) % 22]}`]))!.id;
+  };
+  const ends = async (id: string, expr: string) => (await one<{ ok: boolean }>(`select trial_ends_at = ${expr} as ok from subscriptions where shop_id = $1`, [id]))!.ok;
+  const WEEK = `now() + interval '7 days'`;
+  const quote = async (id: string, plan: string, cycle = 'month') =>
+    (await one<{ q: { egp: number; first_month: boolean; intro_egp: number | null } }>(`select plan_quote_for($1, $2, $3) as q`, [id, plan, cycle]))!.q;
+  let proof = 0;
+  const send = (invoice: string) => {
+    proof += 1;
+    return db.query(`select submit_subscription_transfer($1, '01099998888', '', 'image/png', $2)`,
+      [invoice, Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from(`offer-${proof}`)]).toString('base64')]);
+  };
+  const order = async (id: string, plan: string, cycle = 'month') =>
+    (await one<{ o: { id: string; egp: number } }>(`select plan_order($1, $2, $3, 'instapay') as o`, [id, plan, cycle]))!.o;
+  const pay = async (owner: string, id: string, plan: string, cycle = 'month') => {
+    await as(owner);
+    const o = await order(id, plan, cycle);
+    await send(o.id);
+    await as(ADMIN); await db.query(`select admin_confirm_payment($1, true)`, [o.id]);
+    await as(owner);
+    return o.egp;
+  };
+
+  it('the migration sets the switch at the end of 30 December, Cairo time, and keeps the old free date', async () => {
+    const v = (await one<{ v: Record<string, unknown> }>(`select value as v from app_settings where key = 'launch_offer'`))!.v;
+    expect(v).toMatchObject({ launch_on: '2026-12-31', free_until: '2027-02-01', trial_days: 7 });
+    expect(await one(`select launch_on = '2026-12-30 22:00+00' as a, free_until = '2027-01-31 22:00+00' as b from launch_offer_dates()`)).toEqual({ a: true, b: true });
+  });
+
+  it('before the switch: a new shop is free until the launch date; System Only gets 7 days and leaving it gives the date back', async () => {
+    await run(1, async () => {
+      const o = await user(); const id = await open(o);
+      expect(await ends(id, cairoDay(40))).toBe(true);
+      expect((await one<{ t: Record<string, unknown> }>(`select offer_trial(true) as t`))!.t).toMatchObject({ days: 7, until: expect.any(String), last_day: expect.any(String) });
+      expect((await one<{ t: unknown }>(`select offer_trial(false) as t`))!.t).toEqual({ days: 7 });
+      await db.query(`select shop_choose_tier($1, 'system')`, [id]);
+      expect(await ends(id, WEEK)).toBe(true);
+      await db.query(`select shop_choose_tier($1, 'system')`, [id]);   // twice changes nothing
+      await db.query(`select shop_choose_tier($1, 'plus')`, [id]);
+      expect(await ends(id, cairoDay(40))).toBe(true);
+      // the admin moving the launch date later reaches the kept date too, never the 7 System days
+      await db.query(`select shop_choose_tier($1, 'system')`, [id]);
+      await as(ADMIN);
+      await db.query(`select admin_set_launch_offer((now() at time zone 'Africa/Cairo')::date + 45, (now() at time zone 'Africa/Cairo')::date + 1)`);
+      expect(await ends(id, WEEK)).toBe(true);
+      expect((await one<{ d: number }>(`select offer_trial_days() as d`))!.d).toBe(7);   // saving the dates keeps the other keys
+      await db.query(`select admin_shop_set_plan($1, 'start', 'رجوع للأساسي')`, [id]);
+      expect(await ends(id, cairoDay(45))).toBe(true);
+      // paying another plan from inside (or after) the System days still starts after the launch date
+      for (const over of [false, true]) {
+        await db.query('savepoint paid');
+        await as(o); await db.query(`select shop_choose_tier($1, 'system')`, [id]);
+        if (over) await db.query(`update subscriptions set trial_ends_at = now() - interval '1 hour' where shop_id = $1`, [id]);
+        await pay(o, id, 'plus');
+        expect(await one(`select plan, period_end = ${cairoDay(45)} + interval '1 month' as ok from subscriptions where shop_id = $1`, [id])).toEqual({ plan: 'plus', ok: true });
+        await db.query('rollback to savepoint paid');
+      }
+      // System after its 7 days: refused, and the running free period is not lost
+      await db.query(`update subscriptions set trial_started_at = now() - interval '8 days' where shop_id = $1`, [id]);
+      await as(o);
+      await db.query('savepoint over');
+      expect(await fails(`select shop_choose_tier('${id}', 'system')`)).toMatch(/خلصت/);
+      await db.query('rollback to savepoint over');
+      const mine = (await one<{ p: { key: string; trial: unknown }[] }>(`select plans_public($1) as p`, [id]))!.p;
+      expect(mine.filter((p) => p.trial === null).map((p) => p.key)).toEqual(['system']);
+    });
+  });
+
+  it('after the switch: 7 days on every plan; shops of the launch offer keep their date', async () => {
+    await run(0, async () => {
+      const o = await user(); const id = await open(o);
+      expect(await ends(id, WEEK)).toBe(true);
+      expect((await one<{ t: unknown }>(`select offer_trial(true) as t`))!.t).toEqual({ days: 7 });
+      const list = (await one<{ p: { key: string; trial: unknown }[] }>(`select plans_public() as p`))!.p;
+      expect(list.map((p) => [p.key, p.trial])).toEqual(['system', 'startup', 'start', 'plus', 'pro', 'chain'].map((k) => [k, { days: 7 }]));
+      for (const plan of ['startup', 'start', 'plus', 'pro', 'chain', 'system']) {
+        await db.query(`select shop_choose_tier($1, $2)`, [id, plan]);
+        expect(await ends(id, WEEK)).toBe(true);
+        expect(await one(`select sub_state($1) as now, sub_state($1, now() + interval '7 days') as after`, [id])).toEqual({ now: 'trial', after: 'ended' });
+      }
+      // registered while the launch offer ran, approved after it: the launch terms
+      const old = await user(); const late = await open(old);
+      await as(ADMIN);
+      await db.query(`update shops set approval_trial_started = false, is_verified = false, created_at = now() - interval '2 days' where id = $1`, [late]);
+      await db.query(`update subscriptions set trial_ends_at = now() where shop_id = $1`, [late]);
+      await db.query(`select admin_set_verified($1, true)`, [late]);
+      expect(await ends(late, cairoDay(40))).toBe(true);
+      // a shop already on the offer is not touched by a later admin save
+      await db.query(`select admin_set_launch_offer((now() at time zone 'Africa/Cairo')::date + 10, (now() at time zone 'Africa/Cairo')::date)`);
+      expect(await ends(late, cairoDay(40))).toBe(true);
+    });
+  });
+
+  it('charges the approved prices: first paid month, renewal and year, for every plan', async () => {
+    const PRICES = [['startup', 150, 300, 3000], ['start', 250, 450, 4500], ['plus', 500, 850, 8500], ['pro', 1000, 1600, 16000],
+      ['chain', 2500, 3750, 37500], ['system', 150, 150, 1500]] as const;
+    await run(0, async () => {
+      for (const [plan, first, renewal, year] of PRICES) {
+        const o = await user(); const id = await open(o);
+        expect((await quote(id, plan, 'year')).egp).toBe(year);
+        expect(await pay(o, id, plan)).toBe(first);
+        // the paid month starts after the 7 free days
+        expect(await one(`select period_end = now() + interval '7 days' + interval '1 month' as ok from subscriptions where shop_id = $1`, [id])).toEqual({ ok: true });
+        expect(await quote(id, plan)).toMatchObject({ egp: renewal, first_month: false, intro_egp: null });
+        expect(await pay(o, id, plan)).toBe(renewal);
+        const y = await user(); const yid = await open(y);
+        expect(await pay(y, yid, plan, 'year')).toBe(year);
+      }
+    });
+  });
+
+  it('one free period and one first-month discount per owner, by account or phone, closed shops included', async () => {
+    await run(0, async () => {
+      const o = await user(); const first = await open(o, '01097799001');
+      const second = await open(o, '01097799002');
+      expect(await one(`select sub_state($1) as a, sub_state($2) as b`, [first, second])).toEqual({ a: 'trial', b: 'ended' });
+      expect((await one<{ p: { trial: unknown }[] }>(`select plans_public($1) as p`, [second]))!.p.every((p) => p.trial === null)).toBe(true);
+      // both can still quote the discount until one of them uses it: the first order sent takes it
+      const a = await order(first, 'start'); const b = await order(second, 'start');
+      expect([a.egp, b.egp]).toEqual([250, 250]);
+      await send(a.id);
+      await db.query('savepoint sent');
+      expect(await send(b.id).then(() => null, (e: Error) => e.message)).toMatch(/بيتاخد مرة واحدة/);
+      await db.query('rollback to savepoint sent');
+      expect((await quote(second, 'start')).egp).toBe(450);
+      await as(ADMIN); await db.query(`select admin_confirm_payment($1, true)`, [a.id]);
+      await db.query(`select close_deleted_shop($1)`, [first]);
+      // a new account with the closed shop's phone, written in the other form
+      const n = await user(); const again = await open(n, '+201097799001');
+      expect(await one(`select sub_state($1) as st`, [again])).toEqual({ st: 'ended' });
+      expect(await quote(again, 'pro')).toMatchObject({ egp: 1600, first_month: false, intro_egp: null });
+      // hiding and approving again adds no days
+      await as(ADMIN);
+      await db.query(`select admin_set_verified($1, false)`, [again]); await db.query(`select admin_set_verified($1, true)`, [again]);
+      expect(await one(`select sub_state($1) as st`, [again])).toEqual({ st: 'ended' });
+      // someone else is not affected; a shop from before the rule keeps its own discount
+      const x = await user(); const other = await open(x);
+      expect(await one(`select sub_state($1) as st`, [other])).toEqual({ st: 'trial' });
+      expect((await quote(other, 'pro')).egp).toBe(1000);
+      await db.query(`update shops set created_at = now() - interval '1 day' where id = $1`, [second]);
+      expect((await quote(second, 'start')).egp).toBe(250);
+    });
+  });
+
+  it('System Only takes no coupon and no shop discount', async () => {
+    await run(0, async () => {
+      const o = await user(); const id = await open(o);
+      await as(ADMIN);
+      await db.query(`insert into coupons (code, kind, pct, expires_at) values ('OFFER7D', 'pct', 30, now() + interval '1 day')`);
+      await db.query(`update subscriptions set deal_pct = 20, deal_months_left = 2 where shop_id = $1`, [id]);
+      await as(o);
+      expect((await quote(id, 'system')).egp).toBe(150);
+      expect((await one<{ q: { payable: number } }>(`select checkout_quote($1, 'start', 'month', 'OFFER7D') as q`, [id]))!.q.payable).toBeLessThan(250);
+      expect(await fails(`select checkout_quote('${id}', 'system', 'month', 'OFFER7D')`)).toMatch(/مالهاش كوبونات/);
+    });
+  });
+
+  it('a fresh 7-day period gets no «7 days left» notice; 3 days before the end it does', async () => {
+    await run(0, async () => {
+      const o = await user(); const id = await open(o);
+      const count = async () => (await one<{ n: number }>(`select count(*)::int as n from notifications where shop_id = $1 and title = 'الفترة المجانية قربت تخلص'`, [id]))!.n;
+      await db.query(`select plan_end_reminders_tick()`);
+      expect(await count()).toBe(0);
+      await db.query(`update subscriptions set trial_ends_at = now() + interval '2 days', trial_started_at = now() - interval '5 days' where shop_id = $1`, [id]);
+      await db.query(`select plan_end_reminders_tick()`);
+      expect(await count()).toBe(1);
+    });
+  });
+
+  it('keeps the helpers away from browser roles', async () => {
+    for (const f of ['offer_trial(boolean)', 'offer_trial_days()', 'offer_used_elsewhere(uuid,boolean)', 'offer_phone_key(text)'])
+      expect(await one(`select has_function_privilege('anon', '${f}', 'execute') as a, has_function_privilege('authenticated', '${f}', 'execute') as b`)).toEqual({ a: false, b: false });
   });
 });
 

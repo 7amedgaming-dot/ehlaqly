@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_COPY } from './catalog';
-import { cheapestMonthly, launchOffer, suggestPlan, ticketsText, type PublicPlan } from './plans';
-import { uiLocale } from './i18n';
+import { cheapestMonthly, launchOffer, offerText, suggestPlan, ticketsText, type PublicPlan } from './plans';
 
 const plan = (over: Partial<PublicPlan> = {}): PublicPlan => ({
   key: 'start', name: 'محل بسيط', tier: 3, mode: 'simple', monthly_tickets: 500,
@@ -9,13 +8,21 @@ const plan = (over: Partial<PublicPlan> = {}): PublicPlan => ({
 });
 
 describe('plan wording from the database values', () => {
-  it('launch offer follows the plan\'s own discount', () => {
-    const egp250 = (250).toLocaleString(uiLocale());
-    expect(launchOffer(plan())).toBe(`أول شهر ببلاش، والتاني بـ ${egp250} جنيه`);
-    // V2 tiered discount: the card shows 450 and the first paid month is 250, so the line says the amount, not «half».
-    expect(launchOffer(plan({ month: { egp: 450, intro_egp: 250, intro_pct: 50, list_egp: 500, list_pct: 10 } })))
-      .toBe(`أول شهر ببلاش، والتاني بـ ${egp250} جنيه`);
-    expect(launchOffer(plan({ month: { egp: 500, intro_egp: null, intro_pct: 0 } }))).toBe('أول شهر ببلاش');
+  const week = { days: 7 }, launch = { days: 7, until: '2027-02-01', last_day: '2026-12-30' };
+  const system = plan({ key: 'system', trial: week, month: { egp: 150, intro_egp: null, intro_pct: 0 } });
+  it('one plan: the free period, then the first paid month in pounds', () => {
+    expect(launchOffer(plan({ trial: week }), 'en-GB')).toBe('7 days free, first paid month EGP 250');
+    expect(launchOffer(plan({ trial: week }), 'ar-EG')).toBe('٧ أيام ببلاش، وأول شهر مدفوع بـ ٢٥٠ جنيه');
+    expect(launchOffer(plan({ trial: launch }), 'en-GB')).toBe('Free until 1 February 2027, first paid month EGP 250');
+    expect(launchOffer(system, 'en-GB')).toBe('7 days free');   // no discount on System
+    expect(launchOffer(plan({ trial: null, month: { egp: 500, intro_egp: null, intro_pct: 0 } }))).toBe('');   // already used
+  });
+  it('the offer line changes with the database answer, never with a date in the code', () => {
+    expect(offerText([system, plan({ trial: launch })], 'en-GB')?.title).toBe('Register your shop by 30 December 2026 and use Ehlaqly free until 1 February 2027');
+    expect(offerText([system, plan({ trial: week })], 'ar-EG')?.title).toBe('جرّب إحلقلي ٧ أيام مجانًا، ووفّر ٥٠% على أول شهر اشتراك!');
+    expect(offerText([system, plan({ trial: week })], 'ar-EG')?.note).toContain('System Only مش داخلة في الخصم');
+    expect(offerText([system], 'ar-EG')).toBeNull();
+    expect(offerText([plan({ trial: null })], 'ar-EG')).toBeNull();
   });
   it('has wording for every V2 key, using the approved inherited feature families', () => {
     expect(PLAN_COPY.startup).toEqual(PLAN_COPY.start);

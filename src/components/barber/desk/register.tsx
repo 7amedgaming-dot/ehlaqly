@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { call, myProfile, sb } from '@/lib/sb';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY } from '@/lib/catalog';
-import { launchOffer, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
+import { launchOffer, offerText, PLAN_QUESTIONS, planLabel, staffText, ticketsText, type PublicPlan } from '@/lib/plans';
 import type { PlanKey } from '@/lib/types';
 import { useIosApp, useNative } from '@/lib/useNative';
 import { onlyPhone } from '@/lib/format';
@@ -29,14 +29,13 @@ function TierPick({ value, onPick, loaded }: { value: PlanKey; onPick: (k: PlanK
   if (!plans) return <div className="empty small" aria-busy={!failed}>{failed ? t('مقدرناش نجيب الباقات. جرّب تاني.') : t('بنجيب الباقات...')}</div>;
   return (
     <div className="tier-pick">
-      {/* the free trial picks among the plans in the public offer (not System, which is bought) */}
-      {[...plans].filter((p) => p.public_offer !== false && !p.signup_hidden).reverse().map((p) => (
+      {[...plans].filter((p) => !p.signup_hidden).reverse().map((p) => (
         <button type="button" key={p.key} className={`tier-card${value === p.key ? ' on' : ''}`} onClick={() => onPick(p.key)} aria-pressed={value === p.key}>
           <span className="tier-no row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={16} />}{planLabel(p)}</span>
           <b>{t(p.name)}</b>
           {ios === false && !native && <span className="tier-price num">{p.month.list_egp ? <><s className="muted small">{formatPlanEgp(p.month.list_egp)}</s> </> : null}{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
-          {ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
-          <span className="small">{ticketsText(p)}</span>
+          {ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start', whiteSpace: 'normal' }}>{launchOffer(p)}</span>}
+          {p.public_listing !== false && <span className="small">{ticketsText(p)}</span>}
           {staffText(p) && <span className="small">{staffText(p)}</span>}
           <span className="muted small">{p.description ? t(p.description) : PLAN_COPY[p.key]?.blurb}</span>
         </button>
@@ -207,7 +206,7 @@ function RegisterShop({ onDone }: { onDone: () => void }) {
 
 /**
  * «اختيار الباقة بالسؤال» (Ehlaqly 2.0): the barber answers what they need and sees the plan that fits,
- * with its price and limits from the `plans` table. System is bought, never on the free trial.
+ * with its price and limits from the `plans` table. System has its own 7 free days.
  */
 function PlanByQuestion({ busy, chosen, onChoose, onLater }: { busy: boolean; chosen: PlanKey | null; onChoose: (k: PlanKey) => void; onLater: () => void }) {
   const t = useT();
@@ -217,9 +216,10 @@ function PlanByQuestion({ busy, chosen, onChoose, onLater }: { busy: boolean; ch
   const [pick, setPick] = useState<PlanKey | null>(null);
   const [all, setAll] = useState(false);
   const p = loaded.plans?.find((x) => x.key === pick) ?? null;
-  const trial = p ? p.public_offer !== false : false;
+  const offer = loaded.plans && ios === false && !native ? offerText(loaded.plans) : null;
   return (
     <div className="grid gap-3">
+      {offer && <p className="note ok" style={{ margin: 0 }}><Icon name="gift" size={20} /><span><b>{offer.title}</b><br /><span className="small">{offer.note}</span></span></p>}
       <p className="muted small" style={{ margin: 0 }}>{t('إيه اللي محتاجه أكتر؟')}</p>
       <div className="plan-q" role="radiogroup" aria-label={t('إيه اللي محتاجه أكتر؟')}>
         {PLAN_QUESTIONS.map((x) => (
@@ -234,12 +234,10 @@ function PlanByQuestion({ busy, chosen, onChoose, onLater }: { busy: boolean; ch
           <span className="small muted">{t('الباقة المناسبة ليك')}</span>
           <b className="row" style={{ gap: 6 }}>{p.icon && <Icon name={p.icon} size={18} />}{t(p.name)}</b>
           {ios === false && !native && <span className="tier-price num">{p.month.list_egp ? <><s className="muted small">{formatPlanEgp(p.month.list_egp)}</s> </> : null}{formatPlanEgp(p.month.egp)} <span className="muted small">{t('في الشهر')}</span></span>}
-          {trial && ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start' }}>{launchOffer(p)}</span>}
-          <span className="small">{ticketsText(p)}</span>
+          {ios === false && !native && launchOffer(p) && <span className="pill ok" style={{ justifySelf: 'start', whiteSpace: 'normal' }}>{launchOffer(p)}</span>}
+          {p.public_listing !== false && <span className="small">{ticketsText(p)}</span>}
           {staffText(p) && <span className="small">{staffText(p)}</span>}
-          {trial
-            ? <button type="button" className="btn lg" disabled={busy} onClick={() => onChoose(p.key)}>{t(busy && chosen === p.key ? 'لحظة...' : 'ابدأ بالباقة دي')}</button>
-            : <p className="note small" style={{ margin: 0 }}><Icon name="info" size={18} /><span>{t('الباقة دي مش ضمن الفترة المجانية. تقدر تشتركها من «الاشتراك» في لوحة المحل.')}</span></p>}
+          <button type="button" className="btn lg" disabled={busy} onClick={() => onChoose(p.key)}>{t(busy && chosen === p.key ? 'لحظة...' : 'ابدأ بالباقة دي')}</button>
         </div>
       )}
       <button type="button" className="link-btn small" aria-expanded={all} onClick={() => setAll(!all)}>{t('شوف كل الباقات')}</button>

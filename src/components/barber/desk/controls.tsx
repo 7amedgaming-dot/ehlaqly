@@ -147,7 +147,7 @@ export function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }
           {logo && <img src={logo} alt={t('لوجو المحل')} className="shop-logo" />}
           <div className="grid">
           <h1 className="h3">{t(shop.name)}</h1>
-          <span className="small muted">{shop.plan_name}{shop.state === 'trial' ? ' · ' + t('الشهر المجاني') : ''}</span>
+          <span className="small muted">{shop.plan_name}{shop.state === 'trial' ? ' · ' + t('الفترة المجانية') : ''}</span>
           </div>
         </div>
         {shop.is_verified && <OpenSwitch shop={shop} act={act} />}
@@ -170,7 +170,7 @@ export function ShopHead({ shop, act, onPlan, identity, home, onEdit, onReview }
           {ios === false && !native && <button type="button" className="link-btn" onClick={onPlan}>{t('جدّد')}</button>}
         </div>
       )}
-      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(ios !== false || native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الشهر المجاني شغّال)' : 'اشترك')}</button>}
+      {shop.owner && shop.state !== 'active' && <button className="btn" onClick={onPlan}><Icon name="gift" size={20} />{t(ios !== false || native ? 'الباقة' : shop.state === 'trial' ? 'اشترك (الفترة المجانية شغّالة)' : 'اشترك')}</button>}
     </div>
   );
 }

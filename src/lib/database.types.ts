@@ -6614,6 +6614,8 @@ export type Database = {
           temp_until: string | null
           temp_used_at: string | null
           trial_ends_at: string | null
+          trial_offer_ends_at: string | null
+          trial_started_at: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -6632,6 +6634,8 @@ export type Database = {
           temp_until?: string | null
           temp_used_at?: string | null
           trial_ends_at?: string | null
+          trial_offer_ends_at?: string | null
+          trial_started_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -6649,6 +6653,8 @@ export type Database = {
           temp_until?: string | null
           temp_used_at?: string | null
           trial_ends_at?: string | null
+          trial_offer_ends_at?: string | null
+          trial_started_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -8612,6 +8618,8 @@ export type Database = {
           temp_until: string | null
           temp_used_at: string | null
           trial_ends_at: string | null
+          trial_offer_ends_at: string | null
+          trial_started_at: string | null
           updated_at: string
         }
         SetofOptions: {
@@ -9254,6 +9262,13 @@ export type Database = {
           p_user: string
         }
         Returns: undefined
+      }
+      offer_phone_key: { Args: { p_phone: string }; Returns: string }
+      offer_trial: { Args: { p_launch: boolean }; Returns: Json }
+      offer_trial_days: { Args: Record<PropertyKey, never>; Returns: number }
+      offer_used_elsewhere: {
+        Args: { p_paid: boolean; p_shop: string }
+        Returns: boolean
       }
       open_items_of: { Args: { p_shop: string }; Returns: Json }
       otp_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined }
