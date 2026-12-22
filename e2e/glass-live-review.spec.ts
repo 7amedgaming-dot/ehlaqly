@@ -32,3 +32,15 @@ for (const lang of ['ar', 'en']) {
     expect(await spill(page, '.c-top', '.role-switch, .role-switch a')).toBeLessThanOrEqual(0);
   });
 }
+
+for (const lang of ['ar', 'en']) {
+  test(`barber header keeps the role switch and sign-out inside on a phone (${lang})`, async ({ context, page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await useFixture(context, 'admin');
+    await context.addInitScript((l) => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'glass', look: 2, lang: l })), lang);
+    await openFixture(page, '/barber');
+    await expect(page.locator('.dash-head .role-switch')).toContainText(lang === 'en' ? 'Customer' : 'زبون');
+    await expect(page.locator('.dash-head > .row > .btn')).toBeVisible();
+    expect(await spill(page, '.dash-head', '.role-switch, .role-switch a, .btn')).toBeLessThanOrEqual(0);
+  });
+}
