@@ -3122,6 +3122,34 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     } finally { await db.query('rollback'); }
   });
 
+  it('lets the platform team set from which number each urgent task alerts (V4 3.9)', async () => {
+    type Alerts = { min: Record<string, number>; can_edit: boolean };
+    await db.query('begin');
+    try {
+      const refused = async (sql: string, args: unknown[] = []) => {
+        await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to savepoint s'); return m;
+      };
+      await as(OWNER);
+      expect(await refused('select admin_ops_alerts()')).toMatch(/مش مسموح/);
+      expect(await refused(`select admin_ops_alerts_save('{"shops_grace":5}')`)).toMatch(/مش مسموح/);
+      expect(await one(`select has_function_privilege('anon','admin_ops_alerts()','execute') as r, has_function_privilege('anon','admin_ops_alerts_save(jsonb)','execute') as w,
+        has_function_privilege('authenticated','admin_ops_alerts_save(jsonb)','execute') as staff`)).toEqual({ r: false, w: false, staff: true });
+      await as(ADMIN);
+      const read = async () => (await one<{ a: Alerts }>('select admin_ops_alerts() as a'))!.a;
+      const first = await read();
+      expect(first.can_edit).toBe(true);
+      expect(Object.values(first.min)).toEqual(Array(6).fill(1));
+      await db.query(`select admin_ops_alerts_save('{"shops_grace":5,"location_review":0}')`);
+      await db.query(`select admin_ops_alerts_save('{"payments_waiting":2}')`);
+      expect((await read()).min).toEqual({ ...first.min, shops_grace: 5, location_review: 0, payments_waiting: 2 });
+      for (const bad of ['{"other":1}', '{"shops_grace":-1}', '{"shops_grace":1000}', '{"shops_grace":1.5}', '{"shops_grace":null}', '[1]']) {
+        expect(await refused('select admin_ops_alerts_save($1::jsonb)', [bad])).toMatch(/حد التنبيه/);
+      }
+      expect(await refused('select admin_ops_alerts_save(null)')).toMatch(/حد التنبيه/);
+      expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'app_settings' and target_id = 'ops_alerts'`))!.n).toBe(2);
+    } finally { await db.query('rollback'); }
+  });
+
   it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
     await as(ADMIN);
     const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;

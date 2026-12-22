@@ -4734,4 +4734,7 @@ export const EN: Record<string, string> = {
   'مش محلي': 'Not my shop',
   'أيوه، مش محلي': 'Yes, not my shop',
   "وصل لجهاز: {reached} · من غير جهاز مسجّل: {none} · فشل: {failed} · مستني: {waiting}": "Reached a device: {reached} · No registered device: {none} · Failed: {failed} · Waiting: {waiting}",
+  "ظبّط التنبيهات": "Adjust alerts",
+  "الرقم اللي يبدأ التنبيه من عنده. 0 يعني من غير تنبيه.": "The number an alert starts from. 0 means no alert.",
+  "حد التنبيه لازم يكون رقم من 0 لـ 999.": "An alert limit must be a number from 0 to 999.",
 };
