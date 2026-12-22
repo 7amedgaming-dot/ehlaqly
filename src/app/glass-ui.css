@@ -100,7 +100,7 @@
   html[data-style="glass"] .eh-loop-wash { display: none; }
   html[data-style="glass"] .eh-hero-scene.is-playing .eh-devices { animation: glass-loop 15s linear infinite; }
   /* the confirmed-booking banner stays deep blue in both themes */
-  html[data-style="glass"] .banner { background: linear-gradient(180deg, rgb(255 255 255 / .16), transparent 45%), linear-gradient(140deg, #14458F, #0B2A5B); color: #fff; border-radius: var(--r-card); box-shadow: var(--lg-edge), var(--sh-1); }
+  html[data-style="glass"] :is(.banner,.day-net) { background: linear-gradient(180deg, rgb(255 255 255 / .16), transparent 45%), linear-gradient(140deg, #14458F, #0B2A5B); color: #fff; border-radius: var(--r-card); box-shadow: var(--lg-edge), var(--sh-1); }
 
   /* ---------- tables read better with room around them ---------- */
   html[data-style="glass"] .table-wrap { border-radius: 20px; }

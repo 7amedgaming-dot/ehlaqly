@@ -4638,4 +4638,5 @@ export const EN: Record<string, string> = {
   "اختار المسؤول": "Choose a team member",
   "عيّن المسؤول": "Assign",
   "اختار من محل لحد 1000 محل.": "Choose from 1 to 1000 shops.",
+  "واستلام عروض احلقلي على واتساب. تقدر توقفها في أي وقت من الدعم.": "and to receiving Ehlaqly offers on WhatsApp. You can stop them any time through support.",
 };
