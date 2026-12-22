@@ -451,6 +451,17 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 | A3.10 | Real statistics only; platform revenue apart from shop sales; expected apart from collected; home-visit metric hidden, history kept | ✅ Done (both parts live: migrations `20261214232416` + `20261214234210` applied and verified on Staging and Production, both on `33a0fff`, per the owner-account release checkpoint on #481, 2026-12-15; marketing statistics belong to the MD stream). Part 1 (#471, integrated with main on `claude/sweet-hawking-saedz7`; 2026-12-15, not released; local evidence: tsc, lint 0 errors, vitest 92 files / 870 tests, build, E2E `admin-stats-money` + 13 admin tabs pass): `admin_stats(date,date)` adds `platform_collected_egp` / `platform_expected_egp` / `platform_waiting_egp` / `shop_sales_egp` for both windows (migration `20261214232416_admin_stats_revenue_split.sql`), home cards «فلوس احلقلي» vs «مبيعات المحلات», home-visit row out of the report (data kept), chart labels fixed (were «Invalid Date»), «كل الوقت» buckets start at the first real record. Part 1 merged #473 `2b58bae` (CI green on the exact head). Part 2 (`admin_ops_summary()`, migration `20261214234210_admin_ops_summary.sql`): shops per plan by trial/active/grace/ended, urgent tasks (pending review, payments waiting, unanswered support, locations to review, grace) linking to their tab, push health (late/sent/failed 24 h); DB test + E2E `admin-stats-money`. Both migrations not yet applied on Staging/Production. Left: marketing statistics (MD work stream). |
 | A3.11 | Card customisation, PDF / Excel / CSV reports, full tests, docs, safe release | ✅ Done and live: card customisation #493, mobile navigation and clickable KPI drill-downs #523 (closes #522), CSV / Excel / PDF export on the admin home (seen on Production 2026-12-17) |
 
+## Booking Rules and Admin 4.0 (V4): owner brief 2026-12-22 (phase 15)
+
+Every item with its status, the definitions and the open decisions: [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) (18 of 39 items work).
+
+| ID | Requirement | Today | Status | Evidence |
+|---|---|---|---|---|
+| V4-2a | Who changed a booking and when; report with clear denominators; watching without penalties | Built and tested locally on 2026-12-22; not deployed | ⬜ Waits for release | `20261222132146_booking_status_log.sql`, `AdminBookingQuality.tsx`; DB test «booking status log», `e2e/admin-booking-quality.spec.ts` |
+| V4-2b | The customer objects to a no-show; the team reviews it | Missing | ⬜ To do | |
+| V4-3 | Admin dashboard sources, activity, alert centre; assisted sign-up gaps (6.x) | Partial | ⬜ To do | |
+| V4-4 | Customer penalties | A 3-in-30-days, 7-day stop is live and unchanged | ⬜ Waits for owner decisions D1 to D3 | `no_show_pause_until` |
+
 ## Conflicts between the plan and the live app
 
 The plan says: "عند التعارض طبق القرار الأحدث والأكثر تحديدًا ووثقه" (on conflict, apply the newest, most specific decision). Every item below changes live data or a rule other code relies on, so each needs the owner's explicit answer before the phase starts.

@@ -4,6 +4,7 @@ export const BOOKING_STATUS: Record<string, string> = {
   serving: 'بيحلق', done: 'خلص', paid: 'اتدفع', cancelled: 'اتلغى', rejected: 'اترفض',
   expired: 'ما اتردش عليه', no_show: 'مجاش',
 };
+export const BOOKING_ACTOR: Record<string, string> = { customer: 'الزبون', shop: 'المحل', admin: 'إدارة احلقلي', system: 'تلقائي' };
 export const CRM_KINDS: Record<string, string> = { call: 'مكالمة', whatsapp: 'واتساب', visit: 'زيارة', note: 'ملاحظة' };
 export const CRM_OUTCOMES: Record<string, string> = { reached: 'اتكلمنا', no_answer: 'ما ردّش', interested: 'مهتم', not_interested: 'مش مهتم',
   will_pay: 'هيدفع', paid: 'دفع', needs_help: 'محتاج مساعدة' };

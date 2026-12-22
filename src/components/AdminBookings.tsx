@@ -10,7 +10,8 @@ import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import type { TicketStatus } from '@/lib/types';
 import AdminBookingCalendar from './AdminBookingCalendar';
-import { BOOKING_STATUS } from './admin-labels';
+import AdminBookingQuality from './AdminBookingQuality';
+import { BOOKING_ACTOR, BOOKING_STATUS } from './admin-labels';
 import { downloadCsv, toCsv } from './barber/acc-lib';
 
 type Booking = {
@@ -19,9 +20,8 @@ type Booking = {
 };
 type Detail = Booking & { shop_id: string; shop_code?: number; customer: string | null; phone_last4: string | null; duration_min: number; price: number;
   reason: string | null; people: { id: string; no: number; status: string }[]; timeline: { step: string; at: string }[];
+  changes?: { id: number; status: string; actor: string; at: string; early: boolean | null; arrived: boolean | null }[];
   admin_actions: { at: string; by: string; reason: string | null }[] };
-type Report = { total: number; by_status: Record<string, number>; by_source: Record<string, number>; cancel_pct: number | null;
-  no_show_pct: number | null; avg_wait_min: number | null; late_now: number; by_day: { day: string; n: number; done: number }[] };
 const STEP: Record<string, string> = { created: 'اتعمل', requested: 'اتطلب', proposed: 'المحل اقترح ميعاد', responded: 'المحل رد',
   reminded: 'اتبعت تذكير', late: 'اتأخر', called: 'اتنادى عليه', started: 'بدأ', finished: 'خلص', pay_confirmed: 'الدفع اتأكد' };
 const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -73,6 +73,7 @@ export default function AdminBookings({ canCancel = false, initialView = '', fro
   const current = result?.query === query ? result : null;
   const [exporting, setExporting] = useState<number | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const log = useRef<HTMLElement>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   /** Every booking of the search on screen, not only the open page. */
@@ -99,19 +100,18 @@ export default function AdminBookings({ canCancel = false, initialView = '', fro
     } catch (e) { if (alive.current) setNote({ ok: false, text: (e as Error).message }); } finally { if (alive.current) setExporting(null); }
   };
   const last = current?.page?.items.at(-1);
-  const log = useRef<HTMLElement>(null);
-  /** A day of the calendar: the other filters are cleared, so the log lists every booking the day counts. */
-  const openDay = (day: string) => {
-    const only = { shop: '', source: '', from: day, to: day, late: false };
-    setReference(''); setInvalid(false); setStatus(''); setMore(only); setQuery({ ...INITIAL, ...only });
+  /** Opens the log on these days only; the filters left from before are cleared. */
+  const openLog = (next: string, source: string, from: string, to: string) => {
+    const only = { shop: '', source, from, to, late: false };
+    setReference(''); setInvalid(false); setStatus(next); setMore(only); setQuery({ ...INITIAL, status: next, ...only });
     log.current?.scrollIntoView({ block: 'start' });
   };
 
   return (
     <>
-    {!initialView && <BookingReport />}
-    {!initialView && <AdminBookingCalendar selected={query.from && query.from === query.to ? query.from : null} onDay={openDay} />}
-    <section ref={log} className="card grid gap-3" style={{ scrollMarginTop: 80 }}>
+    {!initialView && <AdminBookingQuality onPick={(next, from, to) => openLog(next, 'app', from, to)} />}
+    {!initialView && <AdminBookingCalendar selected={query.from && query.from === query.to ? query.from : null} onDay={day => openLog('', '', day, day)} />}
+    <section ref={log} className="card grid gap-3" style={{ scrollMarginTop: 80 }} aria-label={t('سجل الحجوزات')}>
       <h2 className="h3 between wrap"><span className="row"><Icon name="calendar" size={22} />{t('سجل الحجوزات')}</span>
         <button type="button" className="btn sm ghost" disabled={exporting != null || !current?.page?.items.length} onClick={() => void exportCsv()}><Icon name="download" size={16} />
           {exporting == null ? t('صدّر CSV') : t('بنجهّز الملف... ({n})', { n: exporting.toLocaleString(uiLocale()) })}</button></h2>
@@ -173,44 +173,6 @@ export default function AdminBookings({ canCancel = false, initialView = '', fro
   );
 }
 
-/** §16 report: how bookings went in a period (counts, cancel and no-show rates, first wait, per day). */
-function BookingReport() {
-  const t = useT();
-  const [days, setDays] = useState(7);
-  const [r, setR] = useState<{ days: number; data: Report } | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    const to = iso(new Date()); const from = iso(new Date(Date.now() - (days - 1) * 86400000));
-    void call<Report>('admin_booking_report', { p_from: from, p_to: to }).then((data) => { if (live) setR({ days, data }); })
-      .catch((e) => { if (live) setErr((e as Error).message); });
-    return () => { live = false; };
-  }, [days]);
-  // a reply without the fields (old server, empty answer) shows nothing rather than breaking the page
-  const d = r?.days === days && r.data?.by_status ? r.data : null;
-  const n = (x: number | null | undefined) => (x ?? 0).toLocaleString(uiLocale());
-  return (
-    <section className="card grid gap-3">
-      <h2 className="h3 row"><Icon name="chart" size={22} />{t('أداء الحجوزات')}</h2>
-      <div className="range-seg" role="tablist">
-        {([[1, 'النهارده'], [7, 'آخر 7 أيام'], [30, 'آخر 30 يوم']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={days === k} className={days === k ? 'on' : ''} onClick={() => setDays(k)}>{t(l)}</button>)}
-      </div>
-      {err && <p className="err">{err}</p>}
-      {!d ? !err && !r && <Loading /> : <>
-        <div className="kpi-grid">
-          <div className="kpi"><Icon name="calendar" size={20} /><b className="num">{n(d.total)}</b><span>{t('حجز')}</span></div>
-          <div className="kpi"><Icon name="check" size={20} /><b className="num">{n((d.by_status.done ?? 0) + (d.by_status.paid ?? 0))}</b><span>{t('خلصوا')}</span></div>
-          <div className="kpi"><Icon name="x" size={20} /><b className="num">{n(d.cancel_pct)}%</b><span>{t('اتلغت أو اترفضت')}</span></div>
-          <div className="kpi"><Icon name="alert" size={20} /><b className="num">{n(d.no_show_pct)}%</b><span>{t('مجاش')}</span></div>
-          <div className="kpi"><Icon name="clock" size={20} /><b className="num">{n(d.avg_wait_min)}</b><span>{t('متوسط الانتظار المتوقع (دقيقة)')}</span></div>
-          <div className={`kpi${d.late_now ? ' warn' : ''}`}><Icon name="bell" size={20} /><b className="num">{n(d.late_now)}</b><span>{t('متأخرة دلوقتي')}</span></div>
-        </div>
-        <div className="chips">{Object.entries(d.by_source ?? {}).map(([k, v]) => <span key={k} className="chip">{t(SOURCE[k] ?? k)}: <b className="num">{n(v)}</b></span>)}</div>
-      </>}
-    </section>
-  );
-}
-
 /** One booking (or group): what happened when, admin actions, and a cancel with a reason for staff who may. */
 function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canCancel: boolean; onClose: () => void; onChanged: () => void }) {
   const t = useT();
@@ -251,6 +213,11 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
           {d.people.length > 1 && <p className="small">{t('مجموعة من {n} أشخاص', { n: d.people.length })}: {d.people.map((p) => `#${p.no} ${t(BOOKING_STATUS[p.status] ?? p.status)}`).join(' · ')}</p>}
           <h3 className="h4">{t('اللي حصل')}</h3>
           <ol className="grid gap-1 small">{d.timeline.map((x) => <li key={x.step} className="between"><span>{t(STEP[x.step] ?? x.step)}</span><time className="muted">{date(x.at)}</time></li>)}</ol>
+          {!!d.changes?.length && <><h3 className="h4">{t('مين غيّر الحالة')}</h3>
+            <ol className="grid gap-1 small">{d.changes.map((x) => <li key={x.id} className="grid">
+              <span className="between"><span>{t(BOOKING_STATUS[x.status] ?? x.status)} · <b>{t(BOOKING_ACTOR[x.actor] ?? x.actor)}</b></span><time className="muted">{date(x.at)}</time></span>
+              {x.early && <span className="err">{t('اتسجّل قبل الميعاد وفترة السماح.')}</span>}
+              {x.arrived && <span className="err">{t('الزبون كان مسجّل إنه وصل.')}</span>}</li>)}</ol></>}
           {d.admin_actions.length > 0 && <><h3 className="h4">{t('إجراءات الإدارة')}</h3>
             <ul className="grid gap-1 small">{d.admin_actions.map((a) => <li key={a.at}>{date(a.at)} · {a.by || t('النظام')}{a.reason ? ` · ${a.reason}` : ''}</li>)}</ul></>}
           {canCancel && live && <div className="grid gap-2">
