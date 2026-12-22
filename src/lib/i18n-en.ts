@@ -4632,4 +4632,10 @@ export const EN: Record<string, string> = {
   "بنجهّز الملف... ({n})": "Preparing the file... ({n})",
   "اتصدّر {n} حجز.": "Exported bookings: {n}.",
   "الملف فيه أحدث {n} حجز بس. اختار فترة أقصر عشان تاخد الباقي.": "The file has only the latest {n} bookings. Pick a shorter period to get the rest.",
+  "اتحدّث المسؤول لـ{n} محل.": "Follow-up owner updated for {n} shops.",
+  "تعيين مسؤول": "Assign a team member",
+  "المسؤول الجديد": "New follow-up owner",
+  "اختار المسؤول": "Choose a team member",
+  "عيّن المسؤول": "Assign",
+  "اختار من محل لحد 1000 محل.": "Choose from 1 to 1000 shops.",
 };
