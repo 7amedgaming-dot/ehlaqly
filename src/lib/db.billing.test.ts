@@ -2,7 +2,7 @@
  * Subscriptions, ticket limits and paying the shop, on a real Postgres (PGlite) with the real
  * migrations. auth.uid() is stubbed the same way as in db.test.ts.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10720,7 +10720,7 @@ describe('A3.5: the admin adds a shop in the barber\'s name; the barber links it
   const BARBER = '00000000-0000-0000-0000-0000000e3a51', STRANGER = '00000000-0000-0000-0000-0000000e3a52', LATE = '00000000-0000-0000-0000-0000000e3a53';
   const asReal = async (uid: string) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
   const create = (phone: string, plan: string | null = 'pro') => one<{ id: string }>(
-    `select admin_shop_draft_create('عم سيد', $1, 'صالون سيد', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع شبرا قدام المحطة', 30.07, 31.24, $2, 'اتكلمنا معاه') as id`, [phone, plan]);
+    `select admin_shop_draft_create('عم سيد', $1, 'صالون سيد', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع شبرا قدام المحطة', 30.07, 31.24, $2, 'اتكلمنا معاه', 'call', true) as id`, [phone, plan]);
   beforeAll(async () => {
     await db.query(`insert into auth.users (id) values ($1), ($2), ($3)`, [BARBER, STRANGER, LATE]);
     await db.query(`insert into profiles (id, full_name, phone, phone_verified) values
@@ -10737,7 +10737,7 @@ describe('A3.5: the admin adds a shop in the barber\'s name; the barber links it
     const id = (await create('01035511111'))!.id;
     expect(await one(`select owner_phone, plan from shop_drafts where id = $1`, [id])).toEqual({ owner_phone: '+201035511111', plan: 'pro' });
     expect((await one<{ n: number }>(`select count(*)::int as n from shops`))!.n).toBe(shops);
-    expect(await fails(`select admin_shop_draft_create('عم سيد', '+201035511111', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, null, '')`)).toMatch(/بالفعل/);
+    expect(await fails(`select admin_shop_draft_create('عم سيد', '+201035511111', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, null, '', 'call')`)).toMatch(/بالفعل/);
     expect(await fails(`select admin_shop_draft_create('عم سيد', '123', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, null, '')`)).toMatch(/مش مظبوط/);
     expect(await fails(`select admin_shop_draft_create('عم سيد', '01035599999', 'تاني', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'), 'شارع تاني', 30.07, 31.24, 'nope', '')`)).toMatch(/مش موجودة/);
     // The map's untouched default pin and a pin outside Egypt are refused, like a barber opening his own shop.
@@ -10783,7 +10783,7 @@ describe('A3.5: the admin adds a shop in the barber\'s name; the barber links it
     await asReal(STRANGER);
     expect((await one<{ l: unknown[] }>(`select my_shop_drafts() as l`))!.l).toEqual([]);
     expect(await fails(`select claim_shop_draft($1)`, [id])).toMatch(/مفيش محل مستنيك/);
-    for (const fn of ['admin_shop_draft_create(text,text,text,int,text,double precision,double precision,text,text)', 'admin_shop_drafts()',
+    for (const fn of ['admin_shop_draft_create(text,text,text,int,text,double precision,double precision,text,text,text,boolean)', 'admin_shop_drafts()',
       'admin_shop_draft_cancel(uuid)', 'my_shop_drafts()', 'claim_shop_draft(uuid)']) {
       expect(await one(`select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b`, [fn]))
         .toEqual({ a: false, b: true });
@@ -10908,6 +10908,7 @@ const ANON_FUNCTIONS = [
   'shop_confirm_payment(uuid,text,integer)',
   'shop_custom_get(uuid)',
   'shop_custom_permissions()',
+  'shop_invite_open(text)',
   'shop_custom_services(uuid)',
   'shop_custom_set(uuid,text[],text)',
   'shop_customer_save(uuid,uuid,text,text,text)',
@@ -13127,5 +13128,122 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     expect(await fails(`select admin_booking_quality(${CAIRO_TODAY}, ${CAIRO_TODAY} - 1)`)).toMatch(/المدة/);
     expect(await fails(`select admin_booking_quality(${CAIRO_TODAY} - 400, ${CAIRO_TODAY})`)).toMatch(/المدة/);
     expect((await report(`, 'no-such-place'`)).now.total).toBe(0);
+  });
+});
+
+describe('assisted sign-up: permission, consent, invite, duplicates, refusal (20261222141023_assisted_signup_handover.sql)', () => {
+  const OWNER = '00000000-0000-0000-0000-0000000e4a61', OTHER = '00000000-0000-0000-0000-0000000e4a62', SALES = '00000000-0000-0000-0000-0000000e4a63';
+  const asReal = async (uid: string | null) => { await as(uid); await db.query(`select set_config('request.jwt.claims', '', false)`); };
+  const create = (o: { phone?: string; name?: string; consent?: string | null; confirm?: boolean; lat?: number; plan?: string | null } = {}) =>
+    `select admin_shop_draft_create('عم رضا', '${o.phone ?? '01036611111'}', '${o.name ?? 'صالون رضا الجديد'}', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'),
+      'شارع رضا', ${o.lat ?? 30.0771}, 31.2471, ${o.plan ? `'${o.plan}'` : 'null'}, '', ${o.consent === null ? 'null' : `'${o.consent ?? 'visit'}'`}, ${o.confirm ?? false}) as id`;
+  const invite = async (id: string) => (await one<{ r: { token: string } }>('select admin_shop_draft_invite($1) as r', [id]))!.r.token;
+  const openLink = async (token: string) => (await one<{ r: Record<string, unknown> }>('select shop_invite_open($1) as r', [token]))!.r;
+  // a failed statement must not end the transaction
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  beforeEach(async () => {
+    await db.query('begin');
+    await db.query('insert into auth.users (id) values ($1), ($2), ($3)', [OWNER, OTHER, SALES]);
+    await db.query(`insert into profiles (id, full_name, phone, phone_verified, role) values ($1, 'رضا', '01036611111', true, 'customer'),
+      ($2, 'غيره', '01036622222', true, 'customer'), ($3, 'مندوب', '01036633333', true, 'admin')`, [OWNER, OTHER, SALES]);
+    await as(ADMIN);
+  });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('a sales role with shops.assist saves shops without shops.edit; support cannot; it cannot pick a paid plan', async () => {
+    const role = (await one<{ id: string }>("select admin_save_custom_role(null, 'مندوب مبيعات', array['shops.read', 'shops.assist']) as id"))!.id;
+    await db.query("insert into platform_roles (user_id, role, custom_role_id) values ($1, 'custom', $2)", [SALES, role]);
+    await asReal(SALES);
+    expect(await one("select platform_can('shops.edit') as edit, is_admin() as broad")).toEqual({ edit: false, broad: false });
+    expect(await refused(create({ plan: 'pro' }))).toMatch(/مش مسموح تختار باقة/);
+    const id = (await one<{ id: string }>(create()))!.id;
+    expect(await invite(id)).toMatch(/^[0-9a-f]{32}$/);
+    await db.query("update platform_roles set role = 'support', custom_role_id = null where user_id = $1", [SALES]);
+    for (const sql of [create({ phone: '01036644444' }), `select admin_shop_draft_invite('${id}')`, `select admin_shop_draft_cancel('${id}')`]) expect(await refused(sql)).toMatch(/مش مسموح/);
+  });
+
+  it('consent is required and stays on record', async () => {
+    expect(await refused(create({ consent: null }))).toMatch(/موافقة/);
+    expect(await refused(create({ consent: 'none' }))).toMatch(/موافقة/);
+    const id = (await one<{ id: string }>(create()))!.id;
+    expect(await one('select consent_via, consent_at is not null as at, created_by from shop_drafts where id = $1', [id])).toEqual({ consent_via: 'visit', at: true, created_by: ADMIN });
+  });
+
+  it('a number that runs a shop is refused; a look-alike nearby asks first; the same name far away does not', async () => {
+    const first = (await one<{ id: string }>(create()))!.id;
+    expect(await refused(create({ phone: '01036622222' }))).toMatch(/شبهه متسجل: صالون رضا الجديد/);
+    expect(await refused(create({ phone: '01036622222', name: 'صالون رضا الجديد', lat: 30.0900 }))).toBeNull();
+    await one(create({ phone: '01036622222', confirm: true }));
+    await asReal(OWNER);
+    await one('select claim_shop_draft($1) as s', [first]);
+    await as(ADMIN);
+    // confirming does not pass this one: only the owner adds a branch
+    expect(await refused(create({ name: 'محل تاني خالص', lat: 30.2, confirm: true }))).toMatch(/عنده محل على احلقلي: صالون رضا الجديد/);
+  });
+
+  it('the invite tells little, ends, is replaced by a newer one and dies once the shop is taken', async () => {
+    const id = (await one<{ id: string }>(create()))!.id;
+    const token = await invite(id);
+    expect(await one('select invite_hash = $2 as plain, invite_hash is not null as kept from shop_drafts where id = $1', [id, token])).toEqual({ plain: false, kept: true });
+    expect((await one<{ n: number }>("select count(*)::int as n from platform_audit_log where target_id = $1 and coalesce(after::text, '') like '%' || $2 || '%'", [id, token]))!.n).toBe(0);
+    await asReal(null);
+    expect(await openLink(token)).toEqual({ state: 'open', shop_name: 'صالون رضا الجديد', phone_end: '11' });
+    for (const bad of ['', 'x', '0'.repeat(32), id]) expect(await openLink(bad)).toEqual({ state: 'ended' });
+    // holding the link is not enough: another verified number takes nothing
+    await asReal(OTHER);
+    expect(await refused('select claim_shop_draft($1)', [id])).toMatch(/مفيش محل مستنيك/);
+    await as(ADMIN);
+    expect((await one<{ o: boolean }>('select invite_opened_at is not null as o from shop_drafts where id = $1', [id]))!.o).toBe(true);
+    expect(await refused('select admin_shop_draft_invite($1)', [id])).toMatch(/استنى دقيقة/);
+    await db.query("update shop_drafts set invited_at = now() - interval '2 minutes' where id = $1", [id]);
+    const newer = await invite(id);
+    expect(await openLink(token)).toEqual({ state: 'ended' });
+    expect((await openLink(newer)).state).toBe('open');
+    await db.query("update shop_drafts set invite_expires_at = now() - interval '1 second' where id = $1", [id]);
+    expect(await openLink(newer)).toEqual({ state: 'ended' });
+    await db.query("update shop_drafts set invite_expires_at = now() + interval '1 day', invited_at = now() - interval '2 minutes', invite_count = 10 where id = $1", [id]);
+    expect(await refused('select admin_shop_draft_invite($1)', [id])).toMatch(/دعوات/);
+    await asReal(OWNER);
+    await one('select claim_shop_draft($1) as s', [id]);
+    expect(await openLink(newer)).toEqual({ state: 'ended' });
+    await as(ADMIN);
+    expect(await refused('select admin_shop_draft_invite($1)', [id])).toMatch(/بالفعل/);
+  });
+
+  it('only the holder of the number refuses the shop, and the team sees it', async () => {
+    const id = (await one<{ id: string }>(create()))!.id;
+    await asReal(OTHER);
+    expect(await refused('select decline_shop_draft($1)', [id])).toMatch(/مفيش محل مستنيك/);
+    await asReal(OWNER);
+    await db.query('select decline_shop_draft($1)', [id]);
+    expect(await refused('select claim_shop_draft($1)', [id])).toMatch(/مفيش محل مستنيك/);
+    await as(ADMIN);
+    const list = (await one<{ l: { id: string; state: string }[] }>('select admin_shop_drafts() as l'))!.l;
+    expect(list.find((d) => d.id === id)?.state).toBe('declined');
+  });
+
+  it('counts assisted against all new shops, and a chosen plan is not a payment', async () => {
+    type S = { shops: { all: number; assisted: number }; staff: { saved: number; invited: number; claimed: number; paying: number }[] };
+    const read = async () => (await one<{ r: S }>('select admin_assisted_stats(30) as r'))!.r;
+    const sum = (s: S) => s.staff.reduce((a, x) => ({ saved: a.saved + x.saved, invited: a.invited + x.invited, claimed: a.claimed + x.claimed, paying: a.paying + x.paying }), { saved: 0, invited: 0, claimed: 0, paying: 0 });
+    const before = await read();
+    const id = (await one<{ id: string }>(create({ plan: 'pro' })))!.id;
+    await invite(id);
+    await asReal(OWNER);
+    await one('select claim_shop_draft($1) as s', [id]);
+    await as(ADMIN);
+    const after = await read();
+    expect([after.shops.all - before.shops.all, after.shops.assisted - before.shops.assisted]).toEqual([1, 1]);
+    const a = sum(before), b = sum(after);
+    expect([b.saved - a.saved, b.invited - a.invited, b.claimed - a.claimed, b.paying - a.paying]).toEqual([1, 1, 1, 0]);
+    expect(await refused('select admin_assisted_stats(0)')).toMatch(/الفترة/);
+  });
+
+  it('who may run what', async () => {
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_shop_draft_invite(uuid)', 'decline_shop_draft(uuid)', 'admin_assisted_stats(integer)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await can('shop_invite_open(text)')).toEqual({ a: true, b: true });
+    await asReal(OWNER);
+    expect(await refused('select admin_assisted_stats(30)')).toMatch(/مش مسموح/);
   });
 });

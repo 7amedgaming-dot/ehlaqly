@@ -75,7 +75,7 @@ const deviceName = (ua: string) => /ehlaqly|wv\)/i.test(ua) ? 'تطبيق أند
   : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : ua ? 'جهاز تاني' : 'جهاز';
 type CustomRole = { id: string; name: string; perms: PlatformPerm[] };
 const DELEGABLE: { key: PlatformPerm; label: string }[] = [
-  { key: 'stats', label: 'الأرقام' }, { key: 'shops.read', label: 'عرض المحلات' },
+  { key: 'stats', label: 'الأرقام' }, { key: 'shops.read', label: 'عرض المحلات' }, { key: 'shops.assist', label: 'تسجيل محل لحلاق' },
   { key: 'accounts.read', label: 'عرض المستخدمين' }, { key: 'bookings.read', label: 'سجل الحجوزات' },
   { key: 'support.tickets', label: 'تذاكر الدعم' }, { key: 'moderation', label: 'مراجعة البلاغات والتقييمات' },
   { key: 'payments', label: 'المدفوعات' }, { key: 'books', label: 'الحسابات' }, { key: 'coupons', label: 'الكوبونات' },

@@ -27,7 +27,7 @@ const PRIORITY: Record<string, string> = { high: 'عالية', normal: 'عادي
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const when = (iso: string) => new Date(iso).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
 
-export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
+export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: boolean; canAssist?: boolean }) {
   const t = useT();
   const [data, setData] = useState<{ counts: Record<string, number>; due: number; items: Row[] } | null>(null);
   const [view, setView] = useState<'board' | 'table'>('board');
@@ -96,6 +96,7 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
           <option value="">{t('كل المراحل')}</option>{CRM_STAGES.map(([k, l]) => <option key={k} value={k}>{t(l)} ({data?.counts[k] ?? 0})</option>)}</select>}
         <button type="button" className="chip" disabled={!items.length} onClick={exportCsv}><Icon name="download" size={14} />{t('صدّر CSV')}</button>
         {canEdit && <AdminTemplates kind="crm" />}
+        {canAssist && <a className="btn sm ghost" href="#shops"><Icon name="plus" size={16} />{t('ضيف محل لحلاق')}</a>}
       </div>
       {err && <p className="err">{err}</p>}
       {done && <p className="note ok" role="status"><span>{done}</span></p>}
