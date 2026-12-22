@@ -16,7 +16,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
       return route.fulfill({ json: {
         from, to, days: 14, bucket: 'day',
         shops: 60, shops_live: 50, shops_pending: 2, shops_trial: 30, shops_paying: 18, shops_new: 3,
-        customers: 1200, customers_new: 40, bookings: 300, accepted: 250, rejected: 20, finished: 220, no_shows: 9,
+        customers: 1200, customers_new: from === to ? 4 : 40, bookings: 300, accepted: 250, rejected: 20, finished: 220, no_shows: 9,
         home_requests: 7, revenue_month_egp: 9000, revenue_period_egp: 4321, payments_waiting: 2,
         platform_collected_egp: 4321, platform_expected_egp: 1500, platform_waiting_egp: 500, shop_sales_egp: 98765,
         previous: { bookings: 280, customers_new: 35, shops_new: 2, platform_collected_egp: 4000 },
@@ -71,20 +71,27 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(plans.locator('[data-plan="pro"]')).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'صحة النظام' })).toContainText('١٢٠');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  // The cards that follow the period sit first and lead with the period's number; the others say they are «now».
+  const customers = page.locator('[data-kpi="customers"]');
+  await expect(customers.locator('b')).toHaveText('٤٠');
+  await expect(customers).toContainText('الإجمالي ١٬٢٠٠');
+  await page.getByRole('combobox', { name: 'الفترة' }).selectOption('yesterday');
+  await expect(customers.locator('b')).toHaveText('٤');
+  await expect(page.locator('[data-kpi="live"]')).toContainText('دلوقتي');
   // A3.11: hide, reorder, reload and reset overview cards without removing the finance section.
   await page.getByText('تخصيص الكروت', { exact: true }).click();
   await page.getByRole('checkbox', { name: 'في الفترة المجانية', exact: true }).uncheck();
   await expect(page.locator('[data-kpi="trial"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'طلّع محل مستني التفعيل لفوق', exact: true }).click();
-  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'pending');
+  await page.getByRole('button', { name: 'طلّع الحجوزات لفوق', exact: true }).click();
+  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'bookings');
   await expect(money).toBeVisible();
   await page.reload();
-  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'pending');
+  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'bookings');
   await expect(page.locator('[data-kpi="trial"]')).toHaveCount(0);
   await page.getByText('تخصيص الكروت', { exact: true }).click();
   await page.getByRole('button', { name: 'رجّع الترتيب الأصلي', exact: true }).click();
   await expect(page.locator('[data-kpi="trial"]')).toBeVisible();
-  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'live');
+  await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'customers');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-kpi="waiting-amount"]')).toContainText('٢٬٩٠٠');
   await page.locator('[data-kpi="waiting-amount"]').click();
