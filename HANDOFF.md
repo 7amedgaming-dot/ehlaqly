@@ -2,7 +2,7 @@
 
 Where the work stands right now. Read it first, update it last ([AGENTS.md §0](AGENTS.md#0-handoffmd-read-it-first-update-it-last)). Keep it short: **replace** what is out of date, don't prepend dated entries. The history up to 2026-12-21 is in [docs/archive/HANDOFF_HISTORY_2026-12.md](docs/archive/HANDOFF_HISTORY_2026-12.md); after that, history lives in the PRs and in the log of [docs/LAUNCH.md](docs/LAUNCH.md).
 
-Last updated: 2026-12-22 · main `998a2fe`.
+Last updated: 2026-12-22 · main `8cb5358`.
 
 ## The goal
 
@@ -12,7 +12,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
-- Live on Railway since 2026-12-22: `998a2fe` (everything on `main` up to #717; migrations up to `20261222041233_admin_crm_assign.sql` are on staging and production; roll back to the `5bff129` deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
+- Live on Railway since 2026-12-22: `8cb5358` (everything on `main` up to #718, with #713: `/barbers`, `/terms` and `/privacy` arrive as real HTML, so L04-11 can be measured again; migrations up to `20261222041233_admin_crm_assign.sql` are on staging and production; roll back to the `998a2fe` deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
 - Liquid Glass everywhere (phase 01, R3.6 / R6.2, PR #682, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: applied on staging (6 rows) and production (17 rows) on 2026-12-22. Live check of the public pages passed: light glass by default, no page errors, no sideways scroll. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
 - Launch tracker: 55 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
@@ -44,6 +44,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## What changed (this round)
 
+- **2026-12-22, barber home, sidebar and marketing (owner request, Smart Home F), branch `claude/barber-home-sidebar-marketing`:** «ملخص النهارده» now opens with today's date (Cairo), a «مبيعات النهارده» card (total, invoices, average; `shop_dashboard.sales`, scoped by the server per role; shown to roles with pos, accounts or report), a done-vs-queue progress bar, tinted metric tiles and a chair strip (free / cutting / waiting / closed). Marketing (MEDIA ZONE) became its own desk tab `marketing`: «سوّق لمحلك» in the computer sidebar, a quick action and a card on the home, and a row in «المزيد» (it was a closed disclosure there). Same rule as before: owners only, never in the iOS app. `MarketingCatalog` redesigned (hero, three steps, social/bundle switch, package cards, coloured order states), same RPCs and logic. Computer sidebar: icon chips, hover, a clear active state (`desk/desk-side.css`); the phone bottom bar is unchanged. No migration. New e2e `e2e/barber-home-marketing.spec.ts` (owner at 375 and 1440 px; a barber sees no marketing entry). Not checked: signed in on staging, and on real phones.
 - **2026-12-22, PR #692 merged (`8039d8f`) and live (Admin 3.0 A3.5):** the admin «ضيف محل لحلاق» form lost earlier fields when edits came fast, because its handlers built on an old copy of the state. This was the intermittent failure in `e2e/admin-shop-drafts.spec.ts`. No migration. Railway production is on `8039d8f` since 03:42 UTC, which also carries #693 (roll back to `6a9daf8`). Public pages and `/api/health` answer 200. Still to check signed in as admin: fill the form fast and save.
 - Google login visibility fix on `fix/google-login-visibility`: show Google while provider settings load or fail, and respect an explicit disabled setting. Supabase production reported Google enabled on 2026-12-22; the live button appeared after loading. TypeScript, production build and 992 tests passed locally (Vitest timeout raised to 20s on Windows). Await PR CI and deployment.
 

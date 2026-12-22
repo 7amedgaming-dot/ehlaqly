@@ -1,6 +1,6 @@
 'use client';
 import { uiLocale } from '@/lib/i18n';
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
 import { openBookingChat } from '@/components/BookingChat';
@@ -27,6 +27,8 @@ type Dash = {
   upcoming: HomeAppointment[];
   low_stock: { id: string; name: string; stock: number; kind: string }[];
 };
+/** Today's date in the shop's time zone (Cairo); the greeting is already in the shop header. */
+const todayLabel = (ms: number) => new Intl.DateTimeFormat(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(ms);
 type HomeAct = (fn: RpcName, args: Record<string, unknown>, ok?: string) => Promise<boolean>;
 export type Go = 'pos' | 'requests' | 'queue' | 'report' | 'invoices' | 'customers' | 'services' | 'products' | 'drinks' | 'shop' | 'custom' | 'accounts';
 export type DeskTile = { key: string; label: string; icon: string; open: () => void };
@@ -45,12 +47,12 @@ const EMPTY_HOME_FAVORITES: HomeFavorites = { items: [], options: [], keys: null
 
 /** الرئيسية: today in numbers, what is next, and one tap to every permitted section. */
 export default function Dashboard({
-  shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense,
+  shopId, simple, onGo, onBill, show = () => true, chain = false, owner = false, onExpense, onMarketing,
   hide, onHide, order = null, onOrder = () => {}, shortcuts, chairs = null, accepted, queue, onAct,
   moduleHide, moduleOrder, onModuleHide = () => {}, onModuleOrder = () => {}, favorites = EMPTY_HOME_FAVORITES, view = 'easy', onView = () => {},
 }: {
   shopId: string; simple: boolean; onGo: (t: Go) => void; onBill: (p: Prefill) => void; show?: (k: Go) => boolean; chain?: boolean;
-  owner?: boolean; onExpense?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
+  owner?: boolean; onExpense?: () => void; onMarketing?: () => void; hide: string[] | null; onHide: (h: string[]) => void;
   order?: string[] | null; onOrder?: (o: string[]) => void; shortcuts: DeskTile[]; chairs?: HomeChair[] | null;
   accepted?: readonly HomeAcceptedMeta[]; queue?: readonly HomeQueueMeta[]; onAct?: HomeAct;
   moduleHide?: string[]; moduleOrder?: string[]; onModuleHide?: (h: string[]) => void; onModuleOrder?: (o: string[]) => void; favorites?: HomeFavorites; view?: View; onView?: (v: View) => void;
@@ -187,21 +189,55 @@ export default function Dashboard({
   const primary = liveMetrics.filter(m => m.target);
   const compact = view === 'easy' && primary.length > 0 && liveMetrics.length > primary.length;
   const summary = compact && !expanded ? primary : liveMetrics;
+  // today's sales come from shop_sales_report, already scoped by the server to what this role may see
+  const showSales = show('pos') || show('accounts') || show('report');
+  const progress = d && show('queue') && d.served + d.waiting > 0 ? { done: d.served, left: d.waiting } : null;
+  const tones = (chairs ?? []).map(c => chairPresentation(c.status, c.off_reason).tone);
+  const chairCount = show('queue') && tones.length > 0 ? {
+    free: tones.filter(x => x === 'free').length, busy: tones.filter(x => x === 'busy').length,
+    waiting: tones.filter(x => x === 'waiting').length, off: tones.filter(x => x === 'off').length,
+  } : null;
   const modules: Record<HomeModuleKey, ReactNode> = {
-    summary: <section className={`card grid gap-2 ${styles.full}`} aria-labelledby="smart-home-summary">
+    summary: <section className={`card ${styles.today} ${styles.full}`} aria-labelledby="smart-home-summary">
       <div className={styles.summaryHead}>
-        <h2 className="h3" id="smart-home-summary">{t('ملخص النهارده')}</h2>
+        <div className={styles.todayTitle}>
+          <span className={styles.eyebrow}><i className={styles.liveDot} aria-hidden="true" />{todayLabel(now)}</span>
+          <h2 className="h3" id="smart-home-summary">{t('ملخص النهارده')}</h2>
+        </div>
         {compact && <button type="button" aria-expanded={expanded} aria-controls="home-metrics" onClick={() => setExpanded(v => !v)}>
           {expanded ? t('أرقام أقل') : t('باقي الأرقام')}<Icon name="chevronDown" size={16} />
         </button>}
       </div>
+      {showSales && s && <button type="button" className={styles.sales} onClick={() => onGo(show('report') && !simple ? 'report' : 'invoices')}>
+        <span className={styles.salesIco}><Icon name="cash" size={24} /></span>
+        <span className={styles.salesText}>
+          <span>{t('مبيعات النهارده')}</span>
+          <b className="num">{money(s.total)}</b>
+          <small>{t('{v0} فاتورة', { v0: n(s.invoices) })}{s.invoices > 0 && Number.isFinite(s.average) ? <> · {t('متوسط الفاتورة')} {money(s.average)}</> : null}</small>
+        </span>
+        <Icon name="chevron" size={18} />
+      </button>}
+      {progress && <div className={styles.progress}>
+        <div className={styles.progressText}><span>{t('خلص {v0} زبون', { v0: n(progress.done) })}</span><span>{t('لسه {v0} في الدور', { v0: n(progress.left) })}</span></div>
+        <div className={styles.bar} role="progressbar" aria-label={t('شغل النهارده')} aria-valuemin={0} aria-valuemax={progress.done + progress.left} aria-valuenow={progress.done}>
+          <i style={{ inlineSize: `${Math.round(progress.done / (progress.done + progress.left) * 100)}%` }} />
+        </div>
+      </div>}
       <div className={styles.metrics} id="home-metrics">
-        {summary.map(m => {
-          const body = <><Icon name={m.icon} size={24} /><b className="num">{n(m.value!)}</b><span>{t(m.label)}</span></>;
+        {summary.map((m, i) => {
+          const body = <><span className={styles.metricIco}><Icon name={m.icon} size={20} /></span><b className="num">{n(m.value!)}</b><span>{t(m.label)}</span></>;
           const cls = `${styles.metric}${m.urgent ? ' ' + styles.urgent : ''}`;
-          return m.target ? <button type="button" key={m.key} className={cls} onClick={() => onGo(m.target!)}>{body}</button> : <div key={m.key} className={cls}>{body}</div>;
+          const style = { '--i': i } as CSSProperties;
+          return m.target ? <button type="button" key={m.key} data-tone={m.key} style={style} className={cls} onClick={() => onGo(m.target!)}>{body}</button> : <div key={m.key} data-tone={m.key} style={style} className={cls}>{body}</div>;
         })}
       </div>
+      {chairCount && <button type="button" className={styles.chairStrip} onClick={() => onGo('queue')} aria-label={t('حالة الكراسي، افتح الدور والكراسي')}>
+        <Icon name="chair" size={18} />
+        <span data-tone="free"><i aria-hidden="true" />{t('فاضي {v0}', { v0: n(chairCount.free) })}</span>
+        <span data-tone="busy"><i aria-hidden="true" />{t('بيحلق {v0}', { v0: n(chairCount.busy) })}</span>
+        {chairCount.waiting > 0 && <span data-tone="waiting"><i aria-hidden="true" />{t('مستني {v0}', { v0: n(chairCount.waiting) })}</span>}
+        {chairCount.off > 0 && <span data-tone="off"><i aria-hidden="true" />{t('مقفول {v0}', { v0: n(chairCount.off) })}</span>}
+      </button>}
       {!d && !err && <Loading label={t('بنحمّل النهارده...')} />}
     </section>,
     next: next ? (() => {
@@ -236,6 +272,7 @@ export default function Dashboard({
         {show('queue') && <button className={`quick-act${booking === 'later' ? ' on' : ''}`} aria-expanded={booking === 'later'} onClick={() => setBooking(booking === 'later' ? false : 'later')}>
           <Icon name="calendar" size={26} /><span>{t('حجز جديد')}</span></button>}
         {show('pos') && <button className="quick-act" onClick={() => onGo('pos')}><Icon name="receipt" size={26} /><span>{t('فاتورة جديدة')}</span></button>}
+        {onMarketing && <button className="quick-act" onClick={onMarketing}><Icon name="rocket" size={26} /><span>{t('سوّق لمحلك')}</span></button>}
       </div>}
       <div className="desk-today-actions">
         {show('requests') && <button className="btn ghost" onClick={() => onGo('requests')}><Icon name="bell" size={20} />{t('الطلبات')}{typeof d?.requests === 'number' ? ` (${n(d.requests)})` : ''}</button>}
@@ -247,7 +284,6 @@ export default function Dashboard({
       {simple
         ? <SimpleStats shopId={shopId} />
         : <HomeNumbersCard shopId={shopId} hide={hide} onHide={onHide} order={order} onOrder={onOrder} onReport={show('report') ? () => onGo('report') : undefined} />}
-      {show('pos') && s && s.invoices > 0 && Number.isFinite(s.average) && <span className="muted small" style={{ textAlign: 'center' }}>{n(s.invoices)} {t('فاتورة النهارده · متوسط')} {money(s.average)}</span>}
     </div>,
     attention: d && ((show('requests') && d.requests > 0) || (d.low_stock ?? []).some(i => show(i.kind === 'drink' ? 'drinks' : 'products'))) ? <section className="card grid gap-2" aria-labelledby="smart-home-attention">
       <h2 className="desk-h" id="smart-home-attention"><Icon name="bell" size={22} />{t('محتاج اهتمامك')}</h2>
@@ -328,6 +364,14 @@ export default function Dashboard({
       </div>
       {moduleOrderKeys.map((key) => availableSet.has(key) && !hiddenModules.has(key) && modules[key]
         ? <Fragment key={key}>{modules[key]}</Fragment> : null)}
+      {onMarketing && <section className={`${styles.promo} ${styles.full}`} aria-labelledby="home-marketing">
+        <span className={styles.promoIco}><Icon name="rocket" size={26} /></span>
+        <div>
+          <h2 className="h3" id="home-marketing">{t('زباين أكتر لمحلك')}</h2>
+          <p>{t('فريق MEDIA ZONE يدير صفحاتك ويعمل إعلاناتك بأسعار نهائية، وإنت مركّز في شغلك.')}</p>
+        </div>
+        <button type="button" className="btn" onClick={onMarketing}>{t('شوف باقات التسويق')}<Icon name="chevron" size={16} /></button>
+      </section>}
       {note && <p className={`note ok ${styles.full}`} role="status"><Icon name="check" size={18} /><span>{note}</span></p>}
       {booking && (
         <div className="sheet-back" onClick={() => setBooking(false)} onKeyDown={(e) => { if (e.key === 'Escape') setBooking(false); }}>
