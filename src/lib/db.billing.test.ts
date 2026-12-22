@@ -13400,3 +13400,111 @@ describe('the rules written in TypeScript match the database (L04-04)', () => {
     expect(all.filter((k) => !deskAllows('system', 1, k, f))).toEqual([]);
   });
 });
+
+describe('the customer objects to a no-show (20261222221943_no_show_objections.sql, Booking Rules V4 2.3)', () => {
+  const [A, B, SUPPORT] = [1, 2, 3].map((n) => `00000000-0000-0000-0000-0000000e5a7${n}`);
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  const book = async (who: string, members = '[["hair"]]') => { await as(who); return (await one<{ id: string }>(`select book($1, $2::jsonb)->>'request_id' as id`, [shop, members]))!.id; };
+  const miss = async (who: string, members?: string) => {
+    const id = await book(who, members);
+    await as(OWNER);
+    const { rows } = await db.query(`update tickets set status = 'no_show', called_at = now() where group_id = $1 returning id`, [id]);
+    await db.query('update profiles set no_shows = no_shows + $2 where id = $1', [who, rows.length]);
+    return id;
+  };
+  const state = async (who: string, id: string) => { await as(who); return (await one<{ s: string | null }>('select my_no_show_objection($1) as s', [id]))!.s; };
+  const paused = async () => (await one<{ p: boolean }>('select coalesce(no_show_pause_until($1) > now(), false) as p', [A]))!.p;
+  const missedCount = async () => (await one<{ n: number }>('select no_shows as n from profiles where id = $1', [A]))!.n;
+  beforeEach(async () => {
+    await as(null); await db.exec('begin'); await clearQueue();
+    await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);
+    await db.query(`update shops set is_open = true, auto_accept = false where id = $1`, [shop]);
+    for (const [i, who] of [A, B, SUPPORT].entries()) {
+      await db.query('insert into auth.users (id) values ($1)', [who]);
+      await as(who); await one(`select ensure_profile($1, $2)`, [`زبون ${i}`, `0129888790${i}`]);
+    }
+    await as(null); await db.query(`insert into platform_roles (user_id, role) values ($1, 'support')`, [SUPPORT]);
+    await db.query(`update profiles set role = 'admin' where id = $1`, [SUPPORT]);
+  });
+  afterEach(async () => { await db.exec('rollback'); await as(null); });
+
+  it('an open objection lifts the stop, a rejected one brings it back, an accepted one clears the count', async () => {
+    const ids = [await miss(A), await miss(A), await miss(A)];
+    expect(await paused()).toBe(true);
+    expect(await state(A, ids[0])).toBe('can');
+    await db.query(`select no_show_object($1, 'came')`, [ids[0]]);
+    expect(await state(A, ids[0])).toBe('open');
+    expect(await paused()).toBe(false);
+    // a second tap changes nothing
+    await db.query(`select no_show_object($1, 'closed')`, [ids[0]]);
+    expect(await one('select reason from no_show_objections where booking_id = $1', [ids[0]])).toEqual({ reason: 'came' });
+
+    await as(SUPPORT); await db.query('select admin_no_show_decide($1, false)', [ids[0]]);
+    expect(await refused('select admin_no_show_decide($1, true)', [ids[0]])).toMatch(/اتراجع بالفعل/);
+    expect(await paused()).toBe(true);
+    expect(await missedCount()).toBe(3);
+    expect(await state(A, ids[0])).toBe('rejected');
+    // a rejected one cannot be opened again
+    await db.query(`select no_show_object($1, 'came')`, [ids[0]]);
+    expect(await state(A, ids[0])).toBe('rejected');
+
+    await db.query(`select no_show_object($1, 'closed')`, [ids[1]]);
+    await as(SUPPORT); await db.query('select admin_no_show_decide($1, true)', [ids[1]]);
+    expect(await paused()).toBe(false);
+    expect(await missedCount()).toBe(2);
+    expect(await one(`select array_agg(title order by title) as t from notifications where user_id = $1 and title like 'اعتراضك%'`, [A])).toEqual({ t: ['اعتراضك اترفض', 'اعتراضك اتقبل'] });
+    // the booking itself stays as the shop recorded it, and the decision is in the audit log
+    expect(await one('select distinct status from tickets where group_id = $1', [ids[1]])).toEqual({ status: 'no_show' });
+    expect(await one(`select actor from platform_audit_log where target_table = 'no_show_objections' and target_id = $1`, [ids[1]])).toEqual({ actor: SUPPORT });
+  });
+
+  it('a group is one objection, and accepting it takes every person off the count', async () => {
+    const id = await miss(A, '[["hair"],["hair"],["hair"]]');
+    expect(await missedCount()).toBe(3);
+    await as(A); await db.query(`select no_show_object($1, 'came')`, [id]);
+    await as(SUPPORT);
+    const list = (await one<{ r: { open: number; items: Record<string, unknown>[] } }>('select admin_no_show_objections() as r'))!.r;
+    expect(list.open).toBe(1);
+    expect(list.items[0]).toMatchObject({ id, people: 3, reason: 'came', actor: 'shop', other_missed: 0, accepted: null });
+    expect(JSON.stringify(list)).not.toContain('0129888790');
+    await db.query('select admin_no_show_decide($1, true)', [id]);
+    expect(await missedCount()).toBe(0);
+  });
+
+  it('only his own missed booking, within 14 days, with a known reason', async () => {
+    const id = await miss(A), waiting = await book(A);
+    expect(await state(B, id)).toBeNull();
+    expect(await refused(`select no_show_object($1, 'came')`, [id])).toMatch(/مش مسجّل غياب/);
+    await as(A);
+    expect(await refused(`select no_show_object($1, 'came')`, [waiting])).toMatch(/مش مسجّل غياب/);
+    expect(await refused(`select no_show_object($1, 'free text')`, [id])).toMatch(/اختار سبب/);
+    await db.query(`update booking_status_log set at = now() - interval '15 days' where booking_id = $1`, [id]);
+    expect(await state(A, id)).toBe('late');
+    expect(await refused(`select no_show_object($1, 'came')`, [id])).toMatch(/14 يوم/);
+  });
+
+  it('who may see and decide; nobody decides his own', async () => {
+    const id = await miss(SUPPORT);
+    await as(SUPPORT); await db.query(`select no_show_object($1, 'came')`, [id]);
+    expect(await refused('select admin_no_show_decide($1, true)', [id])).toMatch(/بنفسك/);
+    for (const who of [B, OWNER]) {
+      await as(who);
+      expect(await refused('select admin_no_show_objections()')).toMatch(/مش مسموح/);
+      expect(await refused('select admin_no_show_decide($1, true)', [id])).toMatch(/مش مسموح/);
+    }
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['my_no_show_objection(uuid)', 'no_show_object(uuid,text)', 'admin_no_show_objections()', 'admin_no_show_decide(uuid,boolean)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await can('my_missed_booking(uuid)')).toEqual({ a: false, b: false });
+    expect(await one("select has_table_privilege('authenticated', 'no_show_objections', 'select') as t")).toEqual({ t: false });
+  });
+
+  it('the report counts objections by booking', async () => {
+    type N = Record<string, number>;
+    const read = async () => { await as(ADMIN); return (await one<{ r: { now: N } }>(`select admin_booking_quality(${CAIRO_TODAY}, ${CAIRO_TODAY}) as r`))!.r.now; };
+    const before = await read();
+    const id = await miss(A, '[["hair"],["hair"]]'); await miss(A);
+    await as(A); await db.query(`select no_show_object($1, 'came')`, [id]);
+    const after = await read();
+    expect(['no_show', 'objected', 'objected_open', 'objected_accepted'].map((k) => after[k] - before[k])).toEqual([2, 1, 1, 0]);
+  });
+});

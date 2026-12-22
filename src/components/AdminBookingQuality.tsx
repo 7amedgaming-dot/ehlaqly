@@ -11,7 +11,7 @@ import { adminPeriodDates, cairoToday } from '@/lib/admin-period';
 
 type Numbers = Record<'total' | 'waiting' | 'live' | 'withdrawn' | 'rejected' | 'expired' | 'accepted' | 'auto' | 'answerable' | 'cancelled'
   | 'cancelled_customer' | 'cancelled_shop' | 'cancelled_other' | 'cancelled_unknown' | 'done' | 'no_show' | 'no_show_early' | 'no_show_arrived'
-  | 'customer_late' | 'shop_late', number> & { reply_avg: number | null; reply_median: number | null };
+  | 'customer_late' | 'shop_late', number> & { objected?: number; objected_open?: number; objected_accepted?: number } & { reply_avg: number | null; reply_median: number | null };
 type Shop = { id: string; name: string; code: number | null; requests: number; expired: number; shop_cancelled: number; missed: number; rejected: number;
   no_show: number; reply_median: number | null };
 type Quality = { from: string; to: string; at: string; log_since: string | null; now: Numbers; before: Numbers; min_sample: number; shops: Shop[];
@@ -89,6 +89,7 @@ export default function AdminBookingQuality({ onPick }: { onPick: (status: strin
           {x.cancelled_shop > 0 && <span className="chip">{t('لغاها المحل')}: <b className="num">{n(x.cancelled_shop)}</b></span>}
           {x.cancelled_other > 0 && <span className="chip">{t('لغتها الإدارة أو النظام')}: <b className="num">{n(x.cancelled_other)}</b></span>}
           {x.cancelled_unknown > 0 && <span className="chip">{t('مش معروف مين لغاها')}: <b className="num">{n(x.cancelled_unknown)}</b></span>}
+          {!!x.objected && <span className="chip">{t('اعتراضات على الغياب: {n} (اتقبل {a}، مستني {w})', { n: n(x.objected), a: n(x.objected_accepted), w: n(x.objected_open) })}</span>}
           {x.customer_late > 0 && <span className="chip">{t('الزبون بلّغ إنه هيتأخر')}: <b className="num">{n(x.customer_late)}</b></span>}
           {x.shop_late > 0 && <span className="chip">{t('المحل بلّغ إنه هيتأخر')}: <b className="num">{n(x.shop_late)}</b></span>}
           {!!d.all?.late_now && <span className="chip">{t('متأخرة دلوقتي')}: <b className="num">{n(d.all.late_now)}</b></span>}

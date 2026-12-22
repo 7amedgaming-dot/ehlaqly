@@ -10,6 +10,7 @@ import { useLive } from '@/lib/live';
 import { svcList } from '@/lib/catalog';
 import { rebookLink } from '@/lib/rebook';
 import { ticketEstimate, ticketMap } from '@/components/ticket-details';
+import NoShowObjection from '@/components/NoShowObjection';
 import LateNotice from '@/components/LateNotice';
 import type { TicketStatus } from '@/lib/types';
 
@@ -205,6 +206,7 @@ function PastCard({ b }: { b: Booking }) {
         {b.numbers.length > 0 && <span className="num tk-mini">{t('رقم')} {b.numbers.map((n) => `#${n}`).join(' و')}</span>}
       </div>
       {b.reject_reason && <span className="small muted">{t('السبب:')} {b.reject_reason}</span>}
+      {b.status === 'no_show' && <NoShowObjection booking={b.request_id} />}
       <div className="actions two">
         <Link className="btn ghost" href={`/r/${b.request_id}`}><Icon name="ticket" size={18} />{t('التفاصيل')}</Link>
         <Link className="btn" href={rebookLink(b.slug, b.services)}><Icon name="plus" size={18} />{t('احجز تاني')}</Link>
