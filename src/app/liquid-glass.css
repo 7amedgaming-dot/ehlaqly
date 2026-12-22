@@ -326,18 +326,18 @@
     --sign: 1; padding: 5px; grid-template-columns: repeat(var(--tab-count, 3), minmax(0,1fr));
   }
   html[data-style="glass"][dir="rtl"] :is(.bottom-nav,.desk-nav) { --sign: -1; }
-  html[data-style="glass"] :is(.bottom-nav,.desk-nav)::before {
-    content: ""; position: absolute; z-index: -1; pointer-events: none; opacity: var(--lens-opacity, 0);
+  html[data-style="glass"] .glass-lens {
+    display: block; box-sizing: border-box; position: absolute; z-index: -1; pointer-events: none; opacity: var(--lens-opacity, 0);
     inset-block: 5px; inset-inline-start: 5px; width: calc((100% - 10px) / var(--tab-count, 3));
-    /* separate translate and scale: the lens travels on a spring and squashes/stretches on its own clock */
-    translate: calc(100% * var(--sign) * var(--tab-index, 0)) 0;
-    scale: var(--lens-sx, 1) var(--lens-sy, 1);
+    /* where it rests; GlassNav animates this same transform on the way (lens-motion.ts) */
+    transform: translateX(calc(100% * var(--sign) * var(--tab-index, 0)));
     border-radius: 18px; background: var(--lg-lens);
     border: 1px solid #ffffff54; border-top-color: #ffffffbf; border-left-color: #ffffff92;
     box-shadow: var(--lg-edge), inset 0 0 0 .5px #ffffff40, 0 3px 10px #071b3b24;
   }
   /* held under a finger: the lens lifts a little, like a drop of glass picked up */
-  html[data-style="glass"] [data-lens-drag]::before {
+  html[data-style="glass"] [data-lens-drag] .glass-lens {
+    transform: translateX(calc(100% * var(--sign) * var(--tab-index, 0))) scale(1.1, 1.04);
     box-shadow: var(--lg-edge), inset 0 0 0 .5px #ffffff60, 0 10px 26px #071b3b38;
     border-top-color: #ffffffe6;
   }
@@ -373,7 +373,7 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
 }
-.desk-nav .glass-fold, .c-top .glass-fold { display: none; }
+.desk-nav .glass-fold, .c-top .glass-fold, .glass-lens { display: none; }
 html[data-style="glass"] .glass-fold {
   gap: 8px; align-items: center; justify-content: center; min-height: var(--tap);
   border-radius: var(--r-ctl); color: var(--accent); background: var(--accent-soft);
@@ -385,16 +385,9 @@ html[data-style="glass"] .glass-fold[aria-expanded="true"] svg { rotate: 180deg;
     transition: transform .18s ease-out, box-shadow .2s ease-out, background-color .2s ease-out;
   }
   html[data-style="glass"]:not([data-motion="reduce"]) :is(.quick-act,.dash-tile,.fav-btn):active { transform: scale(.97); }
-  html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav,.desk-nav)::before {
-    /* unhurried, so the eye can follow it: ~.8s across with a small overshoot; the stretch (GlassNav, 450ms) eases in and out */
-    transition: translate .75s cubic-bezier(.25,1.15,.4,1), scale .55s cubic-bezier(.34,1.3,.5,1), box-shadow .2s ease-out;
-    /* a soft spring where linear() is supported; older browsers keep the curve above */
-    transition: translate .9s linear(0, .04, .15 8%, .45 18%, .74 30%, .93 42%, 1.04 54%, 1.05 62%, 1.02 74%, .995 86%, 1),
-      scale .55s cubic-bezier(.34,1.3,.5,1), box-shadow .2s ease-out;
-  }
   /* while dragged the lens tracks the finger closely, with just enough lag to feel liquid */
-  html[data-style="glass"]:not([data-motion="reduce"]) [data-lens-drag]::before {
-    transition: translate .09s ease-out, scale .2s ease-out, box-shadow .2s ease-out;
+  html[data-style="glass"]:not([data-motion="reduce"]) [data-lens-drag] .glass-lens {
+    transition: transform .09s ease-out, box-shadow .2s ease-out;
   }
   /* the chosen tab's icon grows into the lens; a press dips it */
   html[data-style="glass"]:not([data-motion="reduce"]) :is(.bottom-nav a,.desk .desk-nav > button:not(.side-only,.main)) :is(svg,.ico) {

@@ -40,7 +40,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
     { href: '/account', label: t('حسابي'), icon: 'user', on: path.startsWith('/account') || path === '/settings' },
   ];
   const tab = tabs.findIndex((tb) => tb.on);
-  const glass = useGlassNav(tabs.length, tab);
+  const glass = useGlassNav('customer', tabs.length, tab);
   const main = useRef<HTMLElement>(null);
   const root = ['/', '/explore', '/bookings', '/account'].includes(path);
   useSlide(main, path, (tab < 0 ? tabs.length : tab) + (root ? 0 : 0.5));
@@ -51,6 +51,7 @@ export default function CustomerShell({ children }: { children: React.ReactNode 
           <HomeLogo size={30} />
           {glass.toggle}
           <nav {...glass.nav} className="bottom-nav three" aria-label={t('القائمة')}>
+            {glass.lens}
             {tabs.map((tb) => (
               <Link key={tb.href} href={tb.href} title={glass.compact ? tb.label : undefined} className={tb.on ? 'on' : ''} aria-current={tb.on ? 'page' : undefined}>
                 {tb.href === '/bookings' && active > 0 && <span className="dot" aria-label={t('{n} حجز شغال', { n: active })} />}
