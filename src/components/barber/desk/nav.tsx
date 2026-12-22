@@ -34,7 +34,7 @@ export function DeskNav({ tab, setTab, items, badge, sections, favorites, sub, s
 }) {
   const t = useT();
   const on = (k: string) => tab === k || (k === 'more' && sections.some((m) => m.k === tab) && !items.some((i) => i.k === tab));
-  const glass = useGlassNav(items.length, items.findIndex((item) => on(item.k)));
+  const glass = useGlassNav('desk', items.length, items.findIndex((item) => on(item.k)));
   const side = sections.filter(section => !favorites.some(favorite => favorite.k === section.k));
   const shortcut = (m: BarItem) => (
     <button key={m.k} title={glass.compact ? t(m.label) : undefined} className={`side-only${tab === m.k ? ' on' : ''}`} onClick={() => setTab(m.k as Tab)} aria-current={tab === m.k ? 'page' : undefined}>
@@ -43,6 +43,7 @@ export function DeskNav({ tab, setTab, items, badge, sections, favorites, sub, s
   );
   return (
     <nav {...glass.nav} data-compact-nav={glass.compact || undefined} className={`desk-nav${items.length === 3 ? ' three' : ''}`} aria-label={t('أقسام المحل')}>
+      {glass.lens}
       {items.map((i) => (
         <button key={i.k} title={glass.compact ? t(i.label) : undefined} className={`${on(i.k) ? 'on' : ''}${i.k === 'pos' ? ' main' : ''}${i.k === 'more' ? ' more-btn' : ''}`} onClick={() => setTab(i.k as Tab)}
           aria-current={on(i.k) ? 'page' : undefined} aria-label={i.k === 'requests' && badge > 0 ? t('{label}، {n} طلب جديد', { label: t(i.label), n: badge }) : t(i.label)}>
