@@ -7,6 +7,9 @@ import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { schemaFunctions } from './test/schema-functions';
+import { MAX_PEOPLE, SERVICES } from './catalog';
+import { deskAllows, type DeskSection } from './desk-access';
+import { CUSTOM_PERMS, TEAM_ROLES } from './shop-roles';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 // The cron/lock file needs Supabase's pg_cron and the migrations log, which PGlite does not have.
@@ -2547,6 +2550,13 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     await db.query('select finish_subscription_payment_email($1, $2, false)', [claimed[1].id, claimed[1].attempt]);
     expect(await one('select sent_at is not null as sent from subscription_payment_emails where id = $1', [claimed[0].id])).toEqual({ sent: true });
     expect(await one('select sent_at is null and retry_at > now() as retry from subscription_payment_emails where id = $1', [claimed[1].id])).toEqual({ retry: true });
+    // L04-05: tried 20 times and still refused: it stops
+    const due = async (tries: number) => {
+      await db.query('update subscription_payment_emails set retry_at = now(), attempts = $2 where id = $1', [claimed[1].id, tries]);
+      return (await one<{ n: number }>('select jsonb_array_length(claim_subscription_payment_emails()) as n'))!.n;
+    };
+    expect(await due(20)).toBe(0);
+    expect(await due(19)).toBe(1);
     await db.exec('begin');
     try {
       await db.query('update shops set deleted_at = now(), is_verified = false where id = $1', [shop]);
@@ -9024,6 +9034,49 @@ describe('scheduled platform group notices (R25.7)', () => {
   });
 });
 
+describe('how far a scheduled notice got (Admin 2.0 §19)', () => {
+  it('counts reached, no device, failed and waiting per notice; older notices show none', async () => {
+    await db.query('begin');
+    try {
+      expect(await one(`select has_function_privilege('anon','push_reached(bigint[])','execute') as anon,
+        has_function_privilege('authenticated','push_reached(bigint[])','execute') as member,
+        has_function_privilege('service_role','push_reached(bigint[])','execute') as server`)).toEqual({ anon: false, member: false, server: true });
+      await as(ADMIN);
+      const t = (await one<{ id: string }>(`select admin_notice_template_save(null,'Delivery','إعلان','News','النص','Body') as id`))!.id;
+      const job = '00000000-0000-0000-0000-000000000c21';
+      await db.query(`select admin_notice_schedule($1,$2,'customers',now() + interval '1 minute')`, [job, t]);
+      await db.query(`insert into user_settings(user_id,prefs)
+        select id,'{"notify":{"announcements":false}}'::jsonb from profiles where role='customer'
+        on conflict(user_id) do update set prefs=excluded.prefs`);
+      const people = [1, 2, 3, 4].map((i) => `00000000-0000-0000-0000-000000000c3${i}`);
+      for (const id of people) {
+        await db.query('insert into auth.users(id) values ($1)', [id]);
+        await db.query('insert into profiles(id) values ($1)', [id]);
+      }
+      const delivery = async () => (await one<{ d: unknown }>(`select x->'delivery' as d
+        from jsonb_array_elements(admin_platform_notices()->'schedule') x where x->>'id' = $1`, [job]))!.d;
+      expect(await delivery()).toBeNull();
+      await db.query('update platform_notice_schedule set scheduled_at=now() where id=$1', [job]);
+      await db.query('select platform_notices_tick()');
+      expect(await delivery()).toEqual({ reached: 0, no_device: 0, failed: 0, waiting: 4 });
+      const ids = (await db.query<{ id: number }>('select id from notifications where notice_id=$1 order by id', [job])).rows.map((r) => Number(r.id));
+      expect(ids).toHaveLength(4);
+      await db.query(`select push_finish(array[$1,$2]::bigint[], '{}')`, [ids[0], ids[1]]);
+      await db.query('select push_reached(array[$1]::bigint[])', [ids[0]]);
+      await db.query('update notifications set failed_at=now() where id=$1', [ids[2]]);
+      expect(await delivery()).toEqual({ reached: 1, no_device: 1, failed: 1, waiting: 1 });
+      // a booking message is never counted as an announcement
+      const booking = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b') returning id`, [people[0]]))!.id;
+      await db.query('select push_reached(array[$1]::bigint[])', [booking]);
+      expect(await one('select reached_at from notifications where id=$1', [booking])).toEqual({ reached_at: null });
+      await db.query('delete from notifications where notice_id=$1', [job]);
+      expect(await delivery()).toBeNull();
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
   it('overrides one shop\'s limits and plan with a reason, logs both, and refuses everyone else', async () => {
     await db.query('begin');
@@ -13303,6 +13356,33 @@ describe('assisted sign-up: permission, consent, invite, duplicates, refusal (20
     expect(await can('shop_invite_open(text)')).toEqual({ a: true, b: true });
     await asReal(OWNER);
     expect(await refused('select admin_assisted_stats(30)')).toMatch(/مش مسموح/);
+  });
+});
+
+describe('the rules written in TypeScript match the database (L04-04)', () => {
+  it('services, prices and lengths', async () => {
+    const rows = (await db.query<{ key: string; name: string; d: number; p: number }>(
+      'select key, name, duration_min as d, base_price as p from service_catalog where shop_id is null order by key')).rows;
+    expect(rows).toEqual(Object.entries(SERVICES).map(([key, s]) => ({ key, name: s.name, d: s.durationMin, p: s.basePrice })).sort((a, b) => (a.key < b.key ? -1 : 1)));
+  });
+
+  it('people in one booking', async () => {
+    const people = (n: number) => JSON.stringify(Array.from({ length: n }, () => ({ services: ['hair'] })));
+    await as(C1);
+    await db.exec('begin');
+    try { expect(await fails('select book($1, $2::jsonb)', [shop, people(MAX_PEOPLE + 1)])).toMatch(/عدد الأفراد/); } finally { await db.exec('rollback'); }
+    await db.exec('begin');
+    try { expect(await fails('select book($1, $2::jsonb)', [shop, people(MAX_PEOPLE)]) ?? '').not.toMatch(/عدد الأفراد/); } finally { await db.exec('rollback'); }
+  });
+
+  it('team roles, custom permissions, and what each plan opens', async () => {
+    expect((await one<{ p: string[] }>('select shop_custom_permissions() as p'))!.p).toEqual([...CUSTOM_PERMS]);
+    const roles = (await one<{ d: string }>("select pg_get_constraintdef(oid) as d from pg_constraint where conname = 'chairs_role_check'"))!.d;
+    expect([...roles.matchAll(/'(\w+)'::text/g)].map((m) => m[1]).filter((r) => r !== 'custom').filter((r, i, all) => all.indexOf(r) === i).sort()).toEqual([...TEAM_ROLES].sort());
+    // the biggest plan opens every desk section: a feature renamed on one side would hide a section from everyone
+    const f = (await one<{ f: string[] }>("select features as f from plans where key = 'chain'"))!.f;
+    const all: DeskSection[] = ['requests', 'log', 'shop', 'stats', 'pos', 'queue', 'accounts', 'report', 'invoices', 'customers', 'services', 'products', 'drinks', 'custom'];
+    expect(all.filter((k) => !deskAllows('system', 1, k, f))).toEqual([]);
   });
 });
 

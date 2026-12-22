@@ -4763,4 +4763,5 @@ export const EN: Record<string, string> = {
   'مفيش اعتراضات مستنية.': 'No objections are waiting.',
   'المحل سجّل إنك مجتش': 'The shop recorded that you did not come',
   'اعتراضات على الغياب: {n} (اتقبل {a}، مستني {w})': 'Objections to no-shows: {n} (accepted {a}, waiting {w})',
+  "وصل لجهاز: {reached} · من غير جهاز مسجّل: {none} · فشل: {failed} · مستني: {waiting}": "Reached a device: {reached} · No registered device: {none} · Failed: {failed} · Waiting: {waiting}",
 };

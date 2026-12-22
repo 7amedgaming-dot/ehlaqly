@@ -2830,6 +2830,8 @@ export type Database = {
           failed_at: string | null
           id: number
           kind: string
+          notice_id: string | null
+          reached_at: string | null
           sent_at: string | null
           shop_id: string | null
           title: string
@@ -2845,6 +2847,8 @@ export type Database = {
           failed_at?: string | null
           id?: never
           kind: string
+          notice_id?: string | null
+          reached_at?: string | null
           sent_at?: string | null
           shop_id?: string | null
           title: string
@@ -2859,6 +2863,8 @@ export type Database = {
           failed_at?: string | null
           id?: never
           kind?: string
+          notice_id?: string | null
+          reached_at?: string | null
           sent_at?: string | null
           shop_id?: string | null
           title?: string
@@ -2866,6 +2872,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_notice_id_fkey"
+            columns: ["notice_id"]
+            isOneToOne: false
+            referencedRelation: "platform_notice_schedule"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_shop_id_fkey"
             columns: ["shop_id"]
@@ -9630,6 +9643,8 @@ export type Database = {
           failed_at: string | null
           id: number
           kind: string
+          notice_id: string | null
+          reached_at: string | null
           sent_at: string | null
           shop_id: string | null
           title: string
@@ -9649,6 +9664,7 @@ export type Database = {
         Returns: undefined
       }
       push_flush_call: { Args: Record<PropertyKey, never>; Returns: undefined }
+      push_reached: { Args: { p_ids: number[] }; Returns: undefined }
       push_subscribe: {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
         Returns: undefined

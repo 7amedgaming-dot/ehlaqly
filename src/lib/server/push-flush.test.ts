@@ -6,11 +6,13 @@ const row = (id: number, user = 'u1'): PushRow => ({ id, user_id: user, shop_id:
 function deps(over: Partial<FlushDeps> & { rows?: PushRow[] } = {}) {
   const logs: string[] = [];
   const finished: { sent: number[]; failed: number[] }[] = [];
+  const reached: number[][] = [];
   const pruned: { subs: string[]; tokens: string[] }[] = [];
   const d: FlushDeps = {
     web: true, fcm: true,
     claim: async () => over.rows ?? [row(1)],
     finish: async (sent, failed) => { finished.push({ sent, failed }); },
+    reached: async (ids) => { reached.push(ids); },
     lookup: async () => ({
       subs: [{ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', user_id: 'u1', p256dh: 'k', auth: 'a' }],
       devices: [{ token: 'tok1', user_id: 'u1' }],
@@ -23,7 +25,7 @@ function deps(over: Partial<FlushDeps> & { rows?: PushRow[] } = {}) {
     log: (m) => logs.push(m),
     ...over,
   };
-  return { d, logs, finished, pruned };
+  return { d, logs, finished, reached, pruned };
 }
 
 describe('flushNotifications (refactor PR 4)', () => {
@@ -57,6 +59,19 @@ describe('flushNotifications (refactor PR 4)', () => {
     expect(await flushNotifications(d)).toMatchObject({ errors: 1, retry: 1 });
     expect(finished).toEqual([]);
     expect(logs).toEqual(['push flush: select push_subs failed: down']);
+  });
+
+  it('records only the announcements a device took, and a failure there never changes delivery', async () => {
+    const news = (id: number, user: string): PushRow => ({ ...row(id, user), kind: 'announcement' });
+    const rows = [news(1, 'u1'), news(2, 'no-device'), row(3)];
+    const { d, finished, reached } = deps({ rows, sendFcm: async () => 'ok' });
+    await flushNotifications(d);
+    expect(reached).toEqual([[1]]);
+    expect(finished).toEqual([{ sent: [1, 2, 3], failed: [] }]);
+    const down = deps({ rows, sendFcm: async () => 'ok', reached: async () => { throw new Error('missing'); } });
+    expect(await flushNotifications(down.d)).toMatchObject({ failed: 0, errors: 1 });
+    expect(down.finished).toEqual([{ sent: [1, 2, 3], failed: [] }]);
+    expect(down.logs).toContain('push flush: reached failed: missing');
   });
 
   it('logs a failed claim', async () => {

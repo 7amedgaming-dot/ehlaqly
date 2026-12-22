@@ -59,3 +59,20 @@ test('a wrong link opens in the glass look, dark mode and the chosen language', 
   await expect(page.locator('h1')).not.toContainText('الصفحة');
   expect(await ink()).toBe('rgb(244, 247, 255)');
 });
+
+test('white and navy button text stays readable in dark mode', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'dark', style: 'glass', look: 2, lang: 'ar' })));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  // «سجل محلك الآن» on the navy panel: navy text needs its white background
+  const cta = page.locator('.signature-audience.barbers .btn.ghost').first();
+  await expect(cta).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(cta).toHaveCSS('background-image', 'none');
+  // «اقبل» and «خلص واعمل الفاتورة»: white text on a solid green, contrast 4.5 or more
+  const contrast = await page.evaluate(() => ['btn big-ok', 'btn ok', 'ia ok'].map((name) => {
+    const b = document.createElement('button'); b.className = name; document.body.append(b);
+    const s = getComputedStyle(b); const lum = (c: string) => { const [r, g, bl] = c.match(/\d+/g)!.map((v) => { const x = Number(v) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+    const v = (lum(s.color) + 0.05) / (lum(s.backgroundColor) + 0.05); b.remove(); return v;
+  }));
+  for (const v of contrast) expect(v).toBeGreaterThanOrEqual(4.5);
+});

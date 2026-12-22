@@ -19,6 +19,8 @@ export type FlushDeps = {
   fcm: boolean;
   claim(): Promise<PushRow[]>;
   finish(sent: number[], failed: number[]): Promise<void>;
+  /** Announcements a device took: numbers for the admin only, so a failure here never affects delivery. */
+  reached(ids: number[]): Promise<void>;
   lookup(users: string[], shops: string[]): Promise<{
     subs: WebSub[]; devices: Device[]; owners: Map<string, string>; feel: Map<string, { quiet: boolean; buzz: boolean }>; errors: string[];
   }>;
@@ -93,6 +95,10 @@ export async function flushNotifications(d: FlushDeps): Promise<FlushResult> {
 
   try { await d.prune(deadSubs, deadTokens); } catch (e) { d.log(`push flush: prune failed: ${(e as Error).message}`); result.errors++; }
   try { await d.finish(sent, failed); } catch (e) { d.log(`push flush: finish failed: ${(e as Error).message}`); result.errors++; }
+  const reached = todo.filter((n) => n.kind === 'announcement' && (ok.get(n.id) ?? 0) > 0).map((n) => n.id);
+  if (reached.length) {
+    try { await d.reached(reached); } catch (e) { d.log(`push flush: reached failed: ${(e as Error).message}`); result.errors++; }
+  }
   result.sent = [...ok.values()].reduce((a, b) => a + b, 0);
   result.failed = failed.length;
   return result;
