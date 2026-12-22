@@ -7581,6 +7581,15 @@ export type Database = {
       admin_booking_comms_set: { Args: { p: Json }; Returns: Json }
       admin_booking_comms_stats: { Args: { p_days?: number }; Returns: Json }
       admin_booking_detail: { Args: { p_ticket: string }; Returns: Json }
+      admin_booking_quality: {
+        Args: {
+          p_from: string
+          p_governorate?: string
+          p_plan?: string
+          p_to: string
+        }
+        Returns: Json
+      }
       admin_booking_reminder_retry: {
         Args: { p_id: number }
         Returns: undefined
@@ -8392,6 +8401,37 @@ export type Database = {
         Returns: boolean
       }
       booking_phone_key: { Args: { p_phone: string }; Returns: string }
+      booking_quality_numbers: {
+        Args: {
+          p_from: string
+          p_governorate: string
+          p_plan: string
+          p_to: string
+        }
+        Returns: Json
+      }
+      booking_quality_rows: {
+        Args: {
+          p_from: string
+          p_governorate: string
+          p_plan: string
+          p_to: string
+        }
+        Returns: {
+          accepted: boolean
+          arrived: boolean
+          auto: boolean
+          booking_id: string
+          cancelled_by: string
+          customer_late: boolean
+          early: boolean
+          governorate: string
+          reply_min: number
+          result: string
+          shop_id: string
+          shop_late: boolean
+        }[]
+      }
       booking_reminders_sync: { Args: { p_group: string }; Returns: undefined }
       booking_reminders_tick: {
         Args: Record<PropertyKey, never>

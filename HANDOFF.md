@@ -24,10 +24,13 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - WhatsApp offers (owner 2026-12-22): accepting them is part of the terms. #702 is live and terms version 2026-12 is published, so every account is asked to accept. A campaign goes only to verified phones with `terms_version >= 2026-12`, minus anyone who asked to stop (kept by hand). BeOn template `ehlaqly_google_play_launch` was still pending Meta review; nothing was sent.
 - Subscription V2 gate stays OFF; #368 deferred.
 
+- Booking Rules V4 (owner brief 2026-12-22): audit in [docs/BOOKING_RULES_V4.md](docs/BOOKING_RULES_V4.md). Part 1 on `claude/ehlaqly-booking-rules-2da511`: migration `20261222132146_booking_status_log.sql` (who changed a booking, early no-shows, `admin_booking_quality`) and the new report in admin «الحجوزات». No penalty was added or changed. After the merge: staging, backup, production, deploy. Then V4-2b (customer objection to a no-show) and the assisted sign-up gaps.
+
 ## Waiting on another phase
 
 | Requirement / item | Waits for |
 | --- | --- |
+| V4 customer penalties (stage V4-4) | Owner decisions D1 to D3 in [docs/BOOKING_RULES_V4.md](docs/BOOKING_RULES_V4.md). |
 | Issue #368 | Subscription V2 catalog and checkout readiness plus explicit commercial approval. |
 | R9.5 / R26.3 | Owner access to Google/Supabase identity settings and admin MFA enrollment. |
 | R27.8 / R30.1 / R31.2 | Staging acceptance, backup/restore and rollback readiness, and owner release approval. |
@@ -45,6 +48,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## What changed (this round)
 
+- **2026-12-22, L05-09 open a shop checked on staging** (rolled back): register, auto-approval, hours, prices, chairs, photos, strangers refused, no Gmail refused. Open: a Gmail account with no linked phone can open a shop by calling `register_shop` directly (PhoneGate is UI only); waiting for the owner.
 - **2026-12-22, L05-13 plan payment journey checked on staging:** grace, lock, 7 temporary days once, admin confirm then active, in one rolled-back transaction with the owner's and the admin's rights. #719 (barber home and marketing) is live on production (`75c17b7`); not yet reviewed signed in as a real owner.
 - **2026-12-22, barber home, sidebar and marketing (owner request, Smart Home F), branch `claude/barber-home-sidebar-marketing`:** «ملخص النهارده» now opens with today's date (Cairo), a «مبيعات النهارده» card (total, invoices, average; `shop_dashboard.sales`, scoped by the server per role; shown to roles with pos, accounts or report), a done-vs-queue progress bar, tinted metric tiles and a chair strip (free / cutting / waiting / closed). Marketing (MEDIA ZONE) became its own desk tab `marketing`: «سوّق لمحلك» in the computer sidebar, a quick action and a card on the home, and a row in «المزيد» (it was a closed disclosure there). Same rule as before: owners only, never in the iOS app. `MarketingCatalog` redesigned (hero, three steps, social/bundle switch, package cards, coloured order states), same RPCs and logic. Computer sidebar: icon chips, hover, a clear active state (`desk/desk-side.css`); the phone bottom bar is unchanged. No migration. New e2e `e2e/barber-home-marketing.spec.ts` (owner at 375 and 1440 px; a barber sees no marketing entry). Not checked: signed in on staging, and on real phones.
 - **2026-12-22, PR #692 merged (`8039d8f`) and live (Admin 3.0 A3.5):** the admin «ضيف محل لحلاق» form lost earlier fields when edits came fast, because its handlers built on an old copy of the state. This was the intermittent failure in `e2e/admin-shop-drafts.spec.ts`. No migration. Railway production is on `8039d8f` since 03:42 UTC, which also carries #693 (roll back to `6a9daf8`). Public pages and `/api/health` answer 200. Still to check signed in as admin: fill the form fast and save.
