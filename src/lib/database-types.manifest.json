@@ -307,7 +307,8 @@
     "20261222135029_session_ended_reads.sql": "10bd0731758dc9fc12e2092c5b576be3276ea140",
     "20261222140537_phone_before_shop.sql": "0434991960ff29fbfb208f1461a87c0a049a0233",
     "20261222140859_session_ended_everywhere.sql": "fb51e54765453bb5e8267a5b3711bd3baf4c0534",
-    "20261222141023_assisted_signup_handover.sql": "f9c24cf38d830519b19588002ab074d5d6e159ea"
+    "20261222141023_assisted_signup_handover.sql": "f9c24cf38d830519b19588002ab074d5d6e159ea",
+    "20261222142622_search_stats_speed.sql": "d2b862c161ce750ba378daa69ead64efef35879f"
   },
-  "migration_count": 304
+  "migration_count": 305
 }
