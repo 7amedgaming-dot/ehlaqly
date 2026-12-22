@@ -17,7 +17,7 @@ type Shop = { id: string; name: string; code: number | null; requests: number; e
 type Quality = { from: string; to: string; at: string; log_since: string | null; now: Numbers; before: Numbers; min_sample: number; shops: Shop[];
   all: { by_source: Record<string, number>; avg_wait_min: number | null; late_now: number };
   governorates: { code: string | null; name: string | null; total: number; done: number; expired: number; no_show: number }[];
-  watch: Record<'one' | 'two' | 'three' | 'more' | 'paused' | 'paused_under_three', number>;
+  watch: Record<'one' | 'two' | 'three' | 'more' | 'paused', number>;
   filters: { governorates: { code: string; name: string }[] | null; plans: { key: string; name: string }[] | null } };
 
 const PERIODS: [string, string][] = [['today', 'النهارده'], ['7', 'آخر 7 أيام'], ['30', 'آخر 30 يوم'], ['3m', 'آخر 3 شهور'], ['year', 'السنة دي'], ['custom', 'فترة مخصصة']];
@@ -116,12 +116,11 @@ export default function AdminBookingQuality({ onPick }: { onPick: (status: strin
             <tbody>{d.governorates.map((g) => <tr key={g.code ?? '-'}><td>{g.name ?? t('مش محددة')}</td><td className="num">{n(g.total)}</td><td className="num">{n(g.done)}</td>
               <td className="num">{n(g.expired)}</td><td className="num">{n(g.no_show)}</td></tr>)}</tbody></table></div></details>}
         <details><summary>{t('زباين غابوا آخر 30 يوم')}</summary>
-          <p className="small muted">{t('للمتابعة بس. القاعدة الشغالة دلوقتي: 3 غيابات في 30 يوم بتوقف الحجز 7 أيام، والمجموعة بتتحسب بعدد أفرادها.')}</p>
+          <p className="small muted">{t('للمتابعة بس. القاعدة الشغالة دلوقتي: 3 غيابات في 30 يوم بتوقف الحجز 7 أيام، والمجموعة بتتحسب حجز واحد.')}</p>
           <div className="chips">
             {([['one', 'مرة'], ['two', 'مرتين'], ['three', '3 مرات'], ['more', 'أكتر من 3']] as const).map(([k, l]) => <span key={k} className="chip">{t(l)}: <b className="num">{n(d.watch[k])}</b></span>)}
             <span className="chip">{t('موقوفين دلوقتي')}: <b className="num">{n(d.watch.paused)}</b></span>
           </div>
-          {d.watch.paused_under_three > 0 && <p className="note warn"><Icon name="alert" size={18} /><span>{t('{n} موقوفين وهما غابوا أقل من 3 حجوزات (حجز مجموعة).', { n: n(d.watch.paused_under_three) })}</span></p>}
         </details>
       </>}
     </section>

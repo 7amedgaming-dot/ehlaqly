@@ -78,5 +78,5 @@ Count: 23 works, 5 partial, 9 missing, 2 to check, out of 39 (59% works).
 ## Decisions for the owner
 
 - **D1. Customer no-shows.** Live today since `20261126000000_shop_growth.sql`: 3 in 30 days stop all booking for 7 days. V4 proposes notice, warning, 24 hours, then 7 days, after a period of watching only. Nothing was changed. Choose: keep it, stop it while watching, or move to the V4 steps.
-- **D2. A group counts as its number of people.** One missed booking for three people stops the customer for 7 days at once, although the message says «3 مرات». Suggested: count bookings. Until then the report shows how many customers this holds.
+- **D2. A group is one missed booking.** Decided by the owner on 2026-12-23. `20261222233049_group_one_no_show.sql`: the 3-in-30 stop and the count shops see count bookings, not people. A booking where only some of the people came still counts as one.
 - **D3. Early no-shows.** Suggested: they do not count towards any stop.

@@ -21,7 +21,6 @@ test('the booking report explains its numbers and opens the matching bookings', 
     const report = page.getByRole('region', { name: 'أداء الحجوزات' });
     await expect(report.getByRole('button', { name: /المحل ما ردّش عليها/ })).toContainText('٢٠ من ١٨٥');
     if (width === 320) for (const summary of await report.locator('summary').all()) await summary.click();
-    await expect(report.getByText('١ موقوفين وهما غابوا أقل من 3 حجوزات (حجز مجموعة).')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     // A card clips what overflows it, so the page width alone would not show a cut number.
     const cut = await report.evaluate((el) => { const box = el.getBoundingClientRect();
