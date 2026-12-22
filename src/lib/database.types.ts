@@ -7920,6 +7920,8 @@ export type Database = {
       admin_marketing_orders: { Args: { p_status?: string }; Returns: Json }
       admin_mfa_require: { Args: { p_on: boolean }; Returns: boolean }
       admin_mfa_required: { Args: Record<PropertyKey, never>; Returns: boolean }
+      admin_no_show_decide: { Args: { p_accept: boolean; p_booking: string }; Returns: undefined }
+      admin_no_show_objections: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_notice_cancel: { Args: { p_id: string }; Returns: undefined }
       admin_notice_schedule: {
         Args: {
@@ -9168,6 +9170,14 @@ export type Database = {
       my_has_gmail: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_loyalty: { Args: Record<PropertyKey, never>; Returns: Json }
       my_marketing_orders: { Args: { p_shop: string }; Returns: Json }
+      my_missed_booking: {
+        Args: { p_booking: string }
+        Returns: {
+          missed_at: string
+          shop_id: string
+        }[]
+      }
+      my_no_show_objection: { Args: { p_booking: string }; Returns: string }
       my_owned_shop_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_recovery_email: { Args: Record<PropertyKey, never>; Returns: string }
       my_review: { Args: { p_ticket: string }; Returns: Json }
@@ -9332,6 +9342,7 @@ export type Database = {
         Returns: Json[]
       }
       nearest_city: { Args: { p_lat: number; p_lng: number }; Returns: number }
+      no_show_object: { Args: { p_booking: string; p_reason: string }; Returns: undefined }
       no_show_pause_until: { Args: { p_customer: string }; Returns: string }
       notify_booking_near: { Args: { p_shop: string }; Returns: undefined }
       notify_topic: {

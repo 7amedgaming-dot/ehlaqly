@@ -27,8 +27,8 @@ Built in `20261212000221_platform_roles_mfa_audit.sql`. The database decides: ev
 | `shops.assist` (sensitive) | `admin_shop_draft_create`, `admin_shop_draft_invite`, `admin_shop_draft_cancel`; may be given to a custom role | ✓ | ✓ | – | – | – |
 | `accounts.read` | `admin_accounts`, `admin_deletion_requests`, `admin_customers` (masked phone) | ✓ | ✓ | ✓ | – | – |
 | `accounts.delete` (sensitive) | `admin_delete_account` | ✓ | ✓ | – | – | – |
-| `moderation` | `admin_reviews`, `admin_review_hide`, `admin_safety_reports`, `admin_safety_resolve` | ✓ | ✓ | ✓ | – | – |
-| `bookings.read` | `admin_bookings` (booking reference and operational status) | ✓ | ✓ | ✓ | – | – |
+| `moderation` | `admin_reviews`, `admin_review_hide`, `admin_safety_reports`, `admin_safety_resolve`, `admin_no_show_decide` | ✓ | ✓ | ✓ | – | – |
+| `bookings.read` | `admin_bookings` (booking reference and operational status), `admin_no_show_objections` | ✓ | ✓ | ✓ | – | – |
 | `support.tickets` | Staff inbox, replies and ticket state changes | ✓ | ✓ | ✓ | – | – |
 | `payments` | `admin_pending_payments`, `admin_confirm_payment`, `admin_payment_history`, `admin_subscription_receipt` | ✓ | ✓ | – | ✓ | – |
 | `books` | `admin_books`, `admin_expense_add`, `admin_expense_void` | ✓ | ✓ | – | ✓ | – |

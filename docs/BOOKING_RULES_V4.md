@@ -9,7 +9,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | Stage | Scope | Status |
 |---|---|---|
 | V4-1 | Audit, conflicts, definitions, sources | Done: this file |
-| V4-2 | Status log, watching without penalties | Log, report and early no-show flag live since 2026-12-22 (#720). Open: a signed-in check on production, and the customer's objection to a no-show |
+| V4-2 | Status log, watching without penalties | Log, report and early no-show flag live since 2026-12-22 (#720). The report opened signed in on production on 2026-12-23. The customer's objection to a no-show is live since 2026-12-23 (#758). Open: the first real logged booking and the first real objection |
 | V4-3 | Admin dashboard, available sources, alert centre | Open |
 | V4-4 | Penalties, after approval, step by step | Waits for the owner (see «Decisions») |
 | V4-5 | Full tests, UI review, release | Per part |
@@ -27,7 +27,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 1.7 | Customer reminders 30 and 15 minutes before | works | `booking_comms()` default offsets |
 | 2.1 | Separate statuses, with who changed them | works | `booking_status_log` (this change) |
 | 2.2 | A no-show counts only after the time and the grace | partial | Recorded as `early`; a barber can still press it early, and it still counts in the live rule |
-| 2.3 | Customer objection | missing | Next part of V4-2 |
+| 2.3 | Customer objection | works | `20261222221943_no_show_objections.sql`: one per booking, up to 14 days, four fixed reasons, no free text. The team decides in admin «الحجوزات» from the status log. An open or accepted objection leaves the no-show out of the live 3-in-30 stop; a rejected one counts again. An accepted one also comes off the no-show count shops see. The shop is not told yet |
 | 2.4 | Customer steps: notice, warning, 24 hours, 7 days, review | missing | A different rule is live: decision D1 |
 | 2.5 | Shop measures and steps | partial | Measured here. Limits already approved in [تحكم الادمن](تحكم%20الادمن.md) section 4 (AC-04, AC-05 not built) |
 | 2.6 | Central settings, violation log, appeals, lifting | missing | AC-04 to AC-06 |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 23 works, 5 partial, 9 missing, 2 to check, out of 39 (59% works).
+Count: 24 works, 5 partial, 8 missing, 2 to check, out of 39 (62% works).
 
 ## Definitions used by the report
 
