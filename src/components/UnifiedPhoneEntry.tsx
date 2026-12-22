@@ -180,7 +180,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
           <PasswordInput id="unified-pass" value={password} onChange={setPassword} show={show} onToggle={() => setShow(x => !x)} autoComplete="new-password" describedBy="unified-pass-hint" />
           <span id="unified-pass-hint" className="muted small">{t('8 حروف أو أرقام على الأقل.')}</span>
         </div>
-        <p className="muted small" style={{ margin: 0 }}>{t('بتسجيلك إنت موافق على')} <Link href="/terms" target="_blank" className="underline">{t('الشروط')}</Link> {t('و')} <Link href="/privacy" target="_blank" className="underline">{t('سياسة الخصوصية')}</Link></p>
+        <p className="muted small" style={{ margin: 0 }}>{t('بتسجيلك إنت موافق على')} <Link href="/terms" target="_blank" className="underline">{t('الشروط')}</Link> {t('و')} <Link href="/privacy" target="_blank" className="underline">{t('سياسة الخصوصية')}</Link> {t('واستلام عروض احلقلي على واتساب. تقدر توقفها في أي وقت من الدعم.')}</p>
       </>}
       {error && <p className="err-box" role="alert">{t(error)}</p>}
       <button type="submit" className="btn xl unified-primary" disabled={busy || (step === 'code' && code.length !== 6) || (details && (name.trim().length < 2 || !accountRole))}>{busy ? t('لحظة...') : t(step === 'phone' ? 'متابعة' : step === 'code' ? 'تأكيد الكود' : step === 'signup' ? 'ابعتلي كود على الرقم' : 'ادخل')}</button>

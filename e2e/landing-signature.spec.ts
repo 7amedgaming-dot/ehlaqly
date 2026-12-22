@@ -45,3 +45,25 @@ test('eight genuine component previews are read-only and isolated', async ({page
  await page.setViewportSize({width:375,height:812});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
+
+test('step numbers lift with the strip on hover, and the plan comparison shows ✅ / ❌', async ({page})=>{
+  await page.route('**/rest/v1/rpc/plans_public',r=>r.fulfill({json:['system','start','plus','pro','chain','max'].map((key,i)=>({
+    key,name:'باقة '+key,tier:i<2?3:1,mode:key==='start'?'simple':'system',features:key==='start'?['requests','stats']:['requests','stats','pos','queue'],month:{egp:100},year:{egp:1000},
+  }))}));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  const steps=page.locator('#barbers .signature-timeline li');
+  const lift=(i:number)=>steps.nth(i).locator('.signature-step').evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).f);
+  const strip=(i:number)=>steps.nth(i).evaluate(e=>new DOMMatrix(getComputedStyle(e,'::before').transform).a);
+  expect(await strip(0)).toBe(0);
+  await steps.nth(2).hover();
+  await expect.poll(()=>lift(2)).toBe(-8);
+  await expect.poll(async()=>[await strip(0),await strip(1),await strip(2),await strip(3)]).toEqual([1,1,1,0]);
+  expect(await lift(1)).toBe(0);
+  await page.locator('#prices').scrollIntoViewIfNeeded();
+  await page.locator('.signature-compare summary').click();
+  const cells=await page.locator('.signature-compare td').allInnerTexts();
+  expect(cells.length).toBeGreaterThan(0);
+  expect(cells.every(c=>/^(✅ متاح|❌ غير متاح)$/.test(c.trim()))).toBe(true);
+  expect(cells.some(c=>c.includes('❌'))&&cells.some(c=>c.includes('✅'))).toBe(true);
+});

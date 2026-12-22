@@ -43,7 +43,7 @@ type HistoryPage = { rows: Row[]; hasMore: boolean; services: string[]; barbers:
  * «سجل الطلبات»: the most recent shop booking requests within the selected period and how each one ended (list, with
  * search and a status filter), and the calendar of timed bookings by day, week or month (master plan R10.14).
  */
-export default function RequestLog({ shopId, start = 'list' }: { shopId: string; start?: 'list' | 'cal' }) {
+export default function RequestLog({ shopId, start = 'list', canUnblock = true }: { shopId: string; start?: 'list' | 'cal'; canUnblock?: boolean }) {
   const t = useT();
   const [view, setView] = useState(start);
   const [page, setPage] = useState<HistoryPage | null>(null);
@@ -135,7 +135,7 @@ export default function RequestLog({ shopId, start = 'list' }: { shopId: string;
           </div>}
         </>
       )}
-      <BlockedCustomers shopId={shopId} />
+      {canUnblock && <BlockedCustomers shopId={shopId} />}
     </section>
   );
 }
