@@ -43,6 +43,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 ## What changed (this round)
 
+- PR #692 (Admin 3.0 A3.5), open: the admin «ضيف محل لحلاق» form lost earlier fields when edits came fast, because its handlers built on an old copy of the state. This was the intermittent failure in `e2e/admin-shop-drafts.spec.ts`. No migration.
 - Google login visibility fix on `fix/google-login-visibility`: show Google while provider settings load or fail, and respect an explicit disabled setting. Supabase production reported Google enabled on 2026-12-22; the live button appeared after loading. TypeScript, production build and 992 tests passed locally (Vitest timeout raised to 20s on Windows). Await PR CI and deployment.
 
 - Docs cleanup: 31 finished plans, reports and old prompts moved to [docs/archive/](docs/archive/); this file cut from 104 KB to the current state; agents now update one launch tracker, not five.
