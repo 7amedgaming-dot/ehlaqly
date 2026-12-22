@@ -66,7 +66,7 @@ export function QueueTab({ st, act, preview = false }: { st: State; act: Act; pr
           onDragOver={(e) => { if (drag && drag !== q.id) e.preventDefault(); }}
           onDrop={(e) => { e.preventDefault(); if (drag) moveBefore(drag, q.id); setDrag(null); }}
           title={t('اسحبه فوق زبون تاني عشان يبقى قبله')}><span className="qno num">#{q.no}</span>
-          <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
+          <div className="qmain"><b>{t(q.name)}</b>{q.services ? svcName(q.services, t) : ''} {t('· يبدأ بعد حوالي')} {Math.ceil(q.start_min)} {t('دقيقة')}</div>
           {q.checked_in === false && <span className="pill warn">{t('لسه موصلش')}</span>}
           {q.late_min ? <span className="pill warn">{t('هيتأخر {v0} د', { v0: q.late_min })}</span> : null}
           {q.arrival === 'on_way' && <span className="pill">{t('في الطريق')}</span>}

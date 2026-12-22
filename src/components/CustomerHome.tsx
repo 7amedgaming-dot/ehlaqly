@@ -38,7 +38,7 @@ function BookAgain() {
   if (!last) return null;
   const days = last.finished_at ? Math.floor((Date.now() - new Date(last.finished_at).getTime()) / 86400000) : null;
   const due = days != null && days >= (remind ?? 21);
-  const what = last.people > 1 ? t('{n} أفراد', { n: last.people }) : svcList(last.services[0]);
+  const what = last.people > 1 ? t('{n} أفراد', { n: last.people }) : svcList(last.services[0], t);
   return (
     <section className={`again hero-card${due ? ' due' : ''}`} aria-label={t('احجز تاني')}>
       <div className="again-head"><Icon name={due ? 'bell' : 'clock'} size={20} /><b>{due ? t('جه وقت الحلاقة!') : t('احجز زي آخر مرة')}</b></div>
