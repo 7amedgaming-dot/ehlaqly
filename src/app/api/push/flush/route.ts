@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import webpush from 'web-push';
+import { logLine } from '@/lib/server/db-down';
 import { admin } from '@/lib/server/otp';
 import { fcmOn, fcmSend } from '@/lib/server/fcm';
 import { SITE } from '@/lib/site';
@@ -95,7 +96,7 @@ async function flush() {
       if (deadSubs.length) await db.from('push_subs').delete().in('endpoint', deadSubs);
       if (deadTokens.length) await db.from('push_tokens').delete().in('token', deadTokens);
     },
-    log: (m) => console.error(m),
+    log: (m) => console.error(logLine(m)),
   });
   return NextResponse.json(result);
 }
