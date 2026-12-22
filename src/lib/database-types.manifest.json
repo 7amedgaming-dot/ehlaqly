@@ -303,7 +303,8 @@
     "20261222034221_desk_role_checks.sql": "8bf68d4da0fa3037bfde46ae1a5b6e4940b8f58d",
     "20261222041233_admin_crm_assign.sql": "4ae47c6922d4c0d043e075def36af219c1908184",
     "20261222125439_offer_7_days_half_first_month.sql": "6d95b3d406ae4fcae55371a4c9cc239a9b44e873",
-    "20261222132146_booking_status_log.sql": "82f98eac28badf298f3fd2f98c253bf57754b38e"
+    "20261222132146_booking_status_log.sql": "82f98eac28badf298f3fd2f98c253bf57754b38e",
+    "20261222135029_session_ended_reads.sql": "10bd0731758dc9fc12e2092c5b576be3276ea140"
   },
-  "migration_count": 300
+  "migration_count": 301
 }

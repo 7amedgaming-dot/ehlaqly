@@ -11,11 +11,11 @@ it('defaults to all metrics and sanitizes malformed, duplicate and obsolete keys
 
 it('moves, hides and restores cards without dropping other metrics', () => {
   const initial = cleanAdminKpiLayout(null);
-  const moved = moveAdminKpi(initial, 'pending', -1);
-  expect(moved.order.slice(0, 2)).toEqual(['pending', 'live']);
-  expect(moveAdminKpi(moved, 'pending', -1)).toEqual(moved);
+  const moved = moveAdminKpi(initial, 'bookings', -1);
+  expect(moved.order.slice(0, 2)).toEqual(['bookings', 'customers']);
+  expect(moveAdminKpi(moved, 'bookings', -1)).toEqual(moved);
   const hidden = toggleAdminKpi(moved, 'trial');
   expect(hidden.hidden).toEqual(['trial']);
   expect(toggleAdminKpi(hidden, 'trial')).toEqual(moved);
-  expect(initial.order[0]).toBe('live');
+  expect(initial.order[0]).toBe('customers');
 });

@@ -1,5 +1,6 @@
 /** Display preferences only. All metrics and report rows remain server-authorized and unchanged. */
-export const ADMIN_KPI_KEYS = ['live', 'pending', 'trial', 'paying', 'monthRevenue', 'payments', 'customers', 'bookings', 'finished', 'noShow', 'newShops'] as const;
+/** Cards that follow the chosen period come first, next to the period picker; the rest count the state right now. */
+export const ADMIN_KPI_KEYS = ['customers', 'bookings', 'finished', 'noShow', 'newShops', 'live', 'pending', 'trial', 'paying', 'payments', 'monthRevenue'] as const;
 export type AdminKpiKey = (typeof ADMIN_KPI_KEYS)[number];
 export type AdminKpiLayout = { order: AdminKpiKey[]; hidden: AdminKpiKey[] };
 const valid = (x: unknown): x is AdminKpiKey => typeof x === 'string' && ADMIN_KPI_KEYS.some(k => k === x);

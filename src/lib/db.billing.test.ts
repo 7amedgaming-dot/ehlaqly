@@ -5876,6 +5876,12 @@ describe('devices and sessions; export my data (R8.10, R8.11)', () => {
       await as(OWNER); await claims(S2);
       expect(await fails(`select require_owner($1)`, [shop])).toMatch(/اتعمله خروج/);
       expect(await fails(`select require_staff($1)`, [shop])).toMatch(/اتعمله خروج/);
+      // my_shops and my_bookings answer empty for it, and in full on a live device
+      const mineNow = () => one<{ s: number; b: number }>(`select jsonb_array_length(my_shops()) as s, jsonb_array_length(my_bookings()) as b`);
+      expect(await mineNow()).toEqual({ s: 0, b: 0 });
+      await claims(S1);
+      expect((await mineNow())!.s).toBeGreaterThan(0);
+      await claims(S2);
       // the role checks (till, shifts, staff file, admin) refuse it too, not only require_owner / require_staff
       expect(await fails(`select require_shop_perm($1, 'pos')`, [shop])).toMatch(/اتعمله خروج/);
       expect(await one(`select shop_role($1) as r, shop_can($1, 'pos') as c`, [shop])).toEqual({ r: null, c: false });

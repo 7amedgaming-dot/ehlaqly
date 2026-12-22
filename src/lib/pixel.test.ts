@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { privatePath, track } from './pixel';
+import { installPixel, privatePath, track } from './pixel';
 
 describe('Meta Pixel events', () => {
   const fbq = vi.fn();
@@ -44,5 +44,44 @@ describe('Meta Pixel events', () => {
     expect(privatePath('/auth/callback')).toBe(true);
     expect(privatePath('/s/hamed')).toBe(false);
     expect(privatePath('/authors')).toBe(false);
+  });
+});
+
+describe('Meta Pixel loading', () => {
+  const add = vi.fn();
+  const loc = { pathname: '/' };
+  beforeEach(() => {
+    vi.useFakeTimers(); add.mockReset(); loc.pathname = '/';
+    vi.stubEnv('NEXT_PUBLIC_META_PIXEL_ID', '123');
+    vi.stubGlobal('window', {}); vi.stubGlobal('location', loc);
+    vi.stubGlobal('document', { readyState: 'complete', createElement: () => ({}), head: { appendChild: add } });
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  const queue = () => (window as unknown as { fbq: { queue: unknown[][] } }).fbq.queue;
+
+  it('queues events and loads the script once, after the page settles', () => {
+    installPixel('123'); installPixel('123');
+    expect(queue()).toEqual([['set', 'autoConfig', false, '123'], ['init', '123']]);
+    vi.advanceTimersByTime(2900);
+    expect(add).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60_000);
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sign-up or booking loads it at once: the page may be left straight after', () => {
+    installPixel('123');
+    track('Schedule', 'k-now', { people: 1 });
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(queue().at(-1)?.[1]).toBe('Schedule');
+  });
+
+  it('waits while the page address holds a secret', () => {
+    installPixel('123');
+    loc.pathname = '/share/token';
+    vi.advanceTimersByTime(20_000);
+    expect(add).not.toHaveBeenCalled();
+    loc.pathname = '/explore';
+    vi.advanceTimersByTime(3000);
+    expect(add).toHaveBeenCalledTimes(1);
   });
 });
