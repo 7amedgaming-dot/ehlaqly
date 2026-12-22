@@ -12,6 +12,7 @@ import { Loading } from '@/components/ui';
 import AdminTemplates from './AdminTemplates';
 import Icon from './Icon';
 import { CRM_KINDS, CRM_OUTCOMES } from './admin-labels';
+import { downloadCsv, toCsv } from './barber/acc-lib';
 
 type Row = { id: string; name: string; area: string; owner: string | null; phone: string | null; stage: string; priority: 'low' | 'normal' | 'high';
   owner_staff: string | null; owner_staff_name: string | null; next_follow_up: string | null; lost_reason: string | null;
@@ -52,6 +53,17 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
     </button>
   );
   const items = data?.items ?? [];
+  /** The shops the filters show, with the last contact. */
+  const exportCsv = () => {
+    const cols = [['name', 'المحل'], ['area', 'المنطقة'], ['owner', 'صاحب المحل'], ['phone', 'الموبايل'], ['stage', 'المرحلة'], ['priority', 'الأولوية'],
+      ['next', 'ميعاد المتابعة الجاية'], ['staff', 'المسؤول'], ['reason', 'سبب عدم الاشتراك أو التجديد (لو فيه)'], ['last', 'آخر تواصل'], ['kind', 'نوع التواصل'],
+      ['outcome', 'النتيجة'], ['body', 'حصل إيه؟']].map(([key, label]) => ({ key, label: t(label) }));
+    downloadCsv(`ehlaqly-crm-${today()}.csv`, toCsv(items.map((r) => ({
+      name: r.name, area: r.area, owner: r.owner, phone: r.phone, stage: stageName(r.stage), priority: t(PRIORITY[r.priority]), next: r.next_follow_up,
+      staff: r.owner_staff_name, reason: r.lost_reason, last: r.last_note && new Date(r.last_note.at).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }),
+      kind: r.last_note && t(CRM_KINDS[r.last_note.kind]), outcome: r.last_note?.outcome && t(CRM_OUTCOMES[r.last_note.outcome]), body: r.last_note?.body,
+    })), cols, { literalText: true }));
+  };
   return (
     <section className="card grid gap-3">
       <h2 className="h3 between"><span className="row"><Icon name="users" size={22} />{t('متابعة المحلات')}</span>
@@ -66,6 +78,7 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
           <option value="">{t('كل الفريق')}</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
         {view === 'table' && <select className="input sm" aria-label={t('المرحلة')} value={stage} onChange={(e) => setStage(e.target.value)}>
           <option value="">{t('كل المراحل')}</option>{CRM_STAGES.map(([k, l]) => <option key={k} value={k}>{t(l)} ({data?.counts[k] ?? 0})</option>)}</select>}
+        <button type="button" className="chip" disabled={!items.length} onClick={exportCsv}><Icon name="download" size={14} />{t('صدّر CSV')}</button>
         {canEdit && <AdminTemplates kind="crm" />}
       </div>
       {err && <p className="err">{err}</p>}

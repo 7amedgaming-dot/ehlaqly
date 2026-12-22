@@ -4629,4 +4629,7 @@ export const EN: Record<string, string> = {
   "مش معروف": "Unknown",
   "حسب اللينك اللي صاحب المحل دخل منه. «مش معروف» يعني دخل من غير لينك إعلان، أو اتسجّل قبل 18 ديسمبر 2026.": "By the link the shop owner came from. “Unknown” means there was no ad link, or the shop signed up before 18 December 2026.",
   "{shops} محل جديد · {live} ظاهر للزباين · {paying} دافع": "New shops: {shops} · visible to customers: {live} · paying: {paying}",
+  "بنجهّز الملف... ({n})": "Preparing the file... ({n})",
+  "اتصدّر {n} حجز.": "Exported bookings: {n}.",
+  "الملف فيه أحدث {n} حجز بس. اختار فترة أقصر عشان تاخد الباقي.": "The file has only the latest {n} bookings. Pick a shorter period to get the rest.",
 };
