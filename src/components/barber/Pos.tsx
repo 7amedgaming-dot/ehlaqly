@@ -363,7 +363,7 @@ export default function Pos({ shopId, info, prefill, onClearPrefill, onSold, acc
               const out = x.left != null && x.left <= 0;
               return (
                 <button key={x.k} className={`pos-tile${inCart ? ' on' : ''}${out ? ' out' : ''}`} disabled={out || (x.left != null && inCart >= x.left)}
-                  onClick={() => setCart((c) => addLine(c, x.line))} aria-label={tr('{name} {price} جنيه', { name: x.line.name, price: x.line.price })}>
+                  onClick={() => setCart((c) => addLine(c, x.line))}>
                   {x.photo ? <img src={x.photo} alt="" /> : <Icon name={x.icon} size={28} />}
                   <b>{tr(x.line.name)}</b><span className="num">{money(x.line.price)}</span>
                   {x.left != null && <span className={`pos-left${x.left <= 3 ? ' low' : ''}`}>{out ? tr('خلص') : tr('فاضل {v0}', { v0: n(x.left) })}</span>}

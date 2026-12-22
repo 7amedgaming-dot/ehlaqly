@@ -125,7 +125,7 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
       {ok && <p className="note ok" role="status"><span>{ok}</span></p>}
       {stats?.shops && <details>
         <summary className="small">{t('آخر 30 يوم: {n} محل جديد، منهم {a} سجّلهم الفريق', { n: n(stats.shops.all), a: n(stats.shops.assisted) })}</summary>
-        {stats.staff.length > 0 && <div className="table-wrap"><table className="table small">
+        {stats.staff.length > 0 && <div className="table-wrap" tabIndex={0}><table className="table small">
           <thead><tr><th>{t('الموظف')}</th><th>{t('سجّل')}</th><th>{t('عمل دعوة')}</th><th>{t('صاحبه استلمه')}</th><th>{t('شغال')}</th><th>{t('دافع')}</th></tr></thead>
           <tbody>{stats.staff.map((s, i) => <tr key={i}><td>{s.name}</td><td className="num">{n(s.saved)}</td><td className="num">{n(s.invited)}</td><td className="num">{n(s.claimed)}</td><td className="num">{n(s.live)}</td><td className="num">{n(s.paying)}</td></tr>)}</tbody>
         </table></div>}

@@ -73,7 +73,7 @@ export default function SheetImport({ shopId, kinds, onDone }: { shopId: string;
       {err && <p className="err" role="alert">{err}</p>}
       {rows && (
         <>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="small">
               <thead><tr><th>#</th><th>{t('الاسم')}</th>{kind !== 'worker' && <th>{t('السعر')}</th>}{kind === 'service' && <th>{t('المدة')}</th>}
                 {(kind === 'product' || kind === 'drink') && <><th>{t('التكلفة')}</th><th>{t('الكمية')}</th></>}<th /></tr></thead>
