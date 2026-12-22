@@ -20,7 +20,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - Open PRs: check `gh pr list`.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
 - L03-22 (sign-in replies, password length) checked 2026-12-21: same reply for unknown account and wrong password; 8+ characters on every server path. Gap: the Supabase minimum password length is still the default, so `ChangePassword.tsx` and `/auth/reset` (which call Supabase directly) accept 6.
-- WhatsApp offers (owner 2026-12-22): accepting them is part of the terms, version 2026-12 (PR #702). After the deploy, publish 2026-12 in admin «نسخة الشروط» (never before it: sign-ups on the old build would be refused). A campaign goes only to verified phones with `terms_version >= 2026-12`, minus anyone who asked to stop (kept by hand). BeOn template `ehlaqly_google_play_launch` was pending Meta review; nothing was sent.
+- WhatsApp offers (owner 2026-12-22): accepting them is part of the terms. #702 is live and terms version 2026-12 is published, so every account is asked to accept. A campaign goes only to verified phones with `terms_version >= 2026-12`, minus anyone who asked to stop (kept by hand). BeOn template `ehlaqly_google_play_launch` was still pending Meta review; nothing was sent.
 - Subscription V2 gate stays OFF; #368 deferred.
 
 ## Waiting on another phase
