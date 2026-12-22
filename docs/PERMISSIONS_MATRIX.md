@@ -24,6 +24,7 @@ Built in `20261212000221_platform_roles_mfa_audit.sql`. The database decides: ev
 | `stats` | `admin_stats` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `shops.read` | `admin_shops`, `admin_pending_shops` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `shops.edit` | `admin_set_verified`, `admin_review_shop`, `admin_set_badge`, `admin_set_everywhere`, `admin_set_review_suggestions`; admin rights inside any shop (`is_admin()` in `require_staff` and RLS) | ✓ | ✓ | – | – | – |
+| `shops.assist` (sensitive) | `admin_shop_draft_create`, `admin_shop_draft_invite`, `admin_shop_draft_cancel`; may be given to a custom role | ✓ | ✓ | – | – | – |
 | `accounts.read` | `admin_accounts`, `admin_deletion_requests`, `admin_customers` (masked phone) | ✓ | ✓ | ✓ | – | – |
 | `accounts.delete` (sensitive) | `admin_delete_account` | ✓ | ✓ | – | – | – |
 | `moderation` | `admin_reviews`, `admin_review_hide`, `admin_safety_reports`, `admin_safety_resolve` | ✓ | ✓ | ✓ | – | – |

@@ -43,10 +43,10 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 3.9 | Adjustable alert centre | missing | «مهام عاجلة» shows fixed counts only |
 | 6.1 | Admin registers a shop, with drafts | partial | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. No e-mail, services, photos, staff or hours |
 | 6.2 | The owner proves the phone and takes the shop; staff never get a password or session | works | `claim_shop_draft` needs the owner's own verified phone |
-| 6.3 | Separate permission for assisted sign-up | missing | Uses `shops.edit` |
-| 6.4 | Recorded consent and a one-use handover link that can be sent again | missing | The owner finds the shop after signing up with the same phone |
-| 6.5 | Duplicate check before creating | partial | One open draft per phone; no check against an existing account or shop |
-| 6.6 | Assisted against self-registered counts | missing | Can be read from `shop_drafts.claimed_shop_id` |
+| 6.3 | Separate permission for assisted sign-up | built, not live | `shops.assist` (`20261222141023_assisted_signup_handover.sql`): super admin, admin, and any custom role that gets it; support does not. A plan other than Basic still needs `plans.edit` |
+| 6.4 | Recorded consent and a one-use handover link that can be sent again | built, not live | `consent_via` + `consent_at` are required. `admin_shop_draft_invite`: 7 days, only the hash is stored, a newer link stops the older one, 1 minute apart, 10 at most, dead after the claim. The link shows the shop name and the last 2 digits only; the claim still needs the verified phone. Staff send it from their own WhatsApp, so delivery itself is not tracked, only made and opened. The owner can refuse («مش محلي») |
+| 6.5 | Duplicate check before creating | built, not live | Refused: a verified number that already owns a shop, or a second open draft (safe when two people save at once). Asks first: the same shop phone, or the same name within 500 m |
+| 6.6 | Assisted against self-registered counts | built, not live | `admin_assisted_stats`: last 30 days, per team member: saved, invited, claimed, live, paying (each its own column) |
 | 6.7 | Audit of who created it | works | `created_by` and the audit trigger on `shop_drafts` |
 | 7.1 | CRM stages, notes, follow-ups, assignment, bulk assignment | works | `admin_crm*`, #707 |
 | 7.2 | Import leads that have no shop yet; do-not-contact | missing | The CRM starts from an existing shop |
