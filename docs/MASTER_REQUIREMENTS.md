@@ -457,7 +457,7 @@ Every item with its status, the definitions and the open decisions: [BOOKING_RUL
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
-| V4-2a | Who changed a booking and when; report with clear denominators; watching without penalties | Built and tested locally on 2026-12-22; not deployed | ⬜ Waits for release | `20261222132146_booking_status_log.sql`, `AdminBookingQuality.tsx`; DB test «booking status log», `e2e/admin-booking-quality.spec.ts` |
+| V4-2a | Who changed a booking and when; report with clear denominators; watching without penalties | Live on 2026-12-22 (#720, `74b2bc1`); migration on staging and production | ⬜ Waits for a signed-in check on production and the first logged booking | `20261222132146_booking_status_log.sql`, `AdminBookingQuality.tsx`; DB test «booking status log», `e2e/admin-booking-quality.spec.ts` |
 | V4-2b | The customer objects to a no-show; the team reviews it | Missing | ⬜ To do | |
 | V4-3 | Admin dashboard sources, activity, alert centre; assisted sign-up gaps (6.x) | Partial | ⬜ To do | |
 | V4-4 | Customer penalties | A 3-in-30-days, 7-day stop is live and unchanged | ⬜ Waits for owner decisions D1 to D3 | `no_show_pause_until` |

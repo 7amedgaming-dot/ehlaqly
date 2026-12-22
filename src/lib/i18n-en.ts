@@ -1958,8 +1958,6 @@ export const EN: Record<string, string> = {
   "محل دافع": "paying shops",
   "جنيه اشتراكات الشهر ده": "EGP in plans this month",
   "دفعة مستنية تأكيد": "payments waiting for confirmation",
-  "زبون (+": "customers (+",
-  "جديد)": "new)",
   "طلب حجز · اتقبل": "booking requests · accepted",
   "حلاقة خلصت": "finished haircuts",
   "نسبة الغياب": "No-show rate",
@@ -4708,4 +4706,5 @@ export const EN: Record<string, string> = {
   "فريق MEDIA ZONE يدير صفحاتك ويعمل إعلاناتك بأسعار نهائية، وإنت مركّز في شغلك.": "The MEDIA ZONE team runs your pages and ads at final prices while you focus on your work.",
   "شوف باقات التسويق": "See marketing packages",
   "{v0} فاتورة": "{v0} invoices",
+  "زبون جديد (الإجمالي {total})": "new customers ({total} in total)",
 };

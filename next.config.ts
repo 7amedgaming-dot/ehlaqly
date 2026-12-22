@@ -10,8 +10,15 @@ const cspReport = cspReportOnly({
   metaPixel: /^\d+$/.test(process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? ''),
 });
 
+const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // the shop page's photos (LiveShop.tsx): only our public bucket. A photo's name is never reused, so a day is safe.
+  images: {
+    remotePatterns: supabase ? [new URL('/storage/v1/object/public/shop-photos/**', supabase)] : [],
+    minimumCacheTTL: 86400,
+  },
   experimental: { globalNotFound: true },
   // Old demo pages (removed): send any saved or printed link to the real page.
   async redirects() {
