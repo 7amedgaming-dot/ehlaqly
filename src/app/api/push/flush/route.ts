@@ -66,6 +66,10 @@ async function flush() {
       const { error } = await db.rpc('push_finish', { p_sent: sent, p_failed: failed });
       if (error) throw new Error(error.message);
     },
+    async reached(ids) {
+      const { error } = await db.rpc('push_reached', { p_ids: ids });
+      if (error) throw new Error(error.message);
+    },
     async lookup(users, shops) {
       const none = { data: [], error: null };
       const [s, o, t, u] = await Promise.all([
