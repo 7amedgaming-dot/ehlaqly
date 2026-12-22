@@ -5894,14 +5894,22 @@ describe('devices and sessions; export my data (R8.10, R8.11)', () => {
       // my_shops and my_bookings answer empty for it, and in full on a live device
       const mineNow = () => one<{ s: number; b: number }>(`select jsonb_array_length(my_shops()) as s, jsonb_array_length(my_bookings()) as b`);
       expect(await mineNow()).toEqual({ s: 0, b: 0 });
+      // L03-06: nothing personal is answered or written for it, by any function it can still call
+      const owned = () => one<{ o: number; w: number; p: boolean; t: string | null }>(`select (select count(*)::int from my_owned_shop_ids()) as o,
+        (select count(*)::int from my_staff_shop_ids()) as w, my_settings() <> '{}'::jsonb as p, my_terms_status() ->> 'accepted' as t`);
+      expect(await owned()).toEqual({ o: 0, w: 0, p: false, t: null });
+      for (const write of [`select settings_save('{"theme":"dark"}')`, `select join_qr('${shop}', 'زبون تجربة')`,
+        `select listing_request('${shop}', 'claim', 'زبون تجربة', '01012345678')`]) expect(await fails(write)).toMatch(/اتعمله خروج/);
       await claims(S1);
       expect((await mineNow())!.s).toBeGreaterThan(0);
+      expect((await owned())!.o).toBeGreaterThan(0);
       await claims(S2);
       // the role checks (till, shifts, staff file, admin) refuse it too, not only require_owner / require_staff
       expect(await fails(`select require_shop_perm($1, 'pos')`, [shop])).toMatch(/اتعمله خروج/);
       expect(await one(`select shop_role($1) as r, shop_can($1, 'pos') as c`, [shop])).toEqual({ r: null, c: false });
       await as(ADMIN);
       expect(await one(`select is_admin() as a, platform_can('accounts.delete') as p`)).toEqual({ a: false, p: false });
+      expect(await one(`select platform_me() as m`)).toEqual({ m: null });
       expect(await fails(`select recovery_email_remove()`)).toMatch(/اتعمله خروج/);
       await claims(S1);
       expect(await one(`select is_admin() as a, platform_can('accounts.delete') as p`)).toEqual({ a: true, p: true });
