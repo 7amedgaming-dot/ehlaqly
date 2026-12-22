@@ -5364,6 +5364,45 @@ describe('shop roles and the audit log (phase 08: R26.1, R26.4, R26.5)', () => {
     expect(await fails(`select shop_customer_save($1, null, 'زبون المحاسب', null, '')`, [shop])).toMatch(/دورك/);   // no «crm»
   });
 
+  // L05-10: the desk hides the queue and the till from an accountant; a direct call must be refused too
+  it('an accountant cannot run the queue, answer a request or make a receipt; a barber still can', async () => {
+    const said = async (sql: string, args: unknown[]) => {   // the error text, with nothing kept
+      await db.query('savepoint px'); const e = await fails(sql, args); await db.query('rollback to savepoint px'); return `${sql}: ${e}`;
+    };
+    await db.query('begin');
+    try {
+      const chair = (await one<{ id: string }>(`select id from chairs where shop_id = $1 order by position limit 1`, [shop]))!.id;
+      const t = (await one<{ id: string; group_id: string }>(
+        `insert into tickets (shop_id, customer_id, group_id, status, services, name, source, duration_min, price) values ($1, $2, gen_random_uuid(), 'requested', array['hair'], 'زبون', 'app', 30, 100)
+         returning id, group_id`, [shop, C3]))!;
+      const q = (await one<{ id: string }>(
+        `insert into tickets (shop_id, customer_id, group_id, status, services, name, source, duration_min, price) values ($1, $2, gen_random_uuid(), 'queued', array['hair'], 'زبون', 'app', 30, 100)
+         returning id`, [shop, C3]))!;
+      const calls: [string, unknown[]][] = [
+        [`select shop_add_walk_in($1, array['hair'])`, [shop]],
+        [`select shop_desk_book($1, 'زبون', null, array['hair'])`, [shop]],
+        [`select shop_unblock_customer($1, null)`, [shop]],
+        [`select shop_start_next($1)`, [chair]],
+        [`select shop_respond($1, true)`, [t.group_id]],
+        [`select shop_propose_time($1, now() + interval '1 day')`, [t.group_id]],
+        [`select shop_block_request($1)`, [t.group_id]],
+        [`select shop_remove($1)`, [t.id]],
+        [`select shop_queue_skip($1)`, [q.id]],
+        [`select shop_queue_move($1, null)`, [q.id]],
+        [`select shop_queue_reorder($1, null)`, [q.id]],
+        [`select shop_call_simple($1)`, [q.id]],
+        [`select shop_queue_cancel($1, 'سبب')`, [t.id]],
+        [`select shop_close_ticket($1, 'done')`, [t.id]],
+        [`select shop_confirm_payment($1, 'cash', 100)`, [t.id]],
+        [`select shop_receipt_create($1, '[]'::jsonb, 'street')`, [shop]],
+      ];
+      await as(ACCT);
+      for (const [sql, args] of calls) expect(await said(sql, args)).toMatch(/دورك/);
+      await as(BARB);
+      for (const [sql, args] of calls) expect(await said(sql, args)).not.toMatch(/دورك|مش مسموح|does not exist/);
+    } finally { await db.query('rollback'); }
+  });
+
   it('a barber sees only their own numbers; the owner and the accountant see the shop', async () => {
     const day = (await one<{ d: string }>(`select (now() at time zone 'Africa/Cairo')::date::text as d`))!.d;
     await as(OWNER);
