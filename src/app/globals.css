@@ -399,6 +399,7 @@ select.input, select.chip { appearance: auto; }
 .dash-top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
 .dash-inner { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .dash-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-block: 12px; }
+.dash-head > .row { flex-wrap: wrap; min-width: 0; }
 @media (max-width: 640px) {
   .admin-wide .dash-head > .row { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
   .admin-wide .dash-head > .row > .row { flex-wrap: wrap; justify-content: flex-end; }
