@@ -59,5 +59,5 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 1. Check the glass screens and the slides on a real iPhone and Android phone, signed in as customer, barber and admin (L05-17).
 2. Read `csp report-only:` in the Railway logs for a week, then propose enforcing it.
-3. Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
+3. Started 2026-12-22 (sign-in works for customer, owners and worker; next is the first booking). Launch phase 05: signed-in user journeys on Staging (customer, barber, admin), including signing up again with the same Google account after deleting one (#356 was closed by #570; this checks it end to end).
 4. The owner: the Supabase dashboard items in the table above.
