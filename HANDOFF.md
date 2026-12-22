@@ -2,7 +2,7 @@
 
 Where the work stands right now. Read it first, update it last ([AGENTS.md §0](AGENTS.md#0-handoffmd-read-it-first-update-it-last)). Keep it short: **replace** what is out of date, don't prepend dated entries. The history up to 2026-12-21 is in [docs/archive/HANDOFF_HISTORY_2026-12.md](docs/archive/HANDOFF_HISTORY_2026-12.md); after that, history lives in the PRs and in the log of [docs/LAUNCH.md](docs/LAUNCH.md).
 
-Last updated: 2026-12-22 · main `d24fa6a`.
+Last updated: 2026-12-23 · main `528cf2a`.
 
 ## The goal
 
@@ -12,11 +12,11 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
-- Live on Railway since 2026-12-22: `d24fa6a` (everything on `main` up to #726, with #734: the Meta Pixel loads 3 s after the page has loaded, and shop photos come resized; migrations up to `20261222142622_search_stats_speed.sql` are on staging and production; roll back to the `74b2bc1` deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
+- Live on Railway since 2026-12-22: `528cf2a` (everything on `main` up to #750; migrations up to `20261222215417_admin_notice_delivery.sql` are on staging and production; roll back to the `69037f8` deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
 - New offer (R19.8, #725) is live. It switches by the database clock at the start of 31 December 2026, Cairo time: check the landing, `/barbers` and sign-up that day (server pages can lag 5 to 10 minutes). Production check: 111 subscriptions and 5 invoices unchanged; quotes correct for 110 shops on all six plans.
 - Liquid Glass everywhere (phase 01, R3.6 / R6.2, PR #682, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: applied on staging (6 rows) and production (17 rows) on 2026-12-22. Live check of the public pages passed: light glass by default, no page errors, no sideways scroll. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
-- Launch tracker: 63 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
+- Launch tracker: 64 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged and live 2026-12-22: #646, #656, #658, #659, #660, #661, #662, #663, #670, #672, #673, #675, #677, #679. All migrations are on staging and production.
 - Open PRs: check `gh pr list`.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
@@ -24,8 +24,8 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - WhatsApp offers (owner 2026-12-22): accepting them is part of the terms. #702 is live and terms version 2026-12 is published, so every account is asked to accept. A campaign goes only to verified phones with `terms_version >= 2026-12`, minus anyone who asked to stop (kept by hand). BeOn template `ehlaqly_google_play_launch` was still pending Meta review; nothing was sent.
 - Subscription V2 gate stays OFF; #368 deferred.
 
-- Booking Rules V4 (owner brief 2026-12-22): audit in [docs/BOOKING_RULES_V4.md](docs/BOOKING_RULES_V4.md). Part 1 (#720) is merged and live: migration `20261222132146_booking_status_log.sql` (who changed a booking, early no-shows, `admin_booking_quality`) and the new report in admin «الحجوزات». No penalty was added or changed. Still open for part 1: open the report and a booking's details signed in as an admin on production, and see the first real row in `booking_status_log` (0 rows right after the release). Next: V4-2b (customer objection to a no-show) and the assisted sign-up gaps.
-- Booking Rules V4 part 2 (assisted sign-up, V4 6.3 to 6.6): branch `claude/v4-assisted-signup`, migration `20261222141023_assisted_signup_handover.sql` not applied anywhere yet. Apply the migration before the deploy: the new screen calls the new functions, and the old screen can no longer save a shop because consent is required. Next: merge on green CI, staging, backup, production, deploy, then save, invite and claim one test shop on staging.
+- Booking Rules V4 (owner brief 2026-12-22): audit in [docs/BOOKING_RULES_V4.md](docs/BOOKING_RULES_V4.md). Part 1 (#720) is merged and live: migration `20261222132146_booking_status_log.sql` (who changed a booking, early no-shows, `admin_booking_quality`) and the new report in admin «الحجوزات». No penalty was added or changed. The report opened signed in as an admin on production on 2026-12-23. Still open: the first real row in `booking_status_log` (0 rows at 00:15 Cairo on 2026-12-23, no booking changed since the release). Next: V4-2b (customer objection to a no-show).
+- Booking Rules V4 part 2 (#742, assisted sign-up, V4 6.3 to 6.6) is live: migration `20261222141023_assisted_signup_handover.sql` on staging and production (backup `ehlaqly-20261222-2152` first), Railway production on `69037f86` (also carries #744; roll back to the `d85821e5` deployment, where the old screen cannot save a shop because consent is required). Seen signed in as an admin on production: the card, the 30-day counts (110 new shops, 0 saved by the team) and the consent field. Still open: save, invite and claim one shop through the screens.
 
 ## Waiting on another phase
 
@@ -64,6 +64,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - **2026-12-22, one follow-up owner for several shops (Admin 2.0 §10), PR #707 merged (`59879e5`) and live:** tick shops in the CRM table and assign them at once. Migration `20261222041233_admin_crm_assign.sql` adds `admin_crm_assign` (`shops.edit`, changes only the owner); on staging and production (backup run 50972401847 first). Still to check signed in.
 - **2026-12-22, bookings calendar (Admin 2.0 §16), PR #722 merged (`ef702b7`) and live:** `AdminBookingCalendar.tsx` shows a month of bookings by the day they were made, from `admin_booking_report`; a day opens in the log. No migration. Checked signed in on the live site.
 - **2026-12-22, dashboard period cards (A3.10), PR #732 merged and live on `74b2bc1`:** the admin home shows the cards that follow the chosen period first, customers lead with the new ones, and the rest are marked «دلوقتي». A card order saved on a device stays. No migration.
+- **2026-12-23, how far a scheduled notice got (Admin 2.0 §19), PR #748 merged (`67c9ee6b`) and live:** «الإشعارات المجدولة» shows reached a device / no registered device / failed / waiting per notice. Migration `20261222215417_admin_notice_delivery.sql` (`notifications.notice_id`, `reached_at`, `push_reached` for the server only) is on staging and production (backup run 51184664762 first). Railway production is on `528cf2ac`, which also carries #749 and #750 (roll back to the `69037f86` deployment; the migration can stay). Public pages and `/api/health` answer 200. Not checked: the screen signed in, and a real notice. Notices sent before it show no numbers, numbers go when rows are pruned after 90 days, and opens are not tracked.
 
 ## What failed and why
 
