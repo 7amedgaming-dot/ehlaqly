@@ -30,7 +30,7 @@ type Books = {
   expense_list: { id: string; day: string; category: string; amount: number; note: string; voided_at: string | null; void_reason?: string | null; schedule_id?: string | null; has_receipt?: boolean; supplier_id?: string | null }[];
 };
 const METHOD: Record<string, string> = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', paymob: 'طريقة دفع قديمة', bank: 'تحويل بنكي', cash: 'كاش' };
-const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
+const STATE: Record<string, string> = { trial: 'فترة مجانية', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 const n = (x: number | string) => Number(x).toLocaleString(uiLocale(), { maximumFractionDigits: 2 });
 const iso = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const shiftDay = (day: string, offset: number) => {

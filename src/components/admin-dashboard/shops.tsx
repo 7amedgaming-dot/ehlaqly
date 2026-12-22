@@ -23,7 +23,7 @@ type Shop = { id: string; shop_code?: number; name: string; slug: string; area: 
   plan_key?: string | null; main_shop_id?: string | null; plan_limits?: Limits | null; overrides?: (Limits & { reason: string }) | null;
   featured_start_day?: string | null; featured_end_day?: string | null; featured_order?: number };
 
-export const STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
+export const STATE: Record<string, string> = { trial: 'فترة مجانية', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 
 export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, canMoney = false, canPurge = false, initialFilter = '', from = '', to = '' }: { canFeature: boolean; canEdit: boolean; canSupport: boolean; canPlans?: boolean; canMoney?: boolean; canPurge?: boolean; initialFilter?: string; from?: string; to?: string }) {
   const tr = useT();
@@ -157,7 +157,7 @@ export function AdminShops({ canFeature, canEdit, canSupport, canPlans = false, 
   return (
     <section className="card grid gap-3">
       <h2 className="h3 row"><Icon name="store" size={22} />{tr('كل المحلات')}</h2>
-      {kpiFilter && <div className="row wrap"><span className="pill">{tr(kpiFilter === 'live' ? 'محلات ظاهرة للزباين' : kpiFilter === 'trial' ? 'في الشهر المجاني' : kpiFilter === 'paying' ? 'محل دافع' : 'محل جديد')}{kpiFilter === 'new' && from && to ? ` · ${from} – ${to}` : ''}</span><button type="button" className="btn sm ghost" onClick={() => { setKpiFilter(''); setPageSize(30); }}>{tr('كل المحلات')}</button></div>}
+      {kpiFilter && <div className="row wrap"><span className="pill">{tr(kpiFilter === 'live' ? 'محلات ظاهرة للزباين' : kpiFilter === 'trial' ? 'في الفترة المجانية' : kpiFilter === 'paying' ? 'محل دافع' : 'محل جديد')}{kpiFilter === 'new' && from && to ? ` · ${from} – ${to}` : ''}</span><button type="button" className="btn sm ghost" onClick={() => { setKpiFilter(''); setPageSize(30); }}>{tr('كل المحلات')}</button></div>}
       <input className="input" placeholder={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل أو كوده')} aria-label={tr('دوّر بالاسم أو المنطقة أو رقم صاحب المحل أو كوده')} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="chips"><button className={`chip${hot ? ' on' : ''}`} onClick={() => setHot(!hot)}><Icon name="alert" size={14} />{tr('استهلكوا 70% أو أكتر (')}{n((list ?? []).filter((s) => (s.usage_pct ?? 0) >= 70 && !s.deleted_at).length)})</button></div>
       {msg && <p className="err">{msg}</p>}

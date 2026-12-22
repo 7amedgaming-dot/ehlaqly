@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
-import { suggestPlan, type PublicPlan } from '@/lib/plans';
+import { launchOffer, offerText, suggestPlan, type PublicPlan } from '@/lib/plans';
 import { PLAN_COPY } from '@/lib/catalog';
+import Icon from '@/components/Icon';
 import { FEATURE_ROWS, hasFeature } from '@/lib/desk-access';
 
 /** Read the active public catalogue only; this is not subscription checkout. */
@@ -34,9 +35,12 @@ export default function SignaturePlans() {
   // LP3-04: one question → the cheapest listed plan that fits (limits from plans_public, never from the UI)
   const chairCount = Number(chairs);
   const pick = plans && chairs ? suggestPlan(plans, chairCount) : null;
+  const locale = en ? 'en-GB' : 'ar-EG';
+  const offer = plans && offerText(plans, locale);
   return <section id="prices" ref={ref} className="signature-section signature-band">
     <div className="signature-wrap">
       <div className="signature-heading"><span className="signature-eyebrow">PLANS / SCALE</span><h2>{en?'Ehlaqly grows with your business':'احلقلي بيتطور مع شغلك'}</h2><p>{en?'Choose according to your needs. System Only is for internal management, without online bookings or customer listing.':'اختار حسب احتياج محلك. باقة System Only للإدارة الداخلية بدون ظهور للزبائن أو حجوزات أونلاين.'}</p></div>
+      {offer && <div className="signature-offer" data-testid="offer"><Icon name="gift" size={26}/><p><b>{offer.title}</b><span>{offer.note}</span></p></div>}
       <div className="signature-switch" aria-label={en?'Billing period':'مدة الاشتراك'}>{(['month','year'] as const).map(c=><button key={c} type="button" aria-pressed={cycle===c} onClick={()=>setCycle(c)}>{c==='month'?(en?'Monthly':'شهري'):(en?'Yearly':'سنوي')}</button>)}</div>
       {!!plans?.length && <div className="signature-plan-pick">
         <label htmlFor="lp-chairs">{en?'How many chairs does your shop have?':'محلك فيه كام كرسي؟'}</label>
@@ -48,6 +52,7 @@ export default function SignaturePlans() {
       <div className="signature-plan-grid">{plans?.map(p=><article className={'signature-plan'+(pick?.key===p.key?' is-suggested':'')} key={p.key} data-plan={p.key}>{pick?.key===p.key&&<span className="signature-plan-badge">{en?'Fits your shop':'مناسبة لمحلك'}</span>}
         <span className="signature-eyebrow">{p.name_en||p.key}</span><h3>{en?p.name_en||p.name:p.name}</h3>
         <p className="signature-price">{p[cycle].list_egp ? <><s>{n(p[cycle].list_egp)}</s> </> : null}<b>{n(p[cycle].egp)}</b> {en?'EGP':'جنيه'} <small>/ {cycle==='month'?(en?'month':'شهر'):(en?'year':'سنة')}</small></p>
+        {launchOffer(p, locale) && <p className="signature-plan-offer">{launchOffer(p, locale)}</p>}
         <p>{p.description ? t(p.description) : t(PLAN_COPY[p.key]?.blurb)}</p>
         <details><summary>{en?'Plan details':'تفاصيل الباقة'}</summary>
           <ul>

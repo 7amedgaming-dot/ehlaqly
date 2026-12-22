@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { SeoFooter, SeoHeader } from '@/components/landing/SeoChrome';
 import Icon from '@/components/Icon';
 import { formatPlanEgp, PLAN_COPY } from '@/lib/catalog';
-import { launchOffer, planLabel, type PublicPlan } from '@/lib/plans';
+import { launchOffer, offerText, planLabel, type PublicPlan } from '@/lib/plans';
 import { getPlans } from '@/lib/server/plans';
 
 // Prices come from the database (plans_public), refreshed every 5 minutes: no price is written in the code.
@@ -30,7 +30,7 @@ const internalOnly = (p: PublicPlan) => p.public_listing === false || p.key === 
 
 function PlanCard({ p }: { p: PublicPlan }) {
   const internal = internalOnly(p);
-  const offer = internal ? '' : launchOffer(p);
+  const offer = launchOffer(p, 'ar-EG');
   const copy = internal ? PLAN_COPY.system : PLAN_COPY[p.key];
   return (
     <article className="plan">
@@ -40,7 +40,7 @@ function PlanCard({ p }: { p: PublicPlan }) {
       {p.month.list_egp ? <span className="small muted"><s className="num">{formatPlanEgp(p.month.list_egp)}</s> · خصم {(p.month.list_pct ?? 0).toLocaleString('ar-EG')}٪</span> : null}
       <div className="plan-price"><b className="num">{formatPlanEgp(p.month.egp)}</b><span>/ شهر</span></div>
       <span className="small plan-save">أو {formatPlanEgp(p.year.egp)} في السنة{p.year.egp === p.month.egp * 10 ? ' (شهرين ببلاش)' : ''}</span>
-      {offer && <span className="pill ok">{offer}</span>}
+      {offer && <span className="pill ok" style={{ whiteSpace: 'normal' }}>{offer}</span>}
       <ul>
         <li><Icon name="users" size={16} />{internal ? 'مش بيظهر للزباين ولا بياخد حجوزات أونلاين' : p.monthly_tickets == null ? 'حجوزات من غير حد شهري' : `لحد ${p.monthly_tickets.toLocaleString('ar-EG')} فرد في الحجوزات شهريًا`}</li>
         {p.max_staff != null && <li><Icon name="check" size={16} />{p.max_staff.toLocaleString('ar-EG')} عامل</li>}
@@ -56,6 +56,7 @@ export default async function BarbersPage() {
   const plans = (await getPlans())?.filter(p => !p.signup_hidden && Number.isFinite(p.month?.egp) && Number.isFinite(p.year?.egp)) ?? [];
   const bookingPlans = plans.filter(p => !internalOnly(p));
   const systemPlans = plans.filter(internalOnly);
+  const offer = offerText(plans, 'ar-EG');
   return (
     // Arabic-only SEO page (R3.5): stays RTL even when the visitor picked English
     <div className="lp signature" dir="rtl" lang="ar">
@@ -66,6 +67,7 @@ export default async function BarbersPage() {
             <div className="lp-hero-text">
               <h1>محلك منظّم، <em>والزباين جاية على دورها.</em></h1>
               <p>سيستم متكامل لإدارة محلك والدور والكراسي والحسابات، وإمكانية استقبال حجوزات الزباين حسب الباقة اللي تناسبك.</p>
+              {offer && <p className="note ok" data-testid="offer"><Icon name="gift" size={22} /><span><b>{offer.title}</b><br /><span className="small">{offer.note}</span></span></p>}
               <div className="lp-cta">
                 <Link href="/barber" className="btn lg">سجّل محلك</Link>
                 <a href="#prices" className="btn lg ghost">شوف الأسعار</a>
