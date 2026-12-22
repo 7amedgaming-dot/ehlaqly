@@ -7944,6 +7944,8 @@ export type Database = {
         }
         Returns: string
       }
+      admin_ops_alerts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_ops_alerts_save: { Args: { p_min: Json }; Returns: undefined }
       admin_ops_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_outside_payment_quote: { Args: { p_shop: string }; Returns: Json }
       admin_payment_history: { Args: { p_limit?: number }; Returns: Json }
