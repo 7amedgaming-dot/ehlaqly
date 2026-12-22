@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/components/HeroBookingAnimation.tsx'
       - 'src/components/Landing.tsx'
+      - 'src/components/landing/**'
+      - 'e2e/landing-signature.spec.ts'
       - 'src/app/globals.css'
       - 'src/app/glass-ui.css'
       - 'src/app/liquid-glass.css'
