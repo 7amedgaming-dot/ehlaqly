@@ -12762,3 +12762,134 @@ describe('old automatic look falls back to the glass default (R3.6)', () => {
     await db.query('delete from user_settings where user_id = any($1::uuid[])', [Object.keys(saved)]);
   });
 });
+
+describe('booking status log and quality report (20261222044233_booking_status_log.sql, Booking Rules V4 stage 2)', () => {
+  const id = (n: number) => `00000000-0000-0000-0000-00000000b0c${n}`;
+  const [A, B, G] = [id(1), id(2), id(3)];
+  type Numbers = Record<string, number>;
+  type Quality = { now: Numbers; before: Numbers; watch: Numbers; shops: { id: string }[]; governorates: { total: number }[]; log_since: string | null };
+  const report = async (extra = '') => { await as(ADMIN); return (await one<{ r: Quality }>(`select admin_booking_quality(${CAIRO_TODAY}, ${CAIRO_TODAY}${extra}) as r`))!.r; };
+  const log = (booking: string) => db.query<{ to_status: string; actor: string; early: boolean | null }>(
+    `select to_status, actor, early from booking_status_log where booking_id = $1 order by id`, [booking]).then((r) => r.rows.map((x) => [x.to_status, x.actor]));
+  const book = async (who: string, members = '[["hair"]]') => { await as(who); return (await one<{ id: string }>(`select book($1, $2::jsonb)->>'request_id' as id`, [shop, members]))!.id; };
+  const diff = (a: Quality, b: Quality) => Object.fromEntries(Object.entries(b.now).filter(([k, v]) => !k.startsWith('reply') && v !== a.now[k]).map(([k, v]) => [k, v - a.now[k]]));
+  // Every test rolls back, so the shared shop stays as it was.
+  const inside = async (fn: () => Promise<void>) => {
+    await as(null);
+    await db.exec('begin');
+    try {
+      await clearQueue();
+      await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);
+      await db.query(`update shops set is_open = true, auto_accept = false, grace_minutes = 10 where id = $1`, [shop]);
+      for (const [i, who] of [A, B, G].entries()) {
+        await db.query('insert into auth.users (id) values ($1)', [who]);
+        await as(who); await one(`select ensure_profile($1, $2)`, [`زبون ${i}`, `0129888770${i}`]);
+      }
+      await fn();
+    } finally { await db.exec('rollback'); await as(null); }
+  };
+
+  it('writes who did each step, and the report splits the results without counting one twice', () => inside(async () => {
+    const start = await report();
+    const kept = await book(A);
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [kept]);
+    await as(A); await db.query(`select cancel((select id from tickets where group_id = $1))`, [kept]);
+    expect(await log(kept)).toEqual([['requested', 'customer'], ['queued', 'shop'], ['cancelled', 'customer']]);
+
+    const refused = await book(B);
+    await as(OWNER); await db.query(`select shop_respond($1, false)`, [refused]);
+    expect(await log(refused)).toEqual([['requested', 'customer'], ['rejected', 'shop']]);
+
+    const ignored = await book(G);
+    await as(null); await db.query(`update tickets set requested_at = now() - interval '11 minutes' where group_id = $1`, [ignored]);
+    await db.query('select requests_tick()');
+    expect(await log(ignored)).toEqual([['requested', 'customer'], ['expired', 'system']]);
+
+    const dropped = await book(B);
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [dropped]);
+    await db.query(`select shop_queue_cancel((select id from tickets where group_id = $1), 'الكهربا قطعت')`, [dropped]);
+    const early = await book(A);   // withdrawn before the shop answered: not the shop's to answer
+    await as(A); await db.query(`select cancel((select id from tickets where group_id = $1))`, [early]);
+
+    const end = await report();
+    // One transaction has one now(), so a hand-made yes also looks automatic here; auto has its own test below.
+    expect(diff(start, end)).toMatchObject({ total: 5, accepted: 2, rejected: 1, expired: 1, withdrawn: 1, cancelled: 2, cancelled_customer: 1, cancelled_shop: 1 });
+    expect(end.now.waiting + end.now.live + end.now.withdrawn + end.now.rejected + end.now.expired + end.now.cancelled + end.now.done + end.now.no_show).toBe(end.now.total);
+    expect(end.now.cancelled_customer + end.now.cancelled_shop + end.now.cancelled_other + end.now.cancelled_unknown).toBe(end.now.cancelled);
+    expect(end.log_since).not.toBeNull();
+    const d = (await one<{ d: { changes: { status: string; actor: string }[] } }>(`select admin_booking_detail($1) as d`, [dropped]))!.d;
+    expect(d.changes.map((x) => [x.status, x.actor])).toContainEqual(['cancelled', 'shop']);
+  }));
+
+  it('an automatic yes is the system, a repeated status is not written twice', () => inside(async () => {
+    await db.query(`update shops set auto_accept = true where id = $1`, [shop]);
+    const start = await report();
+    const g = await book(A);
+    expect(await log(g)).toEqual([['requested', 'customer'], ['queued', 'system']]);
+    await as(null); await db.query(`update tickets set status = status where group_id = $1`, [g]);
+    expect(await log(g)).toHaveLength(2);
+    expect(diff(start, await report())).toEqual({ total: 1, live: 1, accepted: 1, auto: 1 });
+  }));
+
+  it('reply time counts from the request to the first answer, and a proposed time is an answer', () => inside(async () => {
+    const start = await report();
+    if (start.now.answerable) await db.query(`delete from tickets where source = 'app'`);
+    for (const [who, min] of [[A, 2], [B, 4], [G, 9]] as const) {
+      const g = await book(who);
+      await as(null);
+      await db.query(`update tickets set status = 'rejected', created_at = now() - make_interval(mins => 10), requested_at = now() - make_interval(mins => 10),
+                      responded_at = now() - make_interval(mins => 10 - $2) where group_id = $1`, [g, min]);
+      // G's shop proposed another time after one minute, and said no later
+      if (who === G) await db.query(`update tickets set requested_at = created_at + interval '1 minute' where group_id = $1`, [g]);
+    }
+    await as(ADMIN);
+    const r = (await one<{ r: Quality }>(`select admin_booking_quality(${CAIRO_TODAY} - 1, ${CAIRO_TODAY}) as r`))!.r;
+    expect(Number(r.now.reply_median)).toBe(2);
+    expect(Number(r.now.reply_avg)).toBeCloseTo(2.3, 1);
+  }));
+
+  it('a group that did not come is one booking; a no-show before its time is marked early', () => inside(async () => {
+    const start = await report();
+    const g = await book(A, '[["hair"],["hair"],["hair"]]');
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [g]);
+    for (const { id: t } of (await db.query<{ id: string }>(`select id from tickets where group_id = $1`, [g])).rows) await db.query(`select shop_close_ticket($1, 'no_show')`, [t]);
+    const end = await report();
+    expect(diff(start, end)).toMatchObject({ total: 1, no_show: 1, no_show_early: 1 });
+    // today's live rule counts people, so this one booking already pauses the customer: the report shows it
+    expect(end.watch.one - start.watch.one).toBe(1);
+    expect(end.watch.paused_under_three - start.watch.paused_under_three).toBe(1);
+
+    const late = await book(B);
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [late]);
+    await as(null); await db.query(`update tickets set called_at = now() - interval '11 minutes' where group_id = $1`, [late]);
+    await as(OWNER); await db.query(`select shop_close_ticket((select id from tickets where group_id = $1), 'no_show')`, [late]);
+    expect((await one<{ early: boolean }>(`select early from booking_status_log where booking_id = $1 and to_status = 'no_show'`, [late]))!.early).toBe(false);
+  }));
+
+  it('two missed calls do not cancel an appointment before its time and grace', () => inside(async () => {
+    const g = await book(A);
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [g]);
+    await as(null);
+    const call = async (at: string) => {
+      await db.query(`update tickets set status = 'called', grace_used = true, scheduled_at = ${at}, called_at = now() - interval '10 minutes', chair_id = $2 where group_id = $1`, [g, chair0]);
+      await db.query(`update chairs set status = 'waiting', ticket_id = (select id from tickets where group_id = $1), grace_until = now() where id = $2`, [g, chair0]);
+      await db.query(`select expire_grace($1, now())`, [chair0]);
+      return (await one<{ s: string; n: number }>(`select t.status as s, p.no_shows as n from tickets t join profiles p on p.id = t.customer_id where t.group_id = $1`, [g]))!;
+    };
+    expect(await call(`now() - interval '5 minutes'`)).toEqual({ s: 'queued', n: 0 });
+    expect(await call(`now() - interval '11 minutes'`)).toEqual({ s: 'no_show', n: 1 });
+  }));
+
+  it('is for the team only, with a sane period', async () => {
+    expect(await one(`select has_function_privilege('anon', 'admin_booking_quality(date,date,text,text)', 'execute') as a,
+      has_function_privilege('authenticated', 'admin_booking_quality(date,date,text,text)', 'execute') as u,
+      has_function_privilege('authenticated', 'booking_quality_rows(timestamptz,timestamptz,text,text)', 'execute') as rows,
+      has_table_privilege('authenticated', 'booking_status_log', 'select') as t`)).toEqual({ a: false, u: true, rows: false, t: false });
+    await as(C1);
+    expect(await fails(`select admin_booking_quality(${CAIRO_TODAY}, ${CAIRO_TODAY})`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_booking_quality(${CAIRO_TODAY}, ${CAIRO_TODAY} - 1)`)).toMatch(/المدة/);
+    expect(await fails(`select admin_booking_quality(${CAIRO_TODAY} - 400, ${CAIRO_TODAY})`)).toMatch(/المدة/);
+    expect((await report(`, 'no-such-place'`)).now.total).toBe(0);
+  });
+});

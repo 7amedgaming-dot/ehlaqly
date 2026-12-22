@@ -1,0 +1,78 @@
+# Booking Rules and Admin 4.0 (V4)
+
+The owner's brief of 2026-12-22 (`EHLAQLY_BOOKING_RULES_ADMIN_V4.md`) checked against the code and the migrations at `099577a`.
+Status words: **works** (code and tests exist), **partial**, **missing**, **to check** (exists, not verified for this brief).
+«Works» describes the repository. It does not say that somebody checked it signed in on production.
+
+## Delivery stages
+
+| Stage | Scope | Status |
+|---|---|---|
+| V4-1 | Audit, conflicts, definitions, sources | Done: this file |
+| V4-2 | Status log, watching without penalties | Log, report and early no-show flag built. Open: the customer's objection to a no-show |
+| V4-3 | Admin dashboard, available sources, alert centre | Open |
+| V4-4 | Penalties, after approval, step by step | Waits for the owner (see «Decisions») |
+| V4-5 | Full tests, UI review, release | Per part |
+
+## Requirements
+
+| ID | Requirement | Status | Evidence or gap |
+|---|---|---|---|
+| 1.1 | Manual accept on Basic, manual or automatic above; System has no marketplace | works | `shops.auto_accept`, `shop_listed`; R5.4–R5.6 |
+| 1.2 | 10 minutes to answer, then expiry and a notice | works | `requests_tick`; R10.7 |
+| 1.3 | Reject without a reason; cancelling an accepted booking needs one | works | `shop_respond`, `shop_queue_cancel`; R10.8, R10.10. `shop_remove` still cancels a queued customer with no reason |
+| 1.4 | Another time needs the customer's yes; customer cancels before service | works | `customer_answer_proposal`, `cancel` |
+| 1.5 | 10 minutes of grace, then wait, cancel or move | works | `expire_grace`. Fixed here: two missed calls could cancel an appointment before its time plus the grace |
+| 1.6 | No-show record, warning on repeats, block at this shop | works | `shop_block_request`; R10.12 |
+| 1.7 | Customer reminders 30 and 15 minutes before | works | `booking_comms()` default offsets |
+| 2.1 | Separate statuses, with who changed them | works | `booking_status_log` (this change) |
+| 2.2 | A no-show counts only after the time and the grace | partial | Recorded as `early`; a barber can still press it early, and it still counts in the live rule |
+| 2.3 | Customer objection | missing | Next part of V4-2 |
+| 2.4 | Customer steps: notice, warning, 24 hours, 7 days, review | missing | A different rule is live: decision D1 |
+| 2.5 | Shop measures and steps | partial | Measured here. Limits already approved in [تحكم الادمن](تحكم%20الادمن.md) section 4 (AC-04, AC-05 not built) |
+| 2.6 | Central settings, violation log, appeals, lifting | missing | AC-04 to AC-06 |
+| 2.7 | Rules shown to both sides before booking | to check | |
+| 3.1 | Store installs, APK, desktop and PWA counts | missing | Nothing imports Play Console or counts `/app` downloads. Show «غير متاح», never 0 |
+| 3.2 | Site visits, device, UTM | partial | `landing_cta_daily`, `landing_vitals_daily`, `admin_signup_sources`; no unique visitors or sessions |
+| 3.3 | DAU / WAU / MAU, open shops, inactive accounts | missing | No activity record (AC-02) |
+| 3.4 | Retention, first booking, drop-off | missing | First-booking numbers can come from `tickets` |
+| 3.5 | Booking quality with clear denominators, median reply, shop order with a minimum sample, by governorate | works | `admin_booking_quality`, `AdminBookingQuality.tsx` (this change); also AC-03 |
+| 3.6 | Subscriptions, MRR, revenue, expenses, profit | works | `admin_books`, `admin_stats`, ledger |
+| 3.7 | Support, resolution time, push health | works | `admin_support_report`, `admin_ops_summary` |
+| 3.8 | OTP use | missing | No admin screen |
+| 3.9 | Adjustable alert centre | missing | «مهام عاجلة» shows fixed counts only |
+| 6.1 | Admin registers a shop, with drafts | partial | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. No e-mail, services, photos, staff or hours |
+| 6.2 | The owner proves the phone and takes the shop; staff never get a password or session | works | `claim_shop_draft` needs the owner's own verified phone |
+| 6.3 | Separate permission for assisted sign-up | missing | Uses `shops.edit` |
+| 6.4 | Recorded consent and a one-use handover link that can be sent again | missing | The owner finds the shop after signing up with the same phone |
+| 6.5 | Duplicate check before creating | partial | One open draft per phone; no check against an existing account or shop |
+| 6.6 | Assisted against self-registered counts | missing | Can be read from `shop_drafts.claimed_shop_id` |
+| 6.7 | Audit of who created it | works | `created_by` and the audit trigger on `shop_drafts` |
+| 7.1 | CRM stages, notes, follow-ups, assignment, bulk assignment | works | `admin_crm*`, #707 |
+| 7.2 | Import leads that have no shop yet; do-not-contact | missing | The CRM starts from an existing shop |
+| 7.3 | Numbers per salesperson | missing | |
+| 7.4 | One shop file, search, export by permission | works | `admin_shop_detail`, `admin_search`, CSV |
+| 7.5 | Platform roles, audit, no impersonation | works | `platform_can`, `platform_audit_log`, read-only support session |
+| 7.6 | Tickets, review moderation, targeted notices | works | R25.7, R25.8 |
+| 7.7 | Banners, areas, referrals, feature flags | works | R25.6, R21 |
+| 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
+| 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
+
+Count: 18 works, 6 partial, 13 missing, 2 to check, out of 39 (46% works).
+
+## Definitions used by the report
+
+- Only bookings made through احلقلي (`source = 'app'`), without test shops, in the Cairo day they were made. A group is one booking with one final result.
+- **Answerable** = accepted by hand + rejected + expired. Automatic accepts, open requests and requests the customer withdrew first are outside it.
+- **Cancelled after acceptance** is out of all accepted bookings. **No-show** is out of finished + no-show, so a cancelled booking is not in it.
+- **Reply time** runs from the request to the first answer. A proposed time is an answer. Automatic accepts are left out.
+- **Early no-show** = recorded before the appointment (or the call) plus the shop's grace minutes.
+- **Shops to follow up**: at least 10 bookings, ordered by unanswered + cancelled by the shop. A rejection is an answer and does not count against the shop.
+- The log starts when the migration is applied. Older cancellations say «مش معروف»; nothing was filled in.
+- When the queue moves inside a worker's tap, an automatic no-show is recorded as the shop's.
+
+## Decisions for the owner
+
+- **D1. Customer no-shows.** Live today since `20261126000000_shop_growth.sql`: 3 in 30 days stop all booking for 7 days. V4 proposes notice, warning, 24 hours, then 7 days, after a period of watching only. Nothing was changed. Choose: keep it, stop it while watching, or move to the V4 steps.
+- **D2. A group counts as its number of people.** One missed booking for three people stops the customer for 7 days at once, although the message says «3 مرات». Suggested: count bookings. Until then the report shows how many customers this holds.
+- **D3. Early no-shows.** Suggested: they do not count towards any stop.
