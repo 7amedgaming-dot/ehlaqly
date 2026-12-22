@@ -13387,6 +13387,21 @@ describe('assisted sign-up: permission, consent, invite, duplicates, refusal (20
   });
 });
 
+describe('realtime publishes only what the app listens to (realtime_drop_unused_tables, L04-14)', () => {
+  it('drops shops and chairs and keeps tickets, notifications and booking_chat_events', async () => {
+    // PGlite has no supabase_realtime: make one like production's and replay the migration on it
+    try {
+      await db.exec(`create publication supabase_realtime for table shops, chairs, tickets, notifications, booking_chat_events`);
+      await db.exec(fs.readFileSync(path.join(DIR, '20261222223833_realtime_drop_unused_tables.sql'), 'utf8'));
+      expect((await db.query<{ t: string }>(`select tablename as t from pg_publication_tables where pubname = 'supabase_realtime' order by 1`)).rows.map((r) => r.t))
+        .toEqual(['booking_chat_events', 'notifications', 'tickets']);
+      await db.exec(fs.readFileSync(path.join(DIR, '20261222223833_realtime_drop_unused_tables.sql'), 'utf8'));   // safe to run again
+    } finally {
+      await db.exec(`drop publication if exists supabase_realtime`);
+    }
+  });
+});
+
 describe('the rules written in TypeScript match the database (L04-04)', () => {
   it('services, prices and lengths', async () => {
     const rows = (await db.query<{ key: string; name: string; d: number; p: number }>(
