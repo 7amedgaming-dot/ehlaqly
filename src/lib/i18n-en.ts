@@ -4632,4 +4632,5 @@ export const EN: Record<string, string> = {
   "بنجهّز الملف... ({n})": "Preparing the file... ({n})",
   "اتصدّر {n} حجز.": "Exported bookings: {n}.",
   "الملف فيه أحدث {n} حجز بس. اختار فترة أقصر عشان تاخد الباقي.": "The file has only the latest {n} bookings. Pick a shorter period to get the rest.",
+  "واستلام عروض احلقلي على واتساب. تقدر توقفها في أي وقت من الدعم.": "and to receiving Ehlaqly offers on WhatsApp. You can stop them any time through support.",
 };

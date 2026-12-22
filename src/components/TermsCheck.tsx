@@ -12,7 +12,8 @@ export default function TermsCheck({ checked, onChange, id = 'terms-ok' }: { che
         {t('قريت ووافقت على')}{' '}
         <Link href="/terms" target="_blank" className="underline">{t('الشروط')}</Link>{' '}
         {t('و')}{' '}
-        <Link href="/privacy" target="_blank" className="underline">{t('سياسة الخصوصية')}</Link>
+        <Link href="/privacy" target="_blank" className="underline">{t('سياسة الخصوصية')}</Link>{' '}
+        {t('واستلام عروض احلقلي على واتساب. تقدر توقفها في أي وقت من الدعم.')}
       </span>
     </label>
   );
