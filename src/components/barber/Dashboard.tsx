@@ -216,7 +216,7 @@ export default function Dashboard({
           <span className={`pill ${status.tone}`}>{t(status.label)}</span>
         </div>
         <div className="between"><b>{next.name || t('زبون')}</b>{when && <b className="num">{when}</b>}</div>
-        {next.services?.length ? <p>{svcList(next.services)}</p> : null}
+        {next.services?.length ? <p>{svcList(next.services, t)}</p> : null}
         <div className={styles.nextMeta}>
           {next.barber && <span className="row"><Icon name="scissors" size={14} /><span>{next.barber}</span></span>}
           {arrival && <span className={`pill ${arrival.tone}`}>{t(arrival.label, arrival.lateMin ? { v0: arrival.lateMin } : undefined)}</span>}
@@ -275,7 +275,7 @@ export default function Dashboard({
               {when && <span className="qno num">{when}</span>}
               <div className="qmain">
                 <b>{item.name || tr('زبون')}</b>
-                {item.services?.length ? <span>{svcList(item.services)}</span> : null}
+                {item.services?.length ? <span>{svcList(item.services, t)}</span> : null}
                 <div className={styles.timelineMeta}>
                   {item.barber && <span className="row"><Icon name="scissors" size={14} /><span>{item.barber}</span></span>}
                   {cd && <span>{cd}</span>}
@@ -430,7 +430,7 @@ function UnbilledBookings({ shopId, refresh, onBill }: { shopId: string; refresh
       })}>
         {entry.no !== null && <span className="qno num">#{entry.no}</span>}
         <div className="qmain">
-          <b>{entry.name || t('زبون')}</b>{svcList(entry.services)} · {new Date(entry.at).toLocaleString(uiLocale(), {
+          <b>{entry.name || t('زبون')}</b>{svcList(entry.services, t)} · {new Date(entry.at).toLocaleString(uiLocale(), {
             day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo',
           })}
         </div>

@@ -66,6 +66,6 @@ export const formatPlanEgp = (amount: number) => `${amount.toLocaleString(uiLoca
 export const svcLabel = (k: string) =>
   SERVICES[k as ServiceKey]?.name ?? (/^c[0-9a-f]{8}:/.test(k) ? k.slice(10) : k);
 
-/** A booking's services in words; a customer who skipped them decides in the shop. */
-export const svcList = (keys: string[] | null | undefined) =>
-  keys?.length ? keys.map((k) => svcLabel(k)).join(' + ') : 'الخدمة تتحدد في المحل';
+/** A booking's services in words; a customer who skipped them decides in the shop. Pass `t` on screens; text that is saved stays Arabic. */
+export const svcList = (keys: string[] | null | undefined, t: (ar: string) => string = (ar) => ar) =>
+  keys?.length ? keys.map((k) => t(svcLabel(k))).join(' + ') : t('الخدمة تتحدد في المحل');

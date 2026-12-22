@@ -19,7 +19,8 @@ test('a new booking request shows everything and offers another time in one tap'
         request_id: 'req-1', booking_no: 57, name: 'أحمد', people: 2, requested_at: new Date().toISOString(), scheduled_at: '2026-12-09T12:00:00+00:00',
         price: 250, duration_min: 60, members: [{ services: ['hair'], price: 150 }, { services: ['beard'], price: 100 }], no_shows: 0, visits: 0,
       }],
-      shop_slots: [{ at: slot }],
+      // a full day has more than 24 slots: the evening ones must be offered too
+      shop_slots: Array.from({ length: 30 }, (_, i) => ({ at: i ? new Date(Date.parse(slot) + i * 1800000).toISOString() : slot })),
     };
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
@@ -33,6 +34,7 @@ test('a new booking request shows everything and offers another time in one tap'
   await expect(card.getByRole('button', { name: 'ارفض' })).toBeVisible();
   await card.getByRole('button', { name: 'اقترح موعد آخر' }).click();
   await expect(card).toContainText('اختار ميعاد تبعته للزبون');
+  await expect(card.locator('.chips').nth(1).getByRole('button')).toHaveCount(30);
   await card.locator('.chips').nth(1).getByRole('button').first().click();   // the slots, after the day chips load
   await expect.poll(() => proposed).toEqual({ p_request: 'req-1', p_at: slot });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

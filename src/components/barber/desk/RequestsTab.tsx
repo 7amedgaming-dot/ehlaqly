@@ -29,7 +29,7 @@ function AcceptedCard({ a, act, info, access, unread, simple, pos, finish, onCha
       <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.services.length ? `${a.price} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</span></div>
       {a.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{a.booking_no.toLocaleString(uiLocale())}</strong></span>}
       {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
-      <span className="small">{t(svcName(a.services))}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
+      <span className="small">{svcName(a.services, t)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
       {a.group_id && a.status !== 'booked' && !a.services.length && info && roleAllows(access, 'queue') &&
         <ArrivalServices ticketId={a.id} services={info.services} act={act} />}
       {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء')}</span>}

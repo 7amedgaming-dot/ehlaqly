@@ -167,7 +167,7 @@ function UpcomingCard({ b, onChange }: { b: Booking; onChange: () => Promise<voi
         </div>
       )}
       <span className="small muted">{b.scheduled_at ? t('ميعاد: {v0}', { v0: when(b.scheduled_at) }) : t('اتطلب: {v0}', { v0: when(b.requested_at) })}{b.barber ? t(' · الحلاق: {barber}', { barber: b.barber }) : ''}</span>
-      <span className="small">{b.people > 1 ? t('{people} أفراد', { people: b.people }) + ' · ' : ''}{keys.length ? svcList(keys) : t('بتتحدد مع الحلاق')}</span>
+      <span className="small">{b.people > 1 ? t('{people} أفراد', { people: b.people }) + ' · ' : ''}{keys.length ? svcList(keys, t) : t('بتتحدد مع الحلاق')}</span>
       <Link className="btn ghost" href={`/r/${b.request_id}`}><Icon name="ticket" size={18} />{t('تفاصيل الحجز')}</Link>
       {ask ? (
         <div className="card grid gap-2" role="alertdialog" aria-label={t('إلغاء الحجز')}>
@@ -199,7 +199,7 @@ function PastCard({ b }: { b: Booking }) {
       <Head b={b} />
       {b.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{b.booking_no.toLocaleString(uiLocale())}</strong></span>}
       <span className="small muted">{b.scheduled_at ? t('ميعاد: {v0}', { v0: when(b.scheduled_at) }) : t('اتطلب: {v0}', { v0: when(b.requested_at) })}{b.barber ? t(' · الحلاق: {barber}', { barber: b.barber }) : ''}</span>
-      <span className="small">{b.people > 1 ? t('{people} أفراد', { people: b.people }) + ' · ' : ''}{keys.length ? svcList(keys) : t('بتتحدد مع الحلاق')}</span>
+      <span className="small">{b.people > 1 ? t('{people} أفراد', { people: b.people }) + ' · ' : ''}{keys.length ? svcList(keys, t) : t('بتتحدد مع الحلاق')}</span>
       <div className="between">
         <span className="num"><b>{b.price.toLocaleString(uiLocale())}</b> {t('جنيه')}</span>
         {b.numbers.length > 0 && <span className="num tk-mini">{t('رقم')} {b.numbers.map((n) => `#${n}`).join(' و')}</span>}

@@ -62,7 +62,7 @@ export function RequestCard({ r, act, big, shopId, preview = false }: { r: Req; 
         <span className="pill"><Icon name="users" size={14} />{t('عدد الأشخاص: {v0}', { v0: r.people.toLocaleString(uiLocale()) })}</span></div>
       {r.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء في الزيارة دي')}</span>}
       {r.members.map((m, i) => (
-        <span key={i} className="small">{r.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svcName(m.services)}
+        <span key={i} className="small">{r.people > 1 ? t('الفرد {v0}: ', { v0: i + 1 }) : ''}{svcName(m.services, t)}
           {m.style && <> · <b className="style-tag">{styleName(m.style)}</b></>}{m.note && <span className="muted"> · «{t(m.note)}»</span>}</span>
       ))}
       {r.proposed_at
@@ -111,7 +111,7 @@ function ProposeTime({ shopId, minutes, onPick, onCancel }: { shopId: string; mi
         <button key={d} className={`chip${d === day ? ' on' : ''}`} onClick={() => setDay(d)}>
           {new Date(d + 'T12:00:00').toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric' })}</button>))}</div>
       {slots === null ? <span className="muted small">{t('لحظة...')}</span> : !slots.length ? <span className="muted small">{t('مفيش مواعيد فاضية اليوم ده.')}</span> : (
-        <div className="chips">{slots.slice(0, 24).map((s) => <button key={s.at} className="chip" onClick={() => onPick(s.at)}>{time(s.at)}</button>)}</div>
+        <div className="chips">{slots.map((s) => <button key={s.at} className="chip" onClick={() => onPick(s.at)}>{time(s.at)}</button>)}</div>
       )}
       <button className="btn sm ghost" onClick={onCancel}>{t('رجوع')}</button>
     </div>
