@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { usePrefs } from '@/lib/prefs-context';
 import Icon from './Icon';
 
@@ -10,6 +10,8 @@ const COMPACT_KEY = 'ehlaqly:nav-compact';
 const PHONE_BAR = '(max-width: 47.99rem)';
 /** Finger travel before a press becomes a drag, so ordinary taps stay ordinary taps. */
 const DRAG_START = 10;
+/** How long a jump keeps the lens stretched: most of the way across, so the stretch is seen (liquid-glass.css travels in .9s). */
+const STRETCH_MS = 450;
 
 type Drag = { id: number; x: number; active: boolean };
 
@@ -47,16 +49,26 @@ export function useGlassNav(count: number, index: number) {
     try { if (localStorage.getItem(COMPACT_KEY) === '1') setCompact(true); } catch { /* storage unavailable */ }
   }, []);
 
-  // a jump stretches the lens for a moment, more for a longer jump, then it settles back into shape
+  // the tapped tab, until the route catches up: the lens sets off with the finger instead of a beat later
+  const [pending, setPending] = useState<number | null>(null);
+  const target = pending ?? index;
+  useEffect(() => {
+    if (pending == null) return;
+    if (pending === index) { setPending(null); return; }
+    const id = setTimeout(() => setPending(null), 2000);   // the navigation never came: back to the real tab
+    return () => clearTimeout(id);
+  }, [pending, index]);
+
+  // a jump stretches the lens along the way, more for a longer jump, and it settles back into shape as it lands
   useEffect(() => {
     const from = prev.current;
-    if (from === index) return;
-    prev.current = index;
-    if (!enabled || index < 0 || from < 0) return;
-    setStretch(Math.min(Math.abs(index - from), 3));
-    const id = setTimeout(() => setStretch(0), 170);
+    if (from === target) return;
+    prev.current = target;
+    if (!enabled || target < 0 || from < 0) return;
+    setStretch(Math.min(Math.abs(target - from), 3));
+    const id = setTimeout(() => setStretch(0), STRETCH_MS);
     return () => clearTimeout(id);
-  }, [index, enabled]);
+  }, [target, enabled]);
 
   const toggleCompact = () => setCompact((v) => {
     const next = !v;
@@ -84,24 +96,30 @@ export function useGlassNav(count: number, index: number) {
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
     const wasDrag = p.active;
-    const target = Math.round(positionAt(e.currentTarget, e.clientX, count));
+    const landing = Math.round(positionAt(e.currentTarget, e.clientX, count));
     reset();
-    if (wasDrag && target !== index) tabsOf(e.currentTarget, count)[target]?.click();
+    if (wasDrag && landing !== index) tabsOf(e.currentTarget, count)[landing]?.click();
   };
 
-  const shown = drag ?? Math.max(0, index);
+  const onClickCapture = (e: MouseEvent<HTMLElement>) => {
+    const i = tabsOf(e.currentTarget, count).findIndex((tab) => tab.contains(e.target as Node));
+    if (i >= 0 && i !== index) setPending(i);
+  };
+
+  const shown = drag ?? Math.max(0, target);
   const lifted = drag != null;
   const style = enabled ? {
     '--tab-count': Math.max(1, count),
     '--tab-index': shown,
-    '--lens-opacity': index < 0 && !lifted ? 0 : 1,
-    '--lens-sx': lifted ? 1.1 : 1 + 0.16 * stretch,
-    '--lens-sy': lifted ? 1.04 : 1 - 0.06 * stretch,
+    '--lens-opacity': target < 0 && !lifted ? 0 : 1,
+    // longer and flatter while it travels; a lifted lens (finger drag) just swells a little
+    '--lens-sx': lifted ? 1.1 : Math.min(1 + 0.22 * stretch, 1.5),
+    '--lens-sy': lifted ? 1.04 : Math.max(1 - 0.07 * stretch, 0.86),
   } as CSSProperties : undefined;
   const nav = enabled ? {
     style,
     'data-lens-drag': lifted || undefined,
-    onPointerDown, onPointerMove, onPointerUp, onPointerCancel: reset,
+    onPointerDown, onPointerMove, onPointerUp, onPointerCancel: reset, onClickCapture,
   } : { style };
 
   const label = compact ? t('كبّر القايمة') : t('صغّر القايمة');
