@@ -40,7 +40,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 3.6 | Subscriptions, MRR, revenue, expenses, profit | works | `admin_books`, `admin_stats`, ledger |
 | 3.7 | Support, resolution time, push health | works | `admin_support_report`, `admin_ops_summary` |
 | 3.8 | OTP use | missing | No admin screen |
-| 3.9 | Adjustable alert centre | missing | «مهام عاجلة» shows fixed counts only |
+| 3.9 | Adjustable alert centre | works | «مهام عاجلة» alerts from a number the team sets per item (0 = off), what alerts comes first; `admin_ops_alerts`, `admin_ops_alerts_save` (`20261222232636_admin_ops_alerts.sql`). In-app on the admin home only: no push or e-mail to the team |
 | 6.1 | Admin registers a shop, with drafts | partial | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. No e-mail, services, photos, staff or hours |
 | 6.2 | The owner proves the phone and takes the shop; staff never get a password or session | works | `claim_shop_draft` needs the owner's own verified phone |
 | 6.3 | Separate permission for assisted sign-up | works | `shops.assist` (`20261222141023_assisted_signup_handover.sql`): super admin, admin, and any custom role that gets it; support does not. A plan other than Basic still needs `plans.edit` |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 23 works, 5 partial, 9 missing, 2 to check, out of 39 (59% works).
+Count: 24 works, 5 partial, 8 missing, 2 to check, out of 39 (62% works).
 
 ## Definitions used by the report
 
