@@ -64,6 +64,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - **2026-12-22, one follow-up owner for several shops (Admin 2.0 §10), PR #707 merged (`59879e5`) and live:** tick shops in the CRM table and assign them at once. Migration `20261222041233_admin_crm_assign.sql` adds `admin_crm_assign` (`shops.edit`, changes only the owner); on staging and production (backup run 50972401847 first). Still to check signed in.
 - **2026-12-22, bookings calendar (Admin 2.0 §16), PR #722 merged (`ef702b7`) and live:** `AdminBookingCalendar.tsx` shows a month of bookings by the day they were made, from `admin_booking_report`; a day opens in the log. No migration. Checked signed in on the live site.
 - **2026-12-22, dashboard period cards (A3.10), PR #732 merged and live on `74b2bc1`:** the admin home shows the cards that follow the chosen period first, customers lead with the new ones, and the rest are marked «دلوقتي». A card order saved on a device stays. No migration.
+- **2026-12-23, how far a scheduled notice got (Admin 2.0 §19), branch `feat/admin-notice-stats`, not merged:** «الإشعارات المجدولة» shows reached a device / no registered device / failed / waiting per notice. Migration `20261222215417_admin_notice_delivery.sql` (`notifications.notice_id`, `reached_at`, `push_reached` for the server only) is not applied anywhere yet: staging, backup, production, then deploy. Notices sent before it show no numbers, and opens are not tracked.
 
 ## What failed and why
 
