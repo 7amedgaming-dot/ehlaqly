@@ -304,7 +304,8 @@
     "20261222041233_admin_crm_assign.sql": "4ae47c6922d4c0d043e075def36af219c1908184",
     "20261222125439_offer_7_days_half_first_month.sql": "6d95b3d406ae4fcae55371a4c9cc239a9b44e873",
     "20261222132146_booking_status_log.sql": "82f98eac28badf298f3fd2f98c253bf57754b38e",
-    "20261222135029_session_ended_reads.sql": "10bd0731758dc9fc12e2092c5b576be3276ea140"
+    "20261222135029_session_ended_reads.sql": "10bd0731758dc9fc12e2092c5b576be3276ea140",
+    "20261222140859_session_ended_everywhere.sql": "fb51e54765453bb5e8267a5b3711bd3baf4c0534"
   },
-  "migration_count": 301
+  "migration_count": 302
 }
