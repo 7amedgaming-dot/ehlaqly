@@ -4624,4 +4624,9 @@ export const EN: Record<string, string> = {
   "داكن": "Dark",
   "حسب الجهاز": "Follow device",
   "كلاسيكي": "Classic",
+  "المحلات الجديدة جت منين": "Where new shops came from",
+  "مصدر التسجيل": "Sign-up source",
+  "مش معروف": "Unknown",
+  "حسب اللينك اللي صاحب المحل دخل منه. «مش معروف» يعني دخل من غير لينك إعلان، أو اتسجّل قبل 18 ديسمبر 2026.": "By the link the shop owner came from. “Unknown” means there was no ad link, or the shop signed up before 18 December 2026.",
+  "{shops} محل جديد · {live} ظاهر للزباين · {paying} دافع": "New shops: {shops} · visible to customers: {live} · paying: {paying}",
 };

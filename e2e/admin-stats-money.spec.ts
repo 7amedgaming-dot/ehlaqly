@@ -48,6 +48,12 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(money.getByText('جنيه فواتير لسه مدفوعتش')).toBeVisible();
   await expect(money.getByText('فلوس المحلات، مش دخل احلقلي')).toBeVisible();
   await expect(page.getByText('الحجوزات كل يوم')).toBeVisible();
+  // R25.2: new shops by sign-up source; a long campaign name wraps, so the numbers stay on a 320 px screen.
+  const sources = page.getByRole('region', { name: 'المحلات الجديدة جت منين' });
+  await expect(sources.getByRole('listitem').filter({ hasText: 'facebook · cairo_dec' })).toContainText('٤ محل جديد · ٣ ظاهر للزباين · ٢ دافع');
+  await expect(sources.getByRole('listitem').filter({ hasText: 'مش معروف' })).toContainText('٩ محل جديد');
+  await expect.poll(() => sources.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await expect(page.getByText(/Invalid Date/)).toHaveCount(0);
   await expect(page.getByText(/الحلاقة في البيت/)).toHaveCount(0);
   // A3.10 part 2: urgent tasks link to their tab, plan states, push health.

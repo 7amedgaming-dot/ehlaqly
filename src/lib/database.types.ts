@@ -8176,6 +8176,7 @@ export type Database = {
       }
       admin_shop_support_view: { Args: { p_shop: string }; Returns: Json }
       admin_shops: { Args: { p_q?: string }; Returns: Json }
+      admin_signup_sources: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_staff_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_staff_session_end: {
         Args: { p_session: string }
