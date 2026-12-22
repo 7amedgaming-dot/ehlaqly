@@ -8764,6 +8764,7 @@ export type Database = {
       gen_invite_code: { Args: Record<PropertyKey, never>; Returns: string }
       gen_ref_code: { Args: Record<PropertyKey, never>; Returns: string }
       has_gmail: { Args: { p_user?: string }; Returns: boolean }
+      has_linked_phone: { Args: { p_user?: string }; Returns: boolean }
       help_bot_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       help_videos: { Args: Record<PropertyKey, never>; Returns: Json }
       home_cancel: { Args: { p_request: string }; Returns: undefined }
