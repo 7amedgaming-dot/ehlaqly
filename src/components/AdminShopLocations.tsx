@@ -166,7 +166,7 @@ export default function AdminShopLocations({ canEdit }: { canEdit: boolean }) {
           <button type="button" className="btn sm ghost" onClick={() => setReject(null)}>{t('إلغاء')}</button></div>
       </div>}
 
-      {!rows ? !msg && <Loading /> : shown.length === 0 ? <p className="muted">{t('مفيش محلات هنا.')}</p> : <div className="table-wrap"><table>
+      {!rows ? !msg && <Loading /> : shown.length === 0 ? <p className="muted">{t('مفيش محلات هنا.')}</p> : <div className="table-wrap" tabIndex={0}><table>
         <thead><tr>{canEdit && <th />}<th>{t('المحل')}</th><th>{t('الحالة')}</th><th>{t('المشكلة')}</th><th>{t('المحافظة / المدينة')}</th><th>{t('المصدر')}</th><th>{t('آخر تحديث')}</th><th>{t('آخر طلب')}</th><th /></tr></thead>
         <tbody>{shown.map((r) => <tr key={r.id} id={`loc-${r.id}`}>
           {canEdit && <td><input type="checkbox" aria-label={t('حدد {name}', { name: r.name })} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>}
@@ -204,7 +204,7 @@ export default function AdminShopLocations({ canEdit }: { canEdit: boolean }) {
         </div>))}</div>}
 
       <h3 className="h3 row"><Icon name="clock" size={18} />{t('سجل تغييرات المواقع')}</h3>
-      {!log ? <Loading /> : !log.length ? <p className="muted small">{t('لسه مفيش تغييرات.')}</p> : <div className="table-wrap"><table>
+      {!log ? <Loading /> : !log.length ? <p className="muted small">{t('لسه مفيش تغييرات.')}</p> : <div className="table-wrap" tabIndex={0}><table>
         <thead><tr><th>{t('الوقت')}</th><th>{t('المحل')}</th><th>{t('مين')}</th><th>{t('من')}</th><th>{t('لـ')}</th><th>{t('ملاحظة')}</th></tr></thead>
         <tbody>{log.map((l) => <tr key={l.id}><td className="num small">{new Date(l.at).toLocaleString(uiLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</td>
           <td>{l.name}</td><td className="small">{l.actor ?? t({ create: 'التسجيل', owner: 'صاحب المحل', admin: 'فريق احلقلي', audit: 'الفحص', update: 'النظام' }[l.action] ?? l.action)}</td>

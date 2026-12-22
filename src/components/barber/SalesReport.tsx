@@ -106,7 +106,7 @@ export default function Reports({ shopId, owner }: { shopId: string; owner: bool
           {r !== 'today' && people.by_day.length > 0 && (
             <section className="card grid gap-2">
               <h3 className="desk-h"><Icon name="chart" size={20} />{t('الدخل كل يوم')}</h3>
-              <div className="day-bars">
+              <div className="day-bars" tabIndex={0}>
                 {people.by_day.map((d) => (
                   <div key={d.day} className="day-bar" title={t('{n} زبون · {amount} ج', { n: d.n, amount: d.amount })}>
                     <span className="num small">{n(d.amount)}</span>

@@ -602,6 +602,8 @@ export const EN: Record<string, string> = {
   'المورد': 'Supplier',
   'المستحق': 'Due',
   'المخزون': 'Stock',
+  'من غير مخزون': 'No stock count',
+  'المخزون {v0}': 'Stock {v0}',
   'ملاحظات': 'Notes',
   'التاريخ': 'Date',
   'تاريخ الدفع': 'Payment date',

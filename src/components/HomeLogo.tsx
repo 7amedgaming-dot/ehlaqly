@@ -10,7 +10,7 @@ import LogoMark from '@/components/Logo';
 export default function HomeLogo({ size = 30, sub, className = '' }: { size?: number; sub?: string; className?: string }) {
   const t = useT();
   return (
-    <Link href="/" className={`home-logo ${className}`} aria-label={t('احلقلي، الصفحة الرئيسية')}>
+    <Link href="/" className={`home-logo ${className}`} aria-label={sub ? `${t('احلقلي')} ${t(sub)} · ${t('الصفحة الرئيسية')}` : t('احلقلي، الصفحة الرئيسية')}>
       <LogoMark size={size} className="home-logo-mark" />
       <span className="home-logo-text">
         <span className="home-logo-name">{t('احلقلي')}</span>

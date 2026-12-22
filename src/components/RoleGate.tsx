@@ -17,7 +17,7 @@ export default function RoleGate({ role, children }: { role: Exclude<UserRole, '
   useEffect(() => {
     if (ok) return;
     if (me.loggedIn && me.role && me.role !== role) router.replace(HOME_OF[me.role]);
-    else router.replace(role === 'admin' ? '/admin/login' : '/login?as=barber&mode=signin');
+    else router.replace(role === 'admin' ? `/admin/login${location.hash}` : '/login?as=barber&mode=signin');
   }, [ok, me.loggedIn, me.role, role, router]);
   return ok ? <>{children}</> : null;
 }

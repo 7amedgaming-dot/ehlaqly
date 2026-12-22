@@ -72,7 +72,7 @@ export default function AdminGeo() {
       <div className="chips small">{Object.entries(STATE).map(([k, [l, c]]) => <span key={k} className="chip"><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: c }} />{t(l)}</span>)}
         <span className="chip"><i style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: '#2563eb', opacity: 0.4 }} />{t('طلب (حجوزات آخر 30 يوم)')}</span></div>
       {!g ? !err && <Loading /> : <>
-        {g.by_area.length > 0 && <div className="table-wrap"><table>
+        {g.by_area.length > 0 && <div className="table-wrap" tabIndex={0}><table>
           <thead><tr><th>{t('المنطقة')}</th><th>{t('محلات')}</th><th>{t('ظاهرة')}</th><th>{t('دافعة')}</th><th>{t('حجوزات 30 يوم')}</th><th>{t('من الخريطة')}</th></tr></thead>
           <tbody>{g.by_area.map((a) => <tr key={a.area}><td>{a.area}</td><td className="num">{n(a.shops)}</td><td className="num">{n(a.live)}</td>
             <td className="num">{n(a.paying)}</td><td className="num">{n(a.bookings_30d)}</td><td className="num">{n(a.listings)}</td></tr>)}</tbody>

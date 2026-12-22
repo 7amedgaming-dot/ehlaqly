@@ -116,7 +116,7 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
           ))}
         </div>
       ) : !items.length ? <p className="small muted">{t('مفيش محلات بالشروط دي.')}</p> : (
-        <div className="table-wrap"><table>
+        <div className="table-wrap" tabIndex={0}><table>
           <thead><tr>{canEdit && <th><input type="checkbox" aria-label={t('اختار كل المحلات اللي ظاهرة')} checked={allPicked} onChange={() => setPicked(new Set(allPicked ? [] : items.map((r) => r.id)))} /></th>}<th>{t('المحل')}</th><th>{t('المرحلة')}</th><th>{t('الأولوية')}</th><th>{t('المتابعة')}</th><th>{t('المسؤول')}</th><th>{t('آخر تواصل')}</th></tr></thead>
           <tbody>{items.map((r) => <tr key={r.id} onClick={() => setOpen(r)} style={{ cursor: 'pointer' }}>
             {canEdit && <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={t('اختار {name}', { name: r.name })} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>}

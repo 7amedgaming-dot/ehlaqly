@@ -163,7 +163,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
       {s.by_day.length > 0 && (
         <section className="card grid gap-2">
           <b>{chartTitle}</b>
-          <div className="day-bars">
+          <div className="day-bars" tabIndex={0}>
             {s.by_day.map((d) => (
               <div key={d.day} className="day-bar" title={t('{bookings} طلب · {finished} خلص', { bookings: d.bookings, finished: d.finished })}>
                 <span className="num small">{n(d.bookings)}</span>
