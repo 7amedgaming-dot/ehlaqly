@@ -12,12 +12,12 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 - #649 admin effective plan limits: production read-only verification found 0 mismatches across 91 shops; codes 1088–1091 each returned 100. No subscription records changed.
 
-- Live on Railway since 2026-12-22: `a05fbbf` (everything on `main` up to #695; roll back to the #689 deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
+- Live on Railway since 2026-12-22: `6a9daf8` (everything on `main` up to #691 and #695; roll back to the #695 deployment). Smoke check passed; the only CSP report so far is the `*.on.aws` address the Meta Pixel calls, so allow it before enforcing.
 - Liquid Glass everywhere (phase 01, R3.6 / R6.2, PR #682, contains #657): tokens in `liquid-glass.css`, components in `glass-ui.css`, pointer light in `GlassLight.tsx`. iPhone-style page and highlight slides in `useSlide.ts` and `glass-ui.css`. Language, font, logo and colours unchanged. Migration `20261221233041_glass_default_for_old_saved_look.sql` clears the old automatic «light + pro» look so glass is the real default: applied on staging (6 rows) and production (17 rows) on 2026-12-22. Live check of the public pages passed: light glass by default, no page errors, no sideways scroll. Rules in [الثيم الجلاس](docs/الثيم%20الجلاس.md) section 7. Reviewed on fixture data only; a real iPhone and Android phone are still to check.
 - [L07-03](docs/LAUNCH.md#phase-07) Google Play campaign **done** 2026-12-21: #666 (Play button on the landing, `/app`, install cards; `PLAY_URL` in `src/lib/support.ts`), #668 (`PlayBanner` on «حسابي» and the barber desk home) and #669 (cron `ehlaqly-notices` sends scheduled admin notices; `/play` → Play listing) are live on Railway (920c2fc). Migrations on staging and production. The owner-approved notice «احلقلي دلوقتي على Google Play» (link `/play`) went out 23:01 UTC to 670 users (557 customers, 113 barbers), 0 failed.
 - Launch tracker: 50 / 95. See the table at the top of [docs/LAUNCH.md](docs/LAUNCH.md).
 - Merged and live 2026-12-22: #646, #656, #658, #659, #660, #661, #662, #663, #670, #672, #673, #675, #677, #679. All migrations are on staging and production.
-- Open PRs (check `gh pr list`, this list drifts): #657 (its work shipped in #682; only merges of `main` were added since, so it can be closed).
+- Open PRs: check `gh pr list`.
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
 - L03-22 (sign-in replies, password length) checked 2026-12-21: same reply for unknown account and wrong password; 8+ characters on every server path. Gap: the Supabase minimum password length is still the default, so `ChangePassword.tsx` and `/auth/reset` (which call Supabase directly) accept 6.
 - Subscription V2 gate stays OFF; #368 deferred.

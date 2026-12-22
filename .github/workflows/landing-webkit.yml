@@ -6,6 +6,12 @@ on:
       - 'src/components/HeroBookingAnimation.tsx'
       - 'src/components/Landing.tsx'
       - 'src/app/globals.css'
+      - 'src/app/glass-ui.css'
+      - 'src/app/liquid-glass.css'
+      - 'src/components/GlassNav.tsx'
+      - 'src/components/useSlide.ts'
+      - 'e2e/glass-motion.spec.ts'
+      - 'e2e/glass-live-review.spec.ts'
       - 'src/lib/i18n-en.ts'
       - 'e2e/landing-booking-journey.spec.ts'
       - 'playwright.webkit.config.ts'
@@ -35,7 +41,7 @@ jobs:
       - run: npm ci
       - name: Install WebKit for Safari-engine coverage
         run: npx playwright install --with-deps webkit
-      - name: Run the responsive booking journey checks in WebKit
+      - name: Run the landing and glass checks in WebKit
         run: npx playwright test -c playwright.webkit.config.ts
         env:
           NEXT_TELEMETRY_DISABLED: '1'
