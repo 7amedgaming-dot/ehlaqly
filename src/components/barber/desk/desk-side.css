@@ -30,6 +30,6 @@
     background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, #7c3aed 12%, transparent));
     border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
   }
-  :root .desk > nav.desk-nav > button.side-market .ico { color: #fff; background: linear-gradient(135deg, var(--accent), #7c3aed); }
+  :root .desk > nav.desk-nav > button.side-market .ico { color: #fff; background: linear-gradient(135deg, var(--brand), #7c3aed); }
   :root .desk > nav.desk-nav > button.side-market.on::before { background: #7c3aed; }
 }
