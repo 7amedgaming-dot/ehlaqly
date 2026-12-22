@@ -35,12 +35,16 @@ test('owner can order from six offers, inspect the WhatsApp link and refresh pay
   await openFixture(page, '/barber');
   await expect(page.getByRole('heading', { name: /طلبات جديدة/ })).toBeVisible();
   await page.getByRole('button', { name: 'المزيد' }).click();
-  await page.getByText('التسويق', {exact:true}).first().click();
+  // owner 2026-12-22: «سوّق لمحلك» opens the marketing page; one package type at a time
+  await page.getByRole('button', { name: 'سوّق لمحلك' }).filter({ visible: true }).first().click();
   const buttons = page.getByRole('button', { name: 'اطلب الباقة' });
-  await expect(buttons).toHaveCount(6);
-  await expect(page.getByText(/سعر نهائي/)).toHaveCount(6);
+  await page.getByRole('button', { name: 'تسويق شامل + إعلانات' }).click();
+  await expect(buttons).toHaveCount(3);
   await expect(page.getByText(/منها إعلانات/)).toHaveCount(3);
   await expect(page.getByText(/منها إعلانات.*(977|٩٧٧)/)).toBeVisible();
+  await page.getByRole('button', { name: 'إدارة الصفحات' }).click();
+  await expect(buttons).toHaveCount(3);
+  await expect(page.getByText(/سعر نهائي/)).toHaveCount(3);
   await buttons.first().click();
   const mine = page.getByRole('region', {name:'طلباتي التسويقية'});
   await expect(mine).toContainText(order.ref);
