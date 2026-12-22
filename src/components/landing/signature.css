@@ -57,6 +57,15 @@
 .signature-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;padding:0;margin:0 0 16px}
 .signature-timeline li{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--sig-border);padding:20px 8px}
 .signature-step{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700}
+/* pointing at a step runs the strip up to it and lifts its number */
+@media(hover:hover){.signature-timeline li{position:relative}
+.signature-timeline li::before{content:"";position:absolute;inset-inline:0;top:-2px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+[dir=rtl] .signature-timeline li::before{transform-origin:right}
+.signature-audience.barbers .signature-timeline li::before{background:#fff}
+.signature-timeline li:hover::before,.signature-timeline li:has(~ li:hover)::before{transform:none}
+.signature-step{transition:transform .3s ease}
+html .signature-timeline li:hover .signature-step{transform:translateY(-8px);background:var(--accent);color:#fff}
+html .signature-audience.barbers li:hover .signature-step{background:#fff;color:#102a54}}
 .signature-plan-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
 .signature-plan{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--sig-border);background:var(--bg);border-radius:20px}
 .signature-plan h3,.signature-plan p{margin:0;overflow-wrap:anywhere}
