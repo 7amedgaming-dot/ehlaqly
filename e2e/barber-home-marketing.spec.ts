@@ -64,3 +64,19 @@ test('a barber (not the owner) sees no marketing entry', async ({ context, page 
   await expect(page.getByRole('button', { name: 'سوّق لمحلك' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'زباين أكتر لمحلك' })).toHaveCount(0);
 });
+
+test('white text on the blue cards stays readable in dark mode', async ({ context, page }) => {
+  await useMarketingFixture(context, 'owner');
+  await context.addInitScript(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'dark', style: 'glass', look: 2, lang: 'ar' })));
+  await openFixture(page, '/barber');
+  // The worst contrast of white against any solid colour of the element's gradients.
+  const worst = (el: Element) => Math.min(...[...getComputedStyle(el).backgroundImage.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map((m) => {
+    const [r, g, b] = m.slice(1).map((v) => { const c = Number(v) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+  }));
+  const home = page.locator('[data-smart-home]');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await home.getByRole('button', { name: /مبيعات النهارده/ }).evaluate(worst)).toBeGreaterThanOrEqual(4.5);
+  await home.getByRole('button', { name: 'شوف باقات التسويق' }).click();
+  expect(await page.getByRole('heading', { name: 'سوّق لمحلك وخلّي الزباين تيجي لك' }).locator('xpath=ancestor::*[contains(@class,"hero")][1]').evaluate(worst)).toBeGreaterThanOrEqual(4.5);
+});

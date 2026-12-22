@@ -66,6 +66,19 @@ beforeAll(async () => {
     create trigger test_google after insert on auth.users for each row execute function auth.test_google();
   `);
   for (const f of FILES) await db.exec(fs.readFileSync(path.join(DIR, f), 'utf8'));
+  // Real barbers link a phone before opening a shop (has_linked_phone). A test owner without one gets one when the shop
+  // is made ("a_" fires before shops_no_anonymous); the phone tests turn this off with test_no_default_phone.
+  await db.exec(`
+    create function public.test_default_phone() returns trigger language plpgsql as $$
+    begin
+      if coalesce(current_setting('test.no_default_phone', true), '') = '' then
+        update public.profiles set phone = '+2019' || lpad((abs(hashtext(id::text)) % 100000000)::text, 8, '0')
+         where id = coalesce(auth.uid(), new.owner_id) and coalesce(phone, '') = '';
+      end if;
+      return new;
+    end $$;
+    create trigger a_test_default_phone before insert on public.shops for each row execute function public.test_default_phone();
+  `);
   for (const id of [OWNER, WORKER, C1, C2, C3, ADMIN]) await db.query('insert into auth.users values ($1)', [id]);
   await as(ADMIN); await one(`select ensure_profile('الإدارة', '01000000000')`);
   await db.query(`update profiles set role = 'admin' where id = $1`, [ADMIN]);
@@ -1849,6 +1862,8 @@ describe('automatic shop approval', () => {
   it('explains each missing detail and approves after it is corrected', async () => {
     await as(other);
     const missingName = await legacy('١٢٣٤', '', 30.03, 31.21);
+    // an owner who opened a shop before phones were required (has_linked_phone): no number anywhere
+    await db.query(`update profiles set phone = '' where id = $1`, [other]);
     expect(await status(missingName)).toEqual({ is_verified: false, issue: 'name' });
     await one(`select shop_edit($1, 'صالون في الدقي')`, [missingName]);
     expect(await status(missingName)).toEqual({ is_verified: false, issue: 'phone' });
@@ -12617,6 +12632,7 @@ describe('offer from 31 Dec 2026: 7 free days, first paid month at 50% (offer_7_
   };
   const open = async (owner: string, phone = `010977${String(who).padStart(5, '0')}`) => {
     await as(owner);
+    await one(`select ensure_profile('صاحب العرض', $1)`, [phone]);   // the phone the barber linked (has_linked_phone)
     who += 1;
     return (await one<{ id: string }>(`select register_owner('صاحب العرض', $1, $2, 'المعادي', 29.96, 31.25) as id`, [phone, `صالون العرض ${'ابجدهوزحطيكلمنسعفصقرشت'[who % 22]}${'ابجدهوزحطيكلمنسعفصقرشت'[(who * 7) % 22]}`]))!.id;
   };
@@ -13135,5 +13151,39 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     expect(await fails(`select admin_booking_quality(${CAIRO_TODAY}, ${CAIRO_TODAY} - 1)`)).toMatch(/المدة/);
     expect(await fails(`select admin_booking_quality(${CAIRO_TODAY} - 400, ${CAIRO_TODAY})`)).toMatch(/المدة/);
     expect((await report(`, 'no-such-place'`)).now.total).toBe(0);
+  });
+});
+
+describe('a barber links a phone before opening or joining a shop (phone_before_shop, L05-09)', () => {
+  const NOPHONE = '00000000-0000-0000-0000-0000000a1e91';
+  const JOINER = '00000000-0000-0000-0000-0000000a1e92';
+  it('refuses a shop and a chair without a linked phone, and allows them once one is linked', async () => {
+    await db.query('insert into auth.users values ($1), ($2)', [NOPHONE, JOINER]);
+    await db.query(`select set_config('test.no_default_phone', 'on', false)`);
+    try {
+      await as(NOPHONE);
+      await one(`select ensure_profile('بلا رقم', null)`);
+      expect(await one(`select has_linked_phone() as ok`)).toEqual({ ok: false });
+      const err = await db.query(`select register_owner('بلا رقم', '01098100001', 'صالون بلا رقم', 'المعادي', 29.97, 31.26)`)
+        .then(() => null, (e: { message: string; hint?: string }) => e);
+      expect(err).toMatchObject({ hint: 'phone_required' });
+      await db.query(`update profiles set phone = '01098100001' where id = $1`, [NOPHONE]);
+      const id = (await one<{ id: string }>(`select register_owner('بلا رقم', '01098100001', 'صالون بلا رقم', 'المعادي', 29.97, 31.26) as id`))!.id;
+      expect(id).toBeTruthy();
+      // a worker taking a chair: by an update and by an insert
+      await as(JOINER);
+      await one(`select ensure_profile('عامل بلا رقم', null)`);
+      await as(NOPHONE);
+      const chair = (await one<{ id: string }>(`select id from chairs where shop_id = $1 limit 1`, [id]))!.id;
+      expect(await fails(`update chairs set profile_id = $1 where id = $2`, [JOINER, chair])).toMatch(/اربط رقم موبايلك/);
+      expect(await fails(`insert into chairs (shop_id, position, barber_name, profile_id) values ($1, 9, 'عامل', $2)`, [id, JOINER])).toMatch(/اربط رقم موبايلك/);
+      await db.query(`update profiles set phone = '01098100002' where id = $1`, [JOINER]);
+      await db.query(`update chairs set profile_id = $1 where id = $2`, [JOINER, chair]);
+      expect(await one(`select profile_id = $1 as ok from chairs where id = $2`, [JOINER, chair])).toEqual({ ok: true });
+      expect(await one(`select has_function_privilege('authenticated', 'has_linked_phone(uuid)', 'execute') as a,
+        has_function_privilege('anon', 'has_linked_phone(uuid)', 'execute') as b`)).toEqual({ a: false, b: false });
+    } finally {
+      await db.query(`select set_config('test.no_default_phone', '', false)`);
+    }
   });
 });

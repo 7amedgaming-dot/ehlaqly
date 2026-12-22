@@ -64,7 +64,7 @@
 .signature-audience.barbers .signature-timeline li::before{background:#fff}
 .signature-step{transition:transform .3s ease}
 @media(hover:hover) and (pointer:fine){.signature-timeline li:hover::before,.signature-timeline li:has(~ li:hover)::before{transform:none}
-html .signature-timeline li:hover .signature-step{transform:translateY(-8px);background:var(--accent);color:#fff}
+html .signature-timeline li:hover .signature-step{transform:translateY(-8px);background:var(--accent);color:var(--accent-ink)}
 html .signature-audience.barbers li:hover .signature-step{background:#fff;color:#102a54}}
 @media(hover:none),(pointer:coarse){html:not([data-motion=reduce]) .signature-timeline li::before{animation:step-strip 6s ease-in-out var(--step-delay,0s) infinite}
 html:not([data-motion=reduce]) .signature-timeline .signature-step{animation:step-lift 6s ease-in-out var(--step-delay,0s) infinite}
@@ -130,7 +130,7 @@ html[data-motion=reduce] .signature-feature{transition:none!important;transform:
 .signature-offer b{font-size:clamp(17px,2vw,22px)}
 .signature-offer span{color:var(--ink)}
 .signature-plan-offer{color:var(--ok);font-weight:700}
-.signature-plan-badge{align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px}
+.signature-plan-badge{align-self:flex-start;padding:4px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:13px}
 /* LP3-05: real shops (owner consent) and real counts (shown only above the floor) */
 .signature-proof-counts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0 0 20px}
 .signature-proof-counts p{margin:0}.signature-proof-counts b{font-size:clamp(28px,4vw,40px);margin-inline-end:6px}

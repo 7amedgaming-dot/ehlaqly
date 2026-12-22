@@ -107,7 +107,7 @@ button.metric { cursor: pointer; }
 .sales {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
   padding: 14px 16px; border-radius: var(--r-lg); border: 0; cursor: pointer; text-align: start; font: inherit;
-  color: #fff; background: linear-gradient(135deg, var(--accent), var(--brand-deep, #0b2a55));
+  color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-deep, #0b2a55));
   box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--accent) 80%, transparent);
   transition: transform .2s var(--ease-spring, ease), box-shadow .2s ease;
 }
@@ -157,7 +157,7 @@ button.metric:active { transform: scale(.98); }
 .promo h2, .promo p { margin: 0; }
 .promo p { color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
 .promo :global(.btn) { grid-column: 1 / -1; width: auto; justify-self: start; display: inline-flex; gap: 6px; align-items: center; }
-.promoIco { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, var(--accent), #7c3aed); box-shadow: 0 10px 22px -12px #7c3aed; }
+.promoIco { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, var(--brand), #7c3aed); box-shadow: 0 10px 22px -12px #7c3aed; }
 @media (min-width: 720px) {
   .promo { grid-template-columns: auto minmax(0, 1fr) auto; }
   .promo :global(.btn) { grid-column: auto; }
