@@ -7,6 +7,9 @@ test.describe('server first paint without JavaScript', () => {
     ['/', 'حلاقتك أسهل.. وشغلك أذكى.'],
     ['/login', 'أهلًا بيك!'],
     ['/about', 'عن احلقلي'],
+    ['/barbers', 'محلك منظّم، والزباين جاية على دورها.'],
+    ['/terms', 'شروط الاستخدام والاشتراك'],
+    ['/privacy', 'سياسة الخصوصية'],
   ]) {
     test(`public HTML for ${path} is not a boot placeholder`, async ({ page }) => {
       await page.goto(path);
