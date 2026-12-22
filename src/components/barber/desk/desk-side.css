@@ -1,0 +1,35 @@
+/* Desk sidebar on a computer (owner 2026-12-22): clearer active page, icon chips, hover, and a marketing entry.
+   Phone and tablet keep the floating bottom bar from barber.css / liquid-glass.css untouched. */
+@media (min-width: 64rem) {
+  :root .desk > nav.desk-nav { gap: 3px; padding: 10px; scrollbar-width: thin; }
+  :root .desk > nav.desk-nav > button {
+    position: relative; gap: 10px; border-radius: 12px; color: var(--ink); font-weight: 600;
+    transition: background-color .18s ease, color .18s ease, transform .18s var(--ease-spring, ease);
+  }
+  :root .desk > nav.desk-nav > button:hover { background: var(--surface-2); }
+  :root .desk > nav.desk-nav > button:active { transform: scale(.98); }
+  :root .desk > nav.desk-nav > button .ico {
+    flex: none; width: 34px; height: 34px; border-radius: 10px; color: var(--muted);
+    background: var(--surface-2); transition: background-color .18s ease, color .18s ease;
+  }
+  :root .desk > nav.desk-nav > button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  :root .desk > nav.desk-nav > button.on .ico,
+  html[data-style] .desk > nav.desk-nav > button.on:not(.main) .ico { background: var(--accent); color: var(--accent-ink, #fff); }
+  :root .desk > nav.desk-nav > button.on::before {
+    content: ""; position: absolute; inset-block: 10px; inset-inline-start: 3px; width: 3px; border-radius: 3px; background: var(--accent);
+  }
+  :root .desk > nav.desk-nav .side-h {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; letter-spacing: .02em;
+  }
+  :root .desk > nav.desk-nav .side-h::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  :root .desk > nav.desk-nav .side-sub .ico { width: 28px; height: 28px; background: transparent; }
+  :root .desk > nav.desk-nav .badge { top: -6px; inset-inline-end: -8px; }
+  /* «سوّق لمحلك»: stands out without shouting */
+  :root .desk > nav.desk-nav > button.side-market {
+    margin-block: 6px 2px; color: var(--ink);
+    background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, #7c3aed 12%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  }
+  :root .desk > nav.desk-nav > button.side-market .ico { color: #fff; background: linear-gradient(135deg, var(--accent), #7c3aed); }
+  :root .desk > nav.desk-nav > button.side-market.on::before { background: #7c3aed; }
+}

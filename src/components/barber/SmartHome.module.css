@@ -90,3 +90,84 @@ button.metric { cursor: pointer; }
   :global(html[data-style="glass"]) .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   :global(html[data-style="glass"]) .metric:only-child { grid-column: 1 / -1; }
 }
+
+/* ---------- today at a glance (owner 2026-12-22: greeting, today's sales, progress, chairs) ---------- */
+.today { display: grid; gap: 14px; position: relative; overflow: hidden; }
+.today::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 120px; pointer-events: none;
+  background: radial-gradient(ellipse at 85% -40%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
+}
+.today > * { position: relative; }
+.todayTitle { display: grid; gap: 2px; min-width: 0; }
+.todayTitle h2 { margin: 0; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--fs-sm); }
+.liveDot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); animation: live 2.4s ease-out infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.sales {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: var(--r-lg); border: 0; cursor: pointer; text-align: start; font: inherit;
+  color: #fff; background: linear-gradient(135deg, var(--accent), var(--brand-deep, #0b2a55));
+  box-shadow: 0 12px 28px -16px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: transform .2s var(--ease-spring, ease), box-shadow .2s ease;
+}
+.sales:hover { transform: translateY(-1px); box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--accent) 90%, transparent); }
+.sales:active { transform: scale(.99); }
+.salesIco { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgb(255 255 255 / .16); }
+.salesText { display: grid; gap: 2px; min-width: 0; }
+.salesText > span { font-size: var(--fs-sm); opacity: .85; }
+.salesText b { font-size: clamp(24px, 4vw, 32px); line-height: 1.15; overflow-wrap: anywhere; }
+.salesText small { font-size: 12.5px; opacity: .8; }
+.home .sales:focus-visible { outline-color: #fff; outline-offset: -4px; }
+
+.progress { display: grid; gap: 6px; }
+.progressText { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--muted); }
+.progressText span:first-child { color: var(--ink); font-weight: 700; }
+.bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 60%, var(--accent))); transition: inline-size .6s var(--ease-spring, ease); }
+
+.metricIco { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
+.metric .metricIco svg { color: inherit; }
+.metric[data-tone="requests"] .metricIco, .urgent .metricIco { background: var(--warn-soft); color: var(--warn); }
+.metric[data-tone="free"] .metricIco, .metric[data-tone="served"] .metricIco { background: var(--ok-soft); color: var(--ok); }
+button.metric { transition: transform .18s var(--ease-spring, ease), border-color .18s ease, background-color .18s ease; }
+button.metric:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); transform: translateY(-1px); }
+button.metric:active { transform: scale(.98); }
+.metric { animation: rise .42s var(--ease-spring, ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+.chairStrip {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 44px; padding: 8px 12px;
+  border-radius: var(--r-lg); border: 1px dashed var(--line); background: transparent; color: var(--muted);
+  font: inherit; font-size: var(--fs-sm); cursor: pointer; text-align: start;
+}
+.chairStrip:hover { background: var(--surface-2); }
+.chairStrip span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.chairStrip i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.chairStrip [data-tone="free"] i { background: var(--ok); }
+.chairStrip [data-tone="busy"] i { background: var(--busy); }
+.chairStrip [data-tone="waiting"] i { background: var(--warn); }
+
+/* MEDIA ZONE marketing, owners only */
+.promo {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px;
+  padding: 16px; border-radius: var(--r-card, var(--r-lg)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 70%);
+}
+.promo h2, .promo p { margin: 0; }
+.promo p { color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
+.promo :global(.btn) { grid-column: 1 / -1; width: auto; justify-self: start; display: inline-flex; gap: 6px; align-items: center; }
+.promoIco { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, var(--accent), #7c3aed); box-shadow: 0 10px 22px -12px #7c3aed; }
+@media (min-width: 720px) {
+  .promo { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .promo :global(.btn) { grid-column: auto; }
+}
+:global(html[data-style="glass"]) .metric { grid-template-columns: auto minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) {
+  .metric, .liveDot { animation: none; }
+  .sales, button.metric, .bar i { transition: none; }
+}
+
+/* four quick actions (with «سوّق لمحلك»): 2 × 2 on a phone, one row when there is room */
+:global(html) .home :global(.quick-acts:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) { :global(html) .home :global(.quick-acts:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
