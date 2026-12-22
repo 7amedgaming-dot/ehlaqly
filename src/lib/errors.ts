@@ -13,7 +13,7 @@ export type ErrorCode = 'booking_active' | 'slot_full' | 'not_allowed' | 'plan_n
   | 'offline' | 'session_expired'
   | 'chat_closed' | 'chat_rate' | 'chat_repeat' | 'bad_message' | 'bad_image' | 'no_location' | 'bad_arrival' | 'arrival_closed' | 'bad_late'
   | 'bad_settings' | 'retry_not_allowed'
-  | 'amount_too_high' | 'booking_number_full' | 'branch_busy' | 'branch_plan' | 'break_order' | 'coupon_invalid' | 'credit_limit' | 'gmail_required'
+  | 'amount_too_high' | 'booking_number_full' | 'branch_busy' | 'branch_plan' | 'break_order' | 'coupon_invalid' | 'credit_limit' | 'gmail_required' | 'phone_required'
   | 'last_signup_plan' | 'ledger_unbalanced' | 'location_bad' | 'location_unverified' | 'minutes_range' | 'no_order' | 'payment_sent' | 'period_closed' | 'plan_feature'
   | 'price_range' | 'price_too_high' | 'ref_invalid' | 'ref_used' | 'refund_too_much' | 'request_changed' | 'service_needed' | 'service_unpriced'
   | 'shop_break' | 'stock_short' | 'invoice_version_review' | 'shop_code_fixed' | 'addon_unavailable' | 'addon_cycle_ended';
