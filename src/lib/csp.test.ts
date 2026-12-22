@@ -32,6 +32,8 @@ describe('cspReportOnly', () => {
     expect(p).not.toContain('null');
     expect(directives(p).get('connect-src')).toEqual(["'self'", 'https://tiles.openfreemap.org']);
     expect(cspReportOnly(env)).toContain('https://connect.facebook.net');
+    expect(directives(cspReportOnly(env)).get('img-src')).toEqual(expect.arrayContaining(['https://connect.facebook.net', 'https://www.facebook.com']));
+    expect(directives(p).get('img-src')).not.toContain('https://connect.facebook.net');
   });
 });
 
