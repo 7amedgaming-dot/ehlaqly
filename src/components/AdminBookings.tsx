@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { askConfirm } from '@/components/Dialogs';
 import { Loading } from '@/components/ui';
 import Icon from '@/components/Icon';
@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import type { TicketStatus } from '@/lib/types';
 import { BOOKING_STATUS } from './admin-labels';
+import { downloadCsv, toCsv } from './barber/acc-lib';
 
 type Booking = {
   id: string; group_id: string | null; booking_no?: number | null; no: number | null; shop: string; source: string;
@@ -31,6 +32,26 @@ const date = (value: string) => new Date(value).toLocaleString(uiLocale(), {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
 });
 
+/** One page (50) of the log, newest first. */
+async function fetchPage(query: Query): Promise<Page> {
+  const loadPage = (status: string) => call<Page>('admin_bookings', {
+    p_status: status || null, p_reference: query.reference || null,
+    p_before_at: query.before?.created_at ?? null, p_before_id: query.before?.id ?? null,
+    ...(query.shop || query.source || query.from || query.to || query.late ? { p_shop: query.shop || null, p_source: query.source || null,
+      p_from: query.from || null, p_to: query.to || null, p_late: !!query.late } : {}),
+  });
+  if (query.status !== 'finished') return loadPage(query.status);
+  // The overview's completed count includes both paid and done. Merge the two ordered pages
+  // using the same global cursor rather than silently dropping paid rows.
+  const [done, paid] = await Promise.all([loadPage('done'), loadPage('paid')]);
+  const items = [...done.items, ...paid.items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
+  return { items: items.slice(0, 50), hasMore: done.hasMore || paid.hasMore || items.length > 50 };
+}
+// shortcut: 5000 rows are read 50 at a time from the browser; add an export function to the database if the team needs more.
+const EXPORT_MAX = 5000;
+/** «2026-12-22 14:05» in Cairo time: sorts and reads the same in every spreadsheet. */
+const stamp = (value: string | null) => value ? new Date(value).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }) : '';
+
 export default function AdminBookings({ canCancel = false, initialView = '', from = '', to = '' }: { canCancel?: boolean; initialView?: string; from?: string; to?: string }) {
   const t = useT();
   const [reference, setReference] = useState('');
@@ -43,30 +64,49 @@ export default function AdminBookings({ canCancel = false, initialView = '', fro
   const [invalid, setInvalid] = useState(false);
   useEffect(() => {
     let active = true;
-    const loadPage = (status: string) => call<Page>('admin_bookings', {
-      p_status: status || null, p_reference: query.reference || null,
-      p_before_at: query.before?.created_at ?? null, p_before_id: query.before?.id ?? null,
-      ...(query.shop || query.source || query.from || query.to || query.late ? { p_shop: query.shop || null, p_source: query.source || null,
-        p_from: query.from || null, p_to: query.to || null, p_late: !!query.late } : {}),
-    });
-    // The overview's completed count includes both paid and done. Merge the two ordered pages
-    // using the same global cursor rather than silently dropping paid rows.
-    const request = query.status === 'finished' ? Promise.all([loadPage('done'), loadPage('paid')]).then(([done, paid]) => {
-      const items = [...done.items, ...paid.items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
-      return { items: items.slice(0, 50), hasMore: done.hasMore || paid.hasMore || items.length > 50 };
-    }) : loadPage(query.status);
+    const request = fetchPage(query);
     void request.then((page) => { if (active) setResult({ query, page }); })
       .catch((error: Error) => { if (active) setResult({ query, error: error.message }); });
     return () => { active = false; };
   }, [query, revision]);
   const current = result?.query === query ? result : null;
+  const [exporting, setExporting] = useState<number | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  /** Every booking of the search on screen, not only the open page. */
+  const exportCsv = async () => {
+    setExporting(0); setNote(null);
+    try {
+      const rows: Booking[] = [];
+      let page: Page;
+      do {
+        page = await fetchPage({ ...query, before: rows.at(-1) });
+        if (!alive.current) return;
+        rows.push(...page.items);
+        setExporting(rows.length);
+      } while (page.hasMore && page.items.length && rows.length < EXPORT_MAX);
+      const cols = [['ref', 'مرجع الحجز'], ['booking_no', 'رقم الحجز'], ['no', 'رقم الدور'], ['shop', 'المحل'], ['source', 'نوع الحجز'], ['status', 'حالة الحجز'],
+        ['created', 'اتعمل'], ['scheduled', 'ميعاد الحجز'], ['late', 'متأخر'], ['barber', 'الحلاق'], ['services', 'الخدمة'], ['wait', 'متوسط الانتظار المتوقع (دقيقة)']]
+        .map(([key, label]) => ({ key, label: t(label) }));
+      downloadCsv(`ehlaqly-bookings-${iso(new Date())}.csv`, toCsv(rows.map((b) => ({
+        ref: b.group_id || b.id, booking_no: b.booking_no, no: b.no, shop: b.shop, source: t(SOURCE[b.source] ?? b.source), status: t(BOOKING_STATUS[b.status] ?? b.status),
+        created: stamp(b.created_at), scheduled: stamp(b.scheduled_at), late: t(b.late ? 'أيوه' : 'لأ'), barber: b.barber, services: b.services?.join('، '), wait: b.wait_min,
+      })), cols, { literalText: true }));
+      const count = rows.length.toLocaleString(uiLocale());
+      setNote(page.hasMore ? { ok: false, text: t('الملف فيه أحدث {n} حجز بس. اختار فترة أقصر عشان تاخد الباقي.', { n: count }) } : { ok: true, text: t('اتصدّر {n} حجز.', { n: count }) });
+    } catch (e) { if (alive.current) setNote({ ok: false, text: (e as Error).message }); } finally { if (alive.current) setExporting(null); }
+  };
   const last = current?.page?.items.at(-1);
 
   return (
     <>
     {!initialView && <BookingReport />}
     <section className="card grid gap-3">
-      <h2 className="h3 row"><Icon name="calendar" size={22} />{t('سجل الحجوزات')}</h2>
+      <h2 className="h3 between wrap"><span className="row"><Icon name="calendar" size={22} />{t('سجل الحجوزات')}</span>
+        <button type="button" className="btn sm ghost" disabled={exporting != null || !current?.page?.items.length} onClick={() => void exportCsv()}><Icon name="download" size={16} />
+          {exporting == null ? t('صدّر CSV') : t('بنجهّز الملف... ({n})', { n: exporting.toLocaleString(uiLocale()) })}</button></h2>
+      {note && <p className={note.ok ? 'note ok' : 'err'} role="status"><span>{note.text}</span></p>}
       <form className="grid gap-2" onSubmit={(event) => {
         event.preventDefault();
         const value = reference.trim();
