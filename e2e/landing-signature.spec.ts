@@ -67,3 +67,17 @@ test('step numbers lift with the strip on hover, and the plan comparison shows �
   expect(cells.every(c=>/^(✅ متاح|❌ غير متاح)$/.test(c.trim()))).toBe(true);
   expect(cells.some(c=>c.includes('❌'))&&cells.some(c=>c.includes('✅'))).toBe(true);
 });
+
+test.describe('on a phone', () => {
+  test.use({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+  test('the step numbers lift one after the other by themselves, and stay still with reduced motion', async ({page})=>{
+    await page.goto('/');
+    const steps=page.locator('#barbers .signature-timeline .signature-step');
+    await steps.first().scrollIntoViewIfNeeded();
+    const lifted=()=>steps.evaluateAll(els=>els.findIndex(e=>new DOMMatrix(getComputedStyle(e).transform).f<=-7.9));
+    for(const i of [0,1,2,3]) await expect.poll(lifted,{intervals:[100]}).toBe(i);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    expect(await steps.evaluateAll(els=>els.map(e=>getComputedStyle(e).animationName))).toEqual(['none','none','none','none']);
+  });
+});
