@@ -28,10 +28,11 @@ describe('prefs context imports', () => {
     expect(imports(read('lib/session.tsx')).some((d) => d.includes('PrefsProvider'))).toBe(false);
   });
 
-  it('only the root layout imports the provider component', () => {
+  // global-not-found.tsx draws its own <html>, without layout.tsx, so it is the second root
+  it('only the two root documents import the provider component', () => {
     const users = files(root)
       .filter((f) => imports(fs.readFileSync(f, 'utf8')).some((d) => /(^|\/)PrefsProvider$/.test(d)))
       .map((f) => path.relative(root, f).replace(/\\/g, '/'));
-    expect(users).toEqual(['app/layout.tsx']);
+    expect(users).toEqual(['app/global-not-found.tsx', 'app/layout.tsx']);
   });
 });
