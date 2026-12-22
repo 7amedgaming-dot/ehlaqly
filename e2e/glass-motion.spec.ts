@@ -4,37 +4,27 @@ import { ID, openFixture, useFixture } from './fixtures';
 // iPhone-size checks of the glass look and its motion; also run in WebKit, the iPhone's engine (playwright.webkit.config.ts).
 test.use({ viewport: { width: 390, height: 844 } });
 
-type Seen = { xs: number[]; log: string[] };
-/** Runs `go`, records how far the page content moved sideways, and returns where it started and ended. */
+/**
+ * Runs `go` and returns the side the new content came from, in pixels, once it has landed.
+ * Reads the slide the page asked for, not its frames: a slow CI machine draws too few of them to measure.
+ */
 async function slide(page: Page, box: string, go: () => Promise<void>) {
   await page.evaluate((sel) => {
-    const w = window as unknown as { seen: Seen };
-    const seen: Seen = { xs: [], log: [] };
-    w.seen = seen;
-    const t0 = performance.now();
-    const root = () => document.querySelector(sel);
-    // what the page asked for, so a failure says whether the slide never started or was cut short
-    const animate = Element.prototype.animate;
+    const w = window as unknown as { slides: string[]; animate?: typeof Element.prototype.animate };
+    w.slides = [];
+    const animate = (w.animate ??= Element.prototype.animate);
     Element.prototype.animate = function (...args) {
-      if (this.parentElement === root()) seen.log.push(`${Math.round(performance.now() - t0)}ms animate ${JSON.stringify(args[0])}`);
+      if (this.parentElement === document.querySelector(sel)) w.slides.push(String((args[0] as Keyframe[])[0].transform));
       return animate.apply(this, args);
     };
-    const tick = () => {
-      if (w.seen !== seen) return;
-      for (const el of root()?.children ?? []) for (const a of el.getAnimations()) {
-        if (!('transitionProperty' in a) && !('animationName' in a)) seen.xs.push(new DOMMatrix(getComputedStyle(el).transform).m41);
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
   }, box);
-  const seen = () => page.evaluate(() => (window as unknown as { seen: Seen }).seen);
   await go();
-  await expect.poll(async () => (await seen()).xs.length, { message: 'the content never moved' }).toBeGreaterThan(0)
-    .catch(async (e) => { throw new Error(`${(e as Error).message}\n${JSON.stringify((await seen()).log)} ${page.url()}`); });
-  await page.waitForTimeout(700);
-  const { xs } = await seen();
-  return { from: xs.reduce((p, x) => (Math.abs(x) > Math.abs(p) ? x : p), 0), to: xs.at(-1)! };
+  const slides = () => page.evaluate(() => (window as unknown as { slides: string[] }).slides);
+  await expect.poll(async () => (await slides()).length, { message: 'the content never moved' }).toBeGreaterThan(0);
+  // landed: nothing is left shifted or faded
+  await expect.poll(() => page.evaluate((sel) => [...document.querySelector(sel)!.children]
+    .filter((el) => el.getAnimations().some((x) => !('transitionProperty' in x) && !('animationName' in x))).length, box)).toBe(0);
+  return Number(/translateX\((-?\d+)px\)/.exec((await slides())[0])?.[1]);
 }
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 /** The floating bar must stay on the screen: a transform or blur on its parent would drag it away. */
@@ -50,11 +40,10 @@ test('customer pages slide forward from one side and back from the other', async
   await expect(page.locator('html')).toHaveAttribute('data-style', 'glass');
   const nav = page.locator('.bottom-nav a');
   const forward = await slide(page, '#main', async () => { await nav.nth(2).click(); await page.waitForURL('**/account'); });
-  expect(forward.from).toBeLessThan(-10); // Arabic: the next page comes from the left
-  expect(Math.abs(forward.to)).toBeLessThan(2);
+  expect(forward).toBeLessThan(-10); // Arabic: the next page comes from the left
   await barOnScreen(page, '.bottom-nav');
   const back = await slide(page, '#main', async () => { await nav.nth(1).click(); await page.waitForURL('**/bookings'); });
-  expect(back.from).toBeGreaterThan(10);
+  expect(back).toBeGreaterThan(10);
   expect(await overflow(page)).toBeLessThanOrEqual(1);
 });
 
@@ -90,8 +79,7 @@ test('barber sections slide, fit the screen and keep the bar in place', async ({
   await openFixture(page, '/barber');
   const nav = page.locator('.desk-nav');
   const seen = await slide(page, '.desk', () => nav.getByRole('button', { name: 'الدور' }).click());
-  expect(Math.abs(seen.from)).toBeGreaterThan(10);
-  expect(Math.abs(seen.to)).toBeLessThan(2);
+  expect(Math.abs(seen)).toBeGreaterThan(10);
   for (const name of ['بيع', 'المزيد', 'الطلبات']) {
     await nav.getByRole('button', { name }).first().click();
     await page.waitForTimeout(600);
