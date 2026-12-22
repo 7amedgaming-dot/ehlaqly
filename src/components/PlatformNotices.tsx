@@ -22,7 +22,7 @@ export function PlatformBanners() {
     try { setHidden(JSON.parse(localStorage.getItem(HIDDEN) ?? '[]')); } catch { /* private mode */ }
     const load = () => { void call<Banner[]>('banners_now').then(setList).catch(() => {}); };
     load();
-    const id = setInterval(load, 10 * 60_000);
+    const id = setInterval(() => { if (!document.hidden) load(); }, 10 * 60_000);
     return () => clearInterval(id);
   }, []);
   const shown = list.filter((b) => !hidden.includes(b.id));

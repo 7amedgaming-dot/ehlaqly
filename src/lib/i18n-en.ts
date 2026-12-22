@@ -4733,4 +4733,5 @@ export const EN: Record<string, string> = {
   'متأكد إن «{shop}» مش محلك؟ هنمسحه من على رقمك.': 'Are you sure “{shop}” is not your shop? We will remove it from your number.',
   'مش محلي': 'Not my shop',
   'أيوه، مش محلي': 'Yes, not my shop',
+  "وصل لجهاز: {reached} · من غير جهاز مسجّل: {none} · فشل: {failed} · مستني: {waiting}": "Reached a device: {reached} · No registered device: {none} · Failed: {failed} · Waiting: {waiting}",
 };

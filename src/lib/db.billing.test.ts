@@ -9034,6 +9034,49 @@ describe('scheduled platform group notices (R25.7)', () => {
   });
 });
 
+describe('how far a scheduled notice got (Admin 2.0 §19)', () => {
+  it('counts reached, no device, failed and waiting per notice; older notices show none', async () => {
+    await db.query('begin');
+    try {
+      expect(await one(`select has_function_privilege('anon','push_reached(bigint[])','execute') as anon,
+        has_function_privilege('authenticated','push_reached(bigint[])','execute') as member,
+        has_function_privilege('service_role','push_reached(bigint[])','execute') as server`)).toEqual({ anon: false, member: false, server: true });
+      await as(ADMIN);
+      const t = (await one<{ id: string }>(`select admin_notice_template_save(null,'Delivery','إعلان','News','النص','Body') as id`))!.id;
+      const job = '00000000-0000-0000-0000-000000000c21';
+      await db.query(`select admin_notice_schedule($1,$2,'customers',now() + interval '1 minute')`, [job, t]);
+      await db.query(`insert into user_settings(user_id,prefs)
+        select id,'{"notify":{"announcements":false}}'::jsonb from profiles where role='customer'
+        on conflict(user_id) do update set prefs=excluded.prefs`);
+      const people = [1, 2, 3, 4].map((i) => `00000000-0000-0000-0000-000000000c3${i}`);
+      for (const id of people) {
+        await db.query('insert into auth.users(id) values ($1)', [id]);
+        await db.query('insert into profiles(id) values ($1)', [id]);
+      }
+      const delivery = async () => (await one<{ d: unknown }>(`select x->'delivery' as d
+        from jsonb_array_elements(admin_platform_notices()->'schedule') x where x->>'id' = $1`, [job]))!.d;
+      expect(await delivery()).toBeNull();
+      await db.query('update platform_notice_schedule set scheduled_at=now() where id=$1', [job]);
+      await db.query('select platform_notices_tick()');
+      expect(await delivery()).toEqual({ reached: 0, no_device: 0, failed: 0, waiting: 4 });
+      const ids = (await db.query<{ id: number }>('select id from notifications where notice_id=$1 order by id', [job])).rows.map((r) => Number(r.id));
+      expect(ids).toHaveLength(4);
+      await db.query(`select push_finish(array[$1,$2]::bigint[], '{}')`, [ids[0], ids[1]]);
+      await db.query('select push_reached(array[$1]::bigint[])', [ids[0]]);
+      await db.query('update notifications set failed_at=now() where id=$1', [ids[2]]);
+      expect(await delivery()).toEqual({ reached: 1, no_device: 1, failed: 1, waiting: 1 });
+      // a booking message is never counted as an announcement
+      const booking = (await one<{ id: number }>(`insert into notifications (user_id, kind, title, body) values ($1, 'bell', 't', 'b') returning id`, [people[0]]))!.id;
+      await db.query('select push_reached(array[$1]::bigint[])', [booking]);
+      expect(await one('select reached_at from notifications where id=$1', [booking])).toEqual({ reached_at: null });
+      await db.query('delete from notifications where notice_id=$1', [job]);
+      expect(await delivery()).toBeNull();
+    } finally {
+      await db.query('rollback');
+    }
+  });
+});
+
 describe('per-shop plan and limits by the platform team (R25.3 part 2)', () => {
   it('overrides one shop\'s limits and plan with a reason, logs both, and refuses everyone else', async () => {
     await db.query('begin');

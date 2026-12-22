@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useT } from '@/lib/prefs-context';
 import { call } from '@/lib/sb';
+import { useLive } from '@/lib/live';
 
 type Request = { id: string; name: string };
 type Chair = { chair_id: string; barber: string };
@@ -19,12 +20,7 @@ export default function StaffJoinRequests({ shop, unlinked, onChange }: {
   const load = useCallback(async () => {
     setPending(await call<Request[]>('shop_join_pending', { p_shop: shop }));
   }, [shop]);
-  useEffect(() => {
-    const refresh = () => { if (!document.hidden) void load().catch(() => {}); };
-    refresh();
-    const timer = setInterval(refresh, 15000);
-    return () => clearInterval(timer);
-  }, [load]);
+  useLive(load, [{ table: 'mine' }], 60000);   // a new request notifies the owner, so it shows at once
 
   const decide = async (id: string, accept: boolean) => {
     setErr(null); setBusy(id);

@@ -11,6 +11,8 @@ import { translate, type Vars } from './i18n';
 export type PrefsValue = {
   prefs: Prefs;
   appearanceLocked?: boolean;
+  /** احلقلي's maintenance message while that switch is on (read with the look, in one app_flags call). */
+  maintenance?: string | null;
   /** Changes some settings: applied at once, saved on this device and (signed in) to the account. */
   setPrefs: (patch: Partial<Prefs>) => void;
   /** Saved to the account? null = not signed in. */
