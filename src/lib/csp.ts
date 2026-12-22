@@ -50,7 +50,8 @@ export function cspReportOnly(env: CspEnv): string {
     ['default-src', ["'self'"]],
     ['script-src', ["'self'", "'unsafe-inline'", meta && META_SCRIPT]],
     ['style-src', ["'self'", "'unsafe-inline'"]],
-    ['img-src', ["'self'", 'data:', 'blob:', db, MAP_TILES, meta && META_BEACON]],
+    // the pixel script also loads an image from its own host (reported live on 2026-12-22)
+    ['img-src', ["'self'", 'data:', 'blob:', db, MAP_TILES, meta && META_SCRIPT, meta && META_BEACON]],
     ['font-src', ["'self'", 'data:']],
     ['connect-src', ["'self'", db, socket, sentry, MAP_TILES, meta && META_SCRIPT, meta && META_BEACON]],
     ['worker-src', ["'self'", 'blob:']],
