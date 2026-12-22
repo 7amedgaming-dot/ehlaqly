@@ -51,7 +51,8 @@ export function cspReportOnly(env: CspEnv): string {
   const meta = !!env.metaPixel;
   const policy: [string, (string | null | false)[]][] = [
     ['default-src', ["'self'"]],
-    ['script-src', ["'self'", "'unsafe-inline'", meta && META_SCRIPT]],
+    // wasm: the map's Arabic text plugin (public/vendor/mapbox-gl-rtl-text); this does not allow eval()
+    ['script-src', ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", meta && META_SCRIPT]],
     ['style-src', ["'self'", "'unsafe-inline'"]],
     // the pixel script also loads an image from its own host (reported live on 2026-12-22)
     ['img-src', ["'self'", 'data:', 'blob:', db, MAP_TILES, meta && META_SCRIPT, meta && META_BEACON]],
