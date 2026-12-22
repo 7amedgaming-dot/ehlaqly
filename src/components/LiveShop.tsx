@@ -1,5 +1,6 @@
 'use client';
 import { fmtCode, uiLocale } from '@/lib/i18n';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePrefs } from '@/lib/prefs-context';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -48,6 +49,7 @@ type BookingDraft = {
   people: number; members: string[][]; when?: 'now' | 'later'; at?: string | null;
   pref?: string | null; prefs?: (string | null)[]; day?: string; looks?: Look[]; step?: number;
 };
+const SHOP_PHOTOS = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/shop-photos/`;
 const KEEP = (slug: string) => `ehlaqly:pick:${slug}`;
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -362,8 +364,9 @@ export default function LiveShop({ slug, initial, initialWeek }: { slug: string;
         </div>
         {shown ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shown.src} alt={t('صورة {name}', { name: shop.name })}
+            {/* the shop's own photos come resized for the screen; any other source (Google) is shown as it is */}
+            <Image src={shown.src} alt={t('صورة {name}', { name: shop.name })} width={1280} height={720} sizes="(max-width: 640px) 100vw, 640px"
+              unoptimized={!shown.src.startsWith(SHOP_PHOTOS)} loading="eager" fetchPriority="high"
               onTouchStart={(e) => { swipeX.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => {
                 const start = swipeX.current; swipeX.current = null;
