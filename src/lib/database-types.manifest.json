@@ -301,7 +301,8 @@
     "20261221234352_prune_cron_log.sql": "9aa465019919dfcf6966813079f2455abbddd435",
     "20261222000508_admin_signup_sources.sql": "bc1dc3038a150574459e892d387c0367c2e7eee6",
     "20261222034221_desk_role_checks.sql": "8bf68d4da0fa3037bfde46ae1a5b6e4940b8f58d",
-    "20261222041233_admin_crm_assign.sql": "4ae47c6922d4c0d043e075def36af219c1908184"
+    "20261222041233_admin_crm_assign.sql": "4ae47c6922d4c0d043e075def36af219c1908184",
+    "20261222131336_session_ended_reads.sql": "10bd0731758dc9fc12e2092c5b576be3276ea140"
   },
   "migration_count": 298
 }
