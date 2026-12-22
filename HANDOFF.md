@@ -20,6 +20,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - Open PRs (check `gh pr list`, this list drifts): #657 (its work shipped in #682; only merges of `main` were added since, so it can be closed).
 - L03-31 done 2026-12-21: no Google data stored beyond `google_place_id`; the live search lists 99 shops and none is a test shop.
 - L03-22 (sign-in replies, password length) checked 2026-12-21: same reply for unknown account and wrong password; 8+ characters on every server path. Gap: the Supabase minimum password length is still the default, so `ChangePassword.tsx` and `/auth/reset` (which call Supabase directly) accept 6.
+- WhatsApp offers (owner 2026-12-22): the privacy page wording is on `fix/privacy-whatsapp-offers`. Nothing was sent. The code only sends OTP through BeOn; a test needs an approved BeOn template, and a campaign needs customer opt-in plus an opt-out list.
 - Subscription V2 gate stays OFF; #368 deferred.
 
 ## Waiting on another phase
