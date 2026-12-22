@@ -4,25 +4,37 @@ import { ID, openFixture, useFixture } from './fixtures';
 // iPhone-size checks of the glass look and its motion; also run in WebKit, the iPhone's engine (playwright.webkit.config.ts).
 test.use({ viewport: { width: 390, height: 844 } });
 
+type Seen = { xs: number[]; log: string[] };
 /** Runs `go`, records how far the page content moved sideways, and returns where it started and ended. */
 async function slide(page: Page, box: string, go: () => Promise<void>) {
   await page.evaluate((sel) => {
-    const w = window as unknown as { xs: number[] };
-    w.xs = [];
-    const until = performance.now() + 4000;
+    const w = window as unknown as { seen: Seen };
+    const seen: Seen = { xs: [], log: [] };
+    w.seen = seen;
+    const t0 = performance.now();
+    const root = () => document.querySelector(sel);
+    // what the page asked for, so a failure says whether the slide never started or was cut short
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if (this.parentElement === root()) seen.log.push(`${Math.round(performance.now() - t0)}ms animate ${JSON.stringify(args[0])}`);
+      return animate.apply(this, args);
+    };
     const tick = () => {
-      for (const el of document.querySelector(sel)?.children ?? []) for (const a of el.getAnimations()) {
-        if (!('transitionProperty' in a) && !('animationName' in a)) w.xs.push(new DOMMatrix(getComputedStyle(el).transform).m41);
+      if (w.seen !== seen) return;
+      for (const el of root()?.children ?? []) for (const a of el.getAnimations()) {
+        if (!('transitionProperty' in a) && !('animationName' in a)) seen.xs.push(new DOMMatrix(getComputedStyle(el).transform).m41);
       }
-      if (performance.now() < until) requestAnimationFrame(tick);
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }, box);
+  const seen = () => page.evaluate(() => (window as unknown as { seen: Seen }).seen);
   await go();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { xs: number[] }).xs.length)).toBeGreaterThan(0);
+  await expect.poll(async () => (await seen()).xs.length, { message: 'the content never moved' }).toBeGreaterThan(0)
+    .catch(async (e) => { throw new Error(`${(e as Error).message}\n${JSON.stringify((await seen()).log)} ${page.url()}`); });
   await page.waitForTimeout(700);
-  const xs = await page.evaluate(() => (window as unknown as { xs: number[] }).xs);
-  return { from: xs.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0), to: xs.at(-1)! };
+  const { xs } = await seen();
+  return { from: xs.reduce((p, x) => (Math.abs(x) > Math.abs(p) ? x : p), 0), to: xs.at(-1)! };
 }
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 /** The floating bar must stay on the screen: a transform or blur on its parent would drag it away. */
