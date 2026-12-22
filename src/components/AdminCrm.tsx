@@ -53,6 +53,22 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
     </button>
   );
   const items = data?.items ?? [];
+  // Only shops still on screen count as ticked: a new filter must not assign hidden ones.
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const chosen = items.filter((r) => picked.has(r.id)).map((r) => r.id);
+  const allPicked = items.length > 0 && chosen.length === items.length;
+  const toggle = (id: string) => setPicked((p) => { const next = new Set(p); if (!next.delete(id)) next.add(id); return next; });
+  const [assignTo, setAssignTo] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  const [done, setDone] = useState('');
+  const assign = async () => {
+    setAssigning(true); setErr(null); setDone('');
+    try {
+      const count = await call<number>('admin_crm_assign', { p_shops: chosen, p_owner: assignTo === 'none' ? null : assignTo });
+      setDone(t('اتحدّث المسؤول لـ{n} محل.', { n: count.toLocaleString(uiLocale()) })); setPicked(new Set()); setAssignTo('');
+      await load();
+    } catch (e) { setErr((e as Error).message); } finally { setAssigning(false); }
+  };
   /** The shops the filters show, with the last contact. */
   const exportCsv = () => {
     const cols = [['name', 'المحل'], ['area', 'المنطقة'], ['owner', 'صاحب المحل'], ['phone', 'الموبايل'], ['stage', 'المرحلة'], ['priority', 'الأولوية'],
@@ -82,6 +98,13 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
         {canEdit && <AdminTemplates kind="crm" />}
       </div>
       {err && <p className="err">{err}</p>}
+      {done && <p className="note ok" role="status"><span>{done}</span></p>}
+      {canEdit && view === 'table' && chosen.length > 0 && <div className="row wrap gap-2" role="group" aria-label={t('تعيين مسؤول')}>
+        <b className="small">{t('{n} محل مختار', { n: chosen.length.toLocaleString(uiLocale()) })}</b>
+        <select className="input sm" aria-label={t('المسؤول الجديد')} value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
+          <option value="">{t('اختار المسؤول')}</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}<option value="none">{t('مش متحدد')}</option></select>
+        <button type="button" className="btn sm" disabled={!assignTo || assigning} onClick={() => void assign()}>{t('عيّن المسؤول')}</button>
+      </div>}
       {!data ? <Loading /> : view === 'board' ? (
         <div className="crm-board">
           {CRM_STAGES.map(([k, l]) => (
@@ -93,8 +116,9 @@ export default function AdminCrm({ canEdit }: { canEdit: boolean }) {
         </div>
       ) : !items.length ? <p className="small muted">{t('مفيش محلات بالشروط دي.')}</p> : (
         <div className="table-wrap"><table>
-          <thead><tr><th>{t('المحل')}</th><th>{t('المرحلة')}</th><th>{t('الأولوية')}</th><th>{t('المتابعة')}</th><th>{t('المسؤول')}</th><th>{t('آخر تواصل')}</th></tr></thead>
+          <thead><tr>{canEdit && <th><input type="checkbox" aria-label={t('اختار كل المحلات اللي ظاهرة')} checked={allPicked} onChange={() => setPicked(new Set(allPicked ? [] : items.map((r) => r.id)))} /></th>}<th>{t('المحل')}</th><th>{t('المرحلة')}</th><th>{t('الأولوية')}</th><th>{t('المتابعة')}</th><th>{t('المسؤول')}</th><th>{t('آخر تواصل')}</th></tr></thead>
           <tbody>{items.map((r) => <tr key={r.id} onClick={() => setOpen(r)} style={{ cursor: 'pointer' }}>
+            {canEdit && <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={t('اختار {name}', { name: r.name })} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>}
             <td><button type="button" className="link-row" onClick={() => setOpen(r)}>{r.name}</button></td><td>{stageName(r.stage)}</td><td>{t(PRIORITY[r.priority])}</td>
             <td>{r.next_follow_up ? when(r.next_follow_up) : '—'}</td><td>{r.owner_staff_name ?? '—'}</td>
             <td className="small">{r.last_note ? `${t(CRM_KINDS[r.last_note.kind])} · ${when(r.last_note.at)}` : '—'}</td></tr>)}</tbody>

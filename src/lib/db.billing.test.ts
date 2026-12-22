@@ -9755,6 +9755,24 @@ describe('shop CRM (20261212000341_admin_crm.sql)', () => {
     expect(await one(`select has_table_privilege('authenticated', 'shop_crm_notes', 'update') as ok`)).toEqual({ ok: false });
   });
 
+  it('one team member takes several shops at once; the rest of the follow-up stays', async () => {
+    const run = `select admin_crm_assign($1::uuid[], $2) as n`;
+    await as(R_OWNER);
+    expect(await fails(run, [[crmShop], ADMIN])).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(run, [[crmShop], R_OWNER])).toMatch(/فريق الإدارة/);
+    expect(await fails(run, [[], ADMIN])).toMatch(/اختار من محل/);
+    // an overdue follow-up day must survive (admin_crm_save would refuse it)
+    await db.query(`update shop_crm set owner_staff = null, next_follow_up = '2026-01-01' where shop_id = $1`, [crmShop]);
+    expect(await one(run, [[crmShop, R_OWNER], ADMIN])).toEqual({ n: 1 });
+    const row = `select owner_staff, priority, next_follow_up::text as next, lost_reason from shop_crm where shop_id = $1`;
+    expect(await one(row, [crmShop])).toEqual({ owner_staff: ADMIN, priority: 'high', next: '2026-01-01', lost_reason: 'السعر عالي' });
+    expect(await one(run, [[crmShop], null])).toEqual({ n: 1 });
+    expect(await one(row, [crmShop])).toMatchObject({ owner_staff: null, priority: 'high' });
+    expect(await one(`select has_function_privilege('anon', 'admin_crm_assign(uuid[],uuid)', 'execute') as anon,
+      has_function_privilege('authenticated', 'admin_crm_assign(uuid[],uuid)', 'execute') as auth`)).toEqual({ anon: false, auth: true });
+  });
+
   it('templates: defaults, then saved ones; bad ones refused', async () => {
     await as(ADMIN);
     const t = (await one<{ t: { key: string }[] }>(`select admin_crm_templates() as t`))!.t;

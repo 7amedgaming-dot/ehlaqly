@@ -7669,6 +7669,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_crm_assign: { Args: { p_owner: string; p_shops: string[] }; Returns: number }
       admin_crm_note_add: {
         Args: {
           p_body: string
