@@ -220,7 +220,7 @@ export default function NearbyBarbers({ title, top, hero }: {
     finally { setLoadingMore(false); }
   };
 
-  const reset = () => { setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters(NO_FILTERS); setMapMoved(null); };
+  const reset = (q = '') => { setPicking(false); setLocMsg(null); setRadius(prefs.radius); setAreaQuery(''); setFilters({ ...NO_FILTERS, q }); setMapMoved(null); };
   const askLocation = async () => {
     const request = ++locationRequest.current;
     setLocating(true);
@@ -250,7 +250,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   };
   const browse = () => {
     try { localStorage.setItem(BROWSE_KEY, '1'); } catch { /* storage unavailable */ }
-    cancelLocationRequest(); closePermission(); clearLocation(); setBrowsing(true); reset();
+    cancelLocationRequest(); closePermission(); clearLocation(); setBrowsing(true); reset(filters.q);   // the search text now looks in every area
   };
   const searchHere = () => {
     if (!mapMoved) return;
