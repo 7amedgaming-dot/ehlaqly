@@ -8,7 +8,7 @@ import { sb, whoami } from '@/lib/sb';
 export type BuiltinPlatformRole = 'super_admin' | 'admin' | 'support' | 'accountant' | 'marketing';
 export type PlatformRole = BuiltinPlatformRole | `custom:${string}`;
 export type PlatformPerm = 'stats' | 'shops.read' | 'shops.edit' | 'accounts.read' | 'accounts.delete' | 'moderation' | 'payments'
-  | 'books' | 'coupons' | 'listings' | 'plans.read' | 'plans.edit' | 'audit.read' | 'platform' | 'support.tickets' | 'bookings.read';
+  | 'books' | 'coupons' | 'listings' | 'plans.read' | 'plans.edit' | 'audit.read' | 'platform' | 'support.tickets' | 'bookings.read' | 'shops.assist';
 export type PlatformMe = {
   role: PlatformRole; role_label?: string | null; perms: PlatformPerm[]; aal: 'aal1' | 'aal2'; mfa_enrolled: boolean; mfa_required: boolean;
   aal_ok: boolean; recent_mfa: boolean;
@@ -19,7 +19,7 @@ export const ROLE_LABEL: Record<BuiltinPlatformRole, string> = {
 };
 
 const ALL: PlatformPerm[] = ['stats', 'shops.read', 'shops.edit', 'accounts.read', 'accounts.delete', 'moderation', 'payments',
-  'books', 'coupons', 'listings', 'plans.read', 'plans.edit', 'audit.read', 'platform'];
+  'books', 'coupons', 'listings', 'plans.read', 'plans.edit', 'audit.read', 'platform', 'shops.assist'];
 
 /**
  * platform_me(); before its migration is applied (Railway deploys the screen first), an admin by the old

@@ -180,7 +180,7 @@ function AdminPage() {
         {me && !me.aal_ok && <MfaCode title={t('ادخل كود التحقق بخطوتين')} onDone={reload} />}
         {me?.aal_ok && <Suspense fallback={<Loading />}>
           {tab === 'home' && can(me, 'stats') && (<>{can(me, 'payments') && <AdminPayments home />}{can(me, 'shops.read') && <AdminPendingShops home />}<AdminStats canPayments={can(me, 'payments')} canShops={can(me, 'shops.read')} canAccounts={can(me, 'accounts.read')} canBookings={can(me, 'bookings.read')} />{can(me, 'coupons') && <AdminMarketingSummary />}</>)}
-          {tab === 'shops' && can(me, 'shops.read') && (view === 'pending' ? <><a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a><AdminPendingShops /></> : <>{!view && <><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.edit')} canPlans={can(me, 'plans.edit')} /></>}{view && <a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a>}<AdminShops key={view + dates.from + dates.to} initialFilter={view} from={dates.from} to={dates.to} canFeature={can(me, 'listings')}
+          {tab === 'shops' && can(me, 'shops.read') && (view === 'pending' ? <><a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a><AdminPendingShops /></> : <>{!view && <><AdminPendingShops /><AdminShopDrafts canEdit={can(me, 'shops.assist')} canPlans={can(me, 'plans.edit')} /></>}{view && <a className="btn sm ghost" href="#shops">{t('كل المحلات')}</a>}<AdminShops key={view + dates.from + dates.to} initialFilter={view} from={dates.from} to={dates.to} canFeature={can(me, 'listings')}
             canEdit={can(me, 'shops.edit')} canSupport={can(me, 'support.tickets')} canPlans={can(me, 'plans.edit')} canMoney={can(me, 'payments')} canPurge={can(me, 'accounts.delete')} /></>)}
           {tab === 'payments' && (view === 'waiting' && can(me, 'payments') ? <>
             <div className="row wrap"><a className="btn sm ghost" href="#home">{t('لوحة المعلومات')}</a><a className="btn sm ghost" href="#payments">{t('المدفوعات والباقات')}</a></div>
@@ -190,7 +190,7 @@ function AdminPage() {
             {!view && can(me, 'plans.read') && <AdminPlans />}
             {!view && can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
-          {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} />}
+          {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} canAssist={can(me, 'shops.assist')} />}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers canSuspend={can(me, 'accounts.delete')} /><AdminAccounts canSuspend={can(me, 'accounts.delete')} /></>}
           {tab === 'bookings' && can(me, 'bookings.read') && <>{view && <a className="btn sm ghost" href="#bookings">{t('الحجوزات')}</a>}<AdminBookings key={view + dates.from + dates.to} initialView={view} from={dates.from} to={dates.to} canCancel={can(me, 'shops.edit')} />{!view && <AdminBookingComms canEdit={can(me, 'shops.edit')} />}</>}
