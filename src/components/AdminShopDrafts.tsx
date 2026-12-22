@@ -53,10 +53,11 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
     void sb().from('eg_cities').select('id, governorate, name, lat, lng').eq('governorate', f.gov).order('sort').then(({ data }) => setCities((data ?? []) as City[]));
   }, [f.gov]);
   useEffect(() => { if (open && canPlans) void call<{ key: string; name: string }[]>('admin_plans').then(setPlans).catch(() => setPlans([])); }, [open, canPlans]);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const fromText = (v: string) => { setF({ ...f, place: v }); const p = parsePlace(v); if (p) { setPin(p); setView({ ...p, zoom: 16 }); } };
-  const pickGov = (code: string) => { setF({ ...f, gov: code, city: '' }); const g = govs.find((x) => x.code === code); if (g) setView({ lat: g.lat, lng: g.lng, zoom: 10 }); };
-  const pickCity = (id: string) => { setF({ ...f, city: id }); const c = cities.find((x) => String(x.id) === id); if (c) setView({ lat: c.lat, lng: c.lng, zoom: 14 }); };
+  // Build on the latest form: a second edit can arrive before the render of the first, and `f` would drop it.
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => { const v = e.target.value; setF((p) => ({ ...p, [k]: v })); };
+  const fromText = (v: string) => { setF((x) => ({ ...x, place: v })); const p = parsePlace(v); if (p) { setPin(p); setView({ ...p, zoom: 16 }); } };
+  const pickGov = (code: string) => { setF((x) => ({ ...x, gov: code, city: '' })); const g = govs.find((x) => x.code === code); if (g) setView({ lat: g.lat, lng: g.lng, zoom: 10 }); };
+  const pickCity = (id: string) => { setF((x) => ({ ...x, city: id })); const c = cities.find((x) => String(x.id) === id); if (c) setView({ lat: c.lat, lng: c.lng, zoom: 14 }); };
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.city) { setErr(t('اختار المحافظة والمدينة.')); return; }
