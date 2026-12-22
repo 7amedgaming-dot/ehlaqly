@@ -58,7 +58,7 @@ const cairoDow = (d: Date) => WEEKDAYS.indexOf(d.toLocaleDateString('en-US', { w
  * A real shop's page: everything about the shop first (photos, place, hours, chairs, prices, payment),
  * then booking — now, or on a chosen day and time. The barber confirms the request.
  */
-export default function LiveShop({ slug, initial }: { slug: string; initial?: PublicShop }) {
+export default function LiveShop({ slug, initial, initialWeek }: { slug: string; initial?: PublicShop; initialWeek?: DayHours[] }) {
   const { t, prefs } = usePrefs();
   // null on the first paint: the server renders the shop before this device's saved state loads
   const session = useOptionalSession();
@@ -70,7 +70,7 @@ export default function LiveShop({ slug, initial }: { slug: string; initial?: Pu
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [shop, setShop] = useState<PublicShop | null | undefined>(initial);   // initial: shop_public read on the server
   const [g, setG] = useState<Google | null>(null);
-  const [week, setWeek] = useState<DayHours[]>([]);
+  const [week, setWeek] = useState<DayHours[]>(initialWeek ?? []);   // initialWeek: shop_hours_get read on the server
   const [photo, setPhoto] = useState(0);
   const swipeX = useRef<number | null>(null);
   const [people, setPeople] = useState(1);
