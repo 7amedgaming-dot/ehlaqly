@@ -16,7 +16,7 @@
 .signature-hero-grid{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);align-items:center;gap:clamp(18px,3vw,48px)}
 .signature-hero-copy h1{margin:18px 0;font-size:clamp(36px,4.7vw,66px);line-height:1.24;letter-spacing:-.025em;text-wrap:balance}
 .signature-hero-copy>p{font-size:clamp(16px,1.6vw,20px);line-height:1.9;color:var(--muted);max-width:38ch;margin:0 0 24px}
-.signature-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.045em;color:var(--accent)}
+.signature-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.045em;color:color-mix(in srgb,var(--accent) 75%,var(--ink))}
 .signature-dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
 .signature-actions .btn{width:auto;min-height:48px}
 .signature-download-mini{margin-top:22px;font-size:13px}
@@ -56,7 +56,7 @@
 .signature-switch button[aria-pressed=true]{background:var(--surface);box-shadow:0 2px 9px rgb(0 0 0/.08);color:var(--accent)}
 .signature-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;list-style:none;padding:0;margin:0 0 16px}
 .signature-timeline li{display:flex;flex-direction:column;gap:12px;border-top:2px solid var(--sig-border);padding:20px 8px}
-.signature-step{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700}
+.signature-step{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--accent-soft);color:color-mix(in srgb,var(--accent) 75%,var(--ink));font-weight:700}
 /* pointing at a step runs the strip up to it and lifts its number; touch screens have no hover, so there it plays by itself */
 .signature-timeline li{position:relative}
 .signature-timeline li::before{content:"";position:absolute;inset-inline:0;top:-2px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
@@ -83,7 +83,7 @@ html:not([data-motion=reduce]) .signature-timeline .signature-step{animation:ste
 .signature-download .signature-eyebrow,.signature-download .signature-small{color:#dceaff}
 .signature-download p{line-height:1.8}
 .signature-install{display:grid;gap:12px;justify-items:center;color:#fff}
-.signature-install .install-card{color:var(--ink);max-width:100%}
+.signature-install .install-card{color:var(--ink);max-width:100%}.signature-install .install-text span{color:var(--ink)}
 .signature-faq{max-width:850px}
 .signature-faq details{border-bottom:1px solid var(--sig-border);padding:18px 0}
 .signature-faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;list-style:none}

@@ -7,6 +7,9 @@ import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { schemaFunctions } from './test/schema-functions';
+import { MAX_PEOPLE, SERVICES } from './catalog';
+import { deskAllows, type DeskSection } from './desk-access';
+import { CUSTOM_PERMS, TEAM_ROLES } from './shop-roles';
 
 const DIR = path.resolve(__dirname, '../../supabase/migrations');
 // The cron/lock file needs Supabase's pg_cron and the migrations log, which PGlite does not have.
@@ -2547,6 +2550,13 @@ describe('plans: 50% off, paid by Vodafone Cash / InstaPay, confirmed by the adm
     await db.query('select finish_subscription_payment_email($1, $2, false)', [claimed[1].id, claimed[1].attempt]);
     expect(await one('select sent_at is not null as sent from subscription_payment_emails where id = $1', [claimed[0].id])).toEqual({ sent: true });
     expect(await one('select sent_at is null and retry_at > now() as retry from subscription_payment_emails where id = $1', [claimed[1].id])).toEqual({ retry: true });
+    // L04-05: tried 20 times and still refused: it stops
+    const due = async (tries: number) => {
+      await db.query('update subscription_payment_emails set retry_at = now(), attempts = $2 where id = $1', [claimed[1].id, tries]);
+      return (await one<{ n: number }>('select jsonb_array_length(claim_subscription_payment_emails()) as n'))!.n;
+    };
+    expect(await due(20)).toBe(0);
+    expect(await due(19)).toBe(1);
     await db.exec('begin');
     try {
       await db.query('update shops set deleted_at = now(), is_verified = false where id = $1', [shop]);
@@ -13354,12 +13364,39 @@ describe('realtime publishes only what the app listens to (realtime_drop_unused_
     // PGlite has no supabase_realtime: make one like production's and replay the migration on it
     try {
       await db.exec(`create publication supabase_realtime for table shops, chairs, tickets, notifications, booking_chat_events`);
-      await db.exec(fs.readFileSync(path.join(DIR, '20261222221125_realtime_drop_unused_tables.sql'), 'utf8'));
+      await db.exec(fs.readFileSync(path.join(DIR, '20261222223833_realtime_drop_unused_tables.sql'), 'utf8'));
       expect((await db.query<{ t: string }>(`select tablename as t from pg_publication_tables where pubname = 'supabase_realtime' order by 1`)).rows.map((r) => r.t))
         .toEqual(['booking_chat_events', 'notifications', 'tickets']);
-      await db.exec(fs.readFileSync(path.join(DIR, '20261222221125_realtime_drop_unused_tables.sql'), 'utf8'));   // safe to run again
+      await db.exec(fs.readFileSync(path.join(DIR, '20261222223833_realtime_drop_unused_tables.sql'), 'utf8'));   // safe to run again
     } finally {
       await db.exec(`drop publication if exists supabase_realtime`);
     }
+  });
+});
+
+describe('the rules written in TypeScript match the database (L04-04)', () => {
+  it('services, prices and lengths', async () => {
+    const rows = (await db.query<{ key: string; name: string; d: number; p: number }>(
+      'select key, name, duration_min as d, base_price as p from service_catalog where shop_id is null order by key')).rows;
+    expect(rows).toEqual(Object.entries(SERVICES).map(([key, s]) => ({ key, name: s.name, d: s.durationMin, p: s.basePrice })).sort((a, b) => (a.key < b.key ? -1 : 1)));
+  });
+
+  it('people in one booking', async () => {
+    const people = (n: number) => JSON.stringify(Array.from({ length: n }, () => ({ services: ['hair'] })));
+    await as(C1);
+    await db.exec('begin');
+    try { expect(await fails('select book($1, $2::jsonb)', [shop, people(MAX_PEOPLE + 1)])).toMatch(/عدد الأفراد/); } finally { await db.exec('rollback'); }
+    await db.exec('begin');
+    try { expect(await fails('select book($1, $2::jsonb)', [shop, people(MAX_PEOPLE)]) ?? '').not.toMatch(/عدد الأفراد/); } finally { await db.exec('rollback'); }
+  });
+
+  it('team roles, custom permissions, and what each plan opens', async () => {
+    expect((await one<{ p: string[] }>('select shop_custom_permissions() as p'))!.p).toEqual([...CUSTOM_PERMS]);
+    const roles = (await one<{ d: string }>("select pg_get_constraintdef(oid) as d from pg_constraint where conname = 'chairs_role_check'"))!.d;
+    expect([...roles.matchAll(/'(\w+)'::text/g)].map((m) => m[1]).filter((r) => r !== 'custom').filter((r, i, all) => all.indexOf(r) === i).sort()).toEqual([...TEAM_ROLES].sort());
+    // the biggest plan opens every desk section: a feature renamed on one side would hide a section from everyone
+    const f = (await one<{ f: string[] }>("select features as f from plans where key = 'chain'"))!.f;
+    const all: DeskSection[] = ['requests', 'log', 'shop', 'stats', 'pos', 'queue', 'accounts', 'report', 'invoices', 'customers', 'services', 'products', 'drinks', 'custom'];
+    expect(all.filter((k) => !deskAllows('system', 1, k, f))).toEqual([]);
   });
 });
