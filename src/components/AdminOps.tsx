@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { useT } from '@/lib/prefs-context';
 import { uiLocale } from '@/lib/i18n';
 import { callOr } from '@/lib/sb';
+import type { PublicPlan } from '@/lib/plans';
 
 /* A3.10 part 2: plan states, urgent tasks and push health (admin_ops_summary). Real rows only;
    hidden until the migration is live, so it never shows made-up zeros. */
@@ -19,11 +20,15 @@ const n = (x: number) => x.toLocaleString(uiLocale());
 export default function AdminOps() {
   const t = useT();
   const [s, setS] = useState<AdminOpsSummary | null>(null);
+  const [catalog, setCatalog] = useState<PublicPlan[]>([]);
   useEffect(() => {
     let active = true;
     void callOr<AdminOpsSummary | null>('admin_ops_summary', {}, async () => null)
       .then((x) => { if (active) setS(x); })
       .catch(() => { if (active) setS(null); });
+    void callOr<PublicPlan[]>('plans_public', {}, async () => [])
+      .then((x) => { if (active && Array.isArray(x)) setCatalog(x); })
+      .catch(() => { /* the table still lists the plans that have shops */ });
     return () => { active = false; };
   }, []);
   if (!s || !s.tasks || !s.health || !Array.isArray(s.by_plan)) return null;
@@ -34,6 +39,9 @@ export default function AdminOps() {
     { key: 'location_review', label: t('مكان محل محتاج مراجعة'), href: '#shops', icon: 'pin' },
     { key: 'shops_grace', label: t('محل في فترة السماح'), href: '#shops', icon: 'alert' },
   ];
+  // The summary counts shops only, so a plan on sale with no shop is missing from it: a true zero, added here.
+  const byPlan = [...s.by_plan, ...catalog.filter((p) => !s.by_plan.some((x) => x.plan === p.key))
+    .map((p) => ({ plan: p.key, name: p.name, tier: p.tier, trial: 0, active: 0, grace: 0, ended: 0, total: 0 }))];
   const pushWarn = s.health.push_backlog > 0 || s.health.push_failed_24h > s.health.push_sent_24h;
   return (
     <section className="grid gap-3" aria-label={t('المهام والباقات')}>
@@ -48,14 +56,14 @@ export default function AdminOps() {
         </div>
         <small className="muted">{t('طلبات الدعم المفتوحة: {value}', { value: n(s.tasks.support_open) })} · {t('محلات متوقفة أو مرفوضة: {value}', { value: n(s.tasks.shops_held) })}</small>
       </section>
-      {s.by_plan.length > 0 && (
+      {byPlan.length > 0 && (
         <section className="card grid gap-2" aria-label={t('المحلات حسب الباقة')}>
           <b>{t('المحلات حسب الباقة')}</b>
           <div className="table-wrap">
             <table className="table">
               <thead><tr><th>{t('الباقة')}</th><th>{t('تجربة')}</th><th>{t('شغال')}</th><th>{t('سماح')}</th><th>{t('منتهي')}</th><th>{t('الكل')}</th></tr></thead>
               <tbody>
-                {s.by_plan.map((p) => (
+                {byPlan.map((p) => (
                   <tr key={p.plan} data-plan={p.plan}>
                     <td>{p.plan === 'none' ? t('من غير باقة') : p.name}</td>
                     <td className="num">{n(p.trial)}</td><td className="num">{n(p.active)}</td>
