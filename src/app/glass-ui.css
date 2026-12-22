@@ -154,7 +154,7 @@
 /* ---------- customer and barber frames ---------- */
 @media screen and (max-width: 47.99rem) {
   html[data-style="glass"] :is(.c-app .bottom-nav,.desk .desk-nav) { border-color: var(--lg-rim); border-radius: 34px; padding: 6px; }
-  html[data-style="glass"] :is(.bottom-nav,.desk-nav)::before { inset-block: 6px; inset-inline-start: 6px; width: calc((100% - 12px) / var(--tab-count, 3)); border-radius: 28px; }
+  html[data-style="glass"] .glass-lens { inset-block: 6px; inset-inline-start: 6px; width: calc((100% - 12px) / var(--tab-count, 3)); border-radius: 28px; }
   /* pages slide in from the side: nothing may widen the page meanwhile */
   html[data-style="glass"] :is(.c-app,.desk,.admin-main) { overflow-x: clip; }
   html[data-style="glass"] :is(.pos-bar,.desk .save-bar) { bottom: calc(118px + env(safe-area-inset-bottom, 0px)); border-radius: 28px; }
