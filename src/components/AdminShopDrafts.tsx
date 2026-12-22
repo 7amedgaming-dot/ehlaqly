@@ -6,14 +6,23 @@ import Icon from '@/components/Icon';
 import { askConfirm } from '@/components/Dialogs';
 import { useT } from '@/lib/prefs-context';
 import { call, callOr, sb } from '@/lib/sb';
+import type { AppError } from '@/lib/errors';
+import { uiLocale } from '@/lib/i18n';
 import { latinDigits } from '@/lib/format';
 
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
 /* A3.5: the admin adds a shop in the barber's name. It is only a draft (customers never see it) until the barber
-   signs up with that phone, proves it with the WhatsApp code and taps «ده محلي». Owner decision 2026-12-15. */
+   signs up with that phone, proves it with the WhatsApp code and taps «ده محلي». Owner decision 2026-12-15.
+   Booking Rules V4 section 6: the barber's consent is recorded first, and an invite link tells him what waits for him.
+   The link opens nothing by itself, so the team never holds a code, a password or a session of the barber. */
 type Draft = { id: string; owner_name: string; owner_phone: string; shop_name: string; area: string; plan: string | null; note: string;
-  created_at: string; by: string; state: 'open' | 'claimed' | 'cancelled'; claimed_shop_id: string | null };
+  created_at: string; by: string; state: 'open' | 'claimed' | 'cancelled' | 'declined'; claimed_shop_id: string | null;
+  consent_via?: string | null; invited_at?: string | null; invite_expires_at?: string | null; invite_opened_at?: string | null };
+type Stats = { shops: { all: number; assisted: number }; staff: { name: string; saved: number; invited: number; claimed: number; live: number; paying: number }[] };
+const CONSENT: Record<string, string> = { call: 'مكالمة', visit: 'زيارة المحل', whatsapp: 'واتساب' };
+const STATE: Record<Draft['state'], [string, string]> = { open: ['warn', 'مستني الحلاق'], claimed: ['ok', 'اتربط بحسابه'], cancelled: ['busy', 'اتلغى'], declined: ['busy', 'صاحب الرقم قال مش محله'] };
+const EMPTY = { owner: '', phone: '', shop: '', area: '', place: '', plan: '', note: '', gov: '', city: '', consent: '' };
 
 const CAIRO = { lat: 30.0444, lng: 31.2357 };
 type Gov = { code: string; name: string; name_en: string | null; lat: number; lng: number };
@@ -34,7 +43,7 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
   const [list, setList] = useState<Draft[] | null>(null);
   const [open, setOpen] = useState(false);
   const [plans, setPlans] = useState<{ key: string; name: string }[]>([]);
-  const [f, setF] = useState({ owner: '', phone: '', shop: '', area: '', place: '', plan: '', note: '', gov: '', city: '' });
+  const [f, setF] = useState(EMPTY);
   const [govs, setGovs] = useState<Gov[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [view, setView] = useState<{ lat: number; lng: number; zoom: number }>({ ...CAIRO, zoom: 11 });
@@ -42,7 +51,13 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
-  const load = useCallback(() => callOr<Draft[]>('admin_shop_drafts', {}, async () => []).then(setList).catch(() => setList([])), []);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [invite, setInvite] = useState<{ draft: string; url: string; copied?: boolean } | null>(null);
+  const load = useCallback(async () => {
+    const [rows, numbers] = await Promise.all([callOr<Draft[]>('admin_shop_drafts', {}, async () => []).catch(() => []),
+      callOr<Stats | null>('admin_assisted_stats', {}, async () => null).catch(() => null)]);
+    setList(rows); setStats(numbers);
+  }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (!open || govs.length) return;
@@ -58,18 +73,36 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
   const fromText = (v: string) => { setF((x) => ({ ...x, place: v })); const p = parsePlace(v); if (p) { setPin(p); setView({ ...p, zoom: 16 }); } };
   const pickGov = (code: string) => { setF((x) => ({ ...x, gov: code, city: '' })); const g = govs.find((x) => x.code === code); if (g) setView({ lat: g.lat, lng: g.lng, zoom: 10 }); };
   const pickCity = (id: string) => { setF((x) => ({ ...x, city: id })); const c = cities.find((x) => String(x.id) === id); if (c) setView({ lat: c.lat, lng: c.lng, zoom: 14 }); };
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async (e?: React.FormEvent, confirmed = false) => {
+    e?.preventDefault();
     if (!f.city) { setErr(t('اختار المحافظة والمدينة.')); return; }
     if (!pin) { setErr(t('حدد مكان المحل على الخريطة.')); return; }
     setBusy(true); setErr(''); setOk('');
     try {
       await call('admin_shop_draft_create', { p_owner_name: f.owner, p_owner_phone: latinDigits(f.phone), p_shop_name: f.shop, p_city: Number(f.city), p_area: f.area,
-        p_lat: pin.lat, p_lng: pin.lng, p_plan: f.plan || null, p_note: f.note });
+        p_lat: pin.lat, p_lng: pin.lng, p_plan: f.plan || null, p_note: f.note, p_consent: f.consent, p_confirm: confirmed });
       setOk(t('اتسجّل «{shop}». هيظهر لـ{owner} أول ما يسجّل بنفس الرقم ويأكده.', { shop: f.shop, owner: f.owner }));
-      setF({ owner: '', phone: '', shop: '', area: '', place: '', plan: '', note: '', gov: '', city: '' }); setPin(null); setOpen(false);
+      setF(EMPTY); setPin(null); setOpen(false);
+      await load();
+    } catch (x) {
+      setBusy(false);
+      if ((x as AppError).code === 'confirm_needed' && !confirmed) {
+        if (await askConfirm(t((x as Error).message), { title: t('فيه محل شبهه'), ok: t('ده محل تاني، سجّله'), cancel: t('رجوع') })) await save(undefined, true);
+      } else setErr((x as Error).message);
+    } finally { setBusy(false); }
+  };
+  const makeInvite = async (d: Draft) => {
+    setErr(''); setBusy(true);
+    try {
+      const { token } = await call<{ token: string }>('admin_shop_draft_invite', { p_draft: d.id });
+      // after the #, so the link never reaches a server log or another site
+      setInvite({ draft: d.id, url: `${location.origin}/barber#invite=${token}` });
       await load();
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  };
+  const copyInvite = async () => {
+    if (!invite) return;
+    try { await navigator.clipboard.writeText(invite.url); setInvite({ ...invite, copied: true }); } catch { setErr(t('النسخ مش شغال هنا. ابعت اللينك واتساب.')); }
   };
   const cancel = async (d: Draft) => {
     if (!await askConfirm(t('تلغي «{shop}» اللي مستني {owner}؟', { shop: d.shop_name, owner: d.owner_name }), {
@@ -78,14 +111,25 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
   };
   if (list === null) return null;
   const waiting = list.filter((d) => d.state === 'open');
+  const n = (x: number) => x.toLocaleString(uiLocale());
+  /** Where the invite stands: the next thing the team should do about this shop. */
+  const inviteStep = (d: Draft) => !d.invited_at ? 'لسه ما اتعملتلوش دعوة.' : d.invite_opened_at ? 'صاحب المحل فتح الدعوة ولسه ما ربطش المحل.'
+    : d.invite_expires_at && Date.parse(d.invite_expires_at) < Date.now() ? 'الدعوة خلصت. اعمل واحدة جديدة.' : 'الدعوة اتعملت ولسه ما اتفتحتش.';
   return (
-    <section className="card grid gap-3" aria-label={t('محلات مستنية أصحابها')}>
+    <section className="card grid gap-3 quality" aria-label={t('محلات مستنية أصحابها')}>
       <div className="between wrap">
         <h2 className="h3 row"><Icon name="plus" size={22} />{t('محلات مستنية أصحابها')}</h2>
         {canEdit && <button type="button" className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>{t('ضيف محل لحلاق')}</button>}
       </div>
       <p className="small muted">{t('المحل بيتسجل باسم الحلاق ورقمه، ومش بيظهر للزباين. أول ما الحلاق يسجّل بنفس الرقم ويأكده بالكود، بيلاقيه ويربطه بحسابه.')}</p>
       {ok && <p className="note ok" role="status"><span>{ok}</span></p>}
+      {stats?.shops && <details>
+        <summary className="small">{t('آخر 30 يوم: {n} محل جديد، منهم {a} سجّلهم الفريق', { n: n(stats.shops.all), a: n(stats.shops.assisted) })}</summary>
+        {stats.staff.length > 0 && <div className="table-wrap"><table className="table small">
+          <thead><tr><th>{t('الموظف')}</th><th>{t('سجّل')}</th><th>{t('عمل دعوة')}</th><th>{t('صاحبه استلمه')}</th><th>{t('شغال')}</th><th>{t('دافع')}</th></tr></thead>
+          <tbody>{stats.staff.map((s, i) => <tr key={i}><td>{s.name}</td><td className="num">{n(s.saved)}</td><td className="num">{n(s.invited)}</td><td className="num">{n(s.claimed)}</td><td className="num">{n(s.live)}</td><td className="num">{n(s.paying)}</td></tr>)}</tbody>
+        </table></div>}
+      </details>}
       {open && canEdit && (
         <form className="grid gap-2" onSubmit={(e) => void save(e)}>
           <div className="two-inputs">
@@ -124,6 +168,12 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
               </select></label>
           )}
           <label className="field">{t('ملاحظة للفريق')}<input className="input" maxLength={300} value={f.note} onChange={set('note')} /></label>
+          <label className="field">{t('صاحب المحل وافق إزاي؟')}
+            <select className="input" required value={f.consent} onChange={set('consent')}>
+              <option value="">{t('اختار')}</option>
+              {Object.entries(CONSENT).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
+            </select>
+            <span className="small muted">{t('لازم يوافق إننا نسجّل اسمه ورقمه ومحله. متطلبش منه كود ولا كلمة سر.')}</span></label>
           {err && <p className="err" role="alert">{t(err)}</p>}
           <button className="btn" disabled={busy}>{busy ? t('لحظة...') : t('سجّل المحل')}</button>
         </form>
@@ -136,12 +186,22 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
             <div key={d.id} className="admin-shop" data-draft={d.state}>
               <div className="between wrap">
                 <b>{d.shop_name}</b>
-                <span className={`pill ${d.state === 'open' ? 'warn' : d.state === 'claimed' ? 'ok' : 'busy'}`}>
-                  {t(d.state === 'open' ? 'مستني الحلاق' : d.state === 'claimed' ? 'اتربط بحسابه' : 'اتلغى')}</span>
+                <span className={`pill ${STATE[d.state][0]}`}>{t(STATE[d.state][1])}</span>
               </div>
               <span className="small muted">{d.owner_name} · <span className="num" dir="ltr">{d.owner_phone}</span>{d.area ? ` · ${d.area}` : ''}{d.plan ? ` · ${d.plan}` : ''}</span>
               {d.note && <span className="small">{d.note}</span>}
-              {canEdit && d.state === 'open' && <div className="chips"><button type="button" className="chip danger" onClick={() => void cancel(d)}>{t('الغيه')}</button></div>}
+              <span className="small muted">{t('سجّله {name}', { name: d.by || '—' })}{d.consent_via ? ` · ${t('الموافقة: {how}', { how: t(CONSENT[d.consent_via] ?? d.consent_via) })}` : ''}</span>
+              {d.state === 'open' && <span className="small">{t(inviteStep(d))}</span>}
+              {canEdit && d.state === 'open' && <div className="chips">
+                <button type="button" className="chip" disabled={busy} onClick={() => void makeInvite(d)}>{t(d.invited_at ? 'دعوة جديدة' : 'اعمل دعوة')}</button>
+                <button type="button" className="chip danger" onClick={() => void cancel(d)}>{t('الغيه')}</button></div>}
+              {invite?.draft === d.id && d.state === 'open' && <div className="note wrap" role="status">
+                <span>{t('الدعوة جاهزة وشغالة 7 أيام. ابعتها لصاحب المحل بس. لو عملت دعوة تانية، دي هتقف.')}</span>
+                <span className="row wrap gap-2">
+                  <a className="btn sm" target="_blank" rel="noreferrer" href={`https://wa.me/${d.owner_phone.replace('+', '')}?text=${encodeURIComponent(
+                    `أهلاً ${d.owner_name}، فريق احلقلي سجّل «${d.shop_name}» زي ما اتفقنا. افتح اللينك واعمل حساب بنفس رقمك عشان تستلم محلك:\n${invite.url}\nمحدش من احلقلي هيطلب منك كود أو كلمة سر.`)}`}>
+                    <Icon name="chat" size={16} />{t('ابعتها واتساب')}</a>
+                  <button type="button" className="btn sm ghost" onClick={() => void copyInvite()}>{t(invite.copied ? 'اتنسخ' : 'انسخ اللينك')}</button></span></div>}
             </div>
           ))}
         </div>

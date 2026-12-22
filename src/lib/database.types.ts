@@ -4645,13 +4645,21 @@ export type Database = {
           area: string
           cancelled_at: string | null
           cancelled_by: string | null
+          city_id: number
           claimed_at: string | null
           claimed_by: string | null
           claimed_shop_id: string | null
-          city_id: number
+          consent_at: string | null
+          consent_via: string | null
           created_at: string
           created_by: string
+          declined_at: string | null
           id: string
+          invite_count: number
+          invite_expires_at: string | null
+          invite_hash: string | null
+          invite_opened_at: string | null
+          invited_at: string | null
           lat: number
           lng: number
           note: string
@@ -4664,13 +4672,21 @@ export type Database = {
           area: string
           cancelled_at?: string | null
           cancelled_by?: string | null
+          city_id: number
           claimed_at?: string | null
           claimed_by?: string | null
           claimed_shop_id?: string | null
-          city_id: number
+          consent_at?: string | null
+          consent_via?: string | null
           created_at?: string
           created_by: string
+          declined_at?: string | null
           id?: string
+          invite_count?: number
+          invite_expires_at?: string | null
+          invite_hash?: string | null
+          invite_opened_at?: string | null
+          invited_at?: string | null
           lat: number
           lng: number
           note?: string
@@ -4683,13 +4699,21 @@ export type Database = {
           area?: string
           cancelled_at?: string | null
           cancelled_by?: string | null
+          city_id?: number
           claimed_at?: string | null
           claimed_by?: string | null
           claimed_shop_id?: string | null
-          city_id?: number
+          consent_at?: string | null
+          consent_via?: string | null
           created_at?: string
           created_by?: string
+          declined_at?: string | null
           id?: string
+          invite_count?: number
+          invite_expires_at?: string | null
+          invite_hash?: string | null
+          invite_opened_at?: string | null
+          invited_at?: string | null
           lat?: number
           lng?: number
           note?: string
@@ -7545,6 +7569,7 @@ export type Database = {
         Args: { p_shop: string }
         Returns: undefined
       }
+      admin_assisted_stats: { Args: { p_days?: number }; Returns: Json }
       admin_audit_actors: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_audit_log: {
         Args: {
@@ -8129,6 +8154,8 @@ export type Database = {
         Args: {
           p_area: string
           p_city: number
+          p_confirm?: boolean
+          p_consent?: string
           p_lat: number
           p_lng: number
           p_note: string
@@ -8139,6 +8166,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_shop_draft_invite: { Args: { p_draft: string }; Returns: Json }
       admin_shop_drafts: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_shop_edit_identity: {
         Args: { p_area: string; p_name: string; p_shop: string }
@@ -8628,6 +8656,7 @@ export type Database = {
       }
       customer_visits: { Args: { p_customer: string }; Returns: number }
       days_label_ar: { Args: { d: number }; Returns: string }
+      decline_shop_draft: { Args: { p_draft: string }; Returns: undefined }
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -10070,6 +10099,7 @@ export type Database = {
       shop_hours_text: { Args: { p_shop: string }; Returns: string }
       shop_invite_code: { Args: { p_shop: string }; Returns: string }
       shop_invite_info: { Args: { p_shop: string }; Returns: Json }
+      shop_invite_open: { Args: { p_token: string }; Returns: Json }
       shop_invite_reset: { Args: { p_shop: string }; Returns: string }
       shop_invite_reward: {
         Args: {

@@ -25,6 +25,7 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 - Subscription V2 gate stays OFF; #368 deferred.
 
 - Booking Rules V4 (owner brief 2026-12-22): audit in [docs/BOOKING_RULES_V4.md](docs/BOOKING_RULES_V4.md). Part 1 (#720) is merged and live: migration `20261222132146_booking_status_log.sql` (who changed a booking, early no-shows, `admin_booking_quality`) and the new report in admin «الحجوزات». No penalty was added or changed. Still open for part 1: open the report and a booking's details signed in as an admin on production, and see the first real row in `booking_status_log` (0 rows right after the release). Next: V4-2b (customer objection to a no-show) and the assisted sign-up gaps.
+- Booking Rules V4 part 2 (assisted sign-up, V4 6.3 to 6.6): branch `claude/v4-assisted-signup`, migration `20261222141023_assisted_signup_handover.sql` not applied anywhere yet. Apply the migration before the deploy: the new screen calls the new functions, and the old screen can no longer save a shop because consent is required. Next: merge on green CI, staging, backup, production, deploy, then save, invite and claim one test shop on staging.
 
 ## Waiting on another phase
 
