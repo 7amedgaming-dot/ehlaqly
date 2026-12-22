@@ -9,7 +9,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | Stage | Scope | Status |
 |---|---|---|
 | V4-1 | Audit, conflicts, definitions, sources | Done: this file |
-| V4-2 | Status log, watching without penalties | Log, report and early no-show flag built. Open: the customer's objection to a no-show |
+| V4-2 | Status log, watching without penalties | Log, report and early no-show flag live since 2026-12-22 (#720). Open: a signed-in check on production, and the customer's objection to a no-show |
 | V4-3 | Admin dashboard, available sources, alert centre | Open |
 | V4-4 | Penalties, after approval, step by step | Waits for the owner (see «Decisions») |
 | V4-5 | Full tests, UI review, release | Per part |
@@ -70,6 +70,10 @@ Count: 18 works, 6 partial, 13 missing, 2 to check, out of 39 (46% works).
 - **Shops to follow up**: at least 10 bookings, ordered by unanswered + cancelled by the shop. A rejection is an answer and does not count against the shop.
 - The log starts when the migration is applied. Older cancellations say «مش معروف»; nothing was filled in.
 - When the queue moves inside a worker's tap, an automatic no-show is recorded as the shop's.
+
+## First production numbers (2026-12-22, last 365 days)
+
+54 bookings: 31 finished, 13 expired without an answer (of 50 answerable), 4 no-shows, 4 withdrawn, 1 rejected, 1 still open. Median reply 0.5 minutes. Nobody is stopped by the no-show rule. The report took about 0.15 seconds. The sample is small and the app is still in testing, so do not set limits from it.
 
 ## Decisions for the owner
 
