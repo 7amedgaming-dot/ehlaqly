@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { TRIP_MS, edgesAt, restAt, tripFrames, type Edges } from '@/lib/lens-motion';
 import { usePrefs } from '@/lib/prefs-context';
 import Icon from './Icon';
 
@@ -10,10 +11,16 @@ const COMPACT_KEY = 'ehlaqly:nav-compact';
 const PHONE_BAR = '(max-width: 47.99rem)';
 /** Finger travel before a press becomes a drag, so ordinary taps stay ordinary taps. */
 const DRAG_START = 10;
-/** How long a jump keeps the lens stretched: most of the way across, so the stretch is seen (liquid-glass.css travels in .9s). */
-const STRETCH_MS = 450;
 
 type Drag = { id: number; x: number; active: boolean };
+
+/** Where each bar's lens is, or is heading. Kept outside React: «الرئيسية» mounts its own bar, and the lens must carry on there. */
+type Trip = { el: HTMLElement; from: Edges; to: number; count: number; anim: Animation | null };
+const trips = new Map<string, Trip>();
+const edgesNow = (t: Trip): Edges => {
+  const ms = t.anim?.currentTime;
+  return t.anim ? edgesAt(t.from, t.to, t.count, typeof ms === 'number' ? ms : 0) : t.from;
+};
 
 /** The tabs the lens moves between: the bar's own links/buttons, not the desktop-only extras. */
 function tabsOf(nav: HTMLElement, count: number) {
@@ -31,17 +38,16 @@ function positionAt(nav: HTMLElement, x: number, count: number) {
 }
 
 /**
- * Glass navigation: a lens that springs to the active tab and stretches on the way (like iOS),
+ * Glass navigation: a lens that flows to the active tab and stretches on the way (like iOS, lens-motion.ts),
  * can be dragged with a finger across the phone bar, and a fold button for the desktop rail.
  * Keep the moving lens outside the tab order. The live tab list can vary by shop and permissions.
  */
-export function useGlassNav(count: number, index: number) {
+export function useGlassNav(bar: 'customer' | 'desk', count: number, index: number) {
   const { prefs, t } = usePrefs();
   const enabled = prefs.style === 'glass';
   const [compact, setCompact] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
-  const [stretch, setStretch] = useState(0);
-  const prev = useRef(index);
+  const lens = useRef<HTMLSpanElement>(null);
   const press = useRef<Drag | null>(null);
 
   // read after mount: the server render has no storage, so the first paint stays the same on both sides
@@ -59,17 +65,27 @@ export function useGlassNav(count: number, index: number) {
     return () => clearTimeout(id);
   }, [pending, index]);
 
-  // a jump stretches the lens along the way, more for a longer jump, and it settles back into shape as it lands
-  useEffect(() => {
-    const from = prev.current;
-    if (from === target) return;
-    prev.current = target;
-    if (!enabled || target < 0 || from < 0) return;
-    setStretch(Math.min(Math.abs(target - from), 3));
-    const id = setTimeout(() => setStretch(0), STRETCH_MS);
-    return () => clearTimeout(id);
-  }, [target, enabled]);
-
+  // before paint, so the lens is never seen on the new tab first and then pulled back to travel there
+  useLayoutEffect(() => {
+    const el = lens.current;
+    if (!enabled || !el || target < 0) { trips.delete(bar); return; }
+    const last = trips.get(bar);
+    if (drag != null) {
+      last?.anim?.cancel();
+      trips.set(bar, { el, from: { lo: drag - 0.05, hi: drag + 1.05 }, to: drag, count, anim: null });   // the held lens is 1.1 wide
+      return;
+    }
+    if (last && last.el === el && last.to === target && last.count === count) return;
+    const from = last && last.count === count ? edgesNow(last) : restAt(target);
+    last?.anim?.cancel();
+    const trip: Trip = { el, from: restAt(target), to: target, count, anim: null };
+    trips.set(bar, trip);
+    const still = Math.abs(from.lo - target) < 0.01 && Math.abs(from.hi - target - 1) < 0.01;
+    const width = parseFloat(getComputedStyle(el).width);   // «auto» while the lens is hidden (the desktop rail)
+    if (still || !width || !el.animate || prefs.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    trip.from = from;
+    trip.anim = el.animate(tripFrames(from, target, count, width, getComputedStyle(el).direction === 'rtl'), { duration: TRIP_MS });
+  }, [bar, count, target, drag, enabled, prefs.motion]);
   const toggleCompact = () => setCompact((v) => {
     const next = !v;
     try { if (next) localStorage.setItem(COMPACT_KEY, '1'); else localStorage.removeItem(COMPACT_KEY); } catch { /* storage unavailable */ }
@@ -112,9 +128,6 @@ export function useGlassNav(count: number, index: number) {
     '--tab-count': Math.max(1, count),
     '--tab-index': shown,
     '--lens-opacity': target < 0 && !lifted ? 0 : 1,
-    // longer and flatter while it travels; a lifted lens (finger drag) just swells a little
-    '--lens-sx': lifted ? 1.1 : Math.min(1 + 0.22 * stretch, 1.5),
-    '--lens-sy': lifted ? 1.04 : Math.max(1 - 0.07 * stretch, 0.86),
   } as CSSProperties : undefined;
   const nav = enabled ? {
     style,
@@ -129,5 +142,5 @@ export function useGlassNav(count: number, index: number) {
       <Icon name="chevron" size={18} /><span>{label}</span>
     </button>
   );
-  return { style, nav, toggle, compact: enabled && compact };
+  return { nav, lens: enabled && <span ref={lens} className="glass-lens" aria-hidden />, toggle, compact: enabled && compact };
 }

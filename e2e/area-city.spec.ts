@@ -40,6 +40,24 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
   expect(radii).toEqual([5, 10]);
 });
 
+test('a search with no result nearby keeps its text when the customer browses without a location', async ({ context, page }) => {
+  await useFixture(context, 'customer', (name, route) => (name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined));
+  await context.route('**/api/nearby**', (route) => {
+    const p = new URL(route.request().url()).searchParams;
+    const shops = !p.has('lat') && p.get('q') === 'السويس' ? [{ ...SHOP, distanceKm: null }] : [];
+    return route.fulfill({ json: { google: 'off', located: p.has('lat'), radius: Number(p.get('radius')), total: shops.length, offset: 0, shops } });
+  });
+  await context.route('**/api/places**', (route) => route.fulfill({ json: { places: [] } }));
+  await openFixture(page, '/explore');
+  await page.getByRole('button', { name: 'اختيار المنطقة يدويًا' }).click();
+  await page.getByRole('group', { name: 'اختار منطقتك' }).getByRole('button', { name: /مدينة نصر/ }).click();
+  const search = page.getByRole('searchbox', { name: 'ابحث باسم المحل أو المنطقة أو الخدمة' });
+  await search.fill('السويس');
+  await page.getByRole('button', { name: 'تصفح من غير موقع' }).click();
+  await expect(search).toHaveValue('السويس');
+  await expect(page.getByText('صالون السويس').first()).toBeVisible();
+});
+
 test('glass puts the nearest open shop first and keeps booking, details, directions and favorites separate', async ({ context, page }) => {
   await page.setViewportSize({ width: 360, height: 850 });
   await useFixture(context, 'customer', (name, route) => name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined);

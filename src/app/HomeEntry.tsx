@@ -9,6 +9,8 @@ import { nativeApp } from '@/lib/native';
 import { HOME_OF, readView } from '@/lib/auth';
 import { usePrefs } from '@/lib/prefs-context';
 
+const isInstalled = () => nativeApp() || window.matchMedia('(display-mode: standalone)').matches;
+
 /** "/" — visitors see the landing page, customers their home, barbers go to their shop. */
 export default function Root() {
   const session = useOptionalSession();
@@ -17,11 +19,12 @@ export default function Root() {
   const introDone = session?.introDone ?? false;
   const router = useRouter();
   const { prefs } = usePrefs();
-  const [view, setViewState] = useState<string | null>(null);
-  const [installed, setInstalled] = useState(false);
+  // coming from another page the session is already here: read these at once, or the landing flashes before the home
+  const [view, setViewState] = useState<string | null>(() => (session ? readView() : null));
+  const [installed, setInstalled] = useState(() => !!session && isInstalled());
   useEffect(() => {
     setViewState(readView());
-    setInstalled(nativeApp() || window.matchMedia('(display-mode: standalone)').matches);
+    setInstalled(isInstalled());
   }, []);
   // barbers go to their shop; the admin too, unless they switched to the customer view
   const other = startupRole === 'barber' ? 'barber' : startupRole === 'admin' && view !== 'customer' ? 'admin' : null;
