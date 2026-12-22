@@ -14,6 +14,8 @@ export const adminReplies: Record<string, unknown> = {
   admin_shops: [shopRow, { ...shopRow, id: '00000000-0000-0000-0000-0000000000a2', shop_code: 1043, admin_hidden: true }],
   admin_pending_shops: [],
   admin_bookings: { items: [booking, { ...booking, id: '00000000-0000-0000-0000-0000000000b3', status: 'requested' }], hasMore: true },
+  admin_booking_report: { total: 300, by_status: { booked: 120, done: 150, cancelled: 30 }, by_source: { app: 200, desk: 100 }, cancel_pct: 10,
+    no_show_pct: 3, avg_wait_min: 14, late_now: 2, by_day: [{ day: '2026-12-09', n: 40, done: 30 }, { day: '2026-12-10', n: 50, done: 41 }] },
   admin_booking_quality: { from: '2026-12-04', to: '2026-12-10', at, log_since: at, min_sample: 10,
     now: { total: 300, waiting: 5, live: 25, withdrawn: 10, rejected: 30, expired: 20, accepted: 235, auto: 100, answerable: 185, cancelled: 40, cancelled_customer: 22, cancelled_shop: 8, cancelled_other: 1, cancelled_unknown: 9, done: 160, no_show: 10, no_show_early: 2, no_show_arrived: 1, customer_late: 14, shop_late: 3, reply_avg: 3.4, reply_median: 2.5 },
     before: { ...{ total: 300, waiting: 5, live: 25, withdrawn: 10, rejected: 30, expired: 20, accepted: 235, auto: 100, answerable: 185, cancelled: 40, cancelled_customer: 22, cancelled_shop: 8, cancelled_other: 1, cancelled_unknown: 9, done: 160, no_show: 10, no_show_early: 2, no_show_arrived: 1, customer_late: 14, shop_late: 3, reply_avg: 3.4, reply_median: 2.5 }, total: 250, expired: 35 },

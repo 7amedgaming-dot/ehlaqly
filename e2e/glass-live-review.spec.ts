@@ -44,3 +44,18 @@ for (const lang of ['ar', 'en']) {
     expect(await spill(page, '.dash-head', '.role-switch, .role-switch a, .btn')).toBeLessThanOrEqual(0);
   });
 }
+
+test('a wrong link opens in the glass look, dark mode and the chosen language', async ({ context, page }) => {
+  await useFixture(context, 'customer');
+  await page.goto('/no-such-page');
+  await expect(page.getByRole('heading', { name: 'الصفحة دي مش موجودة' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-style', 'glass');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const ink = () => page.locator('h1').evaluate((el) => getComputedStyle(el).color);
+  expect(await ink()).toBe('rgb(12, 32, 63)');
+  await page.evaluate(() => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'dark', style: 'glass', look: 2, lang: 'en' })));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.locator('h1')).not.toContainText('الصفحة');
+  expect(await ink()).toBe('rgb(244, 247, 255)');
+});

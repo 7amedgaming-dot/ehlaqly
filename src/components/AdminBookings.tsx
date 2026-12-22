@@ -9,6 +9,7 @@ import { fmtCode, uiLocale } from '@/lib/i18n';
 import { createPortal } from 'react-dom';
 import { call } from '@/lib/sb';
 import type { TicketStatus } from '@/lib/types';
+import AdminBookingCalendar from './AdminBookingCalendar';
 import AdminBookingQuality from './AdminBookingQuality';
 import { BOOKING_ACTOR, BOOKING_STATUS } from './admin-labels';
 import { downloadCsv, toCsv } from './barber/acc-lib';
@@ -99,17 +100,18 @@ export default function AdminBookings({ canCancel = false, initialView = '', fro
     } catch (e) { if (alive.current) setNote({ ok: false, text: (e as Error).message }); } finally { if (alive.current) setExporting(null); }
   };
   const last = current?.page?.items.at(-1);
-  /** A number of the report opens the bookings behind it. */
-  const showRows = (next: string, from: string, to: string) => {
-    const filters = { shop: '', source: 'app', from, to, late: false };
-    setReference(''); setStatus(next); setMore(filters); setQuery({ status: next, reference: '', ...filters });
+  /** Opens the log on these days only; the filters left from before are cleared. */
+  const openLog = (next: string, source: string, from: string, to: string) => {
+    const only = { shop: '', source, from, to, late: false };
+    setReference(''); setInvalid(false); setStatus(next); setMore(only); setQuery({ ...INITIAL, status: next, ...only });
     log.current?.scrollIntoView({ block: 'start' });
   };
 
   return (
     <>
-    {!initialView && <AdminBookingQuality onPick={showRows} />}
-    <section ref={log} className="card grid gap-3" aria-label={t('سجل الحجوزات')}>
+    {!initialView && <AdminBookingQuality onPick={(next, from, to) => openLog(next, 'app', from, to)} />}
+    {!initialView && <AdminBookingCalendar selected={query.from && query.from === query.to ? query.from : null} onDay={day => openLog('', '', day, day)} />}
+    <section ref={log} className="card grid gap-3" style={{ scrollMarginTop: 80 }} aria-label={t('سجل الحجوزات')}>
       <h2 className="h3 between wrap"><span className="row"><Icon name="calendar" size={22} />{t('سجل الحجوزات')}</span>
         <button type="button" className="btn sm ghost" disabled={exporting != null || !current?.page?.items.length} onClick={() => void exportCsv()}><Icon name="download" size={16} />
           {exporting == null ? t('صدّر CSV') : t('بنجهّز الملف... ({n})', { n: exporting.toLocaleString(uiLocale()) })}</button></h2>
