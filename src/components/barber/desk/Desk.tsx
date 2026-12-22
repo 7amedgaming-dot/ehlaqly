@@ -42,6 +42,7 @@ import { DeskAccountMenu } from './DeskAccountMenu';
 
 // R29.1 desk sections that are not on the first screen load when they are opened.
 const WalkIn = dynamic(() => import('@/components/barber/WalkIn'), { loading: () => <Loading inline /> });
+const MarketingCatalog = dynamic(() => import('@/components/barber/MarketingCatalog'), { loading: () => <Loading inline /> });
 
 const ShareShop = dynamic(() => import('@/components/barber/ShareShop'), { loading: () => <Loading inline /> });
 
@@ -309,6 +310,8 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     shortcuts.push({ key: 'settings', label: 'إعدادات المحل', icon: 'gear', open: shopSection('info') });
   }
   // the shop's sub-sections: tabs on top on the phone, inside the sidebar on the computer
+  // MEDIA ZONE marketing: owners only, never inside the iOS app (store rules), same rule as «المزيد»
+  const marketing = shop.owner && !ios;
   const shopTabs = shopTabsFor(simple, shop.owner, marketplace, can(access, 'audit'));
   const accountTools = (
     <>
@@ -330,7 +333,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     <BookingChatSheet />
     <div ref={deskBox} className={`desk${tab === 'pos' ? ' wide' : ''}${simple ? ' simple' : ''}`}>
       <DeskNav tab={tab} setTab={setTab} items={barItems} badge={reqs.length} sections={sections}
-        favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} />
+        favorites={favorites.filter(m => !bar.includes(m.k))} sub={tab === 'shop' ? shopTabs : []} section={section} setSection={setSection} marketing={marketing} />
       {MONEY_TABS.includes(tab) && <MoneyEye hidden={mask.hidden} onToggle={mask.toggle} />}
       <SupportSessionBanner key={shop.id} shopId={shop.id} owner={shop.owner} />
       {loadErr && <p className="err small" role="alert">{loadErr}</p>}
@@ -347,7 +350,7 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
         {!tour && tab === 'requests' && <FirstHint tab={tab} />}
       </div>
       {tab === 'dash' && <Dashboard shopId={shop.id} simple={simple} onGo={setTab} onBill={bill} show={show} chain={chain}
-        owner={shop.owner} onExpense={accounts('expenses')} shortcuts={shortcuts} favorites={homeFavorites} view={view} onView={(v) => setPrefs({ desk: v })}
+        owner={shop.owner} onExpense={accounts('expenses')} onMarketing={marketing ? () => void setTab('marketing') : undefined} shortcuts={shortcuts} favorites={homeFavorites} view={view} onView={(v) => setPrefs({ desk: v })}
         chairs={features?.includes('queue') && (shop.owner || can(access, 'queue')) && show('queue') ? st?.chairs ?? null : null}
         accepted={accepted} queue={st?.queue} onAct={roleAllows(access, 'queue') ? act : undefined}
         hide={home?.hide ?? null} onHide={(h) => setHome((x) => (x ? { ...x, hide: h } : x))}
@@ -366,9 +369,10 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
       {tab === 'more' && (
         <MoreList view={view} onView={(v) => setPrefs({ desk: v })} items={sections} bar={barItems} shopName={t(shop.name)} planName={shop.plan_name} photo={info?.photos?.[0]} accountName={me.name} onOpen={(k) => setTab(k as Tab)}
           favorites={{ items: favorites, options: favoriteOptions, keys: favoriteKeys, busy: savingFavorites, error: favoriteError, toggle: toggleFavorite }}
-          account={<DeskAccountMenu shop={shop} ios={ios} show={show} shopSection={shopSection} devices={devices} share={share} tools={accountTools} />}
+          account={<DeskAccountMenu shop={shop} ios={ios} show={show} onMarketing={() => void setTab('marketing')} shopSection={shopSection} devices={devices} share={share} tools={accountTools} />}
           found={(q) => <DeskSearch shopId={shop.id} q={q} onGo={(k) => void setTab(k as Tab)} />} />
       )}
+      {tab === 'marketing' && marketing && <MarketingCatalog key={shop.id} shopId={shop.id} />}
       {tab === 'invoices' && !simple && <Debts shopId={shop.id} owner={shop.owner} />}
       {tab === 'invoices' && !simple && <Invoices shopId={shop.id} />}
       {tab === 'customers' && !simple && show('customers') && <Customers shopId={shop.id} access={access} />}
