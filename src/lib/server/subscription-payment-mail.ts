@@ -1,5 +1,6 @@
 import 'server-only';
 import { SITE } from '@/lib/site';
+import { logLine } from './db-down';
 import { deliver, mailReady } from './mail';
 import { admin } from './otp';
 
@@ -73,7 +74,7 @@ export async function flushSubscriptionPaymentEmails() {
   try {
     const db = admin();
     const { data, error } = await db.rpc('claim_subscription_payment_emails');
-    if (error) { console.error(`payment mail: claim failed: ${error.message}`); return; }
+    if (error) { console.error(logLine(`payment mail: claim failed: ${error.message}`)); return; }
     const alerts = process.env.PAYMENT_ALERT_EMAIL?.trim() || 'ehlaqly@ehlaqly.com';
     await Promise.all(((data ?? []) as PaymentEvent[]).map(async (entry) => {
       const forOwner = entry.event === 'receipt' || entry.event === 'refund';
@@ -88,7 +89,7 @@ export async function flushSubscriptionPaymentEmails() {
         } catch (e) { console.error(`payment mail: send failed (${entry.id}): ${(e as Error).message}`); }   // the queue retries it
       }
       const { error: fe } = await db.rpc('finish_subscription_payment_email', { p_id: entry.id, p_attempt: entry.attempt, p_sent: sent });
-      if (fe) console.error(`payment mail: finish failed (${entry.id}): ${fe.message}`);
+      if (fe) console.error(logLine(`payment mail: finish failed (${entry.id}): ${fe.message}`));
     }));
   } catch (e) { console.error(`payment mail: flush failed: ${(e as Error).message}`); }   // must not interrupt payment or push
 }

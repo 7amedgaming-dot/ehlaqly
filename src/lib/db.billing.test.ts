@@ -3776,11 +3776,21 @@ describe('scheduled clean-up (20261208000100_housekeeping.sql)', () => {
       ('+201011111111', 'signup', 'x', now(), now() - interval '2 days'), ('+201011111112', 'signup', 'x', now(), now())`);
     await db.query(`insert into notifications (user_id, kind, title, body, created_at) values
       ($1, 'info', 'old', 'old', now() - interval '91 days'), ($1, 'info', 'new', 'new', now() - interval '89 days')`, [C1]);
-    const r = (await one<{ r: { otp_codes: number; wa_checks: number; notifications: number; transfer_pictures: number } }>(`select housekeeping() as r`))!.r;
-    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1, transfer_pictures: 0 });
+    const r = (await one<{ r: { otp_codes: number; wa_checks: number; notifications: number; transfer_pictures: number; cron_log: number } }>(`select housekeeping() as r`))!.r;
+    expect(r).toEqual({ otp_codes: 1, wa_checks: 1, notifications: 1, transfer_pictures: 0, cron_log: 0 });
     expect((await one<{ n: number }>(`select count(*)::int as n from otp_codes`))!.n).toBe(1);
     expect((await one<{ n: number }>(`select count(*)::int as n from wa_checks`))!.n).toBe(1);
     expect((await one<{ n: number }>(`select count(*)::int as n from notifications where title in ('old', 'new')`))!.n).toBe(1);
+  });
+
+  it('keeps 14 days of the pg_cron run log', async () => {
+    await db.exec(`create schema cron; create table cron.job_run_details (runid int, start_time timestamptz);
+      insert into cron.job_run_details values (1, now() - interval '15 days'), (2, now() - interval '13 days'), (3, now())`);
+    try {
+      expect((await one<{ n: number }>(`select (housekeeping()->>'cron_log')::int as n`))!.n).toBe(1);
+      expect((await db.query<{ runid: number }>(`select runid from cron.job_run_details order by 1`)).rows.map((r) => r.runid)).toEqual([2, 3]);
+    } finally { await db.exec(`drop schema cron cascade`); }
+    expect((await one<{ n: number }>(`select (housekeeping()->>'cron_log')::int as n`))!.n).toBe(0);
   });
 });
 

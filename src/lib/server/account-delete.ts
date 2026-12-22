@@ -1,4 +1,5 @@
 import 'server-only';
+import { logLine } from './db-down';
 import { admin } from './otp';
 
 const BUCKET = 'shop-photos';
@@ -71,11 +72,11 @@ export async function flushDueAccountDeletions() {
   try {
     const db = admin();
     const { data: due, error } = await db.rpc('account_deletions_due', { p_limit: 5 });
-    if (error) { console.error(`account deletion: listing due failed: ${error.message}`); return; }
+    if (error) { console.error(logLine(`account deletion: listing due failed: ${error.message}`)); return; }
     if (!Array.isArray(due)) return;
     for (const user of due as string[]) {
       const { data, error: de } = await db.rpc('account_delete_due', { p_user: user });
-      if (de) { console.error(`account deletion: delete step failed: ${de.message}`); continue; }
+      if (de) { console.error(logLine(`account deletion: delete step failed: ${de.message}`)); continue; }
       if (!data) continue;
       const done = await finishAccountDeletion(db, user, data as DeleteResult);
       if (!done.login) console.error('account deletion: login step failed');
