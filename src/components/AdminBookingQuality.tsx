@@ -116,7 +116,7 @@ export default function AdminBookingQuality({ onPick }: { onPick: (status: strin
             <tbody>{d.governorates.map((g) => <tr key={g.code ?? '-'}><td>{g.name ?? t('مش محددة')}</td><td className="num">{n(g.total)}</td><td className="num">{n(g.done)}</td>
               <td className="num">{n(g.expired)}</td><td className="num">{n(g.no_show)}</td></tr>)}</tbody></table></div></details>}
         <details><summary>{t('زباين غابوا آخر 30 يوم')}</summary>
-          <p className="small muted">{t('للمتابعة بس. القاعدة الشغالة دلوقتي: 3 غيابات في 30 يوم بتوقف الحجز 7 أيام، والمجموعة بتتحسب حجز واحد.')}</p>
+          <p className="small muted">{t('للمتابعة بس. القاعدة الشغالة دلوقتي: 3 غيابات في 30 يوم بتوقف الحجز 7 أيام، والمجموعة بتتحسب حجز واحد، والغياب المتسجّل قبل وقته مش بيتحسب.')}</p>
           <div className="chips">
             {([['one', 'مرة'], ['two', 'مرتين'], ['three', '3 مرات'], ['more', 'أكتر من 3']] as const).map(([k, l]) => <span key={k} className="chip">{t(l)}: <b className="num">{n(d.watch[k])}</b></span>)}
             <span className="chip">{t('موقوفين دلوقتي')}: <b className="num">{n(d.watch.paused)}</b></span>

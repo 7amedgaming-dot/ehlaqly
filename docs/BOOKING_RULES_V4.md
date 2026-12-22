@@ -79,4 +79,4 @@ Count: 24 works, 5 partial, 8 missing, 2 to check, out of 39 (62% works).
 
 - **D1. Customer no-shows.** Live today since `20261126000000_shop_growth.sql`: 3 in 30 days stop all booking for 7 days. V4 proposes notice, warning, 24 hours, then 7 days, after a period of watching only. Nothing was changed. Choose: keep it, stop it while watching, or move to the V4 steps.
 - **D2. A group is one missed booking.** Decided by the owner on 2026-12-23. `20261222233049_group_one_no_show.sql`: the 3-in-30 stop and the count shops see count bookings, not people. A booking where only some of the people came still counts as one.
-- **D3. Early no-shows.** Suggested: they do not count towards any stop.
+- **D3. Early no-shows do not count.** Decided by the owner on 2026-12-23. `20261222235204_early_no_show_not_counted.sql`: a no-show recorded before the appointment (or the call) plus the grace, or without a call, stays on the booking and in the admin report, but not in the 3-in-30 stop or the count shops see. The customer reads that it does not count, and there is nothing to object to. No-shows from before the log (2026-12-22) keep counting.
