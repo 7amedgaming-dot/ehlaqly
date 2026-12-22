@@ -45,6 +45,13 @@ export default function MapView({ points, center, cluster = false, fit = true, h
           container: box.current, style: mapStyle(isDarkDocument()),
           center: center ? [center.lng, center.lat] : [30.8, 26.8], zoom: center ? center.zoom ?? 13 : 5,
           attributionControl: { compact: true }, cooperativeGestures: true,
+          locale: {
+            'NavigationControl.ZoomIn': t('تكبير الخريطة'), 'NavigationControl.ZoomOut': t('تصغير الخريطة'),
+            'AttributionControl.ToggleAttribution': t('مصدر الخريطة'), 'Map.Title': label,
+            'CooperativeGesturesHandler.WindowsHelpText': t('استخدم Ctrl مع عجلة الماوس لتكبير الخريطة'),
+            'CooperativeGesturesHandler.MacHelpText': t('استخدم ⌘ مع عجلة الماوس لتكبير الخريطة'),
+            'CooperativeGesturesHandler.MobileHelpText': t('حرّك الخريطة بصباعين'),
+          },
         });
       } catch { fail(); return; }
       map.current = m;

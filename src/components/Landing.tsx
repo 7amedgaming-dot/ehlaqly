@@ -144,7 +144,7 @@ export default function Landing() {
         </section>
         <section id="for-shops" className="signature-section signature-wrap" aria-labelledby="signature-shops">
           <div className="signature-heading"><span className="signature-eyebrow">FOR SHOPS</span><h2 id="signature-shops">{tr(['ليه احلقلي لمحلك','Why Ehlaqly for your shop'])}</h2></div>
-          <div className="signature-shop-wins">
+          <div className="signature-shop-wins" tabIndex={0} role="group" aria-labelledby="signature-shops">
             {shopWins.map(w => <figure key={w.img}><Image src={w.img} alt="" width={640} height={w.h} sizes="(max-width: 680px) 90vw, 360px" /><figcaption><b>{tr(w.title)}</b><span>{tr(w.desc)}</span></figcaption></figure>)}
           </div>
           <div className="signature-start">
