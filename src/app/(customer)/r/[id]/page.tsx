@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { rebookLink } from '@/lib/rebook';
+import NoShowObjection from '@/components/NoShowObjection';
 import LateNotice from '@/components/LateNotice';
 import { call, hasSession, sb } from '@/lib/sb';
 import { bookingWhatsApp } from '@/lib/phone';
@@ -227,6 +228,7 @@ export default function RequestPage() {
             {tickets[0].reject_reason && <p>{t('السبب:')} {tickets[0].reject_reason}</p>}
           </>
         )}
+        {status === 'no_show' && <div className="big-no"><Icon name="alert" size={26} />{t('المحل سجّل إنك مجتش')}</div>}
         {status === 'expired' && <div className="big-no"><Icon name="clock" size={26} />{t('المحل ما ردش على الطلب')}</div>}
         {status === 'cancelled' && <>
           <div className="big-no"><Icon name="x" size={26} />{t('الطلب اتلغى')}</div>
@@ -267,7 +269,8 @@ export default function RequestPage() {
       ))}
       {doneId && rated === false && <RateForm ticketId={doneId} shop={t(shop?.name)} onDone={() => setRated(true)} />}
       {doneId && rated === true && <MyVisitReview ticketId={doneId} />}
-      {(['rejected', 'expired', 'cancelled', 'paid'].includes(status) || finishedAtCheckout) && (
+      {status === 'no_show' && <NoShowObjection booking={id} />}
+      {(['rejected', 'expired', 'cancelled', 'no_show', 'paid'].includes(status) || finishedAtCheckout) && (
         <div className="actions">
           <Link className="btn" href="/explore">{t('شوف حلاقين تانيين قريبين')}</Link>
           {shopLink}
