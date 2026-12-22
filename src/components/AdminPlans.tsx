@@ -219,7 +219,7 @@ function V2Prices() {
   );
 }
 
-/** R19.8 the launch offer dates: pre-launch shops are free until «free_until»; the first paid month is half price. */
+/** R19.8 the launch offer dates: shops registered before «launch_on» are free until «free_until»; from that day 7 free days, then the first-month discount. */
 function LaunchOffer() {
   const t = useT();
   const [v, setV] = useState<{ free_until: string; launch_on: string } | null>(null);
@@ -231,17 +231,17 @@ function LaunchOffer() {
     setBusy(true); setMsg(null);
     try {
       const n = await call<number>('admin_set_launch_offer', { p_free_until: v.free_until, p_launch_on: v.launch_on });
-      setMsg(t('اتحفظ. اتمدّ الشهر المجاني لـ {n} محل.', { n }));
+      setMsg(t('اتحفظ. اتمدّت الفترة المجانية لـ {n} محل.', { n }));
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   return (
     <section className="card grid gap-2">
-      <b>{t('عرض الافتتاح')}</b>
-      <p className="small muted">{t('المحلات اللي تتفعل قبل يوم الافتتاح مجانًا لحد التاريخ ده، وأول شهر مدفوع بنص التمن. بعد الافتتاح: أول شهر مجاني وتاني شهر بنص التمن. التواريخ بتطوّل الشهر المجاني بس، عمرها ما تقصّره.')}</p>
+      <b>{t('عرض الإطلاق والعرض الجديد')}</b>
+      <p className="small muted">{t('المحلات اللي تتسجل قبل «بداية العرض الجديد» مجانًا لحد التاريخ ده. من اليوم ده: ٧ أيام مجانًا، وأول شهر مدفوع بخصم أول شهر بتاع الباقة. سيستم فقط: ٧ أيام مجانًا من غير عرض ولا خصم. التواريخ بتطوّل الفترة المجانية بس، عمرها ما تقصّرها.')}</p>
       <div className="row wrap">
         <label className="field"><span className="small muted">{t('مجاني لحد')}</span>
           <input className="input" type="date" value={v.free_until} onChange={(e) => setV({ ...v, free_until: e.target.value })} /></label>
-        <label className="field"><span className="small muted">{t('يوم الافتتاح')}</span>
+        <label className="field"><span className="small muted">{t('بداية العرض الجديد')}</span>
           <input className="input" type="date" value={v.launch_on} onChange={(e) => setV({ ...v, launch_on: e.target.value })} /></label>
       </div>
       <button className="btn sm" disabled={busy} onClick={save}>{busy ? '...' : t('احفظ التواريخ')}</button>

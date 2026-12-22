@@ -25,6 +25,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
         by_area: [{ area: 'المعادي', n: 12 }],
       } });
     }
+    if (name === 'plans_public') return route.fulfill({ json: [{ key: 'system', name: 'سيستم فقط', tier: 2 }, { key: 'pro', name: 'الاحترافي', tier: 2 }] });
     if (name === 'admin_ops_summary') return route.fulfill({ json: {
       by_plan: [
         { plan: 'pro', name: 'الاحترافي', tier: 2, trial: 20, active: 10, grace: 2, ended: 1, total: 33 },
@@ -64,11 +65,15 @@ test('admin home splits platform money from shop sales and labels the chart', as
   const plans = page.getByRole('region', { name: 'المحلات حسب الباقة' });
   await expect(plans.locator('[data-plan="pro"]')).toContainText('الاحترافي');
   await expect(plans.locator('[data-plan="none"]')).toContainText('من غير باقة');
+  // A plan on sale with no shop shows zeros; a plan with shops is not repeated.
+  await expect(plans.locator('[data-plan="system"]')).toContainText('سيستم فقط');
+  await expect(plans.locator('[data-plan="system"] .num')).toHaveText(['٠', '٠', '٠', '٠', '٠']);
+  await expect(plans.locator('[data-plan="pro"]')).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'صحة النظام' })).toContainText('١٢٠');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   // A3.11: hide, reorder, reload and reset overview cards without removing the finance section.
   await page.getByText('تخصيص الكروت', { exact: true }).click();
-  await page.getByRole('checkbox', { name: 'في الشهر المجاني', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'في الفترة المجانية', exact: true }).uncheck();
   await expect(page.locator('[data-kpi="trial"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'طلّع محل مستني التفعيل لفوق', exact: true }).click();
   await expect(page.locator('[data-admin-kpis] .kpi').first()).toHaveAttribute('data-kpi', 'pending');

@@ -97,7 +97,7 @@ Each is a separate change with DB tests (staging comes at the end, step 9; until
 | C-04 | Plan: 10 finished first services = 1 free month | Done (#128; migration applied live) | 2026-12-01 |
 | C-05 | Plan: shop invite rewards the inviter only | Done (#128; migration applied live) | 2026-12-01 |
 | C-05b | Plan: promo codes one use in total, must expire | Done (#128; migration applied live) | 2026-12-01 |
-| C-06 | Plan: date-based launch offer | Done (#148, R19.8) | 2026-12-01 |
+| C-06 | Plan: date-based launch offer | Done (#148, R19.8); new offer from 31 Dec 2026 by the owner's decision of 2026-12-22 | 2026-12-01 |
 | C-07 | Plan: 7-day temporary activation on proof | Done (#147, R19.3) | 2026-12-01 |
 | C-08 | Plan: 7-day grace after a paid period | Done (#147, R19.7) | 2026-12-01 |
 | C-09 | Owner: new customer accounts by phone only; Google still signs in existing accounts and can be linked; «دخول سريع» stays | Done (#110) | 2026-12-01 |

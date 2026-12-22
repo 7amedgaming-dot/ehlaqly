@@ -23,6 +23,7 @@ type Quote = { discount_pct: number; egp: number | null; egp_full: number | null
   /** the shop's own discount made this price; base_egp is the price without it (a coupon works on that one) */ shop_pct?: number; base_egp?: number };
 type PlanChangeQuote = Quote & { kind?: 'upgrade' | 'downgrade'; effective_at?: string; requires_cycle?: 'month' | 'year' };
 type Plan = { key: string; name: string; name_en?: string | null; tier: 1 | 2 | 3; mode: string; monthly_tickets: number | null; public_offer?: boolean;
+  trial?: { days: number } | null;
   max_staff?: number | null; max_chairs?: number | null; description?: string | null;
   features?: string[]; color?: string | null; icon?: string | null; month: Quote; year: Quote };
 type Status = { state: string; sub: { plan: string; cycle: string; status: string; trial_ends_at: string | null; period_end: string | null; temp_until?: string | null } | null;
@@ -191,9 +192,10 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
           <div className="plan-cards" role="radiogroup" aria-label={tr('اختار الباقة')}>
             {plans.map((p) => <PlanCard key={p.key} p={p} cycle={cycle} on={pick === p.key} onPick={() => { setPick(p.key); setConfirm(null); }} />)}
           </div>
-          {st.sub?.status === 'trial' && chosen && chosen.key !== st.sub.plan && chosen.public_offer !== false && !confirm && (
+          {st.sub?.status === 'trial' && chosen && chosen.key !== st.sub.plan && (chosen.key !== 'system' || chosen.trial) && !confirm && (
             <section className="card grid gap-2">
-              <span className="small">{tr('جرّب «')}{tr(chosen.name)}{tr('» ببلاش لحد آخر فترة التجربة، وادفع بعدين.')}</span>
+              <span className="small">{tr('جرّب «')}{tr(chosen.name)}{tr('» ببلاش لحد آخر فترة التجربة، وادفع بعدين.')}
+                {chosen.key === 'system' && chosen.trial && <><br />{tr('الباقة دي ليها {n} أيام مجانية من يوم التفعيل. لو رجعت لباقة تانية بترجعلك فترتك المجانية زي ما كانت.', { n: n(chosen.trial.days) })}</>}</span>
               <button className="btn ghost" disabled={busy} onClick={() => void tryPlan(chosen.key)}><Icon name="check" size={18} />{tr('جرّب «')}{tr(chosen.name)}{tr('» ببلاش')}</button>
             </section>
           )}
@@ -267,7 +269,7 @@ export default function Subscribe({ shopId, onChange }: { shopId: string; onChan
 function StateLine({ st, plans }: { st: Status; plans: Plan[] }) {
   const t = useT();
   const name = plans.find((p) => p.key === st.sub?.plan)?.name ?? '';
-  if (st.state === 'trial' && st.sub?.trial_ends_at) return <p className="note"><Icon name="gift" size={18} /><span>{t('إنت في الشهر المجاني (')}{name}{t(') لحد')} {day(st.sub.trial_ends_at)}{t('. اشترك قبل ما يخلص عشان المحل يفضل ظاهر للزباين.')}</span></p>;
+  if (st.state === 'trial' && st.sub?.trial_ends_at) return <p className="note"><Icon name="gift" size={18} /><span>{t('إنت في الفترة المجانية (')}{name}{t(') لحد')} {day(st.sub.trial_ends_at)}{t('. اشترك قبل ما يخلص عشان المحل يفضل ظاهر للزباين.')}</span></p>;
   if (st.state === 'active' && st.sub?.period_end) return <p className="note ok"><Icon name="check" size={18} /><span>{t('باقتك «')}{name}{t('» شغالة لحد')} {day(st.sub.period_end)}{t('. تقدر تجدد من دلوقتي وهتتحسب بعد ما الحالية تخلص.')}</span></p>;
   if (st.state === 'ended' || st.state === 'none') return <p className="note warn"><Icon name="alert" size={18} /><span>{t('مفيش اشتراك شغال، فالمحل مش ظاهر للزباين. اختار باقة وادفع عشان ترجع.')}</span></p>;
   return null;
@@ -298,7 +300,7 @@ const yearSaving = (p: Plan) => {
 function OfferLine({ st, plan, cycle = 'month', small }: { st: Status; plan?: Plan; cycle?: 'month' | 'year'; small?: boolean }) {
   if (!plan) return null;
   const parts: string[] = [];
-  if (st.state === 'trial') parts.push('أول شهر ببلاش (شغّال دلوقتي)');
+  if (st.state === 'trial') parts.push('الفترة المجانية شغّالة دلوقتي');
   const intro = plan.month.intro_egp, pct = plan.month.intro_pct ?? 0;
   if (cycle === 'month' && intro != null && pct > 0) parts.push(`أول شهر مدفوع بـ ${n(intro)} ج`);
   const m = plan.month.egp_full ?? plan.month.egp, save = yearSaving(plan);

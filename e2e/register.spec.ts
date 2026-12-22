@@ -3,15 +3,15 @@ import { ID, openFixture, useFixture } from './fixtures';
 
 /**
  * Ehlaqly 2.0: opening a shop in 3 steps (the shop, the place, the plan by a question). Prices come only from
- * plans_public; System is never on the free trial. Every request goes to the local fixture.
+ * plans_public; System has 7 free days and no first-month discount. Every request goes to the local fixture.
  */
-const quote = (egp: number) => ({ month: { egp, egp_full: egp, discount_pct: 0, intro_egp: null, intro_pct: 0 },
+const quote = (egp: number, intro: number | null = null) => ({ trial: { days: 7 }, month: { egp, egp_full: egp, discount_pct: 0, intro_egp: intro, intro_pct: intro ? 50 : 0 },
   year: { egp: egp * 10, egp_full: egp * 10, discount_pct: 0 } });
 const PLANS = [
   { key: 'system', name: 'سيستم', tier: 3, mode: 'system', monthly_tickets: null, public_offer: false, ...quote(150) },
-  { key: 'start', name: 'الأساسي', tier: 3, mode: 'simple', monthly_tickets: 500, ...quote(500) },
-  { key: 'pro', name: 'الاحترافي', tier: 2, mode: 'system', monthly_tickets: 2000, ...quote(1000) },
-  { key: 'chain', name: 'بيزنس', tier: 1, mode: 'system', monthly_tickets: null, ...quote(5000) },
+  { key: 'start', name: 'الأساسي', tier: 3, mode: 'simple', monthly_tickets: 500, ...quote(500, 250) },
+  { key: 'pro', name: 'الاحترافي', tier: 2, mode: 'system', monthly_tickets: 2000, ...quote(1000, 500) },
+  { key: 'chain', name: 'بيزنس', tier: 1, mode: 'system', monthly_tickets: null, ...quote(5000, 2500) },
 ];
 
 test('a new owner opens a shop in 3 steps and picks the plan by a question', async ({ context, page }) => {
@@ -63,8 +63,10 @@ test('a new owner opens a shop in 3 steps and picks the plan by a question', asy
     p_source: 'gps', p_confirm_far: false });
   await page.getByRole('radio', { name: /عايز سيستم حسابات لمحلي بس/ }).click();
   await expect(page.locator('.plan-fit')).toContainText('سيستم');
-  await expect(page.locator('.plan-fit')).toContainText('مش ضمن الفترة المجانية');
-  await expect(page.getByRole('button', { name: 'ابدأ بالباقة دي' })).toHaveCount(0);
+  await expect(page.getByText('جرّب إحلقلي ٧ أيام مجانًا، ووفّر ٥٠% على أول شهر اشتراك!')).toBeVisible();
+  await expect(page.locator('.plan-fit')).toContainText('٧ أيام ببلاش');
+  await expect(page.locator('.plan-fit')).not.toContainText('أول شهر مدفوع');
+  await expect(page.getByRole('button', { name: 'ابدأ بالباقة دي' })).toBeVisible();
   await page.getByRole('radio', { name: /عايز أدير محلي بالكامل/ }).click();
   await expect(page.locator('.plan-fit')).toContainText('الاحترافي');
   await page.getByRole('button', { name: 'ابدأ بالباقة دي' }).click();

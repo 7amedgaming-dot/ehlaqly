@@ -11,7 +11,7 @@ type Snapshot = {
 };
 type Past = { id: string; by: string; reason: string; minutes: number; started_at: string; ended_at: string | null; ended_by: string | null; views: number };
 const ENDED: Record<string, string> = { staff: 'الموظف قفلها', owner: 'صاحب المحل قفلها', timeout: 'خلصت مدتها' };
-const SUB_STATE: Record<string, string> = { trial: 'شهر مجاني', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
+const SUB_STATE: Record<string, string> = { trial: 'فترة مجانية', active: 'دافع', grace: 'مهلة', ended: 'منتهي', none: 'من غير اشتراك' };
 
 export default function AdminShopSupport({ shopId }: { shopId: string }) {
   const t = useT();
