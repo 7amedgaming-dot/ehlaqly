@@ -41,6 +41,7 @@ const AdminBooks = lazy(() => import('@/components/AdminBooks'));
 const AdminBookings = lazy(() => import('@/components/AdminBookings'));
 const AdminBookingComms = lazy(() => import('@/components/AdminBookingComms'));
 const AdminCustomers = lazy(() => import('@/components/AdminCustomers'));
+const AdminNoShowObjections = lazy(() => import('@/components/AdminNoShowObjections'));
 const AdminSafety = lazy(() => import('@/components/AdminSafety'));
 const AdminHelpVideos = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminHelpVideos })));
 const AdminSupport = lazy(() => import('@/components/AdminHelp').then((m) => ({ default: m.AdminSupport })));
@@ -193,7 +194,7 @@ function AdminPage() {
           {tab === 'crm' && can(me, 'shops.read') && <AdminCrm canEdit={can(me, 'shops.edit')} canAssist={can(me, 'shops.assist')} />}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers canSuspend={can(me, 'accounts.delete')} /><AdminAccounts canSuspend={can(me, 'accounts.delete')} /></>}
-          {tab === 'bookings' && can(me, 'bookings.read') && <>{view && <a className="btn sm ghost" href="#bookings">{t('الحجوزات')}</a>}<AdminBookings key={view + dates.from + dates.to} initialView={view} from={dates.from} to={dates.to} canCancel={can(me, 'shops.edit')} />{!view && <AdminBookingComms canEdit={can(me, 'shops.edit')} />}</>}
+          {tab === 'bookings' && can(me, 'bookings.read') && <>{view && <a className="btn sm ghost" href="#bookings">{t('الحجوزات')}</a>}{!view && <AdminNoShowObjections canDecide={can(me, 'moderation')} />}<AdminBookings key={view + dates.from + dates.to} initialView={view} from={dates.from} to={dates.to} canCancel={can(me, 'shops.edit')} />{!view && <AdminBookingComms canEdit={can(me, 'shops.edit')} />}</>}
           {tab === 'reviews' && <><AdminSafety /><AdminReviews />{can(me, 'shops.edit') && <AdminReviewSuggestions />}</>}
           {tab === 'help' && <>
             {can(me, 'support.tickets') && <AdminSupportDesk />}
