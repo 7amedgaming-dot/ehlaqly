@@ -24,30 +24,31 @@ function AcceptedCard({ a, act, info, access, unread, simple, pos, finish, onCha
 }) {
   const t = useT();
   const whatsapp = bookingWhatsApp(a.phone);
+  const canQueue = roleAllows(access, 'queue');
   return (
     <div className="card grid gap-2 acc-card">
       <div className="between"><b>{a.no != null && a.status !== 'booked' ? `#${a.no} · ` : ''}{t(a.name)}</b><span className="num">{a.services.length ? `${a.price} ${t('جنيه')}` : t('السعر يتحدد في المحل')}</span></div>
       {a.booking_no != null && <span className="small">{t('رقم الحجز')} <strong className="num">{a.booking_no.toLocaleString(uiLocale())}</strong></span>}
       {a.scheduled_at && <span className="appt"><Icon name="clock" size={16} />{t('ميعاد:')} {dayTime(a.scheduled_at)}</span>}
       <span className="small">{svcName(a.services, t)}{a.style && <> · <b className="style-tag">{styleName(a.style)}</b></>}{a.note && <span className="muted"> · «{t(a.note)}»</span>}</span>
-      {a.group_id && a.status !== 'booked' && !a.services.length && info && roleAllows(access, 'queue') &&
+      {a.group_id && a.status !== 'booked' && !a.services.length && info && canQueue &&
         <ArrivalServices ticketId={a.id} services={info.services} act={act} />}
       {a.free_visit && <span className="pill warn"><Icon name="gift" size={14} />{t('هدية الولاء')}</span>}
       {a.arrival && a.arrival !== 'none' && <span className={`pill${a.arrival === 'late' ? ' warn' : ' ok'}`}>{t(ARRIVAL[a.arrival] ?? a.arrival)}{a.arrival === 'late' && a.late_min ? ` · ${t('{v0} دقيقة', { v0: a.late_min })}` : ''}</span>}
       {a.group_id && a.can_chat !== false && <BookingChat group={a.group_id} unread={unread} onChange={onChat} />}
-      {a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
+      {canQueue && a.group_id && simple && a.status === 'queued' && <button className="btn ghost" onClick={() => act('shop_call_simple', { p_ticket: a.id })}>
         <Icon name="bell" size={20} />{t('نادي الزبون')}
       </button>}
       <div className="icon-actions">
         {a.phone && <a className="ia call" href={`tel:${a.phone}`}><Icon name="phone" size={24} /><span>{t('اتصل')}</span></a>}
         {whatsapp && <a className="ia call" href={whatsapp} target="_blank" rel="noreferrer"><Icon name="chat" size={24} /><span>{t('واتساب')}</span></a>}
-        {['booked', 'queued', 'called'].includes(a.status) && (
+        {canQueue && ['booked', 'queued', 'called'].includes(a.status) && (
           <button className="ia no" onClick={async () => {
             const reason = await askText(t('اكتب سبب الإلغاء.'), { ok: t('الغي'), required: true });
             if (reason?.trim()) await act('shop_queue_cancel', { p_ticket: a.id, p_reason: reason.trim() }, t('الحجز اتلغى واتبلغ الزبون.'));
           }}><Icon name="x" size={24} /><span>{t('الغي')}</span></button>
         )}
-        {a.status !== 'booked' && (
+        {(canQueue || roleAllows(access, 'pos')) && a.status !== 'booked' && (
           <>
             {pos ? <>
               <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
@@ -71,7 +72,7 @@ export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, acce
   return (
     <>
       <PlayBanner />
-      {simple && has('money') && <button className="btn ghost" type="button" onClick={() => onGo('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
+      {simple && has('money') && roleAllows(access, 'pos') && <button className="btn ghost" type="button" onClick={() => onGo('stats')}><Icon name="users" size={20} />{t('ضيف زبون من المحل')}</button>}
       {canAutoAccept && (
         <p className="small muted row"><Icon name={shop.auto_accept ? 'check' : 'bell'} size={16} />
           <span>{shop.auto_accept ? t('القبول التلقائي شغال.') : t('كل حجز لازم تأكده الأول. تقدر تغيّر ده من «المحل».')}</span></p>
@@ -80,7 +81,7 @@ export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, acce
         free={st?.chairs.filter((c) => c.status === 'free').length ?? 0} confirmed={accepted.length}
         showMoney={has('money') && show('report')} show={show} onGo={onGo} acted={acted} />
       <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
-      {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} shopId={shop.id} />)
+      {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} shopId={shop.id} preview={!roleAllows(access, 'queue')} />)
         : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
 
       {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString(uiLocale())})</h2>}

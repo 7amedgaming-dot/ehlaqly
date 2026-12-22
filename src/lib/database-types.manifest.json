@@ -299,7 +299,8 @@
     "20261221225527_live_session_in_permissions.sql": "0ba753e9a717153fcc8ff4cd88c3822e659500f5",
     "20261221233041_glass_default_for_old_saved_look.sql": "a03f7b811ee1102a2723f39f3b8b48375b1309e6",
     "20261221234352_prune_cron_log.sql": "9aa465019919dfcf6966813079f2455abbddd435",
-    "20261222000508_admin_signup_sources.sql": "bc1dc3038a150574459e892d387c0367c2e7eee6"
+    "20261222000508_admin_signup_sources.sql": "bc1dc3038a150574459e892d387c0367c2e7eee6",
+    "20261222034221_desk_role_checks.sql": "8bf68d4da0fa3037bfde46ae1a5b6e4940b8f58d"
   },
-  "migration_count": 296
+  "migration_count": 297
 }

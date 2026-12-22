@@ -748,7 +748,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .open-switch .knob { width: 30px; height: 30px; border-radius: 50%; background: var(--off); transition: background .2s; }
 .open-switch.on { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
 .open-switch.on .knob { background: var(--ok); }
-.desk-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); max-width: 720px; margin: 0 auto; }
+.desk-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; display: grid; grid-template-columns: repeat(var(--tab-count, 5), 1fr); background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); max-width: 720px; margin: 0 auto; }
 .desk-nav button { display: grid; justify-items: center; gap: 2px; padding: 8px 0; font-size: 13px; color: var(--muted); background: none; border: 0; }
 .desk-nav button.on { color: var(--accent); font-weight: 700; }
 .desk-nav .ico { position: relative; display: grid; place-items: center; width: 44px; height: 34px; border-radius: 12px; }
