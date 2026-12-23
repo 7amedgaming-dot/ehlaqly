@@ -10,11 +10,12 @@ import { bookingWhatsApp } from '@/lib/phone';
 import { useT } from '@/lib/prefs-context';
 import { Loading } from '@/components/ui';
 import AdminTemplates from './AdminTemplates';
+import { askDoNotContact } from './AdminLeads';
 import Icon from './Icon';
 import { CRM_KINDS, CRM_OUTCOMES } from './admin-labels';
 import { downloadCsv, toCsv } from './barber/acc-lib';
 
-type Row = { id: string; name: string; area: string; owner: string | null; phone: string | null; stage: string; priority: 'low' | 'normal' | 'high';
+type Row = { id: string; name: string; area: string; owner: string | null; phone: string | null; dnc?: boolean; stage: string; priority: 'low' | 'normal' | 'high';
   owner_staff: string | null; owner_staff_name: string | null; next_follow_up: string | null; lost_reason: string | null;
   last_note: { kind: string; outcome: string | null; body: string; at: string } | null };
 type Note = { id: string; kind: string; outcome: string | null; body: string; at: string; by: string };
@@ -96,6 +97,7 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
           <option value="">{t('كل المراحل')}</option>{CRM_STAGES.map(([k, l]) => <option key={k} value={k}>{t(l)} ({data?.counts[k] ?? 0})</option>)}</select>}
         <button type="button" className="chip" disabled={!items.length} onClick={exportCsv}><Icon name="download" size={14} />{t('صدّر CSV')}</button>
         {canEdit && <AdminTemplates kind="crm" />}
+        {canEdit && <a className="btn sm ghost" href="#crm?view=leads"><Icon name="users" size={16} />{t('محلات لسه ما سجلتش')}</a>}
         {canAssist && <a className="btn sm ghost" href="#shops"><Icon name="plus" size={16} />{t('ضيف محل لحلاق')}</a>}
       </div>
       {err && <p className="err">{err}</p>}
@@ -146,6 +148,10 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
     setBusy(true); setMsg(null);
     try { await fn(); setMsg({ ok: true, t: ok }); onSaved(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
   };
+  const setDnc = async () => {
+    if (!await askDoNotContact(t, row.name, !row.dnc)) return;
+    await run(async () => { await call('admin_do_not_contact', { p_lead: null, p_shop: row.id, p_on: !row.dnc }); onClose(); }, '');
+  };
   const wa = (text: string) => {
     const base = bookingWhatsApp(row.phone);
     if (!base) return null;
@@ -160,6 +166,7 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
         <div className="chips"><span className="pill app">{stageName(row.stage)}</span>
           <button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: row.id }))}><Icon name="info" size={14} />{t('تفاصيل المحل')}</button>
           {row.phone && <a className="chip" href={`tel:${row.phone}`}><Icon name="phone" size={14} />{t('اتصل')}</a>}</div>
+        {row.dnc && <p className="note"><span>{t('صاحب المحل طلب ما نتواصلش معاه، فرقمه مخفي هنا.')}</span></p>}
 
         {canEdit && <>
           <h3 className="h4">{t('المتابعة')}</h3>
@@ -190,6 +197,7 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
             await call('admin_crm_note_add', { p_shop: row.id, p_kind: note.kind, p_outcome: note.outcome || null, p_body: note.body });
             setNote({ ...note, body: '', outcome: '' }); await loadNotes(); }, t('اتسجّل.'))}>{t('سجّل')}</button>
         </>}
+        {canEdit && (row.dnc || row.phone) && <button type="button" className="btn sm ghost" disabled={busy} onClick={() => void setDnc()}>{t(row.dnc ? 'رجّع التواصل' : 'طلب ما نكلموش تاني')}</button>}
         {msg && <p className={msg.ok ? 'note' : 'err'} role="status"><span>{msg.t}</span></p>}
 
         {row.phone && tpls.length > 0 && <>
