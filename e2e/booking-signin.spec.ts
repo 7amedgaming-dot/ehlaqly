@@ -40,6 +40,8 @@ test(`signing in from the booking sheet with ${method} keeps the chosen services
   await hair.click();
   await page.getByRole('button', { name: 'التالي: الميعاد', exact: true }).click();
   await page.getByRole('button', { name: 'التالي: التأكيد', exact: true }).click();
+  // V4 2.7: the no-show rule is on the confirm step, before anything is sent
+  await expect(page.locator('[data-booking-rule]')).toContainText('3 حجوزات خلال 30 يوم، الحجز بيقف 7 أيام');
   await page.getByRole('button', { name: 'عندك حساب؟ ادخل' }).click();
   const sheet = page.getByRole('dialog', { name: 'ادخل بحسابك' });
   await expect(sheet).toBeVisible();

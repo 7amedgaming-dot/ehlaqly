@@ -95,6 +95,7 @@ test('marking a no-show asks for a confirmation first', async ({ context, page }
   await noShow.click();
   const ask = page.getByRole('alertdialog');
   await expect(ask).toContainText('تسجّل إن كريم مجاش؟');
+  await expect(ask).toContainText('3 حجوزات زي ده في 30 يوم بتوقف حجزه من احلقلي 7 أيام');
   await ask.getByRole('button', { name: 'لأ، رجوع' }).click();
   await expect(ask).toHaveCount(0);
   expect(closed).toHaveLength(0);
