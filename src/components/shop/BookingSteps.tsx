@@ -326,6 +326,7 @@ export function BookingSteps(p: BookingStepsProps) {
           : shop.mode === 'simple'
             ? t('الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.')
             : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
+        <p className="note" data-booking-rule><Icon name="alert" size={18} /><span>{t('لو مش هتقدر تيجي، الغي الحجز من «حجوزاتي». لو اتسجّل إنك ماجيتش في 3 حجوزات خلال 30 يوم، الحجز بيقف 7 أيام.')}</span></p>
         {err && <p className="err" role="alert">{t(err)}</p>}
         <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !chosenSlotAvailable)}>
           {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : t('تأكيد الحجز')}
