@@ -96,7 +96,7 @@ function AccountType({ role }: { role: 'customer' | 'barber' }) {
     catch (e) { setErr((e as Error).message); setBusy(false); }
   };
   return (
-    <section className="grid gap-2" aria-labelledby="s-kind">
+    <section id="s-account" className="grid gap-2" aria-labelledby="s-kind">
       <h2 id="s-kind" className="set-h">{t('نوع الحساب')}</h2>
       <div className="set-group">
         <div className="set-row"><div><b>{t(role === 'customer' ? 'حساب عادي (زبون)' : 'حساب حلاق')}</b>
@@ -123,6 +123,8 @@ function Settings() {
 
   return (
     <div className="set-wrap">
+      {me.loggedIn && (role === 'customer' || role === 'barber') && <AccountType role={role} />}
+
       <div className="between">
         <h1 className="title">{t('الإعدادات')}</h1>
         {synced === true && <span className="set-saved"><Icon name="check" size={16} />{t('محفوظة على حسابك')}</span>}
@@ -203,7 +205,6 @@ function Settings() {
         </section>
       )}
 
-      {me.loggedIn && (role === 'customer' || role === 'barber') && <AccountType role={role} />}
 
       <section className="set-group">
         {me.loggedIn && role !== 'admin' && <Link href="/delete-account" className="set-row"><span className="row"><Icon name="trash" size={20} />{t('مسح الحساب')}</span><Icon name="chevron" size={18} /></Link>}
