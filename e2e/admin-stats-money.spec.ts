@@ -53,6 +53,13 @@ test('admin home splits platform money from shop sales and labels the chart', as
   const sources = page.getByRole('region', { name: 'المحلات الجديدة جت منين' });
   await expect(sources.getByRole('listitem').filter({ hasText: 'facebook · cairo_dec' })).toContainText('٤ محل جديد · ٣ ظاهر للزباين · ٢ دافع');
   await expect(sources.getByRole('listitem').filter({ hasText: 'مش معروف' })).toContainText('٩ محل جديد');
+  // V4 3.1: installs we can count, and «غير متاح» for the ones we can't.
+  const installs = page.getByRole('region', { name: 'تحميل التطبيق' });
+  await expect(installs.locator('[data-install="play_open"]')).toContainText('٥٢');
+  await expect(installs.locator('[data-install="play_open"]')).toContainText('أندرويد: ٤٠، كمبيوتر: ١٢');
+  await expect(installs.locator('[data-install="apk_download"] .num')).toHaveText('٠');
+  await expect(installs.locator('[data-install="play_installs"]')).toContainText('غير متاح');
+  await expect.poll(() => installs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   // V4 3.8: sign-in codes; phone and e-mail are added up apart.
   const codes = page.getByRole('region', { name: 'أكواد التحقق' });
   await expect(codes.getByText('١٥٠ اتطلب، ١٠٥ اتأكد (٧٠%)، ٣ ما اتبعتش')).toBeVisible();

@@ -1,7 +1,11 @@
+import { PLAY_URL } from './support';
+
 /** Landing 3.0 (LP3-01): anonymous CTA click counts. Only the CTA kind and page section leave the browser. */
-export const LP_KINDS = ['register', 'book', 'install', 'marketing_whatsapp', 'support_whatsapp', 'plans_open', 'demo_open'] as const;
+export const LP_KINDS = ['register', 'book', 'install', 'marketing_whatsapp', 'support_whatsapp', 'plans_open', 'demo_open',
+  'play_open', 'apk_download', 'pwa_installed'] as const;
 export type LpKind = typeof LP_KINDS[number];
-const LP_SECTIONS = new Set(['nav', 'hero', 'audience', 'journey', 'demo', 'shops', 'marketing', 'download']);
+const LP_SECTIONS = new Set(['nav', 'hero', 'audience', 'journey', 'demo', 'shops', 'marketing', 'download',
+  'android', 'iphone', 'computer']);   // the last three: the device, for the install counts
 export const lpSectionOk = (s: unknown): s is string => typeof s === 'string' && LP_SECTIONS.has(s);
 export const lpKindOk = (k: unknown): k is LpKind => (LP_KINDS as readonly unknown[]).includes(k);
 
@@ -12,6 +16,17 @@ export function lpClick(e: { target: EventTarget | null }) {
   const [kind, section] = (el?.getAttribute('data-lp') ?? '').split(':');
   if (!lpKindOk(kind) || !lpSectionOk(section) || typeof navigator === 'undefined' || !navigator.sendBeacon) return;
   navigator.sendBeacon('/api/lp', JSON.stringify({ kind, section }));
+}
+
+/** Which install count a pressed link belongs to, on any page (V4 3.1). */
+export function installKind(href: string | null | undefined): 'play_open' | 'apk_download' | null {
+  if (!href) return null;
+  if (href === PLAY_URL) return 'play_open';
+  return href === '/ehlaqly.apk' ? 'apk_download' : null;
+}
+export function lpInstall(kind: 'play_open' | 'apk_download' | 'pwa_installed', device: 'android' | 'iphone' | 'computer') {
+  if (typeof navigator === 'undefined' || !navigator.sendBeacon) return;
+  navigator.sendBeacon('/api/lp', JSON.stringify({ kind, section: device }));
 }
 
 /** First landing visit with utm_* / ref tags: kept for this tab only, sent once when the person opens a shop. */
