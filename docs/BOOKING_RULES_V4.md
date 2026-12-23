@@ -34,8 +34,8 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 2.7 | Rules shown to both sides before booking | to check | |
 | 3.1 | Store installs, APK, desktop and PWA counts | missing | Nothing imports Play Console or counts `/app` downloads. Show «غير متاح», never 0 |
 | 3.2 | Site visits, device, UTM | partial | `landing_cta_daily`, `landing_vitals_daily`, `admin_signup_sources`; no unique visitors or sessions |
-| 3.3 | DAU / WAU / MAU, open shops, inactive accounts | partial | `20261223142351_activity_days.sql` (`activity_ping`, `admin_activity`), «النشاط والرجوع» on the admin home. Built, not released yet. Nothing is known before the release day |
-| 3.4 | Retention, first booking, drop-off | partial | Same report: day 1, 7 and 30 after sign-up, sign-up to booking to finished haircut, who booked again. Built, not released yet |
+| 3.3 | DAU / WAU / MAU, open shops, inactive accounts | works | `20261223142351_activity_days.sql` (`activity_ping`, `admin_activity`), «النشاط والرجوع» on the admin home. Live 2026-12-23 (#781). Nothing is known before that day; the 7, 14 and 30-day numbers fill up with time |
+| 3.4 | Retention, first booking, drop-off | works | Same report: day 1, 7 and 30 after sign-up, sign-up to booking to finished haircut, who booked again. Live 2026-12-23 (#781) |
 | 3.5 | Booking quality with clear denominators, median reply, shop order with a minimum sample, by governorate | works | `admin_booking_quality`, `AdminBookingQuality.tsx` (this change); also AC-03 |
 | 3.6 | Subscriptions, MRR, revenue, expenses, profit | works | `admin_books`, `admin_stats`, ledger |
 | 3.7 | Support, resolution time, push health | works | `admin_support_report`, `admin_ops_summary` |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 26 works, 6 partial, 5 missing, 2 to check, out of 39 (67% works).
+Count: 28 works, 4 partial, 5 missing, 2 to check, out of 39 (72% works).
 
 ## Definitions used by the report
 
