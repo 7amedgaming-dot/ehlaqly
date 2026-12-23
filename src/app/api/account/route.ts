@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const role = body.role === 'barber' ? 'barber' : 'customer';
   if (name.length < 2) return Response.json({ error: 'اكتب اسمك.' }, { status: 400 });
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
-  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
   if (!acceptedTerms(body)) return Response.json({ error: NEED_TERMS, terms: true }, { status: 400 });   // R9.8: before the account exists
 
   // 1. The phone check (when connected): a WhatsApp message from the number, or a code sent to it.
