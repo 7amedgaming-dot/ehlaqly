@@ -4,6 +4,7 @@ import { AppProvider } from '@/lib/session';
 import Intro from '@/components/Intro';
 import RatePrompt from '@/components/RatePrompt';
 import DialogHost from '@/components/Dialogs';
+import ModalKeys from '@/components/ModalKeys';
 import { LoadErrorHost, SkipLink } from '@/components/ui';
 import SessionSync from '@/components/SessionSync';
 import MaintenanceBanner from '@/components/MaintenanceBanner';
@@ -61,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChunkReload />
         <AppLinks />
         <MetaPixel />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner /><PlatformBanners />{children}<TermsReconsent /><RatePrompt /><DialogHost /><LoadErrorHost /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner /><PlatformBanners />{children}<TermsReconsent /><RatePrompt /><DialogHost /><ModalKeys /><LoadErrorHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );

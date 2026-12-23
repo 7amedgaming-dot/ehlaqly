@@ -39,21 +39,8 @@ export default function DialogHost() {
   useEffect(() => {
     if (!cur) return;
     setText('');
-    const before = document.activeElement as HTMLElement | null;
     const f = setTimeout(() => (cur.input ? inputRef.current : okRef.current)?.focus(), 30);
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { close(null); return; }
-      if (e.key !== 'Tab') return;
-      // keep the keyboard inside the sheet while it is open (R3.10)
-      const box = document.querySelector<HTMLElement>('.ask[role="alertdialog"]');
-      const els = box ? [...box.querySelectorAll<HTMLElement>('button, input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.hasAttribute('disabled')) : [];
-      if (!els.length) return;
-      const first = els[0], last = els[els.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    };
-    window.addEventListener('keydown', key);
-    return () => { clearTimeout(f); window.removeEventListener('keydown', key); before?.focus?.(); };
+    return () => clearTimeout(f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cur?.id]);
   if (!cur) return null;
