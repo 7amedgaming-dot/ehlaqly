@@ -827,6 +827,8 @@ export const EN: Record<string, string> = {
   'الإشعارات': 'Notifications',
   'محتاج مساعدة؟': 'Need help?',
   'كلّم الدعم': 'Contact support',
+  'محتاج مساعدة في دفع الاشتراك على احلقلي.': 'I need help paying my Ehlaqly subscription.',
+  'مش عارف تدفع؟ كلّمنا واتساب': 'Trouble paying? Chat with us on WhatsApp',
   'كلمنا على واتساب': 'WhatsApp us',
   'ابعتلنا إيميل': 'Email us',
   'وسيلة التواصل مع الدعم هتتضاف قريب.': 'Support contact details are coming soon.',
