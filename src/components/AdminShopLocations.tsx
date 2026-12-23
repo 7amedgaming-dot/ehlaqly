@@ -167,7 +167,7 @@ export default function AdminShopLocations({ canEdit }: { canEdit: boolean }) {
       </div>}
 
       {!rows ? !msg && <Loading /> : shown.length === 0 ? <p className="muted">{t('مفيش محلات هنا.')}</p> : <div className="table-wrap" tabIndex={0}><table>
-        <thead><tr>{canEdit && <th />}<th>{t('المحل')}</th><th>{t('الحالة')}</th><th>{t('المشكلة')}</th><th>{t('المحافظة / المدينة')}</th><th>{t('المصدر')}</th><th>{t('آخر تحديث')}</th><th>{t('آخر طلب')}</th><th /></tr></thead>
+        <thead><tr>{canEdit && <th><span className="sr-only">{t('اختيار')}</span></th>}<th>{t('المحل')}</th><th>{t('الحالة')}</th><th>{t('المشكلة')}</th><th>{t('المحافظة / المدينة')}</th><th>{t('المصدر')}</th><th>{t('آخر تحديث')}</th><th>{t('آخر طلب')}</th><th><span className="sr-only">{t('إجراءات')}</span></th></tr></thead>
         <tbody>{shown.map((r) => <tr key={r.id} id={`loc-${r.id}`}>
           {canEdit && <td><input type="checkbox" aria-label={t('حدد {name}', { name: r.name })} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>}
           <td><button type="button" className="link-btn" onClick={() => detail(r.id)}>{r.name}</button>{r.branch && <span className="muted small"> · {t('فرع')}</span>}

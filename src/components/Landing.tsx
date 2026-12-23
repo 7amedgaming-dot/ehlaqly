@@ -104,7 +104,7 @@ export default function Landing() {
             <Link href="/login" onClick={() => setMenu(false)}>{t('دخول')}</Link>
           </nav>
           <div className="signature-nav-actions">
-            <button type="button" className="signature-control" aria-label={tr(['تغيير اللغة إلى الإنجليزية','Switch to Arabic'])} onClick={() => setPrefs({ lang: en ? 'ar' : 'en' })}>{en ? 'ع' : 'EN'}</button>
+            <button type="button" className="signature-control" aria-label={tr(['تغيير اللغة إلى الإنجليزية EN','Switch to Arabic ع'])} onClick={() => setPrefs({ lang: en ? 'ar' : 'en' })}>{en ? 'ع' : 'EN'}</button>
             <button type="button" className="signature-control" aria-label={tr(['تبديل الوضع الليلي والفاتح','Toggle dark and light mode'])} onClick={() => setPrefs({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' })}><span aria-hidden="true">{prefs.theme === 'dark' ? '☀' : '◐'}</span></button>
             <Link href="/login?as=barber" className="btn sm signature-nav-cta" data-lp="register:nav">{register}</Link>
             <button ref={menuRef} type="button" className="signature-control signature-menu" aria-label={tr(['القائمة','Menu'])} aria-controls="signature-nav" aria-expanded={menu} onClick={() => setMenu(v => !v)}><Icon name={menu ? 'x' : 'more'} size={22}/></button>

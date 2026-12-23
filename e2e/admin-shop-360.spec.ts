@@ -14,7 +14,7 @@ for (const lang of ['ar', 'en'] as const) {
     await context.addInitScript((l) => localStorage.setItem('ehlaqly:prefs', JSON.stringify({ theme: 'light', style: 'pro', look: 2, lang: l })), lang);
     await page.setViewportSize({ width: 320, height: 800 });
     await openFixture(page, '/admin#shops');
-    await expect(page.locator('[role="tab"][aria-selected="true"]').first()).toBeVisible();
+    await expect(page.locator('.admin-tabs [aria-current="page"]').first()).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: '00000000-0000-0000-0000-0000000000a1' })));
     const panel = page.getByRole('dialog');
     const tabs = panel.getByRole('tablist');

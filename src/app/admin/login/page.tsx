@@ -74,7 +74,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="onb auth admin-auth">
+    <main id="main" tabIndex={-1} className="onb auth admin-auth">
       <div className="onb-in">
         <div className="auth-top"><HomeLogo size={38} /><span className="admin-badge"><Icon name="shield" size={16} />{t('لوحة الإدارة')}</span></div>
         <section className="auth-card grid gap-4">
@@ -115,6 +115,6 @@ export default function AdminLogin() {
         </section>
         <Link href="/login" className="admin-link">{t('مش من الإدارة؟ دخول الزباين والحلاقين')}</Link>
       </div>
-    </div>
+    </main>
   );
 }

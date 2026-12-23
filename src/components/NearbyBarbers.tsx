@@ -349,7 +349,7 @@ export default function NearbyBarbers({ title, top, hero }: {
   return (
     <>
       <div className="home-bar">
-        <button type="button" className="area-btn" onClick={() => setPicking((v) => !v)} aria-expanded={picking} aria-label={t('غيّر المنطقة')}>
+        <button type="button" className="area-btn" onClick={() => setPicking((v) => !v)} aria-expanded={picking} title={t('غيّر المنطقة')}>
           <Icon name="pin" size={18} />
           <span className="grid"><small className="muted">{t('منطقتك')}</small><b>{loc ? t(loc.label) : t('من غير موقع')}</b></span>
           <Icon name="chevronDown" size={16} />

@@ -45,8 +45,8 @@ test('a booking-only platform role can filter bookings without opening payments'
     }
   });
   await openFixture(page, '/admin#bookings');
-  await expect(page.getByRole('tab', { name: 'الحجوزات' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'المدفوعات' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'الحجوزات' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.admin-tabs').getByRole('button', { name: 'المدفوعات' })).toHaveCount(0);
   await page.getByLabel('مرجع الحجز').fill(ref);
   await page.getByLabel('حالة الحجز').selectOption('booked');
   await page.getByRole('button', { name: 'دوّر', exact: true }).click();

@@ -107,9 +107,9 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
         <button type="button" className="btn sm" disabled={!assignTo || assigning} onClick={() => void assign()}>{t('عيّن المسؤول')}</button>
       </div>}
       {!data ? <Loading /> : view === 'board' ? (
-        <div className="crm-board">
+        <div className="crm-board" role="region" aria-label={t('لوحة متابعة المحلات')} tabIndex={0}>
           {CRM_STAGES.map(([k, l]) => (
-            <div key={k} className="crm-col" aria-label={t(l)}>
+            <div key={k} className="crm-col" role="group" aria-label={t(l)}>
               <b className="between small">{t(l)}<span className="num muted">{items.filter((r) => r.stage === k).length}</span></b>
               {items.filter((r) => r.stage === k).slice(0, 50).map(card)}
             </div>
