@@ -453,7 +453,7 @@ Registered only (branch `docs/admin-3-register`, no code, no migration). Full ro
 
 ## Booking Rules and Admin 4.0 (V4): owner brief 2026-12-22 (phase 15)
 
-Every item with its status, the definitions and the open decisions: [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) (24 of 39 items work).
+Every item with its status, the definitions and the open decisions: [BOOKING_RULES_V4.md](BOOKING_RULES_V4.md) (25 of 39 items work).
 
 | ID | Requirement | Today | Status | Evidence |
 |---|---|---|---|---|
