@@ -34,7 +34,6 @@ export default function AdminAccountDetail({ id, onClose, canSuspend = false }: 
     try { await call(fn, { p_user: id, ...args }); setWhy(''); setDone(ok); await load(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const total = d ? Object.values(d.bookings).reduce((a, b) => a + b, 0) : 0;
   return createPortal(
     <div className="sheet-back drawer-back" onClick={onClose}>

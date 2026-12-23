@@ -182,7 +182,6 @@ function BookingDetail({ id, canCancel, onClose, onChanged }: { id: string; canC
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => call<Detail>('admin_booking_detail', { p_ticket: id }).then(setD).catch((e) => setErr((e as Error).message)), [id]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const cancel = async () => {
     if (!d || !(await askConfirm(t('تلغي الحجز ده؟ الزبون والمحل هيوصلهم إشعار بالسبب.'), { title: t('إلغاء من الإدارة'), danger: true }))) return;
     setBusy(true); setErr(null);

@@ -13568,6 +13568,52 @@ describe('the customer objects to a no-show (20261222221943_no_show_objections.s
   });
 });
 
+describe('welcome for a new shop owner: notification and WhatsApp queue (welcome_new_barber)', () => {
+  const [NEW, OLD_TERMS] = [1, 2].map((n) => `00000000-0000-0000-0000-0000000e6b1${n}`);
+  const open = async (who: string, name: string) => { await as(who); return (await one<{ id: string }>(`select register_owner('سيد علي', '', $1, 'وسط البلد', 30.05, 31.24, '', array['سيد'], '{}'::jsonb) as id`, [name]))!.id; };
+  const claim = async () => (await one<{ r: { id: string }[] }>('select claim_shop_welcomes() as r'))!.r;
+  beforeEach(async () => {
+    await as(null); await db.exec('begin');
+    await db.query('delete from shop_welcome_messages');
+    await db.query('insert into auth.users (id) values ($1), ($2)', [NEW, OLD_TERMS]);
+    await db.query(`insert into profiles (id, full_name, phone, phone_verified, role, terms_version) values
+      ($1, 'سيد علي', '01036677771', true, 'customer', '2026-12'), ($2, 'سيد علي', '01036677772', true, 'customer', '2026-11')`, [NEW, OLD_TERMS]);
+  });
+  afterEach(async () => { await db.exec('rollback'); await as(ADMIN); });
+
+  it('welcomes him once, for his first shop, and sends the WhatsApp once', async () => {
+    const id = await open(NEW, 'صالون الترحيب');
+    await db.query(`insert into shops (owner_id, name, slug, lat, lng, invite_code) values ($1, 'الفرع التاني', 's-welcome-2', 30.05, 31.24, 'WLCM22')`, [NEW]);
+    const notes = await db.query<{ body: string; shop_id: string }>(`select body, shop_id from notifications where user_id = $1 and title = 'أهلًا بيك في احلقلي'`, [NEW]);
+    expect(notes.rows).toEqual([{ body: expect.stringContaining('نورتنا يا سيد! محل «صالون الترحيب» اتسجل.'), shop_id: id }]);
+    expect(await claim()).toEqual([{ id, phone: '+201036677771', name: 'سيد', shop: 'صالون الترحيب' }]);
+    expect(await claim()).toEqual([]);
+    await db.query(`update shop_welcome_messages set retry_at = now()`);
+    expect(await claim()).toHaveLength(1);   // refused by BeOn: tried again
+    await db.query('select finish_shop_welcome($1)', [id]);
+    await db.query(`update shop_welcome_messages set retry_at = now()`);
+    expect(await claim()).toEqual([]);
+  });
+
+  it('no WhatsApp without the new terms, with an unchecked phone, or a day later', async () => {
+    await open(OLD_TERMS, 'صالون الشروط القديمة');
+    expect(await claim()).toEqual([]);
+    await open(NEW, 'صالون الترحيب');
+    await db.query('update profiles set phone_verified = false where id = $1', [NEW]);
+    expect(await claim()).toEqual([]);
+    await db.query('update profiles set phone_verified = true where id = $1', [NEW]);
+    await db.query(`update shop_welcome_messages set created_at = now() - interval '25 hours'`);
+    expect(await claim()).toEqual([]);
+  });
+
+  it('browsers can neither read the queue nor claim from it', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_table_privilege('${role}', 'shop_welcome_messages', 'select') as t, has_function_privilege('${role}', 'claim_shop_welcomes()', 'execute') as c,
+        has_function_privilege('${role}', 'finish_shop_welcome(uuid)', 'execute') as f`)).toEqual({ t: false, c: false, f: false });
+    }
+  });
+});
+
 describe('days of use and the activity report (20261223142351_activity_days.sql, Booking Rules V4 3.3 and 3.4)', () => {
   const id = (n: number) => `00000000-0000-0000-0000-0000ac7d000${n}`;
   const [OLD, NEW, QUIET, BARBER] = [id(1), id(2), id(3), id(4)];

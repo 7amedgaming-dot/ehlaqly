@@ -33,7 +33,7 @@ export default function SignInSheet({ onIn, onClose }: { onIn: () => void; onClo
     catch (e2) { setErr((e2 as Error).message); setBusy(false); }
   };
   if (unified) return <div className="sheet-back"><section className="sheet" role="dialog" aria-modal="true" aria-labelledby="sis-title">
-    <div className="between"><b id="sis-title">{t('ادخل بحسابك')}</b><button type="button" className="icon-btn" aria-label={t('اقفل')} onClick={onClose}><Icon name="x" size={18} /></button></div>
+    <div className="between"><b id="sis-title">{t('ادخل بحسابك')}</b><button type="button" data-close className="icon-btn" aria-label={t('اقفل')} onClick={onClose}><Icon name="x" size={18} /></button></div>
     <span className="small muted">{t('حجزك هيفضل زي ما هو.')}</span>
     <UnifiedPhoneEntry initialRole="customer" onIn={role => { if (role === 'barber') window.location.assign('/barber'); else onIn(); }} onForgot={() => window.location.assign(`/login?as=customer&legacy=1&mode=forgot&next=${encodeURIComponent(here)}`)} onLegacy={() => setUnified(false)} legacyLabel="الدخول بكلمة السر أو الإيميل" google={google} onGoogle={() => signInSocial('google', 'customer', here)} />
   </section></div>;

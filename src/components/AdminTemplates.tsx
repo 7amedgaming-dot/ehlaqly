@@ -38,15 +38,6 @@ function Editor({ kind, onClose }: { kind: Kind; onClose: () => void }) {
     if (dirty && !(await askConfirm(t('فيه تعديلات لسه ما اتحفظتش. تقفل من غير حفظ؟'), { ok: t('اقفل من غير حفظ') }))) return;
     onClose();
   }, [busy, dirty, onClose, t]);
-  useEffect(() => {
-    // An open confirm sheet owns Escape. Otherwise stop the event here: the same key press would reach the sheet it opens and close it.
-    const k = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('.ask[role="alertdialog"]')) return;
-      e.stopPropagation(); void close();
-    };
-    window.addEventListener('keydown', k, true);
-    return () => window.removeEventListener('keydown', k, true);
-  }, [close]);
   const change = (next: Item[]) => { setItems(next); setDirty(true); setMsg(null); };
   const edit = (key: string, part: Partial<Item>) => change(items!.map((x) => (x.key === key ? { ...x, ...part } : x)));
   const save = async () => {
