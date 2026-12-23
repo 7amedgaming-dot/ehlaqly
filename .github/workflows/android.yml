@@ -95,6 +95,8 @@ jobs:
             cp android/app/build/outputs/bundle/release/app-release.aab "out/ehlaqly-${VERSION_CODE}.aab"
           fi
           rm -f "$RUNNER_TEMP/ehlaqly.keystore"
+      - name: No server secret inside the built files (L03-28)
+        run: node scan-secrets.cjs out/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ehlaqly-android-${{ github.run_number }}
