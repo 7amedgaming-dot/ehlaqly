@@ -72,7 +72,7 @@ export default function AdminOps() {
       {byPlan.length > 0 && (
         <section className="card grid gap-2" aria-label={t('المحلات حسب الباقة')}>
           <b>{t('المحلات حسب الباقة')}</b>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead><tr><th>{t('الباقة')}</th><th>{t('تجربة')}</th><th>{t('شغال')}</th><th>{t('سماح')}</th><th>{t('منتهي')}</th><th>{t('الكل')}</th></tr></thead>
               <tbody>

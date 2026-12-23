@@ -30,7 +30,7 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (mine.loggedIn && mine.role) router.replace(HOME_OF[mine.role]);
+    if (mine.loggedIn && mine.role) router.replace(HOME_OF[mine.role] + (mine.role === 'admin' ? location.hash : ''));   // #payments from an e-mail link opens its section
   }, [mine.loggedIn, mine.role, router]);
   useEffect(() => { if (new URLSearchParams(location.search).get('forgot') === '1') setMode('forgot'); }, []);
 

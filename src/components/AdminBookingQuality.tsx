@@ -104,14 +104,14 @@ export default function AdminBookingQuality({ onPick }: { onPick: (status: strin
 
         <details><summary>{t('محلات محتاجة متابعة')} ({n(d.shops.length)})</summary>
           <p className="small muted">{t('محلات عندها {n} طلبات على الأقل وسابت طلبات من غير رد أو لغتها بعد القبول. الرفض مش محسوب عليها.', { n: n(d.min_sample) })}</p>
-          {d.shops.length === 0 ? <p className="muted">{t('مفيش محلات في القايمة دي.')}</p> : <div className="table-wrap"><table className="table">
+          {d.shops.length === 0 ? <p className="muted">{t('مفيش محلات في القايمة دي.')}</p> : <div className="table-wrap" tabIndex={0}><table className="table">
             <thead><tr><th>{t('المحل')}</th><th>{t('الطلبات')}</th><th>{t('من غير رد')}</th><th>{t('لغاها المحل')}</th><th>{t('النسبة')}</th></tr></thead>
             <tbody>{d.shops.map((s) => <tr key={s.id}><td><button type="button" className="chip" onClick={() => window.dispatchEvent(new CustomEvent('admin-shop-detail', { detail: s.id }))}>
               {s.name}{s.code != null && ` #${fmtCode(s.code)}`}</button></td><td className="num">{n(s.requests)}</td><td className="num">{n(s.expired)}</td><td className="num">{n(s.shop_cancelled)}</td>
               <td className="num"><b>{pct(s.missed, s.requests)}</b></td></tr>)}</tbody></table></div>}
         </details>
         {d.governorates.length > 0 && <details><summary>{t('الحجوزات حسب المحافظة')}</summary>
-          <div className="table-wrap"><table className="table">
+          <div className="table-wrap" tabIndex={0}><table className="table">
             <thead><tr><th>{t('المحافظة')}</th><th>{t('الطلبات')}</th><th>{t('خلصوا')}</th><th>{t('من غير رد')}</th><th>{t('مجاش')}</th></tr></thead>
             <tbody>{d.governorates.map((g) => <tr key={g.code ?? '-'}><td>{g.name ?? t('مش محددة')}</td><td className="num">{n(g.total)}</td><td className="num">{n(g.done)}</td>
               <td className="num">{n(g.expired)}</td><td className="num">{n(g.no_show)}</td></tr>)}</tbody></table></div></details>}

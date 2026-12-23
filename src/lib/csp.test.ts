@@ -23,6 +23,7 @@ describe('cspReportOnly', () => {
     for (const rule of CSP_ENFORCED.split('; ')) expect(cspReportOnly(env)).toContain(rule);
     expect(d.get('report-uri')).toEqual([CSP_REPORT_PATH]);
     expect(d.get('script-src')).not.toContain("'unsafe-eval'");
+    expect(d.get('script-src')).toContain("'wasm-unsafe-eval'"); // Arabic names on the map
   });
 
   it('lists Meta only when the pixel is on, and skips unset or bad URLs', () => {

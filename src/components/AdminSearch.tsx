@@ -46,7 +46,7 @@ export function AdminSearch({ onGo }: { onGo: (to: SearchGo) => void }) {
     <div className="admin-search" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
       onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); box.current?.blur(); } }}>
       <Icon name="search" size={16} />
-      <input ref={box} className="input sm" type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
+      <input ref={box} className="input sm" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" role="combobox" aria-autocomplete="list" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
         placeholder={tr('دوّر على محل، شخص، رقم حجز أو دفعة')} aria-label={tr('دوّر في كل لوحة الإدارة')} aria-expanded={open && !!found} aria-controls="admin-search-list" />
       {open && found && <div id="admin-search-list" className="admin-search-list" role="listbox">
         {!groups.length ? <p className="small muted">{tr('مفيش نتايج.')}</p> : groups.map((g) => (

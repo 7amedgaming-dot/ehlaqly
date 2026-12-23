@@ -42,7 +42,8 @@ html .more-down.dir-icon { transform: rotate(-90deg); }
 /* ---------- management lists ---------- */
 .mg-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: start; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; font: inherit; }
 .mg-row:disabled { cursor: default; opacity: 1; }
-.mg-row.off { opacity: .6; }
+.mg-row.off { background: var(--surface-2); border-style: dashed; }   /* no fading: the owner still reads and opens it */
+.mg-row.off .mg-thumb { opacity: .6; }
 .mg-thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; object-fit: cover; }
 .mg-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .mg-main .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
