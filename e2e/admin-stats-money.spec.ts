@@ -104,7 +104,7 @@ test('admin home splits platform money from shop sales and labels the chart', as
   await expect(page.locator('[data-kpi="payments"]')).toBeVisible();
   await page.locator('[data-kpi="payments"]').click();
   await expect(page).toHaveURL(/#payments\?view=waiting$/);
-  await page.getByRole('tab', { name: 'لوحة المعلومات' }).click();
+  await page.getByRole('button', { name: 'لوحة المعلومات' }).click();
   await tasks.locator('[data-task="payments_waiting"]').click();
   await expect(page).toHaveURL(/#payments$/);
 });

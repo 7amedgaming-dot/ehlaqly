@@ -831,6 +831,8 @@ export const EN: Record<string, string> = {
   'ابعتلنا إيميل': 'Email us',
   'وسيلة التواصل مع الدعم هتتضاف قريب.': 'Support contact details are coming soon.',
   'لوحة الإدارة': 'Admin panel',
+  'لوحة متابعة المحلات': 'Shop follow-up board',
+  'اختيار': 'Select',
   'إدارة احلقلي': 'Ehlaqly admin',
   'تيست': 'Test',
 
