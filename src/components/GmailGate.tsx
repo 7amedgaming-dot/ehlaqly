@@ -1,12 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '@/components/Icon';
 import RecoveryEmail from '@/components/RecoveryEmail';
 import LinkWays from '@/components/LinkWays';
 import { GoogleMark } from '@/components/SocialMarks';
 import { useT } from '@/lib/prefs-context';
 import { useIosApp } from '@/lib/useNative';
-import { linkSocial } from '@/lib/sb';
+import { callOr, linkSocial } from '@/lib/sb';
 
 /**
  * Before a barber opens or joins a shop: link a Gmail (required). Their confirmation codes go there.
@@ -17,6 +17,13 @@ export default function GmailGate({ onDone }: { onDone: () => void }) {
   const t = useT();
   const ios = useIosApp();
   const [err, setErr] = useState<string | null>(null);
+  // the e-mail the Ehlaqly team wrote with this barber's shop; he still confirms it with a code
+  const [suggest, setSuggest] = useState('');
+  useEffect(() => {
+    let live = true;
+    void callOr<{ email?: string | null }[]>('my_shop_drafts', {}, async () => []).then((x) => { if (live) setSuggest(x?.[0]?.email ?? ''); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   return (
     <div className="card grid gap-3" style={{ maxWidth: 520, margin: '0 auto' }}>
       <b className="row"><Icon name="shield" size={22} />{t(ios ? 'أكّد إيميلك الأول' : 'اربط Gmail الأول')}</b>
@@ -27,7 +34,7 @@ export default function GmailGate({ onDone }: { onDone: () => void }) {
         <GoogleMark />{t('اربط حساب Google')}</button>
       <div className="or-line"><span>{t('أو بكود على الإيميل')}</span></div>
       </>}
-      <RecoveryEmail bare onChange={onDone} />
+      <RecoveryEmail bare suggest={suggest} onChange={onDone} />
       {err && <p className="err" role="alert">{err}</p>}
     </div>
   );
