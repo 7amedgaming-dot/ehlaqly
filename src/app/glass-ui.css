@@ -20,6 +20,8 @@
   html[data-style="glass"] :where(.card,.sheet,.opt-fold,.summary) :where(.kpi,.svc,.svc-tile,.src-tile,.price-tile,.crm-card,.mg-row,.receipt-row,.pay-tile,.card) {
     box-shadow: var(--lg-edge);
   }
+  /* one light per stack of cards: three on top of each other wash the text out in dark mode */
+  html[data-style="glass"] .card .card .card { background-image: none; }
   html[data-style="glass"] :is(.best,.role-card,.who-card,.plan,.plan-card,.tier-card,.shop-row,.price-tile,.opt-fold,.shop-quick > *) { border-radius: var(--r-card); }
   html[data-style="glass"] :is(.svc,.svc-tile,.src-tile,.pay-tile,.style-chip,.book-step,.person-tab,.group-ticket,.tk-grid div,.sum-big > div,.bk-no,.bk-stats > div,
     .kpis div,.facts span,.note,.err-box,.copy-row,.crm-col,.crm-card,.check,.set-opt) { border-radius: 18px; }
@@ -31,7 +33,7 @@
   /* ---------- buttons: capsules of coloured or clear glass ---------- */
   html[data-style="glass"] .btn { border-radius: var(--r-pill); }
   html[data-style="glass"] .btn:not(.unified-primary,.ghost,.danger,.ok,.light,.big-ok,.big-no,.wa-btn,.social) {
-    background-image: linear-gradient(180deg, rgb(255 255 255 / .22), rgb(255 255 255 / .04) 46%, rgb(255 255 255 / 0) 60%, rgb(120 185 255 / .22));
+    background-image: linear-gradient(180deg, rgb(255 255 255 / .17), rgb(255 255 255 / .04) 46%, rgb(255 255 255 / 0) 60%, rgb(120 185 255 / .14));
     box-shadow: inset 0 1px 1px rgb(255 255 255 / .6), inset 0 0 0 1px rgb(255 255 255 / .14), 0 10px 22px -10px rgb(11 91 211 / .7);
   }
   html[data-style="glass"] .btn.ghost:not(.social), html[data-style="glass"] .btn.social {
@@ -44,7 +46,7 @@
   html[data-style="glass"] :is(.chip,.tool-tab,.icon-btn,.icon-link,.open-switch,.role-switch,.role-switch a,.fav-btn,.badge) { border-radius: var(--r-pill); }
   html[data-style="glass"] :is(.chip,.icon-btn,.fav-btn,.area-btn,.compact-search,.tool-tab):not(.on) { box-shadow: var(--lg-edge), 0 4px 12px -8px rgb(11 42 91 / .4); }
   html[data-style="glass"] :is(.chip,.tool-tab,.src-tile,.filter-tile,.style-chip).on {
-    background: linear-gradient(180deg, rgb(255 255 255 / .22), transparent 55%, rgb(120 185 255 / .22)), var(--brand);
+    background: linear-gradient(180deg, rgb(255 255 255 / .18), transparent 55%, rgb(120 185 255 / .14)), var(--brand);
     color: #fff; border-color: transparent; box-shadow: inset 0 1px 1px rgb(255 255 255 / .55), 0 8px 18px -10px rgb(11 91 211 / .8);
   }
   html[data-style="glass"] :is(.tool-tab,.src-tile,.filter-tile).on svg { color: #fff; }
@@ -145,7 +147,7 @@
     html[data-style="glass"] :is(.range-seg,.pos-tabs) { --thumb-r: 14px; }
     html[data-style="glass"] .set-opts { --thumb-r: 18px; --thumb: var(--accent-soft); --thumb-edge: inset 0 0 0 1.5px var(--accent); }
     html[data-style="glass"] .tool-tabs {
-      --thumb: linear-gradient(180deg, rgb(255 255 255 / .22), transparent 55%, rgb(120 185 255 / .22)), var(--brand);
+      --thumb: linear-gradient(180deg, rgb(255 255 255 / .18), transparent 55%, rgb(120 185 255 / .14)), var(--brand);
       --thumb-edge: inset 0 1px 1px rgb(255 255 255 / .55), 0 8px 18px -10px rgb(11 91 211 / .8);
     }
   }

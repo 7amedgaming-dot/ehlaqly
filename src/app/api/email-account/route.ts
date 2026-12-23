@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const phone = String(body.phone ?? '').trim();
   if (!body.resend) {
     if (name.length < 2) return Response.json({ error: 'اكتب اسمك.' }, { status: 400 });
-    if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
+    if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
     if (phone && !/^01[0125]\d{8}$/.test(phone) && !/^\+[1-9]\d{7,14}$/.test(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
   }
 
