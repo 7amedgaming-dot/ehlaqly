@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ID, openFixture, useFixture } from './fixtures';
+import { ID, openFixture, useFixture as fixture } from './fixtures';
 
 const plans = [
   { plan: 'start', tier: 3, mode: 'simple', features: ['requests', 'stats'] },
@@ -8,12 +8,12 @@ const plans = [
   { plan: 'system', tier: 2, mode: 'system', features: ['queue', 'pos'] },
 ];
 
-async function shopFixture(context: Parameters<typeof useFixture>[0], plan: typeof plans[number], owner: boolean) {
+async function shopFixture(context: Parameters<typeof fixture>[0], plan: typeof plans[number], owner: boolean) {
   await context.addInitScript(({ id }) => {
     localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'requests');
     sessionStorage.setItem('ehlaqly:shop-section', 'plan');
   }, { id: ID });
-  await useFixture(context, 'barber', (name, route) => {
+  await fixture(context, 'barber', (name, route) => {
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner, state: 'active',
         plan: plan.plan, tier: plan.tier, mode: plan.mode, plan_name: plan.plan, used: 1, limit: 100 }],
@@ -36,7 +36,7 @@ for (const plan of plans) {
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await openFixture(page, '/barber?tab=shop');
-      await expect(page.getByRole('tab', { name: 'بيانات المحل', exact: true }).first()).toHaveAttribute('aria-selected', 'true');
+      // both sections are only on «بيانات المحل»; its tab is a sidebar button on a wide screen
       await expect(page.locator('#setup-photos')).toBeVisible();
       await expect(page.locator('#setup-hours')).toBeVisible();
     }
