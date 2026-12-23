@@ -31,7 +31,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 2.4 | Customer steps: notice, warning, 24 hours, 7 days, review | missing | Not wanted now: the owner kept the live 3-in-30 rule (decision D1) |
 | 2.5 | Shop measures and steps | partial | Measured here. Limits already approved in [تحكم الادمن](تحكم%20الادمن.md) section 4 (AC-04, AC-05 not built) |
 | 2.6 | Central settings, violation log, appeals, lifting | missing | AC-04 to AC-06 |
-| 2.7 | Rules shown to both sides before booking | to check | |
+| 2.7 | Rules shown to both sides before booking | works | `BookingRules.tsx`: on the customer's confirm step and in the barber's «الطلبات»; the terms page carries the same rules. No fee or fine. The text states the 10 minutes of grace: change it if a shop can ever set its own `grace_minutes`. `20261223180843_chair_no_show_rules.sql`: «مجاش» on the chair now follows D2 and D3 too |
 | 3.1 | Store installs, APK, desktop and PWA counts | partial | «تحميل التطبيق» on the admin home: presses on our Google Play links, APK downloads and browser installs, per device (`admin_install_counts`, `AdminInstalls.tsx`, `20261223172111_admin_install_counts.sql`; anonymous, in `landing_cta_daily`). Real Play installs stay in Play Console and show «غير متاح»; iPhone home-screen icons, QR scans and the `/play` link in notices are not counted |
 | 3.2 | Site visits, device, UTM | partial | `landing_cta_daily`, `landing_vitals_daily`, `admin_signup_sources`; no unique visitors or sessions |
 | 3.3 | DAU / WAU / MAU, open shops, inactive accounts | works | `20261223142351_activity_days.sql` (`activity_ping`, `admin_activity`), «النشاط والرجوع» on the admin home. Live 2026-12-23 (#781). Nothing is known before that day; the 7, 14 and 30-day numbers fill up with time |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 30 works, 5 partial, 2 missing, 2 to check, out of 39 (77% works).
+Count: 31 works, 5 partial, 2 missing, 1 to check, out of 39 (79% works).
 
 ## Definitions used by the report
 
