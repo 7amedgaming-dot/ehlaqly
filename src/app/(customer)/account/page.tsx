@@ -12,7 +12,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import FollowUs from '@/components/FollowUs';
 import { ExportMyData } from '@/components/MyDevices';
 import CustomerGuide from '@/components/CustomerGuide';
-import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
+import { call, hasSession, isAnonymous, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import InstallApp from '@/components/InstallApp';
 import PlayBanner from '@/components/PlayBanner';
@@ -32,6 +32,7 @@ export default function AccountPage() {
   const router = useRouter();
   const [signed, setSigned] = useState<boolean | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
+  const [canChangeType, setCanChangeType] = useState(false);
   const [verified, setVerified] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function AccountPage() {
       setSigned(yes);
       if (!yes) return;
       const p = await myProfile();
+      if (p?.role === 'customer') setCanChangeType(!(await isAnonymous().catch(() => true)));
       setMe(p);
       if (p) setVerified(!!p.phone_verified);
     });
@@ -92,6 +94,9 @@ export default function AccountPage() {
         <AccountRow href="/account/devices" icon="monitor" label={t('الأجهزة المسجلة')} />
       </AccountSection>
 
+      {canChangeType && <AccountSection title={t('نوع الحساب')}>
+        <AccountRow href="/settings#s-account" icon="scissors" label={t('حوّل لحساب حلاق')} />
+      </AccountSection>}
       <AccountSettings notifications={<NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />} />
       <FollowUs account guide={<CustomerGuide />} />
       <InstallApp compact />
