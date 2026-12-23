@@ -8,11 +8,12 @@ import { SITE } from '@/lib/site';
 import { pushEndpointOk } from '@/lib/push-endpoint';
 import { flushSubscriptionPaymentEmails } from '@/lib/server/subscription-payment-mail';
 import { flushDueAccountDeletions } from '@/lib/server/account-delete';
+import { flushShopWelcomes } from '@/lib/server/welcome-whatsapp';
 import { cronSecretOk, flushNotifications, type Device, type PushRow, type WebSub } from '@/lib/server/push-flush';
 
 /**
  * Sends the notifications outbox (rows the database wrote with notify_user) as real push messages
- * to every phone/browser that allowed notifications, then the payment e-mails and due account deletions.
+ * to every phone/browser that allowed notifications, then the payment e-mails, due account deletions and WhatsApp welcomes.
  * Only the database calls it: pg_cron every minute and a trigger right after new notifications, both with
  * the `x-cron-secret` header (Vault secret `cron_secret` = Railway variable CRON_SECRET). Anything else gets 401.
  * Settings: NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (browsers),
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   // the whole run goes at most every 2 seconds per server; whatever waits is picked up by the next run
   if (Date.now() - last < 2000) return NextResponse.json({ sent: 0, busy: true });
   last = Date.now();
-  const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails(), flushDueAccountDeletions()]);
+  const [response] = await Promise.all([flush(), flushSubscriptionPaymentEmails(), flushDueAccountDeletions(), flushShopWelcomes()]);
   return response;
 }
 export async function GET(req: Request) { return POST(req); }
