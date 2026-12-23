@@ -48,7 +48,7 @@ export function AccountSection({ title, children }: { title?: string; children: 
   );
 }
 
-export function AccountSettings({ notifications }: { notifications?: ReactNode }) {
+export function AccountSettings({ notifications, accountType }: { notifications?: ReactNode; accountType?: ReactNode }) {
   const t = useT();
   return (
     <AccountSection title={t('الإعدادات')}>
@@ -60,6 +60,7 @@ export function AccountSettings({ notifications }: { notifications?: ReactNode }
       <AccountRow icon="map" label={t('اللغة')} href="/settings#s-lang" />
       <AccountRow icon="sun" label={t('المظهر')} href="/settings#s-look" />
       <AccountDisclosure icon="shield" label={t('الخصوصية والأمان')}>
+        {accountType}
         <AccountRow icon="receipt" label={t('الشروط')} href="/terms" />
         <AccountRow icon="shield" label={t('سياسة الخصوصية')} href="/privacy" />
         <AccountRow icon="trash" label={t('مسح الحساب')} href="/delete-account" danger />
