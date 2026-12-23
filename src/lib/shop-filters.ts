@@ -1,5 +1,4 @@
 import { uiLocale } from '@/lib/i18n';
-import { matchesSearch } from '@/lib/search-text';
 
 /** The fields of a nearby shop the customer's search and filters look at. */
 export type FilterableShop = {
@@ -10,7 +9,7 @@ export type FilterableShop = {
 
 export type Sort = 'near' | 'top' | 'cheap' | 'chairs' | 'featured';
 export type ShopFilters = {
-  q: string;                 // shop name, area or service
+  q: string;                 // sent to the server (shops_search), never matched here: it also finds by city, governorate and shop code
   sort: Sort;
   openNow: boolean;
   freeChair: boolean;
@@ -31,14 +30,13 @@ export function activeFilterCount(f: ShopFilters): number {
 }
 
 /**
- * Search and filter the nearby list. Open-now and rating come from the caller (Google's when linked, else احلقلي's).
+ * Filter and sort the nearby list; the server has already searched the text. Open-now and rating come from the caller (Google's when linked, else احلقلي's).
  * «everywhere» test shops stay first, as in the database order; the rest keep nearest-first unless another sort is chosen.
  */
 const km = (s: { distanceKm: number | null }) => s.distanceKm ?? Infinity;
 
 export function filterShops<S extends FilterableShop>(list: S[], f: ShopFilters, view: { open: (s: S) => boolean; rating: (s: S) => number | null }): S[] {
   const out = list.filter((s) => {
-    if (f.q.trim() && !matchesSearch([s.name, s.area, ...(s.serviceNames ?? [])].join(' '), f.q)) return false;
     if (f.openNow && !view.open(s)) return false;
     if (f.freeChair && !(s.isOpen && s.freeChairs > 0)) return false;
     if (f.maxKm != null && !s.everywhere && km(s) > f.maxKm) return false;

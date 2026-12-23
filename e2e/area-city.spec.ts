@@ -44,7 +44,7 @@ test('a search with no result nearby keeps its text when the customer browses wi
   await useFixture(context, 'customer', (name, route) => (name === 'areas_live' ? route.fulfill({ json: AREAS }) : undefined));
   await context.route('**/api/nearby**', (route) => {
     const p = new URL(route.request().url()).searchParams;
-    const shops = !p.has('lat') && p.get('q') === 'السويس' ? [{ ...SHOP, distanceKm: null }] : [];
+    const shops = !p.has('lat') && p.get('q') === 'السويس' ? [{ ...SHOP, name: 'صالون الجيش', cityName: 'السويس', distanceKm: null }] : [];   // the text is only in its city
     return route.fulfill({ json: { google: 'off', located: p.has('lat'), radius: Number(p.get('radius')), total: shops.length, offset: 0, shops } });
   });
   await context.route('**/api/places**', (route) => route.fulfill({ json: { places: [] } }));
@@ -55,7 +55,7 @@ test('a search with no result nearby keeps its text when the customer browses wi
   await search.fill('السويس');
   await page.getByRole('button', { name: 'تصفح من غير موقع' }).click();
   await expect(search).toHaveValue('السويس');
-  await expect(page.getByText('صالون السويس').first()).toBeVisible();
+  await expect(page.getByText('صالون الجيش').first()).toBeVisible();
 });
 
 test('glass puts the nearest open shop first and keeps booking, details, directions and favorites separate', async ({ context, page }) => {
