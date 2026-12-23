@@ -12,6 +12,7 @@ import NotifyPrompt from '@/components/NotifyPrompt';
 import FollowUs from '@/components/FollowUs';
 import { ExportMyData } from '@/components/MyDevices';
 import CustomerGuide from '@/components/CustomerGuide';
+import AccountType from '@/components/AccountType';
 import { call, hasSession, myProfile, sb, sbAvailable } from '@/lib/sb';
 import VerifyPhone from '@/components/VerifyPhone';
 import InstallApp from '@/components/InstallApp';
@@ -92,6 +93,7 @@ export default function AccountPage() {
         <AccountRow href="/account/devices" icon="monitor" label={t('الأجهزة المسجلة')} />
       </AccountSection>
 
+      {me?.role === 'customer' && <AccountType role="customer" />}
       <AccountSettings notifications={<NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />} />
       <FollowUs account guide={<CustomerGuide />} />
       <InstallApp compact />
