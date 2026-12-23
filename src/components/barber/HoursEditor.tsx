@@ -96,7 +96,7 @@ export function hoursError(week: DayHours[]): string | null {
   return null;
 }
 
-const defaultWeek = (): DayHours[] => [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, opens: '12:00', closes: '00:00', closed: false }));
+export const defaultWeek = (): DayHours[] => [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, opens: '12:00', closes: '00:00', closed: false }));
 export const loadWeek = (shopId: string) => call<DayHours[]>('shop_hours_get', { p_shop: shopId }).then((h) => (h.length === 7 ? h : defaultWeek()));
 
 /**

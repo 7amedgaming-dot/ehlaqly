@@ -12,6 +12,7 @@ const { rpc, updateUserById, deleteUser, getUserById, list, remove } = vi.hoiste
 vi.mock('./otp', () => ({
   admin: () => ({
     rpc,
+    from: () => ({ select: () => ({ in: async () => ({ data: [{ id: 'd1' }], error: null }) }) }),
     auth: { admin: { updateUserById, deleteUser, getUserById } },
     storage: { from: () => ({ list, remove }) },
   }),
@@ -34,7 +35,7 @@ it('soft-deletes accounts whose recovery period ended, detaching identities and 
   expect(deleteUser).toHaveBeenCalledTimes(1);
   expect(deleteUser).toHaveBeenCalledWith('u1', true);
   expect(updateUserById).toHaveBeenCalledWith('u1', { user_metadata: { name: null, phone: null, role: null, deleted: true } });
-  expect(remove).toHaveBeenCalledWith(['s1/a.jpg']);
+  expect(remove).toHaveBeenCalledWith(['s1/a.jpg', 'd1/a.jpg']);   // d1: uploaded by the team before the claim
 });
 
 it('treats an already soft-deleted user as an idempotent retry (#356)', async () => {

@@ -14069,6 +14069,76 @@ describe('numbers per salesperson (V4 7.3, sales_numbers.sql)', () => {
   });
 });
 
+describe('the team finishes a waiting shop for its owner (V4 6.1, shop_draft_setup.sql)', () => {
+  const OWNER = '00000000-0000-0000-0000-0000000e6101', SUPPORT = '00000000-0000-0000-0000-0000000e6102';
+  const asReal = async (uid: string) => { await as(uid); await db.query("select set_config('request.jwt.claims', '', false)"); };
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  const make = async (plan: string | null = 'pro') => (await one<{ id: string }>(`select admin_shop_draft_create('عم فتحي', '01036711111', 'صالون فتحي', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'),
+    'شارع فتحي', 30.0771, 31.2471, $1, '', 'visit', true) as id`, [plan]))!.id;
+  const photo = (id: string, name = 'a1.jpg') => `https://x.supabase.co/storage/v1/object/public/shop-photos/${id}/${name}`;
+  const week = (over: object = {}) => [0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, opens: '10:00', closes: '22:00', closed: dow === 1, ...(dow === 5 ? over : {}) }));
+  const full = (id: string) => ({ email: ' Fathy@Example.com ', services: [{ key: 'hair', price: 90 }, { key: 'beard', price: 45 }], hours: week(), workers: ['حسن', ' علي '], logo: photo(id, 'l.png'), photos: [photo(id)] });
+  const save = 'select admin_shop_draft_setup($1, $2)';
+  const claimAs = async (id: string) => { await asReal(OWNER); const s = (await one<{ s: string }>('select claim_shop_draft($1) as s', [id]))!.s; await as(ADMIN); return s; };
+  beforeEach(async () => {
+    await db.query('begin');
+    await db.query('insert into auth.users (id) values ($1), ($2)', [OWNER, SUPPORT]);
+    await db.query("insert into profiles (id, full_name, phone, phone_verified, role) values ($1, 'فتحي', '01036711111', true, 'customer'), ($2, 'دعم', '01036722222', true, 'customer')", [OWNER, SUPPORT]);
+    await db.query("insert into platform_roles (user_id, role) values ($1, 'support')", [SUPPORT]);
+    await as(ADMIN);
+  });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('everything saved on the draft is in the shop after the claim', async () => {
+    const id = await make();
+    await db.query(save, [id, JSON.stringify(full(id))]);
+    await asReal(OWNER);
+    expect((await one<{ l: { email: string }[] }>('select my_shop_drafts() as l'))!.l[0].email).toBe('fathy@example.com');
+    const sid = await claimAs(id);
+    expect(await one('select logo_url, photos from shops where id = $1', [sid])).toEqual({ logo_url: photo(id, 'l.png'), photos: [photo(id)] });
+    expect(await one("select jsonb_object_agg(key, price) as p from shop_services where shop_id = $1 and active", [sid])).toEqual({ p: { hair: 90, beard: 45 } });
+    expect(await one("select svc_offered($1, 'hair') as hair, svc_offered($1, 'color') as color", [sid])).toEqual({ hair: true, color: false });
+    expect(await one("select count(*)::int as n, count(*) filter (where closed)::int as closed, min(opens)::text as opens from shop_hours where shop_id = $1", [sid])).toEqual({ n: 7, closed: 1, opens: '10:00:00' });
+    expect(await one('select array_agg(barber_name order by position) as names, count(profile_id)::int as linked from chairs where shop_id = $1', [sid])).toMatchObject({ names: ['فتحي', 'حسن', 'علي'] });
+    expect(await one('select setup_skipped as s from shop_drafts where id = $1', [id])).toEqual({ s: [] });
+    expect(await refused(save, [id, '{}'])).toMatch(/بالفعل/);
+  });
+
+  it('a part that no longer fits is named and skipped, and the owner still gets the shop', async () => {
+    const id = await make();
+    await db.query(save, [id, JSON.stringify(full(id))]);
+    await db.query("update plans set max_chairs = 2 where key = 'pro'");
+    const sid = await claimAs(id);
+    expect(await one('select setup_skipped as s from shop_drafts where id = $1', [id])).toEqual({ s: ['workers'] });
+    expect(await one('select (select count(*)::int from chairs where shop_id = $1) as chairs, (select count(*)::int from shop_services where shop_id = $1) as services', [sid])).toEqual({ chairs: 1, services: 2 });
+  });
+
+  it('refuses bad values, photos of another draft and people without the permission', async () => {
+    const id = await make(); const ok = full(id);
+    for (const bad of [{ x: 1 }, [], { ...ok, email: 'nope' }, { ...ok, services: [{ key: 'hair', price: 0 }] }, { ...ok, services: [{ key: 'nope', price: 5 }] }, { ...ok, services: [ok.services[0], ok.services[0]] },
+      { ...ok, services: 'x' }, { ...ok, hours: week().slice(1) }, { ...ok, hours: week({ opens: '25:00' }) }, { ...ok, hours: week({ opens: '22:00' }) }, { ...ok, hours: week({ dow: 4 }) }, { ...ok, workers: ['ع'] }, { ...ok, workers: [null] },
+      { ...ok, workers: Array(20).fill('عامل') }, { ...ok, photos: Array(7).fill(photo(id)) }, { ...ok, photos: [photo(OWNER)] }, { ...ok, logo: 'https://evil.test/a.png' }])
+      expect(await refused(save, [id, JSON.stringify(bad)]), JSON.stringify(bad).slice(0, 80)).not.toBe('');
+    await db.query("insert into recovery_emails (user_id, email) values ($1, 'taken@example.com')", [SUPPORT]);
+    expect(await refused(save, [id, JSON.stringify({ email: 'Taken@example.com' })])).toMatch(/حساب تاني/);
+    expect(await one('select setup from shop_drafts where id = $1', [id])).toEqual({ setup: {} });
+    expect(await one('select admin_shop_draft_editable($1) as e', [id])).toEqual({ e: true });
+    await asReal(SUPPORT);
+    expect(await refused(save, [id, '{}'])).toMatch(/مش مسموح/);
+    expect(await one('select admin_shop_draft_editable($1) as e', [id])).toEqual({ e: false });
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_shop_draft_setup(uuid,jsonb)', 'admin_shop_draft_editable(uuid)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await can('shop_draft_apply(uuid,jsonb)')).toEqual({ a: false, b: false });
+  });
+
+  it('an untouched draft is claimed as before, and deleting its shop is not held back by it', async () => {
+    const id = await make(null); const sid = await claimAs(id);
+    expect(await one('select setup_skipped as s, claimed_shop_id as shop from shop_drafts where id = $1', [id])).toEqual({ s: [], shop: sid });
+    expect((await one<{ r: { id: string } }>('select admin_purge_shop($1) as r', [sid]))!.r.id).toBe(sid);
+    expect(await one('select claimed_shop_id as shop, claimed_at is not null as claimed from shop_drafts where id = $1', [id])).toEqual({ shop: null, claimed: true });
+  });
+});
+
 describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', () => {
   const SUPPORT = '00000000-0000-0000-0000-0000000e2601', CUST = '00000000-0000-0000-0000-0000000e2602';
   type Hit = { shop_id: string; kind: string; freeze: boolean; days?: number; asked?: number; missed?: number; pct?: number };

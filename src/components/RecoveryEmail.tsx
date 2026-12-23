@@ -10,12 +10,13 @@ import { onlyDigits } from '@/lib/format';
  * The e-mail linked to a phone account, confirmed with a code: it signs in with the same password and
  * gets «نسيت كلمة السر» codes. `bare` = inside «طرق الدخول» (no card of its own).
  */
-export default function RecoveryEmail({ bare = false, onChange }: { bare?: boolean; onChange?: () => void } = {}) {
+export default function RecoveryEmail({ bare = false, suggest = '', onChange }: { bare?: boolean; suggest?: string; onChange?: () => void } = {}) {
   const t = useT();
   const [current, setCurrent] = useState<string | null | undefined>(undefined);
   const [on, setOn] = useState(false);
   const [edit, setEdit] = useState(false);
-  const [email, setEmail] = useState('');
+  const [typed, setEmail] = useState<string | null>(null);
+  const email = typed ?? suggest;
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
