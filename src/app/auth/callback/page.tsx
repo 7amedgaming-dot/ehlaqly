@@ -60,9 +60,10 @@ export default function AuthCallbackPage() {
         if (code) {
           const { error } = await sb().auth.exchangeCodeForSession(code);
           if (error) throw new Error(oauthFailureMessage(error.code, error.message));
-          history.replaceState(history.state, '', location.pathname);   // the used code leaves the address bar
         }
         const { data, error: userError } = await sb().auth.getUser();
+        // the used code or tokens leave the address bar (Back brings the old address with its tokens here again)
+        history.replaceState(history.state, '', location.pathname);
         if (userError) throw new Error(oauthFailureMessage(userError.code, userError.message));
         if (!data.user) throw new Error('ماقدرناش نكمل تسجيل الدخول. جرّب تاني.');
         try { intent.current = JSON.parse(localStorage.getItem('ehlaqly:intent') || '{}'); localStorage.removeItem('ehlaqly:intent'); } catch { /* none */ }
