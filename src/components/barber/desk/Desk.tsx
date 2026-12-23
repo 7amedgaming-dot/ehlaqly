@@ -175,6 +175,11 @@ export function Desk({ shop, reload }: { shop: MyShop; reload: () => void }) {
     try { last = localStorage.getItem(lastKey); } catch { /* private mode */ }
     return deskStart(shop.plan, simple ? 'simple' : 'system', last, (k) => k === 'dash' || show(k as Go)) as Tab;
   });
+  // The saved page opens before the role and the plan's list arrive. If they don't open it (a changed role or plan,
+  // a shared device), go to the home instead of a screen whose every action the server refuses.
+  const barred = !['dash', 'more', 'marketing'].includes(tab)
+    && !(deskAllows(shop.mode, shop.tier, tab as DeskSection, features) && roleAllows(access, tab));
+  useEffect(() => { if (barred) setTabRaw('dash'); }, [barred]);
   const chatBadges = useBookingChatBadges(tab === 'requests' ? [...reqs.map((r) => r.request_id), ...accepted.map((a) => a.group_id)] : []);
   const [identity, setIdentity] = useState<ShopIdentity | null>(null);
   const [imported, setImported] = useState(0);   // a sheet import finished: reload the lists (R9.16)
