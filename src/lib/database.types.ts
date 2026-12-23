@@ -4738,6 +4738,8 @@ export type Database = {
           owner_name: string
           owner_phone: string
           plan: string | null
+          setup: Json
+          setup_skipped: string[]
           shop_name: string
         }
         Insert: {
@@ -4765,6 +4767,8 @@ export type Database = {
           owner_name: string
           owner_phone: string
           plan?: string | null
+          setup?: Json
+          setup_skipped?: string[]
           shop_name: string
         }
         Update: {
@@ -4792,6 +4796,8 @@ export type Database = {
           owner_name?: string
           owner_phone?: string
           plan?: string | null
+          setup?: Json
+          setup_skipped?: string[]
           shop_name?: string
         }
         Relationships: [
@@ -8225,6 +8231,13 @@ export type Database = {
         Args: { p_id: string; p_name: string; p_perms: string[] }
         Returns: string
       }
+      admin_shop_rule_exempt: { Args: { p_reason?: string; p_shop: string }; Returns: undefined }
+      admin_shop_rules: { Args: { p_rules?: Json }; Returns: Json }
+      admin_shop_rules_save: { Args: { p_rules: Json }; Returns: undefined }
+      shop_rules: { Args: Record<PropertyKey, never>; Returns: Json }
+      shop_rules_check: { Args: { p_rules: Json }; Returns: Json }
+      shop_rules_eval: { Args: { p_rules: Json }; Returns: { evidence: Json; freeze: boolean; kind: string; shop_id: string }[] }
+      shop_rules_tick: { Args: Record<PropertyKey, never>; Returns: number }
       admin_sales_stats: { Args: { p_days?: number }; Returns: Json }
       admin_schedule_featured: {
         Args: {
@@ -8357,6 +8370,9 @@ export type Database = {
         }
         Returns: string
       }
+      admin_shop_draft_editable: { Args: { p_draft: string }; Returns: boolean }
+      admin_shop_draft_setup: { Args: { p_draft: string; p_setup: Json }; Returns: undefined }
+      shop_draft_apply: { Args: { p_setup: Json; p_shop: string }; Returns: string[] }
       admin_shop_draft_invite: { Args: { p_draft: string }; Returns: Json }
       admin_shop_drafts: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_shop_edit_identity: {
@@ -8412,6 +8428,7 @@ export type Database = {
       admin_shop_support_view: { Args: { p_shop: string }; Returns: Json }
       admin_shops: { Args: { p_q?: string }; Returns: Json }
       admin_signup_sources: { Args: { p_from: string; p_to: string }; Returns: Json }
+      admin_site_visits: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_staff_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_staff_session_end: {
         Args: { p_session: string }
@@ -10789,6 +10806,7 @@ export type Database = {
       sign_out_session: { Args: { p_session: string }; Returns: undefined }
       slot_of: { Args: { p_at: string }; Returns: string }
       slot_taken: { Args: { p_shop: string; p_slot: string }; Returns: number }
+      site_visit_count: { Args: { p_device: string; p_first: boolean; p_source: string }; Returns: undefined }
       staff_advance_decide: {
         Args: {
           p_account?: string

@@ -92,8 +92,6 @@ function Settings() {
 
   return (
     <div className="set-wrap">
-      {me.loggedIn && (role === 'customer' || role === 'barber') && <AccountType role={role} />}
-
       <div className="between">
         <h1 className="title">{t('الإعدادات')}</h1>
         {synced === true && <span className="set-saved"><Icon name="check" size={16} />{t('محفوظة على حسابك')}</span>}
@@ -174,9 +172,17 @@ function Settings() {
         </section>
       )}
 
+      {me.loggedIn && (role === 'customer' || role === 'barber') && (
+        <section className="grid gap-2" aria-labelledby="s-privacy">
+          <h2 id="s-privacy" className="set-h">{t('الخصوصية والأمان')}</h2>
+          <div className="set-group">
+            <AccountType role={role} />
+            <Link href="/delete-account" className="set-row"><span className="row"><Icon name="trash" size={20} />{t('مسح الحساب')}</span><Icon name="chevron" size={18} /></Link>
+          </div>
+        </section>
+      )}
 
       <section className="set-group">
-        {me.loggedIn && role !== 'admin' && <Link href="/delete-account" className="set-row"><span className="row"><Icon name="trash" size={20} />{t('مسح الحساب')}</span><Icon name="chevron" size={18} /></Link>}
         {me.loggedIn && role === 'customer' && <Link href="/account" className="set-row"><span className="row"><Icon name="key" size={20} />{t('كلمة السر والإيميل والحسابات المربوطة')}</span><Icon name="chevron" size={18} /></Link>}
         <button type="button" className="set-row" style={{ border: 0, background: 'none', color: 'inherit', width: '100%', font: 'inherit', textAlign: 'start' }}
           onClick={() => setPrefs({ ...DEFAULT_PREFS, notify: Object.fromEntries(Object.keys(prefs.notify).map((k) => [k, true])) })}>

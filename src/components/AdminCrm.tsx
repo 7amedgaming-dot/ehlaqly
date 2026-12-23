@@ -99,6 +99,7 @@ export default function AdminCrm({ canEdit, canAssist = false }: { canEdit: bool
         {canEdit && <AdminTemplates kind="crm" />}
         {canEdit && <a className="btn sm ghost" href="#crm?view=leads"><Icon name="users" size={16} />{t('محلات لسه ما سجلتش')}</a>}
         {canEdit && <a className="btn sm ghost" href="#crm?view=sales"><Icon name="chart" size={16} />{t('أرقام فريق المبيعات')}</a>}
+        <a className="btn sm ghost" href="#crm?view=rules"><Icon name="sliders" size={16} />{t('قواعد المحلات')}</a>
         {canAssist && <a className="btn sm ghost" href="#shops"><Icon name="plus" size={16} />{t('ضيف محل لحلاق')}</a>}
       </div>
       {err && <p className="err">{err}</p>}

@@ -73,6 +73,20 @@ describe('shop photos', () => {
   });
 });
 
+describe('photos for a shop that waits for its owner', () => {
+  const send = () => { const form = new FormData(); form.set('draft', SHOP); form.set('file', new Blob([PNG]));
+    return shopPhoto(new Request('http://localhost/', { method: 'POST', headers: { authorization: 'Bearer t' }, body: form })); };
+  it.each([[true, 200], [false, 403]])('the database says %s', async (answer, status) => {
+    const ask = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(answer));
+    m.upload.mockResolvedValue({ error: null });
+    expect((await send()).status).toBe(status);
+    expect(ask).toHaveBeenCalledWith('http://db.test/rest/v1/rpc/admin_shop_draft_editable', expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer t' }) }));
+    expect(m.upload).toHaveBeenCalledTimes(answer ? 1 : 0);
+    if (answer) expect(m.upload.mock.calls[0][0]).toMatch(new RegExp(`^${SHOP}/`));
+    ask.mockRestore();
+  });
+});
+
 describe.each([['shop', shopPhoto], ['chat', chatPhoto]] as const)('%s image limits', (_, post) => {
   it.each([[2 * 1024 * 1024 + 1, 413], [32, 415]])('checks %i bytes before storage', async (size, status) => {
     const form = new FormData();

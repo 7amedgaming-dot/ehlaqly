@@ -14,7 +14,7 @@ vi.mock('@/lib/server/otp', () => ({
   admin: () => ({}), allow: m.allow,
 }));
 vi.mock('@/lib/server/account-delete', () => ({
-  removeShopPhotos: m.removePhotos, finishAccountDeletion: m.finish,
+  draftFolders: async () => ['draft-1'], removeShopPhotos: m.removePhotos, finishAccountDeletion: m.finish,
 }));
 
 const TARGET = '11111111-2222-3333-4444-555555555555';
@@ -115,7 +115,7 @@ describe('successful data step and privileged cleanup', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ deleted: true, photosLeft: true, id: TARGET });
     expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(m.removePhotos).toHaveBeenCalledWith(expect.anything(), [TARGET]);
+    expect(m.removePhotos).toHaveBeenCalledWith(expect.anything(), [TARGET, 'draft-1']);
     expect(m.finish).not.toHaveBeenCalled();
   });
   it('account deletion reports partial failure if the login cannot be disabled', async () => {

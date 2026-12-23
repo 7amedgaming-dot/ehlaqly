@@ -1259,7 +1259,7 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
 .booking-card { border-inline-start: 4px solid var(--accent); }
 .hours-row { display: grid; grid-template-columns: 64px auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 .hours-row.closed .input { opacity: .45; }
-@media (max-width: 360px) { .hours-row { grid-template-columns: 1fr auto; } .hours-row .input { grid-column: span 1; } }
+@media (max-width: 360px) { .hours-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hours-row .input { min-width: 0; padding-inline: 8px; } .hours-row .input::-webkit-calendar-picker-indicator { display: none; } }
 .hours-row .input { min-height: 40px; padding: 6px 8px; }
 .week-hours { display: grid; gap: 2px; }
 .week-hours .today { color: var(--accent); font-weight: 700; }

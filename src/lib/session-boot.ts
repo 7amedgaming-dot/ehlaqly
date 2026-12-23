@@ -4,7 +4,7 @@
 export function canPaintBeforeSession(pathname: string | null): boolean {
   return pathname !== null && (
     pathname === '/' || pathname === '/login' || pathname === '/about' || pathname === '/app'
-    || pathname === '/barbers' || pathname === '/terms' || pathname === '/privacy'
+    || pathname === '/barbers' || pathname === '/explore' || pathname === '/terms' || pathname === '/privacy'
     || pathname.startsWith('/area/') || pathname.startsWith('/s/')
   );
 }

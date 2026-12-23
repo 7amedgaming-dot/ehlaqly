@@ -6,7 +6,7 @@ import { askConfirm } from '@/components/Dialogs';
 import { call, sb } from '@/lib/sb';
 
 /** A logo keeps its transparent background: PNG, longest side 512px. */
-async function shrinkLogo(file: File): Promise<Blob> {
+export async function shrinkLogo(file: File): Promise<Blob> {
   const img = await createImageBitmap(file);
   const k = Math.min(1, 512 / Math.max(img.width, img.height));
   const c = document.createElement('canvas');

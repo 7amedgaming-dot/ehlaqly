@@ -9,6 +9,7 @@ import { call, callOr, sb } from '@/lib/sb';
 import type { AppError } from '@/lib/errors';
 import { uiLocale } from '@/lib/i18n';
 import { latinDigits } from '@/lib/format';
+import AdminDraftSetup, { missingParts, partName, type DraftSetup } from './AdminDraftSetup';
 
 const MapView = dynamic(() => import('./MapView'), { ssr: false });
 
@@ -18,7 +19,7 @@ const MapView = dynamic(() => import('./MapView'), { ssr: false });
    The link opens nothing by itself, so the team never holds a code, a password or a session of the barber. */
 type Draft = { id: string; owner_name: string; owner_phone: string; shop_name: string; area: string; plan: string | null; note: string;
   created_at: string; by: string; state: 'open' | 'claimed' | 'cancelled' | 'declined'; claimed_shop_id: string | null;
-  consent_via?: string | null; invited_at?: string | null; invite_expires_at?: string | null; invite_opened_at?: string | null };
+  consent_via?: string | null; invited_at?: string | null; invite_expires_at?: string | null; invite_opened_at?: string | null; setup?: DraftSetup; setup_skipped?: string[] };
 type Stats = { shops: { all: number; assisted: number }; staff: { name: string; saved: number; invited: number; claimed: number; live: number; paying: number }[] };
 const CONSENT: Record<string, string> = { call: 'مكالمة', visit: 'زيارة المحل', whatsapp: 'واتساب' };
 const STATE: Record<Draft['state'], [string, string]> = { open: ['warn', 'مستني الحلاق'], claimed: ['ok', 'اتربط بحسابه'], cancelled: ['busy', 'اتلغى'], declined: ['busy', 'صاحب الرقم قال مش محله'] };
@@ -52,6 +53,7 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [stats, setStats] = useState<Stats | null>(null);
+  const [setupOf, setSetupOf] = useState<string | null>(null);   // the draft whose details are open
   const [invite, setInvite] = useState<{ draft: string; url: string; copied?: boolean } | null>(null);
   const load = useCallback(async () => {
     const [rows, numbers] = await Promise.all([callOr<Draft[]>('admin_shop_drafts', {}, async () => []).catch(() => []),
@@ -192,9 +194,14 @@ export default function AdminShopDrafts({ canEdit, canPlans }: { canEdit: boolea
               {d.note && <span className="small">{d.note}</span>}
               <span className="small muted">{t('سجّله {name}', { name: d.by || '—' })}{d.consent_via ? ` · ${t('الموافقة: {how}', { how: t(CONSENT[d.consent_via] ?? d.consent_via) })}` : ''}</span>
               {d.state === 'open' && <span className="small">{t(inviteStep(d))}</span>}
+              {d.state === 'open' && missingParts(d.setup).length > 0 && <span className="small muted">{t('ناقص: {parts}', { parts: missingParts(d.setup).map((x) => t(x)).join(t('، ')) })}</span>}
+              {!!d.setup_skipped?.length && <span className="small">{t('ما اتحفظش مع الاستلام: {parts}', { parts: d.setup_skipped.map((x) => t(partName(x))).join(t('، ')) })}</span>}
               {canEdit && d.state === 'open' && <div className="chips">
+                <button type="button" className="chip" aria-expanded={setupOf === d.id} onClick={() => setSetupOf(setupOf === d.id ? null : d.id)}>{t('كمّل بيانات المحل')}</button>
                 <button type="button" className="chip" disabled={busy} onClick={() => void makeInvite(d)}>{t(d.invited_at ? 'دعوة جديدة' : 'اعمل دعوة')}</button>
                 <button type="button" className="chip danger" onClick={() => void cancel(d)}>{t('الغيه')}</button></div>}
+              {canEdit && d.state === 'open' && setupOf === d.id && <AdminDraftSetup draft={d.id} setup={d.setup ?? {}}
+                onSaved={async () => { await load(); setSetupOf(null); setOk(t('اتحفظت بيانات «{shop}».', { shop: d.shop_name })); }} />}
               {invite?.draft === d.id && d.state === 'open' && <div className="note wrap" role="status">
                 <span>{t('الدعوة جاهزة وشغالة 7 أيام. ابعتها لصاحب المحل بس. لو عملت دعوة تانية، دي هتقف.')}</span>
                 <span className="row wrap gap-2">

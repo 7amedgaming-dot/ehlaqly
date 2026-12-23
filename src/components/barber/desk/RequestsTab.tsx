@@ -14,6 +14,7 @@ import { dayTime, svcName, type Accepted, type MyShop, type Req, type State } fr
 import type { Act } from './useDesk';
 import { ArrivalServices, RequestCard } from './requests';
 import type { Tab } from './nav';
+import BookingRules from '@/components/BookingRules';
 
 type Finish = (a: Accepted, billNow: boolean) => Promise<void> | void;
 
@@ -54,7 +55,7 @@ function AcceptedCard({ a, act, info, access, unread, simple, pos, finish, onCha
               <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
               <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="clock" size={24} /><span>{t('خلص والفاتورة بعدين')}</span></button>
             </> : <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="check" size={24} /><span>{t('تم تقديم الخدمة')}</span></button>}
-            <button className="ia no" onClick={async () => { if (await askConfirm(t('تسجّل إن {name} مجاش؟ ده بيتحسب عليه.', { name: a.name }), { danger: true, ok: t('مجاش') })) await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.')); }}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
+            <button className="ia no" onClick={async () => { if (await askConfirm(t('تسجّل إن {name} مجاش؟ بيتحسب عليه لو عدّت 10 دقايق على ميعاده أو من ما ناديته.', { name: a.name }), { danger: true, ok: t('مجاش') })) await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.')); }}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
           </>
         )}
       </div>
@@ -83,6 +84,7 @@ export function RequestsTab({ shop, simple, has, show, canAutoAccept, reqs, acce
       <h2 className="desk-h"><Icon name="bell" size={22} />{t('طلبات جديدة')} ({reqs.length.toLocaleString(uiLocale())})</h2>
       {reqs.length ? reqs.map((r) => <RequestCard key={r.request_id} r={r} act={act} big={simple} shopId={shop.id} preview={!roleAllows(access, 'queue')} />)
         : <div className="empty-ico"><Icon name="bell" size={40} /><span>{t('مستني طلبات... أول ما زبون يطلب هيرن هنا.')}</span></div>}
+      <BookingRules side="barber" />
 
       {accepted.length > 0 && <h2 className="desk-h"><Icon name="users" size={22} />{t('الحجوزات المؤكدة')} ({accepted.length.toLocaleString(uiLocale())})</h2>}
       <div className="desk-confirmed">

@@ -34,7 +34,16 @@ export async function retireAuthLogin(db: Db, user: string): Promise<boolean> {
 export async function finishAccountDeletion(db: Db, user: string, r: DeleteResult): Promise<{ login: boolean; photosLeft: boolean }> {
   const login = await retireAuthLogin(db, user);
   if (!login) return { login: false, photosLeft: true };
-  return { login: true, photosLeft: !(await removeShopPhotos(db, r.shops ?? [], r.photos ?? [])) };
+  const shops = r.shops ?? [];
+  return { login: true, photosLeft: !(await removeShopPhotos(db, [...shops, ...await draftFolders(db, shops)], r.photos ?? [])) };
+}
+
+/** Photos the team uploaded before the owner claimed the shop sit in a folder named after the draft. */
+export async function draftFolders(db: Db, shops: string[]): Promise<string[]> {
+  if (!shops.length) return [];
+  const { data, error } = await db.from('shop_drafts').select('id').in('claimed_shop_id', shops);
+  if (error) console.error('draft photo folders: lookup failed', error.code);
+  return (data ?? []).map((d) => d.id as string);
 }
 
 /** Removes every stored photo of these shops (their folders) and the given photo links. True when all went. */

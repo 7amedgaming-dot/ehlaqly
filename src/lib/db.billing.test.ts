@@ -12943,6 +12943,37 @@ describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
   });
 });
 
+describe('site visits for the admin (V4 3.2)', () => {
+  it('counts visits and first-of-the-day devices, adds up only the period, for the team only', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_site_visits('2026-12-20', '2026-12-20')`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const read = async (from: string, to: string) => (await one<{ r: object }>(`select admin_site_visits($1, $2) as r`, [from, to]))!.r;
+    expect(await fails(`select admin_site_visits('2026-12-21', '2026-12-20')`)).toMatch(/الفترة/);
+    await db.query('begin');
+    try {
+      await db.query(`delete from site_visits_daily`);
+      expect(await read('2026-12-20', '2026-12-21')).toEqual({ since: null, visits: 0, visitors: 0, devices: [], sources: [] });
+      await db.query(`select site_visit_count('android','google',true), site_visit_count('android','google',false)`);
+      expect(await one(`select day = (now() at time zone 'Africa/Cairo')::date as today, visits, visitors from site_visits_daily`)).toEqual({ today: true, visits: 2, visitors: 1 });
+      await db.query(`delete from site_visits_daily`);
+      await db.query(`insert into site_visits_daily (day, device, source, visits, visitors) values ('2026-12-19','app','direct',50,50),
+        ('2026-12-20','android','google',4,3), ('2026-12-21','android','direct',2,1), ('2026-12-21','computer','google',1,1)`);
+      expect(await read('2026-12-20', '2026-12-21')).toEqual({ since: '2026-12-19', visits: 7, visitors: 5,
+        devices: [{ key: 'android', visits: 6 }, { key: 'computer', visits: 1 }], sources: [{ key: 'google', visits: 5 }, { key: 'direct', visits: 2 }] });
+    } finally { await db.query('rollback'); }
+    expect(await fails(`select site_visit_count('tablet','google',true)`)).toMatch(/check/);
+    expect(await fails(`select site_visit_count('app','my-ad',true)`)).toMatch(/check/);
+    await as(null);
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_function_privilege($1,'public.site_visit_count(text,text,boolean)','EXECUTE') as x,
+        has_table_privilege($1,'public.site_visits_daily','SELECT') as r, has_function_privilege($1,'public.admin_site_visits(date,date)','EXECUTE') as a`, [role]))
+        .toEqual({ x: false, r: false, a: role === 'authenticated' });
+    }
+    expect(await one(`select has_function_privilege('service_role','public.site_visit_count(text,text,boolean)','EXECUTE') as x`)).toEqual({ x: true });
+  });
+});
+
 describe('app downloads and installs for the admin (V4 3.1)', () => {
   it('adds up only the install kinds of the period, per device, for the team only', async () => {
     await as(OWNER);
@@ -13323,6 +13354,20 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     await as(OWNER);
     for (const { id: t } of (await db.query<{ id: string }>(`select id from tickets where group_id = $1 order by group_index`, [pair])).rows) await db.query(`select shop_close_ticket($1, 'no_show')`, [t]);
     expect(await count(G)).toEqual({ n: 1 });
+  }));
+
+  it('«مجاش» on the chair follows the same rules: early does not count, a group counts once (chair_no_show_rules.sql)', () => inside(async () => {
+    const g = await book(A, '[["hair"],["hair"],["hair"]]');
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [g]);
+    const count = async () => (await one<{ n: number }>('select no_shows as n from profiles where id = $1', [A]))!.n;
+    const miss = async (person: number, minutes: number) => {
+      await as(null);
+      await db.query(`update tickets set status = 'called', called_at = now() - make_interval(mins => $3), chair_id = $4 where group_id = $1 and group_index = $2`, [g, person, minutes, chair0]);
+      await db.query(`update chairs set status = 'waiting', ticket_id = (select id from tickets where group_id = $1 and group_index = $2), grace_until = now() + interval '1 minute' where id = $3`, [g, person, chair0]);
+      await as(OWNER); await db.query('select shop_no_show($1)', [chair0]);
+      return count();
+    };
+    expect([await miss(1, 2), await miss(2, 11), await miss(3, 11)]).toEqual([0, 1, 1]);
   }));
 
   it('two missed calls do not cancel an appointment before its time and grace', () => inside(async () => {
@@ -14021,5 +14066,161 @@ describe('numbers per salesperson (V4 7.3, sales_numbers.sql)', () => {
     expect(of(await stats(), B)).toMatchObject({ registered: 1 });
     await db.query(`update profiles set phone = '01599990731' where id = $1`, [O1]);
     expect(of(await stats(), B)).toBeUndefined();
+  });
+});
+
+describe('the team finishes a waiting shop for its owner (V4 6.1, shop_draft_setup.sql)', () => {
+  const OWNER = '00000000-0000-0000-0000-0000000e6101', SUPPORT = '00000000-0000-0000-0000-0000000e6102';
+  const asReal = async (uid: string) => { await as(uid); await db.query("select set_config('request.jwt.claims', '', false)"); };
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  const make = async (plan: string | null = 'pro') => (await one<{ id: string }>(`select admin_shop_draft_create('عم فتحي', '01036711111', 'صالون فتحي', (select id from eg_cities where governorate = 'cairo' and name = 'وسط البلد'),
+    'شارع فتحي', 30.0771, 31.2471, $1, '', 'visit', true) as id`, [plan]))!.id;
+  const photo = (id: string, name = 'a1.jpg') => `https://x.supabase.co/storage/v1/object/public/shop-photos/${id}/${name}`;
+  const week = (over: object = {}) => [0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, opens: '10:00', closes: '22:00', closed: dow === 1, ...(dow === 5 ? over : {}) }));
+  const full = (id: string) => ({ email: ' Fathy@Example.com ', services: [{ key: 'hair', price: 90 }, { key: 'beard', price: 45 }], hours: week(), workers: ['حسن', ' علي '], logo: photo(id, 'l.png'), photos: [photo(id)] });
+  const save = 'select admin_shop_draft_setup($1, $2)';
+  const claimAs = async (id: string) => { await asReal(OWNER); const s = (await one<{ s: string }>('select claim_shop_draft($1) as s', [id]))!.s; await as(ADMIN); return s; };
+  beforeEach(async () => {
+    await db.query('begin');
+    await db.query('insert into auth.users (id) values ($1), ($2)', [OWNER, SUPPORT]);
+    await db.query("insert into profiles (id, full_name, phone, phone_verified, role) values ($1, 'فتحي', '01036711111', true, 'customer'), ($2, 'دعم', '01036722222', true, 'customer')", [OWNER, SUPPORT]);
+    await db.query("insert into platform_roles (user_id, role) values ($1, 'support')", [SUPPORT]);
+    await as(ADMIN);
+  });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('everything saved on the draft is in the shop after the claim', async () => {
+    const id = await make();
+    await db.query(save, [id, JSON.stringify(full(id))]);
+    await asReal(OWNER);
+    expect((await one<{ l: { email: string }[] }>('select my_shop_drafts() as l'))!.l[0].email).toBe('fathy@example.com');
+    const sid = await claimAs(id);
+    expect(await one('select logo_url, photos from shops where id = $1', [sid])).toEqual({ logo_url: photo(id, 'l.png'), photos: [photo(id)] });
+    expect(await one("select jsonb_object_agg(key, price) as p from shop_services where shop_id = $1 and active", [sid])).toEqual({ p: { hair: 90, beard: 45 } });
+    expect(await one("select svc_offered($1, 'hair') as hair, svc_offered($1, 'color') as color", [sid])).toEqual({ hair: true, color: false });
+    expect(await one("select count(*)::int as n, count(*) filter (where closed)::int as closed, min(opens)::text as opens from shop_hours where shop_id = $1", [sid])).toEqual({ n: 7, closed: 1, opens: '10:00:00' });
+    expect(await one('select array_agg(barber_name order by position) as names, count(profile_id)::int as linked from chairs where shop_id = $1', [sid])).toMatchObject({ names: ['فتحي', 'حسن', 'علي'] });
+    expect(await one('select setup_skipped as s from shop_drafts where id = $1', [id])).toEqual({ s: [] });
+    expect(await refused(save, [id, '{}'])).toMatch(/بالفعل/);
+  });
+
+  it('a part that no longer fits is named and skipped, and the owner still gets the shop', async () => {
+    const id = await make();
+    await db.query(save, [id, JSON.stringify(full(id))]);
+    await db.query("update plans set max_chairs = 2 where key = 'pro'");
+    const sid = await claimAs(id);
+    expect(await one('select setup_skipped as s from shop_drafts where id = $1', [id])).toEqual({ s: ['workers'] });
+    expect(await one('select (select count(*)::int from chairs where shop_id = $1) as chairs, (select count(*)::int from shop_services where shop_id = $1) as services', [sid])).toEqual({ chairs: 1, services: 2 });
+  });
+
+  it('refuses bad values, photos of another draft and people without the permission', async () => {
+    const id = await make(); const ok = full(id);
+    for (const bad of [{ x: 1 }, [], { ...ok, email: 'nope' }, { ...ok, services: [{ key: 'hair', price: 0 }] }, { ...ok, services: [{ key: 'nope', price: 5 }] }, { ...ok, services: [ok.services[0], ok.services[0]] },
+      { ...ok, services: 'x' }, { ...ok, hours: week().slice(1) }, { ...ok, hours: week({ opens: '25:00' }) }, { ...ok, hours: week({ opens: '22:00' }) }, { ...ok, hours: week({ dow: 4 }) }, { ...ok, workers: ['ع'] }, { ...ok, workers: [null] },
+      { ...ok, workers: Array(20).fill('عامل') }, { ...ok, photos: Array(7).fill(photo(id)) }, { ...ok, photos: [photo(OWNER)] }, { ...ok, logo: 'https://evil.test/a.png' }])
+      expect(await refused(save, [id, JSON.stringify(bad)]), JSON.stringify(bad).slice(0, 80)).not.toBe('');
+    await db.query("insert into recovery_emails (user_id, email) values ($1, 'taken@example.com')", [SUPPORT]);
+    expect(await refused(save, [id, JSON.stringify({ email: 'Taken@example.com' })])).toMatch(/حساب تاني/);
+    expect(await one('select setup from shop_drafts where id = $1', [id])).toEqual({ setup: {} });
+    expect(await one('select admin_shop_draft_editable($1) as e', [id])).toEqual({ e: true });
+    await asReal(SUPPORT);
+    expect(await refused(save, [id, '{}'])).toMatch(/مش مسموح/);
+    expect(await one('select admin_shop_draft_editable($1) as e', [id])).toEqual({ e: false });
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_shop_draft_setup(uuid,jsonb)', 'admin_shop_draft_editable(uuid)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    expect(await can('shop_draft_apply(uuid,jsonb)')).toEqual({ a: false, b: false });
+  });
+
+  it('an untouched draft is claimed as before, and deleting its shop is not held back by it', async () => {
+    const id = await make(null); const sid = await claimAs(id);
+    expect(await one('select setup_skipped as s, claimed_shop_id as shop from shop_drafts where id = $1', [id])).toEqual({ s: [], shop: sid });
+    expect((await one<{ r: { id: string } }>('select admin_purge_shop($1) as r', [sid]))!.r.id).toBe(sid);
+    expect(await one('select claimed_shop_id as shop, claimed_at is not null as claimed from shop_drafts where id = $1', [id])).toEqual({ shop: null, claimed: true });
+  });
+});
+
+describe('shop rules, watching only (V4 2.6, AC-04, shop_rules_watch.sql)', () => {
+  const SUPPORT = '00000000-0000-0000-0000-0000000e2601', CUST = '00000000-0000-0000-0000-0000000e2602';
+  type Hit = { shop_id: string; kind: string; freeze: boolean; days?: number; asked?: number; missed?: number; pct?: number };
+  type Data = { rules: Record<string, number>; can_edit: boolean; can_exempt: boolean; items: Hit[]; exempt: { shop_id: string }[]; log: (Hit & { ended_at: string | null })[] };
+  const BASE = { quiet_warn: 7, quiet_freeze: 14, window: 7, min_requests: 10, reply_warn: 40, reply_freeze: 60, new_days: 7 };
+  const read = async (rules: object | null = null) => (await one<{ r: Data }>('select admin_shop_rules($1) as r', [rules && JSON.stringify(rules)]))!.r;
+  const mine = (d: Data, kind: string) => d.items.find((x) => x.shop_id === shop && x.kind === kind);
+  const refused = async (sql: string, args: unknown[] = []) => { await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to s'); return m; };
+  const used = (ago: number) => db.query(`insert into activity_days values ($1, ${CAIRO_TODAY} - $2::int) on conflict do nothing`, [OWNER, ago]);
+  const asked = (status: string, count: number, extra = '') => db.query(`insert into tickets (shop_id, customer_id, name, services, duration_min, price, status, source, group_id, created_at, proposed_at)
+    select $1, $2, 'x', array['hair'], 20, 80, $3, 'app', gen_random_uuid(), now() - interval '1 hour', ${extra || 'null'} from generate_series(1, $4::int)`, [shop, CUST, status, count]);
+  beforeEach(async () => {
+    await as(null); await db.query('begin');
+    await db.query('delete from activity_days'); await db.query(`delete from tickets where shop_id = $1`, [shop]);
+    await db.query(`update shops set created_at = now() - interval '60 days', bookings_paused_until = null where id = $1`, [shop]);
+    await db.query('insert into auth.users (id) values ($1), ($2)', [SUPPORT, CUST]);
+    await db.query('insert into profiles (id) values ($1), ($2) on conflict do nothing', [SUPPORT, CUST]);
+    await db.query(`insert into platform_roles (user_id, role) values ($1, 'support')`, [SUPPORT]);
+    await as(ADMIN);
+  });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+
+  it('starts from the approved numbers, and only the right staff read or change them', async () => {
+    expect(await one('select shop_bookable($1) as b', [shop])).toEqual({ b: true });
+    expect(await read()).toMatchObject({ rules: BASE, can_edit: true, can_exempt: true });
+    for (const bad of [{ ...BASE, quiet_warn: 14 }, { ...BASE, reply_warn: 60 }, { ...BASE, window: 31 }, { ...BASE, window: null }, { ...BASE, x: 1 }, { quiet_warn: 3 }, { ...BASE, window: 1.5 }])
+      expect(await refused('select admin_shop_rules_save($1)', [JSON.stringify(bad)])).not.toBe('');
+    await db.query('select admin_shop_rules_save($1)', [JSON.stringify({ ...BASE, quiet_warn: 5 })]);
+    expect((await read()).rules).toEqual({ ...BASE, quiet_warn: 5 });
+    for (const who of [OWNER, SUPPORT]) { await as(who); expect(await refused('select admin_shop_rules_save($1)', [JSON.stringify(BASE)])).toMatch(/مش مسموح/); }
+    await as(OWNER);
+    expect(await refused('select admin_shop_rules()')).toMatch(/مش مسموح/);
+    expect(await refused(`select admin_shop_rule_exempt($1, 'سبب')`, [shop])).toMatch(/مش مسموح/);
+    const can = (fn: string) => one("select has_function_privilege('anon', $1, 'execute') as a, has_function_privilege('authenticated', $1, 'execute') as b", [fn]);
+    for (const fn of ['admin_shop_rules(jsonb)', 'admin_shop_rules_save(jsonb)', 'admin_shop_rule_exempt(uuid,text)']) expect(await can(fn)).toEqual({ a: false, b: true });
+    for (const fn of ['shop_rules()', 'shop_rules_check(jsonb)', 'shop_rules_eval(jsonb)', 'shop_rules_tick()']) expect(await can(fn)).toEqual({ a: false, b: false });
+    for (const table of ['shop_rule_log', 'shop_rule_exemptions'])
+      expect(await one("select has_table_privilege('authenticated', $1, 'select, insert, update, delete') as t", [table])).toEqual({ t: false });
+  });
+
+  it('a quiet shop: limits on the day, unknown days are not quiet, a new shop waits', async () => {
+    expect(mine(await read(), 'quiet')).toBeUndefined();   // no records at all
+    await db.query(`insert into activity_days values ($1, ${CAIRO_TODAY} - 6)`, [CUST]);
+    expect(mine(await read(), 'quiet')).toBeUndefined();   // the records are 6 days old
+    await db.query(`insert into activity_days values ($1, ${CAIRO_TODAY} - 30)`, [CUST]);
+    expect(mine(await read(), 'quiet')).toMatchObject({ days: 30, freeze: true });
+    await used(14); expect(mine(await read(), 'quiet')).toMatchObject({ days: 14, freeze: true });
+    await used(13); expect(mine(await read(), 'quiet')).toMatchObject({ days: 13, freeze: false });
+    await used(7); expect(mine(await read(), 'quiet')).toMatchObject({ days: 7, freeze: false });
+    await used(6); expect(mine(await read(), 'quiet')).toBeUndefined();
+    expect(mine(await read({ ...BASE, quiet_warn: 6 }), 'quiet')).toMatchObject({ days: 6 });   // a look at other numbers saves nothing
+    expect((await read()).rules).toEqual(BASE);
+    await db.query(`update shops set created_at = now() - interval '5 days' where id = $1`, [shop]);
+    expect(mine(await read({ ...BASE, quiet_warn: 1 }), 'quiet')).toBeUndefined();
+  });
+
+  it('unanswered requests: enough of them, a rejection and a proposed time are answers', async () => {
+    await asked('expired', 4); await asked('rejected', 5);
+    expect(mine(await read(), 'reply')).toBeUndefined();   // 9 requests
+    await asked('expired', 1, 'now()');
+    expect(mine(await read(), 'reply')).toMatchObject({ asked: 10, missed: 4, pct: 40, freeze: false });
+    await asked('cancelled', 3);   // withdrawn by the customer
+    expect(mine(await read(), 'reply')).toMatchObject({ asked: 10, missed: 4 });
+    await asked('expired', 5);
+    expect(mine(await read(), 'reply')).toMatchObject({ asked: 15, missed: 9, pct: 60, freeze: true });
+    await db.query(`update shops set bookings_paused_until = now() + interval '1 day' where id = $1`, [shop]);
+    expect(mine(await read(), 'reply')).toBeUndefined();
+  });
+
+  it('the log opens once, closes when it is over, and touches no shop; an exempt shop is left out', async () => {
+    await asked('expired', 10);
+    const before = await one('select admin_hidden, admin_suspended, is_open, bookings_paused_until, (select count(*)::int from notifications) as n from shops where id = $1', [shop]);
+    const tick = async () => { await as(null); await db.query('select shop_rules_tick()'); await as(ADMIN); return (await read()).log.filter((x) => x.shop_id === shop); };
+    expect(await tick()).toHaveLength(2);   // warning and freeze
+    expect(await tick()).toHaveLength(2);
+    expect(await one('select admin_hidden, admin_suspended, is_open, bookings_paused_until, (select count(*)::int from notifications) as n from shops where id = $1', [shop])).toEqual(before);
+    expect(await refused(`select admin_shop_rule_exempt($1, 'لا')`, [shop])).toMatch(/سبب/);
+    await db.query(`select admin_shop_rule_exempt($1, 'إجازة متفق عليها')`, [shop]);
+    expect((await read()).exempt.map((x) => x.shop_id)).toEqual([shop]);
+    expect((await tick()).every((x) => x.ended_at)).toBe(true);
+    await db.query('select admin_shop_rule_exempt($1)', [shop]);
+    expect(await one(`select array_agg(action order by id) as a from platform_audit_log where target_table = 'shop_rule_exemptions' and target_id = $1`, [shop])).toEqual({ a: ['insert', 'delete'] });
+    expect((await tick()).filter((x) => !x.ended_at)).toHaveLength(2);
   });
 });

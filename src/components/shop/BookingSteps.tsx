@@ -11,6 +11,7 @@ import TermsCheck from '@/components/TermsCheck';
 import SignInSheet from '@/components/SignInSheet';
 import GuestCodeSheet from '@/components/GuestCodeSheet';
 import { BarberAvatar, type Barber } from '@/components/Favorites';
+import BookingRules from '@/components/BookingRules';
 
 export type BookingSvc = { key: string; name: string; duration_min: number; price: number; category?: string | null };
 export type BookingLook = { style: string; note: string };
@@ -326,6 +327,7 @@ export function BookingSteps(p: BookingStepsProps) {
           : shop.mode === 'simple'
             ? t('الطلب بيروح للحلاق على موبايله. لما يقبل هيظهرلك رقمك، والمحل هيكلمك على رقمك.')
             : t('الطلب بيروح للحلاق يأكده. رقم الدور ووقتك بيظهروا بعد ما يقبل.')}</span></p>
+        <BookingRules side="customer" />
         {err && <p className="err" role="alert">{t(err)}</p>}
         <button className="btn xl" onClick={send} disabled={busy || (when === 'later' && !chosenSlotAvailable)}>
           {busy ? t('بنبعت الطلب...') : when === 'later' && !at ? t('اختار الساعة') : t('تأكيد الحجز')}

@@ -2,7 +2,7 @@ import { serviceConfigured } from '@/lib/server/service-auth';
 import { NextRequest } from 'next/server';
 import { requestUser } from '@/lib/server/accounts';
 import { admin, allow } from '@/lib/server/otp';
-import { removeShopPhotos } from '@/lib/server/account-delete';
+import { draftFolders, removeShopPhotos } from '@/lib/server/account-delete';
 
 /**
  * The management deletes a shop for good (owner's decision, 2026-12-08).
@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
   const shop = String(body.shop ?? '');
   if (!UUID.test(shop)) return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 });
 
+  const drafts = await draftFolders(db, [shop]);   // read first: the purge cuts the link
   const res = await fetch(`${url}/rest/v1/rpc/admin_purge_shop`, {
     method: 'POST', headers: { apikey: anon, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_shop: shop }),
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'مقدرناش نمسح المحل. جرّب تاني.' }, { status: 502 });
   }
   const r = (await res.json()) as { id: string; name: string; bookings_cancelled: number };
-  const photosLeft = !(await removeShopPhotos(db, [shop]));
+  const photosLeft = !(await removeShopPhotos(db, [shop, ...drafts]));
   if (photosLeft) console.error('admin purge shop: photo clean-up failed');
   return Response.json({ deleted: true, photosLeft, ...r }, { headers: { 'Cache-Control': 'no-store' } });
 }

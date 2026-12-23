@@ -10,7 +10,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 |---|---|---|
 | V4-1 | Audit, conflicts, definitions, sources | Done: this file |
 | V4-2 | Status log, watching without penalties | Log, report and early no-show flag live since 2026-12-22 (#720). The report opened signed in on production on 2026-12-23. The customer's objection to a no-show is live since 2026-12-23 (#758). Open: the first real logged booking and the first real objection |
-| V4-3 | Admin dashboard, available sources, alert centre | Partly live: alert centre (#762), days of use and activity (#781), OTP use (#785), install counts without Play Console (#795); the rest is open |
+| V4-3 | Admin dashboard, available sources, alert centre | Partly live: alert centre (#762), days of use and activity (#781), OTP use (#785), install counts without Play Console (#795), site visits by device and source (#814); the rest is open |
 | V4-4 | Penalties, after approval, step by step | D1 to D3 decided by the owner on 2026-12-23 and live (see «Decisions»). The V4 steps are not built |
 | V4-5 | Full tests, UI review, release | Per part |
 
@@ -29,11 +29,11 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 2.2 | A no-show counts only after the time and the grace | works | `20261222235204_early_no_show_not_counted.sql`: a barber can still press it early, but it is recorded as `early` and does not count (decision D3) |
 | 2.3 | Customer objection | works | `20261222221943_no_show_objections.sql`: one per booking, up to 14 days, four fixed reasons, no free text. The team decides in admin «الحجوزات» from the status log. An open or accepted objection leaves the no-show out of the live 3-in-30 stop; a rejected one counts again. An accepted one also comes off the no-show count shops see. The shop is not told yet |
 | 2.4 | Customer steps: notice, warning, 24 hours, 7 days, review | missing | Not wanted now: the owner kept the live 3-in-30 rule (decision D1) |
-| 2.5 | Shop measures and steps | partial | Measured here. Limits already approved in [تحكم الادمن](تحكم%20الادمن.md) section 4 (AC-04, AC-05 not built) |
-| 2.6 | Central settings, violation log, appeals, lifting | missing | AC-04 to AC-06 |
-| 2.7 | Rules shown to both sides before booking | to check | |
+| 2.5 | Shop measures and steps | partial | Measured here, and shops that reach an approved limit are listed and logged (2.6). The steps themselves (warning, freeze, review) are AC-05, not built |
+| 2.6 | Central settings, violation log, appeals, lifting | partial | Watching only. `20261223212802_shop_rules_watch.sql`, `AdminShopRules.tsx` (admin «متابعة المحلات» → «قواعد المحلات»): seven limits with a preview before saving, exemptions with a reason, and a log written once a day (`shop_rules_tick`). Customer objections and lifting their stop work (2.3). Not built: notices to shops, freezing and lifting it, a shop's appeal (AC-05, AC-06); they need the owner's go-ahead after watching |
+| 2.7 | Rules shown to both sides before booking | works | `BookingRules.tsx`: on the customer's confirm step and in the barber's «الطلبات»; the terms page carries the same rules. No fee or fine. The text states the 10 minutes of grace: change it if a shop can ever set its own `grace_minutes`. `20261223180843_chair_no_show_rules.sql`: «مجاش» on the chair now follows D2 and D3 too |
 | 3.1 | Store installs, APK, desktop and PWA counts | partial | «تحميل التطبيق» on the admin home: presses on our Google Play links, APK downloads and browser installs, per device (`admin_install_counts`, `AdminInstalls.tsx`, `20261223172111_admin_install_counts.sql`; anonymous, in `landing_cta_daily`). Real Play installs stay in Play Console and show «غير متاح»; iPhone home-screen icons, QR scans and the `/play` link in notices are not counted |
-| 3.2 | Site visits, device, UTM | partial | `landing_cta_daily`, `landing_vitals_daily`, `admin_signup_sources`; no unique visitors or sessions |
+| 3.2 | Site visits, device, UTM | partial | «زيارات الموقع» on the admin home: devices per day, visits (a new one after 30 idle minutes), by device and by source from `utm_source` or the page before (`admin_site_visits`, `AdminVisits.tsx`, `20261223212644_site_visits.sql`; anonymous, in `site_visits_daily`). Campaigns are only on new shops (`admin_signup_sources`). A device that comes on several days counts once each day, because no id is kept |
 | 3.3 | DAU / WAU / MAU, open shops, inactive accounts | works | `20261223142351_activity_days.sql` (`activity_ping`, `admin_activity`), «النشاط والرجوع» on the admin home. Live 2026-12-23 (#781). Nothing is known before that day; the 7, 14 and 30-day numbers fill up with time |
 | 3.4 | Retention, first booking, drop-off | works | Same report: day 1, 7 and 30 after sign-up, sign-up to booking to finished haircut, who booked again. Live 2026-12-23 (#781) |
 | 3.5 | Booking quality with clear denominators, median reply, shop order with a minimum sample, by governorate | works | `admin_booking_quality`, `AdminBookingQuality.tsx` (this change); also AC-03 |
@@ -55,10 +55,10 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.5 | Platform roles, audit, no impersonation | works | `platform_can`, `platform_audit_log`, read-only support session |
 | 7.6 | Tickets, review moderation, targeted notices | works | R25.7, R25.8 |
 | 7.7 | Banners, areas, referrals, feature flags | works | R25.6, R21 |
-| 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
+| 7.8 | App versions and update prompt | works | The web app prompts after a service worker update. `AndroidUpdate.tsx`: an Android app older than `ANDROID_PLAY_BUILD` (`src/lib/android-update.ts`) gets a Google Play link it can put off for 3 days; it never blocks. Raise that number by hand after each Play release; it starts at 110, the first one, so nobody is asked yet. The build shows at the end of «حسابي». The APK on `/app` is the older Chrome-based app and is not asked |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 30 works, 5 partial, 2 missing, 2 to check, out of 39 (77% works).
+Count: 32 works, 5 partial, 1 missing, 1 to check, out of 39 (82% works).
 
 ## Definitions used by the report
 
