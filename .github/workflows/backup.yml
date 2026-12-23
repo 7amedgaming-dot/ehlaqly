@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '30 0 * * *' # 02:30 Cairo
   workflow_dispatch:
+    inputs:
+      drill:
+        description: Also restore the backup into a throwaway database (always done at night)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts/backup-cert.pem
+          sparse-checkout: |
+            scripts/backup-cert.pem
+            scripts/restore-drill.sh
           sparse-checkout-cone-mode: false
 
       - name: Install pg_dump 17
@@ -64,7 +71,6 @@ jobs:
           openssl cms -encrypt -binary -aes256 -stream -outform DER \
             -in "$RUNNER_TEMP/$name.dump" -out "out/$name.dump.cms" scripts/backup-cert.pem
           (cd out && sha256sum "$name.dump.cms" > "$name.sha256")
-          shred -u "$RUNNER_TEMP/$name.dump"
           ls -l out
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -73,3 +79,12 @@ jobs:
           path: out/
           retention-days: 30
           if-no-files-found: error
+
+      # After the upload, so a failed drill turns the run red but never costs the backup.
+      - name: Restore drill
+        if: github.event_name == 'schedule' || inputs.drill
+        run: bash scripts/restore-drill.sh "$RUNNER_TEMP/$NAME.dump"
+
+      - name: Remove the plain dump
+        if: always()
+        run: find "$RUNNER_TEMP" -maxdepth 1 -name 'ehlaqly-*.dump' -exec shred -u {} +
