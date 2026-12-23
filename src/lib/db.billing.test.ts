@@ -10798,6 +10798,32 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
     expect(areas).toContainEqual(expect.objectContaining({ name: 'السويس', name_en: 'Suez' }));
   });
 
+  it('a search by service finds exactly the shops that offer it (same rule as svc_offered)', async () => {
+    const id = await mk('لوك خدمات', 'السويس', 29.9671, 32.5461);
+    const [a, b] = (await db.query<{ key: string; name: string }>(`select key, name from service_catalog where shop_id is null order by sort limit 2`)).rows;
+    const check = async (want: boolean[]) => {
+      await as(null);
+      for (const [i, s] of [a, b].entries()) {
+        expect(await one(`select svc_offered($1, $2) as o`, [id, s.key])).toEqual({ o: want[i] });
+        const r = (await one<{ r: { shops: { id: string }[] } }>(`select shops_search(p_q => $1, p_city => $2, p_limit => 50) as r`, [s.name, await city('suez', 'السويس')]))!.r;
+        expect(r.shops.some((x) => x.id === id)).toBe(want[i]);
+      }
+    };
+    await db.query(`delete from shop_services where shop_id = $1`, [id]);
+    await db.query(`update shops set explicit_services = false where id = $1`, [id]);
+    await check([true, true]);     // nothing chosen yet: the standard list
+    await db.query(`update shops set explicit_services = true where id = $1`, [id]);
+    await check([false, false]);   // chose its own list, still empty
+    await db.query(`insert into shop_services (shop_id, key, price, active) values ($1, $2, 50, true), ($1, $3, 50, false)`, [id, a.key, b.key]);
+    await check([true, false]);    // a stopped service does not count
+    await db.query(`update shops set explicit_services = false where id = $1`, [id]);
+    await check([true, false]);    // having any choice of its own also ends the standard list
+    await db.query(`insert into service_catalog (key, name, duration_min, base_price, sort, shop_id) values ('look_own_svc', 'حمام كافيار', 30, 50, 99, $1)`, [id]);
+    await db.query(`insert into shop_services (shop_id, key, price, active) values ($1, 'look_own_svc', 50, true)`, [id]);
+    const own = (await one<{ r: { shops: { id: string }[] } }>(`select shops_search(p_q => 'حمام كافيار') as r`))!.r;
+    expect(own.shops.map((x) => x.id)).toEqual([id]);   // another shop's own service is not theirs
+  });
+
   it('the System plan never shows to customers', async () => {
     const id = await mk('لوك سيستم', 'السويس', 29.9660, 32.5450);
     expect(await inSearch(id)).toBe(true);
