@@ -93,8 +93,7 @@ export default function AccountPage() {
         <AccountRow href="/account/devices" icon="monitor" label={t('الأجهزة المسجلة')} />
       </AccountSection>
 
-      {me?.role === 'customer' && <AccountType role="customer" />}
-      <AccountSettings notifications={<NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />} />
+      <AccountSettings accountType={me?.role === 'customer' ? <AccountType role="customer" /> : undefined} notifications={<NotifyPrompt text={t('شغّل الإشعارات عشان يوصلك تأكيد الحجز وتذكير الميعاد ودورك لما يقرّب.')} />} />
       <FollowUs account guide={<CustomerGuide />} />
       <InstallApp compact />
       <AccountEnd onSignOut={() => void signOut()} />
