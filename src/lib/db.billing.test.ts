@@ -13889,3 +13889,86 @@ describe('sales leads and «do not contact» (V4 7.2, 20261223153842_shop_leads.
     expect(await lead('صالون تالت')).toMatchObject({ stage: 'registered', shop_id: leadShop });
   });
 });
+
+describe('numbers per salesperson (V4 7.3, sales_numbers.sql)', () => {
+  const A = '00000000-0000-0000-0000-0000000e7301', B = '00000000-0000-0000-0000-0000000e7302', O1 = '00000000-0000-0000-0000-0000000e7303', O2 = '00000000-0000-0000-0000-0000000e7304';
+  type Row = { id: string | null; total: boolean; [k: string]: unknown };
+  const stats = async (days = 30) => (await one<{ r: Row[] }>('select admin_sales_stats($1) as r', [days]))!.r;
+  const of = (rows: Row[], id: string) => rows.find((r) => r.id === id);
+  const num = (r: Row | undefined, k: string) => Number(r?.[k] ?? 0);
+  const all = (rows: Row[]) => rows.find((r) => r.total);
+  const refused = async (sql: string) => { await db.query('savepoint s'); const m = await fails(sql); await db.query('rollback to s'); return m; };
+  beforeEach(async () => {
+    await db.query('begin');
+    await db.query('insert into auth.users (id) values ($1), ($2), ($3), ($4)', [A, B, O1, O2]);
+    await db.query(`insert into profiles (id, full_name, role) values ($1, 'سارة', 'admin'), ($2, 'كريم', 'admin') on conflict (id) do update set full_name = excluded.full_name, role = 'admin'`, [A, B]);
+  });
+  afterEach(async () => { await db.query('rollback'); await as(ADMIN); });
+  const open = async (uid: string, phone: string, name: string) => {
+    await as(uid);
+    const { id } = (await one<{ id: string }>(`select register_owner('مالك', $1, $2, 'الهرم', 29.991, 31.151, '', array['مالك'], '{"hair":80}'::jsonb) as id`, [phone, name]))!;
+    await as(ADMIN);
+    return id;
+  };
+  const pay = (shop: string, days: number, kind = 'plan') => db.query(`insert into invoices (shop_id, plan, cycle, usd, egp_per_usd, rate_date, egp, status, kind, settled_at)
+    values ($1, 'pro', 'month', 10, 50, now(), 500, 'paid', $3, now() + make_interval(days => $2))`, [shop, days, kind]);
+
+  it('is for staff who edit shops, and only for a real period', async () => {
+    expect(await one(`select has_function_privilege('anon', 'admin_sales_stats(int)', 'execute') as a, has_function_privilege('authenticated', 'admin_sales_stats(int)', 'execute') as b`)).toEqual({ a: false, b: true });
+    await as(O1);
+    expect(await refused('select admin_sales_stats(30)')).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    for (const d of ['0', '367', 'null']) expect(await refused(`select admin_sales_stats(${d})`)).toMatch(/الفترة/);
+  });
+
+  it('a lead becomes a shop, then a payment; each step is its own number, and the shop has one owner', async () => {
+    await as(ADMIN);
+    const before = all(await stats());
+    await db.query(`insert into shop_leads (phone, shop_name, source, owner_staff, created_at, next_follow_up) values
+      ('+201066777301', 'أول', 'زيارات', $1, now() - interval '4 days', null), ('+201066777302', 'تاني', 'زيارات', $1, now() - interval '4 days', current_date - 3),
+      ('+201066777303', 'قديم', 'زيارات', $1, now() - interval '60 days', null)`, [A]);
+    await db.query(`insert into shop_lead_notes (lead_id, kind, outcome, body) select id, 'call', case shop_name when 'أول' then 'interested' else 'no_answer' end, 'x' from shop_leads where shop_name in ('أول', 'تاني') and owner_staff = $1`, [A]);
+    expect(of(await stats(), A)).toMatchObject({ leads: 2, contacted: 2, interested: 1, joined: 0, join_days: null, registered: 0, late: 1 });
+    expect(of(await stats(90), A)).toMatchObject({ leads: 3 });
+
+    const s1 = await open(O1, '01066777301', 'صالون أول');
+    let a = of(await stats(), A);
+    // on its free days: registered and live, but not working or paid
+    expect(a).toMatchObject({ joined: 1, joined_paid: 0, join_days: 4, registered: 1, live: 1, working: 0, paid: 0, pay_days: null });
+    await db.query('update shops set is_verified = false where id = $1', [s1]);
+    expect(of(await stats(), A)).toMatchObject({ registered: 1, live: 0 });
+    await db.query("insert into tickets (shop_id, name, source, services, duration_min, price, status) values ($1, 'زبون', 'app', array['hair'], 30, 80, 'queued')", [s1]);
+    expect(of(await stats(), A)).toMatchObject({ working: 1, paid: 0 });
+    await pay(s1, 2, 'branches');
+    expect(of(await stats(), A)).toMatchObject({ paid: 0 });
+    await pay(s1, 6); await pay(s1, 36);
+    a = of(await stats(), A);
+    expect(a).toMatchObject({ joined_paid: 1, paid: 1, pay_days: 6 });
+
+    // the CRM moves the shop to somebody else: the lead stays with who had it, the shop is counted once
+    await db.query('select admin_crm_assign(array[$1::uuid], $2)', [s1, B]);
+    const rows = await stats();
+    expect(of(rows, A)).toMatchObject({ joined: 1, registered: 0, paid: 0 });
+    expect(of(rows, B)).toMatchObject({ leads: 0, registered: 1, paid: 1, late: 0 });
+    for (const k of ['leads', 'joined', 'registered', 'live', 'working', 'paid', 'late'])
+      expect(rows.filter((r) => !r.total).reduce((n, r) => n + num(r, k), 0)).toBe(num(all(rows), k));
+    expect(num(all(rows), 'registered') - num(before, 'registered')).toBe(1);
+  });
+
+  it('a shop from before the lead is not a result of it; branches and test shops are not counted; a late shop is', async () => {
+    const s1 = await open(O1, '01066777304', 'صالون قبل');
+    await db.query(`update shops set created_at = now() - interval '10 days' where id = $1`, [s1]);
+    await db.query(`insert into shop_leads (phone, shop_name, source, owner_staff) values ('+201066777304', 'قبل', 'زيارات', $1)`, [A]);
+    expect(of(await stats(), A)).toMatchObject({ leads: 1, joined: 0, registered: 0 });
+    await db.query('select admin_crm_assign(array[$1::uuid], $2)', [s1, B]);
+    await db.query('update shop_crm set next_follow_up = current_date - 3 where shop_id = $1', [s1]);
+    expect(of(await stats(), B)).toMatchObject({ registered: 1, late: 1 });
+    const s2 = await open(O2, '01066777305', 'صالون تاني خالص');
+    await db.query('select admin_crm_assign(array[$1::uuid], $2)', [s2, B]);
+    expect(of(await stats(), B)).toMatchObject({ registered: 2 });
+    await db.query('update shops set main_shop_id = $2 where id = $1', [s2, s1]);
+    expect(of(await stats(), B)).toMatchObject({ registered: 1 });
+    await db.query(`update profiles set phone = '01599990731' where id = $1`, [O1]);
+    expect(of(await stats(), B)).toBeUndefined();
+  });
+});

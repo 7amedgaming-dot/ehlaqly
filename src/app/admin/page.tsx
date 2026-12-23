@@ -23,6 +23,7 @@ const AdminShopLocations = lazy(() => import('@/components/AdminShopLocations'))
 const AdminSupportDesk = lazy(() => import('@/components/AdminSupportDesk'));
 const AdminCrm = lazy(() => import('@/components/AdminCrm'));
 const AdminLeads = lazy(() => import('@/components/AdminLeads'));
+const AdminSalesStats = lazy(() => import('@/components/AdminSalesStats'));
 const AdminShops = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminShops })));
 const AdminShopDrafts = lazy(() => import('@/components/AdminShopDrafts'));
 const AdminAccounts = lazy(() => import('@/components/AdminDashboard').then((m) => ({ default: m.AdminAccounts })));
@@ -193,8 +194,8 @@ function AdminPage() {
             {!view && can(me, 'plans.read') && <AdminPlans />}
             {!view && can(me, 'coupons') && <><AdminCoupons /><AdminCampaigns /><AdminReferrals /></>}
           </>)}
-          {tab === 'crm' && can(me, 'shops.read') && (view === 'leads' && can(me, 'shops.edit')
-            ? <><a className="btn sm ghost" href="#crm">{t('متابعة المحلات')}</a><AdminLeads /></> : <AdminCrm canEdit={can(me, 'shops.edit')} canAssist={can(me, 'shops.assist')} />)}
+          {tab === 'crm' && can(me, 'shops.read') && ((view === 'leads' || view === 'sales') && can(me, 'shops.edit')
+            ? <><a className="btn sm ghost" href="#crm">{t('متابعة المحلات')}</a>{view === 'sales' ? <AdminSalesStats /> : <AdminLeads />}</> : <AdminCrm canEdit={can(me, 'shops.edit')} canAssist={can(me, 'shops.assist')} />)}
           {tab === 'books' && can(me, 'books') && <AdminBooks />}
           {tab === 'accounts' && can(me, 'accounts.read') && <><AdminCustomers canSuspend={can(me, 'accounts.delete')} /><AdminAccounts canSuspend={can(me, 'accounts.delete')} /></>}
           {tab === 'bookings' && can(me, 'bookings.read') && <>{view && <a className="btn sm ghost" href="#bookings">{t('الحجوزات')}</a>}{!view && <AdminNoShowObjections canDecide={can(me, 'moderation')} />}<AdminBookings key={view + dates.from + dates.to} initialView={view} from={dates.from} to={dates.to} canCancel={can(me, 'shops.edit')} />{!view && <AdminBookingComms canEdit={can(me, 'shops.edit')} />}</>}

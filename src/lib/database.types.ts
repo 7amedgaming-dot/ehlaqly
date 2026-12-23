@@ -8224,6 +8224,7 @@ export type Database = {
         Args: { p_id: string; p_name: string; p_perms: string[] }
         Returns: string
       }
+      admin_sales_stats: { Args: { p_days?: number }; Returns: Json }
       admin_schedule_featured: {
         Args: {
           p_end: string
