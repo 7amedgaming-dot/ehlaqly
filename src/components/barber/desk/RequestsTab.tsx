@@ -54,7 +54,7 @@ function AcceptedCard({ a, act, info, access, unread, simple, pos, finish, onCha
               <button type="button" className="ia ok" onClick={() => void finish(a, true)}><Icon name="receipt" size={24} /><span>{t('خلص واعمل الفاتورة')}</span></button>
               <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="clock" size={24} /><span>{t('خلص والفاتورة بعدين')}</span></button>
             </> : <button type="button" className="ia ok" onClick={() => void finish(a, false)}><Icon name="check" size={24} /><span>{t('تم تقديم الخدمة')}</span></button>}
-            <button className="ia no" onClick={async () => { if (await askConfirm(t('تسجّل إن {name} مجاش؟ ده بيتحسب عليه.', { name: a.name }), { danger: true, ok: t('مجاش') })) await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.')); }}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
+            <button className="ia no" onClick={async () => { if (await askConfirm(t('تسجّل إن {name} مجاش؟ بيتحسب عليه، و3 حجوزات زي ده في 30 يوم بتوقف حجزه من احلقلي 7 أيام. لو سجّلته قبل الميعاد ومهلة الوصول مش بيتحسب.', { name: a.name }), { danger: true, ok: t('مجاش') })) await act('shop_close_ticket', { p_ticket: a.id, p_outcome: 'no_show' }, t('اتسجل إنه مجاش.')); }}><Icon name="alert" size={24} /><span>{t('مجاش')}</span></button>
           </>
         )}
       </div>
