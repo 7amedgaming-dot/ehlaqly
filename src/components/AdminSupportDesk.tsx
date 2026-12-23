@@ -92,7 +92,6 @@ function TicketPanel({ id, staff, onClose, onChanged }: { id: string; staff: { i
     setD(x); setForm({ stage: x.stage, priority: x.priority, category: x.category, assignee: x.assignee ?? '' });
   }).catch((e) => setMsg({ ok: false, t: (e as Error).message })), [id]);
   useEffect(() => { void load(); void call<Canned[]>('admin_support_canned').then(setCanned).catch(() => {}); }, [load]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true); setMsg(null);
     try { await fn(); await load(); onChanged(); setMsg({ ok: true, t: ok }); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }

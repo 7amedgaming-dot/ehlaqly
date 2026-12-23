@@ -59,7 +59,7 @@ Optional: `PHONE_CHECK` (`off` default | `sms` | `whatsapp` | `beon` | `wa-rever
 
 ### WhatsApp copy-code by BeOn (`PHONE_CHECK=beon`)
 - Railway: `BEON_API_KEY` (the account's beon-token), `BEON_CHANNEL_ID` (WhatsApp channel id in BeOn),
-  optional `BEON_LANG` (`ar` default). Server only; never `NEXT_PUBLIC_`; never logged.
+  optional `BEON_LANG` (`ar` default), `BEON_WELCOME_TEMPLATE_ID` (welcome message to new shop owners, off when empty). Server only; never `NEXT_PUBLIC_`; never logged.
 - We make the 6-digit code and keep expiry, limits and lockout in `otp_codes`; BeOn only delivers it
   (`POST https://v3.api.beon.chat/api/v4/messages/otp`, `custom_code`, `type: whatsapp`).
 - BeOn needs: the account, احلقلي's WhatsApp number linked as a channel, an approved Arabic

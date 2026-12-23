@@ -54,10 +54,7 @@ export function AdminShopDetail({ shop, onClose }: { shop: string; onClose: () =
   }, [shop]);
   useEffect(() => {
     closeRef.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, []);
   const source = ['utm_source', 'utm_medium', 'utm_campaign', 'ref'].map((k) => d?.signup_source?.[k]).filter(Boolean).join(' · ');
   const INV: Record<string, string> = { pending: tr('مستنية'), paid: tr('مدفوعة'), failed: tr('اترفضت'), void: tr('اتلغت') };
   const SETUP: [keyof Detail['setup'], string][] = [['photo', 'صورة المحل'], ['hours', 'مواعيد الشغل'], ['services', 'الخدمات والأسعار'], ['phone', 'رقم صاحب المحل']];
