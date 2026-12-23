@@ -32,6 +32,9 @@ test('a new booking request shows everything and offers another time in one tap'
   await expect(card).toContainText(/عدد الأشخاص: (2|٢)/);
   await expect(card.getByRole('button', { name: 'اقبل' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'ارفض' })).toBeVisible();
+  await page.getByText('قواعد الحجز', { exact: true }).click();
+  await expect(page.getByText('قبل كده الغياب مش بيتحسب عليه', { exact: false })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/rules-barber.png`, fullPage: true });
   await card.getByRole('button', { name: 'اقترح موعد آخر' }).click();
   await expect(card).toContainText('اختار ميعاد تبعته للزبون');
   await expect(card.locator('.chips').nth(1).getByRole('button')).toHaveCount(30);

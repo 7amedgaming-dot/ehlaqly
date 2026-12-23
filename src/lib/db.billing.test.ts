@@ -13325,6 +13325,20 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     expect(await count(G)).toEqual({ n: 1 });
   }));
 
+  it('«مجاش» on the chair follows the same rules: early does not count, a group counts once (chair_no_show_rules.sql)', () => inside(async () => {
+    const g = await book(A, '[["hair"],["hair"],["hair"]]');
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [g]);
+    const count = async () => (await one<{ n: number }>('select no_shows as n from profiles where id = $1', [A]))!.n;
+    const miss = async (person: number, minutes: number) => {
+      await as(null);
+      await db.query(`update tickets set status = 'called', called_at = now() - make_interval(mins => $3), chair_id = $4 where group_id = $1 and group_index = $2`, [g, person, minutes, chair0]);
+      await db.query(`update chairs set status = 'waiting', ticket_id = (select id from tickets where group_id = $1 and group_index = $2), grace_until = now() + interval '1 minute' where id = $3`, [g, person, chair0]);
+      await as(OWNER); await db.query('select shop_no_show($1)', [chair0]);
+      return count();
+    };
+    expect([await miss(1, 2), await miss(2, 11), await miss(3, 11)]).toEqual([0, 1, 1]);
+  }));
+
   it('two missed calls do not cancel an appointment before its time and grace', () => inside(async () => {
     const g = await book(A);
     await as(OWNER); await db.query(`select shop_respond($1, true)`, [g]);
