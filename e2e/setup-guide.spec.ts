@@ -32,7 +32,14 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
   const setup = page.getByRole('region', { name: 'كمّل إعداد محلك' });
   await expect(setup.getByRole('progressbar')).toHaveAttribute('value', '2');
   await expect(setup.getByRole('progressbar')).toHaveAttribute('max', '5');
-  await expect(setup.getByRole('button').filter({ hasText: 'كمّل الخطوة' })).toHaveCount(3);
+  await expect(setup.getByRole('button').filter({ hasText: 'كمّل الخطوة' })).toHaveCount(2);
+  // No photo yet: that step is the first and the widest one, with its own words.
+  const lead = setup.locator('[data-setup-state]').first();
+  await expect(lead).toContainText('ضيف صورة');
+  await expect(lead).toContainText('الزبون بيشوف صورة المحل قبل ما يحجز.');
+  const leadBox = (await lead.boundingBox())!, nextBox = (await setup.locator('[data-setup-state]').nth(1).boundingBox())!;
+  expect(leadBox.width).toBeGreaterThan(nextBox.width * 1.5);
+  expect(nextBox.y).toBeGreaterThanOrEqual(leadBox.y + leadBox.height);
   await expect(setup.getByRole('button').filter({ hasText: 'الإعداد مكتمل' })).toHaveCount(2);
   for (const tile of await setup.locator('[data-setup-state]').all()) {
     const box = await tile.boundingBox();
@@ -57,4 +64,26 @@ test('the setup guide follows the shop state and stays hidden once closed', asyn
   await page.reload();
   await expect(page.locator('main')).toBeVisible();
   await expect(guide).toHaveCount(0);
+});
+
+test('a shop that has a photo sees a normal, finished photo step', async ({ context, page }) => {
+  await context.addInitScript(({ id }) => { localStorage.setItem(`ehlaqly:desk-tab:${id}`, 'dash'); }, { id: ID });
+  await useFixture(context, 'barber', (name, route) => {
+    const replies: Record<string, unknown> = {
+      my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: true, state: 'active',
+        plan: 'pro', tier: 2, mode: 'system', plan_name: 'pro', used: 1, limit: 2000 }],
+      shop_setup_get: { photos: true, services: true, hours: true, team: false, profile: false, dismissed: false },
+      shop_entitlements: { features: ['queue', 'requests'] }, shop_my_access: { role: 'owner', perms: ['queue'] },
+      shop_desk_info: { name: 'صالون الاختبار', area: 'السويس', hours: '', offer: null, services: [], barbers: [], photos: ['https://example.test/a.jpg'] },
+      shop_unbilled_history: { rows: [], hasMore: false },
+      shop_dashboard: { day: '2026-12-04', sales: { invoices: 0, total: 0, by_kind: { service: 0, product: 0, drink: 0, custom: 0 } },
+        bookings: 0, served: 0, waiting: 0, requests: 0, free_slots: 0, next_free: null, upcoming: [], low_stock: [] },
+      shop_home_numbers: null, shop_approval_info: null, shop_home_status: null,
+    };
+    return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
+  });
+  await openFixture(page, '/barber');
+  const setup = page.getByRole('region', { name: 'كمّل إعداد محلك' });
+  await expect(setup.getByRole('button', { name: /صور المحل/ })).toContainText('الإعداد مكتمل');
+  await expect(setup.getByText('ضيف صورة')).toHaveCount(0);
 });
