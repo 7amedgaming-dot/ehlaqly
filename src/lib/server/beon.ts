@@ -12,6 +12,7 @@ import 'server-only';
  */
 type Env = Record<string, string | undefined>;
 export const BEON_URL = 'https://v3.api.beon.chat/api/v4/messages/otp';
+export const BEON_TEMPLATE_URL = 'https://v3.api.beon.chat/api/partner/messages/whatsapp/template';
 
 export const beonReady = (env: Env = process.env) =>
   Boolean(env.BEON_API_KEY && /^\d+$/.test(String(env.BEON_CHANNEL_ID ?? '')));

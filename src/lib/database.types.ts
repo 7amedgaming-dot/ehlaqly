@@ -8550,6 +8550,7 @@ export type Database = {
       cancel: { Args: { p_ticket: string }; Returns: undefined }
       check_in: { Args: { p_ticket: string }; Returns: undefined }
       claim_shop_draft: { Args: { p_draft: string }; Returns: string }
+      claim_shop_welcomes: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_subscription_payment_emails: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -8772,6 +8773,7 @@ export type Database = {
         Returns: boolean
       }
       fill_shop: { Args: { p_now: string; p_shop: string }; Returns: undefined }
+      finish_shop_welcome: { Args: { p_shop: string }; Returns: undefined }
       finish_subscription_payment_email: {
         Args: { p_attempt: number; p_id: string; p_sent: boolean }
         Returns: undefined
