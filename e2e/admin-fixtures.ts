@@ -78,6 +78,8 @@ export const adminReplies: Record<string, unknown> = {
     journey: { joined: 40, booked: 18, finished: 11 }, rebook: { of: 30, back: 9 } },
   admin_signup_sources: [{ source: null, campaign: null, shops: 9, live: 5, paying: 1 },
     { source: 'facebook', campaign: 'cairo_dec_new_barbers_long_campaign_name_2026', shops: 4, live: 3, paying: 2 }],
+  admin_otp_usage: { since: '2020-01-01', rows: [{ purpose: 'signup', requested: 120, confirmed: 90, failed: 3 },
+    { purpose: 'reset', requested: 30, confirmed: 15, failed: 0 }, { purpose: 'email_verify', requested: 10, confirmed: 8, failed: 1 }] },
   admin_shop_activity: {
     bookings: [{ id: booking.id, booking_no: 17, no: 3, source: 'app', status: 'booked', created_at: at, scheduled_at: at, barber: 'أحمد عبد العزيز' }],
     reviews: [{ ticket_id: booking.id, stars: 4, comment: 'حلاقة ممتازة والمكان نضيف جدًا بس الانتظار كان طويل شوية يوم الجمعة', reply: 'شكرًا، هنظبط المواعيد',

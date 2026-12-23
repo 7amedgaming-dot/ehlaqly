@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { createClient } from '@supabase/supabase-js';
 import { phoneCheck } from './phone-check';
@@ -84,6 +84,11 @@ async function sendWhatsApp(phone: string, code: string): Promise<boolean> {
   return true;
 }
 
+/** The message was refused by the sender: counted for the admin (otp_daily). An error here changes nothing for the person. */
+export async function markUnsent(id: string) {
+  await admin().from('otp_codes').update({ failed_at: new Date().toISOString() }).eq('id', id);
+}
+
 /** Creates and sends a code. Returns an Arabic error, or null (and the code itself in local dev echo). */
 export async function issueCode(phone: string, purpose: Purpose, ip: string): Promise<{ error: string | null; status: number; devCode?: string }> {
   // paid messages: only the countries we serve (OTP_COUNTRIES, default Egypt), and a total per day for the whole site
@@ -107,18 +112,25 @@ export async function issueCode(phone: string, purpose: Purpose, ip: string): Pr
   }
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const id = randomUUID();
   const { error } = await db.from('otp_codes').insert({
-    phone, purpose, ip, code_hash: hash(phone, purpose, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
+    id, phone, purpose, ip, code_hash: hash(phone, purpose, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
   });
   if (error) { console.error('otp insert failed'); return { error: 'حصلت مشكلة. جرّب تاني.', status: 500 }; }
   const channel = codeChannel();
   if (!channel) return devEcho() ? { error: null, status: 200, devCode: code } : { error: 'الأكواد مش متاحة دلوقتي.', status: 503 };
   if (channel === 'sms') {
-    if (!(await sendSms(phone, smsText(code)))) return { error: 'مقدرناش نبعت الرسالة دلوقتي. اتأكد من الرقم وجرّب تاني.', status: 502 };
+    if (!(await sendSms(phone, smsText(code)))) {
+      await markUnsent(id);
+      return { error: 'مقدرناش نبعت الرسالة دلوقتي. اتأكد من الرقم وجرّب تاني.', status: 502 };
+    }
     return { error: null, status: 200 };
   }
   const sent = channel === 'beon' ? await sendBeon(phone, code) : await sendWhatsApp(phone, code);
-  if (!sent) return { error: 'مقدرناش نبعت الكود على واتساب. اتأكد إن الرقم عليه واتساب وجرّب تاني.', status: 502 };
+  if (!sent) {
+    await markUnsent(id);
+    return { error: 'مقدرناش نبعت الكود على واتساب. اتأكد إن الرقم عليه واتساب وجرّب تاني.', status: 502 };
+  }
   return { error: null, status: 200 };
 }
 

@@ -2926,6 +2926,7 @@ export type Database = {
           created_at: string
           email: string | null
           expires_at: string
+          failed_at: string | null
           id: string
           ip: string | null
           phone: string | null
@@ -2939,6 +2940,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           expires_at: string
+          failed_at?: string | null
           id?: string
           ip?: string | null
           phone?: string | null
@@ -2951,6 +2953,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           expires_at?: string
+          failed_at?: string | null
           id?: string
           ip?: string | null
           phone?: string | null
@@ -7792,6 +7795,7 @@ export type Database = {
         Args: { p_expense: string; p_supplier: string }
         Returns: undefined
       }
+      admin_otp_usage: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_period_close: {
         Args: { p_month: string; p_note?: string }
         Returns: undefined
