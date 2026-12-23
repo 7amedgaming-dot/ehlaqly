@@ -75,7 +75,8 @@ export function AccountEnd({ onSignOut }: { onSignOut: () => void }) {
   useEffect(() => {
     let mounted = true;
     void nativeAppInfo().then((info) => {
-      if (mounted && info?.version) setNativeVersion(info.version);
+      // the build tells which Google Play version this phone has (every version is called 2.0)
+      if (mounted && info?.version) setNativeVersion(info.build ? `${info.version} (${info.build})` : info.version);
     });
     return () => { mounted = false; };
   }, []);
