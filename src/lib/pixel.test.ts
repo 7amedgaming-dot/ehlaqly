@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installPixel, privatePath, track } from './pixel';
+import { installPixel, pageView, privatePath, track } from './pixel';
 
 describe('Meta Pixel events', () => {
   const fbq = vi.fn();
-  beforeEach(() => { fbq.mockReset(); vi.stubGlobal('window', { fbq }); });
+  beforeEach(() => { fbq.mockReset(); vi.stubGlobal('window', { fbq }); vi.stubGlobal('location', { pathname: '/' }); });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
   it('does nothing without a pixel id', () => {
@@ -73,6 +73,26 @@ describe('Meta Pixel loading', () => {
     track('Schedule', 'k-now', { people: 1 });
     expect(add).toHaveBeenCalledTimes(1);
     expect(queue().at(-1)?.[1]).toBe('Schedule');
+  });
+
+  it('a sign-in on a private page waits for the next public page', () => {
+    installPixel('123');
+    loc.pathname = '/auth/callback';
+    track('Login', 'k-held', { role: 'customer', method: 'social' });
+    pageView('/auth/callback');
+    expect(queue().map((q) => q[1])).not.toContain('Login');
+    expect(queue().map((q) => q[1])).not.toContain('PageView');
+    expect(add).not.toHaveBeenCalled();
+    loc.pathname = '/explore';
+    pageView('/explore'); pageView('/bookings');
+    expect(queue().slice(2).map((q) => q[1])).toEqual(['PageView', 'Login', 'PageView']);
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
+  it('Meta sends no page views of its own on history changes', () => {
+    installPixel('123');
+    // the second flag keeps our own PageView counting after the first page
+    expect({ ...(window as unknown as { fbq: object }).fbq }).toMatchObject({ disablePushState: true, allowDuplicatePageViews: true });
   });
 
   it('waits while the page address holds a secret', () => {

@@ -142,7 +142,6 @@ function CrmPanel({ row, staff, canEdit, stageName, onClose, onSaved }: { row: R
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const loadNotes = useCallback(() => call<Note[]>('admin_crm_notes', { p_shop: row.id }).then(setNotes).catch(() => setNotes([])), [row.id]);
   useEffect(() => { void loadNotes(); void call<Tpl[]>('admin_crm_templates').then(setTpls).catch(() => {}); }, [loadNotes]);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true); setMsg(null);
     try { await fn(); setMsg({ ok: true, t: ok }); onSaved(); } catch (e) { setMsg({ ok: false, t: (e as Error).message }); } finally { setBusy(false); }
