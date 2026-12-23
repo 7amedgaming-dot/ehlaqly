@@ -57,6 +57,19 @@
   border-color: var(--ok);
   background: var(--ok-soft);
 }
+.lead { grid-column: 1 / -1; }
+.why {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.lead .state {
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-sm);
+}
 .icon {
   display: inline-flex;
   align-items: center;
