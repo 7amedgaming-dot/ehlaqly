@@ -7930,6 +7930,7 @@ export type Database = {
         Args: { p_expense: string; p_supplier: string }
         Returns: undefined
       }
+      admin_install_counts: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_lead_note_add: { Args: { p_body: string; p_kind: string; p_lead: string; p_next?: string; p_outcome: string }; Returns: string }
       admin_lead_notes: { Args: { p_lead: string }; Returns: Json }
       admin_leads: { Args: { p_due?: boolean; p_owner?: string; p_q?: string; p_stage?: string }; Returns: Json }

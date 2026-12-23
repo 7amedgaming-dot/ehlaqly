@@ -60,13 +60,17 @@ export async function GET(req: NextRequest) {
   const offset = Math.max(0, Math.min(2000, Number(sp.get('offset')) || 0));
 
   // 1. احلقلي shops (the database decides who is listed and bookable).
-  const db = await fetch(`${url}/rest/v1/rpc/shops_search`, {
+  const search = () => fetch(`${url}/rest/v1/rpc/shops_search`, {
     method: 'POST',
     headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_lat: lat, p_lng: lng, p_radius_km: radius, p_q: text('q', 60), p_governorate: text('gov', 20),
                            p_city: city, p_service: text('service', 30), p_limit: 20, p_offset: offset }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
   }).catch(() => null);
+  let db = await search();
+  // the shared database stalls now and then (visitors have a 3-second limit there): it only reads, so ask once more
+  if (!db || db.status >= 500) db = await search();
   if (!db || !db.ok) {
     console.error('shops_search failed:', db?.status ?? 'network');
     return Response.json({ error: 'SEARCH_FAILED' }, { status: 502 });

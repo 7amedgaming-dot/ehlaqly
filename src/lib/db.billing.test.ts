@@ -12917,6 +12917,31 @@ describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
   });
 });
 
+describe('app downloads and installs for the admin (V4 3.1)', () => {
+  it('adds up only the install kinds of the period, per device, for the team only', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_install_counts('2026-12-20', '2026-12-20')`)).toMatch(/مش مسموح/);
+    await db.query('begin');
+    try {
+      await as(null);
+      await db.query(`delete from landing_cta_daily`);
+      await as(ADMIN);
+      const read = async (from: string, to: string) => (await one<{ r: { since: string | null; rows: object[] } }>(`select admin_install_counts($1, $2) as r`, [from, to]))!.r;
+      expect(await read('2026-12-20', '2026-12-21')).toEqual({ since: null, rows: [] });
+      await db.query(`insert into landing_cta_daily (day, kind, section, n) values ('2026-12-19', 'install', 'hero', 9), ('2026-12-20', 'play_open', 'android', 5),
+        ('2026-12-21', 'play_open', 'android', 2), ('2026-12-21', 'play_open', 'computer', 1), ('2026-12-21', 'pwa_installed', 'computer', 3)`);
+      expect(await fails(`select landing_cta_count('apk_download', 'android')`)).toBeNull();
+      expect(await read('2026-12-20', '2026-12-21')).toEqual({ since: '2026-12-20', rows: [
+        { kind: 'play_open', device: 'android', n: 7 }, { kind: 'play_open', device: 'computer', n: 1 }, { kind: 'pwa_installed', device: 'computer', n: 3 }] });
+    } finally { await db.query('rollback'); }
+    await as(ADMIN);
+    expect(await fails(`select admin_install_counts('2026-12-21', '2026-12-20')`)).toMatch(/الفترة/);
+    await as(null);
+    expect(await one(`select has_function_privilege('anon','public.admin_install_counts(date,date)','EXECUTE') as a,
+      has_function_privilege('authenticated','public.admin_install_counts(date,date)','EXECUTE') as u`)).toEqual({ a: false, u: true });
+  });
+});
+
 describe('sign-in codes per day for the admin (V4 3.8)', () => {
   type Usage = { since: string | null; rows: { purpose: string; requested: number; confirmed: number; failed: number }[] };
   it('counts asked, used and unsent codes on the day they were asked for, and keeps them after the codes are deleted', async () => {
