@@ -88,7 +88,7 @@
   html[data-style="glass"] .sheet-back { background: rgb(6 18 40 / .34); }
   html[data-style="glass"] :is(.sheet,.toast,.tour-card,.ui-load-err,.admin-search-list,.loc-permission) { border: 1px solid var(--lg-rim); box-shadow: var(--lg-edge), var(--sh-3); }
   html[data-style="glass"] .toast { border-radius: 24px; }
-  html[data-style="glass"] .sheet { --glass: color-mix(in srgb, var(--solid) 82%, transparent); border-radius: 34px; margin: 8px; width: min(480px, 100% - 16px); }
+  html[data-style="glass"] .sheet { --glass: color-mix(in srgb, var(--solid) 88%, transparent); border-radius: 34px; margin: 8px; width: min(480px, 100% - 16px); }
   html[data-style="glass"] .sheet.drawer { border-radius: 34px; }
   html[data-style="glass"] :is(.admin-search-list,.ui-load-err,.tour-card,.pos-bar,.table-wrap th,.signature-nav) { background: var(--solid); }
   html[data-style="glass"] .admin-search-list { border-radius: 24px; }
@@ -191,8 +191,8 @@
   html[data-style="glass"]:not([data-motion="reduce"]) .toggle::after { transition: inset-inline-start .34s cubic-bezier(.3,1.5,.5,1), width .2s ease-out; }
   html[data-style="glass"]:not([data-motion="reduce"]) .toggle:active::after { width: 38px; }
   html[data-style="glass"]:not([data-motion="reduce"]) .toggle[aria-checked="true"]:active::after { inset-inline-start: 17px; }
-  html[data-style="glass"]:not([data-motion="reduce"]) .sheet-back { animation: glass-fade .22s ease-out both; }
-  html[data-style="glass"]:not([data-motion="reduce"]) .sheet { animation: glass-sheet .46s cubic-bezier(.25,1.2,.4,1) both; }
+  html[data-style="glass"]:not([data-motion="reduce"]) .sheet-back { animation: glass-fade .22s ease-out backwards; }
+  html[data-style="glass"]:not([data-motion="reduce"]) .sheet { animation: glass-sheet .46s cubic-bezier(.25,1.2,.4,1) backwards; }
 }
 @keyframes glass-drift { from { transform: translateY(0); } to { transform: translateY(-9vh) scale(1.06); } }
 @keyframes glass-settle { from { transform: translateY(26px) scale(.975); } to { transform: none; } }
