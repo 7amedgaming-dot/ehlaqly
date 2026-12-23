@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   try { body = await req.json(); } catch { return Response.json({ error: 'طلب مش مظبوط.' }, { status: 400 }); }
   const phone = String(body.phone ?? ''), password = String(body.password ?? '');
   if (!isE164(phone)) return Response.json({ error: 'رقم الموبايل مش مظبوط.' }, { status: 400 });
-  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
 
   const bad = reverseOn() ? await consume(String(body.verify ?? ''), phone, 'reset') : await checkCode(phone, 'reset', String(body.code ?? ''), clientIp(req.headers));
   if (bad) return Response.json({ error: bad, code: true }, { status: 400 });

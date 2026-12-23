@@ -178,7 +178,7 @@ export default function UnifiedPhoneEntry({ onIn, onLegacy, onGoogle, onForgot, 
         {phoneField}
         <div className="field"><label htmlFor="unified-pass">{t('كلمة السر')}</label>
           <PasswordInput id="unified-pass" value={password} onChange={setPassword} show={show} onToggle={() => setShow(x => !x)} autoComplete="new-password" describedBy="unified-pass-hint" />
-          <span id="unified-pass-hint" className="muted small">{t('8 حروف أو أرقام على الأقل.')}</span>
+          <span id="unified-pass-hint" className="muted small">{t('6 حروف أو أرقام على الأقل.')}</span>
         </div>
         <p className="muted small" style={{ margin: 0 }}>{t('بتسجيلك إنت موافق على')} <Link href="/terms" target="_blank" className="underline">{t('الشروط')}</Link> {t('و')} <Link href="/privacy" target="_blank" className="underline">{t('سياسة الخصوصية')}</Link> {t('واستلام عروض احلقلي على واتساب. تقدر توقفها في أي وقت من الدعم.')}</p>
       </>}

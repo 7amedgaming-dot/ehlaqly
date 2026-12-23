@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   if (!emailOk(email)) return Response.json({ error: 'الإيميل مش مظبوط.' }, { status: 400 });
 
   const password = String(body.password ?? '');
-  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
   if (!(await allow(`email-signup-check-ip:${clientIp(req.headers)}`, 900, 30))) {
     return Response.json({ error: 'محاولات كتير. استنى شوية وجرّب تاني.' }, { status: 429 });
   }

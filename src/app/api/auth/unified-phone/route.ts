@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       if (name.length < 2) return reply({ error: 'اكتب اسمك.' }, 400);
       // Older open pages send no password: they keep the random one and can set theirs with «نسيت كلمة السر».
       const password = body.password === undefined ? randomBytes(32).toString('base64url') : String(body.password);
-      if (password.length < PW_MIN || password.length > PW_MAX) return reply({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, 400);
+      if (password.length < PW_MIN || password.length > PW_MAX) return reply({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, 400);
       if (!acceptedTerms(body)) return reply({ error: NEED_TERMS }, 400);
       if (!(await allow('unified-register:' + proof.nonce, 600, 1))) return reply({ error: 'اطلب كود جديد.' }, 429);
       if (await phoneOwner(proof.phone)) return legacy();

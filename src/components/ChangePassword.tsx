@@ -82,7 +82,7 @@ export default function ChangePassword() {
             <PasswordInput id="cp-new" value={next} onChange={setNext} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" describedBy="cp-hint" />
             <span id="cp-hint" className={`pw-meter s${next ? strength : 'x'}`} aria-live="polite">
               <i /><i /><i />
-              <span>{!next ? t('8 حروف أو أرقام على الأقل') : strength === 2 ? t('قوية') : strength === 1 ? t('كويسة') : t('ضعيفة، خليها أطول')}</span>
+              <span>{!next ? t('6 حروف أو أرقام على الأقل') : strength === 2 ? t('قوية') : strength === 1 ? t('كويسة') : t('ضعيفة، خليها أطول')}</span>
             </span></div>
           <div className="field"><label htmlFor="cp-again">{t('اكتب الجديدة تاني')}</label>
             <PasswordInput id="cp-again" value={again} onChange={setAgain} show={show} onToggle={() => setShow((x) => !x)} autoComplete="new-password" invalid={mismatch} describedBy="cp-match" />
