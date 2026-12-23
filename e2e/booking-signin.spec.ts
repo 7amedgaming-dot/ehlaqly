@@ -40,6 +40,12 @@ test(`signing in from the booking sheet with ${method} keeps the chosen services
   await hair.click();
   await page.getByRole('button', { name: 'التالي: الميعاد', exact: true }).click();
   await page.getByRole('button', { name: 'التالي: التأكيد', exact: true }).click();
+  // V4 2.7: the rules are there before the booking is sent, the stop without opening anything
+  await expect(page.getByText('بيتوقف حجزه من احلقلي 7 أيام', { exact: false })).toBeVisible();
+  await page.getByText('قواعد الحجز', { exact: true }).click();
+  await expect(page.getByText('خلال 14 يوم', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/rules-customer.png`, fullPage: true });
   await page.getByRole('button', { name: 'عندك حساب؟ ادخل' }).click();
   const sheet = page.getByRole('dialog', { name: 'ادخل بحسابك' });
   await expect(sheet).toBeVisible();

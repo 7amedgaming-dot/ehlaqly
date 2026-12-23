@@ -46,7 +46,7 @@ export function QueueTab({ st, act, preview = false }: { st: State; act: Act; pr
               {c.status === 'free' && <button className="btn sm" onClick={() => act('shop_start_next', { p_chair: c.id })}><Icon name="scissors" size={16} />{t('ابدأ اللي عليه الدور')}</button>}
               {c.status === 'waiting' && <>
                 <button className="btn sm" onClick={() => act('shop_arrived', { p_chair: c.id })}>{t('وصل، ابدأ')}</button>
-                <button className="btn sm danger" onClick={async () => { if (await askConfirm(t('تسجّل إن الزبون مجاش؟ ده بيتحسب عليه.'), { danger: true, ok: t('مجاش') })) await act('shop_no_show', { p_chair: c.id }); }}>{t('مجاش')}</button>
+                <button className="btn sm danger" onClick={async () => { if (await askConfirm(t('تسجّل إن الزبون مجاش؟ بيتحسب عليه لو عدّت 10 دقايق على ميعاده أو من ما ناديته.'), { danger: true, ok: t('مجاش') })) await act('shop_no_show', { p_chair: c.id }); }}>{t('مجاش')}</button>
               </>}
               {(c.status === 'free' || c.status === 'off') && (
                 <button className={`btn sm ${c.status === 'off' ? '' : 'ghost'}`} aria-pressed={c.status !== 'off'}
