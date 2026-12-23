@@ -501,6 +501,7 @@ export const EN: Record<string, string> = {
   'حالة الطلب': 'Request status',
   'مفيش طلبات دعم هنا.': 'No support requests to show.',
   'فيه نسخة جديدة من احلقلي.': 'A new version of Ehlaqly is available.',
+  'فيه نسخة جديدة من تطبيق احلقلي على Google Play.': 'A new version of the Ehlaqly app is on Google Play.',
   'حدّث دلوقتي': 'Update now',
   'المحلّات المميّزة': 'Featured shops',
   'عدّل تمييز المحل': 'Edit featured dates',

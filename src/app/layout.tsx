@@ -14,6 +14,7 @@ import AppLinks from '@/components/AppLinks';
 import MetaPixel from '@/components/MetaPixel';
 import ReferralClaim from '@/components/ReferralClaim';
 import { PwaSetup } from '@/components/InstallApp';
+import AndroidUpdate from '@/components/AndroidUpdate';
 import { PrefsProvider } from '@/components/PrefsProvider';
 import { DEFAULT_PREFS, PREFS_BOOT } from '@/lib/prefs';
 import { SITE } from '@/lib/site';
@@ -62,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ChunkReload />
         <AppLinks />
         <MetaPixel />
-        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><Intro /><MaintenanceBanner /><PlatformBanners />{children}<TermsReconsent /><RatePrompt /><DialogHost /><ModalKeys /><LoadErrorHost /></PrefsProvider></AppProvider>
+        <AppProvider extra={<><SessionSync /><ReferralClaim /></>}><PrefsProvider><SkipLink /><PwaSetup /><AndroidUpdate /><Intro /><MaintenanceBanner /><PlatformBanners />{children}<TermsReconsent /><RatePrompt /><DialogHost /><ModalKeys /><LoadErrorHost /></PrefsProvider></AppProvider>
       </body>
     </html>
   );
