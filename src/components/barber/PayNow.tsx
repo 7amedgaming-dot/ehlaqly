@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import { onlyPhone } from '@/lib/format';
 import { uiLocale } from '@/lib/i18n';
 import { useT } from '@/lib/prefs-context';
+import { SUPPORT } from '@/lib/support';
 import { call } from '@/lib/sb';
 import { shrink } from '@/lib/shrink-photo';
 import { RECEIPT_MAX, isReceiptMime, transferPhone } from '@/lib/transfer-receipt';
@@ -100,6 +101,9 @@ export function PayNow({ inv, targets, onSent, onSwitch, item, period, submitPro
       {err && <p className="err" role="alert">{err}</p>}
       <button className="btn lg" disabled={busy || !transferPhone(payer) || !receipt} onClick={send}><Icon name="check" size={22} />{busy ? t('بنبعت...') : t('حوّلت، ابعت للمراجعة')}</button>
       {!hideSwitch && <button className="link-btn small" disabled={busy} onClick={() => void onSwitch()}>{t('عايز أدفع بـ')}{vf ? t('إنستاباي') : t('فودافون كاش أو محفظة')} {t('بدل كده')}</button>}
+      {SUPPORT.whatsapp && <a className="btn ghost" data-lp="support_whatsapp:pay" target="_blank" rel="noopener noreferrer"
+        href={`https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent(`${t('محتاج مساعدة في دفع الاشتراك على احلقلي.')} ${n(inv.egp)} ${t('جنيه')} · ${t(METHOD[inv.provider])} · ${inv.id.slice(0, 8)}`)}`}>
+        <Icon name="whatsapp" size={18} />{t('مش عارف تدفع؟ كلّمنا واتساب')}</a>}
     </section>
   );
 }
