@@ -18,11 +18,8 @@ describe('customer shop search and filters', () => {
     expect(names(filterShops(list, NO_FILTERS, view))).toEqual(['صالون أحمد', 'حلاق كريم', 'Barber Max']);
   });
 
-  it('searches the shop name, the area and the service names', () => {
-    expect(names(filterShops(list, { ...NO_FILTERS, q: 'احمد' }, view))).toEqual(['صالون أحمد']);
-    expect(names(filterShops(list, { ...NO_FILTERS, q: 'الدقى' }, view))).toEqual(['حلاق كريم']);
-    expect(names(filterShops(list, { ...NO_FILTERS, q: 'اطفال' }, view))).toEqual(['Barber Max']);
-    expect(names(filterShops(list, { ...NO_FILTERS, q: 'max' }, view))).toEqual(['Barber Max']);
+  it('leaves the search text to the server: a shop found by its city or code stays', () => {
+    expect(names(filterShops(list, { ...NO_FILTERS, q: 'القاهرة' }, view))).toEqual(names(list));
   });
 
   it('filters by open now, distance, price, rating and service', () => {
