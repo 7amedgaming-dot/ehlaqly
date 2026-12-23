@@ -2,7 +2,7 @@
 import IosBookingActions from '@/components/IosBookingActions';
 import Link from 'next/link';
 import PromotionSlot from './PromotionSlot';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSession } from '@/lib/session';
 import { svcList } from '@/lib/catalog';
 import ActiveBanner from '@/components/ActiveBanner';
@@ -66,7 +66,7 @@ function BookAgain() {
  * search, the running booking, two big cards («أقرب حلاق ليك» and «احجز تاني»), then the real barbers near them with
  * rating / available now / price in one row. Every figure comes from the server.
  */
-export default function CustomerHome({ explore = false }: { explore?: boolean }) {
+export default function CustomerHome({ explore = false, first }: { explore?: boolean; first?: ReactNode }) {
   const t = useT();
   const { me } = useSession();
   const hour = new Date().getHours();
@@ -78,7 +78,7 @@ export default function CustomerHome({ explore = false }: { explore?: boolean })
       <NearbyBarbers
         title={explore ? t('احجز دورك عند الحلاق') : t('هتحلق فين النهارده؟')}
         top={<><ActiveBanner /><IosBookingActions />{!explore && <PromotionSlot />}</>}
-        hero={explore ? undefined : <BookAgain />} />
+        hero={explore ? undefined : <BookAgain />} first={first} />
       {!explore && <RateLastVisit />}
     </div>
   );

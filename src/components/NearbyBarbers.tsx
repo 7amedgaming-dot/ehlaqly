@@ -42,13 +42,15 @@ const queryKey = (x: Query) => JSON.stringify(x);
  * - Every change of place, radius or search cancels the request before it, and an answer for an old place is dropped.
  * - The map (MapLibre + OpenFreeMap) is optional: if it fails the list stays.
  */
-export default function NearbyBarbers({ title, top, hero }: {
+export default function NearbyBarbers({ title, top, hero, first }: {
   /** the page question, e.g. «هتحلق فين النهارده؟» */
   title?: string;
   /** shown under the search: the running booking */
   top?: ReactNode;
   /** a second big card next to «أقرب حلاق ليك», e.g. «احجز تاني» */
   hero?: ReactNode;
+  /** shops the server already put in the page, shown until a place is chosen */
+  first?: ReactNode;
 } = {}) {
   const { location: loc, introDone, setLocation, clearLocation } = useSession();
   const savedGps = loc?.source === 'gps';
@@ -325,6 +327,7 @@ export default function NearbyBarbers({ title, top, hero }: {
       </section>
       )}
       {hero && <div className="home-hero">{hero}</div>}
+      {first}
       </>
     );
   }

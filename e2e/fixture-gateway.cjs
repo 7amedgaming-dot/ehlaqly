@@ -20,6 +20,17 @@ createServer((req, res) => {
       try { slug = JSON.parse(body).p_slug; } catch { /* not JSON */ }
       res.end(JSON.stringify(slug === 'fixture-ssr' ? SSR_SHOP : { name: 'صالون الاختبار', slug: 'fixture', area: 'المعادي', photos: [] }));
     });
+  } else if (req.method === 'POST' && req.url === '/rest/v1/rpc/shops_search') {
+    req.resume();
+    // The shops /explore puts in its HTML (explore-ssr.spec.ts); a trial shop open «everywhere» is left out.
+    const card = { area: 'شارع 9', city_name: 'المعادي', photo: null, rating_avg: 4.8, rating_count: 5, min_price: 80, everywhere: false };
+    res.end(JSON.stringify({ located: false, radius: null, total: 2, offset: 0, shops: [
+      { ...card, id: 'e1', slug: 'fixture-explore', name: 'صالون </script> اكتشف' },
+      { ...card, id: 'e2', slug: 'fixture-everywhere', name: 'محل تجربة', everywhere: true },
+    ] }));
+  } else if (req.method === 'POST' && req.url === '/rest/v1/rpc/areas_live') {
+    req.resume();
+    res.end(JSON.stringify([{ name: 'المعادي', lat: 29.96, lng: 31.26, shops: 1 }]));
   } else if (req.method === 'POST' && req.url === '/rest/v1/rpc/plans_public') {
     req.resume();
     // Public SSR catalogue fixture, not production prices.
