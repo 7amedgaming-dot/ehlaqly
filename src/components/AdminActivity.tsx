@@ -11,6 +11,7 @@ type Activity = {
   since: string | null; customers: Active; barbers: Active; quiet_customers: number | null;
   shops: { live: number; open: number; bookable: number; quiet_7: number | null; quiet_14: number | null };
   retention: { day: number; of: number; back: number }[];
+  shop_journey?: { joined: number; approved: number; booked_of: number; booked: number; worked: number; work_days: number | null; paid: number };
   journey: { joined: number; booked: number; finished: number }; rebook: { of: number; back: number };
 };
 const n = (x: number) => x.toLocaleString(uiLocale());
@@ -58,6 +59,15 @@ export default function AdminActivity({ from, to }: { from: string; to: string }
             {row(t('حلقوا بحجز'), share(a.journey.finished, a.journey.joined))}
             {a.retention.map((r) => row(t('فتحوا تاني بعد {n} يوم بالظبط', { n: n(r.day) }), share(r.back, r.of)))}
           </ul></div>
+        {a.shop_journey && <div className="grid gap-2"><b className="small">{t('المحلات اللي سجّلت في الفترة')}</b>
+          <ul className="grid gap-2">
+            {row(t('سجّلت'), n(a.shop_journey.joined))}
+            {row(t('اتفعّلت'), share(a.shop_journey.approved, a.shop_journey.joined))}
+            {row(t('جالها أول طلب حجز (من غير باقة سيستم)'), share(a.shop_journey.booked, a.shop_journey.booked_of))}
+            {row(t('خلّصت أول زبون أو فاتورة'), share(a.shop_journey.worked, a.shop_journey.joined))}
+            {row(t('نص اللي اشتغلت بدأت خلال (يوم)'), known(a.shop_journey.work_days))}
+            {row(t('دفعت اشتراك'), share(a.shop_journey.paid, a.shop_journey.joined))}
+          </ul></div>}
         <ul className="grid gap-2">{row(t('حلقوا في الفترة ورجعوا حجزوا تاني'), share(a.rebook.back, a.rebook.of))}</ul>
       </>}
     </section>

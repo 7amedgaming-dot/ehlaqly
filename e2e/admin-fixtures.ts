@@ -72,7 +72,7 @@ export const adminReplies: Record<string, unknown> = {
     team: 3, chairs: 4, branches: 0, bookings_total: 900, bookings_30d: 340, last_booking_at: at, last_sale_at: at,
     setup: { photo: true, hours: true, services: false, phone: true },
     invoices: [{ id: 'i1', number: 12, plan: 'الاحترافي', cycle: 'month', egp: 500, status: 'paid', created_at: at }] },
-  admin_activity: { since: '2026-12-20', customers: { day: 12, week: 48, month: 1250 }, barbers: { day: 6, week: 9, month: 9 }, quiet_customers: null,
+  admin_activity: { since: '2026-12-20', shop_journey: { joined: 140, approved: 120, booked_of: 130, booked: 26, worked: 70, work_days: 1.5, paid: 0 }, customers: { day: 12, week: 48, month: 1250 }, barbers: { day: 6, week: 9, month: 9 }, quiet_customers: null,
     shops: { live: 52, open: 31, bookable: 44, quiet_7: null, quiet_14: null },
     retention: [{ day: 1, of: 20, back: 7 }, { day: 7, of: 0, back: 0 }, { day: 30, of: 0, back: 0 }],
     journey: { joined: 40, booked: 18, finished: 11 }, rebook: { of: 30, back: 9 } },

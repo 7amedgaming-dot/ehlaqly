@@ -44,6 +44,8 @@ test('the admin reads activity with unknown numbers named', async ({ context, pa
   await expect(card.getByRole('listitem').filter({ hasText: 'من 14 يوم' })).toContainText('غير متاح');
   await expect(card.getByRole('listitem').filter({ hasText: 'بعد ٧ يوم' })).toContainText('غير متاح');
   await expect(card.getByRole('listitem').filter({ hasText: 'طلبوا حجز' })).toContainText('١٨ من ٤٠ (٤٥%)');
+  await expect(card.getByRole('listitem').filter({ hasText: 'جالها أول طلب حجز' })).toContainText('٢٦ من ١٣٠ (٢٠%)');
+  await expect(card.getByRole('listitem').filter({ hasText: 'بدأت خلال' })).toContainText('١٫٥');
   expect(asked[0].p_from).toBeTruthy();
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 });

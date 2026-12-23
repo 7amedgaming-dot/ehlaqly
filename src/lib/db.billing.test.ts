@@ -13793,6 +13793,28 @@ describe('days of use and the activity report (20261223142351_activity_days.sql,
     await as(NEW); expect(await refused('select activity_ping()')).toMatch(/اتمسح/);
   });
 
+  it('follows new shops to their first request, first work and first payment', async () => {
+    type Way = { joined: number; approved: number; booked_of: number; booked: number; worked: number; work_days: number | null; paid: number };
+    const way = async () => (await report() as unknown as { shop_journey: Way }).shop_journey;
+    const add = async (n: number, plan: string, verified: boolean) => {
+      const s = (await one<{ id: string }>("insert into shops (name, area, slug, owner_id, is_verified, lat, lng) values ('محل الرحلة ' || $1, 'شبرا', $1, $2, $3, 30.07, 31.24) returning id", [`way-${n}`, BARBER, verified]))!.id;
+      await db.query("insert into subscriptions (shop_id, plan, status) values ($1, $2, 'trial') on conflict (shop_id) do update set plan = excluded.plan", [s, plan]); await as(ADMIN); if (verified) await db.query('update shops set is_verified = true where id = $1', [s]);
+      return s;
+    };
+    const before = await way();
+    const a = await add(1, 'pro', true), b = await add(2, 'system', true); await add(3, 'pro', false);
+    await db.query("insert into tickets (shop_id, customer_id, name, source, services, duration_min, price, status) values ($1, $2, 'زبون', 'app', array['hair'], 30, 100, 'expired')", [a, NEW]);
+    const one1 = await way();
+    expect([one1.joined - before.joined, one1.approved - before.approved, one1.booked_of - before.booked_of, one1.booked - before.booked, one1.worked - before.worked]).toEqual([3, 2, 2, 1, 0]);
+    // a customer from the street counts as work, not as a request
+    await db.query("insert into tickets (shop_id, name, source, services, duration_min, price, status, finished_at) values ($1, 'زبون', 'walk_in', array['hair'], 30, 100, 'done', now())", [b]);
+    const two = await way();
+    expect([two.booked, two.worked - one1.worked, two.paid - before.paid]).toEqual([one1.booked, 1, 0]);
+    expect(two.work_days).not.toBeNull();
+    await db.query('update shops set deleted_at = now() where id = $1', [b]);
+    expect((await way()).worked).toBe(one1.worked);
+  });
+
   it('without records the numbers are unknown, not zero', async () => {
     const r = await report();
     expect(r).toMatchObject({ since: null, customers: null, barbers: null, quiet_customers: null, shops: { quiet_7: null, quiet_14: null } });
