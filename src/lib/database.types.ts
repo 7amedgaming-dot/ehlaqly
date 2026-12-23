@@ -4738,6 +4738,8 @@ export type Database = {
           owner_name: string
           owner_phone: string
           plan: string | null
+          setup: Json
+          setup_skipped: string[]
           shop_name: string
         }
         Insert: {
@@ -4765,6 +4767,8 @@ export type Database = {
           owner_name: string
           owner_phone: string
           plan?: string | null
+          setup?: Json
+          setup_skipped?: string[]
           shop_name: string
         }
         Update: {
@@ -4792,6 +4796,8 @@ export type Database = {
           owner_name?: string
           owner_phone?: string
           plan?: string | null
+          setup?: Json
+          setup_skipped?: string[]
           shop_name?: string
         }
         Relationships: [
@@ -8364,6 +8370,9 @@ export type Database = {
         }
         Returns: string
       }
+      admin_shop_draft_editable: { Args: { p_draft: string }; Returns: boolean }
+      admin_shop_draft_setup: { Args: { p_draft: string; p_setup: Json }; Returns: undefined }
+      shop_draft_apply: { Args: { p_setup: Json; p_shop: string }; Returns: string[] }
       admin_shop_draft_invite: { Args: { p_draft: string }; Returns: Json }
       admin_shop_drafts: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_shop_edit_identity: {

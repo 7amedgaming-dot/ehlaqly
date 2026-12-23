@@ -83,6 +83,40 @@ test('the admin saves a shop for a barber by phone, sees it waiting and can canc
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+for (const width of [320, 1280]) test(`the team finishes a waiting shop: services, hours, staff and photos (${width}px)`, async ({ context, page }) => {
+  let sent: { p_draft: string; p_setup: Record<string, unknown> } | undefined;
+  const photo = 'http://localhost:3179/brand/logo.png';
+  const draft = { id: 'd1', owner_name: 'عم سيد', owner_phone: '+201035511111', shop_name: 'صالون سيد', area: 'شبرا', plan: null, note: '', created_at: '2026-12-15T10:00:00Z', by: 'الأدمن', state: 'open', claimed_shop_id: null, setup: {} };
+  await useFixture(context, 'admin', (name, route) => {
+    if (name === 'platform_me') return route.fulfill({ json: { role: 'admin', perms: ['shops.read', 'shops.assist'], aal_ok: true } });
+    if (name === 'admin_shop_drafts') return route.fulfill({ json: [{ ...draft, setup: sent?.p_setup ?? {} }] });
+    if (name === 'admin_shop_draft_setup') { sent = route.request().postDataJSON(); return route.fulfill({ status: 204 }); }
+  });
+  await context.route('**/api/shop-photo', (route) => route.fulfill({ json: { url: photo } }));
+  await page.setViewportSize({ width, height: 900 });
+  await openFixture(page, '/admin#shops');
+  const box = page.getByRole('region', { name: 'محلات مستنية أصحابها' });
+  await expect(box).toContainText('ناقص: الإيميل، الخدمات، المواعيد، العمال، الصور');
+  await box.getByRole('button', { name: 'كمّل بيانات المحل' }).click();
+  const form = box.getByRole('form', { name: 'بيانات المحل' });
+  await form.getByLabel('إيميل صاحب المحل').fill('sayed@example.com');
+  await form.getByLabel('قص شعر').fill('٩٠');
+  await form.getByRole('button', { name: 'ضيف المواعيد' }).click();
+  await form.getByLabel('العمال غير صاحب المحل').fill('حسن\n\n علي ');
+  await form.getByLabel('ضيف صورة').setInputFiles('public/brand/logo.png');
+  await expect(form.getByRole('img', { name: 'صورة المحل' })).toHaveCount(1);
+  const cut = await box.evaluate((el) => { const b = el.getBoundingClientRect();
+    return [...el.querySelectorAll('button, input, textarea, .chip, span')].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && (r.left < b.left - 1 || r.right > b.right + 1); }).map((x) => x.outerHTML.slice(0, 120)); });
+  expect(cut).toEqual([]);
+  if (process.env.SHOTS) await page.waitForTimeout(800).then(() => box.screenshot({ path: `${process.env.SHOTS}/setup-${width}.png` }));
+  await form.getByRole('button', { name: 'احفظ البيانات' }).click();
+  await expect(box.getByRole('status')).toContainText('اتحفظت بيانات «صالون سيد»');
+  expect(sent).toMatchObject({ p_draft: 'd1', p_setup: { email: 'sayed@example.com', services: [{ key: 'hair', price: 90 }], workers: ['حسن', 'علي'], photos: [photo], logo: '' } });
+  expect(sent!.p_setup.hours).toHaveLength(7);
+  await expect(form).toHaveCount(0);
+  await expect(box.getByText('ناقص:')).toHaveCount(0);
+});
+
 test('a barber with no shop sees the shop saved in his name and links it', async ({ context, page }) => {
   let claimed: unknown;
   const shops: unknown[] = [];
