@@ -53,6 +53,13 @@ test('admin home splits platform money from shop sales and labels the chart', as
   const sources = page.getByRole('region', { name: 'المحلات الجديدة جت منين' });
   await expect(sources.getByRole('listitem').filter({ hasText: 'facebook · cairo_dec' })).toContainText('٤ محل جديد · ٣ ظاهر للزباين · ٢ دافع');
   await expect(sources.getByRole('listitem').filter({ hasText: 'مش معروف' })).toContainText('٩ محل جديد');
+  // V4 3.8: sign-in codes; phone and e-mail are added up apart.
+  const codes = page.getByRole('region', { name: 'أكواد التحقق' });
+  await expect(codes.getByText('١٥٠ اتطلب · ١٠٥ اتأكد (٧٠%) · ٣ ما اتبعتش')).toBeVisible();
+  await expect(codes.getByText('١٠ اتطلب · ٨ اتأكد (٨٠%) · ١ ما اتبعتش')).toBeVisible();
+  await expect(codes.getByText('نسيت كلمة السر (موبايل)')).toBeVisible();
+  await expect(codes.getByText(/العد بدأ/)).toHaveCount(0);
+  await expect.poll(() => codes.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await expect.poll(() => sources.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await expect(page.getByText(/Invalid Date/)).toHaveCount(0);

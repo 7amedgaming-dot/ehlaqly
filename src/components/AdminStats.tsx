@@ -7,6 +7,7 @@ import { useT } from '@/lib/prefs-context';
 import AdminReportExport, { type ReportSection } from '@/components/AdminReportExport';
 import AdminOps from '@/components/AdminOps';
 import AdminSignupSources from '@/components/AdminSignupSources';
+import AdminOtpUsage from '@/components/AdminOtpUsage';
 import { uiLocale } from '@/lib/i18n';
 import { call } from '@/lib/sb';
 import { adminBucketLabel, adminPeriodDates, cairoToday, type AdminBucket } from '@/lib/admin-period';
@@ -181,6 +182,7 @@ export default function AdminStats({ canPayments = false, canShops = false, canA
         </section>
       )}
       <AdminSignupSources from={range[0]} to={range[1]} />
+      <AdminOtpUsage from={range[0]} to={range[1]} />
     </section>
   );
 }

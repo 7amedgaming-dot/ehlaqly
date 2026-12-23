@@ -12912,6 +12912,52 @@ describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
   });
 });
 
+describe('sign-in codes per day for the admin (V4 3.8)', () => {
+  type Usage = { since: string | null; rows: { purpose: string; requested: number; confirmed: number; failed: number }[] };
+  it('counts asked, used and unsent codes on the day they were asked for, and keeps them after the codes are deleted', async () => {
+    await db.query('begin');
+    try {
+      await as(null);
+      await db.query(`delete from otp_daily`);
+      const add = async (phone: string | null, purpose: string, at: string, email: string | null = null) => (await one<{ id: string }>(
+        `insert into otp_codes (phone, purpose, code_hash, expires_at, created_at, email) values ($1, $2, 'x', now(), $3, $4) returning id`, [phone, purpose, at, email]))!.id;
+      const used = await add('+201077700001', 'signup', '2026-12-20T21:59:00Z');   // 23:59 in Cairo
+      const unsent = await add('+201077700002', 'signup', '2026-12-20T22:01:00Z');   // the next day in Cairo
+      await add(null, 'email_signup', '2026-12-21T10:00:00Z', 'new@example.com');
+      await add('+201599990001', 'signup', '2026-12-21T10:00:00Z');   // a test number
+      await db.query(`update otp_codes set attempts = 1 where id = $1`, [used]);
+      for (let i = 0; i < 2; i++) await db.query(`update otp_codes set consumed_at = now() where id = $1`, [used]);
+      await db.query(`update otp_codes set failed_at = now() where id = $1`, [unsent]);
+      await db.query(`delete from otp_codes where phone like '+2010777%'`);
+      await as(ADMIN);
+      const read = async (from: string, to: string) => (await one<{ r: Usage }>(`select admin_otp_usage($1, $2) as r`, [from, to]))!.r;
+      expect(await read('2026-12-20', '2026-12-20')).toEqual({ since: '2026-12-20', rows: [{ purpose: 'signup', requested: 1, confirmed: 1, failed: 0 }] });
+      expect((await read('2026-12-20', '2026-12-21')).rows).toEqual([
+        { purpose: 'signup', requested: 2, confirmed: 1, failed: 1 }, { purpose: 'email_signup', requested: 1, confirmed: 0, failed: 0 }]);
+      expect((await read('2026-12-01', '2026-12-02')).rows).toEqual([]);
+      // a code asked for before the counting began adds nothing when it is used
+      await as(null);
+      const old = await add('+201077700003', 'reset', '2026-12-19T10:00:00Z');
+      await db.query(`delete from otp_daily where purpose = 'reset'`);
+      await db.query(`update otp_codes set consumed_at = now() where id = $1`, [old]);
+      expect((await one<{ n: number }>(`select count(*)::int as n from otp_daily where purpose = 'reset'`))!.n).toBe(0);
+    } finally { await db.query('rollback'); await as(null); }
+  });
+  it('only the team reads it, and it stores no phone, e-mail or address', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_otp_usage('2026-12-20', '2026-12-20')`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    expect(await fails(`select admin_otp_usage('2026-12-21', '2026-12-20')`)).toMatch(/الفترة/);
+    await as(null);
+    expect((await db.query<{ c: string }>(`select column_name as c from information_schema.columns
+      where table_schema = 'public' and table_name = 'otp_daily' order by 1`)).rows.map((r) => r.c)).toEqual(['confirmed', 'day', 'failed', 'purpose', 'requested']);
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_table_privilege($1,'public.otp_daily','SELECT') as t, has_function_privilege($1,'public.otp_daily_count()','EXECUTE') as c,
+        has_function_privilege($1,'public.admin_otp_usage(date,date)','EXECUTE') as r`, [role])).toEqual({ t: false, c: false, r: role === 'authenticated' });
+    }
+  });
+});
+
 describe('landing signup source and speed (20261218001225_landing_source_and_vitals.sql)', () => {
   it('only the owner saves the source, once, with known keys and plain tags', async () => {
     try {

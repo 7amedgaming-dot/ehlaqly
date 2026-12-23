@@ -1,7 +1,7 @@
 import 'server-only';
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { admin, allow, CHECKS_PER_15_MIN, devEcho, onHost, TRIES_PER_DAY, TRIES_PER_PHONE_DAY } from './otp';
+import { admin, allow, CHECKS_PER_15_MIN, devEcho, markUnsent, onHost, TRIES_PER_DAY, TRIES_PER_PHONE_DAY } from './otp';
 import { DB_DOWN } from './db-down';
 import { requestUser } from './accounts';
 
@@ -71,13 +71,15 @@ export async function issueMailCode(phone: string | null, email: string, purpose
   if ((ipCount ?? 0) >= 8) return { error: 'محاولات كتير. استنى شوية وجرّب تاني.', status: 429 };
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const id = randomUUID();
   const { error } = await db.from('otp_codes').insert({
-    phone, purpose, ip, email, code_hash: hash(phone ?? '', purpose, email, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
+    id, phone, purpose, ip, email, code_hash: hash(phone ?? '', purpose, email, code), expires_at: new Date(Date.now() + TTL_MIN * 60_000).toISOString(),
   });
   if (error) { console.error('mail code insert failed'); return { error: 'حصلت مشكلة. جرّب تاني.', status: 500 }; }
   if (devEcho() && !mailReady()) return { error: null, status: 200, devCode: code };
   try { await send(email, code, purpose); } catch {
     console.error('mail send failed');
+    await markUnsent(id);
     return { error: 'مقدرناش نبعت الإيميل دلوقتي. جرّب تاني بعد شوية.', status: 502 };
   }
   return { error: null, status: 200 };

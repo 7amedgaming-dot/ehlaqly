@@ -10,7 +10,7 @@ type Row = Record<string, unknown>;
 const db = { otp_codes: [] as Row[], rates: new Map<string, number>() };
 
 class Query implements PromiseLike<{ data: unknown; error: null }> {
-  private op: 'select' | 'update' = 'select';
+  private op: 'select' | 'update' | 'insert' = 'select';
   private patch: Row = {};
   private filters: ((r: Row) => boolean)[] = [];
   private single = false;
@@ -18,6 +18,7 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
   private desc: string[] = [];
   constructor(private table: string) {}
   select() { return this; }
+  insert(r: Row) { this.op = 'insert'; this.patch = r; return this; }
   update(p: Row) { this.op = 'update'; this.patch = p; return this; }
   eq(c: string, v: unknown) { this.filters.push((r) => r[c] === v); return this; }
   is(c: string, v: unknown) { this.filters.push((r) => (r[c] ?? null) === v); return this; }
@@ -27,6 +28,7 @@ class Query implements PromiseLike<{ data: unknown; error: null }> {
   maybeSingle() { this.single = true; return this; }
   private async run() {
     await new Promise((r) => setTimeout(r, 0));
+    if (this.op === 'insert') { (db as unknown as Record<string, Row[]>)[this.table].push({ created_at: new Date().toISOString(), ...this.patch }); return { data: null, error: null }; }
     let rows = (db as unknown as Record<string, Row[]>)[this.table].filter((r) => this.filters.every((f) => f(r)));
     if (this.op === 'update') {
       for (const r of rows) Object.assign(r, this.patch);
@@ -202,6 +204,19 @@ describe('who gets paid codes (refactor PR 6)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await issueCode(PHONE, 'reset', IP)).toMatchObject({ status: 503 });
     expect(db.otp_codes).toEqual([]);
+  });
+
+  it('marks a code the sender refused, so the admin sees it as not sent (V4 3.8)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const refused = vi.fn(async () => new Response('{}', { status: 500 }));
+    vi.stubGlobal('fetch', refused);
+    for (const [k, v] of Object.entries({ PHONE_CHECK: 'beon', BEON_API_KEY: 'test', BEON_CHANNEL_ID: '1', OTP_SECRET: SECRET })) vi.stubEnv(k, v);
+    try {
+      expect(await issueCode(PHONE, 'reset', IP)).toMatchObject({ status: 502 });
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(db.otp_codes).toHaveLength(1);
+      expect(db.otp_codes[0].failed_at).toEqual(expect.any(String));
+    } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
   });
 
   it('refuses a number outside the served countries before anything else', async () => {
