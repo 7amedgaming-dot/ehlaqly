@@ -1901,6 +1901,7 @@ export type Database = {
           lat: number
           lng: number
           name: string
+          name_en: string | null
           sort: number
         }
         ComputedFields: never
@@ -1910,6 +1911,7 @@ export type Database = {
           lat: number
           lng: number
           name: string
+          name_en?: string | null
           sort?: number
         }
         Update: {
@@ -1918,6 +1920,7 @@ export type Database = {
           lat?: number
           lng?: number
           name?: string
+          name_en?: string | null
           sort?: number
         }
         Relationships: [

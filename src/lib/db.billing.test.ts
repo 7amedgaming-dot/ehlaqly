@@ -10791,6 +10791,11 @@ describe('Location System 2.0 (20261212000358_location_system_v2.sql)', () => {
     expect(byName.shops.map((s) => s.name)).toContain('لوك سويس صح');
     const byGov = (await one<{ r: { total: number } }>(`select shops_search(p_q => 'السويس') as r`))!.r;
     expect(byGov.total).toBeGreaterThan(0);
+    // the English names find the same shops, in any case (L05-03)
+    expect(await one(`select count(*)::int as n from eg_cities where name_en is null`)).toEqual({ n: 0 });
+    expect((await one<{ r: { total: number } }>(`select shops_search(p_q => 'sUEZ') as r`))!.r.total).toBe(off.total);
+    const areas = (await one<{ l: { name: string; name_en: string }[] }>(`select areas_live() as l`))!.l;
+    expect(areas).toContainEqual(expect.objectContaining({ name: 'السويس', name_en: 'Suez' }));
   });
 
   it('the System plan never shows to customers', async () => {

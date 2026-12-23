@@ -8,7 +8,7 @@ import { useFixture, openFixture } from './fixtures';
 const AREAS = [
   { name: 'مدينة نصر', city: 1, governorate: 'cairo', gov_name: 'القاهرة', lat: 30.06, lng: 31.33, shops: 3 },
   { name: 'السويس', city: 200, governorate: 'suez', gov_name: 'السويس', lat: 29.97, lng: 32.53, shops: 1 },
-  { name: 'الأربعين', city: 201, governorate: 'suez', gov_name: 'السويس', lat: 29.98, lng: 32.54, shops: 1 },
+  { name: 'الأربعين', name_en: 'El Arbaeen', city: 201, governorate: 'suez', gov_name: 'السويس', lat: 29.98, lng: 32.54, shops: 1 },
 ];
 const SHOP = { id: 's1', slug: 'suez-shop', name: 'صالون السويس', area: 'شارع الجيش', lat: 29.9, lng: 32.6, distanceKm: 9.8, placeId: null,
   isOpen: true, queueLen: 0, freeChairs: 1, chairs: 2, offer: null, hours: '', minPrice: 80, photo: null, everywhere: false, badge: false,
@@ -32,6 +32,9 @@ test('a customer picks the governorate then the city, and an empty 5 km search w
   await expect(picker.getByRole('button')).toHaveCount(3);
   await page.getByLabel('المحافظة').selectOption('suez');
   await expect(picker.getByRole('button')).toHaveCount(2);
+  await page.getByLabel('ابحث عن منطقتك').fill('arbaeen');   // an English name finds its area too
+  await expect(picker.getByRole('button')).toHaveText(['الأربعين']);
+  await page.getByLabel('ابحث عن منطقتك').fill('');
   await picker.getByRole('button', { name: 'السويس', exact: true }).click();
 
   await expect(permission).toHaveCount(0);
