@@ -8225,6 +8225,13 @@ export type Database = {
         Args: { p_id: string; p_name: string; p_perms: string[] }
         Returns: string
       }
+      admin_shop_rule_exempt: { Args: { p_reason?: string; p_shop: string }; Returns: undefined }
+      admin_shop_rules: { Args: { p_rules?: Json }; Returns: Json }
+      admin_shop_rules_save: { Args: { p_rules: Json }; Returns: undefined }
+      shop_rules: { Args: Record<PropertyKey, never>; Returns: Json }
+      shop_rules_check: { Args: { p_rules: Json }; Returns: Json }
+      shop_rules_eval: { Args: { p_rules: Json }; Returns: { evidence: Json; freeze: boolean; kind: string; shop_id: string }[] }
+      shop_rules_tick: { Args: Record<PropertyKey, never>; Returns: number }
       admin_sales_stats: { Args: { p_days?: number }; Returns: Json }
       admin_schedule_featured: {
         Args: {
