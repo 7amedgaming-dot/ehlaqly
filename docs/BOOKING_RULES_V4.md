@@ -41,7 +41,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 3.7 | Support, resolution time, push health | works | `admin_support_report`, `admin_ops_summary` |
 | 3.8 | OTP use | works | «أكواد التحقق» on the admin home: asked for, used and not sent, per purpose, for the chosen period (`admin_otp_usage`, `AdminOtpUsage.tsx`, `20261223150226_otp_usage_daily.sql`). `otp_codes` is emptied daily, so `otp_daily` keeps counts only (no phone, e-mail or IP) from the day of the migration. «Not sent» means the provider refused the message; delivery to the phone and the cost are not known |
 | 3.9 | Adjustable alert centre | works | «مهام عاجلة» alerts from a number the team sets per item (0 = off), what alerts comes first; `admin_ops_alerts`, `admin_ops_alerts_save` (`20261222232636_admin_ops_alerts.sql`). In-app on the admin home only: no push or e-mail to the team |
-| 6.1 | Admin registers a shop, with drafts | partial | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. No e-mail, services, photos, staff or hours |
+| 6.1 | Admin registers a shop, with drafts | works | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. «كمّل بيانات المحل» (`AdminDraftSetup.tsx`, `20261223221650_shop_draft_setup.sql`) adds e-mail, services with prices, hours, staff names, logo and photos, now or later; the draft says what is missing. The set goes into the shop when its owner claims it, through the owner's own functions and plan limits. Other services than the ten standard ones stay with the owner. No payment data is entered here |
 | 6.2 | The owner proves the phone and takes the shop; staff never get a password or session | works | `claim_shop_draft` needs the owner's own verified phone |
 | 6.3 | Separate permission for assisted sign-up | works | `shops.assist` (`20261222141023_assisted_signup_handover.sql`): super admin, admin, and any custom role that gets it; support does not. A plan other than Basic still needs `plans.edit` |
 | 6.4 | Recorded consent and a one-use handover link that can be sent again | works | `consent_via` + `consent_at` are required. `admin_shop_draft_invite`: 7 days, only the hash is stored, a newer link stops the older one, 1 minute apart, 10 at most, dead after the claim. The link shows the shop name and the last 2 digits only; the claim still needs the verified phone. Staff send it from their own WhatsApp, so delivery itself is not tracked, only made and opened. The owner can refuse («مش محلي») |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | works | The web app prompts after a service worker update. `AndroidUpdate.tsx`: an Android app older than `ANDROID_PLAY_BUILD` (`src/lib/android-update.ts`) gets a Google Play link it can put off for 3 days; it never blocks. Raise that number by hand after each Play release; it starts at 110, the first one, so nobody is asked yet. The build shows at the end of «حسابي». The APK on `/app` is the older Chrome-based app and is not asked |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 32 works, 5 partial, 1 missing, 1 to check, out of 39 (82% works).
+Count: 33 works, 4 partial, 1 missing, 1 to check, out of 39 (85% works).
 
 ## Definitions used by the report
 
