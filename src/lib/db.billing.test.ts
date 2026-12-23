@@ -3122,6 +3122,34 @@ describe('admin tools: numbers, all shops, badge, reviews, payments', () => {
     } finally { await db.query('rollback'); }
   });
 
+  it('lets the platform team set from which number each urgent task alerts (V4 3.9)', async () => {
+    type Alerts = { min: Record<string, number>; can_edit: boolean };
+    await db.query('begin');
+    try {
+      const refused = async (sql: string, args: unknown[] = []) => {
+        await db.query('savepoint s'); const m = await fails(sql, args); await db.query('rollback to savepoint s'); return m;
+      };
+      await as(OWNER);
+      expect(await refused('select admin_ops_alerts()')).toMatch(/مش مسموح/);
+      expect(await refused(`select admin_ops_alerts_save('{"shops_grace":5}')`)).toMatch(/مش مسموح/);
+      expect(await one(`select has_function_privilege('anon','admin_ops_alerts()','execute') as r, has_function_privilege('anon','admin_ops_alerts_save(jsonb)','execute') as w,
+        has_function_privilege('authenticated','admin_ops_alerts_save(jsonb)','execute') as staff`)).toEqual({ r: false, w: false, staff: true });
+      await as(ADMIN);
+      const read = async () => (await one<{ a: Alerts }>('select admin_ops_alerts() as a'))!.a;
+      const first = await read();
+      expect(first.can_edit).toBe(true);
+      expect(Object.values(first.min)).toEqual(Array(6).fill(1));
+      await db.query(`select admin_ops_alerts_save('{"shops_grace":5,"location_review":0}')`);
+      await db.query(`select admin_ops_alerts_save('{"payments_waiting":2}')`);
+      expect((await read()).min).toEqual({ ...first.min, shops_grace: 5, location_review: 0, payments_waiting: 2 });
+      for (const bad of ['{"other":1}', '{"shops_grace":-1}', '{"shops_grace":1000}', '{"shops_grace":1.5}', '{"shops_grace":null}', '[1]']) {
+        expect(await refused('select admin_ops_alerts_save($1::jsonb)', [bad])).toMatch(/حد التنبيه/);
+      }
+      expect(await refused('select admin_ops_alerts_save(null)')).toMatch(/حد التنبيه/);
+      expect((await one<{ n: number }>(`select count(*)::int as n from platform_audit_log where target_table = 'app_settings' and target_id = 'ops_alerts'`))!.n).toBe(2);
+    } finally { await db.query('rollback'); }
+  });
+
   it('leaves the 0159999 test accounts and their shops out of the numbers and the shop list', async () => {
     await as(ADMIN);
     const before = (await one<{ s: { shops: number } }>(`select admin_stats(7) as s`))!.s.shops;
@@ -13169,9 +13197,10 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     for (const { id: t } of (await db.query<{ id: string }>(`select id from tickets where group_id = $1`, [g])).rows) await db.query(`select shop_close_ticket($1, 'no_show')`, [t]);
     const end = await report();
     expect(diff(start, end)).toMatchObject({ total: 1, no_show: 1, no_show_early: 1 });
-    // today's live rule counts people, so this one booking already pauses the customer: the report shows it
+    // D2 (20261222233049_group_one_no_show.sql): one missed booking, so one on the count and no stop
     expect(end.watch.one - start.watch.one).toBe(1);
-    expect(end.watch.paused_under_three - start.watch.paused_under_three).toBe(1);
+    expect(end.watch.paused - start.watch.paused).toBe(0);
+    expect(await one('select no_shows as n, no_show_pause_until(id) as until from profiles where id = $1', [A])).toEqual({ n: 1, until: null });
 
     const late = await book(B);
     await as(OWNER); await db.query(`select shop_respond($1, true)`, [late]);
@@ -13192,6 +13221,13 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     };
     expect(await call(`now() - interval '5 minutes'`)).toEqual({ s: 'queued', n: 0 });
     expect(await call(`now() - interval '11 minutes'`)).toEqual({ s: 'no_show', n: 1 });
+    // a second person of the same booking adds nothing
+    await db.query(`update tickets set group_index = 1 where group_id = $1`, [g]);
+    await db.query(`insert into tickets (shop_id, customer_id, group_id, group_index, name, services, price, duration_min, status, source, grace_used, scheduled_at)
+      select shop_id, customer_id, group_id, 2, name, services, price, duration_min, 'called', source, true, scheduled_at from tickets where group_id = $1`, [g]);
+    await db.query(`update chairs set status = 'waiting', ticket_id = (select id from tickets where group_id = $1 and group_index = 2), grace_until = now() where id = $2`, [g, chair0]);
+    await db.query(`select expire_grace($1, now())`, [chair0]);
+    expect(await one(`select count(*)::int as missed, max(p.no_shows) as n from tickets t join profiles p on p.id = t.customer_id where t.group_id = $1 and t.status = 'no_show'`, [g])).toEqual({ missed: 2, n: 1 });
   }));
 
   it('is for the team only, with a sane period', async () => {
@@ -13408,8 +13444,8 @@ describe('the customer objects to a no-show (20261222221943_no_show_objections.s
   const miss = async (who: string, members?: string) => {
     const id = await book(who, members);
     await as(OWNER);
-    const { rows } = await db.query(`update tickets set status = 'no_show', called_at = now() where group_id = $1 returning id`, [id]);
-    await db.query('update profiles set no_shows = no_shows + $2 where id = $1', [who, rows.length]);
+    await db.query(`update tickets set status = 'no_show', called_at = now() where group_id = $1`, [id]);
+    await db.query('update profiles set no_shows = no_shows + 1 where id = $1', [who]);
     return id;
   };
   const state = async (who: string, id: string) => { await as(who); return (await one<{ s: string | null }>('select my_no_show_objection($1) as s', [id]))!.s; };
@@ -13458,17 +13494,19 @@ describe('the customer objects to a no-show (20261222221943_no_show_objections.s
     expect(await one(`select actor from platform_audit_log where target_table = 'no_show_objections' and target_id = $1`, [ids[1]])).toEqual({ actor: SUPPORT });
   });
 
-  it('a group is one objection, and accepting it takes every person off the count', async () => {
+  it('a group is one objection and one on the count', async () => {
+    await miss(A);
     const id = await miss(A, '[["hair"],["hair"],["hair"]]');
-    expect(await missedCount()).toBe(3);
+    expect(await missedCount()).toBe(2);
+    expect(await paused()).toBe(false);
     await as(A); await db.query(`select no_show_object($1, 'came')`, [id]);
     await as(SUPPORT);
     const list = (await one<{ r: { open: number; items: Record<string, unknown>[] } }>('select admin_no_show_objections() as r'))!.r;
     expect(list.open).toBe(1);
-    expect(list.items[0]).toMatchObject({ id, people: 3, reason: 'came', actor: 'shop', other_missed: 0, accepted: null });
+    expect(list.items[0]).toMatchObject({ id, people: 3, reason: 'came', actor: 'shop', other_missed: 1, accepted: null });
     expect(JSON.stringify(list)).not.toContain('0129888790');
     await db.query('select admin_no_show_decide($1, true)', [id]);
-    expect(await missedCount()).toBe(0);
+    expect(await missedCount()).toBe(1);
   });
 
   it('only his own missed booking, within 14 days, with a known reason', async () => {

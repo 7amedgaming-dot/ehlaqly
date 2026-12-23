@@ -10,7 +10,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 |---|---|---|
 | V4-1 | Audit, conflicts, definitions, sources | Done: this file |
 | V4-2 | Status log, watching without penalties | Log, report and early no-show flag live since 2026-12-22 (#720). The report opened signed in on production on 2026-12-23. The customer's objection to a no-show is live since 2026-12-23 (#758). Open: the first real logged booking and the first real objection |
-| V4-3 | Admin dashboard, available sources, alert centre | Open |
+| V4-3 | Admin dashboard, available sources, alert centre | Partly live: alert centre (#762); the rest is open |
 | V4-4 | Penalties, after approval, step by step | Waits for the owner (see «Decisions») |
 | V4-5 | Full tests, UI review, release | Per part |
 
@@ -40,7 +40,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 3.6 | Subscriptions, MRR, revenue, expenses, profit | works | `admin_books`, `admin_stats`, ledger |
 | 3.7 | Support, resolution time, push health | works | `admin_support_report`, `admin_ops_summary` |
 | 3.8 | OTP use | missing | No admin screen |
-| 3.9 | Adjustable alert centre | missing | «مهام عاجلة» shows fixed counts only |
+| 3.9 | Adjustable alert centre | works | «مهام عاجلة» alerts from a number the team sets per item (0 = off), what alerts comes first; `admin_ops_alerts`, `admin_ops_alerts_save` (`20261222232636_admin_ops_alerts.sql`). In-app on the admin home only: no push or e-mail to the team |
 | 6.1 | Admin registers a shop, with drafts | partial | `shop_drafts`, `AdminShopDrafts.tsx`: owner, phone, shop, place, plan. No e-mail, services, photos, staff or hours |
 | 6.2 | The owner proves the phone and takes the shop; staff never get a password or session | works | `claim_shop_draft` needs the owner's own verified phone |
 | 6.3 | Separate permission for assisted sign-up | works | `shops.assist` (`20261222141023_assisted_signup_handover.sql`): super admin, admin, and any custom role that gets it; support does not. A plan other than Basic still needs `plans.edit` |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 23 works, 5 partial, 9 missing, 2 to check, out of 39 (59% works).
+Count: 24 works, 5 partial, 8 missing, 2 to check, out of 39 (62% works).
 
 ## Definitions used by the report
 
@@ -78,5 +78,5 @@ Count: 23 works, 5 partial, 9 missing, 2 to check, out of 39 (59% works).
 ## Decisions for the owner
 
 - **D1. Customer no-shows.** Live today since `20261126000000_shop_growth.sql`: 3 in 30 days stop all booking for 7 days. V4 proposes notice, warning, 24 hours, then 7 days, after a period of watching only. Nothing was changed. Choose: keep it, stop it while watching, or move to the V4 steps.
-- **D2. A group counts as its number of people.** One missed booking for three people stops the customer for 7 days at once, although the message says «3 مرات». Suggested: count bookings. Until then the report shows how many customers this holds.
+- **D2. A group is one missed booking.** Decided by the owner on 2026-12-23. `20261222233049_group_one_no_show.sql`: the 3-in-30 stop and the count shops see count bookings, not people. A booking where only some of the people came still counts as one.
 - **D3. Early no-shows.** Suggested: they do not count towards any stop.
