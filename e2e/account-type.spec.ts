@@ -4,6 +4,7 @@ import { openFixture, useFixture } from './fixtures';
 test('customer can find and open the barber account conversion from my account', async ({ context, page }) => {
   await useFixture(context, 'customer');
   await openFixture(page, '/account');
+  await page.locator('summary').filter({ hasText: 'الخصوصية والأمان' }).click();
   const change = page.getByRole('button', { name: 'خليه حساب حلاق' });
   await expect(change).toBeVisible();
   await change.click();
