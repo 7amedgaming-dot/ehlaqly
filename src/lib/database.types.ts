@@ -8419,6 +8419,7 @@ export type Database = {
       admin_shop_support_view: { Args: { p_shop: string }; Returns: Json }
       admin_shops: { Args: { p_q?: string }; Returns: Json }
       admin_signup_sources: { Args: { p_from: string; p_to: string }; Returns: Json }
+      admin_site_visits: { Args: { p_from: string; p_to: string }; Returns: Json }
       admin_staff_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_staff_session_end: {
         Args: { p_session: string }
@@ -10796,6 +10797,7 @@ export type Database = {
       sign_out_session: { Args: { p_session: string }; Returns: undefined }
       slot_of: { Args: { p_at: string }; Returns: string }
       slot_taken: { Args: { p_shop: string; p_slot: string }; Returns: number }
+      site_visit_count: { Args: { p_device: string; p_first: boolean; p_source: string }; Returns: undefined }
       staff_advance_decide: {
         Args: {
           p_account?: string

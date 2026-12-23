@@ -12943,6 +12943,37 @@ describe('landing CTA counts (20261217231518_landing_cta_counts.sql)', () => {
   });
 });
 
+describe('site visits for the admin (V4 3.2)', () => {
+  it('counts visits and first-of-the-day devices, adds up only the period, for the team only', async () => {
+    await as(OWNER);
+    expect(await fails(`select admin_site_visits('2026-12-20', '2026-12-20')`)).toMatch(/مش مسموح/);
+    await as(ADMIN);
+    const read = async (from: string, to: string) => (await one<{ r: object }>(`select admin_site_visits($1, $2) as r`, [from, to]))!.r;
+    expect(await fails(`select admin_site_visits('2026-12-21', '2026-12-20')`)).toMatch(/الفترة/);
+    await db.query('begin');
+    try {
+      await db.query(`delete from site_visits_daily`);
+      expect(await read('2026-12-20', '2026-12-21')).toEqual({ since: null, visits: 0, visitors: 0, devices: [], sources: [] });
+      await db.query(`select site_visit_count('android','google',true), site_visit_count('android','google',false)`);
+      expect(await one(`select day = (now() at time zone 'Africa/Cairo')::date as today, visits, visitors from site_visits_daily`)).toEqual({ today: true, visits: 2, visitors: 1 });
+      await db.query(`delete from site_visits_daily`);
+      await db.query(`insert into site_visits_daily (day, device, source, visits, visitors) values ('2026-12-19','app','direct',50,50),
+        ('2026-12-20','android','google',4,3), ('2026-12-21','android','direct',2,1), ('2026-12-21','computer','google',1,1)`);
+      expect(await read('2026-12-20', '2026-12-21')).toEqual({ since: '2026-12-19', visits: 7, visitors: 5,
+        devices: [{ key: 'android', visits: 6 }, { key: 'computer', visits: 1 }], sources: [{ key: 'google', visits: 5 }, { key: 'direct', visits: 2 }] });
+    } finally { await db.query('rollback'); }
+    expect(await fails(`select site_visit_count('tablet','google',true)`)).toMatch(/check/);
+    expect(await fails(`select site_visit_count('app','my-ad',true)`)).toMatch(/check/);
+    await as(null);
+    for (const role of ['anon', 'authenticated']) {
+      expect(await one(`select has_function_privilege($1,'public.site_visit_count(text,text,boolean)','EXECUTE') as x,
+        has_table_privilege($1,'public.site_visits_daily','SELECT') as r, has_function_privilege($1,'public.admin_site_visits(date,date)','EXECUTE') as a`, [role]))
+        .toEqual({ x: false, r: false, a: role === 'authenticated' });
+    }
+    expect(await one(`select has_function_privilege('service_role','public.site_visit_count(text,text,boolean)','EXECUTE') as x`)).toEqual({ x: true });
+  });
+});
+
 describe('app downloads and installs for the admin (V4 3.1)', () => {
   it('adds up only the install kinds of the period, per device, for the team only', async () => {
     await as(OWNER);

@@ -70,3 +70,23 @@ test('the download page counts Play, APK and browser installs without anything a
   await expect.poll(() => sent.map((x) => JSON.parse(x))).toEqual([
     { kind: 'play_open', section: 'computer' }, { kind: 'apk_download', section: 'computer' }, { kind: 'pwa_installed', section: 'computer' }]);
 });
+
+/** V4 3.2: opening the site is one visit; moving between pages or opening it again soon is not another. */
+test('a visit is counted once, with the device and the source only', async ({ page, context }) => {
+  const sent: string[] = [];
+  await context.route('**/api/visit', (r) => { sent.push(r.request().postData() ?? ''); return r.fulfill({ status: 204 }); });
+  await page.goto('/admin');
+  await page.waitForLoadState('networkidle');
+  expect(sent).toEqual([]);
+  await page.goto('/app?utm_source=facebook');
+  await expect.poll(() => sent.map((x) => JSON.parse(x))).toEqual([{ device: 'computer', source: 'facebook', first: true }]);
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(sent).toHaveLength(1);
+  // half an hour later; from an admin page, because leaving a counted page saves «seen now»
+  await page.goto('/admin');
+  await page.evaluate(() => { const [day] = localStorage.getItem('ehlaqly:visit')!.split('|'); localStorage.setItem('ehlaqly:visit', `${day}|${Date.now() - 31 * 60_000}`); });
+  await page.goto('/');
+  await expect.poll(() => sent.length).toBe(2);
+  expect(JSON.parse(sent[1])).toMatchObject({ device: 'computer', first: false });
+});
