@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   if (keep) return Response.json({ ok: true });
 
   const password = String(body.password ?? '');
-  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.' }, { status: 400 });
+  if (password.length < PW_MIN || password.length > PW_MAX) return Response.json({ error: 'كلمة السر لازم تكون 6 حروف أو أرقام على الأقل.' }, { status: 400 });
   const s = await setPasswordAndSignIn(uid, (await signInEmailOf(uid)) ?? phoneLogin(phone), password);
   if (s === 'failed') { console.error('reset by mail: update failed'); return Response.json({ error: 'مقدرناش نغيّر كلمة السر. جرّب تاني.' }, { status: 502 }); }
   if (!s) return Response.json({ changed: true });

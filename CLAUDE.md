@@ -109,7 +109,7 @@ Many functions are redefined in later migrations; **the last file that defines a
 
 ## Current state (2026-12-13; check before stating, it drifts)
 - **Not launched: in development.** ehlaqly.com is live for testing; accounts and shops are the team's and testers' (around 40 trial subscriptions). Built to be sold: production standards, no shortcuts. Never delete the team's accounts in tests or scripts.
-- Phone check ON: 6-digit WhatsApp code via BeOn (`PHONE_CHECK=beon`), Egypt +20 only (`OTP_COUNTRIES`), `OTP_GLOBAL_DAILY` 500; other modes stay in code (`docs/auth-methods.md`). Passwords 8+. Check with `GET /api/otp/send`.
+- Phone check ON: 6-digit WhatsApp code via BeOn (`PHONE_CHECK=beon`), Egypt +20 only (`OTP_COUNTRIES`), `OTP_GLOBAL_DAILY` 500; other modes stay in code (`docs/auth-methods.md`). Passwords 6+ (owner 2026-12-23). Check with `GET /api/otp/send`.
 - Sign-in: phone, Google (signs in an existing account or is linked after, C-09), e-mail, anonymous («دخول سريع»). New customer accounts are made by phone only; every new account ticks the terms (`profiles.terms_version`). Apple deferred by the owner, Facebook off. Barbers and workers need a linked e-mail (`has_gmail`) and phone before opening or joining a shop (`GmailGate`, `PhoneGate`).
 - Admin 2FA: code exists (`admin_mfa_required`), the owner cancelled enforcing it on 2026-12-07 (accepted risk).
 - Off until configured: Google Places, Firebase push for the Android app. Meta Pixel (`NEXT_PUBLIC_META_PIXEL_ID`) is on in production (seen 2026-12-22). R9.5 Google branding waits on the owner.

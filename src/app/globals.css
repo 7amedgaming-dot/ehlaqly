@@ -1006,7 +1006,7 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
   .shop-card:hover, .area-shop:hover, .plan-card:hover, .home-cta:hover, .tier-card:hover { transform: translateY(-3px); box-shadow: var(--sh-3); }
   .svc-tile:hover, .src-tile:hover, .pay-method:hover:not(:disabled), .receipt-row:hover, .seg-btn:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   .chip:hover:not(.on) { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); color: var(--accent); }
-  .btn:hover:not(:disabled):not(.ghost):not(.danger) { box-shadow: var(--sh-accent); filter: brightness(1.06); }
+  .btn:hover:not(:disabled):not(.ghost):not(.danger) { box-shadow: var(--sh-accent); filter: brightness(.96); }
   .btn.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: color-mix(in srgb, var(--accent) 65%, var(--ink)); }
   .shop-card:hover .shop-card-more svg, .home-cta:hover > svg { transform: translateX(-4px); }
 }

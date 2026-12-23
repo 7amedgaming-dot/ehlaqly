@@ -1,5 +1,5 @@
-/** Password rules shared by every password screen (same limits as the server: 8 to 72 characters). */
-export const PW_MIN = 8;   // refactor PR 6 (owner to confirm); sign-in still accepts older shorter passwords
+/** Password rules shared by every password screen (same limits as the server: 6 to 72 characters). */
+export const PW_MIN = 6;   // owner 2026-12-23 (was 8); the same as the Supabase Auth minimum
 export const PW_MAX = 72;
 
 /** Checks a new password (and its repeat). Returns an Arabic error, or null when it's fine. */
