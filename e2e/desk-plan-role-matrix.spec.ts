@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { ID, openFixture, useFixture } from './fixtures';
+import { ID, openFixture, useFixture as fixture } from './fixtures';
 
 /**
  * Barber Smart Home F: every plan with every shop role. The expected sections are written out here on purpose, not
@@ -51,7 +51,7 @@ function phoneBar(plan: Plan, role: Role) {
 
 async function openDesk(context: BrowserContext, page: Page, plan: Plan, role: Role, saved: string) {
   await context.addInitScript(({ id, saved }) => localStorage.setItem(`ehlaqly:desk-tab:${id}`, saved), { id: ID, saved });
-  await useFixture(context, 'barber', (name, route) => {
+  await fixture(context, 'barber', (name, route) => {
     const { mode, tier, features } = PLANS[plan];
     const replies: Record<string, unknown> = {
       my_shops: [{ id: ID, slug: 'fixture', name: 'صالون الاختبار', is_verified: true, is_open: true, owner: role === 'owner', state: 'active',
