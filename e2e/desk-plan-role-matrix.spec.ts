@@ -64,6 +64,8 @@ async function openDesk(context: BrowserContext, page: Page, plan: Plan, role: R
       shop_requests: [], shop_accepted: [], shop_unbilled_history: { rows: [], hasMore: false }, desk_favorites_get: [],
       shop_home_numbers: null, shop_setup_get: null, shop_approval_info: null, shop_home_status: null,
     };
+    // a saved «الحسابات» asks for this before the role arrives; answer like a refusal, not with an empty list
+    if (name === 'acc_overview') return route.fulfill({ status: 403, json: { code: '42501', message: 'مش مسموح.', details: null, hint: null } });
     return Object.hasOwn(replies, name) ? route.fulfill({ json: replies[name] }) : undefined;
   });
   await openFixture(page, '/barber');
