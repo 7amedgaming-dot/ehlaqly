@@ -31,7 +31,6 @@ Launch Ehlaqly. Launch work follows [docs/LAUNCH.md](docs/LAUNCH.md) (25 / 95 it
 
 | Requirement / item | Waits for |
 | --- | --- |
-| V4 customer penalties (stage V4-4) | Owner decision D1 in [docs/BOOKING_RULES_V4.md](docs/BOOKING_RULES_V4.md). |
 | Issue #368 | Subscription V2 catalog and checkout readiness plus explicit commercial approval. |
 | R9.5 / R26.3 | Owner access to Google/Supabase identity settings and admin MFA enrollment. |
 | R27.8 / R30.1 / R31.2 | Staging acceptance, backup/restore and rollback readiness, and owner release approval. |
