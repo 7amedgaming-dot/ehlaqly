@@ -56,9 +56,38 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.6 | Tickets, review moderation, targeted notices | works | R25.7, R25.8 |
 | 7.7 | Banners, areas, referrals, feature flags | works | R25.6, R21 |
 | 7.8 | App versions and update prompt | works | The web app prompts after a service worker update. `AndroidUpdate.tsx`: an Android app older than `ANDROID_PLAY_BUILD` (`src/lib/android-update.ts`) gets a Google Play link it can put off for 3 days; it never blocks. Raise that number by hand after each Play release; it starts at 110, the first one, so nobody is asked yet. The build shows at the end of «حسابي». The APK on `/app` is the older Chrome-based app and is not asked |
-| 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
+| 8 | Whole-product review | partial | Reviewed 2026-12-24, point by point in «Section 8» below. One gap was built (new shops to their first work). What is open is already a launch task: a new restore drill, the installed web app and Android on real phones |
 
-Count: 33 works, 4 partial, 1 missing, 1 to check, out of 39 (85% works).
+Count: 33 works, 5 partial, 1 missing, out of 39 (85% works).
+
+## Section 8, point by point (2026-12-24)
+
+Checked against the code, its tests and the launch log. «Works» means code and tests exist; «open» names the launch task that still has to confirm it.
+
+| Point | State | Evidence |
+|---|---|---|
+| Customer: first booking, prices, times | works | L05-04, L05-05 |
+| Customer: search by place, city and map | open | L05-03, partly checked |
+| Customer: turn and waiting, chat, reminder, cancel | works | L05-06 |
+| Customer: book again, favourites | works | «احجز تاني» in `CustomerHome.tsx` and the bookings page, `Favorites.tsx` |
+| Customer: notifications | open | Web push works. Android notifications wait for the Firebase keys (owner), L05-19 |
+| Customer: complaint and review after the service | works | `SupportTickets.tsx`, R25.8; `RatePrompt.tsx`, L05-07 |
+| Customer: no internet | open | Offline page and update work (R29.2); a real installed app is L05-18 |
+| Barber: desk, walk-in customer, quick sale also offline | works | L05-11, `quick-sale.spec.ts` |
+| Barber: no clashing bookings, chairs, staff, services | works | L05-04, L05-10 |
+| Barber: closing the day, accounts, credit | works | R12.3, R12.4, `Debts.tsx`, `day-summary.spec.ts` |
+| Barber: shop link and QR for the door | works | `DoorQrPoster.tsx`, `door-qr.spec.ts` |
+| Barber: training and first setup | works | `GuidedTour.tsx`, `BarberGuide.tsx`, `setup-guide.spec.ts`, L05-09 |
+| Growth: first booking of a customer | works | `admin_activity.journey` (3.4) |
+| Growth: first work of a shop, and where shops stop | works | Added now: `shop_journey` (`20261223233420_activity_shop_journey.sql`), in the admin card «النشاط والرجوع» |
+| Growth: invites by customers and shops | works | R21, `ReferralCard.tsx` |
+| Growth: campaigns, store page, web pages | partial | Sources of visits and new shops are counted (3.2). Installs from Google Play stay in Play Console (3.1) |
+| Trust: accounts, branches kept apart | works | L03, L05-12 |
+| Trust: backup | works | Nightly, and by hand before each production migration |
+| Trust: restore drill | open | Last one 2026-12-08; a new one before launch, L06-05 |
+| Trust: errors and uptime watched | works | Sentry, `uptime.yml`, L06-01, L06-02, L06-04 |
+| Trust: speed, phone and computer | open | L04-11 and L04-13 done; the full pass is L05-17 |
+| Trust: privacy, deleting an account, support | works | L05-08, R8.12, R24.3 |
 
 ## Definitions used by the report
 

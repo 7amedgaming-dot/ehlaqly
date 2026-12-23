@@ -4948,4 +4948,11 @@ export const EN: Record<string, string> = {
   'مواعيد الأسبوع مش مظبوطة.': "The weekly hours are not valid.",
   'اسم كل عامل من 2 لـ 60 حرف.': "Each staff name must be 2 to 60 characters.",
   'الصورة مش مظبوطة.': "The photo is not valid.",
+  'المحلات اللي سجّلت في الفترة': "Shops that signed up in the period",
+  'سجّلت': "Signed up",
+  'اتفعّلت': "Approved",
+  'جالها أول طلب حجز (من غير باقة سيستم)': "Got a first booking request (without the System plan)",
+  'خلّصت أول زبون أو فاتورة': "Finished a first customer or invoice",
+  'دفعت اشتراك': "Paid for a plan",
+  'نص اللي اشتغلت بدأت خلال (يوم)': "Half of those that started did so within (days)",
 };
