@@ -345,6 +345,11 @@ test('the pro desk home greets the owner and opens «حجز جديد» on a set 
   // decision 47: a short task is a bottom sheet
   const sheet = page.getByRole('dialog', { name: 'حجز جديد' });
   await expect(sheet).toBeVisible();
+  // the sheet belongs to the screen, over the bottom bar, not to the scrolled page
+  await expect.poll(() => sheet.evaluate((el) => {
+    const back = el.parentElement!, box = back.getBoundingClientRect();
+    return box.top === 0 && Math.round(box.height) === innerHeight && back.contains(document.elementFromPoint(innerWidth / 2, innerHeight - 30));
+  })).toBe(true);
   await sheet.getByRole('button', { name: 'اقفل', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'حجز جديد' })).toHaveCount(0);
   await page.getByRole('button', { name: 'إضافة زبون', exact: true }).click();

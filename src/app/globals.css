@@ -684,6 +684,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 700; }
 .quick-strip .chip.emoji { min-width: 40px; justify-content: center; }
 .chat-send .icon-btn { width: 44px; padding: 0; justify-content: center; flex: none; }
 @media (min-width: 768px) { .chat-msgs { max-height: 440px; } }
+.chat-msgs > .muted { color: var(--ink); }
 .chat-sheet { position: fixed; inset-inline: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60; max-width: 560px; margin-inline: auto;
   max-height: 88vh; overflow-y: auto; display: grid; gap: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: 0 12px 40px rgb(0 0 0 / .25); }
 .chat-sheet > .btn { justify-self: start; }
@@ -812,7 +813,9 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
 .save-total { display: grid; line-height: 1.2; }
 .save-total b { font-size: 20px; }
 .receipt-row { width: 100%; text-align: start; color: var(--ink); }
-.receipt { display: grid; gap: 8px; background: #fff; color: #1D1B18; border: 1px dashed #bbb; border-radius: 10px; padding: 18px; max-width: 380px; width: 100%; margin: 0 auto; font-size: 15px; }
+/* white paper in both modes, so the light colours apply to everything on it */
+.receipt { --ink: #1D1B18; --muted: #5E574D; --surface: #fff; --surface-2: #F1EFEA; --line: #CFC9BE; --accent: #0B5BD3; --ok: #26734A; --warn: #935610; --busy: #B42318;
+  display: grid; gap: 8px; background: #fff; color: #1D1B18; border: 1px dashed #bbb; border-radius: 10px; padding: 18px; max-width: 380px; width: 100%; margin: 0 auto; font-size: 15px; }
 .receipt header { display: grid; justify-items: center; text-align: center; font-size: 18px; }
 .receipt-logo { width: 64px; height: 64px; object-fit: contain; margin-bottom: 4px; }
 .shop-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; border: 1px solid var(--line); }
@@ -982,7 +985,8 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
 @keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 .c-pad > *, .desk > *:not(.desk-nav), .dash-body > *, .area-list > *, .plan-cards > *, .svc-tiles > *, .kpi-grid > *, .kpi-row > * {
-  animation: rise .45s var(--ease-out) both;
+  /* backwards, not both: a kept transform would hold the dialogs opened inside these sections off the screen */
+  animation: rise .45s var(--ease-out) backwards;
 }
 .c-pad > *:nth-child(2), .desk > *:nth-child(2), .dash-body > *:nth-child(2), .area-list > *:nth-child(2), .plan-cards > *:nth-child(2), .svc-tiles > *:nth-child(2), .kpi-grid > *:nth-child(2), .kpi-row > *:nth-child(2) { animation-delay: .05s; }
 .c-pad > *:nth-child(3), .desk > *:nth-child(3), .dash-body > *:nth-child(3), .area-list > *:nth-child(3), .plan-cards > *:nth-child(3), .svc-tiles > *:nth-child(3), .kpi-grid > *:nth-child(3) { animation-delay: .1s; }
@@ -1002,7 +1006,7 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
   .svc-tile:hover, .src-tile:hover, .pay-method:hover:not(:disabled), .receipt-row:hover, .seg-btn:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   .chip:hover:not(.on) { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); color: var(--accent); }
   .btn:hover:not(:disabled):not(.ghost):not(.danger) { box-shadow: var(--sh-accent); filter: brightness(1.06); }
-  .btn.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); }
+  .btn.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: color-mix(in srgb, var(--accent) 65%, var(--ink)); }
   .shop-card:hover .shop-card-more svg, .home-cta:hover > svg { transform: translateX(-4px); }
 }
 .shop-card-more svg, .home-cta > svg { transition: transform .2s var(--ease-out); }
@@ -1125,7 +1129,7 @@ a.kpi:focus-visible, button.kpi:focus-visible { outline: 2px solid var(--accent)
 .admin-group { display: contents; }
 .admin-group-h, .admin-mini-btn { display: none; }
 .admin-main { grid-template-columns: minmax(0, 1fr); }
-.admin-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--busy); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.admin-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--pole-solid); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 @media (min-width: 64rem) {
   .admin-main, .admin-wide { max-width: 1280px; }
   .admin-main { grid-template-columns: 236px minmax(0, 1fr); column-gap: 20px; align-items: start; }
