@@ -50,7 +50,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 6.7 | Audit of who created it | works | `created_by` and the audit trigger on `shop_drafts` |
 | 7.1 | CRM stages, notes, follow-ups, assignment, bulk assignment | works | `admin_crm*`, #707 |
 | 7.2 | Import leads that have no shop yet; do-not-contact | works | `20261223153842_shop_leads.sql`, `AdminLeads.tsx` (admin «متابعة المحلات» → «محلات لسه ما سجلتش»). The mobile is the key: repeated, already registered and «do not contact» numbers are refused, 500 lines a file, the check saves nothing. Stage from the notes. Needs `shops.edit` |
-| 7.3 | Numbers per salesperson | missing | |
+| 7.3 | Numbers per salesperson | works | `20261223175121_sales_numbers.sql` (`admin_sales_stats`), `AdminSalesStats.tsx` (admin «متابعة المحلات» → «أرقام فريق المبيعات»). Registered, live, working and paid are separate; median days between steps; late follow-ups. A shop is credited to one person. No commission or target: that is an owner decision |
 | 7.4 | One shop file, search, export by permission | works | `admin_shop_detail`, `admin_search`, CSV |
 | 7.5 | Platform roles, audit, no impersonation | works | `platform_can`, `platform_audit_log`, read-only support session |
 | 7.6 | Tickets, review moderation, targeted notices | works | R25.7, R25.8 |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 29 works, 5 partial, 3 missing, 2 to check, out of 39 (74% works).
+Count: 30 works, 5 partial, 2 missing, 2 to check, out of 39 (77% works).
 
 ## Definitions used by the report
 
