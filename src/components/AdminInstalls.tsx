@@ -36,12 +36,12 @@ export default function AdminInstalls({ from, to }: { from: string; to: string }
         {KINDS.map((k) => {
           const rows = counts.rows.filter((r) => r.kind === k.key);
           return <li key={k.key} className="grid" data-install={k.key}>
-            <span className="between"><span>{t(k.label)}</span><b className="num">{counted ? n(rows.reduce((a, r) => a + r.n, 0)) : t('غير متاح')}</b></span>
+            <span className="between"><span>{t(k.label)}</span><b className="num" style={{ whiteSpace: 'nowrap' }}>{counted ? n(rows.reduce((a, r) => a + r.n, 0)) : t('غير متاح')}</b></span>
             {rows.length > 0 && <span className="small muted">{rows.map((r) => `${t(DEVICE[r.device] ?? r.device)}: ${n(r.n)}`).join(t('، '))}</span>}
           </li>;
         })}
         <li className="grid" data-install="play_installs">
-          <span className="between"><span>{t('تثبيت فعلي من Google Play')}</span><b>{t('غير متاح')}</b></span>
+          <span className="between"><span>{t('تثبيت فعلي من Google Play')}</span><b style={{ whiteSpace: 'nowrap' }}>{t('غير متاح')}</b></span>
           <span className="small muted">{t('الرقم ده موجود في Google Play Console بس.')}</span>
         </li>
       </ul>
