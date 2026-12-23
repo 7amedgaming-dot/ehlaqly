@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error plain script, no types
 import { findSecrets } from '../../android-app/scan-secrets.cjs';
 
 const jwt = (role: string) => ['{"alg":"HS256"}', JSON.stringify({ iss: 'supabase', role }), 'signature-signature'].map((x) => Buffer.from(x).toString('base64url')).join('.');
