@@ -78,6 +78,8 @@ export const adminReplies: Record<string, unknown> = {
     journey: { joined: 40, booked: 18, finished: 11 }, rebook: { of: 30, back: 9 } },
   admin_signup_sources: [{ source: null, campaign: null, shops: 9, live: 5, paying: 1 },
     { source: 'facebook', campaign: 'cairo_dec_new_barbers_long_campaign_name_2026', shops: 4, live: 3, paying: 2 }],
+  admin_install_counts: { since: '2020-01-01', rows: [{ kind: 'play_open', device: 'android', n: 40 }, { kind: 'play_open', device: 'computer', n: 12 },
+    { kind: 'pwa_installed', device: 'computer', n: 7 }] },
   admin_otp_usage: { since: '2020-01-01', rows: [{ purpose: 'signup', requested: 120, confirmed: 90, failed: 3 },
     { purpose: 'reset', requested: 30, confirmed: 15, failed: 0 }, { purpose: 'email_verify', requested: 10, confirmed: 8, failed: 1 }] },
   admin_shop_activity: {

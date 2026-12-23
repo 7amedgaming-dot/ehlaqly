@@ -8,6 +8,7 @@ import { enablePush, savePushDevice } from '@/lib/push';
 import { enableNativePush, nativeApp, nativePush } from '@/lib/native';
 import { usePrefs, useT } from '@/lib/prefs-context';
 import { isEhlaqlyIos } from '@/lib/ios-app';
+import { installKind, lpInstall } from '@/lib/lp';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 let deferred: InstallEvent | null = null;
@@ -38,6 +39,19 @@ export function PwaSetup() {
       workers.removeEventListener('controllerchange', onChange);
       document.removeEventListener('visibilitychange', onVisible);
     };
+  }, []);
+  // V4 3.1: every Google Play / APK link on any page, and an install from the browser, counted without anything about the person
+  useEffect(() => {
+    if (nativeApp()) return;   // there the store link is for rating the app
+    const device = isIos() ? 'iphone' : isAndroid() ? 'android' : 'computer';
+    const onClick = (e: MouseEvent) => {
+      const kind = e.target instanceof Element ? installKind(e.target.closest('a')?.getAttribute('href')) : null;
+      if (kind) lpInstall(kind, device);
+    };
+    const onAppInstalled = () => lpInstall('pwa_installed', device);
+    document.addEventListener('click', onClick);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => { document.removeEventListener('click', onClick); window.removeEventListener('appinstalled', onAppInstalled); };
   }, []);
   useEffect(() => {
     const onPrompt = (e: Event) => { e.preventDefault(); deferred = e as InstallEvent; listeners.forEach((l) => l()); };

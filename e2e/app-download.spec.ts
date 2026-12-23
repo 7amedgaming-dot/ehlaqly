@@ -55,3 +55,18 @@ for (const [device, userAgent, id] of [
     } finally { await context.close(); }
   });
 }
+
+/** V4 3.1: the Play link, the APK and a browser install are counted by kind and device only. */
+test('the download page counts Play, APK and browser installs without anything about the person', async ({ page, context }) => {
+  const sent: string[] = [];
+  await context.route('**/api/lp', (r) => { sent.push(r.request().postData() ?? ''); return r.fulfill({ status: 204 }); });
+  await context.route('https://play.google.com/**', (r) => r.fulfill({ body: 'play' }));
+  await page.goto('/app');
+  await expect(page.locator('#computer')).toHaveAttribute('data-mine', '1');
+  await page.getByTestId('play-badge').click();
+  await page.locator('.dl-chips a[href="#android"]').click();
+  await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /نزّل الأبليكيشن/ }).click()]);
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  await expect.poll(() => sent.map((x) => JSON.parse(x))).toEqual([
+    { kind: 'play_open', section: 'computer' }, { kind: 'apk_download', section: 'computer' }, { kind: 'pwa_installed', section: 'computer' }]);
+});
