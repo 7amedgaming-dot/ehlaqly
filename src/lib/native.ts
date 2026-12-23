@@ -13,7 +13,7 @@ type PushPlugin = {
   addListener: (ev: string, cb: (x: { value?: string; notification?: { data?: { url?: string } } }) => void) => Promise<Listener>;
 };
 type AppPlugin = {
-  getInfo?: () => Promise<{ version: string }>;
+  getInfo?: () => Promise<{ version: string; id?: string; build?: string }>;
   getLaunchUrl?: () => Promise<{ url?: string } | undefined>;
   addListener: (ev: 'appUrlOpen', cb: (x: { url: string }) => void) => Promise<Listener>;
 };
