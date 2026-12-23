@@ -13197,16 +13197,30 @@ describe('booking status log and quality report (20261222132146_booking_status_l
     for (const { id: t } of (await db.query<{ id: string }>(`select id from tickets where group_id = $1`, [g])).rows) await db.query(`select shop_close_ticket($1, 'no_show')`, [t]);
     const end = await report();
     expect(diff(start, end)).toMatchObject({ total: 1, no_show: 1, no_show_early: 1 });
-    // D2 (20261222233049_group_one_no_show.sql): one missed booking, so one on the count and no stop
     expect(end.watch.one - start.watch.one).toBe(1);
-    expect(end.watch.paused - start.watch.paused).toBe(0);
-    expect(await one('select no_shows as n, no_show_pause_until(id) as until from profiles where id = $1', [A])).toEqual({ n: 1, until: null });
+    // D3 (20261222235204_early_no_show_not_counted.sql): recorded before its time, so it is not on his count
+    const count = (who: string) => one<{ n: number }>('select no_shows as n from profiles where id = $1', [who]);
+    expect(await count(A)).toEqual({ n: 0 });
+    await as(A);
+    expect(await one('select my_no_show_objection($1) as s', [g])).toEqual({ s: 'early' });
+    await db.query('savepoint s');
+    expect(await fails(`select no_show_object($1, 'came')`, [g])).toMatch(/مش محسوب عليك/);
+    await db.query('rollback to s');
 
     const late = await book(B);
     await as(OWNER); await db.query(`select shop_respond($1, true)`, [late]);
     await as(null); await db.query(`update tickets set called_at = now() - interval '11 minutes' where group_id = $1`, [late]);
     await as(OWNER); await db.query(`select shop_close_ticket((select id from tickets where group_id = $1), 'no_show')`, [late]);
     expect((await one<{ early: boolean }>(`select early from booking_status_log where booking_id = $1 and to_status = 'no_show'`, [late]))!.early).toBe(false);
+    expect(await count(B)).toEqual({ n: 1 });
+
+    // D2 (20261222233049_group_one_no_show.sql): a group on time is one, and an early person in it changes nothing
+    const pair = await book(G, '[["hair"],["hair"],["hair"]]');
+    await as(OWNER); await db.query(`select shop_respond($1, true)`, [pair]);
+    await as(null); await db.query(`update tickets set called_at = now() - interval '11 minutes' where group_id = $1 and group_index > 1`, [pair]);
+    await as(OWNER);
+    for (const { id: t } of (await db.query<{ id: string }>(`select id from tickets where group_id = $1 order by group_index`, [pair])).rows) await db.query(`select shop_close_ticket($1, 'no_show')`, [t]);
+    expect(await count(G)).toEqual({ n: 1 });
   }));
 
   it('two missed calls do not cancel an appointment before its time and grace', () => inside(async () => {
@@ -13444,7 +13458,7 @@ describe('the customer objects to a no-show (20261222221943_no_show_objections.s
   const miss = async (who: string, members?: string) => {
     const id = await book(who, members);
     await as(OWNER);
-    await db.query(`update tickets set status = 'no_show', called_at = now() where group_id = $1`, [id]);
+    await db.query(`update tickets set status = 'no_show', called_at = now() - interval '11 minutes' where group_id = $1`, [id]);
     await db.query('update profiles set no_shows = no_shows + 1 where id = $1', [who]);
     return id;
   };
@@ -13454,7 +13468,7 @@ describe('the customer objects to a no-show (20261222221943_no_show_objections.s
   beforeEach(async () => {
     await as(null); await db.exec('begin'); await clearQueue();
     await db.query(`update chairs set status = 'off' where shop_id = $1`, [shop]);
-    await db.query(`update shops set is_open = true, auto_accept = false where id = $1`, [shop]);
+    await db.query(`update shops set is_open = true, auto_accept = false, grace_minutes = 10 where id = $1`, [shop]);
     for (const [i, who] of [A, B, SUPPORT].entries()) {
       await db.query('insert into auth.users (id) values ($1)', [who]);
       await as(who); await one(`select ensure_profile($1, $2)`, [`زبون ${i}`, `0129888790${i}`]);
@@ -13492,6 +13506,13 @@ describe('the customer objects to a no-show (20261222221943_no_show_objections.s
     // the booking itself stays as the shop recorded it, and the decision is in the audit log
     expect(await one('select distinct status from tickets where group_id = $1', [ids[1]])).toEqual({ status: 'no_show' });
     expect(await one(`select actor from platform_audit_log where target_table = 'no_show_objections' and target_id = $1`, [ids[1]])).toEqual({ actor: SUPPORT });
+  });
+
+  it('early no-shows never stop anybody', async () => {
+    for (let i = 0; i < 3; i++) await miss(A);
+    expect(await paused()).toBe(true);
+    await db.query(`update booking_status_log set early = true where to_status = 'no_show' and booking_id = (select group_id from tickets where customer_id = $1 limit 1)`, [A]);
+    expect(await paused()).toBe(false);
   });
 
   it('a group is one objection and one on the count', async () => {

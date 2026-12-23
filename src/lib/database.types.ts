@@ -9173,6 +9173,7 @@ export type Database = {
       my_missed_booking: {
         Args: { p_booking: string }
         Returns: {
+          counted: boolean
           missed_at: string
           shop_id: string
         }[]
@@ -9342,6 +9343,7 @@ export type Database = {
         Returns: Json[]
       }
       nearest_city: { Args: { p_lat: number; p_lng: number }; Returns: number }
+      no_show_counted: { Args: { p_ticket: string }; Returns: boolean }
       no_show_object: { Args: { p_booking: string; p_reason: string }; Returns: undefined }
       no_show_pause_until: { Args: { p_customer: string }; Returns: string }
       notify_booking_near: { Args: { p_shop: string }; Returns: undefined }
