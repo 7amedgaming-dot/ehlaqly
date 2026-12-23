@@ -55,10 +55,10 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.5 | Platform roles, audit, no impersonation | works | `platform_can`, `platform_audit_log`, read-only support session |
 | 7.6 | Tickets, review moderation, targeted notices | works | R25.7, R25.8 |
 | 7.7 | Banners, areas, referrals, feature flags | works | R25.6, R21 |
-| 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
+| 7.8 | App versions and update prompt | works | The web app prompts after a service worker update. `AndroidUpdate.tsx`: an Android app older than `ANDROID_PLAY_BUILD` (`src/lib/android-update.ts`) gets a Google Play link it can put off for 3 days; it never blocks. Raise that number by hand after each Play release; it starts at 110, the first one, so nobody is asked yet. The build shows at the end of «حسابي». The APK on `/app` is the older Chrome-based app and is not asked |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 31 works, 5 partial, 2 missing, 1 to check, out of 39 (79% works).
+Count: 32 works, 4 partial, 2 missing, 1 to check, out of 39 (82% works).
 
 ## Definitions used by the report
 
