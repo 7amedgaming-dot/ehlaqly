@@ -37,7 +37,7 @@ describe('cspReportOnly', () => {
     expect(directives(p).get('img-src')).not.toContain('https://connect.facebook.net');
     // the pixel's gateway: exact hosts, never a whole cloud domain
     expect(directives(cspReportOnly(env)).get('connect-src')).toEqual(expect.arrayContaining([
-      'https://8b-ffbbe167ddcc42afb5f860276d91024e.ecs.us-west-2.on.aws', 'https://vwdb33u4tj1q.cloud.run']));
+      'https://8b-ffbbe167ddcc42afb5f860276d91024e.ecs.us-west-2.on.aws', 'https://vwdb33u4tj1q.cloud.run', 'properties:']));
     expect(cspReportOnly(env)).not.toContain('*');
   });
 });
