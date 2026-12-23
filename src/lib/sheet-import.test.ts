@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deflateRawSync } from 'node:zlib';
-import { parseCsv, readXlsx, template, toRows } from './sheet-import';
+import { LEADS_TEMPLATE, parseCsv, readXlsx, template, toLeads, toRows } from './sheet-import';
 
 /** A tiny .xlsx: a zip with sharedStrings + sheet1 (deflated, like Excel writes it). */
 function xlsx(files: Record<string, string>): ArrayBuffer {
@@ -20,6 +20,19 @@ function xlsx(files: Record<string, string>): ArrayBuffer {
   const all = Buffer.concat([...parts, cd, end]);
   return all.buffer.slice(all.byteOffset, all.byteOffset + all.length) as ArrayBuffer;
 }
+
+describe('sales leads file (V4 7.2)', () => {
+  it('finds the columns in any order and keeps the phone as written', () => {
+    expect(toLeads([['المنطقة', 'رقم الموبايل', 'اسم المحل', 'الحلاق'], ['الهرم', '1012345678', 'صالون أ', 'محمد'], ['', '٠١٠١٢٣٤٥٦٧٨', 'صالون ب']])).toEqual([
+      { line: 2, name: 'صالون أ', owner: 'محمد', phone: '1012345678', area: 'الهرم' },
+      { line: 3, name: 'صالون ب', owner: '', phone: '٠١٠١٢٣٤٥٦٧٨', area: '' }]);
+  });
+  it('refuses a file with no shop or phone column; the starter file has them', () => {
+    expect(() => toLeads([['صالون أ', '01012345678']])).toThrow(/أول سطر/);
+    expect(() => toLeads([])).toThrow(/أول سطر/);
+    expect(toLeads(parseCsv(LEADS_TEMPLATE))).toEqual([]);
+  });
+});
 
 describe('sheet import (R9.16)', () => {
   it('reads CSV with a BOM, quotes and semicolons', () => {

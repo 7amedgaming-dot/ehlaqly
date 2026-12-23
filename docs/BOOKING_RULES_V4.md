@@ -49,7 +49,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 6.6 | Assisted against self-registered counts | works | `admin_assisted_stats`: last 30 days, per team member: saved, invited, claimed, live, paying (each its own column) |
 | 6.7 | Audit of who created it | works | `created_by` and the audit trigger on `shop_drafts` |
 | 7.1 | CRM stages, notes, follow-ups, assignment, bulk assignment | works | `admin_crm*`, #707 |
-| 7.2 | Import leads that have no shop yet; do-not-contact | missing | The CRM starts from an existing shop |
+| 7.2 | Import leads that have no shop yet; do-not-contact | missing | Built, not live yet: `20261223153842_shop_leads.sql`, `AdminLeads.tsx` (admin «متابعة المحلات» → «محلات لسه ما سجلتش»). The mobile is the key: repeated, already registered and «do not contact» numbers are refused, 500 lines a file, the check saves nothing. Stage from the notes. Needs `shops.edit` |
 | 7.3 | Numbers per salesperson | missing | |
 | 7.4 | One shop file, search, export by permission | works | `admin_shop_detail`, `admin_search`, CSV |
 | 7.5 | Platform roles, audit, no impersonation | works | `platform_can`, `platform_audit_log`, read-only support session |
