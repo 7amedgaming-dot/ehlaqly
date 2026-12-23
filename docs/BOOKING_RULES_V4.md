@@ -10,7 +10,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 |---|---|---|
 | V4-1 | Audit, conflicts, definitions, sources | Done: this file |
 | V4-2 | Status log, watching without penalties | Log, report and early no-show flag live since 2026-12-22 (#720). The report opened signed in on production on 2026-12-23. The customer's objection to a no-show is live since 2026-12-23 (#758). Open: the first real logged booking and the first real objection |
-| V4-3 | Admin dashboard, available sources, alert centre | Partly live: alert centre (#762), days of use and activity (#781), OTP use (#785), install counts without Play Console (#795); the rest is open |
+| V4-3 | Admin dashboard, available sources, alert centre | Partly live: alert centre (#762), days of use and activity (#781), OTP use (#785), install counts without Play Console (#795), site visits by device and source (#814); the rest is open |
 | V4-4 | Penalties, after approval, step by step | D1 to D3 decided by the owner on 2026-12-23 and live (see «Decisions»). The V4 steps are not built |
 | V4-5 | Full tests, UI review, release | Per part |
 
