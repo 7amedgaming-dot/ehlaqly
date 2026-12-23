@@ -65,3 +65,9 @@ it('removes structured identity and credential values in events and breadcrumbs 
   }
   expect(event.user.name).toBe('Test Person');
 });
+
+it('hides +20 or 0020 numbers written with spaces, and a bare session token (L03-30)', () => {
+  expect(['+20 10 1234 5678', '0020 10 1234 5678', '00201012345678', 'tok eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc-123_def'].map(scrub))
+    .toEqual(['[phone]', '[phone]', '[phone]', 'tok [jwt]']);
+  expect(scrub('order 2026-12-23 total 1250 EGP')).toBe('order 2026-12-23 total 1250 EGP');
+});
