@@ -27,7 +27,7 @@ export default function AdminOtpUsage({ from, to }: { from: string; to: string }
   if (!usage) return null;
   const line = (rows: Row[]) => {
     const asked = sum(rows, 'requested'), used = sum(rows, 'confirmed');
-    return t('{asked} اتطلب · {used} اتأكد ({pct}%) · {failed} ما اتبعتش',
+    return t('{asked} اتطلب، {used} اتأكد ({pct}%)، {failed} ما اتبعتش',
       { asked: n(asked), used: n(used), pct: n(asked ? Math.round((100 * used) / asked) : 0), failed: n(sum(rows, 'failed')) });
   };
   const mail = (r: Row) => r.purpose.startsWith('email_');

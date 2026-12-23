@@ -4683,7 +4683,7 @@ export const EN: Record<string, string> = {
   "تسجيل بالإيميل": "E-mail sign-up",
   "نسيت كلمة السر (إيميل)": "Forgot password (e-mail)",
   "تأكيد الإيميل": "Confirming an e-mail",
-  "{asked} اتطلب · {used} اتأكد ({pct}%) · {failed} ما اتبعتش": "Requested: {asked} · confirmed: {used} ({pct}%) · not sent: {failed}",
+  "{asked} اتطلب، {used} اتأكد ({pct}%)، {failed} ما اتبعتش": "Requested: {asked}, confirmed: {used} ({pct}%), not sent: {failed}",
   "اللي يطلب الكود مرتين بيتحسب مرتين. «ما اتبعتش» يعني خدمة الرسايل رفضت الكود.": "Asking twice counts twice. “Not sent” means the messaging service refused the code.",
   "العد بدأ يوم {day}. اللي قبله غير متاح.": "Counting started on {day}. Earlier days are not available.",
   "العد لسه بادئ، ومفيش أكواد اتسجلت.": "Counting has just started; no codes recorded yet.",
