@@ -26,7 +26,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 1.6 | No-show record, warning on repeats, block at this shop | works | `shop_block_request`; R10.12 |
 | 1.7 | Customer reminders 30 and 15 minutes before | works | `booking_comms()` default offsets |
 | 2.1 | Separate statuses, with who changed them | works | `booking_status_log` (this change) |
-| 2.2 | A no-show counts only after the time and the grace | partial | Recorded as `early`; a barber can still press it early, and it still counts in the live rule |
+| 2.2 | A no-show counts only after the time and the grace | works | `20261222235204_early_no_show_not_counted.sql`: a barber can still press it early, but it is recorded as `early` and does not count (decision D3) |
 | 2.3 | Customer objection | works | `20261222221943_no_show_objections.sql`: one per booking, up to 14 days, four fixed reasons, no free text. The team decides in admin «الحجوزات» from the status log. An open or accepted objection leaves the no-show out of the live 3-in-30 stop; a rejected one counts again. An accepted one also comes off the no-show count shops see. The shop is not told yet |
 | 2.4 | Customer steps: notice, warning, 24 hours, 7 days, review | missing | Not wanted now: the owner kept the live 3-in-30 rule (decision D1) |
 | 2.5 | Shop measures and steps | partial | Measured here. Limits already approved in [تحكم الادمن](تحكم%20الادمن.md) section 4 (AC-04, AC-05 not built) |
@@ -58,7 +58,7 @@ Status words: **works** (code and tests exist), **partial**, **missing**, **to c
 | 7.8 | App versions and update prompt | partial | The web app prompts after a service worker update; nothing for the Android shell |
 | 8 | Whole-product review | to check | Launch phase 05 in [LAUNCH.md](LAUNCH.md) covers the journeys |
 
-Count: 24 works, 5 partial, 8 missing, 2 to check, out of 39 (62% works).
+Count: 25 works, 4 partial, 8 missing, 2 to check, out of 39 (64% works).
 
 ## Definitions used by the report
 
